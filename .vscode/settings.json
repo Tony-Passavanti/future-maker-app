@@ -1,0 +1,31 @@
+// Repo-scoped VS Code settings. Overrides user settings so every
+// contributor gets consistent formatting + lint behavior.
+// VS Code parses this file as JSONC — `//` comments are supported.
+{
+  // Run Prettier on every save. Pairs with defaultFormatter below.
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+
+  // After Prettier formats, ESLint applies auto-fixable rules — most
+  // importantly import/order reordering from eslint.config.mjs.
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+
+  // Tells the ESLint extension which file types to lint. TS/TSX aren't
+  // validated by default in older versions of the extension.
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact"
+  ],
+
+  // Pin the workspace TS version to node_modules. Prevents "VS Code
+  // uses its own TS, tsc uses another" drift.
+  "typescript.tsdk": "node_modules/typescript/lib",
+
+  // Force LF line endings. Silences Git's CRLF warnings on Windows and
+  // keeps diffs clean across OSes.
+  "files.eol": "\n"
+}
