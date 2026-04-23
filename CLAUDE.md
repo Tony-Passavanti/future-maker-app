@@ -2,7 +2,7 @@
 
 # Future Maker Studio — Agent Operating Rules
 
-Read this, `AGENTS.md`, and `Todo.md` before any work. Read `docs/development/tdd-rules.md` before writing any production code or tests. Read `docs/development/workflow.md` for git, PR, env, file-naming, and dev-server conventions.
+Read this, `AGENTS.md`, and `Todo.md` before any work. Read `docs/development/tdd-rules.md` before writing any production code or tests. Read `docs/development/workflow.md` for git, PR, env, file-naming, and dev-server conventions. Read `docs/development/brand.md` before building any page with branding space (header, nav, auth screens, splash / loading / empty states).
 
 ## Workflow: Plan → Implement → Review
 
