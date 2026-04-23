@@ -1,0 +1,23 @@
+import { defineConfig, devices } from "@playwright/test";
+
+export default defineConfig({
+  // E2E specs live in tests/e2e and use the .spec.ts extension so they never
+  // collide with Vitest's *.test.ts discovery.
+  testDir: "./tests/e2e",
+  timeout: 30_000,
+  fullyParallel: false, // Tests share the local Supabase stack.
+  retries: 0,
+  reporter: [["list"]],
+  use: {
+    baseURL: "http://localhost:3000",
+    trace: "retain-on-failure",
+  },
+  // Auto-boot `next dev` for the test run. Reuse if a server is already up.
+  webServer: {
+    command: "npm run dev",
+    url: "http://localhost:3000",
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+});
