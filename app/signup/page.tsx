@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -7,7 +9,15 @@ import { signup } from "./actions";
 
 export default function SignupPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
+      {/* Logo — see docs/development/brand.md. */}
+      <Image
+        src="/LOGO_ANIMATED_ROCKET.svg"
+        alt="Future Maker Studio"
+        width={96}
+        height={96}
+        priority
+      />
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>Create an account</CardTitle>
