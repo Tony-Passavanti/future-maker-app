@@ -1,3 +1,8 @@
+// `server-only` throws a build-time error if a "use client" module imports
+// this file. `next/headers` is already server-only, but the explicit guard
+// surfaces a clearer error than Next's internal "cookies() is not available".
+import "server-only";
+
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
