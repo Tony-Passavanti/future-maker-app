@@ -33,8 +33,8 @@ A kid (8–13) picks a **Platformer** template, uses an AI chat ("Chatty") to cu
 - Pseudonymization via JWT hook.
 - COPPA-gated text logging (gated by `ai_logging` consent).
 - Append-only `events` + detail tables.
-- Encrypted `safety_events.trigger_content_encrypted`.
-- `logEvent` helper + encryption helpers (Todo §2 — next to build).
+- Encrypted `safety_events.trigger_content_encrypted` — encryption lib lands with Chatty's safety-event path (Day 7), not Day 1. No caller until then.
+- `logEvent` helper sliced C1 (basic insert, Day 1) → C2 (consent filter, Day 4) → C3 (detail tables, Day 7). See `Todo.md` §2.
 
 ## Out of scope for May 3 (Phase 2)
 

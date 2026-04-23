@@ -38,12 +38,17 @@ Before writing more application code, define how we work together:
 
 ---
 
-## 2. Build `lib/logEvent.ts` + encryption helpers
+## 2. Build `lib/logEvent.ts` (sliced)
 
-- `lib/logEvent.ts` — takes `{ child_profile_id (or pseudonym_id from JWT), event_type, payload }`; resolves pseudonym_id; filters payload fields by active consent scopes; inserts into `events` (and detail table if applicable)
-- `lib/encryption.ts` — AES-GCM helpers for `safety_events.trigger_content_encrypted`; key from Supabase Vault (prod) or env var (local)
-- TypeScript domain types for the event envelope + per-`event_type` payload shapes
-- Unit tests for both (once #0 is decided)
+Split into three slices, each landing with its caller (no code without a live caller):
+
+- **C1 — basic insert (Day 1):** `logEvent({ childProfileId, eventType, payload })` resolves `pseudonym_id` from `child_profiles` and inserts one row in `events`. No consent filtering, no detail tables. Zone 2 integration test against local Supabase.
+- **C2 — consent filtering (Day 4, when consent UI lands):** applies active-consent-scope filter to the payload before insert (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`).
+- **C3 — detail tables (Day 7, when Chatty lands):** optional write to `ai_interactions` / `safety_events` detail rows alongside the `events` row.
+
+### `lib/encryption.ts` — deferred to Day 7
+
+AES-GCM helpers for `safety_events.trigger_content_encrypted`. Has no caller until Chatty's safety-event path ships, so building now would violate the "no hypothetical future needs" rule in `CLAUDE.md`. Lands in the same slice that first writes a `safety_event`.
 
 ---
 
@@ -75,12 +80,17 @@ Likely needs: button (already added), input, label, form, card, dialog, dropdown
 
 One slice per day where possible. Each day's deliverable must ship: test + lint + typecheck green, merged to `main`. If a day slips, the next day compresses — do not push the demo date.
 
-### Day 1 — Tue Apr 22 (today) — Foundation: logging + encryption
+### Day 1 — Apr 22 / 23 — Foundation: event logging
 
-- `lib/encryption.ts` — AES-GCM helpers, key from `FMS_SAFETY_ENCRYPTION_KEY`. Unit tests.
-- `lib/logEvent.ts` — resolves `pseudonym_id` from JWT, filters payload by active consent scopes, writes to `events` + optional detail table. Unit tests against local Supabase.
-- Domain types for event envelope + per-`event_type` payloads.
-- **Ship:** both libs importable and tested.
+Three PR-sized slices:
+
+- **Slice A — `chore/vitest-bootstrap` (shipped, PR #3):** Vitest + `@vitest/ui` installed, `npm test` wired, smoke test.
+- **Slice C1 — `feat/log-event-basic` (in progress):** `logEvent` inserts an `events` row with `pseudonym_id` resolved from `child_profile_id`. Zone 2 integration test against local Supabase. Ship only the basic insert path — no consent filter, no detail tables.
+- **Encryption lib deferred to Day 7.** No caller until Chatty's safety-event path exists.
+
+Consent filtering (Slice C2) and detail-table writes (Slice C3) land with their callers on Day 4 and Day 7 respectively (see §2 above).
+
+**Day 1 done when:** Slice A merged ✓, Slice C1 merged.
 
 ### Day 2 — Wed Apr 23 — Parent auth + child profile creation
 
@@ -100,6 +110,7 @@ One slice per day where possible. Each day's deliverable must ship: test + lint 
 ### Day 4 — Fri Apr 25 — Consent flow + JWT hook verification
 
 - Parent consent screen during onboarding. Writes to `consent_records` (append-only).
+- **Slice C2 — `feat/log-event-consent-filter`:** extend `logEvent` to look up active consent scopes for the child and strip payload fields not permitted by scope (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`). Zone 2 integration test covering allowed + denied cases.
 - Verify JWT hook end-to-end: log an event as the kid's parent session, confirm `pseudonym_id` lands in `events`.
 - Verify COPPA gate: with `ai_logging` off, `prompt_text` is `null` in `ai_interactions`.
 - **Ship:** data foundation provably working in the app, not just in migrations.
@@ -122,9 +133,11 @@ One slice per day where possible. Each day's deliverable must ship: test + lint 
 
 - Chat panel UI (shadcn).
 - Claude API call with a tool/schema that emits structured edits to `GameConfig` (not free-form code).
+- **Slice C3 — `feat/log-event-detail-tables`:** extend `logEvent` so `ai_interaction` / `safety_event` event types also write a row to their detail table, with the `events.id` as the parent. Zone 2 integration test.
+- **`lib/encryption.ts`:** AES-GCM helpers, key from `FMS_SAFETY_ENCRYPTION_KEY` (local) / Supabase Vault (prod). Zone 1 unit tests (round-trip, wrong-key rejection).
 - Apply edits to config state; log each exchange via `logEvent` as `ai_interaction`.
-- Basic prompt filter (disallow list) before the API call; on trip, write `safety_event` with encrypted trigger content.
-- **Ship:** kid types "make him jump higher" → jump velocity changes → game updates.
+- Basic prompt filter (disallow list) before the API call; on trip, write `safety_event` with `trigger_content_encrypted` set via the encryption lib.
+- **Ship:** kid types "make him jump higher" → jump velocity changes → game updates; flagged prompt writes encrypted `safety_event`.
 
 ### Day 8 — Tue Apr 29 — Image generation with approve/retry gate
 
