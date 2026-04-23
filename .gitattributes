@@ -1,0 +1,15 @@
+# Normalize line endings to LF across all OSes.
+# Stops CRLF/LF churn in diffs when contributors are on mixed Windows/Mac/Linux.
+# Binary files are auto-detected and excluded.
+* text=auto eol=lf
+
+# Explicit binary types — never apply line-ending normalization.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
