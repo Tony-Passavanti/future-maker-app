@@ -110,6 +110,7 @@ Consent filtering (Slice C2) and detail-table writes (Slice C3) land with their 
 ### Day 4 — Fri Apr 25 — Consent flow + JWT hook verification
 
 - Parent consent screen during onboarding. Writes to `consent_records` (append-only).
+- **Slice C2 — `feat/log-event-consent-filter`:** extend `logEvent` to look up active consent scopes for the child and strip payload fields not permitted by scope (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`). Zone 2 integration test covering allowed + denied cases.
 - Verify JWT hook end-to-end: log an event as the kid's parent session, confirm `pseudonym_id` lands in `events`.
 - Verify COPPA gate: with `ai_logging` off, `prompt_text` is `null` in `ai_interactions`.
 - **Ship:** data foundation provably working in the app, not just in migrations.
@@ -132,9 +133,11 @@ Consent filtering (Slice C2) and detail-table writes (Slice C3) land with their 
 
 - Chat panel UI (shadcn).
 - Claude API call with a tool/schema that emits structured edits to `GameConfig` (not free-form code).
+- **Slice C3 — `feat/log-event-detail-tables`:** extend `logEvent` so `ai_interaction` / `safety_event` event types also write a row to their detail table, with the `events.id` as the parent. Zone 2 integration test.
+- **`lib/encryption.ts`:** AES-GCM helpers, key from `FMS_SAFETY_ENCRYPTION_KEY` (local) / Supabase Vault (prod). Zone 1 unit tests (round-trip, wrong-key rejection).
 - Apply edits to config state; log each exchange via `logEvent` as `ai_interaction`.
-- Basic prompt filter (disallow list) before the API call; on trip, write `safety_event` with encrypted trigger content.
-- **Ship:** kid types "make him jump higher" → jump velocity changes → game updates.
+- Basic prompt filter (disallow list) before the API call; on trip, write `safety_event` with `trigger_content_encrypted` set via the encryption lib.
+- **Ship:** kid types "make him jump higher" → jump velocity changes → game updates; flagged prompt writes encrypted `safety_event`.
 
 ### Day 8 — Tue Apr 29 — Image generation with approve/retry gate
 
