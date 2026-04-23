@@ -14,5 +14,10 @@ export default defineConfig({
     // Node env by default. Zone 3 component tests (when they land) will
     // override this file-by-file with `// @vitest-environment jsdom`.
     environment: "node",
+
+    // Loads .env.local into process.env before any test file runs. Zone 2
+    // integration tests need NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
+    // to reach the local stack.
+    setupFiles: ["./lib/test/env.ts"],
   },
 });
