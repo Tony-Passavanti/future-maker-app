@@ -8,8 +8,8 @@ export default function OnboardingPage() {
       <Image
         src="/LOGO_ANIMATED_ROCKET.svg"
         alt="Future Maker Studio"
-        width={96}
-        height={96}
+        width={192}
+        height={192}
         priority
       />
       <div className="text-center">

@@ -14,8 +14,8 @@ export default function SignupPage() {
       <Image
         src="/LOGO_ANIMATED_ROCKET.svg"
         alt="Future Maker Studio"
-        width={96}
-        height={96}
+        width={192}
+        height={192}
         priority
       />
       <Card className="w-full max-w-sm">
