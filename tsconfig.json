@@ -1,32 +1,59 @@
+// TypeScript compiler config. `tsc --noEmit` uses this for the typecheck
+// step in our slice verification. Next.js also reads it for its own build.
+// JSONC: `//` comments are allowed here (tsc parses this file as JSONC).
 {
   "compilerOptions": {
+    // ES2017 = async/await supported natively; older syntax down-leveled.
+    // Modern browsers easily handle this; Next polyfills anything older.
     "target": "ES2017",
+    // DOM libs for browser code; esnext for newer JS features (BigInt, etc).
     "lib": ["dom", "dom.iterable", "esnext"],
+    // Allow importing .js alongside .ts — needed for some Next internals.
     "allowJs": true,
+    // Skip type-checking of .d.ts files in node_modules. Huge build speedup;
+    // safe because we don't own those types.
     "skipLibCheck": true,
+    // Strict mode family: noImplicitAny, strictNullChecks, etc. Non-negotiable
+    // for COPPA-sensitive code — catches nullable fields being read unchecked.
     "strict": true,
+    // Never write compiled .js to disk. Next has its own pipeline; tsc is
+    // used only for typechecking. Prevents accidental duplicate outputs.
     "noEmit": true,
+    // Lets `import x from "cjs-module"` work with CommonJS default exports.
     "esModuleInterop": true,
+    // Emit ES module syntax. Matches how Next / bundlers expect source.
     "module": "esnext",
+    // "bundler" tells tsc to resolve modules the way Webpack/Turbopack do,
+    // including package.json "exports" fields. Required for modern deps.
     "moduleResolution": "bundler",
+    // Allow `import data from "./foo.json"` with typed access.
     "resolveJsonModule": true,
+    // Enforces that every file can be transpiled in isolation — required
+    // by SWC/Turbopack. Blocks patterns like `const enum` that depend on
+    // whole-program analysis.
     "isolatedModules": true,
+    // React 17+ automatic JSX runtime. No need to `import React` in every file.
     "jsx": "react-jsx",
+    // Cache typecheck results in .tsbuildinfo for faster re-runs.
     "incremental": true,
+    // Next's TS plugin — powers IDE type hints for app router features
+    // (generated route types, server component awareness).
     "plugins": [
       {
         "name": "next"
       }
     ],
+    // Path alias so `@/lib/foo` resolves from repo root. Matches the
+    // "internal" import group in eslint.config.mjs.
     "paths": {
       "@/*": ["./*"]
     }
   },
   "include": [
-    "next-env.d.ts",
+    "next-env.d.ts", // Next-generated ambient types (don't edit)
     "**/*.ts",
     "**/*.tsx",
-    ".next/types/**/*.ts",
+    ".next/types/**/*.ts", // Generated route types
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
