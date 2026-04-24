@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-test("new parent completes onboarding and lands on /my-games", async ({
+test("new parent completes onboarding and lands on /my-account", async ({
   page,
 }) => {
   const email = `e2e-${randomUUID()}@fms.local`;
@@ -22,8 +22,8 @@ test("new parent completes onboarding and lands on /my-games", async ({
   // Submit with defaults.
   await page.getByRole("button", { name: /continue/i }).click();
 
-  await expect(page).toHaveURL(/\/my-games$/);
-  await expect(page.getByRole("heading", { name: /my games/i })).toBeVisible();
+  await expect(page).toHaveURL(/\/my-account$/);
+  await expect(page.getByRole("heading", { name: /my account/i })).toBeVisible();
 
   // The access-token cookie issued post-onboarding must carry the custom
   // claims injected by public.custom_access_token_hook. If pseudonym_id is

@@ -92,20 +92,36 @@ Consent filtering (Slice C2) and detail-table writes (Slice C3) land with their 
 
 **Day 1 done when:** Slice A merged ✓, Slice C1 merged.
 
-### Day 2 — Wed Apr 23 — Parent auth + child profile creation
+### Day 2 — Wed Apr 23 — Parent auth + child profile creation ✅ ship criterion met
 
-- Supabase email/password signup + login pages (shadcn form).
-- Onboarding flow: signup → create single `child_profile` → grant default consent scopes (including `ai_logging`) → land on "My Games."
-- Route guards: unauthenticated → `/login`; authenticated without child → `/onboarding`.
-- **Ship:** parent can sign up, child profile created, JWT carries `pseudonym_id`.
+Shipped (PRs #8, #9, #10):
+- Supabase email/password **signup** page (shadcn form) → PR #8.
+- Onboarding flow: signup → create single `child_profile` → grant default consent scopes (`basic_analytics` + `ai_logging` pre-checked) → land on `/my-games` → PR #8.
+- JWT custom access token hook fix (SECURITY DEFINER, ambiguous-ref fix) + forced `refreshSession()` after onboarding so `pseudonym_id` + `active_child_profile_id` claims land on the cookie immediately → PR #8.
+- Session-only auth cookies (strip `maxAge`/`expires` in `proxy.ts` + `lib/supabase/server.ts`) → PR #10.
+- Working-features doc + per-slice update rule → PR #9.
 
-### Day 3 — Thu Apr 24 — App shell + routing
+**Rolled to Day 3 (Slice D3):**
+- Separate **login page** (`/login` with `signInWithPassword`) — only `/signup` exists today.
+- **Route guards:** unauthenticated → `/login`; authenticated-without-child → `/onboarding`. `proxy.ts` refreshes the session but does not yet gate routes.
 
+**Ship (met):** parent can sign up, child profile created, JWT carries `pseudonym_id`. ✓
+
+### Day 3 — Thu Apr 24 — Login + route guards, then app shell + routing
+
+**First: Slice D3 — rolled over from Day 2**
+- `/login` page with `signInWithPassword` (shadcn form, mirrors `/signup`).
+- Route guards in `proxy.ts` (or a layout-level check): unauthenticated user hitting a protected route → `/login`; authenticated parent with no child profile → `/onboarding`. Protected set at minimum: `/my-games` and downstream app routes. `/signup`, `/login`, `/onboarding` stay open to authenticated-without-child.
+- E2E: login happy path + redirect assertions for each guard branch.
+
+**Then: original Day 3 work**
 - Top-level layout, nav, "My Games" list (reads `projects` for the child).
 - **New Game** button → creates a project from the Platformer template → redirects to editor.
 - Editor shell: split layout (preview 60 / Chatty 40), placeholder content.
 - Shadcn adds: `input label card dialog form select dropdown-menu sonner`.
-- **Ship:** full route tree navigable end-to-end.
+- **Ship:** login works, guards redirect correctly, full route tree navigable end-to-end.
+
+If Day 3 runs long, the app-shell/editor-shell portion can compress into Day 4 (consent flow is already partially landed, so Day 4 has slack).
 
 ### Day 4 — Fri Apr 25 — Consent flow + JWT hook verification
 

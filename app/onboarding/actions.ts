@@ -83,10 +83,10 @@ export async function completeOnboarding(formData: FormData) {
       // Parent re-submits onboarding after already completing it — send them
       // to the app instead of creating a second child. Multi-child is post-MVP
       // (see docs/Planning/FMS Project Planning Hub.md § DEFERRED).
-      redirect("/my-games");
+      redirect("/my-account");
     }
     throw err;
   }
 
-  redirect("/my-games");
+  redirect("/my-account");
 }

@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through PR #10 (session-only auth cookies).
+Reflects: `main` through Slice D3a (`/my-account` hub).
 
 ---
 
@@ -42,7 +42,7 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 4. Inserts one `consent_records` row with `scopes` = the checked catalog keys, `policy_version = '1.0'`, `mechanism = 'email_verify'`.
 5. Writes `active_child_profile_id` into `auth.users.raw_app_meta_data`.
 6. Force-refreshes the parent's session so the custom access token hook runs immediately — the new cookie carries `pseudonym_id` + `active_child_profile_id` claims before the redirect (without this, the claims don't appear until the next natural token refresh).
-7. Redirects to `/my-games`.
+7. Redirects to `/my-account`.
 
 **Consent scopes (matches seeded `consent_scope_catalog`):**
 
@@ -53,7 +53,7 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 | `research_use` | unchecked | Anonymized data used for research. Opt-out any time. |
 | `anonymized_sharing` | unchecked | Sharing anonymized data with academic partners. Opt-out any time. |
 
-**Multi-child guard:** if the parent's account already has a (non-deleted) child profile, the action skips creation and redirects to `/my-games`. Multi-child support is explicitly post-MVP (see `docs/Planning/FMS Project Planning Hub.md` → "DEFERRED to Post-MVP").
+**Multi-child guard:** if the parent's account already has a (non-deleted) child profile, the action skips creation and redirects to `/my-account`. Multi-child support is explicitly post-MVP (see `docs/Planning/FMS Project Planning Hub.md` → "DEFERRED to Post-MVP").
 
 - Route: `app/onboarding/page.tsx`
 - Action: `app/onboarding/actions.ts`
@@ -67,12 +67,20 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 - Unit: `npx vitest run lib/onboarding/ageBracket.test.ts` (4 pure-logic cases)
 - Integration (Zone 2): `npx vitest run lib/onboarding/createChild.test.ts` — happy path + existing-child guard
 - Integration (Zone 4 — real sign-in, decode JWT): `npx vitest run lib/onboarding/setActiveChild.test.ts` — asserts `pseudonym_id` claim lands in the access token
-- E2E: `npx playwright test tests/e2e/onboarding.spec.ts`
-- Manual: sign up → fill name + birth year → keep defaults → Continue → land on `/my-games`. In browser devtools, decode `sb-*-auth-token` cookie to confirm `pseudonym_id` claim is present.
+- E2E: `npx playwright test tests/e2e/onboarding.spec.ts` and `npx playwright test tests/e2e/my-account.spec.ts`
+- Manual: sign up → fill name + birth year → keep defaults → Continue → land on `/my-account`. In browser devtools, decode `sb-*-auth-token` cookie to confirm `pseudonym_id` claim is present.
+
+### `/my-account` (parent account hub)
+
+Post-login / post-onboarding landing. Lists the parent's (non-deleted) child profiles as cards. Each card has a **Play** button that navigates to `/my-games`. For MVP there is exactly one card; the list markup is already plural so multi-child is a data change, not a layout change.
+
+Data read uses the authed-user server client (`createClient()`), so the `child_profiles_owner_select` RLS policy is the gate — no service role used on this page. If there is no active session, the page redirects to `/login` (the proxy-level guard lands in Slice D3c; this redirect is a defensive fallback).
+
+- Route: `app/my-account/page.tsx`
 
 ### `/my-games` (placeholder landing)
 
-Static page shown after onboarding. Slice D3 will replace with the authenticated app shell.
+Reached via the **Play** button on `/my-account`. Will become the games list once the app shell / Platformer template ship.
 
 - Route: `app/my-games/page.tsx`
 
@@ -113,7 +121,8 @@ RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `
 
 - Consent-aware filtering inside `logEvent` (slice C2)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- Login flow + route guards for authenticated areas (slice D3)
+- Login flow (slice D3b) + route guards (slice D3c)
+- Sign-out button on `/my-account` (follow-up after app-shell)
 - App shell with logo-only header (post-D3)
 - Platformer template engine, editor, Chatty AI, image gen (Week 2+)
 
