@@ -21,8 +21,15 @@ export async function proxy(request: NextRequest) {
             request.cookies.set(name, value),
           );
           response = NextResponse.next({ request });
+          // Strip maxAge/expires so the browser treats auth cookies as
+          // session cookies — closing the browser signs the parent out.
+          // Paired with the same override in lib/supabase/server.ts.
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
+            response.cookies.set(name, value, {
+              ...options,
+              maxAge: undefined,
+              expires: undefined,
+            }),
           );
         },
       },
