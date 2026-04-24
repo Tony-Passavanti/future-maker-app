@@ -68,6 +68,16 @@ export async function completeOnboarding(formData: FormData) {
       grantedScopes,
     });
     await setActiveChild(admin, { authUserId: user.id, childProfileId });
+
+    // Force a fresh access token so the custom access token hook runs and
+    // injects pseudonym_id + active_child_profile_id claims. The parent's
+    // existing token was issued at signup, before setActiveChild wrote the
+    // metadata the hook reads — without this refresh, the claims are absent
+    // until the next natural refresh (~1h later).
+    const { error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError) {
+      throw new Error(`Session refresh failed: ${refreshError.message}`);
+    }
   } catch (err) {
     if (err instanceof ExistingChildError) {
       // Parent re-submits onboarding after already completing it — send them
