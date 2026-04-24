@@ -126,7 +126,7 @@ if ([string]::IsNullOrWhiteSpace($reviewText)) {
   throw "Codex produced an empty review at $OutputPath."
 }
 
-$commentText = "<!-- codex-cli-pr-review pr=$PrNumber -->`n$reviewText"
+$commentText = "<!-- codex-cli-pr-review pr=$PrNumber -->`n# Codex Code Review`n`n$reviewText"
 Set-Content -NoNewline -Path $OutputPath -Value $commentText
 
 if ($DryRun) {
