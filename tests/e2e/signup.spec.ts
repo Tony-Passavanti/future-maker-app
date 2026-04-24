@@ -13,4 +13,17 @@ test("new parent signs up and lands on /onboarding", async ({ page }) => {
   await page.getByRole("button", { name: /sign up/i }).click();
 
   await expect(page).toHaveURL(/\/onboarding$/);
+
+  // Auth cookies must be session-only: browser-close signs the parent out.
+  // Playwright returns `expires = -1` for session cookies.
+  const authCookies = (await page.context().cookies()).filter(
+    (c) =>
+      c.name.startsWith("sb-") &&
+      c.name.includes("auth-token") &&
+      !c.name.endsWith("code-verifier"),
+  );
+  expect(authCookies.length).toBeGreaterThan(0);
+  for (const c of authCookies) {
+    expect(c.expires, `cookie ${c.name} should be session-only`).toBe(-1);
+  }
 });
