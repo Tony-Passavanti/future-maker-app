@@ -6,6 +6,11 @@ export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
   fullyParallel: false, // Tests share the local Supabase stack.
+  // fullyParallel governs within-file parallelism; separate files still get
+  // their own workers by default. Supabase local auth rate-limits sign-ups
+  // under a handful of concurrent sessions, so pin the whole suite to one
+  // worker for determinism.
+  workers: 1,
   retries: 0,
   reporter: [["list"]],
   use: {

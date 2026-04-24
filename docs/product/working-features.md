@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice D3c (route guards).
+Reflects: `main` through Slice D3d (sign-out on /my-account).
 
 ---
 
@@ -113,6 +113,7 @@ Post-login / post-onboarding landing. Lists the parent's (non-deleted) child pro
 Data read uses the authed-user server client (`createClient()`), so the `child_profiles_owner_select` RLS policy is the gate — no service role used on this page. Auth + child-profile gating is enforced by `proxy.ts` (see "Route guards" above); any request that reaches this page is an authenticated parent with an active child.
 
 - Route: `app/my-account/page.tsx`
+- Sign-out action: `app/my-account/actions.ts` — calls `supabase.auth.signOut()`, redirects to `/login`. Triggered by a **Sign out** button in the page header.
 
 ### `/my-games` (placeholder landing)
 
@@ -157,8 +158,7 @@ RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `
 
 - Consent-aware filtering inside `logEvent` (slice C2)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- Sign-out button on `/my-account` (follow-up after app-shell)
-- App shell with logo-only header (post-D3)
+- App shell with logo-only header (post-D3 — sign-out will move there once it ships)
 - Platformer template engine, editor, Chatty AI, image gen (Week 2+)
 
 ---
