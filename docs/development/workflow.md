@@ -49,13 +49,12 @@ Every push that updates an open PR's head ref must be followed by a Codex review
 1. **Run the Codex review script.**
 
    ```powershell
-   .\scripts\codex-pr-comment.ps1 -PrNumber <N> -EditLast
+   .\scripts\codex-pr-comment.ps1 -PrNumber <N>
    ```
 
-   `-EditLast` updates the author's last Codex comment in place (the script passes `--create-if-none` too, so the first push on a fresh PR still works). Always pass `-EditLast` from the second push onward so repeated pushes don't spam the PR with duplicate reviews. The script runs `codex exec` synchronously (~30–60s, costs tokens) and then writes the comment via `gh`.
+   The script runs `codex exec` synchronously (~30–60s, costs tokens) and then writes a new `# Codex Code Review` comment via `gh`. It intentionally preserves older Codex review comments so the PR keeps a chronological review history across pushes.
 
 2. **Pull the PR's comments.**
-
    - `gh pr view <N> --comments` for a quick read, or
    - `gh api repos/{owner}/{repo}/issues/<N>/comments` plus `gh api repos/{owner}/{repo}/pulls/<N>/comments` for structured access to issue-level vs. review-level threads when you need to reply programmatically.
 
