@@ -7,8 +7,7 @@ posted, then verifies the generated dry-run output:
   - main script exits cleanly
   - output file is produced and non-empty
   - output contains the <!-- codex-cli-pr-review pr=<n> --> sentinel marker
-    that the post path uses to identify its own comments (see --edit-last
-    in the main script).
+  - output starts with the visible Codex Code Review header
 
 Not wired into CI — the inner `codex exec` call costs tokens and takes
 ~30-60s, so this is a developer opt-in test run manually when editing
@@ -55,7 +54,10 @@ try {
   Assert-True ($content.Contains($sentinel)) `
     "Dry-run output missing sentinel marker '$sentinel'."
 
-  Write-Host ("SMOKE OK: PR #{0} dry-run produced {1} chars with sentinel present." `
+  Assert-True ($content.Contains("# Codex Code Review")) `
+    "Dry-run output missing visible Codex Code Review header."
+
+  Write-Host ("SMOKE OK: PR #{0} dry-run produced {1} chars with sentinel and header present." `
     -f $PrNumber, $content.Length)
 } finally {
   if (Test-Path $tempOut) {

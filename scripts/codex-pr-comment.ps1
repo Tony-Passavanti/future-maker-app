@@ -18,9 +18,6 @@ param(
   # Prints the generated review and skips the GitHub comment write.
   [switch] $DryRun,
 
-  # Updates the authenticated user's last PR comment instead of creating a new one.
-  [switch] $EditLast,
-
   # Useful for debugging or keeping a permanent copy of the generated review.
   [string] $OutputPath
 )
@@ -136,9 +133,6 @@ if ($DryRun) {
 }
 
 $commentArgs = @("pr", "comment", $PrNumber.ToString(), "--body-file", $OutputPath)
-if ($EditLast) {
-  $commentArgs += @("--edit-last", "--create-if-none")
-}
 
 Invoke-Native "gh" $commentArgs
 Write-Host "Posted Codex review to PR #${PrNumber}: $($pr.url)"
