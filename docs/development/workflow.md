@@ -42,6 +42,33 @@ Update means: new behavior gets a bullet under the relevant feature, broken/chan
 
 Use `.github/pull_request_template.md`. Every PR must paste real red + green test output and check the verification boxes.
 
+### After every push to a PR branch: Codex review loop
+
+Every push that updates an open PR's head ref must be followed by a Codex review pass. Follow-up pushes are not exempt.
+
+1. **Run the Codex review script.**
+
+   ```powershell
+   .\scripts\codex-pr-comment.ps1 -PrNumber <N>
+   ```
+
+   The script runs `codex exec` synchronously (~30–60s, costs tokens) and then writes a new `# Codex Code Review` comment via `gh`. It intentionally preserves older Codex review comments so the PR keeps a chronological review history across pushes.
+
+2. **Pull the PR's comments.**
+   - `gh pr view <N> --comments` for a quick read, or
+   - `gh api repos/{owner}/{repo}/issues/<N>/comments` plus `gh api repos/{owner}/{repo}/pulls/<N>/comments` for structured access to issue-level vs. review-level threads when you need to reply programmatically.
+
+3. **Triage every new or updated finding against the repo's rules:** `docs/development/tdd-rules.md`, this file, `AGENTS.md`, `CLAUDE.md`. A finding that contradicts one of those docs needs a reason, not a shrug; a finding that restates one of those docs needs action.
+
+4. **Propose a written response before touching code.** For each finding, state one of:
+   - **Agree** — name the specific fix (file + change) and the slice it belongs in (this PR or a follow-up).
+   - **Disagree** — give the reason, grounded in the repo rules above, not in general habit.
+   - **Decide** — when the tradeoff is genuinely the human author's, surface it and wait.
+
+5. **Only after the author approves the response** do you make code changes or reply on GitHub. Silent "fix it and push" is not the loop — the loop is review → plan → approval → action.
+
+Scope: applies to any push that updates the PR's head ref, including force-pushes. Does not apply to pushes on branches without an open PR. Smoke-test the script itself via `scripts/codex-pr-comment.smoke.ps1` if you edit it.
+
 ---
 
 ## Environment & secrets

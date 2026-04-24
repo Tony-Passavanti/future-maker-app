@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Review"
+  short_description: "Review PR diffs against the repo testing strategy."
+  default_prompt: "Use $code-review to review this pull request."
