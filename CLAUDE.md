@@ -64,6 +64,8 @@ State:
 - Verification output (test + lint + typecheck)
 - Next slice, or "done"
 
+**Before opening the PR**, update `docs/product/working-features.md` so it reflects the post-merge state. See `docs/development/workflow.md` → "Last step of every slice". No exceptions except pure refactor / tooling slices with zero user-visible behavior.
+
 ## Locked decisions (don't re-open without reason)
 
 See `Todo.md` § "Decisions locked" — parent-only auth, pseudonymization, COPPA-gated raw text, append-only events, safety content encrypted, etc.

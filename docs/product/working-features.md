@@ -1,0 +1,136 @@
+# Working Features
+
+Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
+
+Reflects: `main` @ PR #7 merged + open PR #8 (slice D2 onboarding).
+
+---
+
+## Prerequisites for anything below
+
+1. **Node 25.0.0** — `nvm use` (via `.nvmrc`).
+2. **Local Supabase running** — `supabase start` (or `npx supabase start`). All migrations in `supabase/migrations/` apply on reset/first-start.
+3. **`.env.local` populated** — `supabase status -o env` and copy the relevant keys (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). See `docs/development/env.md` for the canonical key list.
+4. **Dependencies installed** — `npm install`.
+
+---
+
+## Features that work
+
+### Parent signup
+
+Email + password creates an `auth.users` row and a matching `public.accounts` row, then redirects to `/onboarding`.
+
+- Route: `app/signup/page.tsx`
+- Action: `app/signup/actions.ts`
+- Client factories: `lib/supabase/{server,browser,admin}.ts`
+- Auth cookies refreshed by `proxy.ts` (renamed from `middleware.ts` per Next 16).
+
+**How to test**
+
+- E2E: `npx playwright test tests/e2e/signup.spec.ts`
+- Manual: start dev server (`npm run dev`), go to `http://localhost:3000/signup`, submit with any email + ≥8-char password. Expect redirect to `/onboarding`.
+
+### Onboarding: child profile + consent (PR #8)
+
+Logged-in parent submits child's display name, birth year, and consent checkboxes. The action:
+
+1. Resolves the parent's `accounts` row from the authenticated user.
+2. Creates one `child_profiles` row (with `age_bracket` derived from birth year via `lib/onboarding/ageBracket.ts`).
+3. Creates one `user_pseudonyms` row.
+4. Inserts one `consent_records` row with `scopes` = the checked catalog keys, `policy_version = '1.0'`, `mechanism = 'email_verify'`.
+5. Writes `active_child_profile_id` into `auth.users.raw_app_meta_data` so the next JWT carries `pseudonym_id` + `active_child_profile_id` claims (via `public.custom_access_token_hook`).
+6. Redirects to `/my-games`.
+
+**Consent scopes (matches seeded `consent_scope_catalog`):**
+
+| Scope | Default | Description shown to parent |
+|---|---|---|
+| `basic_analytics` | ✓ checked | Anonymous session and feature usage data. Required for the app to function. |
+| `ai_logging` | ✓ checked | Storing prompt + AI response text. Required for AI features. |
+| `research_use` | unchecked | Anonymized data used for research. Opt-out any time. |
+| `anonymized_sharing` | unchecked | Sharing anonymized data with academic partners. Opt-out any time. |
+
+**Multi-child guard:** if the parent's account already has a (non-deleted) child profile, the action skips creation and redirects to `/my-games`. Multi-child support is explicitly post-MVP (see `docs/Planning/FMS Project Planning Hub.md` → "DEFERRED to Post-MVP").
+
+- Route: `app/onboarding/page.tsx`
+- Action: `app/onboarding/actions.ts`
+- DB helper: `lib/onboarding/createChild.ts`
+- Metadata helper: `lib/onboarding/setActiveChild.ts`
+- Age-bracket helper: `lib/onboarding/ageBracket.ts`
+- Scope constants: `lib/consent/scopes.ts`
+
+**How to test**
+
+- Unit: `npx vitest run lib/onboarding/ageBracket.test.ts` (4 pure-logic cases)
+- Integration (Zone 2): `npx vitest run lib/onboarding/createChild.test.ts` — happy path + existing-child guard
+- Integration (Zone 4 — real sign-in, decode JWT): `npx vitest run lib/onboarding/setActiveChild.test.ts` — asserts `pseudonym_id` claim lands in the access token
+- E2E: `npx playwright test tests/e2e/onboarding.spec.ts`
+- Manual: sign up → fill name + birth year → keep defaults → Continue → land on `/my-games`. In browser devtools, decode `sb-*-auth-token` cookie to confirm `pseudonym_id` claim is present.
+
+### `/my-games` (placeholder landing)
+
+Static page shown after onboarding. Slice D3 will replace with the authenticated app shell.
+
+- Route: `app/my-games/page.tsx`
+
+### Event logging — basic insert (slice C1)
+
+`logEvent(supabase, input)` resolves `pseudonym_id` and `age_bracket` from a `child_profile_id`, then inserts into `public.events`. The `consent_scope` array is empty for now — slice C2 will filter by active consent before writing.
+
+- Lib: `lib/logEvent.ts`
+- No UI yet; called from server-side code only.
+
+**How to test**
+
+- Integration: `npx vitest run lib/logEvent.test.ts`
+
+### Brand: rocket logo on auth pages
+
+Animated rocket SVG renders at 192 px on `/signup` and `/onboarding`.
+
+- Asset: `public/LOGO_ANIMATED_ROCKET.svg`
+- Docs: `docs/development/brand.md` (read before building any page with branding space)
+
+### Database schema (migrations 1–5 + jwt-hook fix)
+
+Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
+
+Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects`, `sessions`, `events`, + detail tables for safety events (content encrypted at app layer — encryption helpers land in slice C3/Day 7).
+
+RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `SECURITY DEFINER` (fix migration `20260423000001`) and injects `pseudonym_id` + `active_child_profile_id` claims whenever `active_child_profile_id` is set in the parent's `raw_app_meta_data`.
+
+**How to test**
+
+- Migrations apply cleanly: `supabase db reset`
+- Hook end-to-end: the `setActiveChild` integration test above exercises it with a real sign-in.
+
+---
+
+## Not yet working (next slices)
+
+- Consent-aware filtering inside `logEvent` (slice C2)
+- Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
+- Login flow + route guards for authenticated areas (slice D3)
+- App shell with logo-only header (post-D3)
+- Platformer template engine, editor, Chatty AI, image gen (Week 2+)
+
+---
+
+## Running everything at once
+
+```bash
+# Pre-flight
+npm install
+supabase start
+
+# Static checks + unit + integration
+npx tsc --noEmit
+npm run lint
+npx vitest run
+
+# Full E2E (auto-boots dev server via playwright.config.ts)
+npx playwright test
+```
+
+If any of the above fail on a fresh clone, it's a regression — do not merge until green.
