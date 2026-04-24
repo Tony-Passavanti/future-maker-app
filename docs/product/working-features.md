@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice D3a (`/my-account` hub).
+Reflects: `main` through Slice D3b (`/login` page).
 
 ---
 
@@ -31,6 +31,18 @@ Email + password creates an `auth.users` row and a matching `public.accounts` ro
 
 - E2E: `npx playwright test tests/e2e/signup.spec.ts` — also asserts auth cookies have `expires === -1` (session-only).
 - Manual: start dev server (`npm run dev`), go to `http://localhost:3000/signup`, submit with any email + ≥8-char password. Expect redirect to `/onboarding`. Close the last browser window for that profile, reopen — expect to be signed out.
+
+### Parent login
+
+Existing parent signs in with email + password on `/login` (shadcn form, mirrors `/signup`). The action calls `supabase.auth.signInWithPassword` and redirects to `/my-account`. Same session-only cookie rules apply (see "Parent signup" above — closing the browser signs the parent out).
+
+- Route: `app/login/page.tsx`
+- Action: `app/login/actions.ts`
+
+**How to test**
+
+- E2E: `npx playwright test tests/e2e/login.spec.ts`
+- Manual: start dev server, sign up a parent + complete onboarding, clear cookies (or close the browser), go to `/login`, submit the same credentials, expect redirect to `/my-account` with the child card visible.
 
 ### Onboarding: child profile + consent
 
@@ -121,7 +133,7 @@ RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `
 
 - Consent-aware filtering inside `logEvent` (slice C2)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- Login flow (slice D3b) + route guards (slice D3c)
+- Route guards (slice D3c) — nothing yet stops a signed-out visitor from hitting `/my-account` or `/my-games` directly; the pages' own `getUser()` redirect to `/login` is the current defensive fallback.
 - Sign-out button on `/my-account` (follow-up after app-shell)
 - App shell with logo-only header (post-D3)
 - Platformer template engine, editor, Chatty AI, image gen (Week 2+)
