@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -11,13 +10,9 @@ import {
 import { createClient } from "@/lib/supabase/server";
 
 export default async function MyAccountPage() {
+  // Auth + child-profile gates live in proxy.ts. Any request that reaches this
+  // page is an authenticated parent with an active child profile.
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    redirect("/login");
-  }
 
   const { data: children, error } = await supabase
     .from("child_profiles")

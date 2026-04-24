@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice D3b (`/login` page).
+Reflects: `main` through Slice D3c (route guards).
 
 ---
 
@@ -31,6 +31,30 @@ Email + password creates an `auth.users` row and a matching `public.accounts` ro
 
 - E2E: `npx playwright test tests/e2e/signup.spec.ts` — also asserts auth cookies have `expires === -1` (session-only).
 - Manual: start dev server (`npm run dev`), go to `http://localhost:3000/signup`, submit with any email + ≥8-char password. Expect redirect to `/onboarding`. Close the last browser window for that profile, reopen — expect to be signed out.
+
+### Route guards (default-deny)
+
+`proxy.ts` enforces who can reach what:
+
+- **Public** (no auth required): `/`, `/signup`, `/login`, `/auth/*` (reserved for OAuth callbacks).
+- **Onboarding-open** (authed-without-child can reach, in addition to public): `/onboarding`.
+- **Protected** (authed + active child profile required): everything else, including `/my-account` and `/my-games`.
+
+Signal for "has an active child": `user.app_metadata.active_child_profile_id` — written by `setActiveChild` during onboarding, no DB roundtrip in the proxy. The same `getUser()` call still performs the session-cookie refresh that predates guards.
+
+Redirect rules:
+- Unauthenticated visitor to a protected route → `/login`.
+- Authenticated parent without an active child → `/onboarding` (so onboarding itself still works).
+- Authenticated parent with an active child → pass through.
+
+The defensive `if (!user) redirect("/login")` previously in `app/my-account/page.tsx` was removed — the proxy is now the sole gate.
+
+- Proxy: `proxy.ts`
+
+**How to test**
+
+- E2E: `npx playwright test tests/e2e/route-guards.spec.ts` — three branches (unauth, authed-without-child, authed-with-child).
+- Manual: in a clean browser, visit `/my-games` — should land on `/login`. Sign up but don't onboard, visit `/my-games` — should land on `/onboarding`. Complete onboarding, visit `/my-games` — should stay.
 
 ### Parent login
 
@@ -86,7 +110,7 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 Post-login / post-onboarding landing. Lists the parent's (non-deleted) child profiles as cards. Each card has a **Play** button that navigates to `/my-games`. For MVP there is exactly one card; the list markup is already plural so multi-child is a data change, not a layout change.
 
-Data read uses the authed-user server client (`createClient()`), so the `child_profiles_owner_select` RLS policy is the gate — no service role used on this page. If there is no active session, the page redirects to `/login` (the proxy-level guard lands in Slice D3c; this redirect is a defensive fallback).
+Data read uses the authed-user server client (`createClient()`), so the `child_profiles_owner_select` RLS policy is the gate — no service role used on this page. Auth + child-profile gating is enforced by `proxy.ts` (see "Route guards" above); any request that reaches this page is an authenticated parent with an active child.
 
 - Route: `app/my-account/page.tsx`
 
@@ -133,7 +157,6 @@ RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `
 
 - Consent-aware filtering inside `logEvent` (slice C2)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- Route guards (slice D3c) — nothing yet stops a signed-out visitor from hitting `/my-account` or `/my-games` directly; the pages' own `getUser()` redirect to `/login` is the current defensive fallback.
 - Sign-out button on `/my-account` (follow-up after app-shell)
 - App shell with logo-only header (post-D3)
 - Platformer template engine, editor, Chatty AI, image gen (Week 2+)
