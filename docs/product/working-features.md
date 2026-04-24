@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` @ PR #7 merged + open PR #8 (slice D2 onboarding).
+Reflects: `main` through PR #10 (session-only auth cookies).
 
 ---
 
@@ -25,13 +25,14 @@ Email + password creates an `auth.users` row and a matching `public.accounts` ro
 - Action: `app/signup/actions.ts`
 - Client factories: `lib/supabase/{server,browser,admin}.ts`
 - Auth cookies refreshed by `proxy.ts` (renamed from `middleware.ts` per Next 16).
+- Auth cookies are **session-only** — `maxAge`/`expires` stripped in both cookie-writing call-sites so closing the browser signs the parent out. Tab-to-tab sharing inside the same browser still works.
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/signup.spec.ts`
-- Manual: start dev server (`npm run dev`), go to `http://localhost:3000/signup`, submit with any email + ≥8-char password. Expect redirect to `/onboarding`.
+- E2E: `npx playwright test tests/e2e/signup.spec.ts` — also asserts auth cookies have `expires === -1` (session-only).
+- Manual: start dev server (`npm run dev`), go to `http://localhost:3000/signup`, submit with any email + ≥8-char password. Expect redirect to `/onboarding`. Close the last browser window for that profile, reopen — expect to be signed out.
 
-### Onboarding: child profile + consent (PR #8)
+### Onboarding: child profile + consent
 
 Logged-in parent submits child's display name, birth year, and consent checkboxes. The action:
 
@@ -39,8 +40,9 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 2. Creates one `child_profiles` row (with `age_bracket` derived from birth year via `lib/onboarding/ageBracket.ts`).
 3. Creates one `user_pseudonyms` row.
 4. Inserts one `consent_records` row with `scopes` = the checked catalog keys, `policy_version = '1.0'`, `mechanism = 'email_verify'`.
-5. Writes `active_child_profile_id` into `auth.users.raw_app_meta_data` so the next JWT carries `pseudonym_id` + `active_child_profile_id` claims (via `public.custom_access_token_hook`).
-6. Redirects to `/my-games`.
+5. Writes `active_child_profile_id` into `auth.users.raw_app_meta_data`.
+6. Force-refreshes the parent's session so the custom access token hook runs immediately — the new cookie carries `pseudonym_id` + `active_child_profile_id` claims before the redirect (without this, the claims don't appear until the next natural token refresh).
+7. Redirects to `/my-games`.
 
 **Consent scopes (matches seeded `consent_scope_catalog`):**
 
