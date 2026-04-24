@@ -1,9 +1,29 @@
-// Refreshes the Supabase session on every request so Server Components see a
-// current session cookie. Route-guard logic lands in Slice D3.
+// Default-deny route guards + session refresh.
+//
+// - Public (no auth required): /, /signup, /login, /auth/* (OAuth callbacks).
+// - Onboarding-open (authed-without-child can reach): /onboarding (in addition
+//   to all public routes, so a mid-onboarding parent isn't bounced).
+// - Everything else requires an authenticated parent WITH an active child
+//   profile (signaled by `active_child_profile_id` in app_metadata, written by
+//   setActiveChild during onboarding).
+//
+// The `getUser()` call doubles as the session refresh — the cookies it writes
+// onto `response` are the reason this proxy existed before guards.
 //
 // Next.js 16 renamed the `middleware` file convention to `proxy`.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+
+const PUBLIC_PATHS = new Set(["/", "/signup", "/login"]);
+const PUBLIC_PREFIXES = ["/auth/"];
+const ONBOARDING_PATHS = new Set(["/onboarding"]);
+
+function isPublic(pathname: string): boolean {
+  return (
+    PUBLIC_PATHS.has(pathname) ||
+    PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))
+  );
+}
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -37,7 +57,30 @@ export async function proxy(request: NextRequest) {
   );
 
   // Touching getUser() is what forces the refresh + cookie write.
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { pathname } = request.nextUrl;
+
+  if (!user) {
+    if (isPublic(pathname)) return response;
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    return NextResponse.redirect(url, { headers: response.headers });
+  }
+
+  const hasActiveChild = Boolean(
+    (user.app_metadata as { active_child_profile_id?: string } | null)
+      ?.active_child_profile_id,
+  );
+
+  if (!hasActiveChild) {
+    if (isPublic(pathname) || ONBOARDING_PATHS.has(pathname)) return response;
+    const url = request.nextUrl.clone();
+    url.pathname = "/onboarding";
+    return NextResponse.redirect(url, { headers: response.headers });
+  }
 
   return response;
 }
