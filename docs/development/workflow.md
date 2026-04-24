@@ -32,6 +32,12 @@ Format: `<type>: <subject>`
 - **Self-review counts as review** while this is a solo project. Walk the `CLAUDE.md` reviewer checklist before merging.
 - Delete the branch after merge.
 
+### Last step of every slice: update `docs/product/working-features.md`
+
+Before opening the PR, update `docs/product/working-features.md` so it reflects what will be true once this slice merges. This is non-negotiable — the file is the single source of truth for "what actually works right now and how to prove it." Include the change in the same commit (or a final commit on the branch), not a follow-up PR.
+
+Update means: new behavior gets a bullet under the relevant feature, broken/changed things get their entries corrected, and the "how to test" section gets whatever new command or manual step the slice introduced. If the slice adds zero user-visible behavior (pure refactor, tooling), say so explicitly in the PR description and leave the file untouched.
+
 ### PR description
 
 Use `.github/pull_request_template.md`. Every PR must paste real red + green test output and check the verification boxes.
