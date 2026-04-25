@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice E3a (projects RLS uses JWT pseudonym_id claim).
+Reflects: `main` through Slice E3b (/my-games renders the active child's projects).
 
 ---
 
@@ -128,11 +128,17 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 - Route: `app/(app)/my-account/page.tsx`
 - Sign-out is in the app shell header (see "App shell" above), not on this page anymore.
 
-### `/my-games` (placeholder landing)
+### `/my-games` (active child's projects)
 
-Reached via the **Play** button on `/my-account`. Will become the games list once the app shell / Platformer template ship.
+Reached via the **Play** button on `/my-account`. Lists the active child's projects as cards (newest-edited first) or an empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim — no service role used here.
 
-- Route: `app/my-games/page.tsx`
+- Route: `app/(app)/my-games/page.tsx`
+
+The New Game button (creating a project from the Platformer template) lands in Slice E4. Until then the empty state directs users there.
+
+**How to test**
+
+- E2E: `npx playwright test tests/e2e/my-games.spec.ts` — covers populated and empty cases.
 
 ### Event logging — basic insert (slice C1)
 
@@ -174,7 +180,7 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 - Consent-aware filtering inside `logEvent` (slice C2)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- `/my-games` reads `projects` for the active child (Slice E3)
+- New Game button on `/my-games` creates a Platformer project (Slice E4)
 - Platformer template engine, editor, Chatty AI, image gen (Week 2+)
 
 ---
