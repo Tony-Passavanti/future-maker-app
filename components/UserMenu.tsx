@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { signOut } from "@/app/(app)/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +12,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function UserMenu() {
+  // Server action runs via form submission (preserves progressive enhancement
+  // and Next's revalidation hooks). Base UI's menu item swallows the nested
+  // submit button's default action, so we trigger form submission from the
+  // item's onClick — this fires for both mouse and keyboard activation.
+  const formRef = useRef<HTMLFormElement>(null);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -18,15 +26,13 @@ export function UserMenu() {
         Account
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem
-          render={
-            <form action={signOut}>
-              <button type="submit" className="w-full text-left">
-                Sign out
-              </button>
-            </form>
-          }
-        />
+        <form ref={formRef} action={signOut}>
+          <DropdownMenuItem
+            onClick={() => formRef.current?.requestSubmit()}
+          >
+            Sign out
+          </DropdownMenuItem>
+        </form>
       </DropdownMenuContent>
     </DropdownMenu>
   );

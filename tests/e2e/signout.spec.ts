@@ -2,13 +2,9 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-test("parent on /my-account signs out and is redirected to /login; protected routes are gone too", async ({
-  page,
-}) => {
+async function signUpAndOnboard(page: import("@playwright/test").Page) {
   const email = `e2e-${randomUUID()}@fms.local`;
   const password = "correct-horse-battery-staple";
-
-  // Fixture: sign up + onboard so the parent lands on /my-account with a child.
   await page.goto("/signup");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
@@ -18,6 +14,12 @@ test("parent on /my-account signs out and is redirected to /login; protected rou
   await page.getByLabel(/birth year/i).selectOption("2014");
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(page).toHaveURL(/\/my-account$/);
+}
+
+test("parent on /my-account signs out and is redirected to /login; protected routes are gone too", async ({
+  page,
+}) => {
+  await signUpAndOnboard(page);
 
   // Sign-out lives in the app shell header dropdown, not on the page body.
   const header = page.getByRole("banner");
@@ -32,5 +34,21 @@ test("parent on /my-account signs out and is redirected to /login; protected rou
 
   // Session really gone: revisiting a protected route still bounces to /login.
   await page.goto("/my-games");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("parent can sign out using only the keyboard", async ({ page }) => {
+  await signUpAndOnboard(page);
+
+  const trigger = page
+    .getByRole("banner")
+    .getByRole("button", { name: /account menu/i });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+
+  const signOutItem = page.getByRole("menuitem", { name: /sign out/i });
+  await expect(signOutItem).toBeFocused();
+  await page.keyboard.press("Enter");
+
   await expect(page).toHaveURL(/\/login$/);
 });
