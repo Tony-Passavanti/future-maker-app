@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -8,8 +8,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
-
-import { signOut } from "./actions";
 
 export default async function MyAccountPage() {
   // Auth + child-profile gates live in proxy.ts. Any request that reaches this
@@ -29,11 +27,6 @@ export default async function MyAccountPage() {
     <main className="flex flex-1 flex-col items-center gap-6 p-6">
       <div className="flex w-full max-w-3xl items-center justify-between">
         <h1 className="text-2xl font-semibold">My Account</h1>
-        <form action={signOut}>
-          <Button type="submit" variant="outline">
-            Sign out
-          </Button>
-        </form>
       </div>
       <ul className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
         {(children ?? []).map((child) => (
