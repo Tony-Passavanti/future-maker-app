@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice D3d (sign-out on /my-account).
+Reflects: `main` through Slice E1 (app shell layout + logo header).
 
 ---
 
@@ -106,6 +106,19 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 - E2E: `npx playwright test tests/e2e/onboarding.spec.ts` and `npx playwright test tests/e2e/my-account.spec.ts`
 - Manual: sign up → fill name + birth year → keep defaults → Continue → land on `/my-account`. In browser devtools, decode `sb-*-auth-token` cookie to confirm `pseudonym_id` claim is present.
 
+### App shell (protected routes)
+
+`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo and the "Future Maker Studio" wordmark per `docs/development/brand.md`. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell.
+
+- Layout: `app/(app)/layout.tsx`
+- Header: `components/AppShellHeader.tsx`
+
+Sign-out still lives as a button on `/my-account` for now; it migrates into a header dropdown in Slice E2.
+
+**How to test**
+
+- E2E: `npx playwright test tests/e2e/app-shell.spec.ts` — asserts the header banner with logo + wordmark renders on `/my-account` and `/my-games`.
+
 ### `/my-account` (parent account hub)
 
 Post-login / post-onboarding landing. Lists the parent's (non-deleted) child profiles as cards. Each card has a **Play** button that navigates to `/my-games`. For MVP there is exactly one card; the list markup is already plural so multi-child is a data change, not a layout change.
@@ -158,7 +171,7 @@ RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `
 
 - Consent-aware filtering inside `logEvent` (slice C2)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- App shell with logo-only header (post-D3 — sign-out will move there once it ships)
+- Sign-out migration from `/my-account` body into the app shell header dropdown (Slice E2)
 - Platformer template engine, editor, Chatty AI, image gen (Week 2+)
 
 ---
