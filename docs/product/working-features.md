@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice E1 (app shell layout + logo header).
+Reflects: `main` through Slice E2 (sign-out moved into app shell header dropdown).
 
 ---
 
@@ -108,12 +108,12 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 ### App shell (protected routes)
 
-`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo and the "Future Maker Studio" wordmark per `docs/development/brand.md`. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell.
+`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo and the "Future Maker Studio" wordmark per `docs/development/brand.md`, and a right-aligned **Account** dropdown menu containing **Sign out**. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell.
 
 - Layout: `app/(app)/layout.tsx`
 - Header: `components/AppShellHeader.tsx`
-
-Sign-out still lives as a button on `/my-account` for now; it migrates into a header dropdown in Slice E2.
+- Account menu (client island): `components/UserMenu.tsx`
+- Sign-out action (layout-scoped server action): `app/(app)/actions.ts`
 
 **How to test**
 
@@ -125,8 +125,8 @@ Post-login / post-onboarding landing. Lists the parent's (non-deleted) child pro
 
 Data read uses the authed-user server client (`createClient()`), so the `child_profiles_owner_select` RLS policy is the gate — no service role used on this page. Auth + child-profile gating is enforced by `proxy.ts` (see "Route guards" above); any request that reaches this page is an authenticated parent with an active child.
 
-- Route: `app/my-account/page.tsx`
-- Sign-out action: `app/my-account/actions.ts` — calls `supabase.auth.signOut()`, redirects to `/login`. Triggered by a **Sign out** button in the page header.
+- Route: `app/(app)/my-account/page.tsx`
+- Sign-out is in the app shell header (see "App shell" above), not on this page anymore.
 
 ### `/my-games` (placeholder landing)
 
@@ -171,7 +171,7 @@ RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `
 
 - Consent-aware filtering inside `logEvent` (slice C2)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- Sign-out migration from `/my-account` body into the app shell header dropdown (Slice E2)
+- `/my-games` reads `projects` for the active child (Slice E3)
 - Platformer template engine, editor, Chatty AI, image gen (Week 2+)
 
 ---

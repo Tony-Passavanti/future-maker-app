@@ -19,7 +19,13 @@ test("parent on /my-account signs out and is redirected to /login; protected rou
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(page).toHaveURL(/\/my-account$/);
 
-  await page.getByRole("button", { name: /sign out/i }).click();
+  // Sign-out lives in the app shell header dropdown, not on the page body.
+  const header = page.getByRole("banner");
+  await expect(
+    page.locator("main").getByRole("button", { name: /sign out/i }),
+  ).toHaveCount(0);
+  await header.getByRole("button", { name: /account menu/i }).click();
+  await page.getByRole("menuitem", { name: /sign out/i }).click();
 
   // Proxy sends signed-out visitors to /login for any protected route.
   await expect(page).toHaveURL(/\/login$/);

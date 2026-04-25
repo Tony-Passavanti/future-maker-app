@@ -1,5 +1,7 @@
 import Image from "next/image";
 
+import { UserMenu } from "@/components/UserMenu";
+
 export function AppShellHeader() {
   return (
     <header className="flex h-14 items-center gap-3 border-b px-6">
@@ -13,6 +15,9 @@ export function AppShellHeader() {
       <span className="text-lg font-semibold tracking-tight">
         Future Maker Studio
       </span>
+      <div className="ml-auto">
+        <UserMenu />
+      </div>
     </header>
   );
 }
