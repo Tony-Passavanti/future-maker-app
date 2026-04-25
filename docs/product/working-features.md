@@ -166,6 +166,7 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 - Migrations apply cleanly: `supabase db reset`
 - Hook end-to-end: the `setActiveChild` integration test above exercises it with a real sign-in.
+- Projects RLS (own visible, others hidden): `npx vitest run lib/projects/projectsRls.test.ts`
 
 ---
 
