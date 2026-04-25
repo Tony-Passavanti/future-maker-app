@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice E2 (sign-out moved into app shell header dropdown).
+Reflects: `main` through Slice E3a (projects RLS uses JWT pseudonym_id claim).
 
 ---
 
@@ -159,6 +159,8 @@ Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/see
 Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects`, `sessions`, `events`, + detail tables for safety events (content encrypted at app layer — encryption helpers land in slice C3/Day 7).
 
 RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `SECURITY DEFINER` (fix migration `20260423000001`) and injects `pseudonym_id` + `active_child_profile_id` claims whenever `active_child_profile_id` is set in the parent's `raw_app_meta_data`.
+
+The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directly (migration `20260425000001`) instead of joining through `user_pseudonyms`. The original join-based policy returned nothing because `user_pseudonyms` has RLS enabled with no SELECT policy — RLS applies inside policy subqueries — so the join was empty for any authenticated user. The JWT-claim form keeps the "client never sees pseudonym_id" boundary intact while letting parents read their active child's projects.
 
 **How to test**
 
