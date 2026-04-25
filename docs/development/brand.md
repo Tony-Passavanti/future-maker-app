@@ -42,6 +42,8 @@ import Image from "next/image";
 
 - `app/signup/page.tsx` — above the card
 - `app/onboarding/page.tsx` — above the placeholder copy
+- `components/AppShellHeader.tsx` (used by `app/(app)/layout.tsx`) — header,
+  40 px, paired with the wordmark
 
 Add to this list when the logo lands in new surfaces so the next change can
 find every instance.

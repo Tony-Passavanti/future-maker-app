@@ -8,7 +8,7 @@ export default function AppShellLayout({
   return (
     <div className="flex min-h-screen flex-col">
       <AppShellHeader />
-      <div className="flex-1">{children}</div>
+      <div className="flex flex-1 flex-col">{children}</div>
     </div>
   );
 }
