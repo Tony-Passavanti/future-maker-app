@@ -41,3 +41,25 @@ test("editor preview mounts the playable platformer engine", async ({
   ).toBeHidden();
   await expect(preview.getByTestId("platformer-hud")).toContainText("Level 1");
 });
+
+test("platformer keyboard controls do not hijack app shell controls", async ({
+  page,
+}) => {
+  const email = `day5-keyboard-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page.getByTestId("platformer-canvas")).toBeVisible();
+
+  const accountMenu = page
+    .getByRole("banner")
+    .getByRole("button", { name: /account menu/i });
+  await accountMenu.focus();
+  await expect(accountMenu).toBeFocused();
+
+  await page.keyboard.press("Space");
+
+  await expect(page.getByRole("menuitem", { name: /sign out/i })).toBeVisible();
+});

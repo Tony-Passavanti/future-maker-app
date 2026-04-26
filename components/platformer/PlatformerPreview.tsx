@@ -19,6 +19,18 @@ type PlatformerPreviewProps = {
   config?: PlatformerConfig;
 };
 
+function isInteractiveKeyboardTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
+  return Boolean(
+    target.closest(
+      'button, input, textarea, select, a[href], [role="button"], [role="menuitem"], [contenteditable="true"]',
+    ),
+  );
+}
+
 function drawPlatformer(
   canvas: HTMLCanvasElement,
   config: PlatformerConfig,
@@ -91,6 +103,10 @@ export function PlatformerPreview({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (isInteractiveKeyboardTarget(event.target)) {
+        return;
+      }
+
       if (event.code === "ArrowLeft") {
         inputRef.current.left = true;
       }
@@ -105,6 +121,10 @@ export function PlatformerPreview({
     }
 
     function handleKeyUp(event: KeyboardEvent) {
+      if (isInteractiveKeyboardTarget(event.target)) {
+        return;
+      }
+
       if (event.code === "ArrowLeft") {
         inputRef.current.left = false;
       }
