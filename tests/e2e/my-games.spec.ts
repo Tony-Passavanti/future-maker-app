@@ -56,19 +56,34 @@ async function pseudonymIdFor(email: string): Promise<string> {
   return pseudo!.pseudonym_id;
 }
 
-test("My Games shows the active child's projects as cards", async ({ page }) => {
+test("My Games shows the active child's projects as cards, newest-edited first", async ({
+  page,
+}) => {
   const email = `e3b-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
 
   const admin = adminClient();
   const pseudonymId = await pseudonymIdFor(email);
-  const projectName = `Platformer-${randomUUID().slice(0, 6)}`;
+  const olderName = `Older-${randomUUID().slice(0, 6)}`;
+  const newerName = `Newer-${randomUUID().slice(0, 6)}`;
+
+  // Seed older first, then explicitly back-date its last_edited_at so the
+  // ordering doesn't depend on insert order or millisecond ties.
+  await admin.from("projects").insert([
+    { pseudonym_id: pseudonymId, name: olderName },
+    { pseudonym_id: pseudonymId, name: newerName },
+  ]);
   await admin
     .from("projects")
-    .insert({ pseudonym_id: pseudonymId, name: projectName });
+    .update({ last_edited_at: "2020-01-01T00:00:00Z" })
+    .eq("name", olderName);
 
   await page.goto("/my-games");
-  await expect(page.getByText(projectName)).toBeVisible();
+
+  const titles = await page
+    .locator("[data-slot='card-title']")
+    .allTextContents();
+  expect(titles).toEqual([newerName, olderName]);
 });
 
 test("My Games shows an empty state when the active child has no projects", async ({

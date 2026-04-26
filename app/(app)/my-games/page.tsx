@@ -38,9 +38,7 @@ export default async function MyGamesPage() {
           ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground text-sm">
-          No games yet. Use New Game to start one.
-        </p>
+        <p className="text-muted-foreground text-sm">No games yet.</p>
       )}
     </main>
   );
