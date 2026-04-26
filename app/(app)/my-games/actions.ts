@@ -3,14 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export async function createPlatformerProject() {
   // Auth + active-child gates live in proxy.ts. active_child_profile_id is
-  // stored on raw_app_meta_data; the JWT pseudonym_id claim is derived from
-  // it but isn't surfaced through getUser().app_metadata, so we resolve
-  // pseudonym_id via the admin client.
+  // stored on raw_app_meta_data; resolveActivePseudonym verifies the child
+  // actually belongs to this auth user before returning pseudonym_id, so a
+  // stale or tampered metadata value can't be used to act under another
+  // parent's pseudonym (writes here go through the service role and would
+  // otherwise bypass RLS).
   const supabase = await createClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) {
@@ -23,18 +26,11 @@ export async function createPlatformerProject() {
     throw new Error("No active child profile.");
   }
 
-  // projects has no INSERT policy by design — writes go through the
-  // service role. RLS on SELECT (E3a) still scopes the eventual read.
   const admin = createAdminClient();
-  const { data: pseudoRow, error: pseudoError } = await admin
-    .from("user_pseudonyms")
-    .select("pseudonym_id")
-    .eq("child_profile_id", activeChildId)
-    .single();
-  if (pseudoError || !pseudoRow) {
-    throw new Error(`Failed to resolve pseudonym: ${pseudoError?.message}`);
-  }
-  const pseudonymId = pseudoRow.pseudonym_id;
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
 
   const { count, error: countError } = await admin
     .from("projects")
