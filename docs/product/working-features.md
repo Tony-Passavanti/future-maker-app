@@ -134,7 +134,7 @@ Reached via the **Play** button on `/my-account`. Lists the active child's proje
 
 - Route: `app/(app)/my-games/page.tsx`
 
-The New Game button (creating a project from the Platformer template) lands in Slice E4. Until then the empty state directs users there.
+The empty state currently shows just "No games yet." — Slice E4 adds the New Game button (creating a project from the Platformer template).
 
 **How to test**
 
