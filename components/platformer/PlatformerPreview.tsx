@@ -19,6 +19,25 @@ type PlatformerPreviewProps = {
   config?: PlatformerConfig;
 };
 
+type PlatformerPreviewInstanceProps = {
+  config: PlatformerConfig;
+};
+
+const configKeys = new WeakMap<PlatformerConfig, number>();
+let nextConfigKey = 0;
+
+function getConfigKey(config: PlatformerConfig) {
+  const existingKey = configKeys.get(config);
+  if (existingKey !== undefined) {
+    return existingKey;
+  }
+
+  const key = nextConfigKey;
+  nextConfigKey += 1;
+  configKeys.set(config, key);
+  return key;
+}
+
 function isInteractiveKeyboardTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) {
     return false;
@@ -97,6 +116,12 @@ function drawPlatformer(
 export function PlatformerPreview({
   config = DEFAULT_PLATFORMER_CONFIG,
 }: PlatformerPreviewProps) {
+  return (
+    <PlatformerPreviewInstance key={getConfigKey(config)} config={config} />
+  );
+}
+
+function PlatformerPreviewInstance({ config }: PlatformerPreviewInstanceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<PlatformerInput>({});
   const [state, setState] = useState(() => createPlatformerState(config));

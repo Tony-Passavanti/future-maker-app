@@ -13,10 +13,8 @@ export default defineConfig({
   // empty.js — the same file the react-server condition would resolve to.
   resolve: {
     alias: {
-      "server-only": resolve(
-        __dirname,
-        "node_modules/server-only/empty.js",
-      ),
+      "@": resolve(__dirname),
+      "server-only": resolve(__dirname, "node_modules/server-only/empty.js"),
     },
   },
   test: {
