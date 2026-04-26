@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import { isPlatformerConfig } from "./config";
+import { isPlatformerConfig, normalizePlatformerConfig } from "./config";
 import { DEFAULT_PLATFORMER_CONFIG } from "./defaultConfig";
-import type { PlatformerConfig } from "./types";
+import type { PlatformerConfig, PlatformerLevel, PlatformerRect } from "./types";
 
 function configWith(
   patch: (config: PlatformerConfig) => PlatformerConfig,
@@ -13,6 +13,23 @@ function configWith(
 describe("isPlatformerConfig", () => {
   test("accepts the default platformer config", () => {
     expect(isPlatformerConfig(DEFAULT_PLATFORMER_CONFIG)).toBe(true);
+  });
+
+  test("normalizes valid config by stripping unknown keys", () => {
+    const config = structuredClone(DEFAULT_PLATFORMER_CONFIG) as PlatformerConfig & {
+      extra?: unknown;
+    };
+    config.extra = { giant: "x".repeat(100_000) };
+    (
+      config.levels[0] as PlatformerLevel & { extra?: unknown }
+    ).extra = "ignored";
+    (
+      config.levels[0].platforms[0] as PlatformerRect & { extra?: unknown }
+    ).extra = "ignored";
+
+    const normalized = normalizePlatformerConfig(config);
+
+    expect(normalized).toEqual(DEFAULT_PLATFORMER_CONFIG);
   });
 
   test.each([

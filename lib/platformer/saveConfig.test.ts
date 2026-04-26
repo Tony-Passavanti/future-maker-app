@@ -141,4 +141,37 @@ describe("savePlatformerConfigForUser", () => {
     expect(result).toEqual({ ok: false, error: "Project not found." });
     expect(bobProject?.game_state).toEqual(DEFAULT_PLATFORMER_CONFIG);
   });
+
+  test("persists normalized config without unknown client keys", async () => {
+    const edited = structuredClone(DEFAULT_PLATFORMER_CONFIG) as typeof DEFAULT_PLATFORMER_CONFIG & {
+      extra?: unknown;
+    };
+    edited.extra = { giant: "x".repeat(100_000) };
+    (
+      edited.levels[0] as (typeof edited.levels)[number] & { extra?: unknown }
+    ).extra = "ignored";
+    edited.levels[0].name = "Crystal Cove";
+
+    const result = await savePlatformerConfigForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      config: edited,
+    });
+
+    const { data: aliceProject } = await admin
+      .from("projects")
+      .select("game_state")
+      .eq("id", alice.projectId)
+      .single();
+
+    expect(result).toEqual({ ok: true });
+    expect(aliceProject?.game_state).toEqual({
+      ...DEFAULT_PLATFORMER_CONFIG,
+      levels: [
+        { ...DEFAULT_PLATFORMER_CONFIG.levels[0], name: "Crystal Cove" },
+        ...DEFAULT_PLATFORMER_CONFIG.levels.slice(1),
+      ],
+    });
+  });
 });

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Json } from "@/types/database.types";
 
-import { isPlatformerConfig } from "./config";
+import { normalizePlatformerConfig } from "./config";
 import type { PlatformerConfig } from "./types";
 import { resolveActivePseudonym } from "../projects/resolveActivePseudonym";
 
@@ -28,7 +28,8 @@ export async function savePlatformerConfigForUser(
     config: PlatformerConfig;
   },
 ): Promise<SavePlatformerConfigResult> {
-  if (!isPlatformerConfig(config)) {
+  const normalizedConfig = normalizePlatformerConfig(config);
+  if (!normalizedConfig) {
     return { ok: false, error: "Invalid platformer config." };
   }
 
@@ -40,7 +41,7 @@ export async function savePlatformerConfigForUser(
   const { data, error } = await admin
     .from("projects")
     .update({
-      game_state: toJson(config),
+      game_state: toJson(normalizedConfig),
       last_edited_at: new Date().toISOString(),
     })
     .eq("id", projectId)

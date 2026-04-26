@@ -39,14 +39,14 @@ function isFiniteNumber(value: unknown): value is number {
 function isNumberInRange(
   value: unknown,
   { min, max }: { min: number; max: number },
-) {
+): value is number {
   return isFiniteNumber(value) && value >= min && value <= max;
 }
 
 function isIntegerInRange(
   value: unknown,
   { min, max }: { min: number; max: number },
-) {
+): value is number {
   return (
     isFiniteNumber(value) &&
     Number.isInteger(value) &&
@@ -58,7 +58,7 @@ function isIntegerInRange(
 function isStringInRange(
   value: unknown,
   { min, max }: { min: number; max: number },
-) {
+): value is string {
   return (
     typeof value === "string" &&
     value.trim().length >= min &&
@@ -66,77 +66,169 @@ function isStringInRange(
   );
 }
 
-function isHexColor(value: unknown) {
+function isHexColor(value: unknown): value is string {
   return typeof value === "string" && HEX_COLOR_RE.test(value);
 }
 
-function isRect(value: unknown): value is PlatformerRect {
-  return (
-    isRecord(value) &&
-    isStringInRange(value.id, LIMITS.entityIdLength) &&
-    isNumberInRange(value.x, LIMITS.coordinate) &&
-    isNumberInRange(value.y, LIMITS.coordinate) &&
-    isNumberInRange(value.width, LIMITS.rectSize) &&
-    isNumberInRange(value.height, LIMITS.rectSize)
-  );
+function isPresent<T>(value: T | null): value is T {
+  return value !== null;
 }
 
-function isCollectible(value: unknown): value is PlatformerCollectible {
-  return (
-    isRecord(value) &&
-    isStringInRange(value.id, LIMITS.entityIdLength) &&
-    isNumberInRange(value.x, LIMITS.coordinate) &&
-    isNumberInRange(value.y, LIMITS.coordinate) &&
-    isNumberInRange(value.radius, LIMITS.collectibleRadius)
-  );
+function normalizeRect(value: unknown): PlatformerRect | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const { id, x, y, width, height } = value;
+  if (
+    !isStringInRange(id, LIMITS.entityIdLength) ||
+    !isNumberInRange(x, LIMITS.coordinate) ||
+    !isNumberInRange(y, LIMITS.coordinate) ||
+    !isNumberInRange(width, LIMITS.rectSize) ||
+    !isNumberInRange(height, LIMITS.rectSize)
+  ) {
+    return null;
+  }
+
+  return { id, x, y, width, height };
 }
 
-function isLevel(value: unknown): value is PlatformerLevel {
-  return (
-    isRecord(value) &&
-    isStringInRange(value.id, LIMITS.entityIdLength) &&
-    isStringInRange(value.name, LIMITS.levelNameLength) &&
-    isRecord(value.start) &&
-    isNumberInRange(value.start.x, LIMITS.coordinate) &&
-    isNumberInRange(value.start.y, LIMITS.coordinate) &&
-    isRect(value.goal) &&
-    Array.isArray(value.platforms) &&
-    value.platforms.length <= LIMITS.platforms.max &&
-    value.platforms.every(isRect) &&
-    Array.isArray(value.hazards) &&
-    value.hazards.length <= LIMITS.hazards.max &&
-    value.hazards.every(isRect) &&
-    Array.isArray(value.collectibles) &&
-    value.collectibles.length <= LIMITS.collectibles.max &&
-    value.collectibles.every(isCollectible)
-  );
+function normalizeCollectible(value: unknown): PlatformerCollectible | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const { id, x, y, radius } = value;
+  if (
+    !isStringInRange(id, LIMITS.entityIdLength) ||
+    !isNumberInRange(x, LIMITS.coordinate) ||
+    !isNumberInRange(y, LIMITS.coordinate) ||
+    !isNumberInRange(radius, LIMITS.collectibleRadius)
+  ) {
+    return null;
+  }
+
+  return { id, x, y, radius };
+}
+
+function normalizeLevel(value: unknown): PlatformerLevel | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const { id, name, start, goal: rawGoal } = value;
+  if (
+    !isStringInRange(id, LIMITS.entityIdLength) ||
+    !isStringInRange(name, LIMITS.levelNameLength) ||
+    !isRecord(start) ||
+    !isNumberInRange(start.x, LIMITS.coordinate) ||
+    !isNumberInRange(start.y, LIMITS.coordinate) ||
+    !Array.isArray(value.platforms) ||
+    value.platforms.length > LIMITS.platforms.max ||
+    !Array.isArray(value.hazards) ||
+    value.hazards.length > LIMITS.hazards.max ||
+    !Array.isArray(value.collectibles) ||
+    value.collectibles.length > LIMITS.collectibles.max
+  ) {
+    return null;
+  }
+
+  const goal = normalizeRect(rawGoal);
+  const platforms = value.platforms.map(normalizeRect);
+  const hazards = value.hazards.map(normalizeRect);
+  const collectibles = value.collectibles.map(normalizeCollectible);
+
+  if (
+    goal === null ||
+    !platforms.every(isPresent) ||
+    !hazards.every(isPresent) ||
+    !collectibles.every(isPresent)
+  ) {
+    return null;
+  }
+
+  return {
+    id,
+    name,
+    start: {
+      x: start.x,
+      y: start.y,
+    },
+    goal,
+    platforms,
+    hazards,
+    collectibles,
+  };
+}
+
+export function normalizePlatformerConfig(
+  value: unknown,
+): PlatformerConfig | null {
+  if (!isRecord(value) || !isRecord(value.world) || !isRecord(value.character)) {
+    return null;
+  }
+
+  const {
+    width: worldWidth,
+    height: worldHeight,
+    gravity,
+    backgroundColor,
+  } = value.world;
+  const {
+    name,
+    color,
+    width: characterWidth,
+    height: characterHeight,
+    speed,
+    jumpVelocity,
+  } = value.character;
+
+  if (
+    !isIntegerInRange(worldWidth, LIMITS.worldWidth) ||
+    !isIntegerInRange(worldHeight, LIMITS.worldHeight) ||
+    !isNumberInRange(gravity, LIMITS.gravity) ||
+    !isHexColor(backgroundColor) ||
+    !isStringInRange(name, LIMITS.characterNameLength) ||
+    !isHexColor(color) ||
+    !isNumberInRange(characterWidth, LIMITS.characterWidth) ||
+    !isNumberInRange(characterHeight, LIMITS.characterHeight) ||
+    !isNumberInRange(speed, LIMITS.characterSpeed) ||
+    !isNumberInRange(jumpVelocity, LIMITS.characterJumpVelocity) ||
+    !Array.isArray(value.levels) ||
+    value.levels.length < LIMITS.levels.min ||
+    value.levels.length > LIMITS.levels.max
+  ) {
+    return null;
+  }
+
+  const levels = value.levels.map(normalizeLevel);
+  if (!levels.every(isPresent)) {
+    return null;
+  }
+
+  return {
+    world: {
+      width: worldWidth,
+      height: worldHeight,
+      gravity,
+      backgroundColor,
+    },
+    character: {
+      name,
+      color,
+      width: characterWidth,
+      height: characterHeight,
+      speed,
+      jumpVelocity,
+    },
+    levels,
+  };
 }
 
 export function isPlatformerConfig(value: unknown): value is PlatformerConfig {
-  return (
-    isRecord(value) &&
-    isRecord(value.world) &&
-    isIntegerInRange(value.world.width, LIMITS.worldWidth) &&
-    isIntegerInRange(value.world.height, LIMITS.worldHeight) &&
-    isNumberInRange(value.world.gravity, LIMITS.gravity) &&
-    isHexColor(value.world.backgroundColor) &&
-    isRecord(value.character) &&
-    isStringInRange(value.character.name, LIMITS.characterNameLength) &&
-    isHexColor(value.character.color) &&
-    isNumberInRange(value.character.width, LIMITS.characterWidth) &&
-    isNumberInRange(value.character.height, LIMITS.characterHeight) &&
-    isNumberInRange(value.character.speed, LIMITS.characterSpeed) &&
-    isNumberInRange(
-      value.character.jumpVelocity,
-      LIMITS.characterJumpVelocity,
-    ) &&
-    Array.isArray(value.levels) &&
-    value.levels.length >= LIMITS.levels.min &&
-    value.levels.length <= LIMITS.levels.max &&
-    value.levels.every(isLevel)
-  );
+  return normalizePlatformerConfig(value) !== null;
 }
 
 export function resolvePlatformerConfig(value: unknown): PlatformerConfig {
-  return isPlatformerConfig(value) ? value : DEFAULT_PLATFORMER_CONFIG;
+  return normalizePlatformerConfig(value) ?? DEFAULT_PLATFORMER_CONFIG;
 }
