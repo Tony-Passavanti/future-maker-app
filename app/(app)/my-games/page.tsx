@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -34,12 +36,17 @@ export default async function MyGamesPage() {
         <ul className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
           {projects.map((project) => (
             <li key={project.id}>
-              <Card>
-                <CardHeader>
-                  <CardTitle>{project.name}</CardTitle>
-                </CardHeader>
-                <CardContent />
-              </Card>
+              <Link
+                href={`/games/${project.id}`}
+                className="block focus:outline-none focus-visible:ring-2"
+              >
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{project.name}</CardTitle>
+                  </CardHeader>
+                  <CardContent />
+                </Card>
+              </Link>
             </li>
           ))}
         </ul>

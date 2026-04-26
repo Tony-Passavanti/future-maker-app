@@ -42,18 +42,20 @@ export async function createPlatformerProject() {
   }
   const next = (count ?? 0) + 1;
 
-  const { error: insertError } = await admin
+  const { data: created, error: insertError } = await admin
     .from("projects")
     .insert({
       pseudonym_id: pseudonymId,
       name: `Platformer ${next}`,
       genre: "platformer",
       template_id: "platformer-v1",
-    });
-  if (insertError) {
-    throw new Error(`Failed to create project: ${insertError.message}`);
+    })
+    .select("id")
+    .single();
+  if (insertError || !created) {
+    throw new Error(`Failed to create project: ${insertError?.message}`);
   }
 
   revalidatePath("/my-games");
-  redirect("/my-games");
+  redirect(`/games/${created.id}`);
 }
