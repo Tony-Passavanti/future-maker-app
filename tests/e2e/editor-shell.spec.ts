@@ -42,6 +42,16 @@ test("owner clicks game card and lands on editor with preview + chatty panes", a
   await expect(page.getByTestId("editor-preview-pane")).toBeVisible();
 });
 
+test("malformed game id returns 404 instead of a server error", async ({
+  page,
+}) => {
+  const email = `e5-bad-id-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  const response = await page.goto("/games/not-a-uuid");
+  expect(response?.status()).toBe(404);
+});
+
 test("non-owner visiting /games/[id] gets 404 (RLS hides the row)", async ({
   page,
 }) => {

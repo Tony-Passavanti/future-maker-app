@@ -2,12 +2,21 @@ import { notFound } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default async function EditorPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+
+  // Bail before hitting Postgres on a malformed slug — projects.id is a
+  // uuid column and an invalid string would surface as a 500.
+  if (!UUID_RE.test(id)) {
+    notFound();
+  }
 
   // RLS scopes the read to the active child's projects (slice E3a). A
   // non-owner request returns no row, which we surface as 404.
