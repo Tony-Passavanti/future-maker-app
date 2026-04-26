@@ -11,6 +11,8 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:e2e": "playwright test",
+    "verify": "npm test && npm run lint && npx tsc --noEmit",
+    "verify:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
