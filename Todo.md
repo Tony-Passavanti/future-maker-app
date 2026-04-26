@@ -2,14 +2,16 @@
 
 Ordered by priority. Review this file at the start of each session before picking up work.
 
-## Where we are right now (2026-04-26, Day 5)
+## Where we are right now (2026-04-26, through planned Day 6)
 
-- **Calendar day:** 5 of 11 in the May-3 sprint (today = Sat Apr 26).
-- **Last merged:** PR #22 (Slice E5 — editor shell at `/games/[id]`).
-- **Days 1–3:** ✅ shipped on schedule (Slices A, C1, D1, D2, D3a–d).
-- **Day 3 rollover (app shell + my-games + New Game + editor shell):** ✅ shipped post-Day-3 as Slices E1–E5 (PRs #16, #17, #18, #19, #20, #22) by Day 5 morning.
-- **Day 4:** mostly absorbed elsewhere — see Day 4 section below for what shipped vs. moved to Day 7.
-- **Up next:** Day 5 — Platformer engine.
+- **Sprint status:** planned Day 6 work is merged.
+- **Last merged:** PR #26 (live Platformer config editor at `/games/[id]`).
+- **Days 1-3:** shipped on schedule (Slices A, C1, D1, D2, D3a-d).
+- **Day 3 rollover (app shell + my-games + New Game + editor shell):** shipped post-Day-3 as Slices E1-E5 (PRs #16, #17, #18, #19, #20, #22) by Day 5 morning.
+- **Day 4:** mostly absorbed elsewhere; see Day 4 section below for what shipped vs. moved to Day 7.
+- **Day 5:** Platformer engine shipped in PR #24.
+- **Day 6:** live Platformer config editor shipped in PR #26.
+- **Up next:** Day 7 - Chatty structured edits plus deferred consent/logging verification slices.
 - **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
@@ -20,9 +22,9 @@ Ordered by priority. Review this file at the start of each session before pickin
 
 ---
 
-## ✅ 1. Initialize Supabase locally + apply migrations
+## Done: 1. Initialize Supabase locally + apply migrations
 
-**Done.** `supabase init` ran; `[auth.hook.custom_access_token]` registered in `supabase/config.toml`; six migrations apply cleanly via `supabase db reset`; `supabase/seed.sql` populates `consent_scope_catalog`; types generated to `types/database.types.ts`. JWT hook later required two follow-up fix migrations (ambiguous-ref + `SECURITY DEFINER`) — both shipped.
+**Done.** `supabase init` ran; `[auth.hook.custom_access_token]` registered in `supabase/config.toml`; eight migrations apply cleanly via `supabase db reset`; `supabase/seed.sql` populates `consent_scope_catalog`; types generated to `types/database.types.ts`. JWT hook later required two follow-up fix migrations (ambiguous-ref + `SECURITY DEFINER`) - both shipped. Day 6 added `projects.game_state` for persisted Platformer config.
 
 ---
 
@@ -59,7 +61,7 @@ Add **on demand** as each component gets a live caller (per the no-abstraction-w
 
 ## Current foundation (verified 2026-04-26)
 
-- **Schema:** 6 migrations in `supabase/migrations/` (identity + consent, projects + sessions, events + detail tables, RLS, JWT hook, JWT-hook ambiguous-ref + SECURITY DEFINER fix, projects RLS via JWT pseudonym_id claim).
+- **Schema:** 8 migrations in `supabase/migrations/` (identity + consent, projects + sessions, events + detail tables, RLS, JWT hook, JWT-hook ambiguous-ref fix, projects RLS via JWT pseudonym_id claim, `projects.game_state`).
 - **Seed:** `supabase/seed.sql` populates `consent_scope_catalog`.
 - **Stack:** Next.js 16.2 + Turbopack + Tailwind v4 + TypeScript; Vitest for Zone 1/2/4 tests; Playwright for Zone 3.
 - **shadcn:** `base-nova` style, `slate` base color, `lucide` icons, CSS variables. Components added so far: button, card, input, label, dropdown-menu.
@@ -120,21 +122,27 @@ Status: **mostly absorbed elsewhere — only the consent screen actually shipped
 - ⏭️ **COPPA-gate verification (`ai_logging` off ⇒ `prompt_text` null in `ai_interactions`):** blocked until Day 7 because nothing writes `ai_interactions` until C3 / Chatty. Lands with that slice.
 - **Ship (revised):** consent screen done; remaining verifications absorbed into Day 7 alongside their natural callers.
 
-### Day 5 — Sat Apr 26 — Platformer engine 🟡 next up
+### Day 5 - Sat Apr 26 - Platformer engine - shipped
 
-- Canvas-based platformer driven entirely by a JSON `GameConfig` (character, levels, hazards, collectibles, colors, sounds).
+- Canvas-based platformer driven entirely by a JSON `GameConfig` (character, levels, hazards, collectibles, colors).
 - 3 pre-built levels, default character, one hazard type, coins.
-- Arrow-key movement, jump, win/lose states.
-- **Ship:** config-in, playable-game-out. No editor UI yet.
+- Arrow-key movement, jump, death on hazards, collect coins, level-complete, and game-complete states.
+- Level-complete message appears, then auto-advances to the next level and waits for Space before starting.
+- **PR #24:** playable Platformer preview renders in the editor shell.
+- **Ship (met):** config-in, playable-game-out. No saveable editor UI in this slice.
 
-The editor shell at `/games/[id]` (E5) already has the preview pane reserved; Day 5's engine renders into it. Day 6 wires real React state on top.
+The editor shell at `/games/[id]` (E5) already had the preview pane reserved; Day 5's engine renders into it. Day 6 wired real React state and persistence on top.
 
-### Day 6 — Sun Apr 27 — Editor: live preview wired to config
+### Day 6 - Sun Apr 27 - Editor: live preview wired to config - shipped
 
 - Editor renders the engine from a config stored in React state.
-- Manual control panel (dev-only, hidden in demo) to mutate config and confirm preview updates live.
+- Manual control panel mutates Level 1 name and character color; preview updates live.
 - Save button persists config to `projects.game_state`.
-- **Ship:** editing config → preview updates → save round-trips.
+- Save path scopes writes by the active child's resolved `pseudonym_id`.
+- Platformer config validation is bounded and persisted payloads are normalized so unknown client keys are stripped.
+- Editable controls are disabled during save to avoid stale save-status races.
+- **PR #26:** live Platformer config editing and save round-trip.
+- **Ship (met):** editing config -> preview updates -> save round-trips.
 
 ### Day 7 — Mon Apr 28 — Chatty: structured edits
 
