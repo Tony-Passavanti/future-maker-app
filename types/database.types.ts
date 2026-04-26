@@ -527,6 +527,7 @@ export type Database = {
           completion_status: Database["public"]["Enums"]["completion_status"]
           created_at: string
           genre: Database["public"]["Enums"]["project_genre"]
+          game_state: Json
           id: string
           iteration_count: number
           last_edited_at: string
@@ -541,6 +542,7 @@ export type Database = {
           completion_status?: Database["public"]["Enums"]["completion_status"]
           created_at?: string
           genre?: Database["public"]["Enums"]["project_genre"]
+          game_state?: Json
           id?: string
           iteration_count?: number
           last_edited_at?: string
@@ -555,6 +557,7 @@ export type Database = {
           completion_status?: Database["public"]["Enums"]["completion_status"]
           created_at?: string
           genre?: Database["public"]["Enums"]["project_genre"]
+          game_state?: Json
           id?: string
           iteration_count?: number
           last_edited_at?: string
@@ -949,4 +952,3 @@ export const Constants = {
     },
   },
 } as const
-

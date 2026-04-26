@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` plus Slice Day 5 (playable platformer preview).
+Reflects: `main` plus Slice Day 6 (live Platformer config editing).
 
 ---
 
@@ -129,23 +129,29 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 - Route: `app/(app)/my-account/page.tsx`
 - Sign-out is in the app shell header (see "App shell" above), not on this page anymore.
 
-### `/games/[id]` (editor shell + platformer preview)
+### `/games/[id]` (editor shell + platformer config editing)
 
 Reached from a `/my-games` card or the New Game redirect. Reads the project via the authed-user server client; the `projects_owner_select` RLS policy ensures non-owners get an empty result, which the page surfaces as `notFound()` (Next renders the standard 404). Layout is a 60/40 split:
 
-- `editor-preview-pane` — playable canvas-based Platformer preview using the default config.
-- `editor-chatty-pane` — placeholder until Chatty AI lands (Day 7).
+- `editor-preview-pane` — playable canvas-based Platformer preview using the project's current config.
+- `editor-chatty-pane` — manual Platformer tuning controls until Chatty AI lands (Day 7).
 
 - Route: `app/(app)/games/[id]/page.tsx`
+- Editor component: `components/platformer/PlatformerEditor.tsx`
 - Preview component: `components/platformer/PlatformerPreview.tsx`
 - Engine/config: `lib/platformer/{engine,defaultConfig,types}.ts`
+- Save action: `app/(app)/games/[id]/actions.ts`
+- Config save E2E: `tests/e2e/editor-config.spec.ts`
 
 The preview starts paused with `Level 1 - Press Space to start`. Space starts the level. Arrow keys move; Space/ArrowUp jump. Reaching a goal shows `Level complete!`, then auto-advances to the next level and waits for Space again. The default config ships with 3 levels, hazards, coins, and placeholder rectangle/circle art.
+
+The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config.
 
 **How to test**
 
 - Unit: `npx vitest run lib/platformer/engine.test.ts` — ready/start/collect/hazard/level-complete/final-win state transitions.
 - E2E: `npx playwright test tests/e2e/editor-shell.spec.ts tests/e2e/platformer-engine.spec.ts` — owner navigates from card click, RLS-driven 404 for non-owner, and playable preview mounts with the Space-to-start flow.
+- E2E: `npx playwright test tests/e2e/editor-config.spec.ts` — config edits update the preview immediately and persist after reload.
 
 ### `/my-games` (active child's projects)
 
@@ -202,7 +208,6 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 - End-to-end JWT-hook verification via `logEvent` (rescheduled from Day 4 to Day 7)
 - COPPA-gate verification: `ai_logging` off ⇒ `prompt_text` null in `ai_interactions` (rescheduled from Day 4 to Day 7 — `ai_interactions` has no writer until C3)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- Live editor controls + save round-trip for platformer config (Day 6)
 - Chatty AI, image gen (Week 2+)
 
 ---
