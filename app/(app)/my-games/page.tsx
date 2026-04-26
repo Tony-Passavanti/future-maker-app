@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -5,6 +6,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+
+import { createPlatformerProject } from "./actions";
 
 export default async function MyGamesPage() {
   // Auth + active-child gates live in proxy.ts. The projects_owner_select
@@ -21,8 +24,11 @@ export default async function MyGamesPage() {
 
   return (
     <main className="flex flex-1 flex-col items-center gap-6 p-6">
-      <div className="w-full max-w-3xl">
+      <div className="flex w-full max-w-3xl items-center justify-between">
         <h1 className="text-2xl font-semibold">My Games</h1>
+        <form action={createPlatformerProject}>
+          <Button type="submit">New Game</Button>
+        </form>
       </div>
       {projects && projects.length > 0 ? (
         <ul className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">

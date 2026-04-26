@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice E3b (/my-games renders the active child's projects).
+Reflects: `main` through Slice E4 (New Game button creates a Platformer project).
 
 ---
 
@@ -133,12 +133,13 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 Reached via the **Play** button on `/my-account`. Lists the active child's projects as cards (newest-edited first) or an empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim — no service role used here.
 
 - Route: `app/(app)/my-games/page.tsx`
+- Action: `app/(app)/my-games/actions.ts` — `createPlatformerProject` resolves the active child's `pseudonym_id` via the admin client (the JWT claim isn't surfaced through `getUser()`), then inserts a `projects` row (`genre = 'platformer'`, `template_id = 'platformer-v1'`, name auto-numbered `Platformer N`) using the service role since `projects` has no INSERT policy. After insert it `revalidatePath('/my-games')` and redirects back so the new card is visible.
 
-The empty state currently shows just "No games yet." — Slice E4 adds the New Game button (creating a project from the Platformer template).
+The empty state shows "No games yet." Clicking **New Game** in the header creates the first project; subsequent clicks auto-increment the suffix. The redirect target moves to `/games/[id]` once the editor route ships in Slice E5.
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/my-games.spec.ts` — covers populated and empty cases.
+- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, single-create, and auto-numbered cases.
 
 ### Event logging — basic insert (slice C1)
 
@@ -180,7 +181,7 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 - Consent-aware filtering inside `logEvent` (slice C2)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- New Game button on `/my-games` creates a Platformer project (Slice E4)
+- Editor shell at `/games/[id]` + redirect target swap on New Game (Slice E5)
 - Platformer template engine, editor, Chatty AI, image gen (Week 2+)
 
 ---
