@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice E4 (New Game button creates a Platformer project).
+Reflects: `main` through Slice E5 (editor shell at /games/[id]).
 
 ---
 
@@ -128,6 +128,19 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 - Route: `app/(app)/my-account/page.tsx`
 - Sign-out is in the app shell header (see "App shell" above), not on this page anymore.
 
+### `/games/[id]` (editor shell)
+
+Reached from a `/my-games` card or the New Game redirect. Reads the project via the authed-user server client; the `projects_owner_select` RLS policy ensures non-owners get an empty result, which the page surfaces as `notFound()` (Next renders the standard 404). Layout is a 60/40 split with placeholder copy in each pane:
+
+- `editor-preview-pane` — placeholder until the platformer engine lands (Day 5).
+- `editor-chatty-pane` — placeholder until Chatty AI lands (Day 7).
+
+- Route: `app/(app)/games/[id]/page.tsx`
+
+**How to test**
+
+- E2E: `npx playwright test tests/e2e/editor-shell.spec.ts` — owner navigates from card click + RLS-driven 404 for non-owner.
+
 ### `/my-games` (active child's projects)
 
 Reached via the **Play** button on `/my-account`. Lists the active child's projects as cards (newest-edited first) or an empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim — no service role used here.
@@ -135,7 +148,7 @@ Reached via the **Play** button on `/my-account`. Lists the active child's proje
 - Route: `app/(app)/my-games/page.tsx`
 - Action: `app/(app)/my-games/actions.ts` — `createPlatformerProject` resolves the active child's `pseudonym_id` via the admin client (the JWT claim isn't surfaced through `getUser()`), then inserts a `projects` row (`genre = 'platformer'`, `template_id = 'platformer-v1'`, name auto-numbered `Platformer N`) using the service role since `projects` has no INSERT policy. After insert it `revalidatePath('/my-games')` and redirects back so the new card is visible.
 
-The empty state shows "No games yet." Clicking **New Game** in the header creates the first project; subsequent clicks auto-increment the suffix. The redirect target moves to `/games/[id]` once the editor route ships in Slice E5.
+The empty state shows "No games yet." Clicking **New Game** in the header creates the first project and redirects into the editor at `/games/[id]`; subsequent clicks auto-increment the suffix. Each card is also a link to its project's editor.
 
 **How to test**
 
@@ -181,7 +194,8 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 - Consent-aware filtering inside `logEvent` (slice C2)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- Editor shell at `/games/[id]` + redirect target swap on New Game (Slice E5)
+- Consent-aware filtering inside `logEvent` (slice C2 — Day 4 plan)
+- Real engine + editor inside the editor shell (Day 5+)
 - Platformer template engine, editor, Chatty AI, image gen (Week 2+)
 
 ---

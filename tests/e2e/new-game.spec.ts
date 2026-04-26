@@ -46,7 +46,10 @@ test("New Game button creates a Platformer project that appears on /my-games", a
 
   await page.getByRole("button", { name: /new game/i }).click();
 
-  await expect(page).toHaveURL(/\/my-games$/);
+  // E5 swapped the redirect target to /games/[id]; the new card is visible
+  // on the next /my-games visit.
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await page.goto("/my-games");
   await expect(
     page.locator("[data-slot='card-title']").getByText("Platformer 1"),
   ).toBeVisible();
@@ -60,11 +63,15 @@ test("New Game button auto-numbers subsequent platformer projects", async ({
 
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+
+  await page.goto("/my-games");
   await expect(
     page.locator("[data-slot='card-title']").getByText("Platformer 1"),
   ).toBeVisible();
-
-  await page.getByRole("button", { name: /new game/i }).click();
   await expect(
     page.locator("[data-slot='card-title']").getByText("Platformer 2"),
   ).toBeVisible();

@@ -1,0 +1,52 @@
+import { notFound } from "next/navigation";
+
+import { createClient } from "@/lib/supabase/server";
+
+export default async function EditorPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+
+  // RLS scopes the read to the active child's projects (slice E3a). A
+  // non-owner request returns no row, which we surface as 404.
+  const supabase = await createClient();
+  const { data: project, error } = await supabase
+    .from("projects")
+    .select("id, name")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`Failed to load project: ${error.message}`);
+  }
+  if (!project) {
+    notFound();
+  }
+
+  return (
+    <main className="flex flex-1 flex-col p-6">
+      <h1 className="mb-4 text-2xl font-semibold">{project.name}</h1>
+      <div className="grid flex-1 grid-cols-5 gap-4">
+        <section
+          data-testid="editor-preview-pane"
+          aria-label="Game preview"
+          className="bg-muted col-span-3 flex items-center justify-center rounded-lg border"
+        >
+          <p className="text-muted-foreground text-sm">
+            Preview lands with the engine.
+          </p>
+        </section>
+        <section
+          data-testid="editor-chatty-pane"
+          aria-label="Chatty"
+          className="col-span-2 flex items-center justify-center rounded-lg border"
+        >
+          <p className="text-muted-foreground text-sm">
+            Chatty lands with the AI edits.
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}
