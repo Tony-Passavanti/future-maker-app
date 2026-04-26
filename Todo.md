@@ -43,7 +43,7 @@ Before writing more application code, define how we work together:
 Split into three slices, each landing with its caller (no code without a live caller):
 
 - **C1 — basic insert (Day 1):** `logEvent({ childProfileId, eventType, payload })` resolves `pseudonym_id` from `child_profiles` and inserts one row in `events`. No consent filtering, no detail tables. Zone 2 integration test against local Supabase.
-- **C2 — consent filtering (Day 4, when consent UI lands):** applies active-consent-scope filter to the payload before insert (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`).
+- **C2 — consent filtering (Day 7, when Chatty becomes the first live caller):** applies active-consent-scope filter to the payload before insert (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`). Originally scheduled for Day 4 alongside the consent UI; rescheduled because the consent UI itself shipped during onboarding (no separate Day 4 slice was needed) and `logEvent` still has no caller writing prompt/response text until Chatty.
 - **C3 — detail tables (Day 7, when Chatty lands):** optional write to `ai_interactions` / `safety_events` detail rows alongside the `events` row.
 
 ### `lib/encryption.ts` — deferred to Day 7
@@ -125,11 +125,13 @@ If Day 3 runs long, the app-shell/editor-shell portion can compress into Day 4 (
 
 ### Day 4 — Fri Apr 25 — Consent flow + JWT hook verification
 
-- Parent consent screen during onboarding. Writes to `consent_records` (append-only).
-- **Slice C2 — `feat/log-event-consent-filter`:** extend `logEvent` to look up active consent scopes for the child and strip payload fields not permitted by scope (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`). Zone 2 integration test covering allowed + denied cases.
-- Verify JWT hook end-to-end: log an event as the kid's parent session, confirm `pseudonym_id` lands in `events`.
-- Verify COPPA gate: with `ai_logging` off, `prompt_text` is `null` in `ai_interactions`.
-- **Ship:** data foundation provably working in the app, not just in migrations.
+Status: **mostly absorbed elsewhere — only the consent screen actually shipped on Day 4.** Tracked here so nothing is forgotten.
+
+- ✅ Parent consent screen during onboarding (writes `consent_records` append-only) — shipped earlier in the onboarding flow (PR #8), not as its own Day 4 slice.
+- ⏭️ **Slice C2 — `feat/log-event-consent-filter`:** moved to **Day 7**. `logEvent` still has no caller writing `prompt_text` / `response_text` until Chatty, so building C2 now would violate the "no abstraction without a caller" rule in `CLAUDE.md`.
+- ⏭️ **End-to-end JWT-hook verification via `logEvent`:** moved to **Day 7**. The JWT-claim half is already proven by `lib/onboarding/setActiveChild.test.ts`; the round-trip "log an event as the parent session and confirm `pseudonym_id` lands in `events`" test piggybacks on Chatty's first real caller.
+- ⏭️ **COPPA-gate verification (`ai_logging` off ⇒ `prompt_text` null in `ai_interactions`):** blocked until Day 7 because nothing writes `ai_interactions` until C3 / Chatty. Lands with that slice.
+- **Ship (revised):** consent screen done; remaining verifications absorbed into Day 7 alongside their natural callers.
 
 ### Day 5 — Sat Apr 26 — Platformer engine
 
@@ -147,13 +149,18 @@ If Day 3 runs long, the app-shell/editor-shell portion can compress into Day 4 (
 
 ### Day 7 — Mon Apr 28 — Chatty: structured edits
 
+Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty is the first real caller for all of them, so they land in the same slice family.
+
 - Chat panel UI (shadcn).
 - Claude API call with a tool/schema that emits structured edits to `GameConfig` (not free-form code).
+- **Slice C2 — `feat/log-event-consent-filter` (rescheduled from Day 4):** look up the child's active consent scopes and strip payload fields not permitted by scope (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`). Zone 2 integration test covering allowed + denied cases. Lands before C3 since C3 builds on it.
 - **Slice C3 — `feat/log-event-detail-tables`:** extend `logEvent` so `ai_interaction` / `safety_event` event types also write a row to their detail table, with the `events.id` as the parent. Zone 2 integration test.
 - **`lib/encryption.ts`:** AES-GCM helpers, key from `FMS_SAFETY_ENCRYPTION_KEY` (local) / Supabase Vault (prod). Zone 1 unit tests (round-trip, wrong-key rejection).
 - Apply edits to config state; log each exchange via `logEvent` as `ai_interaction`.
 - Basic prompt filter (disallow list) before the API call; on trip, write `safety_event` with `trigger_content_encrypted` set via the encryption lib.
-- **Ship:** kid types "make him jump higher" → jump velocity changes → game updates; flagged prompt writes encrypted `safety_event`.
+- **End-to-end JWT-hook verification via `logEvent` (rescheduled from Day 4):** with the parent signed in via the real auth flow, call `logEvent` and assert `pseudonym_id` in the resulting `events` row matches the JWT claim. One Zone 4 integration test.
+- **COPPA-gate verification (rescheduled from Day 4):** with `ai_logging` off, an `ai_interaction` write through `logEvent` produces `prompt_text = null` / `response_text = null` in `ai_interactions`. Zone 2 integration test using the C2 + C3 path together.
+- **Ship:** kid types "make him jump higher" → jump velocity changes → game updates; flagged prompt writes encrypted `safety_event`; logged Day 4 verifications green.
 
 ### Day 8 — Tue Apr 29 — Image generation with approve/retry gate
 
