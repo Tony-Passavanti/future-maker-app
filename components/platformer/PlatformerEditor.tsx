@@ -80,6 +80,7 @@ export function PlatformerEditor({
           <Input
             id="level-1-name"
             value={firstLevel?.name ?? ""}
+            disabled={isPending}
             onChange={(event) => updateFirstLevelName(event.target.value)}
           />
         </div>
@@ -89,6 +90,7 @@ export function PlatformerEditor({
             id="character-color"
             type="color"
             value={config.character.color}
+            disabled={isPending}
             onChange={(event) => updateCharacterColor(event.target.value)}
             className="h-10 p-1"
           />
