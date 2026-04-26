@@ -44,7 +44,15 @@ Use `.github/pull_request_template.md`. Every PR must paste real red + green tes
 
 ### After every push to a PR branch: Codex review loop
 
-Every push that updates an open PR's head ref must be followed by a Codex review pass. Follow-up pushes are not exempt.
+Every push that updates an open PR's head ref must be followed by a Codex review pass unless the entire diff since the last Codex review is documentation-only. Follow-up pushes are not exempt just because their latest commit is documentation-only.
+
+Documentation-only means every changed file since the last Codex review is one of:
+
+- `*.md`
+- `docs/**`
+- `.github/pull_request_template.md`
+
+Do not skip review if any changed file outside that set is present, including scripts, app code, tests, config, migrations, package files, GitHub workflows, `.agents/**`, `AGENTS.md`, or `CLAUDE.md`. When in doubt, run the review.
 
 1. **Run the Codex review script.**
 
