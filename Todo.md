@@ -2,39 +2,27 @@
 
 Ordered by priority. Review this file at the start of each session before picking up work.
 
----
+## Where we are right now (2026-04-26, Day 5)
 
-## 0. Build out the Claude / dev workflow (DO FIRST — blocker for more coding)
-
-Before writing more application code, define how we work together:
-
-- Unit testing conventions — framework choice (Vitest vs. Jest), location (`__tests__/` vs. colocated), coverage expectations, when a PR requires tests
-- Integration / end-to-end testing approach — Playwright? Supabase local stack in CI?
-- Code style beyond ESLint defaults — formatting, import order, file naming, component structure
-- Git workflow — branch naming, commit message style, PR template, review process
-- Standardized task flow — when to plan vs. implement, when to spawn subagents, when to ask for review
-- Database migration workflow — how to write, review, and apply migrations safely
-- Environment variable / secrets management — `.env.local` convention, Supabase Vault usage
-- What goes in `CLAUDE.md` / `AGENTS.md` for persistent agent guidance
-- When Claude should run the dev server / write tests proactively vs. report and wait
-
-**Deliverable:** updated `CLAUDE.md` (or dedicated `docs/workflow.md`) that captures these conventions.
+- **Calendar day:** 5 of 11 in the May-3 sprint (today = Sat Apr 26).
+- **Last merged:** PR #22 (Slice E5 — editor shell at `/games/[id]`).
+- **Days 1–3:** ✅ shipped on schedule (Slices A, C1, D1, D2, D3a–d).
+- **Day 3 rollover (app shell + my-games + New Game + editor shell):** ✅ shipped post-Day-3 as Slices E1–E5 (PRs #16, #17, #18, #19, #20, #22) by Day 5 morning.
+- **Day 4:** mostly absorbed elsewhere — see Day 4 section below for what shipped vs. moved to Day 7.
+- **Up next:** Day 5 — Platformer engine.
+- **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
 
-## 1. Initialize Supabase locally + apply migrations
+## ✅ 0. Claude / dev workflow
 
-- `cd future-maker-app && npx supabase init`
-- Register the JWT hook in `supabase/config.toml`:
-  ```toml
-  [auth.hook.custom_access_token]
-  enabled = true
-  uri = "pg-functions://postgres/public/custom_access_token_hook"
-  ```
-- `npx supabase start` (requires Docker)
-- Verify the 5 migrations in `supabase/migrations/` apply cleanly
-- Run `seed.sql` to populate `consent_scope_catalog`
-- Generate types: `npx supabase gen types typescript --local > types/database.types.ts`
+**Done.** Conventions live in `docs/development/workflow.md` (git, PR rules, Codex review loop, env, file naming, dev-server policy, Node version pin, formatter / linter setup) and in `docs/development/tdd-rules.md` (per-zone test approach). `CLAUDE.md` references both.
+
+---
+
+## ✅ 1. Initialize Supabase locally + apply migrations
+
+**Done.** `supabase init` ran; `[auth.hook.custom_access_token]` registered in `supabase/config.toml`; six migrations apply cleanly via `supabase db reset`; `supabase/seed.sql` populates `consent_scope_catalog`; types generated to `types/database.types.ts`. JWT hook later required two follow-up fix migrations (ambiguous-ref + `SECURITY DEFINER`) — both shipped.
 
 ---
 
@@ -42,9 +30,9 @@ Before writing more application code, define how we work together:
 
 Split into three slices, each landing with its caller (no code without a live caller):
 
-- **C1 — basic insert (Day 1):** `logEvent({ childProfileId, eventType, payload })` resolves `pseudonym_id` from `child_profiles` and inserts one row in `events`. No consent filtering, no detail tables. Zone 2 integration test against local Supabase.
-- **C2 — consent filtering (Day 4, when consent UI lands):** applies active-consent-scope filter to the payload before insert (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`).
-- **C3 — detail tables (Day 7, when Chatty lands):** optional write to `ai_interactions` / `safety_events` detail rows alongside the `events` row.
+- ✅ **C1 — basic insert (Day 1, PR #5):** `logEvent({ childProfileId, eventType, payload })` resolves `pseudonym_id` from `child_profiles` and inserts one row in `events`. No consent filtering, no detail tables. Zone 2 integration test in `lib/logEvent.test.ts`.
+- ⏭️ **C2 — consent filtering (Day 7, when Chatty becomes the first live caller):** applies active-consent-scope filter to the payload before insert (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`). Originally scheduled for Day 4 alongside the consent UI; rescheduled because the consent UI itself shipped during onboarding (no separate Day 4 slice was needed) and `logEvent` still has no caller writing prompt/response text until Chatty.
+- ⏭️ **C3 — detail tables (Day 7, when Chatty lands):** optional write to `ai_interactions` / `safety_events` detail rows alongside the `events` row.
 
 ### `lib/encryption.ts` — deferred to Day 7
 
@@ -54,43 +42,40 @@ AES-GCM helpers for `safety_events.trigger_content_encrypted`. Has no caller unt
 
 ## 3. Add core shadcn components
 
-Likely needs: button (already added), input, label, form, card, dialog, dropdown-menu, select, toast (for consent flows and auth UI).
+Add **on demand** as each component gets a live caller (per the no-abstraction-without-caller rule). Original list was: button, input, label, form, card, dialog, dropdown-menu, select, toast.
 
-`npx shadcn@latest add input label card dialog form select dropdown-menu sonner`
-
----
-
-## 4. Set up git remote + push to GitHub
-
-- Create GitHub repo (private to start)
-- Add remote, push `main`
-- Set up branch protection once branching workflow is decided in step 0
-- Connect Vercel to the repo for preview deploys
+- ✅ `button`, `card`, `input`, `label`, `dropdown-menu` — added during Slices D1, D2, E1, E2, E3.
+- ⏭️ `form`, `dialog`, `select`, `sonner` (toast) — add when their first caller lands. Likely Day 8 (image-gen approve/retry dialog) for `dialog`, Day 9 (toasts) for `sonner`.
 
 ---
 
-## Current state (what's already done this session)
+## ✅ 4. Set up git remote + push to GitHub
 
-- **Schema designed and drafted** — 5 migrations in `supabase/migrations/` (identity + consent, projects + sessions, events + detail tables, RLS, JWT hook)
-- **Seed file** — `supabase/seed.sql` with consent scope catalog
-- **Next.js 16.2 + Turbopack + Tailwind v4 + TypeScript** scaffolded in `future-maker-app/`
-- **shadcn initialized** — `base-nova` style, `slate` base color, `lucide` icons, CSS variables
+**Done.** Repo at `https://github.com/Tony-Passavanti/future-maker-app`. Squash-merge to `main` is the policy; per-PR Codex review loop in place (see `workflow.md`).
+
+⏭️ **Vercel preview deploys** — still TODO; planned for Day 10 alongside the demo-grade deploy.
+
+---
+
+## Current foundation (verified 2026-04-26)
+
+- **Schema:** 6 migrations in `supabase/migrations/` (identity + consent, projects + sessions, events + detail tables, RLS, JWT hook, JWT-hook ambiguous-ref + SECURITY DEFINER fix, projects RLS via JWT pseudonym_id claim).
+- **Seed:** `supabase/seed.sql` populates `consent_scope_catalog`.
+- **Stack:** Next.js 16.2 + Turbopack + Tailwind v4 + TypeScript; Vitest for Zone 1/2/4 tests; Playwright for Zone 3.
+- **shadcn:** `base-nova` style, `slate` base color, `lucide` icons, CSS variables. Components added so far: button, card, input, label, dropdown-menu.
+- **Working features (post-merge):** see `docs/product/working-features.md` — single source of truth for what runs end-to-end today.
 
 ## May 3 sprint — 11-day plan (Apr 22 → May 3, 2026)
 
 One slice per day where possible. Each day's deliverable must ship: test + lint + typecheck green, merged to `main`. If a day slips, the next day compresses — do not push the demo date.
 
-### Day 1 — Apr 22 / 23 — Foundation: event logging
+### Day 1 — Apr 22 / 23 — Foundation: event logging ✅ shipped
 
-Three PR-sized slices:
+- ✅ **Slice A — `chore/vitest-bootstrap` (PR #3):** Vitest + `@vitest/ui` installed, `npm test` wired, smoke test.
+- ✅ **Slice C1 — `feat/log-event-basic` (PR #5):** `logEvent` inserts an `events` row with `pseudonym_id` resolved from `child_profile_id`. Zone 2 integration test in `lib/logEvent.test.ts`.
+- ⏭️ **Encryption lib deferred to Day 7.** No caller until Chatty's safety-event path exists.
 
-- **Slice A — `chore/vitest-bootstrap` (shipped, PR #3):** Vitest + `@vitest/ui` installed, `npm test` wired, smoke test.
-- **Slice C1 — `feat/log-event-basic` (in progress):** `logEvent` inserts an `events` row with `pseudonym_id` resolved from `child_profile_id`. Zone 2 integration test against local Supabase. Ship only the basic insert path — no consent filter, no detail tables.
-- **Encryption lib deferred to Day 7.** No caller until Chatty's safety-event path exists.
-
-Consent filtering (Slice C2) and detail-table writes (Slice C3) land with their callers on Day 4 and Day 7 respectively (see §2 above).
-
-**Day 1 done when:** Slice A merged ✓, Slice C1 merged.
+Consent filtering (Slice C2) and detail-table writes (Slice C3) land with their callers on Day 7 (see §2 above and Day 4 below).
 
 ### Day 2 — Wed Apr 23 — Parent auth + child profile creation ✅ ship criterion met
 
@@ -107,36 +92,42 @@ Shipped (PRs #8, #9, #10):
 
 **Ship (met):** parent can sign up, child profile created, JWT carries `pseudonym_id`. ✓
 
-### Day 3 — Thu Apr 24 — Login + route guards, then app shell + routing
+### Day 3 — Thu Apr 24 — Login + route guards, then app shell + routing ✅ shipped (with rollover)
 
-**First: Slice D3 — rolled over from Day 2**
-- `/login` page with `signInWithPassword` (shadcn form, mirrors `/signup`).
-- Route guards in `proxy.ts` (or a layout-level check): unauthenticated user hitting a protected route → `/login`; authenticated parent with no child profile → `/onboarding`. Protected set at minimum: `/my-games` and downstream app routes. `/signup`, `/login`, `/onboarding` stay open to authenticated-without-child.
-- E2E: login happy path + redirect assertions for each guard branch.
+**Slice D3 — rolled over from Day 2 — ✅ all merged:**
+- ✅ **D3a (PR #11):** `/my-account` parent account hub.
+- ✅ **D3b (PR #12):** `/login` page with `signInWithPassword`.
+- ✅ **D3c (PR #13):** default-deny route guards in `proxy.ts`.
+- ✅ **D3d (PR #14):** sign-out button on `/my-account` (later moved into the header in E2).
 
-**Then: original Day 3 work**
-- Top-level layout, nav, "My Games" list (reads `projects` for the child).
-- **New Game** button → creates a project from the Platformer template → redirects to editor.
-- Editor shell: split layout (preview 60 / Chatty 40), placeholder content.
-- Shadcn adds: `input label card dialog form select dropdown-menu sonner`.
-- **Ship:** login works, guards redirect correctly, full route tree navigable end-to-end.
+**Original Day 3 (app shell + my-games + New Game + editor shell) — rolled forward to Day 5 morning, shipped as Slices E1–E5:**
+- ✅ **E1 (PR #16):** App shell `(app)` route group with logo + wordmark header.
+- ✅ **E2 (PR #17):** Sign-out moved into header dropdown.
+- ✅ **E3a (PR #18):** Projects RLS uses JWT `pseudonym_id` claim — fixed a latent policy bug discovered when E3b first tried to read projects.
+- ✅ **E3b (PR #19):** `/my-games` renders the active child's projects (cards + empty state).
+- ✅ **E4 (PR #20):** New Game button creates a Platformer project (auto-named).
+- ✅ **E5 (PR #22):** Editor shell at `/games/[id]` (preview + Chatty placeholders).
 
-If Day 3 runs long, the app-shell/editor-shell portion can compress into Day 4 (consent flow is already partially landed, so Day 4 has slack).
+**Ship (met):** login + guards green; full route tree (`/signup` → `/onboarding` → `/my-account` → `/my-games` → `/games/[id]`) navigable end-to-end with RLS-enforced ownership.
 
 ### Day 4 — Fri Apr 25 — Consent flow + JWT hook verification
 
-- Parent consent screen during onboarding. Writes to `consent_records` (append-only).
-- **Slice C2 — `feat/log-event-consent-filter`:** extend `logEvent` to look up active consent scopes for the child and strip payload fields not permitted by scope (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`). Zone 2 integration test covering allowed + denied cases.
-- Verify JWT hook end-to-end: log an event as the kid's parent session, confirm `pseudonym_id` lands in `events`.
-- Verify COPPA gate: with `ai_logging` off, `prompt_text` is `null` in `ai_interactions`.
-- **Ship:** data foundation provably working in the app, not just in migrations.
+Status: **mostly absorbed elsewhere — only the consent screen actually shipped on Day 4.** Tracked here so nothing is forgotten.
 
-### Day 5 — Sat Apr 26 — Platformer engine
+- ✅ Parent consent screen during onboarding (writes `consent_records` append-only) — shipped earlier in the onboarding flow (PR #8), not as its own Day 4 slice.
+- ⏭️ **Slice C2 — `feat/log-event-consent-filter`:** moved to **Day 7**. `logEvent` still has no caller writing `prompt_text` / `response_text` until Chatty, so building C2 now would violate the "no abstraction without a caller" rule in `CLAUDE.md`.
+- ⏭️ **End-to-end JWT-hook verification via `logEvent`:** moved to **Day 7**. The JWT-claim half is already proven by `lib/onboarding/setActiveChild.test.ts`; the round-trip "log an event as the parent session and confirm `pseudonym_id` lands in `events`" test piggybacks on Chatty's first real caller.
+- ⏭️ **COPPA-gate verification (`ai_logging` off ⇒ `prompt_text` null in `ai_interactions`):** blocked until Day 7 because nothing writes `ai_interactions` until C3 / Chatty. Lands with that slice.
+- **Ship (revised):** consent screen done; remaining verifications absorbed into Day 7 alongside their natural callers.
+
+### Day 5 — Sat Apr 26 — Platformer engine 🟡 next up
 
 - Canvas-based platformer driven entirely by a JSON `GameConfig` (character, levels, hazards, collectibles, colors, sounds).
 - 3 pre-built levels, default character, one hazard type, coins.
 - Arrow-key movement, jump, win/lose states.
 - **Ship:** config-in, playable-game-out. No editor UI yet.
+
+The editor shell at `/games/[id]` (E5) already has the preview pane reserved; Day 5's engine renders into it. Day 6 wires real React state on top.
 
 ### Day 6 — Sun Apr 27 — Editor: live preview wired to config
 
@@ -147,13 +138,18 @@ If Day 3 runs long, the app-shell/editor-shell portion can compress into Day 4 (
 
 ### Day 7 — Mon Apr 28 — Chatty: structured edits
 
+Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty is the first real caller for all of them, so they land in the same slice family.
+
 - Chat panel UI (shadcn).
 - Claude API call with a tool/schema that emits structured edits to `GameConfig` (not free-form code).
+- **Slice C2 — `feat/log-event-consent-filter` (rescheduled from Day 4):** look up the child's active consent scopes and strip payload fields not permitted by scope (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`). Zone 2 integration test covering allowed + denied cases. Lands before C3 since C3 builds on it.
 - **Slice C3 — `feat/log-event-detail-tables`:** extend `logEvent` so `ai_interaction` / `safety_event` event types also write a row to their detail table, with the `events.id` as the parent. Zone 2 integration test.
 - **`lib/encryption.ts`:** AES-GCM helpers, key from `FMS_SAFETY_ENCRYPTION_KEY` (local) / Supabase Vault (prod). Zone 1 unit tests (round-trip, wrong-key rejection).
 - Apply edits to config state; log each exchange via `logEvent` as `ai_interaction`.
 - Basic prompt filter (disallow list) before the API call; on trip, write `safety_event` with `trigger_content_encrypted` set via the encryption lib.
-- **Ship:** kid types "make him jump higher" → jump velocity changes → game updates; flagged prompt writes encrypted `safety_event`.
+- **End-to-end JWT-hook verification via `logEvent` (rescheduled from Day 4):** with the parent signed in via the real auth flow, call `logEvent` and assert `pseudonym_id` in the resulting `events` row matches the JWT claim. One Zone 4 integration test.
+- **COPPA-gate verification (rescheduled from Day 4):** with `ai_logging` off, an `ai_interaction` write through `logEvent` produces `prompt_text = null` / `response_text = null` in `ai_interactions`. Zone 2 integration test using the C2 + C3 path together.
+- **Ship:** kid types "make him jump higher" → jump velocity changes → game updates; flagged prompt writes encrypted `safety_event`; logged Day 4 verifications green.
 
 ### Day 8 — Tue Apr 29 — Image generation with approve/retry gate
 

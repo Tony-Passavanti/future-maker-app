@@ -192,9 +192,10 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 ## Not yet working (next slices)
 
-- Consent-aware filtering inside `logEvent` (slice C2)
+- Consent-aware filtering inside `logEvent` (slice C2 — rescheduled from Day 4 to Day 7, lands when Chatty becomes its first caller; see `Todo.md`)
+- End-to-end JWT-hook verification via `logEvent` (rescheduled from Day 4 to Day 7)
+- COPPA-gate verification: `ai_logging` off ⇒ `prompt_text` null in `ai_interactions` (rescheduled from Day 4 to Day 7 — `ai_interactions` has no writer until C3)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- Consent-aware filtering inside `logEvent` (slice C2 — Day 4 plan)
 - Real engine + editor inside the editor shell (Day 5+)
 - Platformer template engine, editor, Chatty AI, image gen (Week 2+)
 
