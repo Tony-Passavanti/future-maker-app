@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice E5 (editor shell at /games/[id]).
+Reflects: `main` plus Slice Day 5 (playable platformer preview).
 
 ---
 
@@ -43,6 +43,7 @@ Email + password creates an `auth.users` row and a matching `public.accounts` ro
 Signal for "has an active child": `user.app_metadata.active_child_profile_id` — written by `setActiveChild` during onboarding, no DB roundtrip in the proxy. The same `getUser()` call still performs the session-cookie refresh that predates guards.
 
 Redirect rules:
+
 - Unauthenticated visitor to a protected route → `/login`.
 - Authenticated parent without an active child → `/onboarding` (so onboarding itself still works).
 - Authenticated parent with an active child → pass through.
@@ -82,12 +83,12 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 **Consent scopes (matches seeded `consent_scope_catalog`):**
 
-| Scope | Default | Description shown to parent |
-|---|---|---|
-| `basic_analytics` | ✓ checked | Anonymous session and feature usage data. Required for the app to function. |
-| `ai_logging` | ✓ checked | Storing prompt + AI response text. Required for AI features. |
-| `research_use` | unchecked | Anonymized data used for research. Opt-out any time. |
-| `anonymized_sharing` | unchecked | Sharing anonymized data with academic partners. Opt-out any time. |
+| Scope                | Default   | Description shown to parent                                                 |
+| -------------------- | --------- | --------------------------------------------------------------------------- |
+| `basic_analytics`    | ✓ checked | Anonymous session and feature usage data. Required for the app to function. |
+| `ai_logging`         | ✓ checked | Storing prompt + AI response text. Required for AI features.                |
+| `research_use`       | unchecked | Anonymized data used for research. Opt-out any time.                        |
+| `anonymized_sharing` | unchecked | Sharing anonymized data with academic partners. Opt-out any time.           |
 
 **Multi-child guard:** if the parent's account already has a (non-deleted) child profile, the action skips creation and redirects to `/my-account`. Multi-child support is explicitly post-MVP (see `docs/Planning/FMS Project Planning Hub.md` → "DEFERRED to Post-MVP").
 
@@ -128,18 +129,23 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 - Route: `app/(app)/my-account/page.tsx`
 - Sign-out is in the app shell header (see "App shell" above), not on this page anymore.
 
-### `/games/[id]` (editor shell)
+### `/games/[id]` (editor shell + platformer preview)
 
-Reached from a `/my-games` card or the New Game redirect. Reads the project via the authed-user server client; the `projects_owner_select` RLS policy ensures non-owners get an empty result, which the page surfaces as `notFound()` (Next renders the standard 404). Layout is a 60/40 split with placeholder copy in each pane:
+Reached from a `/my-games` card or the New Game redirect. Reads the project via the authed-user server client; the `projects_owner_select` RLS policy ensures non-owners get an empty result, which the page surfaces as `notFound()` (Next renders the standard 404). Layout is a 60/40 split:
 
-- `editor-preview-pane` — placeholder until the platformer engine lands (Day 5).
+- `editor-preview-pane` — playable canvas-based Platformer preview using the default config.
 - `editor-chatty-pane` — placeholder until Chatty AI lands (Day 7).
 
 - Route: `app/(app)/games/[id]/page.tsx`
+- Preview component: `components/platformer/PlatformerPreview.tsx`
+- Engine/config: `lib/platformer/{engine,defaultConfig,types}.ts`
+
+The preview starts paused with `Level 1 - Press Space to start`. Space starts the level. Arrow keys move; Space/ArrowUp jump. Reaching a goal shows `Level complete!`, then auto-advances to the next level and waits for Space again. The default config ships with 3 levels, hazards, coins, and placeholder rectangle/circle art.
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/editor-shell.spec.ts` — owner navigates from card click + RLS-driven 404 for non-owner.
+- Unit: `npx vitest run lib/platformer/engine.test.ts` — ready/start/collect/hazard/level-complete/final-win state transitions.
+- E2E: `npx playwright test tests/e2e/editor-shell.spec.ts tests/e2e/platformer-engine.spec.ts` — owner navigates from card click, RLS-driven 404 for non-owner, and playable preview mounts with the Space-to-start flow.
 
 ### `/my-games` (active child's projects)
 
@@ -196,8 +202,8 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 - End-to-end JWT-hook verification via `logEvent` (rescheduled from Day 4 to Day 7)
 - COPPA-gate verification: `ai_logging` off ⇒ `prompt_text` null in `ai_interactions` (rescheduled from Day 4 to Day 7 — `ai_interactions` has no writer until C3)
 - Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- Real engine + editor inside the editor shell (Day 5+)
-- Platformer template engine, editor, Chatty AI, image gen (Week 2+)
+- Live editor controls + save round-trip for platformer config (Day 6)
+- Chatty AI, image gen (Week 2+)
 
 ---
 
