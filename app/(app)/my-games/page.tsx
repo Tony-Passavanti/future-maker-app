@@ -1,12 +1,45 @@
-// Placeholder landing after onboarding. Slice E3 replaces this with the
-// projects list.
-export default function MyGamesPage() {
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { createClient } from "@/lib/supabase/server";
+
+export default async function MyGamesPage() {
+  // Auth + active-child gates live in proxy.ts. The projects_owner_select
+  // RLS policy scopes the read to the active child via the JWT
+  // pseudonym_id claim — no service role needed here.
+  const supabase = await createClient();
+  const { data: projects, error } = await supabase
+    .from("projects")
+    .select("id, name, last_edited_at")
+    .order("last_edited_at", { ascending: false });
+  if (error) {
+    throw new Error(`Failed to load projects: ${error.message}`);
+  }
+
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">My Games</h1>
-      <p className="text-muted-foreground text-sm">
-        Your games will appear here.
-      </p>
+    <main className="flex flex-1 flex-col items-center gap-6 p-6">
+      <div className="w-full max-w-3xl">
+        <h1 className="text-2xl font-semibold">My Games</h1>
+      </div>
+      {projects && projects.length > 0 ? (
+        <ul className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
+          {projects.map((project) => (
+            <li key={project.id}>
+              <Card>
+                <CardHeader>
+                  <CardTitle>{project.name}</CardTitle>
+                </CardHeader>
+                <CardContent />
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground text-sm">No games yet.</p>
+      )}
     </main>
   );
 }
