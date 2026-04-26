@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` plus Slice Day 6 (live Platformer config editing).
+Reflects: `main` through PR #26 (live Platformer config editing).
 
 ---
 
@@ -141,15 +141,19 @@ Reached from a `/my-games` card or the New Game redirect. Reads the project via 
 - Preview component: `components/platformer/PlatformerPreview.tsx`
 - Engine/config: `lib/platformer/{engine,defaultConfig,types}.ts`
 - Save action: `app/(app)/games/[id]/actions.ts`
+- Config validation/persistence: `lib/platformer/{config,saveConfig}.ts`
+- Stale save-status regression test: `components/platformer/PlatformerEditor.test.tsx`
 - Config save E2E: `tests/e2e/editor-config.spec.ts`
 
 The preview starts paused with `Level 1 - Press Space to start`. Space starts the level. Arrow keys move; Space/ArrowUp jump. Reaching a goal shows `Level complete!`, then auto-advances to the next level and waits for Space again. The default config ships with 3 levels, hazards, coins, and placeholder rectangle/circle art.
 
-The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config.
+The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config. The save path validates bounded Platformer config, normalizes persisted JSON to strip unknown client keys, scopes writes by the active child's resolved `pseudonym_id`, and disables editable controls while saving so stale responses cannot mark newer local edits as saved.
 
 **How to test**
 
 - Unit: `npx vitest run lib/platformer/engine.test.ts` — ready/start/collect/hazard/level-complete/final-win state transitions.
+- Unit: `npx vitest run lib/platformer/config.test.ts lib/platformer/saveConfig.test.ts` - bounded config validation, normalized persistence, and forbidden save ownership coverage.
+- Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx` - editable controls are disabled while save is pending.
 - E2E: `npx playwright test tests/e2e/editor-shell.spec.ts tests/e2e/platformer-engine.spec.ts` — owner navigates from card click, RLS-driven 404 for non-owner, and playable preview mounts with the Space-to-start flow.
 - E2E: `npx playwright test tests/e2e/editor-config.spec.ts` — config edits update the preview immediately and persist after reload.
 
@@ -184,11 +188,11 @@ Animated rocket SVG renders at 192 px on `/signup` and `/onboarding`.
 - Asset: `public/LOGO_ANIMATED_ROCKET.svg`
 - Docs: `docs/development/brand.md` (read before building any page with branding space)
 
-### Database schema (migrations 1–5 + jwt-hook fix)
+### Database schema (8 migrations through `projects.game_state`)
 
 Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
 
-Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects`, `sessions`, `events`, + detail tables for safety events (content encrypted at app layer — encryption helpers land in slice C3/Day 7).
+Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects` (including `game_state` for editable Platformer config), `sessions`, `events`, + detail tables for safety events (content encrypted at app layer - encryption helpers land in slice C3/Day 7).
 
 RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `SECURITY DEFINER` (fix migration `20260423000001`) and injects `pseudonym_id` + `active_child_profile_id` claims whenever `active_child_profile_id` is set in the parent's `raw_app_meta_data`.
 
