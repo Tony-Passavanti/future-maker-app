@@ -52,13 +52,11 @@ Every push that updates an open PR's head ref must be followed by a Codex review
    .\scripts\codex-pr-comment.ps1 -PrNumber <N>
    ```
 
-   The script runs `codex exec` synchronously (~30–60s, costs tokens) and then writes a new `# Codex Code Review` comment via `gh`. It intentionally preserves older Codex review comments so the PR keeps a chronological review history across pushes.
+   The script runs `codex exec` synchronously (~30–60s, costs tokens), prints the full `# Codex Code Review` response to the terminal, and then writes the same response as a new PR comment via `gh`. It intentionally preserves older Codex review comments so the PR keeps a chronological review history across pushes.
 
-2. **Pull the PR's comments.**
-   - `gh pr view <N> --comments` for a quick read, or
-   - `gh api repos/{owner}/{repo}/issues/<N>/comments` plus `gh api repos/{owner}/{repo}/pulls/<N>/comments` for structured access to issue-level vs. review-level threads when you need to reply programmatically.
+2. **Read the script output in the terminal.** Do not fetch the GitHub comment just to see the review. The PR comment is the durable record; the terminal output is the immediate feedback loop.
 
-3. **Triage every new or updated finding against the repo's rules:** `docs/development/tdd-rules.md`, this file, `AGENTS.md`, `CLAUDE.md`. A finding that contradicts one of those docs needs a reason, not a shrug; a finding that restates one of those docs needs action.
+3. **Triage every finding from the script output against the repo's rules:** `docs/development/tdd-rules.md`, this file, `AGENTS.md`, `CLAUDE.md`. A finding that contradicts one of those docs needs a reason, not a shrug; a finding that restates one of those docs needs action.
 
 4. **Propose a written response before touching code.** For each finding, state one of:
    - **Agree** — name the specific fix (file + change) and the slice it belongs in (this PR or a follow-up).

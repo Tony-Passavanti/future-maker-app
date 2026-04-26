@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Runs the repo-scoped Codex code-review skill for a specific GitHub PR and posts the result.
+Runs the repo-scoped Codex code-review skill for a specific GitHub PR, prints the result, and posts it.
 
 .EXAMPLE
 .\scripts\codex-pr-comment.ps1 -PrNumber 15
@@ -126,8 +126,9 @@ if ([string]::IsNullOrWhiteSpace($reviewText)) {
 $commentText = "<!-- codex-cli-pr-review pr=$PrNumber -->`n# Codex Code Review`n`n$reviewText"
 Set-Content -NoNewline -Path $OutputPath -Value $commentText
 
+Get-Content -Raw $OutputPath
+
 if ($DryRun) {
-  Get-Content -Raw $OutputPath
   Write-Host "`nDry run enabled. Skipped GitHub comment for PR #$PrNumber."
   exit 0
 }
