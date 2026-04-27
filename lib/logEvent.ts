@@ -77,53 +77,65 @@ function responseDispositionValue(
     : null;
 }
 
-async function writeAiInteractionDetail({
+async function writeAiInteractionEvent({
   supabase,
+  occurredAt,
   detailId,
   pseudonymId,
+  ageBracket,
   sessionId,
+  consentScopes,
   payload,
 }: {
   supabase: SupabaseClient;
+  occurredAt: string;
   detailId: string;
   pseudonymId: string;
+  ageBracket: "7-9" | "10-12" | "13+";
   sessionId: string | null;
+  consentScopes: string[];
   payload: Record<string, unknown>;
-}) {
-  const { data: detail, error: detailError } = await supabase
-    .from("ai_interactions")
-    .insert({
-      id: detailId,
-      pseudonym_id: pseudonymId,
-      session_id: sessionId,
-      project_id: stringValue(payload.project_id),
-      prompt_text: stringValue(payload.prompt_text),
-      prompt_origin: promptOriginValue(payload.prompt_origin),
-      prompt_complexity_score: numberValue(payload.prompt_complexity_score),
-      response_text: stringValue(payload.response_text),
-      model: stringValue(payload.model) ?? "unknown",
-      latency_ms: integerValue(payload.latency_ms),
-      input_tokens: integerValue(payload.input_tokens),
-      output_tokens: integerValue(payload.output_tokens),
-      response_disposition: responseDispositionValue(
+}): Promise<string> {
+  const { data: eventId, error } = await supabase.rpc(
+    "log_ai_interaction_event",
+    {
+      p_event_type: "ai_interaction",
+      p_occurred_at: occurredAt,
+      p_pseudonym_id: pseudonymId,
+      p_user_age_bracket: ageBracket,
+      p_session_id: sessionId,
+      p_consent_scope: consentScopes,
+      p_payload: jsonValue(payload) ?? {},
+      p_detail_id: detailId,
+      p_project_id: stringValue(payload.project_id),
+      p_prompt_text: stringValue(payload.prompt_text),
+      p_prompt_origin: promptOriginValue(payload.prompt_origin),
+      p_prompt_complexity_score: numberValue(payload.prompt_complexity_score),
+      p_response_text: stringValue(payload.response_text),
+      p_model: stringValue(payload.model) ?? "unknown",
+      p_latency_ms: integerValue(payload.latency_ms),
+      p_input_tokens: integerValue(payload.input_tokens),
+      p_output_tokens: integerValue(payload.output_tokens),
+      p_response_disposition: responseDispositionValue(
         payload.response_disposition,
       ),
-      edit_delta: jsonValue(payload.edit_delta),
-      iteration_chain_id:
+      p_edit_delta: jsonValue(payload.edit_delta),
+      p_iteration_chain_id:
         stringValue(payload.iteration_chain_id) ?? randomUUID(),
-      iteration_index: integerValue(payload.iteration_index) ?? 0,
-      time_to_prompt_ms: integerValue(payload.time_to_prompt_ms),
-      game_context: jsonValue(payload.game_context),
-      safety_flags: jsonValue(payload.safety_flags) ?? [],
-    })
-    .select("id")
-    .single();
+      p_iteration_index: integerValue(payload.iteration_index) ?? 0,
+      p_time_to_prompt_ms: integerValue(payload.time_to_prompt_ms),
+      p_game_context: jsonValue(payload.game_context),
+      p_safety_flags: jsonValue(payload.safety_flags) ?? [],
+    },
+  );
 
-  if (detailError || !detail) {
+  if (error || !eventId) {
     throw new Error(
-      `logEvent: ai_interactions insert failed: ${detailError?.message}`,
+      `logEvent: log_ai_interaction_event failed: ${error?.message}`,
     );
   }
+
+  return eventId;
 }
 
 export async function logEvent(
@@ -151,37 +163,42 @@ export async function logEvent(
     input.childProfileId,
   );
   const filteredPayload = filterPayload(input.payload ?? {}, activeScopes);
+  const occurredAt = (input.occurredAt ?? new Date()).toISOString();
+  const consentScopes = Array.from(activeScopes);
   const aiInteractionId =
     input.eventType === "ai_interaction" ? randomUUID() : null;
+
+  if (aiInteractionId) {
+    const eventId = await writeAiInteractionEvent({
+      supabase,
+      occurredAt,
+      detailId: aiInteractionId,
+      pseudonymId: pseudo.pseudonym_id,
+      ageBracket: childProfile.age_bracket,
+      sessionId: input.sessionId ?? null,
+      consentScopes,
+      payload: filteredPayload,
+    });
+
+    return { eventId };
+  }
 
   const { data: inserted, error: insertError } = await supabase
     .from("events")
     .insert({
       event_type: input.eventType,
-      occurred_at: (input.occurredAt ?? new Date()).toISOString(),
+      occurred_at: occurredAt,
       pseudonym_id: pseudo.pseudonym_id,
       user_age_bracket: childProfile.age_bracket,
       session_id: input.sessionId ?? null,
-      consent_scope: Array.from(activeScopes),
+      consent_scope: consentScopes,
       payload: filteredPayload,
-      ref_table: aiInteractionId ? "ai_interactions" : null,
-      ref_id: aiInteractionId,
     })
     .select("event_id")
     .single();
 
   if (insertError || !inserted) {
     throw new Error(`logEvent: insert failed: ${insertError?.message}`);
-  }
-
-  if (input.eventType === "ai_interaction") {
-    await writeAiInteractionDetail({
-      supabase,
-      detailId: aiInteractionId!,
-      pseudonymId: pseudo.pseudonym_id,
-      sessionId: input.sessionId ?? null,
-      payload: filteredPayload,
-    });
   }
 
   return { eventId: inserted.event_id };

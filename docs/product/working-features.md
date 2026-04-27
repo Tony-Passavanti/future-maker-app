@@ -172,7 +172,7 @@ The empty state shows "No games yet." Clicking **New Game** in the header create
 
 ### Event logging - `logEvent` (slices C1 + C2/F1 + C3/F2)
 
-`logEvent(supabase, input)` resolves `pseudonym_id` and `age_bracket` from a `child_profile_id`, looks up the child's active consent scopes via `lib/consent/activeScopes.ts`, populates `events.consent_scope`, and inserts into `public.events`. For `eventType === "ai_interaction"`, it also inserts a linked `public.ai_interactions` detail row and writes `events.ref_table = "ai_interactions"` / `events.ref_id = ai_interactions.id`.
+`logEvent(supabase, input)` resolves `pseudonym_id` and `age_bracket` from a `child_profile_id`, looks up the child's active consent scopes via `lib/consent/activeScopes.ts`, populates `events.consent_scope`, and inserts into `public.events`. For `eventType === "ai_interaction"`, it calls the `public.log_ai_interaction_event` RPC, which atomically inserts the canonical `public.events` row and linked `public.ai_interactions` detail row. The event is written with `events.ref_table = "ai_interactions"` / `events.ref_id = ai_interactions.id` in the original insert, preserving the append-only event-log contract.
 
 When `ai_logging` is not in the active scopes, `prompt_text` and `response_text` are stripped from the event payload and stored as `NULL` in `ai_interactions` (COPPA gate, deny-by-default).
 
@@ -184,7 +184,7 @@ Active scopes are computed per-scope last-write-wins ordered by `created_at`: a 
 
 **How to test**
 
-- Integration (Zone 2 + 4): `npx vitest run lib/logEvent.test.ts` - covers the basic insert, consent_scope population, payload-strip on `ai_logging` absent/revoked/missing-records, payload-preserve on `ai_logging` granted, `ai_interactions` detail writes, COPPA-gated NULL text in the detail row, and a JWT round-trip case where the parent signs in via real auth and the resulting `events.pseudonym_id` matches the JWT `pseudonym_id` claim.
+- Integration (Zone 2 + 4): `npx vitest run lib/logEvent.test.ts` - covers the basic insert, consent_scope population, payload-strip on `ai_logging` absent/revoked/missing-records, payload-preserve on `ai_logging` granted, `ai_interactions` detail writes, COPPA-gated NULL text in the detail row, rollback on failed detail insert, and a JWT round-trip case where the parent signs in via real auth and the resulting `events.pseudonym_id` matches the JWT `pseudonym_id` claim.
 
 ### Brand: rocket logo on auth pages
 

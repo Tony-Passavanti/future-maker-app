@@ -331,6 +331,38 @@ describe("logEvent — ai_interactions detail writes (Slice F2 / C3)", () => {
       response_text: null,
     });
   });
+
+  it("does not persist a dangling event when ai_interactions insert fails", async () => {
+    await grantScopes(seeded, ["basic_analytics", "ai_logging"]);
+    const marker = `failed-detail-${randomUUID()}`;
+
+    await expect(
+      logEvent(admin, {
+        childProfileId: seeded.childProfileId,
+        eventType: "ai_interaction",
+        payload: {
+          prompt_text: marker,
+          response_text: "should not persist",
+          prompt_origin: "free_form",
+          model: "claude-sonnet-4-6",
+          project_id: randomUUID(),
+        },
+      }),
+    ).rejects.toThrow(/ai_interactions insert failed|log_ai_interaction_event/);
+
+    const { data: danglingEvents } = await admin
+      .from("events")
+      .select("event_id, ref_table, ref_id, payload")
+      .eq("pseudonym_id", seeded.pseudonymId)
+      .contains("payload", { prompt_text: marker });
+    const { data: detailRows } = await admin
+      .from("ai_interactions")
+      .select("id")
+      .eq("prompt_text", marker);
+
+    expect(danglingEvents).toEqual([]);
+    expect(detailRows).toEqual([]);
+  });
 });
 
 describe("logEvent — JWT round-trip (deferred Day 4 verification)", () => {
