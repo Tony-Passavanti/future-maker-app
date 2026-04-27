@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through PR #26 (live Platformer config editing).
+Reflects: `main` through Slice F1 (logEvent consent filter + JWT round-trip verification).
 
 ---
 
@@ -170,16 +170,19 @@ The empty state shows "No games yet." Clicking **New Game** in the header create
 
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, single-create, and auto-numbered cases.
 
-### Event logging — basic insert (slice C1)
+### Event logging — `logEvent` (slices C1 + C2/F1)
 
-`logEvent(supabase, input)` resolves `pseudonym_id` and `age_bracket` from a `child_profile_id`, then inserts into `public.events`. The `consent_scope` array is empty for now — slice C2 will filter by active consent before writing.
+`logEvent(supabase, input)` resolves `pseudonym_id` and `age_bracket` from a `child_profile_id`, looks up the child's active consent scopes via `lib/consent/activeScopes.ts`, populates `events.consent_scope`, and inserts into `public.events`. When `ai_logging` is not in the active scopes, `prompt_text` and `response_text` are stripped from the payload before insert (COPPA gate, deny-by-default).
+
+Active scopes are computed per-scope last-write-wins ordered by `created_at`: a scope is granted iff the latest `consent_records` row mentioning it has `revoked_at IS NULL`. `consent_records` is append-only (per migration `20260418000001` line 80–81), so a revocation is a NEW row mentioning the revoked scopes with `revoked_at` set, and a later grant row re-activates the scope.
 
 - Lib: `lib/logEvent.ts`
-- No UI yet; called from server-side code only.
+- Active-scopes helper: `lib/consent/activeScopes.ts`
+- No UI yet; called from server-side code only. Chatty (Day 7) will be the first live caller writing AI text.
 
 **How to test**
 
-- Integration: `npx vitest run lib/logEvent.test.ts`
+- Integration (Zone 2 + 4): `npx vitest run lib/logEvent.test.ts` — covers the basic insert, consent_scope population, payload-strip on `ai_logging` absent/revoked/missing-records, payload-preserve on `ai_logging` granted, and a JWT round-trip case where the parent signs in via real auth and the resulting `events.pseudonym_id` matches the JWT `pseudonym_id` claim.
 
 ### Brand: rocket logo on auth pages
 
@@ -208,11 +211,13 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 ## Not yet working (next slices)
 
-- Consent-aware filtering inside `logEvent` (slice C2 — rescheduled from Day 4 to Day 7, lands when Chatty becomes its first caller; see `Todo.md`)
-- End-to-end JWT-hook verification via `logEvent` (rescheduled from Day 4 to Day 7)
-- COPPA-gate verification: `ai_logging` off ⇒ `prompt_text` null in `ai_interactions` (rescheduled from Day 4 to Day 7 — `ai_interactions` has no writer until C3)
-- Safety events detail tables + AES-GCM encryption helpers (slice C3, Day 7)
-- Chatty AI, image gen (Week 2+)
+- Detail-table writes from `logEvent`: `ai_interactions` (slice F2 / C3) and `safety_events` (slice F5)
+- COPPA-gate verification at the `ai_interactions` layer: `ai_logging` off ⇒ `prompt_text` null in `ai_interactions` (slice F2 — depends on detail-table writes)
+- AES-GCM `lib/encryption.ts` for `safety_events.trigger_content_encrypted` (slice F5)
+- Chatty chat panel UI (slice F3)
+- Chatty Claude API + structured `GameConfig` edits (slice F4)
+- Prompt safety filter + encrypted `safety_event` writes (slice F5)
+- Image gen with approve/retry gate (Day 8)
 
 ---
 
