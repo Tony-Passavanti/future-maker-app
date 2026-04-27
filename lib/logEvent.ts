@@ -79,13 +79,13 @@ function responseDispositionValue(
 
 async function writeAiInteractionDetail({
   supabase,
-  eventId,
+  detailId,
   pseudonymId,
   sessionId,
   payload,
 }: {
   supabase: SupabaseClient;
-  eventId: string;
+  detailId: string;
   pseudonymId: string;
   sessionId: string | null;
   payload: Record<string, unknown>;
@@ -93,6 +93,7 @@ async function writeAiInteractionDetail({
   const { data: detail, error: detailError } = await supabase
     .from("ai_interactions")
     .insert({
+      id: detailId,
       pseudonym_id: pseudonymId,
       session_id: sessionId,
       project_id: stringValue(payload.project_id),
@@ -123,15 +124,6 @@ async function writeAiInteractionDetail({
       `logEvent: ai_interactions insert failed: ${detailError?.message}`,
     );
   }
-
-  const { error: refError } = await supabase
-    .from("events")
-    .update({ ref_table: "ai_interactions", ref_id: detail.id })
-    .eq("event_id", eventId);
-
-  if (refError) {
-    throw new Error(`logEvent: event ref update failed: ${refError.message}`);
-  }
 }
 
 export async function logEvent(
@@ -159,6 +151,8 @@ export async function logEvent(
     input.childProfileId,
   );
   const filteredPayload = filterPayload(input.payload ?? {}, activeScopes);
+  const aiInteractionId =
+    input.eventType === "ai_interaction" ? randomUUID() : null;
 
   const { data: inserted, error: insertError } = await supabase
     .from("events")
@@ -170,6 +164,8 @@ export async function logEvent(
       session_id: input.sessionId ?? null,
       consent_scope: Array.from(activeScopes),
       payload: filteredPayload,
+      ref_table: aiInteractionId ? "ai_interactions" : null,
+      ref_id: aiInteractionId,
     })
     .select("event_id")
     .single();
@@ -181,7 +177,7 @@ export async function logEvent(
   if (input.eventType === "ai_interaction") {
     await writeAiInteractionDetail({
       supabase,
-      eventId: inserted.event_id,
+      detailId: aiInteractionId!,
       pseudonymId: pseudo.pseudonym_id,
       sessionId: input.sessionId ?? null,
       payload: filteredPayload,
