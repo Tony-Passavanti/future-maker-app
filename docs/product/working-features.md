@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice F1 (logEvent consent filter + JWT round-trip verification).
+Reflects: `main` through Slice F2 (`logEvent` `ai_interactions` detail writes).
 
 ---
 
@@ -170,9 +170,11 @@ The empty state shows "No games yet." Clicking **New Game** in the header create
 
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, single-create, and auto-numbered cases.
 
-### Event logging — `logEvent` (slices C1 + C2/F1)
+### Event logging - `logEvent` (slices C1 + C2/F1 + C3/F2)
 
-`logEvent(supabase, input)` resolves `pseudonym_id` and `age_bracket` from a `child_profile_id`, looks up the child's active consent scopes via `lib/consent/activeScopes.ts`, populates `events.consent_scope`, and inserts into `public.events`. When `ai_logging` is not in the active scopes, `prompt_text` and `response_text` are stripped from the payload before insert (COPPA gate, deny-by-default).
+`logEvent(supabase, input)` resolves `pseudonym_id` and `age_bracket` from a `child_profile_id`, looks up the child's active consent scopes via `lib/consent/activeScopes.ts`, populates `events.consent_scope`, and inserts into `public.events`. For `eventType === "ai_interaction"`, it calls the `public.log_ai_interaction_event` RPC, which atomically inserts the canonical `public.events` row and linked `public.ai_interactions` detail row. The event is written with `events.ref_table = "ai_interactions"` / `events.ref_id = ai_interactions.id` in the original insert, preserving the append-only event-log contract.
+
+When `ai_logging` is not in the active scopes, `prompt_text` and `response_text` are stripped from the event payload and stored as `NULL` in `ai_interactions` (COPPA gate, deny-by-default).
 
 Active scopes are computed per-scope last-write-wins ordered by `created_at`: a scope is granted iff the latest `consent_records` row mentioning it has `revoked_at IS NULL`. `consent_records` is append-only (per migration `20260418000001` line 80–81), so a revocation is a NEW row mentioning the revoked scopes with `revoked_at` set, and a later grant row re-activates the scope.
 
@@ -182,7 +184,7 @@ Active scopes are computed per-scope last-write-wins ordered by `created_at`: a 
 
 **How to test**
 
-- Integration (Zone 2 + 4): `npx vitest run lib/logEvent.test.ts` — covers the basic insert, consent_scope population, payload-strip on `ai_logging` absent/revoked/missing-records, payload-preserve on `ai_logging` granted, and a JWT round-trip case where the parent signs in via real auth and the resulting `events.pseudonym_id` matches the JWT `pseudonym_id` claim.
+- Integration (Zone 2 + 4): `npx vitest run lib/logEvent.test.ts` - covers the basic insert, consent_scope population, payload-strip on `ai_logging` absent/revoked/missing-records, payload-preserve on `ai_logging` granted, `ai_interactions` detail writes, COPPA-gated NULL text in the detail row, rollback on failed detail insert, and a JWT round-trip case where the parent signs in via real auth and the resulting `events.pseudonym_id` matches the JWT `pseudonym_id` claim.
 
 ### Brand: rocket logo on auth pages
 
@@ -211,8 +213,7 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 ## Not yet working (next slices)
 
-- Detail-table writes from `logEvent`: `ai_interactions` (slice F2 / C3) and `safety_events` (slice F5)
-- COPPA-gate verification at the `ai_interactions` layer: `ai_logging` off ⇒ `prompt_text` null in `ai_interactions` (slice F2 — depends on detail-table writes)
+- Detail-table writes from `logEvent`: `safety_events` (slice F5)
 - AES-GCM `lib/encryption.ts` for `safety_events.trigger_content_encrypted` (slice F5)
 - Chatty chat panel UI (slice F3)
 - Chatty Claude API + structured `GameConfig` edits (slice F4)

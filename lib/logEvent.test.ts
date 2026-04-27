@@ -28,7 +28,10 @@ describe("logEvent — basic insert (Slice C1)", () => {
   });
 
   afterEach(async () => {
-    await admin.from("consent_records").delete().eq("child_profile_id", seeded.childProfileId);
+    await admin
+      .from("consent_records")
+      .delete()
+      .eq("child_profile_id", seeded.childProfileId);
     await cleanupChild(admin, seeded);
   });
 
@@ -64,7 +67,10 @@ describe("logEvent — consent filter (Slice F1 / C2)", () => {
   });
 
   afterEach(async () => {
-    await admin.from("consent_records").delete().eq("child_profile_id", seeded.childProfileId);
+    await admin
+      .from("consent_records")
+      .delete()
+      .eq("child_profile_id", seeded.childProfileId);
     await cleanupChild(admin, seeded);
   });
 
@@ -204,6 +210,158 @@ describe("logEvent — consent filter (Slice F1 / C2)", () => {
       response_text: "yep",
     });
     expect((data?.consent_scope ?? []).includes("ai_logging")).toBe(true);
+  });
+});
+
+describe("logEvent — ai_interactions detail writes (Slice F2 / C3)", () => {
+  let seeded: SeededChild;
+
+  beforeEach(async () => {
+    seeded = await seedChild(admin);
+  });
+
+  afterEach(async () => {
+    await admin
+      .from("ai_interactions")
+      .delete()
+      .eq("pseudonym_id", seeded.pseudonymId);
+    await admin
+      .from("consent_records")
+      .delete()
+      .eq("child_profile_id", seeded.childProfileId);
+    await cleanupChild(admin, seeded);
+  });
+
+  it("writes ai_interactions detail row for ai_interaction events", async () => {
+    await grantScopes(seeded, ["basic_analytics", "ai_logging"]);
+    const iterationChainId = randomUUID();
+
+    const { eventId } = await logEvent(admin, {
+      childProfileId: seeded.childProfileId,
+      eventType: "ai_interaction",
+      payload: {
+        prompt_text: "make the character blue",
+        response_text: "I made the character blue.",
+        prompt_origin: "free_form",
+        model: "claude-sonnet-4-6",
+        latency_ms: 321,
+        input_tokens: 12,
+        output_tokens: 24,
+        response_disposition: "accepted",
+        edit_delta: { character: { color: "#2563eb" } },
+        iteration_chain_id: iterationChainId,
+        iteration_index: 2,
+        time_to_prompt_ms: 456,
+        game_context: { level: 1 },
+        safety_flags: [],
+      },
+    });
+
+    const { data: event } = await admin
+      .from("events")
+      .select("ref_table, ref_id")
+      .eq("event_id", eventId)
+      .single();
+    const { data: detail } = await admin
+      .from("ai_interactions")
+      .select(
+        "id, pseudonym_id, prompt_text, prompt_origin, response_text, model, latency_ms, input_tokens, output_tokens, response_disposition, edit_delta, iteration_chain_id, iteration_index, time_to_prompt_ms, game_context, safety_flags",
+      )
+      .eq("id", event!.ref_id!)
+      .single();
+
+    expect(event).toMatchObject({
+      ref_table: "ai_interactions",
+      ref_id: detail?.id,
+    });
+    expect(detail).toMatchObject({
+      pseudonym_id: seeded.pseudonymId,
+      prompt_text: "make the character blue",
+      prompt_origin: "free_form",
+      response_text: "I made the character blue.",
+      model: "claude-sonnet-4-6",
+      latency_ms: 321,
+      input_tokens: 12,
+      output_tokens: 24,
+      response_disposition: "accepted",
+      edit_delta: { character: { color: "#2563eb" } },
+      iteration_chain_id: iterationChainId,
+      iteration_index: 2,
+      time_to_prompt_ms: 456,
+      game_context: { level: 1 },
+      safety_flags: [],
+    });
+  });
+
+  it("writes null prompt_text and response_text in ai_interactions when ai_logging is revoked", async () => {
+    await grantScopes(seeded, ["basic_analytics", "ai_logging"]);
+    await admin.from("consent_records").insert({
+      account_id: seeded.accountId,
+      child_profile_id: seeded.childProfileId,
+      scopes: ["ai_logging"],
+      policy_version: "1.0",
+      mechanism: "email_verify",
+      revoked_at: new Date().toISOString(),
+    });
+
+    const { eventId } = await logEvent(admin, {
+      childProfileId: seeded.childProfileId,
+      eventType: "ai_interaction",
+      payload: {
+        prompt_text: "secret prompt",
+        response_text: "secret response",
+        prompt_origin: "free_form",
+        model: "claude-sonnet-4-6",
+      },
+    });
+
+    const { data: event } = await admin
+      .from("events")
+      .select("ref_id")
+      .eq("event_id", eventId)
+      .single();
+    const { data: detail } = await admin
+      .from("ai_interactions")
+      .select("prompt_text, response_text")
+      .eq("id", event!.ref_id!)
+      .single();
+
+    expect(detail).toEqual({
+      prompt_text: null,
+      response_text: null,
+    });
+  });
+
+  it("does not persist a dangling event when ai_interactions insert fails", async () => {
+    await grantScopes(seeded, ["basic_analytics", "ai_logging"]);
+    const marker = `failed-detail-${randomUUID()}`;
+
+    await expect(
+      logEvent(admin, {
+        childProfileId: seeded.childProfileId,
+        eventType: "ai_interaction",
+        payload: {
+          prompt_text: marker,
+          response_text: "should not persist",
+          prompt_origin: "free_form",
+          model: "claude-sonnet-4-6",
+          project_id: randomUUID(),
+        },
+      }),
+    ).rejects.toThrow(/ai_interactions insert failed|log_ai_interaction_event/);
+
+    const { data: danglingEvents } = await admin
+      .from("events")
+      .select("event_id, ref_table, ref_id, payload")
+      .eq("pseudonym_id", seeded.pseudonymId)
+      .contains("payload", { prompt_text: marker });
+    const { data: detailRows } = await admin
+      .from("ai_interactions")
+      .select("id")
+      .eq("prompt_text", marker);
+
+    expect(danglingEvents).toEqual([]);
+    expect(detailRows).toEqual([]);
   });
 });
 

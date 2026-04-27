@@ -726,6 +726,37 @@ export type Database = {
     }
     Functions: {
       custom_access_token_hook: { Args: { event: Json }; Returns: Json }
+      log_ai_interaction_event: {
+        Args: {
+          p_consent_scope: string[]
+          p_detail_id: string
+          p_edit_delta: Json | null
+          p_event_type: string
+          p_game_context: Json | null
+          p_input_tokens: number | null
+          p_iteration_chain_id: string
+          p_iteration_index: number
+          p_latency_ms: number | null
+          p_model: string
+          p_occurred_at: string
+          p_output_tokens: number | null
+          p_payload: Json
+          p_project_id: string | null
+          p_prompt_complexity_score: number | null
+          p_prompt_origin: Database["public"]["Enums"]["prompt_origin"]
+          p_prompt_text: string | null
+          p_pseudonym_id: string
+          p_response_disposition:
+            | Database["public"]["Enums"]["response_disposition"]
+            | null
+          p_response_text: string | null
+          p_safety_flags: Json
+          p_session_id: string | null
+          p_time_to_prompt_ms: number | null
+          p_user_age_bracket: Database["public"]["Enums"]["age_bracket"]
+        }
+        Returns: string
+      }
     }
     Enums: {
       age_bracket: "7-9" | "10-12" | "13+"
