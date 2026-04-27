@@ -134,10 +134,11 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 Reached from a `/my-games` card or the New Game redirect. Reads the project via the authed-user server client; the `projects_owner_select` RLS policy ensures non-owners get an empty result, which the page surfaces as `notFound()` (Next renders the standard 404). Layout is a 60/40 split:
 
 - `editor-preview-pane` — playable canvas-based Platformer preview using the project's current config.
-- `editor-chatty-pane` — manual Platformer tuning controls until Chatty AI lands (Day 7).
+- `editor-chatty-pane` — Chatty scaffold with transcript + echo reply, plus manual Platformer tuning controls.
 
 - Route: `app/(app)/games/[id]/page.tsx`
 - Editor component: `components/platformer/PlatformerEditor.tsx`
+- Chatty component: `components/Chatty.tsx`
 - Preview component: `components/platformer/PlatformerPreview.tsx`
 - Engine/config: `lib/platformer/{engine,defaultConfig,types}.ts`
 - Save action: `app/(app)/games/[id]/actions.ts`
@@ -149,6 +150,8 @@ The preview starts paused with `Level 1 - Press Space to start`. Space starts th
 
 The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config. The save path validates bounded Platformer config, normalizes persisted JSON to strip unknown client keys, scopes writes by the active child's resolved `pseudonym_id`, and disables editable controls while saving so stale responses cannot mark newer local edits as saved.
 
+The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls an authenticated server action stub that echoes back `Chatty: {prompt}`. The action checks the signed-in parent and verifies the project is visible through RLS before returning the fake response. It does not call Claude, mutate `projects.game_state`, or log `ai_interaction` events yet; those land in the structured-edits slice.
+
 **How to test**
 
 - Unit: `npx vitest run lib/platformer/engine.test.ts` — ready/start/collect/hazard/level-complete/final-win state transitions.
@@ -156,6 +159,7 @@ The editor keeps the Platformer config in React state, so changing the Level 1 n
 - Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx` - editable controls are disabled while save is pending.
 - E2E: `npx playwright test tests/e2e/editor-shell.spec.ts tests/e2e/platformer-engine.spec.ts` — owner navigates from card click, RLS-driven 404 for non-owner, and playable preview mounts with the Space-to-start flow.
 - E2E: `npx playwright test tests/e2e/editor-config.spec.ts` — config edits update the preview immediately and persist after reload.
+- E2E: `npx playwright test tests/e2e/chatty-scaffold.spec.ts` — Chatty accepts a prompt and shows the echoed reply in the transcript.
 
 ### `/my-games` (active child's projects)
 
@@ -215,7 +219,6 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 - Detail-table writes from `logEvent`: `safety_events` (slice F5)
 - AES-GCM `lib/encryption.ts` for `safety_events.trigger_content_encrypted` (slice F5)
-- Chatty chat panel UI (slice F3)
 - Chatty Claude API + structured `GameConfig` edits (slice F4)
 - Prompt safety filter + encrypted `safety_event` writes (slice F5)
 - Image gen with approve/retry gate (Day 8)
