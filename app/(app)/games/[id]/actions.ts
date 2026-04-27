@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { sendChattyMessageForUser } from "@/lib/chatty/sendMessage";
 import {
   savePlatformerConfigForUser,
   type SavePlatformerConfigResult,
@@ -41,4 +42,12 @@ export async function savePlatformerConfig(
   revalidatePath(`/games/${projectId}`);
   revalidatePath("/my-games");
   return result;
+}
+
+export async function sendChattyMessage(
+  projectId: string,
+  prompt: string,
+): Promise<Awaited<ReturnType<typeof sendChattyMessageForUser>>> {
+  const supabase = await createClient();
+  return sendChattyMessageForUser(supabase, { projectId, prompt });
 }

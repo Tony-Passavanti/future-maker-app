@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { savePlatformerConfig } from "@/app/(app)/games/[id]/actions";
+import { Chatty } from "@/components/Chatty";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,38 +74,44 @@ export function PlatformerEditor({
       <section
         data-testid="editor-chatty-pane"
         aria-label="Chatty"
-        className="flex min-h-[320px] flex-col gap-5 rounded-lg border p-4 lg:col-span-2"
+        className="flex min-h-[320px] flex-col gap-6 rounded-lg border p-4 lg:col-span-2"
       >
-        <div className="space-y-2">
-          <Label htmlFor="level-1-name">Level 1 name</Label>
-          <Input
-            id="level-1-name"
-            value={firstLevel?.name ?? ""}
-            disabled={isPending}
-            onChange={(event) => updateFirstLevelName(event.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="character-color">Character color</Label>
-          <Input
-            id="character-color"
-            type="color"
-            value={config.character.color}
-            disabled={isPending}
-            onChange={(event) => updateCharacterColor(event.target.value)}
-            className="h-10 p-1"
-          />
-        </div>
-        <div className="flex items-center gap-3">
-          <Button type="button" onClick={handleSave} disabled={isPending}>
-            {isPending ? "Saving" : "Save"}
-          </Button>
-          {saveStatus === "saved" ? (
-            <p className="text-sm font-medium text-emerald-700">Saved</p>
-          ) : null}
-          {saveStatus === "error" && error ? (
-            <p className="text-destructive text-sm font-medium">{error}</p>
-          ) : null}
+        <Chatty projectId={projectId} />
+        <div className="border-t pt-5">
+          <h2 className="mb-3 text-sm font-semibold">Manual tuning</h2>
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="level-1-name">Level 1 name</Label>
+              <Input
+                id="level-1-name"
+                value={firstLevel?.name ?? ""}
+                disabled={isPending}
+                onChange={(event) => updateFirstLevelName(event.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="character-color">Character color</Label>
+              <Input
+                id="character-color"
+                type="color"
+                value={config.character.color}
+                disabled={isPending}
+                onChange={(event) => updateCharacterColor(event.target.value)}
+                className="h-10 p-1"
+              />
+            </div>
+            <div className="flex items-center gap-3">
+              <Button type="button" onClick={handleSave} disabled={isPending}>
+                {isPending ? "Saving" : "Save"}
+              </Button>
+              {saveStatus === "saved" ? (
+                <p className="text-sm font-medium text-emerald-700">Saved</p>
+              ) : null}
+              {saveStatus === "error" && error ? (
+                <p className="text-destructive text-sm font-medium">{error}</p>
+              ) : null}
+            </div>
+          </div>
         </div>
       </section>
     </div>
