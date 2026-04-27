@@ -172,7 +172,9 @@ The empty state shows "No games yet." Clicking **New Game** in the header create
 
 ### Event logging — `logEvent` (slices C1 + C2/F1)
 
-`logEvent(supabase, input)` resolves `pseudonym_id` and `age_bracket` from a `child_profile_id`, looks up the child's active consent scopes via `lib/consent/activeScopes.ts` (union of `scopes` arrays from `consent_records` rows where `revoked_at IS NULL`), populates `events.consent_scope`, and inserts into `public.events`. When `ai_logging` is not in the active scopes, `prompt_text` and `response_text` are stripped from the payload before insert (COPPA gate, deny-by-default).
+`logEvent(supabase, input)` resolves `pseudonym_id` and `age_bracket` from a `child_profile_id`, looks up the child's active consent scopes via `lib/consent/activeScopes.ts`, populates `events.consent_scope`, and inserts into `public.events`. When `ai_logging` is not in the active scopes, `prompt_text` and `response_text` are stripped from the payload before insert (COPPA gate, deny-by-default).
+
+Active scopes are computed per-scope last-write-wins ordered by `created_at`: a scope is granted iff the latest `consent_records` row mentioning it has `revoked_at IS NULL`. `consent_records` is append-only (per migration `20260418000001` line 80–81), so a revocation is a NEW row mentioning the revoked scopes with `revoked_at` set, and a later grant row re-activates the scope.
 
 - Lib: `lib/logEvent.ts`
 - Active-scopes helper: `lib/consent/activeScopes.ts`
