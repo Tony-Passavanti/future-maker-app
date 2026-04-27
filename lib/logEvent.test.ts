@@ -145,17 +145,23 @@ describe("logEvent — consent filter (Slice F1 / C2)", () => {
     expect(data?.consent_scope).toEqual([]);
   });
 
-  it("treats revoked rows as not granted", async () => {
+  it("treats an append-only revocation row as removing the scope", async () => {
     await grantScopes(seeded, ["basic_analytics", "ai_logging"]);
-    await admin
-      .from("consent_records")
-      .update({ revoked_at: new Date().toISOString() })
-      .eq("child_profile_id", seeded.childProfileId);
+    // Append-only model: revocation is a NEW row mentioning the revoked
+    // scopes with revoked_at set, not an update on the original grant row.
+    await admin.from("consent_records").insert({
+      account_id: seeded.accountId,
+      child_profile_id: seeded.childProfileId,
+      scopes: ["ai_logging"],
+      policy_version: "1.0",
+      mechanism: "email_verify",
+      revoked_at: new Date().toISOString(),
+    });
 
     const { eventId } = await logEvent(admin, {
       childProfileId: seeded.childProfileId,
       eventType: "ai_interaction",
-      payload: { prompt_text: "x", response_text: "y" },
+      payload: { prompt_text: "x", response_text: "y", kept: 1 },
     });
 
     const { data } = await admin
@@ -163,8 +169,41 @@ describe("logEvent — consent filter (Slice F1 / C2)", () => {
       .select("payload, consent_scope")
       .eq("event_id", eventId)
       .single();
-    expect(data?.payload).toEqual({});
-    expect(data?.consent_scope).toEqual([]);
+    expect(data?.payload).toEqual({ kept: 1 });
+    expect(new Set(data?.consent_scope ?? [])).toEqual(
+      new Set(["basic_analytics"]),
+    );
+  });
+
+  it("re-granting after revocation reactivates the scope (latest row wins)", async () => {
+    await grantScopes(seeded, ["basic_analytics", "ai_logging"]);
+    await admin.from("consent_records").insert({
+      account_id: seeded.accountId,
+      child_profile_id: seeded.childProfileId,
+      scopes: ["ai_logging"],
+      policy_version: "1.0",
+      mechanism: "email_verify",
+      revoked_at: new Date().toISOString(),
+    });
+    // Re-grant: a brand-new grant row, again append-only.
+    await grantScopes(seeded, ["ai_logging"]);
+
+    const { eventId } = await logEvent(admin, {
+      childProfileId: seeded.childProfileId,
+      eventType: "ai_interaction",
+      payload: { prompt_text: "back on", response_text: "yep" },
+    });
+
+    const { data } = await admin
+      .from("events")
+      .select("payload, consent_scope")
+      .eq("event_id", eventId)
+      .single();
+    expect(data?.payload).toMatchObject({
+      prompt_text: "back on",
+      response_text: "yep",
+    });
+    expect((data?.consent_scope ?? []).includes("ai_logging")).toBe(true);
   });
 });
 
