@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { activeScopesForChild } from "./consent/activeScopes";
+
 export type LogEventInput = {
   childProfileId: string;
   eventType: string;
@@ -11,6 +13,28 @@ export type LogEventInput = {
 export type LogEventResult = {
   eventId: string;
 };
+
+// Payload keys whose values must be stripped when ai_logging is not granted.
+// Anchored to the COPPA gate documented in
+// supabase/migrations/20260418000003_events_and_detail_tables.sql.
+const AI_LOGGING_RESTRICTED_KEYS = ["prompt_text", "response_text"] as const;
+
+function filterPayload(
+  payload: Record<string, unknown>,
+  activeScopes: Set<string>,
+): Record<string, unknown> {
+  if (activeScopes.has("ai_logging")) return payload;
+  const filtered: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(payload)) {
+    if (
+      (AI_LOGGING_RESTRICTED_KEYS as readonly string[]).includes(key)
+    ) {
+      continue;
+    }
+    filtered[key] = value;
+  }
+  return filtered;
+}
 
 export async function logEvent(
   supabase: SupabaseClient,
@@ -32,6 +56,12 @@ export async function logEvent(
     ? pseudo.child_profiles[0]
     : pseudo.child_profiles;
 
+  const activeScopes = await activeScopesForChild(
+    supabase,
+    input.childProfileId,
+  );
+  const filteredPayload = filterPayload(input.payload ?? {}, activeScopes);
+
   const { data: inserted, error: insertError } = await supabase
     .from("events")
     .insert({
@@ -40,8 +70,8 @@ export async function logEvent(
       pseudonym_id: pseudo.pseudonym_id,
       user_age_bracket: childProfile.age_bracket,
       session_id: input.sessionId ?? null,
-      consent_scope: [],
-      payload: input.payload ?? {},
+      consent_scope: Array.from(activeScopes),
+      payload: filteredPayload,
     })
     .select("event_id")
     .single();
