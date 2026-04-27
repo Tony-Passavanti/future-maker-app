@@ -34,8 +34,10 @@ test("sends a prompt and shows the echoed Chatty response", async ({
   await chatty.getByRole("button", { name: "Send" }).click();
 
   const transcript = chatty.getByLabel("Chatty transcript");
-  await expect(transcript.getByText("make the character blue")).toBeVisible();
   await expect(
-    transcript.getByText("Chatty: make the character blue"),
+    transcript.getByText("make the character blue", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    transcript.getByText("Chatty: make the character blue", { exact: true }),
   ).toBeVisible();
 });
