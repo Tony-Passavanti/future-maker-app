@@ -76,7 +76,14 @@ export function PlatformerEditor({
         aria-label="Chatty"
         className="flex min-h-[320px] flex-col gap-6 rounded-lg border p-4 lg:col-span-2"
       >
-        <Chatty projectId={projectId} />
+        <Chatty
+          projectId={projectId}
+          onConfigChange={(nextConfig) => {
+            setConfig(nextConfig);
+            setSaveStatus("saved");
+            setError(null);
+          }}
+        />
         <div className="border-t pt-5">
           <h2 className="mb-3 text-sm font-semibold">Manual tuning</h2>
           <div className="space-y-5">

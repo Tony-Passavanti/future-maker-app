@@ -15,6 +15,7 @@ type Parent = {
   authUserId: string;
   accountId: string;
   childProfileId: string;
+  pseudonymId: string;
   projectId: string;
   email: string;
 };
@@ -86,6 +87,7 @@ async function createParentWithProject(label: string): Promise<Parent> {
     authUserId: userData.user.id,
     accountId: account.id,
     childProfileId: child.id,
+    pseudonymId: pseudo.pseudonym_id,
     projectId: project.id,
     email,
   };
@@ -107,6 +109,13 @@ async function authedClient(email: string) {
 describe("sendChattyMessageForUser", () => {
   let alice: Parent;
   let bob: Parent;
+  const modelClient = async () => ({
+    reply: "I changed the character color to blue.",
+    editPayload: {
+      schema_version: 1 as const,
+      edits: [{ type: "set_character_color" as const, color: "#2563eb" }],
+    },
+  });
 
   beforeEach(async () => {
     alice = await createParentWithProject("alice");
@@ -115,6 +124,14 @@ describe("sendChattyMessageForUser", () => {
 
   afterEach(async () => {
     for (const parent of [alice, bob]) {
+      await admin
+        .from("ai_interactions")
+        .delete()
+        .eq("pseudonym_id", parent.pseudonymId);
+      await admin
+        .from("events")
+        .delete()
+        .eq("pseudonym_id", parent.pseudonymId);
       await admin.from("projects").delete().eq("id", parent.projectId);
       await admin
         .from("user_pseudonyms")
@@ -129,17 +146,37 @@ describe("sendChattyMessageForUser", () => {
     }
   });
 
-  test("returns an echo for a visible project", async () => {
+  test("applies a structured edit for a visible project", async () => {
     const client = await authedClient(alice.email);
 
-    await expect(
-      sendChattyMessageForUser(client, {
-        projectId: alice.projectId,
-        prompt: "make the character blue",
-      }),
-    ).resolves.toEqual({
+    const result = await sendChattyMessageForUser(client, admin, {
+      projectId: alice.projectId,
+      prompt: "make the character blue",
+      modelClient,
+    });
+
+    const { data: project } = await admin
+      .from("projects")
+      .select("game_state")
+      .eq("id", alice.projectId)
+      .single();
+    const { data: event } = await admin
+      .from("events")
+      .select("event_type, ref_table")
+      .eq("pseudonym_id", alice.pseudonymId)
+      .single();
+
+    expect(result).toMatchObject({
       ok: true,
-      reply: "Chatty: make the character blue",
+      reply: "I changed the character color to blue.",
+      config: { character: { color: "#2563eb" } },
+    });
+    expect(project?.game_state).toMatchObject({
+      character: { color: "#2563eb" },
+    });
+    expect(event).toEqual({
+      event_type: "ai_interaction",
+      ref_table: "ai_interactions",
     });
   });
 
@@ -147,9 +184,10 @@ describe("sendChattyMessageForUser", () => {
     const client = await authedClient(alice.email);
 
     await expect(
-      sendChattyMessageForUser(client, {
+      sendChattyMessageForUser(client, admin, {
         projectId: bob.projectId,
         prompt: "make the character blue",
+        modelClient,
       }),
     ).resolves.toEqual({ ok: false, error: "Game not found." });
   });

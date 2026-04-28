@@ -6,6 +6,7 @@ import { sendChattyMessage } from "@/app/(app)/games/[id]/actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { PlatformerConfig } from "@/lib/platformer/types";
 
 type ChatMessage = {
   id: string;
@@ -15,9 +16,10 @@ type ChatMessage = {
 
 type ChattyProps = {
   projectId: string;
+  onConfigChange: (config: PlatformerConfig) => void;
 };
 
-export function Chatty({ projectId }: ChattyProps) {
+export function Chatty({ projectId, onConfigChange }: ChattyProps) {
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +46,7 @@ export function Chatty({ projectId }: ChattyProps) {
         { id: crypto.randomUUID(), role: "user", text: trimmedPrompt },
         { id: crypto.randomUUID(), role: "chatty", text: result.reply },
       ]);
+      onConfigChange(result.config);
       setPrompt("");
     });
   }
@@ -53,7 +56,7 @@ export function Chatty({ projectId }: ChattyProps) {
       <div>
         <h2 className="text-lg font-semibold">Chatty</h2>
         <p className="text-muted-foreground text-sm">
-          Ask for a game change. For now, Chatty echoes your request.
+          Ask for a game change. Chatty applies safe edits to your game.
         </p>
       </div>
 

@@ -49,5 +49,6 @@ export async function sendChattyMessage(
   prompt: string,
 ): Promise<Awaited<ReturnType<typeof sendChattyMessageForUser>>> {
   const supabase = await createClient();
-  return sendChattyMessageForUser(supabase, { projectId, prompt });
+  const admin = createAdminClient();
+  return sendChattyMessageForUser(supabase, admin, { projectId, prompt });
 }

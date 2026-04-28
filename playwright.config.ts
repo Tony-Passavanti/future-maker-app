@@ -20,6 +20,7 @@ export default defineConfig({
   // Auto-boot `next dev` for the test run. Reuse if a server is already up.
   webServer: {
     command: "npm run dev",
+    env: { FMS_FAKE_CHATTY: "1" },
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
