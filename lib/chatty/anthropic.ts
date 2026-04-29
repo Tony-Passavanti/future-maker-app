@@ -93,6 +93,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
   const lowerPrompt = prompt.toLowerCase();
+  if (lowerPrompt.includes("slow")) {
+    await new Promise((resolve) => setTimeout(resolve, 750));
+  }
+
   if (lowerPrompt.includes("blue")) {
     return {
       reply: "I changed the character color to blue.",

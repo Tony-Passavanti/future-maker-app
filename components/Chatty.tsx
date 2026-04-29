@@ -18,12 +18,14 @@ type ChattyProps = {
   projectId: string;
   onConfigChange: (config: PlatformerConfig) => void;
   disabledReason?: string | null;
+  onPendingChange?: (isPending: boolean) => void;
 };
 
 export function Chatty({
   projectId,
   onConfigChange,
   disabledReason = null,
+  onPendingChange,
 }: ChattyProps) {
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -43,20 +45,25 @@ export function Chatty({
     }
 
     setError(null);
+    onPendingChange?.(true);
     startTransition(async () => {
-      const result = await sendChattyMessage(projectId, trimmedPrompt);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
+      try {
+        const result = await sendChattyMessage(projectId, trimmedPrompt);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
 
-      setMessages((current) => [
-        ...current,
-        { id: crypto.randomUUID(), role: "user", text: trimmedPrompt },
-        { id: crypto.randomUUID(), role: "chatty", text: result.reply },
-      ]);
-      onConfigChange(result.config);
-      setPrompt("");
+        setMessages((current) => [
+          ...current,
+          { id: crypto.randomUUID(), role: "user", text: trimmedPrompt },
+          { id: crypto.randomUUID(), role: "chatty", text: result.reply },
+        ]);
+        onConfigChange(result.config);
+        setPrompt("");
+      } finally {
+        onPendingChange?.(false);
+      }
     });
   }
 

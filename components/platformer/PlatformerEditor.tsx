@@ -26,9 +26,11 @@ export function PlatformerEditor({
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hasUnsavedManualChanges, setHasUnsavedManualChanges] = useState(false);
+  const [isChattyPending, setIsChattyPending] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const firstLevel = config.levels[0];
+  const isManualEditorDisabled = isPending || isChattyPending;
 
   function updateFirstLevelName(name: string) {
     setSaveStatus("idle");
@@ -95,6 +97,7 @@ export function PlatformerEditor({
             setHasUnsavedManualChanges(false);
             setError(null);
           }}
+          onPendingChange={setIsChattyPending}
         />
         <div className="border-t pt-5">
           <h2 className="mb-3 text-sm font-semibold">Manual tuning</h2>
@@ -104,7 +107,7 @@ export function PlatformerEditor({
               <Input
                 id="level-1-name"
                 value={firstLevel?.name ?? ""}
-                disabled={isPending}
+                disabled={isManualEditorDisabled}
                 onChange={(event) => updateFirstLevelName(event.target.value)}
               />
             </div>
@@ -114,13 +117,17 @@ export function PlatformerEditor({
                 id="character-color"
                 type="color"
                 value={config.character.color}
-                disabled={isPending}
+                disabled={isManualEditorDisabled}
                 onChange={(event) => updateCharacterColor(event.target.value)}
                 className="h-10 p-1"
               />
             </div>
             <div className="flex items-center gap-3">
-              <Button type="button" onClick={handleSave} disabled={isPending}>
+              <Button
+                type="button"
+                onClick={handleSave}
+                disabled={isManualEditorDisabled}
+              >
                 {isPending ? "Saving" : "Save"}
               </Button>
               {saveStatus === "saved" ? (
