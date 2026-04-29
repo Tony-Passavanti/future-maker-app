@@ -191,4 +191,58 @@ describe("sendChattyMessageForUser", () => {
       }),
     ).resolves.toEqual({ ok: false, error: "Game not found." });
   });
+
+  test("does not persist config when the ai_interaction log write fails", async () => {
+    const invalidProjectId = randomUUID();
+    const editedConfig = {
+      ...DEFAULT_PLATFORMER_CONFIG,
+      character: { ...DEFAULT_PLATFORMER_CONFIG.character, color: "#2563eb" },
+    };
+
+    const { error } = await admin.rpc("save_chatty_edit_event", {
+      p_project_id: alice.projectId,
+      p_game_state: editedConfig,
+      p_event_type: "ai_interaction",
+      p_occurred_at: new Date().toISOString(),
+      p_pseudonym_id: alice.pseudonymId,
+      p_user_age_bracket: "10-12",
+      p_session_id: null,
+      p_consent_scope: [],
+      p_payload: {},
+      p_detail_id: randomUUID(),
+      p_ai_interaction_project_id: invalidProjectId,
+      p_prompt_text: "make the character blue",
+      p_prompt_origin: "free_form",
+      p_prompt_complexity_score: null,
+      p_response_text: "I changed the character color to blue.",
+      p_model: "claude-sonnet-4-6",
+      p_latency_ms: null,
+      p_input_tokens: null,
+      p_output_tokens: null,
+      p_response_disposition: "accepted",
+      p_edit_delta: { schema_version: 1, edits: [] },
+      p_iteration_chain_id: randomUUID(),
+      p_iteration_index: 0,
+      p_time_to_prompt_ms: null,
+      p_game_context: null,
+      p_safety_flags: [],
+    });
+
+    expect(error?.message).toContain("ai_interactions_project_id_fkey");
+
+    const { data: project } = await admin
+      .from("projects")
+      .select("game_state")
+      .eq("id", alice.projectId)
+      .single();
+    const { data: events } = await admin
+      .from("events")
+      .select("event_id")
+      .eq("pseudonym_id", alice.pseudonymId);
+
+    expect(project?.game_state).toMatchObject({
+      character: { color: DEFAULT_PLATFORMER_CONFIG.character.color },
+    });
+    expect(events).toEqual([]);
+  });
 });

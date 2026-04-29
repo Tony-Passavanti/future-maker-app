@@ -17,9 +17,14 @@ type ChatMessage = {
 type ChattyProps = {
   projectId: string;
   onConfigChange: (config: PlatformerConfig) => void;
+  disabledReason?: string | null;
 };
 
-export function Chatty({ projectId, onConfigChange }: ChattyProps) {
+export function Chatty({
+  projectId,
+  onConfigChange,
+  disabledReason = null,
+}: ChattyProps) {
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +32,10 @@ export function Chatty({ projectId, onConfigChange }: ChattyProps) {
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (disabledReason) {
+      return;
+    }
+
     const trimmedPrompt = prompt.trim();
     if (!trimmedPrompt) {
       setError("Ask Chatty for a change first.");
@@ -51,6 +60,8 @@ export function Chatty({ projectId, onConfigChange }: ChattyProps) {
     });
   }
 
+  const isDisabled = isPending || disabledReason !== null;
+
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -58,6 +69,11 @@ export function Chatty({ projectId, onConfigChange }: ChattyProps) {
         <p className="text-muted-foreground text-sm">
           Ask for a game change. Chatty applies safe edits to your game.
         </p>
+        {disabledReason ? (
+          <p className="text-destructive mt-2 text-sm font-medium">
+            {disabledReason}
+          </p>
+        ) : null}
       </div>
 
       <div
@@ -90,13 +106,13 @@ export function Chatty({ projectId, onConfigChange }: ChattyProps) {
           <Textarea
             id="chatty-message"
             value={prompt}
-            disabled={isPending}
+            disabled={isDisabled}
             onChange={(event) => setPrompt(event.target.value)}
             placeholder="make the character blue"
           />
         </div>
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" disabled={isDisabled}>
             {isPending ? "Sending" : "Send"}
           </Button>
           {error ? (

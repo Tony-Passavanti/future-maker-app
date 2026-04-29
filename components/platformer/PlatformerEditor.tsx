@@ -25,6 +25,7 @@ export function PlatformerEditor({
   const [config, setConfig] = useState(initialConfig);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [hasUnsavedManualChanges, setHasUnsavedManualChanges] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const firstLevel = config.levels[0];
@@ -32,6 +33,7 @@ export function PlatformerEditor({
   function updateFirstLevelName(name: string) {
     setSaveStatus("idle");
     setError(null);
+    setHasUnsavedManualChanges(true);
     setConfig((current) => ({
       ...current,
       levels: current.levels.map((level, index) =>
@@ -43,6 +45,7 @@ export function PlatformerEditor({
   function updateCharacterColor(color: string) {
     setSaveStatus("idle");
     setError(null);
+    setHasUnsavedManualChanges(true);
     setConfig((current) => ({
       ...current,
       character: { ...current.character, color },
@@ -55,6 +58,7 @@ export function PlatformerEditor({
       const result = await savePlatformerConfig(projectId, config);
       if (result.ok) {
         setSaveStatus("saved");
+        setHasUnsavedManualChanges(false);
         return;
       }
       setSaveStatus("error");
@@ -78,9 +82,17 @@ export function PlatformerEditor({
       >
         <Chatty
           projectId={projectId}
+          disabledReason={
+            hasUnsavedManualChanges
+              ? "Save manual changes before asking Chatty."
+              : isPending
+                ? "Wait for the current save to finish."
+                : null
+          }
           onConfigChange={(nextConfig) => {
             setConfig(nextConfig);
             setSaveStatus("saved");
+            setHasUnsavedManualChanges(false);
             setError(null);
           }}
         />
