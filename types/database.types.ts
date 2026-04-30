@@ -757,6 +757,27 @@ export type Database = {
         }
         Returns: string
       }
+      log_safety_event: {
+        Args: {
+          p_child_next_action: Database["public"]["Enums"]["child_next_action"]
+          p_consent_scope: string[]
+          p_detail_id: string
+          p_event_type: string
+          p_false_positive_flag: boolean
+          p_guardrail_type: Database["public"]["Enums"]["guardrail_type"]
+          p_layer: string
+          p_occurred_at: string
+          p_payload: Json
+          p_pseudonym_id: string
+          p_session_id: string | null
+          p_severity: Database["public"]["Enums"]["safety_severity"]
+          p_system_response: string | null
+          p_trigger_content_encrypted: string | null
+          p_trigger_content_hash: string | null
+          p_user_age_bracket: Database["public"]["Enums"]["age_bracket"]
+        }
+        Returns: string
+      }
       save_chatty_edit_event: {
         Args: {
           p_ai_interaction_project_id: string

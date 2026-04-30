@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice F4 (`Chatty` structured Platformer edits).
+Reflects: `main` through Slice F5 (`Chatty` prompt safety filter).
 
 ---
 
@@ -83,12 +83,12 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 **Consent scopes (matches seeded `consent_scope_catalog`):**
 
-| Scope                | Default     | Description shown to parent                                                 |
-| -------------------- | ----------- | --------------------------------------------------------------------------- |
+| Scope                | Default   | Description shown to parent                                                 |
+| -------------------- | --------- | --------------------------------------------------------------------------- |
 | `basic_analytics`    | ✓ checked | Anonymous session and feature usage data. Required for the app to function. |
 | `ai_logging`         | ✓ checked | Storing prompt + AI response text. Required for AI features.                |
-| `research_use`       | unchecked   | Anonymized data used for research. Opt-out any time.                        |
-| `anonymized_sharing` | unchecked   | Sharing anonymized data with academic partners. Opt-out any time.           |
+| `research_use`       | unchecked | Anonymized data used for research. Opt-out any time.                        |
+| `anonymized_sharing` | unchecked | Sharing anonymized data with academic partners. Opt-out any time.           |
 
 **Multi-child guard:** if the parent's account already has a (non-deleted) child profile, the action skips creation and redirects to `/my-account`. Multi-child support is explicitly post-MVP (see `docs/Planning/FMS Project Planning Hub.md` → "DEFERRED to Post-MVP").
 
@@ -150,7 +150,7 @@ The preview starts paused with `Level 1 - Press Space to start`. Space starts th
 
 The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config. The save path validates bounded Platformer config, normalizes persisted JSON to strip unknown client keys, scopes writes by the active child's resolved `pseudonym_id`, and disables editable controls while saving so stale responses cannot mark newer local edits as saved.
 
-The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Manual tuning controls are disabled while a Chatty edit is pending so the returned config cannot overwrite unsaved local edits.
+The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Manual tuning controls are disabled while a Chatty edit is pending so the returned config cannot overwrite unsaved local edits.
 
 The action checks the signed-in parent and verifies the project is visible through RLS before applying edits. Playwright runs with `FMS_FAKE_CHATTY=1` so E2E tests are deterministic and do not call Anthropic; real local/prod usage requires `ANTHROPIC_API_KEY`.
 
@@ -162,7 +162,8 @@ The action checks the signed-in parent and verifies the project is visible throu
 - E2E: `npx playwright test tests/e2e/editor-shell.spec.ts tests/e2e/platformer-engine.spec.ts` — owner navigates from card click, RLS-driven 404 for non-owner, and playable preview mounts with the Space-to-start flow.
 - E2E: `npx playwright test tests/e2e/editor-config.spec.ts` — config edits update the preview immediately and persist after reload.
 - E2E: `npx playwright test tests/e2e/chatty-scaffold.spec.ts` - Chatty accepts a prompt and shows the reply in the transcript.
-- Unit/integration: `npx vitest run lib/chatty/applyEdits.test.ts lib/chatty/actions.test.ts lib/chatty/sendMessage.test.ts` - bounded edit validation, Chatty route revalidation, project RLS, consent gating before model calls, persistence, and `ai_interaction` logging.
+- Unit: `npx vitest run lib/encryption.test.ts` - AES-GCM safety-content round trip and wrong-key rejection.
+- Unit/integration: `npx vitest run lib/chatty/applyEdits.test.ts lib/chatty/actions.test.ts lib/chatty/sendMessage.test.ts` - bounded edit validation, Chatty route revalidation, project RLS, consent gating before model calls, persistence, `ai_interaction` logging, and disallowed-prompt `safety_event` logging.
 - E2E: `npx playwright test tests/e2e/chatty-structured-edit.spec.ts` - Chatty applies a character color edit, updates the preview controls, and persists across reload.
 - E2E: `npx playwright test tests/e2e/chatty-pending-state.spec.ts` - manual tuning controls are disabled while Chatty is applying an edit.
 
@@ -179,9 +180,11 @@ The empty state shows "No games yet." Clicking **New Game** in the header create
 
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, single-create, and auto-numbered cases.
 
-### Event logging - `logEvent` (slices C1 + C2/F1 + C3/F2)
+### Event logging - `logEvent` (slices C1 + C2/F1 + C3/F2 + F5)
 
 `logEvent(supabase, input)` resolves `pseudonym_id` and `age_bracket` from a `child_profile_id`, looks up the child's active consent scopes via `lib/consent/activeScopes.ts`, populates `events.consent_scope`, and inserts into `public.events`. For `eventType === "ai_interaction"`, it calls the `public.log_ai_interaction_event` RPC, which atomically inserts the canonical `public.events` row and linked `public.ai_interactions` detail row. The event is written with `events.ref_table = "ai_interactions"` / `events.ref_id = ai_interactions.id` in the original insert, preserving the append-only event-log contract.
+
+Chatty's prompt safety filter calls the `public.log_safety_event` RPC for blocked prompts. That RPC atomically inserts the canonical `public.events` row and linked `public.safety_events` detail row. `safety_events.trigger_content_encrypted` stores AES-GCM encrypted prompt text from `lib/encryption.ts`, and `trigger_content_hash` stores a SHA-256 hash for dedupe/search without decrypting content.
 
 When `ai_logging` is not in the active scopes, `prompt_text` and `response_text` are stripped from the event payload and stored as `NULL` in `ai_interactions` (COPPA gate, deny-by-default).
 
@@ -202,11 +205,11 @@ Animated rocket SVG renders at 192 px on `/signup` and `/onboarding`.
 - Asset: `public/LOGO_ANIMATED_ROCKET.svg`
 - Docs: `docs/development/brand.md` (read before building any page with branding space)
 
-### Database schema (8 migrations through `projects.game_state`)
+### Database schema (11 migrations through `log_safety_event`)
 
 Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
 
-Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects` (including `game_state` for editable Platformer config), `sessions`, `events`, + detail tables for safety events (content encrypted at app layer - encryption helpers land in slice C3/Day 7).
+Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects` (including `game_state` for editable Platformer config), `sessions`, `events`, + detail tables for AI interactions and safety events. Safety trigger content is encrypted at the app layer before writing `safety_events.trigger_content_encrypted`.
 
 RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `SECURITY DEFINER` (fix migration `20260423000001`) and injects `pseudonym_id` + `active_child_profile_id` claims whenever `active_child_profile_id` is set in the parent's `raw_app_meta_data`.
 
@@ -222,9 +225,6 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 ## Not yet working (next slices)
 
-- Detail-table writes from `logEvent`: `safety_events` (slice F5)
-- AES-GCM `lib/encryption.ts` for `safety_events.trigger_content_encrypted` (slice F5)
-- Prompt safety filter + encrypted `safety_event` writes (slice F5)
 - Image gen with approve/retry gate (Day 8)
 
 ---

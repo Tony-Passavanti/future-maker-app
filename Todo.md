@@ -2,16 +2,16 @@
 
 Ordered by priority. Review this file at the start of each session before picking up work.
 
-## Where we are right now (2026-04-29, through Day 7 F4)
+## Where we are right now (2026-04-30, through Day 7 F5 branch)
 
-- **Sprint status:** Day 7 Chatty structured edits are partially merged through F4.
+- **Sprint status:** Day 7 Chatty structured edits are merged through F4; F5 is implemented on `feat/chatty-safety-filter` for PR review.
 - **Last merged:** PR #31 (Chatty structured Platformer edits).
 - **Days 1-3:** shipped on schedule (Slices A, C1, D1, D2, D3a-d).
 - **Day 3 rollover (app shell + my-games + New Game + editor shell):** shipped post-Day-3 as Slices E1-E5 (PRs #16, #17, #18, #19, #20, #22) by Day 5 morning.
 - **Day 4:** mostly absorbed elsewhere; see Day 4 section below for what shipped vs. moved to Day 7.
 - **Day 5:** Platformer engine shipped in PR #24.
 - **Day 6:** live Platformer config editor shipped in PR #26.
-- **Up next:** Day 7 F5 - encrypted safety-event writes for disallowed Chatty prompts.
+- **Up next:** Day 8 - image generation with approve/retry gate after F5 merges.
 - **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
@@ -36,9 +36,9 @@ Split into three slices, each landing with its caller (no code without a live ca
 - ⏭️ **C2 — consent filtering (Day 7, when Chatty becomes the first live caller):** applies active-consent-scope filter to the payload before insert (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`). Originally scheduled for Day 4 alongside the consent UI; rescheduled because the consent UI itself shipped during onboarding (no separate Day 4 slice was needed) and `logEvent` still has no caller writing prompt/response text until Chatty.
 - ⏭️ **C3 — detail tables (Day 7, when Chatty lands):** optional write to `ai_interactions` / `safety_events` detail rows alongside the `events` row.
 
-### `lib/encryption.ts` — deferred to Day 7
+### `lib/encryption.ts` — landed in Day 7 F5
 
-AES-GCM helpers for `safety_events.trigger_content_encrypted`. Has no caller until Chatty's safety-event path ships, so building now would violate the "no hypothetical future needs" rule in `CLAUDE.md`. Lands in the same slice that first writes a `safety_event`.
+AES-GCM helpers for `safety_events.trigger_content_encrypted`. Landed with Chatty's first safety-event caller in F5, preserving the "no hypothetical future needs" rule in `CLAUDE.md`.
 
 ---
 
@@ -75,7 +75,7 @@ One slice per day where possible. Each day's deliverable must ship: test + lint 
 
 - ✅ **Slice A — `chore/vitest-bootstrap` (PR #3):** Vitest + `@vitest/ui` installed, `npm test` wired, smoke test.
 - ✅ **Slice C1 — `feat/log-event-basic` (PR #5):** `logEvent` inserts an `events` row with `pseudonym_id` resolved from `child_profile_id`. Zone 2 integration test in `lib/logEvent.test.ts`.
-- ⏭️ **Encryption lib deferred to Day 7.** No caller until Chatty's safety-event path exists.
+- ✅ **Encryption lib landed in Day 7 F5.** The first caller is Chatty's encrypted `safety_event` path for blocked prompts.
 
 Consent filtering (Slice C2) and detail-table writes (Slice C3) land with their callers on Day 7 (see §2 above and Day 4 below).
 
@@ -152,9 +152,9 @@ Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty i
 - Claude API call with a tool/schema that emits structured edits to `GameConfig` (not free-form code).
 - **Slice C2 — `feat/log-event-consent-filter` (rescheduled from Day 4):** look up the child's active consent scopes and strip payload fields not permitted by scope (e.g., `ai_logging` off ⇒ strip `prompt_text` / `response_text`). Zone 2 integration test covering allowed + denied cases. Lands before C3 since C3 builds on it.
 - **Slice C3 — `feat/log-event-detail-tables`:** extend `logEvent` so `ai_interaction` / `safety_event` event types also write a row to their detail table, with the `events.id` as the parent. Zone 2 integration test.
-- **`lib/encryption.ts`:** AES-GCM helpers, key from `FMS_SAFETY_ENCRYPTION_KEY` (local) / Supabase Vault (prod). Zone 1 unit tests (round-trip, wrong-key rejection).
+- ✅ **F5 — `lib/encryption.ts`:** AES-GCM helpers, key from `FMS_SAFETY_ENCRYPTION_KEY` (local) / Supabase Vault (prod). Zone 1 unit tests cover round-trip and wrong-key rejection.
 - Apply edits to config state; log each exchange via `logEvent` as `ai_interaction`.
-- Basic prompt filter (disallow list) before the API call; on trip, write `safety_event` with `trigger_content_encrypted` set via the encryption lib.
+- ✅ **F5 — Basic prompt filter:** deterministic disallow list runs before the API call; blocked prompts do not call Claude, do not mutate `projects.game_state`, and write `safety_event` with `trigger_content_encrypted` set via the encryption lib.
 - **End-to-end JWT-hook verification via `logEvent` (rescheduled from Day 4):** with the parent signed in via the real auth flow, call `logEvent` and assert `pseudonym_id` in the resulting `events` row matches the JWT claim. One Zone 4 integration test.
 - **COPPA-gate verification (rescheduled from Day 4):** with `ai_logging` off, an `ai_interaction` write through `logEvent` produces `prompt_text = null` / `response_text = null` in `ai_interactions`. Zone 2 integration test using the C2 + C3 path together.
 - **Ship:** kid types "make him jump higher" → jump velocity changes → game updates; flagged prompt writes encrypted `safety_event`; logged Day 4 verifications green.
