@@ -2,16 +2,16 @@
 
 Ordered by priority. Review this file at the start of each session before picking up work.
 
-## Where we are right now (2026-04-26, through planned Day 6)
+## Where we are right now (2026-04-29, through Day 7 F4)
 
-- **Sprint status:** planned Day 6 work is merged.
-- **Last merged:** PR #26 (live Platformer config editor at `/games/[id]`).
+- **Sprint status:** Day 7 Chatty structured edits are partially merged through F4.
+- **Last merged:** PR #31 (Chatty structured Platformer edits).
 - **Days 1-3:** shipped on schedule (Slices A, C1, D1, D2, D3a-d).
 - **Day 3 rollover (app shell + my-games + New Game + editor shell):** shipped post-Day-3 as Slices E1-E5 (PRs #16, #17, #18, #19, #20, #22) by Day 5 morning.
 - **Day 4:** mostly absorbed elsewhere; see Day 4 section below for what shipped vs. moved to Day 7.
 - **Day 5:** Platformer engine shipped in PR #24.
 - **Day 6:** live Platformer config editor shipped in PR #26.
-- **Up next:** Day 7 - Chatty structured edits plus deferred consent/logging verification slices.
+- **Up next:** Day 7 F5 - encrypted safety-event writes for disallowed Chatty prompts.
 - **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
