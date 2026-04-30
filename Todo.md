@@ -18,7 +18,7 @@ Ordered by priority. Review this file at the start of each session before pickin
 
 ## ✅ 0. Claude / dev workflow
 
-**Done.** Conventions live in `docs/development/workflow.md` (git, PR rules, Codex review loop, env, file naming, dev-server policy, Node version pin, formatter / linter setup) and in `docs/development/tdd-rules.md` (per-zone test approach). `CLAUDE.md` references both.
+**Done.** Conventions live in `docs/development/workflow.md` (git, PR rules, pre-commit Codex review loop, env, file naming, dev-server policy, Node version pin, formatter / linter setup) and in `docs/development/tdd-rules.md` (per-zone test approach). `CLAUDE.md` references both.
 
 ---
 
@@ -53,7 +53,7 @@ Add **on demand** as each component gets a live caller (per the no-abstraction-w
 
 ## ✅ 4. Set up git remote + push to GitHub
 
-**Done.** Repo at `https://github.com/Tony-Passavanti/future-maker-app`. Squash-merge to `main` is the policy; per-PR Codex review loop in place (see `workflow.md`).
+**Done.** Repo at `https://github.com/Tony-Passavanti/future-maker-app`. Squash-merge to `main` is the policy; pre-commit Codex review loop in place (see `workflow.md`).
 
 ⏭️ **Vercel preview deploys** — still TODO; planned for Day 10 alongside the demo-grade deploy.
 

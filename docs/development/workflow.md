@@ -42,38 +42,72 @@ Update means: new behavior gets a bullet under the relevant feature, broken/chan
 
 Use `.github/pull_request_template.md`. Every PR must paste real red + green test output and check the verification boxes.
 
-### After every push to a PR branch: Codex review loop
+### Before committing: Codex subagent review loop
 
-Every push that updates an open PR's head ref must be followed by a Codex review pass unless the entire diff since the last Codex review is documentation-only. Follow-up pushes are not exempt just because their latest commit is documentation-only.
+Every non-documentation slice must get a Codex review before the commit is
+created. The main agent spawns a `code-reviewer` subagent in the current local
+workspace, gives it the uncommitted diff plus the required repo docs, and waits
+for findings before staging or committing. Do not push code to GitHub just to
+make it reviewable, and do not run a separate PowerShell script that starts a
+fresh Codex session from the GitHub PR diff.
 
-Documentation-only means every changed file since the last Codex review is one of:
+Documentation-only means every changed file in the local diff is one of:
 
 - `*.md`
 - `docs/**`
 - `.github/pull_request_template.md`
 
-Do not skip review if any changed file outside that set is present, including scripts, app code, tests, config, migrations, package files, GitHub workflows, `.agents/**`, `AGENTS.md`, or `CLAUDE.md`. When in doubt, run the review.
+Do not skip subagent review if any changed file outside that set is present,
+including scripts, app code, tests, config, migrations, package files, GitHub
+workflows, `.agents/**`, `AGENTS.md`, or `CLAUDE.md`. When in doubt, run the
+review.
 
-1. **Run the Codex review script.**
+1. **Prepare the local review diff.**
 
    ```powershell
-   .\scripts\codex-pr-comment.ps1 -PrNumber <N>
+   git diff HEAD --stat
+   git diff HEAD --check
+   git diff HEAD
    ```
 
-   The script runs `codex exec` synchronously (~30–60s, costs tokens), prints the full `# Codex Code Review` response to the terminal, and then writes the same response as a new PR comment via `gh`. It intentionally preserves older Codex review comments so the PR keeps a chronological review history across pushes.
+   `HEAD` is intentional: it includes staged and unstaged changes. If the branch
+   already has commits that are not on `main`, include those commits in the
+   review too, in addition to the `HEAD` diff above:
 
-2. **Read the script output in the terminal.** Do not fetch the GitHub comment just to see the review. The PR comment is the durable record; the terminal output is the immediate feedback loop.
+   ```powershell
+   git diff main...HEAD --stat
+   git diff main...HEAD
+   ```
 
-3. **Triage every finding from the script output against the repo's rules:** `docs/development/tdd-rules.md`, this file, `AGENTS.md`, `CLAUDE.md`. A finding that contradicts one of those docs needs a reason, not a shrug; a finding that restates one of those docs needs action.
+2. **Spawn the review subagent before staging or committing.**
 
-4. **Propose a written response before touching code.** For each finding, state one of:
+   Ask the subagent to review the complete local diff against `AGENTS.md`,
+   `CLAUDE.md`, `docs/development/tdd-rules.md`, this file, and
+   `.github/pull_request_template.md`. The subagent should return concise
+   findings ordered by severity, or `No findings.` with residual risks.
+
+3. **Read the subagent output in the main session.** The review output does not
+   need to become a GitHub comment. Paste the review result, or a faithful
+   summary of it, into the PR description under `Codex review` so the durable PR
+   record still shows that pre-commit review happened.
+
+4. **Triage every finding against the repo's rules:** `docs/development/tdd-rules.md`, this file, `AGENTS.md`, `CLAUDE.md`. A finding that contradicts one of those docs needs a reason, not a shrug; a finding that restates one of those docs needs action.
+
+5. **Propose a written response before touching code.** For each finding, state one of:
    - **Agree** — name the specific fix (file + change) and the slice it belongs in (this PR or a follow-up).
    - **Disagree** — give the reason, grounded in the repo rules above, not in general habit.
    - **Decide** — when the tradeoff is genuinely the human author's, surface it and wait.
 
-5. **Only after the author approves the response** do you make code changes or reply on GitHub. Silent "fix it and push" is not the loop — the loop is review → plan → approval → action.
+6. **Only after the author approves the response** do you make code changes or
+   stage, commit, or push. Silent "fix it and push" is not the loop - the loop is
+   review -> plan -> approval -> action.
 
-Scope: applies to any push that updates the PR's head ref, including force-pushes. Does not apply to pushes on branches without an open PR. Smoke-test the script itself via `scripts/codex-pr-comment.smoke.ps1` if you edit it.
+Scope: applies before every commit that contains non-documentation changes. If a
+follow-up edit changes code after review, run another subagent review before
+committing that edit. Documentation-only follow-ups may use self-review. The
+legacy `scripts/codex-pr-comment.ps1` flow is no longer the canonical review
+path; smoke-test it via `scripts/codex-pr-comment.smoke.ps1` only if you edit or
+delete that script in a separate tooling slice.
 
 ---
 

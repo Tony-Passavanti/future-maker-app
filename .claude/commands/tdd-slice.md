@@ -46,7 +46,10 @@ Run in parallel (single message, three Bash calls):
 
 ## 6. Review
 
-Invoke the `code-reviewer` subagent with the diff and the original acceptance criteria, **or** self-review against the checklist in `CLAUDE.md`. State which you did.
+Before staging or committing, invoke the `code-reviewer` subagent with the
+local diff and the original acceptance criteria. Documentation-only slices may
+self-review only when they match the definition in
+`docs/development/workflow.md`. State which you did and summarize the result.
 
 ## 7. Summarize
 

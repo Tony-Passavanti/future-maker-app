@@ -32,7 +32,12 @@ Use `/tdd-slice` to walk this loop. Non-negotiable evidence requirements:
 
 ### 3. Review
 
-Invoke the `code-reviewer` subagent with the diff, OR self-review against the checklist below. Do not skip.
+Before committing, invoke the `code-reviewer` subagent with the local diff.
+Do not push code just to make it reviewable on GitHub. The reviewer returns
+findings to the main agent, and the main agent triages them before any commit is
+created. For documentation-only changes, as defined in
+`docs/development/workflow.md`, self-review against the checklist below is
+enough.
 
 **Reviewer checklist:**
 
@@ -73,6 +78,7 @@ See `Todo.md` § "Decisions locked" — parent-only auth, pseudonymization, COPP
 Workflow decisions (see `docs/development/workflow.md`):
 
 - Git: `main` protected, feature branches `<type>/<slug>`, Conventional Commits, squash-merge, one slice per PR, self-review while solo.
+- Review: Codex code review happens locally with a pre-commit subagent, not by pushing to GitHub and running `scripts/codex-pr-comment.ps1`.
 - No pre-commit hooks (husky/lint-staged). Per-slice verification covers it.
 - Node pinned to `25.0.0` via `.nvmrc`.
 - Prettier + format-on-save; `eslint-plugin-import` for import order.

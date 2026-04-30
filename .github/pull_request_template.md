@@ -29,6 +29,10 @@
 - [ ] `npm run lint` passes
 - [ ] `npx tsc --noEmit` passes
 
+## Codex review
+
+<!-- Paste the pre-commit subagent result, or say documentation-only self-review. -->
+
 ## Out of scope
 
 <!-- What this PR deliberately does not do. -->
