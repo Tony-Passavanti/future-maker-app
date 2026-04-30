@@ -25,13 +25,17 @@ export function PlatformerEditor({
   const [config, setConfig] = useState(initialConfig);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [hasUnsavedManualChanges, setHasUnsavedManualChanges] = useState(false);
+  const [isChattyPending, setIsChattyPending] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const firstLevel = config.levels[0];
+  const isManualEditorDisabled = isPending || isChattyPending;
 
   function updateFirstLevelName(name: string) {
     setSaveStatus("idle");
     setError(null);
+    setHasUnsavedManualChanges(true);
     setConfig((current) => ({
       ...current,
       levels: current.levels.map((level, index) =>
@@ -43,6 +47,7 @@ export function PlatformerEditor({
   function updateCharacterColor(color: string) {
     setSaveStatus("idle");
     setError(null);
+    setHasUnsavedManualChanges(true);
     setConfig((current) => ({
       ...current,
       character: { ...current.character, color },
@@ -55,6 +60,7 @@ export function PlatformerEditor({
       const result = await savePlatformerConfig(projectId, config);
       if (result.ok) {
         setSaveStatus("saved");
+        setHasUnsavedManualChanges(false);
         return;
       }
       setSaveStatus("error");
@@ -76,7 +82,23 @@ export function PlatformerEditor({
         aria-label="Chatty"
         className="flex min-h-[320px] flex-col gap-6 rounded-lg border p-4 lg:col-span-2"
       >
-        <Chatty projectId={projectId} />
+        <Chatty
+          projectId={projectId}
+          disabledReason={
+            hasUnsavedManualChanges
+              ? "Save manual changes before asking Chatty."
+              : isPending
+                ? "Wait for the current save to finish."
+                : null
+          }
+          onConfigChange={(nextConfig) => {
+            setConfig(nextConfig);
+            setSaveStatus("saved");
+            setHasUnsavedManualChanges(false);
+            setError(null);
+          }}
+          onPendingChange={setIsChattyPending}
+        />
         <div className="border-t pt-5">
           <h2 className="mb-3 text-sm font-semibold">Manual tuning</h2>
           <div className="space-y-5">
@@ -85,7 +107,7 @@ export function PlatformerEditor({
               <Input
                 id="level-1-name"
                 value={firstLevel?.name ?? ""}
-                disabled={isPending}
+                disabled={isManualEditorDisabled}
                 onChange={(event) => updateFirstLevelName(event.target.value)}
               />
             </div>
@@ -95,13 +117,17 @@ export function PlatformerEditor({
                 id="character-color"
                 type="color"
                 value={config.character.color}
-                disabled={isPending}
+                disabled={isManualEditorDisabled}
                 onChange={(event) => updateCharacterColor(event.target.value)}
                 className="h-10 p-1"
               />
             </div>
             <div className="flex items-center gap-3">
-              <Button type="button" onClick={handleSave} disabled={isPending}>
+              <Button
+                type="button"
+                onClick={handleSave}
+                disabled={isManualEditorDisabled}
+              >
                 {isPending ? "Saving" : "Save"}
               </Button>
               {saveStatus === "saved" ? (

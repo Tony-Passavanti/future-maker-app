@@ -19,9 +19,7 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
-test("sends a prompt and shows the echoed Chatty response", async ({
-  page,
-}) => {
+test("sends a prompt and shows the Chatty response", async ({ page }) => {
   const email = `chatty-f3-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
 
@@ -38,6 +36,8 @@ test("sends a prompt and shows the echoed Chatty response", async ({
     transcript.getByText("make the character blue", { exact: true }),
   ).toBeVisible();
   await expect(
-    transcript.getByText("Chatty: make the character blue", { exact: true }),
+    transcript.getByText("I changed the character color to blue.", {
+      exact: true,
+    }),
   ).toBeVisible();
 });

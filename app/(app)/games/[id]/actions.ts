@@ -49,5 +49,16 @@ export async function sendChattyMessage(
   prompt: string,
 ): Promise<Awaited<ReturnType<typeof sendChattyMessageForUser>>> {
   const supabase = await createClient();
-  return sendChattyMessageForUser(supabase, { projectId, prompt });
+  const admin = createAdminClient();
+  const result = await sendChattyMessageForUser(supabase, admin, {
+    projectId,
+    prompt,
+  });
+  if (!result.ok) {
+    return result;
+  }
+
+  revalidatePath(`/games/${projectId}`);
+  revalidatePath("/my-games");
+  return result;
 }
