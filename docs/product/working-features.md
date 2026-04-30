@@ -1,6 +1,6 @@
-﻿# Working Features
+# Working Features
 
-Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** â€” see `docs/development/workflow.md` â†’ "Last step of every slice."
+Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
 Reflects: `main` through Slice F4 (`Chatty` structured Platformer edits).
 
@@ -8,10 +8,10 @@ Reflects: `main` through Slice F4 (`Chatty` structured Platformer edits).
 
 ## Prerequisites for anything below
 
-1. **Node 25.0.0** â€” `nvm use` (via `.nvmrc`).
-2. **Local Supabase running** â€” `supabase start` (or `npx supabase start`). All migrations in `supabase/migrations/` apply on reset/first-start.
-3. **`.env.local` populated** â€” `supabase status -o env` and copy the relevant keys (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). See `docs/development/env.md` for the canonical key list.
-4. **Dependencies installed** â€” `npm install`.
+1. **Node 25.0.0** — `nvm use` (via `.nvmrc`).
+2. **Local Supabase running** — `supabase start` (or `npx supabase start`). All migrations in `supabase/migrations/` apply on reset/first-start.
+3. **`.env.local` populated** — `supabase status -o env` and copy the relevant keys (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). See `docs/development/env.md` for the canonical key list.
+4. **Dependencies installed** — `npm install`.
 
 ---
 
@@ -25,12 +25,12 @@ Email + password creates an `auth.users` row and a matching `public.accounts` ro
 - Action: `app/signup/actions.ts`
 - Client factories: `lib/supabase/{server,browser,admin}.ts`
 - Auth cookies refreshed by `proxy.ts` (renamed from `middleware.ts` per Next 16).
-- Auth cookies are **session-only** â€” `maxAge`/`expires` stripped in both cookie-writing call-sites so closing the browser signs the parent out. Tab-to-tab sharing inside the same browser still works.
+- Auth cookies are **session-only** — `maxAge`/`expires` stripped in both cookie-writing call-sites so closing the browser signs the parent out. Tab-to-tab sharing inside the same browser still works.
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/signup.spec.ts` â€” also asserts auth cookies have `expires === -1` (session-only).
-- Manual: start dev server (`npm run dev`), go to `http://localhost:3000/signup`, submit with any email + â‰¥8-char password. Expect redirect to `/onboarding`. Close the last browser window for that profile, reopen â€” expect to be signed out.
+- E2E: `npx playwright test tests/e2e/signup.spec.ts` — also asserts auth cookies have `expires === -1` (session-only).
+- Manual: start dev server (`npm run dev`), go to `http://localhost:3000/signup`, submit with any email + ≥8-char password. Expect redirect to `/onboarding`. Close the last browser window for that profile, reopen — expect to be signed out.
 
 ### Route guards (default-deny)
 
@@ -40,26 +40,26 @@ Email + password creates an `auth.users` row and a matching `public.accounts` ro
 - **Onboarding-open** (authed-without-child can reach, in addition to public): `/onboarding`.
 - **Protected** (authed + active child profile required): everything else, including `/my-account` and `/my-games`.
 
-Signal for "has an active child": `user.app_metadata.active_child_profile_id` â€” written by `setActiveChild` during onboarding, no DB roundtrip in the proxy. The same `getUser()` call still performs the session-cookie refresh that predates guards.
+Signal for "has an active child": `user.app_metadata.active_child_profile_id` — written by `setActiveChild` during onboarding, no DB roundtrip in the proxy. The same `getUser()` call still performs the session-cookie refresh that predates guards.
 
 Redirect rules:
 
-- Unauthenticated visitor to a protected route â†’ `/login`.
-- Authenticated parent without an active child â†’ `/onboarding` (so onboarding itself still works).
-- Authenticated parent with an active child â†’ pass through.
+- Unauthenticated visitor to a protected route → `/login`.
+- Authenticated parent without an active child → `/onboarding` (so onboarding itself still works).
+- Authenticated parent with an active child → pass through.
 
-The defensive `if (!user) redirect("/login")` previously in `app/my-account/page.tsx` was removed â€” the proxy is now the sole gate.
+The defensive `if (!user) redirect("/login")` previously in `app/my-account/page.tsx` was removed — the proxy is now the sole gate.
 
 - Proxy: `proxy.ts`
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/route-guards.spec.ts` â€” three branches (unauth, authed-without-child, authed-with-child).
-- Manual: in a clean browser, visit `/my-games` â€” should land on `/login`. Sign up but don't onboard, visit `/my-games` â€” should land on `/onboarding`. Complete onboarding, visit `/my-games` â€” should stay.
+- E2E: `npx playwright test tests/e2e/route-guards.spec.ts` — three branches (unauth, authed-without-child, authed-with-child).
+- Manual: in a clean browser, visit `/my-games` — should land on `/login`. Sign up but don't onboard, visit `/my-games` — should land on `/onboarding`. Complete onboarding, visit `/my-games` — should stay.
 
 ### Parent login
 
-Existing parent signs in with email + password on `/login` (shadcn form, mirrors `/signup`). The action calls `supabase.auth.signInWithPassword` and redirects to `/my-account`. Same session-only cookie rules apply (see "Parent signup" above â€” closing the browser signs the parent out).
+Existing parent signs in with email + password on `/login` (shadcn form, mirrors `/signup`). The action calls `supabase.auth.signInWithPassword` and redirects to `/my-account`. Same session-only cookie rules apply (see "Parent signup" above — closing the browser signs the parent out).
 
 - Route: `app/login/page.tsx`
 - Action: `app/login/actions.ts`
@@ -78,19 +78,19 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 3. Creates one `user_pseudonyms` row.
 4. Inserts one `consent_records` row with `scopes` = the checked catalog keys, `policy_version = '1.0'`, `mechanism = 'email_verify'`.
 5. Writes `active_child_profile_id` into `auth.users.raw_app_meta_data`.
-6. Force-refreshes the parent's session so the custom access token hook runs immediately â€” the new cookie carries `pseudonym_id` + `active_child_profile_id` claims before the redirect (without this, the claims don't appear until the next natural token refresh).
+6. Force-refreshes the parent's session so the custom access token hook runs immediately — the new cookie carries `pseudonym_id` + `active_child_profile_id` claims before the redirect (without this, the claims don't appear until the next natural token refresh).
 7. Redirects to `/my-account`.
 
 **Consent scopes (matches seeded `consent_scope_catalog`):**
 
 | Scope                | Default     | Description shown to parent                                                 |
 | -------------------- | ----------- | --------------------------------------------------------------------------- |
-| `basic_analytics`    | âœ“ checked | Anonymous session and feature usage data. Required for the app to function. |
-| `ai_logging`         | âœ“ checked | Storing prompt + AI response text. Required for AI features.                |
+| `basic_analytics`    | ✓ checked | Anonymous session and feature usage data. Required for the app to function. |
+| `ai_logging`         | ✓ checked | Storing prompt + AI response text. Required for AI features.                |
 | `research_use`       | unchecked   | Anonymized data used for research. Opt-out any time.                        |
 | `anonymized_sharing` | unchecked   | Sharing anonymized data with academic partners. Opt-out any time.           |
 
-**Multi-child guard:** if the parent's account already has a (non-deleted) child profile, the action skips creation and redirects to `/my-account`. Multi-child support is explicitly post-MVP (see `docs/Planning/FMS Project Planning Hub.md` â†’ "DEFERRED to Post-MVP").
+**Multi-child guard:** if the parent's account already has a (non-deleted) child profile, the action skips creation and redirects to `/my-account`. Multi-child support is explicitly post-MVP (see `docs/Planning/FMS Project Planning Hub.md` → "DEFERRED to Post-MVP").
 
 - Route: `app/onboarding/page.tsx`
 - Action: `app/onboarding/actions.ts`
@@ -102,10 +102,10 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 **How to test**
 
 - Unit: `npx vitest run lib/onboarding/ageBracket.test.ts` (4 pure-logic cases)
-- Integration (Zone 2): `npx vitest run lib/onboarding/createChild.test.ts` â€” happy path + existing-child guard
-- Integration (Zone 4 â€” real sign-in, decode JWT): `npx vitest run lib/onboarding/setActiveChild.test.ts` â€” asserts `pseudonym_id` claim lands in the access token
+- Integration (Zone 2): `npx vitest run lib/onboarding/createChild.test.ts` — happy path + existing-child guard
+- Integration (Zone 4 — real sign-in, decode JWT): `npx vitest run lib/onboarding/setActiveChild.test.ts` — asserts `pseudonym_id` claim lands in the access token
 - E2E: `npx playwright test tests/e2e/onboarding.spec.ts` and `npx playwright test tests/e2e/my-account.spec.ts`
-- Manual: sign up â†’ fill name + birth year â†’ keep defaults â†’ Continue â†’ land on `/my-account`. In browser devtools, decode `sb-*-auth-token` cookie to confirm `pseudonym_id` claim is present.
+- Manual: sign up → fill name + birth year → keep defaults → Continue → land on `/my-account`. In browser devtools, decode `sb-*-auth-token` cookie to confirm `pseudonym_id` claim is present.
 
 ### App shell (protected routes)
 
@@ -118,13 +118,13 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/app-shell.spec.ts` â€” asserts the header banner with logo + wordmark renders on `/my-account` and `/my-games`.
+- E2E: `npx playwright test tests/e2e/app-shell.spec.ts` — asserts the header banner with logo + wordmark renders on `/my-account` and `/my-games`.
 
 ### `/my-account` (parent account hub)
 
 Post-login / post-onboarding landing. Lists the parent's (non-deleted) child profiles as cards. Each card has a **Play** button that navigates to `/my-games`. For MVP there is exactly one card; the list markup is already plural so multi-child is a data change, not a layout change.
 
-Data read uses the authed-user server client (`createClient()`), so the `child_profiles_owner_select` RLS policy is the gate â€” no service role used on this page. Auth + child-profile gating is enforced by `proxy.ts` (see "Route guards" above); any request that reaches this page is an authenticated parent with an active child.
+Data read uses the authed-user server client (`createClient()`), so the `child_profiles_owner_select` RLS policy is the gate — no service role used on this page. Auth + child-profile gating is enforced by `proxy.ts` (see "Route guards" above); any request that reaches this page is an authenticated parent with an active child.
 
 - Route: `app/(app)/my-account/page.tsx`
 - Sign-out is in the app shell header (see "App shell" above), not on this page anymore.
@@ -133,7 +133,7 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 
 Reached from a `/my-games` card or the New Game redirect. Reads the project via the authed-user server client; the `projects_owner_select` RLS policy ensures non-owners get an empty result, which the page surfaces as `notFound()` (Next renders the standard 404). Layout is a 60/40 split:
 
-- `editor-preview-pane` â€” playable canvas-based Platformer preview using the project's current config.
+- `editor-preview-pane` — playable canvas-based Platformer preview using the project's current config.
 - `editor-chatty-pane` - Chatty transcript with structured Platformer edits, plus manual Platformer tuning controls.
 
 - Route: `app/(app)/games/[id]/page.tsx`
@@ -150,34 +150,34 @@ The preview starts paused with `Level 1 - Press Space to start`. Space starts th
 
 The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config. The save path validates bounded Platformer config, normalizes persisted JSON to strip unknown client keys, scopes writes by the active child's resolved `pseudonym_id`, and disables editable controls while saving so stale responses cannot mark newer local edits as saved.
 
-The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Manual tuning controls are disabled while a Chatty edit is pending so the returned config cannot overwrite unsaved local edits.
+The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Manual tuning controls are disabled while a Chatty edit is pending so the returned config cannot overwrite unsaved local edits.
 
 The action checks the signed-in parent and verifies the project is visible through RLS before applying edits. Playwright runs with `FMS_FAKE_CHATTY=1` so E2E tests are deterministic and do not call Anthropic; real local/prod usage requires `ANTHROPIC_API_KEY`.
 
 **How to test**
 
-- Unit: `npx vitest run lib/platformer/engine.test.ts` â€” ready/start/collect/hazard/level-complete/final-win state transitions.
+- Unit: `npx vitest run lib/platformer/engine.test.ts` — ready/start/collect/hazard/level-complete/final-win state transitions.
 - Unit: `npx vitest run lib/platformer/config.test.ts lib/platformer/saveConfig.test.ts` - bounded config validation, normalized persistence, and forbidden save ownership coverage.
 - Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx` - editable controls are disabled while save is pending.
-- E2E: `npx playwright test tests/e2e/editor-shell.spec.ts tests/e2e/platformer-engine.spec.ts` â€” owner navigates from card click, RLS-driven 404 for non-owner, and playable preview mounts with the Space-to-start flow.
-- E2E: `npx playwright test tests/e2e/editor-config.spec.ts` â€” config edits update the preview immediately and persist after reload.
+- E2E: `npx playwright test tests/e2e/editor-shell.spec.ts tests/e2e/platformer-engine.spec.ts` — owner navigates from card click, RLS-driven 404 for non-owner, and playable preview mounts with the Space-to-start flow.
+- E2E: `npx playwright test tests/e2e/editor-config.spec.ts` — config edits update the preview immediately and persist after reload.
 - E2E: `npx playwright test tests/e2e/chatty-scaffold.spec.ts` - Chatty accepts a prompt and shows the reply in the transcript.
-- Unit/integration: `npx vitest run lib/chatty/applyEdits.test.ts lib/chatty/sendMessage.test.ts` - bounded edit validation, project RLS, consent gating before model calls, persistence, and `ai_interaction` logging.
+- Unit/integration: `npx vitest run lib/chatty/applyEdits.test.ts lib/chatty/actions.test.ts lib/chatty/sendMessage.test.ts` - bounded edit validation, Chatty route revalidation, project RLS, consent gating before model calls, persistence, and `ai_interaction` logging.
 - E2E: `npx playwright test tests/e2e/chatty-structured-edit.spec.ts` - Chatty applies a character color edit, updates the preview controls, and persists across reload.
 - E2E: `npx playwright test tests/e2e/chatty-pending-state.spec.ts` - manual tuning controls are disabled while Chatty is applying an edit.
 
 ### `/my-games` (active child's projects)
 
-Reached via the **Play** button on `/my-account`. Lists the active child's projects as cards (newest-edited first) or an empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim â€” no service role used here.
+Reached via the **Play** button on `/my-account`. Lists the active child's projects as cards (newest-edited first) or an empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim — no service role used here.
 
 - Route: `app/(app)/my-games/page.tsx`
-- Action: `app/(app)/my-games/actions.ts` â€” `createPlatformerProject` resolves the active child's `pseudonym_id` via the admin client (the JWT claim isn't surfaced through `getUser()`), then inserts a `projects` row (`genre = 'platformer'`, `template_id = 'platformer-v1'`, name auto-numbered `Platformer N`) using the service role since `projects` has no INSERT policy. After insert it `revalidatePath('/my-games')` and redirects back so the new card is visible.
+- Action: `app/(app)/my-games/actions.ts` — `createPlatformerProject` resolves the active child's `pseudonym_id` via the admin client (the JWT claim isn't surfaced through `getUser()`), then inserts a `projects` row (`genre = 'platformer'`, `template_id = 'platformer-v1'`, name auto-numbered `Platformer N`) using the service role since `projects` has no INSERT policy. After insert it `revalidatePath('/my-games')` and redirects back so the new card is visible.
 
 The empty state shows "No games yet." Clicking **New Game** in the header creates the first project and redirects into the editor at `/games/[id]`; subsequent clicks auto-increment the suffix. Each card is also a link to its project's editor.
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` â€” covers populated, empty, single-create, and auto-numbered cases.
+- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, single-create, and auto-numbered cases.
 
 ### Event logging - `logEvent` (slices C1 + C2/F1 + C3/F2)
 
@@ -185,7 +185,7 @@ The empty state shows "No games yet." Clicking **New Game** in the header create
 
 When `ai_logging` is not in the active scopes, `prompt_text` and `response_text` are stripped from the event payload and stored as `NULL` in `ai_interactions` (COPPA gate, deny-by-default).
 
-Active scopes are computed per-scope last-write-wins ordered by `created_at`: a scope is granted iff the latest `consent_records` row mentioning it has `revoked_at IS NULL`. `consent_records` is append-only (per migration `20260418000001` line 80â€“81), so a revocation is a NEW row mentioning the revoked scopes with `revoked_at` set, and a later grant row re-activates the scope.
+Active scopes are computed per-scope last-write-wins ordered by `created_at`: a scope is granted iff the latest `consent_records` row mentioning it has `revoked_at IS NULL`. `consent_records` is append-only (per migration `20260418000001` line 80–81), so a revocation is a NEW row mentioning the revoked scopes with `revoked_at` set, and a later grant row re-activates the scope.
 
 - Lib: `lib/logEvent.ts`
 - Active-scopes helper: `lib/consent/activeScopes.ts`
@@ -210,7 +210,7 @@ Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope
 
 RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `SECURITY DEFINER` (fix migration `20260423000001`) and injects `pseudonym_id` + `active_child_profile_id` claims whenever `active_child_profile_id` is set in the parent's `raw_app_meta_data`.
 
-The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directly (migration `20260425000001`) instead of joining through `user_pseudonyms`. The original join-based policy returned nothing because `user_pseudonyms` has RLS enabled with no SELECT policy â€” RLS applies inside policy subqueries â€” so the join was empty for any authenticated user. The JWT-claim form keeps the "client never sees pseudonym_id" boundary intact while letting parents read their active child's projects.
+The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directly (migration `20260425000001`) instead of joining through `user_pseudonyms`. The original join-based policy returned nothing because `user_pseudonyms` has RLS enabled with no SELECT policy — RLS applies inside policy subqueries — so the join was empty for any authenticated user. The JWT-claim form keeps the "client never sees pseudonym_id" boundary intact while letting parents read their active child's projects.
 
 **How to test**
 
@@ -245,4 +245,4 @@ npx vitest run
 npx playwright test
 ```
 
-If any of the above fail on a fresh clone, it's a regression â€” do not merge until green.
+If any of the above fail on a fresh clone, it's a regression — do not merge until green.

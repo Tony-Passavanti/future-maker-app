@@ -58,7 +58,9 @@ function parsePayload(payload: unknown): ChattyEditPayload | null {
   if (
     !isRecord(payload) ||
     payload.schema_version !== 1 ||
-    !Array.isArray(payload.edits)
+    !Array.isArray(payload.edits) ||
+    payload.edits.length < 1 ||
+    payload.edits.length > 6
   ) {
     return null;
   }
