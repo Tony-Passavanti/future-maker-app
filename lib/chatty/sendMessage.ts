@@ -61,6 +61,14 @@ export async function sendChattyMessageForUser(
     return { ok: false, error: "No active child profile." };
   }
 
+  const activeScopes = await activeScopesForChild(admin, activeChildId);
+  if (!activeScopes.has("ai_logging")) {
+    return {
+      ok: false,
+      error: "Chatty is disabled until AI logging consent is granted.",
+    };
+  }
+
   const { data: project, error: projectError } = await supabase
     .from("projects")
     .select("id, game_state")
@@ -108,7 +116,6 @@ export async function sendChattyMessageForUser(
     return { ok: false, error: "No active child profile." };
   }
 
-  const activeScopes = await activeScopesForChild(admin, activeChildId);
   const payload = filterAiTextPayload(
     {
       project_id: project.id,

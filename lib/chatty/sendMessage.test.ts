@@ -106,6 +106,33 @@ async function authedClient(email: string) {
   return client;
 }
 
+async function grantConsent(parent: Parent, scopes: string[]) {
+  const { error } = await admin.from("consent_records").insert({
+    account_id: parent.accountId,
+    child_profile_id: parent.childProfileId,
+    scopes,
+    policy_version: "test",
+    mechanism: "email_verify",
+  });
+  if (error) {
+    throw new Error(`insert consent failed: ${error.message}`);
+  }
+}
+
+async function revokeConsent(parent: Parent, scopes: string[]) {
+  const { error } = await admin.from("consent_records").insert({
+    account_id: parent.accountId,
+    child_profile_id: parent.childProfileId,
+    scopes,
+    policy_version: "test",
+    mechanism: "email_verify",
+    revoked_at: new Date().toISOString(),
+  });
+  if (error) {
+    throw new Error(`insert consent revocation failed: ${error.message}`);
+  }
+}
+
 describe("sendChattyMessageForUser", () => {
   let alice: Parent;
   let bob: Parent;
@@ -148,6 +175,7 @@ describe("sendChattyMessageForUser", () => {
 
   test("applies a structured edit for a visible project", async () => {
     const client = await authedClient(alice.email);
+    await grantConsent(alice, ["ai_logging"]);
 
     const result = await sendChattyMessageForUser(client, admin, {
       projectId: alice.projectId,
@@ -180,8 +208,50 @@ describe("sendChattyMessageForUser", () => {
     });
   });
 
+  test("does not call the model or write rows when ai_logging is revoked", async () => {
+    const client = await authedClient(alice.email);
+    await grantConsent(alice, ["ai_logging"]);
+    await revokeConsent(alice, ["ai_logging"]);
+    let modelCalls = 0;
+
+    const result = await sendChattyMessageForUser(client, admin, {
+      projectId: alice.projectId,
+      prompt: "make the character blue",
+      modelClient: async () => {
+        modelCalls += 1;
+        return modelClient();
+      },
+    });
+
+    const { data: project } = await admin
+      .from("projects")
+      .select("game_state")
+      .eq("id", alice.projectId)
+      .single();
+    const { data: events } = await admin
+      .from("events")
+      .select("event_id")
+      .eq("pseudonym_id", alice.pseudonymId);
+    const { data: interactions } = await admin
+      .from("ai_interactions")
+      .select("id")
+      .eq("pseudonym_id", alice.pseudonymId);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Chatty is disabled until AI logging consent is granted.",
+    });
+    expect(modelCalls).toBe(0);
+    expect(project?.game_state).toMatchObject({
+      character: { color: DEFAULT_PLATFORMER_CONFIG.character.color },
+    });
+    expect(events).toEqual([]);
+    expect(interactions).toEqual([]);
+  });
+
   test("does not echo for another parent's project", async () => {
     const client = await authedClient(alice.email);
+    await grantConsent(alice, ["ai_logging"]);
 
     await expect(
       sendChattyMessageForUser(client, admin, {
