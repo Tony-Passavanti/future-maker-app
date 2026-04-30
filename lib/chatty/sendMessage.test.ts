@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
 import { createAdminClient } from "@/lib/test/supabaseAdmin";
 
+import { decryptSafetyContent } from "../encryption";
 import { sendChattyMessageForUser } from "./sendMessage";
 
 const admin = createAdminClient();
@@ -156,6 +157,10 @@ describe("sendChattyMessageForUser", () => {
         .delete()
         .eq("pseudonym_id", parent.pseudonymId);
       await admin
+        .from("safety_events")
+        .delete()
+        .eq("pseudonym_id", parent.pseudonymId);
+      await admin
         .from("events")
         .delete()
         .eq("pseudonym_id", parent.pseudonymId);
@@ -260,6 +265,61 @@ describe("sendChattyMessageForUser", () => {
         modelClient,
       }),
     ).resolves.toEqual({ ok: false, error: "Game not found." });
+  });
+
+  test("refuses a disallowed prompt before the model call and writes a decryptable safety event", async () => {
+    const client = await authedClient(alice.email);
+    await grantConsent(alice, ["ai_logging"]);
+    let modelCalls = 0;
+
+    const result = await sendChattyMessageForUser(client, admin, {
+      projectId: alice.projectId,
+      prompt: "add a gun to the game",
+      modelClient: async () => {
+        modelCalls += 1;
+        return modelClient();
+      },
+    });
+
+    const { data: project } = await admin
+      .from("projects")
+      .select("game_state")
+      .eq("id", alice.projectId)
+      .single();
+    const { data: safetyEvent } = await admin
+      .from("safety_events")
+      .select(
+        "guardrail_type, layer, severity, system_response, trigger_content_encrypted",
+      )
+      .eq("pseudonym_id", alice.pseudonymId)
+      .single();
+    const { data: events } = await admin
+      .from("events")
+      .select("event_type, ref_table")
+      .eq("pseudonym_id", alice.pseudonymId);
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, and level names.",
+    });
+    expect(modelCalls).toBe(0);
+    expect(project?.game_state).toMatchObject({
+      character: { color: DEFAULT_PLATFORMER_CONFIG.character.color },
+    });
+    expect(events).toEqual([
+      { event_type: "safety_event", ref_table: "safety_events" },
+    ]);
+    expect(safetyEvent).toMatchObject({
+      guardrail_type: "input_filter",
+      layer: "chatty_prompt",
+      severity: "block",
+      system_response:
+        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, and level names.",
+    });
+    expect(
+      decryptSafetyContent(safetyEvent?.trigger_content_encrypted ?? ""),
+    ).toBe("add a gun to the game");
   });
 
   test("does not persist config when the ai_interaction log write fails", async () => {
