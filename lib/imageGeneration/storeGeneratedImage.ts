@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const ASSET_BUCKET = "game-assets";
+const PREVIEW_BUCKET = "image-previews";
 
 const MIME_EXTENSIONS: Record<string, string> = {
   "image/png": "png",
@@ -35,7 +36,7 @@ function parseImageDataUrl(dataUrl: string): ParsedDataUrl | null {
   };
 }
 
-export async function storeGeneratedImage({
+export async function storeGeneratedImagePreview({
   admin,
   projectId,
   imageDataUrl,
@@ -43,24 +44,93 @@ export async function storeGeneratedImage({
   admin: SupabaseClient;
   projectId: string;
   imageDataUrl: string;
-}): Promise<{ ok: true; publicUrl: string } | { ok: false; error: string }> {
+}): Promise<
+  | {
+      ok: true;
+      previewUrl: string;
+      storagePath: string;
+      contentType: keyof typeof MIME_EXTENSIONS;
+    }
+  | { ok: false; error: string }
+> {
   const parsed = parseImageDataUrl(imageDataUrl);
   if (!parsed) {
     return { ok: false, error: "Generated image data is not supported." };
   }
 
   const extension = MIME_EXTENSIONS[parsed.contentType];
-  const path = `projects/${projectId}/${randomUUID()}.${extension}`;
+  const path = `previews/${projectId}/${randomUUID()}.${extension}`;
   const { error } = await admin.storage
-    .from(ASSET_BUCKET)
+    .from(PREVIEW_BUCKET)
     .upload(path, parsed.bytes, {
       contentType: parsed.contentType,
       upsert: false,
     });
   if (error) {
-    return { ok: false, error: `Failed to store image: ${error.message}` };
+    return {
+      ok: false,
+      error: `Failed to store image preview: ${error.message}`,
+    };
   }
 
-  const { data } = admin.storage.from(ASSET_BUCKET).getPublicUrl(path);
-  return { ok: true, publicUrl: data.publicUrl };
+  const { data, error: signedUrlError } = await admin.storage
+    .from(PREVIEW_BUCKET)
+    .createSignedUrl(path, 600);
+  if (signedUrlError) {
+    return {
+      ok: false,
+      error: `Failed to create image preview URL: ${signedUrlError.message}`,
+    };
+  }
+
+  return {
+    ok: true,
+    previewUrl: data.signedUrl,
+    storagePath: path,
+    contentType: parsed.contentType,
+  };
+}
+
+export async function promoteGeneratedImagePreview({
+  admin,
+  projectId,
+  storagePath,
+  contentType,
+}: {
+  admin: SupabaseClient;
+  projectId: string;
+  storagePath: string;
+  contentType: keyof typeof MIME_EXTENSIONS;
+}): Promise<
+  | { ok: true; publicUrl: string; storagePath: string }
+  | { ok: false; error: string }
+> {
+  const { data, error: downloadError } = await admin.storage
+    .from(PREVIEW_BUCKET)
+    .download(storagePath);
+  if (downloadError) {
+    return {
+      ok: false,
+      error: `Failed to load image preview: ${downloadError.message}`,
+    };
+  }
+
+  const extension = MIME_EXTENSIONS[contentType];
+  const publicPath = `projects/${projectId}/${randomUUID()}.${extension}`;
+  const { error: uploadError } = await admin.storage
+    .from(ASSET_BUCKET)
+    .upload(publicPath, Buffer.from(await data.arrayBuffer()), {
+      contentType,
+      upsert: false,
+    });
+  if (uploadError) {
+    return { ok: false, error: `Failed to store image: ${uploadError.message}` };
+  }
+
+  await admin.storage.from(PREVIEW_BUCKET).remove([storagePath]);
+
+  const { data: publicData } = admin.storage
+    .from(ASSET_BUCKET)
+    .getPublicUrl(publicPath);
+  return { ok: true, publicUrl: publicData.publicUrl, storagePath: publicPath };
 }

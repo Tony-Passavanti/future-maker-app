@@ -1,10 +1,13 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { generateImagePreview } from "@/lib/imageGeneration/generateImagePreview";
-import { storeGeneratedImage } from "@/lib/imageGeneration/storeGeneratedImage";
+import {
+  promoteGeneratedImagePreview,
+  storeGeneratedImagePreview,
+} from "@/lib/imageGeneration/storeGeneratedImage";
 import { resolvePlatformerConfig } from "@/lib/platformer/config";
 import { savePlatformerConfigForUser } from "@/lib/platformer/saveConfig";
 import type { PlatformerConfig } from "@/lib/platformer/types";
@@ -15,7 +18,7 @@ import { writePromptSafetyEvent } from "./safetyEvent";
 export type GenerateChattyImagePreviewResult =
   | {
       ok: true;
-      imageDataUrl: string;
+      imageUrl: string;
       previewToken: string;
       revisedPrompt?: string;
       reply: string;
@@ -33,7 +36,8 @@ type PreviewTokenPayload = {
   version: typeof PREVIEW_TOKEN_VERSION;
   projectId: string;
   activeChildId: string;
-  imageHash: string;
+  storagePath: string;
+  contentType: string;
   expiresAt: number;
 };
 
@@ -53,10 +57,6 @@ function previewTokenSecret() {
   return secret;
 }
 
-function hashImageDataUrl(imageDataUrl: string) {
-  return createHash("sha256").update(imageDataUrl, "utf8").digest("hex");
-}
-
 function signPreviewToken(payload: PreviewTokenPayload) {
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
   const signature = createHmac("sha256", previewTokenSecret())
@@ -69,17 +69,15 @@ function verifyPreviewToken({
   token,
   projectId,
   activeChildId,
-  imageDataUrl,
 }: {
   token: string;
   projectId: string;
   activeChildId: string;
-  imageDataUrl: string;
-}) {
+}): PreviewTokenPayload | null {
   try {
     const [encodedPayload, signature] = token.split(".");
     if (!encodedPayload || !signature) {
-      return false;
+      return null;
     }
 
     const expectedSignature = createHmac("sha256", previewTokenSecret())
@@ -91,22 +89,23 @@ function verifyPreviewToken({
       provided.length !== expected.length ||
       !timingSafeEqual(provided, expected)
     ) {
-      return false;
+      return null;
     }
 
     const payload = JSON.parse(base64UrlDecode(encodedPayload)) as Partial<
       PreviewTokenPayload
     >;
-    return (
+    const isValid =
       payload.version === PREVIEW_TOKEN_VERSION &&
       payload.projectId === projectId &&
       payload.activeChildId === activeChildId &&
-      payload.imageHash === hashImageDataUrl(imageDataUrl) &&
+      typeof payload.storagePath === "string" &&
+      typeof payload.contentType === "string" &&
       typeof payload.expiresAt === "number" &&
-      payload.expiresAt > Date.now()
-    );
+      payload.expiresAt > Date.now();
+    return isValid ? (payload as PreviewTokenPayload) : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -172,16 +171,27 @@ export async function generateChattyImagePreviewForUser(
 
   try {
     const preview = await generateImagePreview(trimmedPrompt);
+    const storedPreview = await storeGeneratedImagePreview({
+      admin,
+      projectId: project.id,
+      imageDataUrl: preview.imageDataUrl,
+    });
+    if (!storedPreview.ok) {
+      return storedPreview;
+    }
+
     return {
       ok: true,
-      ...preview,
+      imageUrl: storedPreview.previewUrl,
       previewToken: signPreviewToken({
         version: PREVIEW_TOKEN_VERSION,
         projectId: project.id,
         activeChildId,
-        imageHash: hashImageDataUrl(preview.imageDataUrl),
+        storagePath: storedPreview.storagePath,
+        contentType: storedPreview.contentType,
         expiresAt: Date.now() + PREVIEW_TOKEN_TTL_MS,
       }),
+      revisedPrompt: preview.revisedPrompt,
       reply: "I drew a preview. Choose it when you're ready to add it.",
     };
   } catch (error) {
@@ -196,7 +206,7 @@ export async function generateChattyImagePreviewForUser(
 export async function acceptChattyImagePreviewForUser(
   supabase: SupabaseClient,
   admin: SupabaseClient,
-  input: { projectId: string; imageDataUrl: string; previewToken: string },
+  input: { projectId: string; previewToken: string },
 ): Promise<AcceptChattyImagePreviewResult> {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) {
@@ -222,24 +232,23 @@ export async function acceptChattyImagePreviewForUser(
     return { ok: false, error: "Game not found." };
   }
 
-  if (
-    !verifyPreviewToken({
-      token: input.previewToken,
-      projectId: project.id,
-      activeChildId,
-      imageDataUrl: input.imageDataUrl,
-    })
-  ) {
+  const verifiedPreview = verifyPreviewToken({
+    token: input.previewToken,
+    projectId: project.id,
+    activeChildId,
+  });
+  if (!verifiedPreview) {
     return {
       ok: false,
       error: "Generated image preview could not be verified.",
     };
   }
 
-  const storedImage = await storeGeneratedImage({
+  const storedImage = await promoteGeneratedImagePreview({
     admin,
     projectId: project.id,
-    imageDataUrl: input.imageDataUrl,
+    storagePath: verifiedPreview.storagePath,
+    contentType: verifiedPreview.contentType,
   });
   if (!storedImage.ok) {
     return storedImage;

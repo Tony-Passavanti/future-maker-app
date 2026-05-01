@@ -168,8 +168,8 @@ Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty i
 - ✅ First slice: OpenAI image-generation preview path from Chatty. Playwright uses `FMS_FAKE_IMAGE_GENERATION=1`; real usage reads `OPENAI_API_KEY`.
 - ✅ Dialog: preview + **Use this** / **Try again** / **Cancel**.
 - DALL-E / GPT Image call from server action; return image data URL for approval.
-- ✅ On accept: upload to Supabase Storage and write the public URL into `GameConfig.character.spriteUrl`.
-- On reject / cancel: discard; do not upload. Log attempt as `ai_interaction` with accepted/rejected state.
+- ✅ On preview: store generated image bytes in private Supabase Storage; on accept: verify the signed preview token, promote the image to public storage, and write the public URL into `GameConfig.character.spriteUrl`.
+- On reject / cancel: add cleanup for private preview objects and log attempt as `ai_interaction` with accepted/rejected state.
 - **Ship:** kid generates a dragon sprite, rejects two, accepts one; accepted one appears in the game.
 
 ### Day 9 — Wed Apr 30 — Play mode + polish pass 1
@@ -210,7 +210,7 @@ Cut in this order if running out of runway:
 
 - Platformer template only. No freeform AI code gen. No top-down template.
 - Chatty edits a fixed JSON schema (character, level, colors, sounds). AI does not write game code.
-- Image generation in scope, with **approve/retry gate**: generated image shown to kid; only on "Use this" does it upload + apply. Rejected bytes not retained.
+- Image generation in scope, with **approve/retry gate**: generated image shown to kid from private temporary storage; only on "Use this" does it promote to public storage and apply. Rejected bytes should not be retained long term.
 - Parent onboarding + single child profile. No parent dashboard. No shareable links.
 
 ## Decisions locked (don't re-open without reason)

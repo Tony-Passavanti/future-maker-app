@@ -64,14 +64,12 @@ export async function generateChattyImagePreview(
 
 export async function acceptChattyImagePreview(
   projectId: string,
-  imageDataUrl: string,
   previewToken: string,
 ): Promise<AcceptChattyImagePreviewResult> {
   const supabase = await createClient();
   const admin = createAdminClient();
   const result = await acceptChattyImagePreviewForUser(supabase, admin, {
     projectId,
-    imageDataUrl,
     previewToken,
   });
   if (!result.ok) {

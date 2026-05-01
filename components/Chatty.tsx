@@ -29,7 +29,7 @@ type ChattyProps = {
 
 type ImagePreview = {
   prompt: string;
-  imageDataUrl: string;
+  imageUrl: string;
   previewToken: string;
   revisedPrompt?: string;
 };
@@ -66,7 +66,7 @@ export function Chatty({
         }
         setImagePreview({
           prompt: imagePrompt,
-          imageDataUrl: result.imageDataUrl,
+          imageUrl: result.imageUrl,
           previewToken: result.previewToken,
           revisedPrompt: result.revisedPrompt,
         });
@@ -88,7 +88,6 @@ export function Chatty({
       try {
         const result = await acceptChattyImagePreview(
           projectId,
-          imagePreview.imageDataUrl,
           imagePreview.previewToken,
         );
         if (!result.ok) {
@@ -231,7 +230,7 @@ export function Chatty({
               </div>
               <div className="bg-muted flex aspect-square items-center justify-center overflow-hidden rounded-md border">
                 <Image
-                  src={imagePreview.imageDataUrl}
+                  src={imagePreview.imageUrl}
                   alt="Generated character preview"
                   width={512}
                   height={512}
