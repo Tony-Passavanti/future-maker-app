@@ -1,7 +1,19 @@
+import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
+
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
-import { generateImagePreview } from "@/lib/imageGeneration/generateImagePreview";
+import {
+  generateImagePreview,
+  OpenAiImageGenerationError,
+} from "@/lib/imageGeneration/generateImagePreview";
+import {
+  promoteGeneratedImagePreview,
+  storeGeneratedImagePreview,
+} from "@/lib/imageGeneration/storeGeneratedImage";
+import { resolvePlatformerConfig } from "@/lib/platformer/config";
+import { savePlatformerConfigForUser } from "@/lib/platformer/saveConfig";
+import type { PlatformerConfig } from "@/lib/platformer/types";
 
 import { filterChattyPrompt } from "./promptFilter";
 import { writePromptSafetyEvent } from "./safetyEvent";
@@ -9,11 +21,116 @@ import { writePromptSafetyEvent } from "./safetyEvent";
 export type GenerateChattyImagePreviewResult =
   | {
       ok: true;
-      imageDataUrl: string;
+      imageUrl: string;
+      previewToken: string;
       revisedPrompt?: string;
       reply: string;
     }
+  | { ok: false; error: string; debugError?: string };
+
+export type AcceptChattyImagePreviewResult =
+  | { ok: true; config: PlatformerConfig; reply: string }
   | { ok: false; error: string };
+
+function devDebugError(error: unknown) {
+  if (process.env.NODE_ENV === "production") {
+    return undefined;
+  }
+
+  return error instanceof Error ? error.message : String(error);
+}
+
+function imageGenerationUserMessage(error: unknown) {
+  if (error instanceof OpenAiImageGenerationError && error.userMessage) {
+    return error.userMessage;
+  }
+
+  return "I couldn't draw that image right now. Try again in a minute.";
+}
+
+const PREVIEW_TOKEN_VERSION = 1;
+const PREVIEW_TOKEN_TTL_MS = 10 * 60 * 1000;
+
+type PreviewTokenPayload = {
+  version: typeof PREVIEW_TOKEN_VERSION;
+  projectId: string;
+  activeChildId: string;
+  storagePath: string;
+  contentType: string;
+  expiresAt: number;
+};
+
+function base64UrlEncode(value: string) {
+  return Buffer.from(value, "utf8").toString("base64url");
+}
+
+function base64UrlDecode(value: string) {
+  return Buffer.from(value, "base64url").toString("utf8");
+}
+
+// Why: domain-separate the preview-token HMAC key from the safety_events AES key
+// so a compromise or rotation of one purpose cannot collide with the other.
+function previewTokenKey() {
+  const secret = process.env.FMS_SAFETY_ENCRYPTION_KEY;
+  if (!secret) {
+    throw new Error("FMS_SAFETY_ENCRYPTION_KEY is required.");
+  }
+  return Buffer.from(
+    hkdfSync("sha256", secret, Buffer.alloc(0), "fms-preview-token-v1", 32),
+  );
+}
+
+function signPreviewToken(payload: PreviewTokenPayload) {
+  const encodedPayload = base64UrlEncode(JSON.stringify(payload));
+  const signature = createHmac("sha256", previewTokenKey())
+    .update(encodedPayload)
+    .digest("base64url");
+  return `${encodedPayload}.${signature}`;
+}
+
+function verifyPreviewToken({
+  token,
+  projectId,
+  activeChildId,
+}: {
+  token: string;
+  projectId: string;
+  activeChildId: string;
+}): PreviewTokenPayload | null {
+  try {
+    const [encodedPayload, signature] = token.split(".");
+    if (!encodedPayload || !signature) {
+      return null;
+    }
+
+    const expectedSignature = createHmac("sha256", previewTokenKey())
+      .update(encodedPayload)
+      .digest("base64url");
+    const provided = Buffer.from(signature, "base64url");
+    const expected = Buffer.from(expectedSignature, "base64url");
+    if (
+      provided.length !== expected.length ||
+      !timingSafeEqual(provided, expected)
+    ) {
+      return null;
+    }
+
+    const payload = JSON.parse(base64UrlDecode(encodedPayload)) as Partial<
+      PreviewTokenPayload
+    >;
+    const isValid =
+      payload.version === PREVIEW_TOKEN_VERSION &&
+      payload.projectId === projectId &&
+      payload.activeChildId === activeChildId &&
+      typeof payload.storagePath === "string" &&
+      typeof payload.contentType === "string" &&
+      typeof payload.expiresAt === "number" &&
+      payload.expiresAt > Date.now();
+    return isValid ? (payload as PreviewTokenPayload) : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function generateChattyImagePreviewForUser(
   supabase: SupabaseClient,
@@ -77,16 +194,111 @@ export async function generateChattyImagePreviewForUser(
 
   try {
     const preview = await generateImagePreview(trimmedPrompt);
+    const storedPreview = await storeGeneratedImagePreview({
+      admin,
+      projectId: project.id,
+      imageDataUrl: preview.imageDataUrl,
+    });
+    if (!storedPreview.ok) {
+      return storedPreview;
+    }
+
     return {
       ok: true,
-      ...preview,
+      imageUrl: storedPreview.previewUrl,
+      previewToken: signPreviewToken({
+        version: PREVIEW_TOKEN_VERSION,
+        projectId: project.id,
+        activeChildId,
+        storagePath: storedPreview.storagePath,
+        contentType: storedPreview.contentType,
+        expiresAt: Date.now() + PREVIEW_TOKEN_TTL_MS,
+      }),
+      revisedPrompt: preview.revisedPrompt,
       reply: "I drew a preview. Choose it when you're ready to add it.",
     };
   } catch (error) {
     return {
       ok: false,
-      error:
-        error instanceof Error ? error.message : "Image generation failed.",
+      error: imageGenerationUserMessage(error),
+      debugError: devDebugError(error),
     };
   }
+}
+
+export async function acceptChattyImagePreviewForUser(
+  supabase: SupabaseClient,
+  admin: SupabaseClient,
+  input: { projectId: string; previewToken: string },
+): Promise<AcceptChattyImagePreviewResult> {
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const { data: project, error: projectError } = await supabase
+    .from("projects")
+    .select("id, game_state")
+    .eq("id", input.projectId)
+    .maybeSingle();
+  if (projectError) {
+    return { ok: false, error: "Could not load this game." };
+  }
+  if (!project) {
+    return { ok: false, error: "Game not found." };
+  }
+
+  const verifiedPreview = verifyPreviewToken({
+    token: input.previewToken,
+    projectId: project.id,
+    activeChildId,
+  });
+  if (!verifiedPreview) {
+    return {
+      ok: false,
+      error: "Generated image preview could not be verified.",
+    };
+  }
+
+  const storedImage = await promoteGeneratedImagePreview({
+    admin,
+    projectId: project.id,
+    storagePath: verifiedPreview.storagePath,
+    contentType: verifiedPreview.contentType,
+  });
+  if (!storedImage.ok) {
+    return storedImage;
+  }
+
+  const config = resolvePlatformerConfig(project.game_state);
+  const nextConfig: PlatformerConfig = {
+    ...config,
+    character: {
+      ...config.character,
+      spriteUrl: storedImage.publicUrl,
+    },
+  };
+
+  const saveResult = await savePlatformerConfigForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId: project.id,
+    config: nextConfig,
+  });
+  if (!saveResult.ok) {
+    return saveResult;
+  }
+
+  return {
+    ok: true,
+    config: nextConfig,
+    reply: "I added the image to your character.",
+  };
 }

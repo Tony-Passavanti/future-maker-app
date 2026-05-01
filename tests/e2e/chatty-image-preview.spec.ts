@@ -42,7 +42,7 @@ test("opens a generated image preview without applying it", async ({
   await expect(
     dialog.getByRole("img", { name: "Generated character preview" }),
   ).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Use this" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Use this" })).toBeEnabled();
   await expect(dialog.getByRole("button", { name: "Try again" })).toBeVisible();
 
   await dialog.getByRole("button", { name: "Cancel" }).click();

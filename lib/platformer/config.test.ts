@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { isPlatformerConfig, normalizePlatformerConfig } from "./config";
 import { DEFAULT_PLATFORMER_CONFIG } from "./defaultConfig";
@@ -10,7 +10,21 @@ function configWith(
   return patch(structuredClone(DEFAULT_PLATFORMER_CONFIG));
 }
 
+const originalSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
 describe("isPlatformerConfig", () => {
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321";
+  });
+
+  afterEach(() => {
+    if (originalSupabaseUrl === undefined) {
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    } else {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = originalSupabaseUrl;
+    }
+  });
+
   test("accepts the default platformer config", () => {
     expect(isPlatformerConfig(DEFAULT_PLATFORMER_CONFIG)).toBe(true);
   });
@@ -30,6 +44,21 @@ describe("isPlatformerConfig", () => {
     const normalized = normalizePlatformerConfig(config);
 
     expect(normalized).toEqual(DEFAULT_PLATFORMER_CONFIG);
+  });
+
+  test("accepts a public character sprite URL", () => {
+    const config = configWith((current) => ({
+      ...current,
+      character: {
+        ...current.character,
+        spriteUrl:
+          "http://127.0.0.1:54321/storage/v1/object/public/game-assets/child/project/sprite.svg",
+      },
+    }));
+
+    expect(normalizePlatformerConfig(config)?.character.spriteUrl).toContain(
+      "/storage/v1/object/public/game-assets/",
+    );
   });
 
   test.each([
@@ -74,6 +103,27 @@ describe("isPlatformerConfig", () => {
             platforms: [{ ...config.levels[0].platforms[0], width: -1 }],
           },
         ],
+      })),
+    ],
+    [
+      "data URL character sprite",
+      configWith((config) => ({
+        ...config,
+        character: {
+          ...config.character,
+          spriteUrl: "data:image/svg+xml;base64,PHN2Zy8+",
+        },
+      })),
+    ],
+    [
+      "external character sprite URL with matching storage path",
+      configWith((config) => ({
+        ...config,
+        character: {
+          ...config.character,
+          spriteUrl:
+            "https://example.com/storage/v1/object/public/game-assets/project/sprite.png",
+        },
       })),
     ],
   ])("rejects %s", (_name, config) => {

@@ -2,16 +2,16 @@
 
 Ordered by priority. Review this file at the start of each session before picking up work.
 
-## Where we are right now (2026-04-30, through Day 8 preview branch)
+## Where we are right now (2026-05-01, through Day 8 accept branch)
 
-- **Sprint status:** Day 7 Chatty structured edits are merged through F5; the first Day 8 image-generation slice is implemented on `feat/chatty-image-preview` for PR review.
-- **Last merged:** PR #34 (Chatty prompt safety filter + encrypted safety events).
+- **Sprint status:** Day 7 Chatty structured edits are merged through F5; the Day 8 image-preview slice is merged; the image accept/apply slice is implemented on `feat/chatty-image-accept` for PR review.
+- **Last merged:** PR #35 (Chatty image preview gate).
 - **Days 1-3:** shipped on schedule (Slices A, C1, D1, D2, D3a-d).
 - **Day 3 rollover (app shell + my-games + New Game + editor shell):** shipped post-Day-3 as Slices E1-E5 (PRs #16, #17, #18, #19, #20, #22) by Day 5 morning.
 - **Day 4:** mostly absorbed elsewhere; see Day 4 section below for what shipped vs. moved to Day 7.
 - **Day 5:** Platformer engine shipped in PR #24.
 - **Day 6:** live Platformer config editor shipped in PR #26.
-- **Up next:** Day 8 - accept generated image previews by uploading to Supabase Storage and applying them to `GameConfig`.
+- **Up next:** finish Day 8 rejected/cancelled image-attempt logging, then Day 9 full-screen play mode / polish.
 - **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
@@ -166,10 +166,10 @@ Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty i
 ### Day 8 — Tue Apr 29 — Image generation with approve/retry gate
 
 - ✅ First slice: OpenAI image-generation preview path from Chatty. Playwright uses `FMS_FAKE_IMAGE_GENERATION=1`; real usage reads `OPENAI_API_KEY`.
-- ✅ Dialog: preview + **Use this** / **Try again** / **Cancel**. **Use this** is intentionally disabled until the storage/apply slice lands.
-- DALL-E / GPT Image call from server action; return image data URL (not yet stored).
-- On accept: upload to Supabase Storage, write URL into `GameConfig` (character sprite or background).
-- On reject / cancel: discard; do not upload. Log attempt as `ai_interaction` with accepted/rejected state.
+- ✅ Dialog: preview + **Use this** / **Try again** / **Cancel**.
+- DALL-E / GPT Image call from server action; return image data URL for approval.
+- ✅ On preview: store generated image bytes in private Supabase Storage; on accept: verify the signed preview token, promote the image to public storage, and write the public URL into `GameConfig.character.spriteUrl`.
+- On reject / cancel: add cleanup for private preview objects and log attempt as `ai_interaction` with accepted/rejected state.
 - **Ship:** kid generates a dragon sprite, rejects two, accepts one; accepted one appears in the game.
 
 ### Day 9 — Wed Apr 30 — Play mode + polish pass 1
@@ -210,7 +210,7 @@ Cut in this order if running out of runway:
 
 - Platformer template only. No freeform AI code gen. No top-down template.
 - Chatty edits a fixed JSON schema (character, level, colors, sounds). AI does not write game code.
-- Image generation in scope, with **approve/retry gate**: generated image shown to kid; only on "Use this" does it upload + apply. Rejected bytes not retained.
+- Image generation in scope, with **approve/retry gate**: generated image shown to kid from private temporary storage; only on "Use this" does it promote to public storage and apply. Rejected bytes should not be retained long term.
 - Parent onboarding + single child profile. No parent dashboard. No shareable links.
 
 ## Decisions locked (don't re-open without reason)

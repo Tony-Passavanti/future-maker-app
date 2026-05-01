@@ -54,6 +54,7 @@ function drawPlatformer(
   canvas: HTMLCanvasElement,
   config: PlatformerConfig,
   state: PlatformerState,
+  characterSprite: HTMLImageElement | null,
 ) {
   const context = canvas.getContext("2d");
   if (!context) {
@@ -104,13 +105,23 @@ function drawPlatformer(
     context.fill();
   }
 
-  context.fillStyle = config.character.color;
-  context.fillRect(
-    state.player.x,
-    state.player.y,
-    config.character.width,
-    config.character.height,
-  );
+  if (characterSprite) {
+    context.drawImage(
+      characterSprite,
+      state.player.x,
+      state.player.y,
+      config.character.width,
+      config.character.height,
+    );
+  } else {
+    context.fillStyle = config.character.color;
+    context.fillRect(
+      state.player.x,
+      state.player.y,
+      config.character.width,
+      config.character.height,
+    );
+  }
 }
 
 export function PlatformerPreview({
@@ -125,6 +136,10 @@ function PlatformerPreviewInstance({ config }: PlatformerPreviewInstanceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<PlatformerInput>({});
   const [state, setState] = useState(() => createPlatformerState(config));
+  const [characterSprite, setCharacterSprite] = useState<{
+    url: string;
+    image: HTMLImageElement;
+  } | null>(null);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -191,8 +206,33 @@ function PlatformerPreviewInstance({ config }: PlatformerPreviewInstanceProps) {
     if (!canvas) {
       return;
     }
-    drawPlatformer(canvas, config, state);
-  }, [config, state]);
+    const currentSprite =
+      config.character.spriteUrl &&
+      characterSprite?.url === config.character.spriteUrl
+        ? characterSprite.image
+        : null;
+    drawPlatformer(canvas, config, state, currentSprite);
+  }, [characterSprite, config, state]);
+
+  useEffect(() => {
+    if (!config.character.spriteUrl) {
+      return;
+    }
+
+    let isCurrent = true;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      if (isCurrent) {
+        setCharacterSprite({ url: config.character.spriteUrl!, image });
+      }
+    };
+    image.src = config.character.spriteUrl;
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [config.character.spriteUrl]);
 
   const level = config.levels[state.levelIndex];
   const collectedInLevel =

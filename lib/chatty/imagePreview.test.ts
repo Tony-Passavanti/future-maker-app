@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -7,15 +7,40 @@ import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
 import { createAdminClient } from "@/lib/test/supabaseAdmin";
 
 import { decryptSafetyContent } from "../encryption";
-import { generateChattyImagePreviewForUser } from "./imagePreview";
+import {
+  acceptChattyImagePreviewForUser,
+  generateChattyImagePreviewForUser,
+} from "./imagePreview";
 
 const admin = createAdminClient();
 const password = "correct-horse-battery-staple";
+const imagePreviewDataUrl = "data:image/svg+xml;base64,PHN2Zy8+";
+
+const imageStoreMocks = vi.hoisted(() => ({
+  storeGeneratedImagePreview: vi.fn(async () => ({
+    ok: true,
+    previewUrl:
+      "http://127.0.0.1:54321/storage/v1/object/sign/image-previews/previews/project-1/sprite.svg?token=preview",
+    storagePath: "previews/project-1/sprite.svg",
+    contentType: "image/svg+xml",
+  })),
+  promoteGeneratedImagePreview: vi.fn(async () => ({
+    ok: true,
+    publicUrl:
+      "http://127.0.0.1:54321/storage/v1/object/public/game-assets/projects/project-1/sprite.svg",
+    storagePath: "projects/project-1/sprite.svg",
+  })),
+}));
 
 vi.mock("@/lib/imageGeneration/generateImagePreview", () => ({
   generateImagePreview: vi.fn(async () => ({
-    imageDataUrl: "data:image/svg+xml;base64,PHN2Zy8+",
+    imageDataUrl: imagePreviewDataUrl,
   })),
+}));
+
+vi.mock("@/lib/imageGeneration/storeGeneratedImage", () => ({
+  storeGeneratedImagePreview: imageStoreMocks.storeGeneratedImagePreview,
+  promoteGeneratedImagePreview: imageStoreMocks.promoteGeneratedImagePreview,
 }));
 
 type Parent = {
@@ -187,5 +212,90 @@ describe("generateChattyImagePreviewForUser", () => {
     expect(
       decryptSafetyContent(safetyEvent?.trigger_content_encrypted ?? ""),
     ).toBe("draw a gun sprite");
+  });
+
+  test("rejects accepted image previews with a tampered preview token", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a dragon sprite",
+    });
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+    imageStoreMocks.storeGeneratedImagePreview.mockClear();
+    imageStoreMocks.promoteGeneratedImagePreview.mockClear();
+
+    const result = await acceptChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: `${preview.previewToken}tampered`,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Generated image preview could not be verified.",
+    });
+    expect(imageStoreMocks.promoteGeneratedImagePreview).not.toHaveBeenCalled();
+  });
+
+  test("rejects a preview token signed with the raw safety encryption key", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const payload = {
+      version: 1,
+      projectId: parent.projectId,
+      activeChildId: parent.childProfileId,
+      storagePath: "previews/project-1/sprite.svg",
+      contentType: "image/svg+xml",
+      expiresAt: Date.now() + 60_000,
+    };
+    const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString(
+      "base64url",
+    );
+    const rawSignature = createHmac(
+      "sha256",
+      process.env.FMS_SAFETY_ENCRYPTION_KEY!,
+    )
+      .update(encoded)
+      .digest("base64url");
+    const forgedToken = `${encoded}.${rawSignature}`;
+    imageStoreMocks.promoteGeneratedImagePreview.mockClear();
+
+    const result = await acceptChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: forgedToken,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Generated image preview could not be verified.",
+    });
+    expect(imageStoreMocks.promoteGeneratedImagePreview).not.toHaveBeenCalled();
+  });
+
+  test("stores generated preview bytes server-side before returning the preview", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const result = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a dragon sprite",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      imageUrl:
+        "http://127.0.0.1:54321/storage/v1/object/sign/image-previews/previews/project-1/sprite.svg?token=preview",
+    });
+    expect(imageStoreMocks.storeGeneratedImagePreview).toHaveBeenCalledWith({
+      admin,
+      projectId: parent.projectId,
+      imageDataUrl: imagePreviewDataUrl,
+    });
+    expect(result).not.toHaveProperty("imageDataUrl");
   });
 });

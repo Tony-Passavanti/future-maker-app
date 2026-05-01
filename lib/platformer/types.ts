@@ -33,6 +33,7 @@ export type PlatformerConfig = {
   character: {
     name: string;
     color: string;
+    spriteUrl?: string;
     width: number;
     height: number;
     speed: number;
