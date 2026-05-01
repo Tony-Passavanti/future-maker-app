@@ -127,7 +127,15 @@ export async function promoteGeneratedImagePreview({
     return { ok: false, error: `Failed to store image: ${uploadError.message}` };
   }
 
-  await admin.storage.from(PREVIEW_BUCKET).remove([storagePath]);
+  const { error: removeError } = await admin.storage
+    .from(PREVIEW_BUCKET)
+    .remove([storagePath]);
+  if (removeError) {
+    // Why: promotion already succeeded; surface the leak in logs without failing the user-facing accept.
+    console.error(
+      `Preview cleanup failed for ${storagePath}: ${removeError.message}`,
+    );
+  }
 
   const { data: publicData } = admin.storage
     .from(ASSET_BUCKET)
