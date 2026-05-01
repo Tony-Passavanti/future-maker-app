@@ -7,6 +7,8 @@ import {
   type AcceptChattyImagePreviewResult,
   generateChattyImagePreviewForUser,
   type GenerateChattyImagePreviewResult,
+  rejectChattyImagePreviewForUser,
+  type RejectChattyImagePreviewResult,
 } from "@/lib/chatty/imagePreview";
 import { sendChattyMessageForUser } from "@/lib/chatty/sendMessage";
 import {
@@ -79,6 +81,18 @@ export async function acceptChattyImagePreview(
   revalidatePath(`/games/${projectId}`);
   revalidatePath("/my-games");
   return result;
+}
+
+export async function rejectChattyImagePreview(
+  projectId: string,
+  previewToken: string,
+): Promise<RejectChattyImagePreviewResult> {
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  return rejectChattyImagePreviewForUser(supabase, admin, {
+    projectId,
+    previewToken,
+  });
 }
 
 export async function sendChattyMessage(

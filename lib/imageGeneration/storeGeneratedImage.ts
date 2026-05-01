@@ -142,3 +142,19 @@ export async function promoteGeneratedImagePreview({
     .getPublicUrl(publicPath);
   return { ok: true, publicUrl: publicData.publicUrl, storagePath: publicPath };
 }
+
+export async function removeGeneratedImagePreview({
+  admin,
+  storagePath,
+}: {
+  admin: SupabaseClient;
+  storagePath: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await admin.storage
+    .from(PREVIEW_BUCKET)
+    .remove([storagePath]);
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}

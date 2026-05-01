@@ -10,6 +10,7 @@ import { decryptSafetyContent } from "../encryption";
 import {
   acceptChattyImagePreviewForUser,
   generateChattyImagePreviewForUser,
+  rejectChattyImagePreviewForUser,
 } from "./imagePreview";
 
 const admin = createAdminClient();
@@ -30,6 +31,7 @@ const imageStoreMocks = vi.hoisted(() => ({
     publicUrl: `${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
     storagePath: "projects/project-1/sprite.svg",
   })),
+  removeGeneratedImagePreview: vi.fn(async () => ({ ok: true })),
 }));
 
 vi.mock("@/lib/imageGeneration/generateImagePreview", () => ({
@@ -41,6 +43,7 @@ vi.mock("@/lib/imageGeneration/generateImagePreview", () => ({
 vi.mock("@/lib/imageGeneration/storeGeneratedImage", () => ({
   storeGeneratedImagePreview: imageStoreMocks.storeGeneratedImagePreview,
   promoteGeneratedImagePreview: imageStoreMocks.promoteGeneratedImagePreview,
+  removeGeneratedImagePreview: imageStoreMocks.removeGeneratedImagePreview,
 }));
 
 type Parent = {
@@ -320,6 +323,69 @@ describe("generateChattyImagePreviewForUser", () => {
       response_disposition: "accepted",
       model: "gpt-image-1",
     });
+  });
+
+  test("logs a rejected ai_interaction and removes the staged preview when rejected", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a unicorn sprite",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+    imageStoreMocks.removeGeneratedImagePreview.mockClear();
+
+    const result = await rejectChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+    });
+    expect(result).toEqual({ ok: true });
+
+    expect(imageStoreMocks.removeGeneratedImagePreview).toHaveBeenCalledWith({
+      admin,
+      storagePath: "previews/project-1/sprite.svg",
+    });
+
+    const { data: events } = await admin
+      .from("events")
+      .select("event_id, ref_id")
+      .eq("pseudonym_id", parent.pseudonymId)
+      .eq("event_type", "ai_interaction");
+    expect(events).toHaveLength(1);
+
+    const { data: detail } = await admin
+      .from("ai_interactions")
+      .select("project_id, prompt_text, response_disposition")
+      .eq("id", events![0].ref_id!)
+      .single();
+    expect(detail).toMatchObject({
+      project_id: parent.projectId,
+      prompt_text: "draw a unicorn sprite",
+      response_disposition: "rejected",
+    });
+  });
+
+  test("rejects an invalid preview token idempotently without touching storage or events", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    imageStoreMocks.removeGeneratedImagePreview.mockClear();
+
+    const result = await rejectChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: "not-a-real-token",
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(imageStoreMocks.removeGeneratedImagePreview).not.toHaveBeenCalled();
+
+    const { data: events } = await admin
+      .from("events")
+      .select("event_id")
+      .eq("pseudonym_id", parent.pseudonymId);
+    expect(events).toEqual([]);
   });
 
   test("stores generated preview bytes server-side before returning the preview", async () => {

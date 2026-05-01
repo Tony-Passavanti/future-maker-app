@@ -9,6 +9,7 @@ import {
 } from "@/lib/imageGeneration/generateImagePreview";
 import {
   promoteGeneratedImagePreview,
+  removeGeneratedImagePreview,
   storeGeneratedImagePreview,
 } from "@/lib/imageGeneration/storeGeneratedImage";
 import { logEvent } from "@/lib/logEvent";
@@ -31,6 +32,10 @@ export type GenerateChattyImagePreviewResult =
 
 export type AcceptChattyImagePreviewResult =
   | { ok: true; config: PlatformerConfig; reply: string }
+  | { ok: false; error: string };
+
+export type RejectChattyImagePreviewResult =
+  | { ok: true }
   | { ok: false; error: string };
 
 function devDebugError(error: unknown) {
@@ -318,4 +323,57 @@ export async function acceptChattyImagePreviewForUser(
     config: nextConfig,
     reply: "I added the image to your character.",
   };
+}
+
+export async function rejectChattyImagePreviewForUser(
+  supabase: SupabaseClient,
+  admin: SupabaseClient,
+  input: { projectId: string; previewToken: string },
+): Promise<RejectChattyImagePreviewResult> {
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const verifiedPreview = verifyPreviewToken({
+    token: input.previewToken,
+    projectId: input.projectId,
+    activeChildId,
+  });
+  // Why: reject is idempotent — a stale or already-cleaned token from double-cancel
+  // should not surface an error to the kid.
+  if (!verifiedPreview) {
+    return { ok: true };
+  }
+
+  const removed = await removeGeneratedImagePreview({
+    admin,
+    storagePath: verifiedPreview.storagePath,
+  });
+  if (!removed.ok) {
+    console.error(
+      `Preview reject cleanup failed for ${verifiedPreview.storagePath}: ${removed.error}`,
+    );
+  }
+
+  await logEvent(admin, {
+    childProfileId: activeChildId,
+    eventType: "ai_interaction",
+    payload: {
+      project_id: input.projectId,
+      prompt_text: verifiedPreview.prompt,
+      prompt_origin: "free_form",
+      model: "gpt-image-1",
+      response_disposition: "rejected",
+    },
+  });
+
+  return { ok: true };
 }
