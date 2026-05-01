@@ -53,6 +53,9 @@ export function Chatty({
       try {
         const result = await generateChattyImagePreview(projectId, imagePrompt);
         if (!result.ok) {
+          if (result.debugError) {
+            console.error("Chatty image generation failed", result.debugError);
+          }
           setError(result.error);
           return;
         }

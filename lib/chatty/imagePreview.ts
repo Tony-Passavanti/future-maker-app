@@ -3,7 +3,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
-import { generateImagePreview } from "@/lib/imageGeneration/generateImagePreview";
+import {
+  generateImagePreview,
+  OpenAiImageGenerationError,
+} from "@/lib/imageGeneration/generateImagePreview";
 import {
   promoteGeneratedImagePreview,
   storeGeneratedImagePreview,
@@ -23,11 +26,27 @@ export type GenerateChattyImagePreviewResult =
       revisedPrompt?: string;
       reply: string;
     }
-  | { ok: false; error: string };
+  | { ok: false; error: string; debugError?: string };
 
 export type AcceptChattyImagePreviewResult =
   | { ok: true; config: PlatformerConfig; reply: string }
   | { ok: false; error: string };
+
+function devDebugError(error: unknown) {
+  if (process.env.NODE_ENV === "production") {
+    return undefined;
+  }
+
+  return error instanceof Error ? error.message : String(error);
+}
+
+function imageGenerationUserMessage(error: unknown) {
+  if (error instanceof OpenAiImageGenerationError && error.userMessage) {
+    return error.userMessage;
+  }
+
+  return "I couldn't draw that image right now. Try again in a minute.";
+}
 
 const PREVIEW_TOKEN_VERSION = 1;
 const PREVIEW_TOKEN_TTL_MS = 10 * 60 * 1000;
@@ -197,8 +216,8 @@ export async function generateChattyImagePreviewForUser(
   } catch (error) {
     return {
       ok: false,
-      error:
-        error instanceof Error ? error.message : "Image generation failed.",
+      error: imageGenerationUserMessage(error),
+      debugError: devDebugError(error),
     };
   }
 }

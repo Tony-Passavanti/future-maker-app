@@ -12,12 +12,78 @@ type OpenAiImageResponse = {
   }>;
 };
 
+type OpenAiErrorResponse = {
+  error?: {
+    message?: string;
+    type?: string;
+    param?: string | null;
+    code?: string | null;
+  };
+};
+
+export class OpenAiImageGenerationError extends Error {
+  constructor(
+    message: string,
+    readonly userMessage?: string,
+  ) {
+    super(message);
+    this.name = "OpenAiImageGenerationError";
+  }
+}
+
+function buildImagePrompt(prompt: string) {
+  return [
+    "Create a bright, friendly, non-violent 2D cartoon character sprite for a children's platform game.",
+    "Use a playful, age-appropriate style with clear silhouette and simple game-ready shapes.",
+    "No weapons, gore, horror, real people, copyrighted characters, threatening imagery, or sexual content.",
+    `Character idea: ${prompt}`,
+  ].join("\n");
+}
+
+async function openAiError(response: Response) {
+  const requestId = response.headers.get("x-request-id");
+  const contentType = response.headers.get("content-type") ?? "";
+  const bodyText = await response.text();
+  let body = bodyText;
+  let parsedBody: OpenAiErrorResponse | null = null;
+
+  if (contentType.includes("application/json")) {
+    try {
+      parsedBody = JSON.parse(bodyText) as OpenAiErrorResponse;
+      body = JSON.stringify(parsedBody, null, 2);
+    } catch {
+      body = bodyText;
+    }
+  }
+
+  const message = [
+    `OpenAI image request failed: ${response.status}`,
+    requestId ? `request_id: ${requestId}` : null,
+    body ? `response_body: ${body}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const userMessage =
+    parsedBody?.error?.code === "moderation_blocked"
+      ? "That image idea was blocked by the image safety system. Try a friendly character with no weapons or scary details."
+      : undefined;
+
+  return new OpenAiImageGenerationError(message, userMessage);
+}
+
 function fakePreview(prompt: string): GeneratedImagePreview {
   const label = prompt.toLowerCase().includes("dragon") ? "DRAGON" : "SPRITE";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="48" fill="#dff7ff"/><circle cx="256" cy="220" r="110" fill="#22c55e"/><path d="M160 210 92 152l22 86zM352 210l68-58-22 86z" fill="#7c3aed"/><circle cx="214" cy="206" r="14" fill="#0f172a"/><circle cx="298" cy="206" r="14" fill="#0f172a"/><path d="M214 278c28 22 56 22 84 0" fill="none" stroke="#0f172a" stroke-width="18" stroke-linecap="round"/><text x="256" y="430" text-anchor="middle" font-family="Arial, sans-serif" font-size="52" font-weight="700" fill="#0f172a">${label}</text></svg>`;
+  const tinyPng = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const padding = Buffer.alloc(1_250_000 - tinyPng.byteLength);
+  Buffer.from(`FMS_FAKE_${label}`).copy(padding, 0);
+  const bytes = Buffer.concat([tinyPng, padding]);
 
   return {
-    imageDataUrl: `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`,
+    imageDataUrl: `data:image/png;base64,${bytes.toString("base64")}`,
     revisedPrompt: `Kid-safe platformer character preview: ${prompt}`,
   };
 }
@@ -42,14 +108,14 @@ export async function generateImagePreview(
     },
     body: JSON.stringify({
       model: "gpt-image-1",
-      prompt: `Create a kid-friendly 2D platformer character sprite preview. ${prompt}`,
+      prompt: buildImagePrompt(prompt),
       size: "1024x1024",
       quality: "low",
     }),
   });
 
   if (!response.ok) {
-    throw new Error(`OpenAI image request failed: ${response.status}`);
+    throw await openAiError(response);
   }
 
   const body = (await response.json()) as OpenAiImageResponse;

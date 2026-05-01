@@ -1,5 +1,7 @@
 -- Create the public generated-asset bucket used by Chatty image acceptance.
 -- Uploads go through the service-role client after project ownership checks.
+-- GPT image responses can exceed 1 MB, so allow room for a single generated
+-- sprite while still keeping a bounded object size.
 insert into storage.buckets (
   id,
   name,
@@ -11,7 +13,7 @@ values (
   'game-assets',
   'game-assets',
   true,
-  1000000,
+  10000000,
   array['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
 )
 on conflict (id) do update
@@ -33,7 +35,7 @@ values (
   'image-previews',
   'image-previews',
   false,
-  1000000,
+  10000000,
   array['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
 )
 on conflict (id) do update
