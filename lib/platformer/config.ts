@@ -13,6 +13,7 @@ const LIMITS = {
   worldHeight: { min: 240, max: 1_080 },
   gravity: { min: 100, max: 4_000 },
   characterNameLength: { min: 1, max: 40 },
+  characterSpriteUrlLength: { min: 1, max: 2_048 },
   characterWidth: { min: 8, max: 128 },
   characterHeight: { min: 8, max: 160 },
   characterSpeed: { min: 50, max: 1_000 },
@@ -68,6 +69,28 @@ function isStringInRange(
 
 function isHexColor(value: unknown): value is string {
   return typeof value === "string" && HEX_COLOR_RE.test(value);
+}
+
+function isGameAssetUrl(value: unknown): value is string {
+  if (!isStringInRange(value, LIMITS.characterSpriteUrlLength)) {
+    return false;
+  }
+
+  try {
+    const url = new URL(value);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!supabaseUrl) {
+      return false;
+    }
+    const expectedOrigin = new URL(supabaseUrl).origin;
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      url.origin === expectedOrigin &&
+      url.pathname.includes("/storage/v1/object/public/game-assets/")
+    );
+  } catch {
+    return false;
+  }
 }
 
 function isPresent<T>(value: T | null): value is T {
@@ -177,6 +200,7 @@ export function normalizePlatformerConfig(
   const {
     name,
     color,
+    spriteUrl,
     width: characterWidth,
     height: characterHeight,
     speed,
@@ -190,6 +214,7 @@ export function normalizePlatformerConfig(
     !isHexColor(backgroundColor) ||
     !isStringInRange(name, LIMITS.characterNameLength) ||
     !isHexColor(color) ||
+    (spriteUrl !== undefined && !isGameAssetUrl(spriteUrl)) ||
     !isNumberInRange(characterWidth, LIMITS.characterWidth) ||
     !isNumberInRange(characterHeight, LIMITS.characterHeight) ||
     !isNumberInRange(speed, LIMITS.characterSpeed) ||
@@ -216,6 +241,7 @@ export function normalizePlatformerConfig(
     character: {
       name,
       color,
+      ...(spriteUrl === undefined ? {} : { spriteUrl }),
       width: characterWidth,
       height: characterHeight,
       speed,

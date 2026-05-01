@@ -1,7 +1,13 @@
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { generateImagePreview } from "@/lib/imageGeneration/generateImagePreview";
+import { storeGeneratedImage } from "@/lib/imageGeneration/storeGeneratedImage";
+import { resolvePlatformerConfig } from "@/lib/platformer/config";
+import { savePlatformerConfigForUser } from "@/lib/platformer/saveConfig";
+import type { PlatformerConfig } from "@/lib/platformer/types";
 
 import { filterChattyPrompt } from "./promptFilter";
 import { writePromptSafetyEvent } from "./safetyEvent";
@@ -10,10 +16,99 @@ export type GenerateChattyImagePreviewResult =
   | {
       ok: true;
       imageDataUrl: string;
+      previewToken: string;
       revisedPrompt?: string;
       reply: string;
     }
   | { ok: false; error: string };
+
+export type AcceptChattyImagePreviewResult =
+  | { ok: true; config: PlatformerConfig; reply: string }
+  | { ok: false; error: string };
+
+const PREVIEW_TOKEN_VERSION = 1;
+const PREVIEW_TOKEN_TTL_MS = 10 * 60 * 1000;
+
+type PreviewTokenPayload = {
+  version: typeof PREVIEW_TOKEN_VERSION;
+  projectId: string;
+  activeChildId: string;
+  imageHash: string;
+  expiresAt: number;
+};
+
+function base64UrlEncode(value: string) {
+  return Buffer.from(value, "utf8").toString("base64url");
+}
+
+function base64UrlDecode(value: string) {
+  return Buffer.from(value, "base64url").toString("utf8");
+}
+
+function previewTokenSecret() {
+  const secret = process.env.FMS_SAFETY_ENCRYPTION_KEY;
+  if (!secret) {
+    throw new Error("FMS_SAFETY_ENCRYPTION_KEY is required.");
+  }
+  return secret;
+}
+
+function hashImageDataUrl(imageDataUrl: string) {
+  return createHash("sha256").update(imageDataUrl, "utf8").digest("hex");
+}
+
+function signPreviewToken(payload: PreviewTokenPayload) {
+  const encodedPayload = base64UrlEncode(JSON.stringify(payload));
+  const signature = createHmac("sha256", previewTokenSecret())
+    .update(encodedPayload)
+    .digest("base64url");
+  return `${encodedPayload}.${signature}`;
+}
+
+function verifyPreviewToken({
+  token,
+  projectId,
+  activeChildId,
+  imageDataUrl,
+}: {
+  token: string;
+  projectId: string;
+  activeChildId: string;
+  imageDataUrl: string;
+}) {
+  try {
+    const [encodedPayload, signature] = token.split(".");
+    if (!encodedPayload || !signature) {
+      return false;
+    }
+
+    const expectedSignature = createHmac("sha256", previewTokenSecret())
+      .update(encodedPayload)
+      .digest("base64url");
+    const provided = Buffer.from(signature, "base64url");
+    const expected = Buffer.from(expectedSignature, "base64url");
+    if (
+      provided.length !== expected.length ||
+      !timingSafeEqual(provided, expected)
+    ) {
+      return false;
+    }
+
+    const payload = JSON.parse(base64UrlDecode(encodedPayload)) as Partial<
+      PreviewTokenPayload
+    >;
+    return (
+      payload.version === PREVIEW_TOKEN_VERSION &&
+      payload.projectId === projectId &&
+      payload.activeChildId === activeChildId &&
+      payload.imageHash === hashImageDataUrl(imageDataUrl) &&
+      typeof payload.expiresAt === "number" &&
+      payload.expiresAt > Date.now()
+    );
+  } catch {
+    return false;
+  }
+}
 
 export async function generateChattyImagePreviewForUser(
   supabase: SupabaseClient,
@@ -80,6 +175,13 @@ export async function generateChattyImagePreviewForUser(
     return {
       ok: true,
       ...preview,
+      previewToken: signPreviewToken({
+        version: PREVIEW_TOKEN_VERSION,
+        projectId: project.id,
+        activeChildId,
+        imageHash: hashImageDataUrl(preview.imageDataUrl),
+        expiresAt: Date.now() + PREVIEW_TOKEN_TTL_MS,
+      }),
       reply: "I drew a preview. Choose it when you're ready to add it.",
     };
   } catch (error) {
@@ -89,4 +191,82 @@ export async function generateChattyImagePreviewForUser(
         error instanceof Error ? error.message : "Image generation failed.",
     };
   }
+}
+
+export async function acceptChattyImagePreviewForUser(
+  supabase: SupabaseClient,
+  admin: SupabaseClient,
+  input: { projectId: string; imageDataUrl: string; previewToken: string },
+): Promise<AcceptChattyImagePreviewResult> {
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const { data: project, error: projectError } = await supabase
+    .from("projects")
+    .select("id, game_state")
+    .eq("id", input.projectId)
+    .maybeSingle();
+  if (projectError) {
+    return { ok: false, error: "Could not load this game." };
+  }
+  if (!project) {
+    return { ok: false, error: "Game not found." };
+  }
+
+  if (
+    !verifyPreviewToken({
+      token: input.previewToken,
+      projectId: project.id,
+      activeChildId,
+      imageDataUrl: input.imageDataUrl,
+    })
+  ) {
+    return {
+      ok: false,
+      error: "Generated image preview could not be verified.",
+    };
+  }
+
+  const storedImage = await storeGeneratedImage({
+    admin,
+    projectId: project.id,
+    imageDataUrl: input.imageDataUrl,
+  });
+  if (!storedImage.ok) {
+    return storedImage;
+  }
+
+  const config = resolvePlatformerConfig(project.game_state);
+  const nextConfig: PlatformerConfig = {
+    ...config,
+    character: {
+      ...config.character,
+      spriteUrl: storedImage.publicUrl,
+    },
+  };
+
+  const saveResult = await savePlatformerConfigForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId: project.id,
+    config: nextConfig,
+  });
+  if (!saveResult.ok) {
+    return saveResult;
+  }
+
+  return {
+    ok: true,
+    config: nextConfig,
+    reply: "I added the image to your character.",
+  };
 }

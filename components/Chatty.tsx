@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState, useTransition } from "react";
 
 import {
+  acceptChattyImagePreview,
   generateChattyImagePreview,
   sendChattyMessage,
 } from "@/app/(app)/games/[id]/actions";
@@ -29,6 +30,7 @@ type ChattyProps = {
 type ImagePreview = {
   prompt: string;
   imageDataUrl: string;
+  previewToken: string;
   revisedPrompt?: string;
 };
 
@@ -65,9 +67,41 @@ export function Chatty({
         setImagePreview({
           prompt: imagePrompt,
           imageDataUrl: result.imageDataUrl,
+          previewToken: result.previewToken,
           revisedPrompt: result.revisedPrompt,
         });
         setPrompt("");
+      } finally {
+        onPendingChange?.(false);
+      }
+    });
+  }
+
+  function acceptImagePreview() {
+    if (!imagePreview) {
+      return;
+    }
+
+    setError(null);
+    onPendingChange?.(true);
+    startTransition(async () => {
+      try {
+        const result = await acceptChattyImagePreview(
+          projectId,
+          imagePreview.imageDataUrl,
+          imagePreview.previewToken,
+        );
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+
+        setMessages((current) => [
+          ...current,
+          { id: crypto.randomUUID(), role: "chatty", text: result.reply },
+        ]);
+        onConfigChange(result.config);
+        setImagePreview(null);
       } finally {
         onPendingChange?.(false);
       }
@@ -206,8 +240,12 @@ export function Chatty({
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" disabled>
-                  Use this
+                <Button
+                  type="button"
+                  disabled={isPending}
+                  onClick={acceptImagePreview}
+                >
+                  {isPending ? "Saving" : "Use this"}
                 </Button>
                 <Button
                   type="button"
@@ -222,6 +260,7 @@ export function Chatty({
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={isPending}
                   onClick={() => setImagePreview(null)}
                 >
                   Cancel

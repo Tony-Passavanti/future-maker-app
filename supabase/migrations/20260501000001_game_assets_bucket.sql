@@ -1,0 +1,21 @@
+-- Create the public generated-asset bucket used by Chatty image acceptance.
+-- Uploads go through the service-role client after project ownership checks.
+insert into storage.buckets (
+  id,
+  name,
+  public,
+  file_size_limit,
+  allowed_mime_types
+)
+values (
+  'game-assets',
+  'game-assets',
+  true,
+  1000000,
+  array['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
+)
+on conflict (id) do update
+set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;

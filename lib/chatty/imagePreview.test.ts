@@ -7,15 +7,33 @@ import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
 import { createAdminClient } from "@/lib/test/supabaseAdmin";
 
 import { decryptSafetyContent } from "../encryption";
-import { generateChattyImagePreviewForUser } from "./imagePreview";
+import {
+  acceptChattyImagePreviewForUser,
+  generateChattyImagePreviewForUser,
+} from "./imagePreview";
 
 const admin = createAdminClient();
 const password = "correct-horse-battery-staple";
+const imagePreviewDataUrl = "data:image/svg+xml;base64,PHN2Zy8+";
+const tamperedImageDataUrl =
+  "data:image/svg+xml;base64,PHN2Zz48dGV4dD50YW1wZXJlZDwvdGV4dD48L3N2Zz4=";
+
+const imageStoreMocks = vi.hoisted(() => ({
+  storeGeneratedImage: vi.fn(async () => ({
+    ok: true,
+    publicUrl:
+      "http://127.0.0.1:54321/storage/v1/object/public/game-assets/projects/project-1/sprite.svg",
+  })),
+}));
 
 vi.mock("@/lib/imageGeneration/generateImagePreview", () => ({
   generateImagePreview: vi.fn(async () => ({
-    imageDataUrl: "data:image/svg+xml;base64,PHN2Zy8+",
+    imageDataUrl: imagePreviewDataUrl,
   })),
+}));
+
+vi.mock("@/lib/imageGeneration/storeGeneratedImage", () => ({
+  storeGeneratedImage: imageStoreMocks.storeGeneratedImage,
 }));
 
 type Parent = {
@@ -187,5 +205,31 @@ describe("generateChattyImagePreviewForUser", () => {
     expect(
       decryptSafetyContent(safetyEvent?.trigger_content_encrypted ?? ""),
     ).toBe("draw a gun sprite");
+  });
+
+  test("rejects accepted image bytes that do not match the generated preview token", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a dragon sprite",
+    });
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    const result = await acceptChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      imageDataUrl: tamperedImageDataUrl,
+      previewToken: preview.previewToken,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Generated image preview could not be verified.",
+    });
+    expect(imageStoreMocks.storeGeneratedImage).not.toHaveBeenCalled();
   });
 });

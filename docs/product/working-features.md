@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Day 8 preview slice (`Chatty` image preview gate).
+Reflects: `main` through Day 8 accept slice (`Chatty` image accept/apply).
 
 ---
 
@@ -150,7 +150,7 @@ The preview starts paused with `Level 1 - Press Space to start`. Space starts th
 
 The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config. The save path validates bounded Platformer config, normalizes persisted JSON to strip unknown client keys, scopes writes by the active child's resolved `pseudonym_id`, and disables editable controls while saving so stale responses cannot mark newer local edits as saved.
 
-The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Image-style prompts such as drawing a character sprite call a separate image-preview action, return a generated image in an approval dialog, support Try again and Cancel, and do not mutate or upload anything yet. Manual tuning controls are disabled while Chatty is pending so returned work cannot overwrite unsaved local edits.
+The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Image-style prompts such as drawing a character sprite call a separate image-preview action, return a generated image in an approval dialog, support Try again and Cancel, and apply only after **Use this**. Accepting uploads the generated image to the public `game-assets` Supabase Storage bucket, writes the resulting URL to `GameConfig.character.spriteUrl`, persists `projects.game_state`, revalidates the editor and `/my-games`, updates the live preview, and preserves the sprite after reload. Manual tuning controls are disabled while Chatty is pending so returned work cannot overwrite unsaved local edits.
 
 The actions check the signed-in parent and verify the project is visible through RLS before applying edits or generating image previews. Playwright runs with `FMS_FAKE_CHATTY=1` and `FMS_FAKE_IMAGE_GENERATION=1` so E2E tests are deterministic and do not call Anthropic or OpenAI; real local/prod usage requires `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
 
@@ -167,6 +167,7 @@ The actions check the signed-in parent and verify the project is visible through
 - E2E: `npx playwright test tests/e2e/chatty-structured-edit.spec.ts` - Chatty applies a character color edit, updates the preview controls, and persists across reload.
 - E2E: `npx playwright test tests/e2e/chatty-pending-state.spec.ts` - manual tuning controls are disabled while Chatty is applying an edit.
 - E2E: `npx playwright test tests/e2e/chatty-image-preview.spec.ts` - Chatty opens a generated image preview dialog, supports Cancel, and leaves the game config unchanged.
+- E2E: `npx playwright test tests/e2e/chatty-image-accept.spec.ts` - Chatty accepts a generated preview, uploads it to Supabase Storage, writes `character.spriteUrl`, and preserves it after reload.
 
 ### `/my-games` (active child's projects)
 
@@ -206,11 +207,11 @@ Animated rocket SVG renders at 192 px on `/signup` and `/onboarding`.
 - Asset: `public/LOGO_ANIMATED_ROCKET.svg`
 - Docs: `docs/development/brand.md` (read before building any page with branding space)
 
-### Database schema (11 migrations through `log_safety_event`)
+### Database schema (12 migrations through `game-assets` storage bucket)
 
 Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
 
-Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects` (including `game_state` for editable Platformer config), `sessions`, `events`, + detail tables for AI interactions and safety events. Safety trigger content is encrypted at the app layer before writing `safety_events.trigger_content_encrypted`.
+Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects` (including `game_state` for editable Platformer config), `sessions`, `events`, + detail tables for AI interactions and safety events. Safety trigger content is encrypted at the app layer before writing `safety_events.trigger_content_encrypted`. The public Supabase Storage bucket `game-assets` stores accepted generated character sprites.
 
 RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `SECURITY DEFINER` (fix migration `20260423000001`) and injects `pseudonym_id` + `active_child_profile_id` claims whenever `active_child_profile_id` is set in the parent's `raw_app_meta_data`.
 
@@ -226,7 +227,7 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 ## Not yet working (next slices)
 
-- Accepting a generated image: upload to Supabase Storage, apply it to `GameConfig`, render it in the preview, and log accepted/rejected state.
+- Rejected/cancelled image-attempt logging as `ai_interaction` accepted/rejected state.
 
 ---
 
