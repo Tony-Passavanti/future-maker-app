@@ -16,18 +16,18 @@ const admin = createAdminClient();
 const password = "correct-horse-battery-staple";
 const imagePreviewDataUrl = "data:image/svg+xml;base64,PHN2Zy8+";
 
+const supabaseOrigin = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin;
+
 const imageStoreMocks = vi.hoisted(() => ({
   storeGeneratedImagePreview: vi.fn(async () => ({
     ok: true,
-    previewUrl:
-      "http://127.0.0.1:54321/storage/v1/object/sign/image-previews/previews/project-1/sprite.svg?token=preview",
+    previewUrl: `${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin}/storage/v1/object/sign/image-previews/previews/project-1/sprite.svg?token=preview`,
     storagePath: "previews/project-1/sprite.svg",
     contentType: "image/svg+xml",
   })),
   promoteGeneratedImagePreview: vi.fn(async () => ({
     ok: true,
-    publicUrl:
-      "http://127.0.0.1:54321/storage/v1/object/public/game-assets/projects/project-1/sprite.svg",
+    publicUrl: `${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
     storagePath: "projects/project-1/sprite.svg",
   })),
 }));
@@ -246,11 +246,12 @@ describe("generateChattyImagePreviewForUser", () => {
     await grantConsent(parent, ["ai_logging"]);
 
     const payload = {
-      version: 1,
+      version: 2,
       projectId: parent.projectId,
       activeChildId: parent.childProfileId,
       storagePath: "previews/project-1/sprite.svg",
       contentType: "image/svg+xml",
+      prompt: "draw a dragon sprite",
       expiresAt: Date.now() + 60_000,
     };
     const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString(
@@ -277,6 +278,50 @@ describe("generateChattyImagePreviewForUser", () => {
     expect(imageStoreMocks.promoteGeneratedImagePreview).not.toHaveBeenCalled();
   });
 
+  test("logs an accepted ai_interaction when the preview is accepted", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a friendly dragon sprite",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    const result = await acceptChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+    });
+    if (!result.ok) {
+      throw new Error(`accept failed: ${result.error}`);
+    }
+
+    const { data: events } = await admin
+      .from("events")
+      .select("event_id, event_type, ref_table, ref_id")
+      .eq("pseudonym_id", parent.pseudonymId)
+      .eq("event_type", "ai_interaction");
+    expect(events).toHaveLength(1);
+    expect(events![0]).toMatchObject({
+      event_type: "ai_interaction",
+      ref_table: "ai_interactions",
+    });
+
+    const { data: detail } = await admin
+      .from("ai_interactions")
+      .select("project_id, prompt_text, response_disposition, model")
+      .eq("id", events![0].ref_id!)
+      .single();
+    expect(detail).toMatchObject({
+      project_id: parent.projectId,
+      prompt_text: "draw a friendly dragon sprite",
+      response_disposition: "accepted",
+      model: "gpt-image-1",
+    });
+  });
+
   test("stores generated preview bytes server-side before returning the preview", async () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);
@@ -288,8 +333,7 @@ describe("generateChattyImagePreviewForUser", () => {
 
     expect(result).toMatchObject({
       ok: true,
-      imageUrl:
-        "http://127.0.0.1:54321/storage/v1/object/sign/image-previews/previews/project-1/sprite.svg?token=preview",
+      imageUrl: `${supabaseOrigin}/storage/v1/object/sign/image-previews/previews/project-1/sprite.svg?token=preview`,
     });
     expect(imageStoreMocks.storeGeneratedImagePreview).toHaveBeenCalledWith({
       admin,
