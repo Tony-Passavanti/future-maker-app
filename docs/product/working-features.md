@@ -36,9 +36,9 @@ Email + password creates an `auth.users` row and a matching `public.accounts` ro
 
 `proxy.ts` enforces who can reach what:
 
-- **Public** (no auth required): `/`, `/signup`, `/login`, `/auth/*` (reserved for OAuth callbacks).
+- **Public** (no auth required): `/signup`, `/login`, `/auth/*` (reserved for OAuth callbacks).
 - **Onboarding-open** (authed-without-child can reach, in addition to public): `/onboarding`.
-- **Protected** (authed + active child profile required): everything else, including `/my-account` and `/my-games`.
+- **Protected** (authed + active child profile required): everything else, including `/`, `/my-account`, and `/my-games`. Visiting `/` as an auth-with-child parent renders `app/page.tsx`, a one-line RSC that redirects to `/my-account`; unauth or auth-no-child visitors are bounced by the proxy first.
 
 Signal for "has an active child": `user.app_metadata.active_child_profile_id` — written by `setActiveChild` during onboarding, no DB roundtrip in the proxy. The same `getUser()` call still performs the session-cookie refresh that predates guards.
 
@@ -55,6 +55,7 @@ The defensive `if (!user) redirect("/login")` previously in `app/my-account/page
 **How to test**
 
 - E2E: `npx playwright test tests/e2e/route-guards.spec.ts` — three branches (unauth, authed-without-child, authed-with-child).
+- E2E: `npx playwright test tests/e2e/root-route.spec.ts` — `/` dispatches to `/login`, `/onboarding`, or `/my-account` based on auth state.
 - Manual: in a clean browser, visit `/my-games` — should land on `/login`. Sign up but don't onboard, visit `/my-games` — should land on `/onboarding`. Complete onboarding, visit `/my-games` — should stay.
 
 ### Parent login
