@@ -2,16 +2,16 @@
 
 Ordered by priority. Review this file at the start of each session before picking up work.
 
-## Where we are right now (2026-04-30, through Day 7 F5 branch)
+## Where we are right now (2026-04-30, through Day 8 preview branch)
 
-- **Sprint status:** Day 7 Chatty structured edits are merged through F4; F5 is implemented on `feat/chatty-safety-filter` for PR review.
-- **Last merged:** PR #31 (Chatty structured Platformer edits).
+- **Sprint status:** Day 7 Chatty structured edits are merged through F5; the first Day 8 image-generation slice is implemented on `feat/chatty-image-preview` for PR review.
+- **Last merged:** PR #34 (Chatty prompt safety filter + encrypted safety events).
 - **Days 1-3:** shipped on schedule (Slices A, C1, D1, D2, D3a-d).
 - **Day 3 rollover (app shell + my-games + New Game + editor shell):** shipped post-Day-3 as Slices E1-E5 (PRs #16, #17, #18, #19, #20, #22) by Day 5 morning.
 - **Day 4:** mostly absorbed elsewhere; see Day 4 section below for what shipped vs. moved to Day 7.
 - **Day 5:** Platformer engine shipped in PR #24.
 - **Day 6:** live Platformer config editor shipped in PR #26.
-- **Up next:** Day 8 - image generation with approve/retry gate after F5 merges.
+- **Up next:** Day 8 - accept generated image previews by uploading to Supabase Storage and applying them to `GameConfig`.
 - **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
@@ -82,6 +82,7 @@ Consent filtering (Slice C2) and detail-table writes (Slice C3) land with their 
 ### Day 2 — Wed Apr 23 — Parent auth + child profile creation ✅ ship criterion met
 
 Shipped (PRs #8, #9, #10):
+
 - Supabase email/password **signup** page (shadcn form) → PR #8.
 - Onboarding flow: signup → create single `child_profile` → grant default consent scopes (`basic_analytics` + `ai_logging` pre-checked) → land on `/my-games` → PR #8.
 - JWT custom access token hook fix (SECURITY DEFINER, ambiguous-ref fix) + forced `refreshSession()` after onboarding so `pseudonym_id` + `active_child_profile_id` claims land on the cookie immediately → PR #8.
@@ -89,6 +90,7 @@ Shipped (PRs #8, #9, #10):
 - Working-features doc + per-slice update rule → PR #9.
 
 **Rolled to Day 3 (Slice D3):**
+
 - Separate **login page** (`/login` with `signInWithPassword`) — only `/signup` exists today.
 - **Route guards:** unauthenticated → `/login`; authenticated-without-child → `/onboarding`. `proxy.ts` refreshes the session but does not yet gate routes.
 
@@ -97,12 +99,14 @@ Shipped (PRs #8, #9, #10):
 ### Day 3 — Thu Apr 24 — Login + route guards, then app shell + routing ✅ shipped (with rollover)
 
 **Slice D3 — rolled over from Day 2 — ✅ all merged:**
+
 - ✅ **D3a (PR #11):** `/my-account` parent account hub.
 - ✅ **D3b (PR #12):** `/login` page with `signInWithPassword`.
 - ✅ **D3c (PR #13):** default-deny route guards in `proxy.ts`.
 - ✅ **D3d (PR #14):** sign-out button on `/my-account` (later moved into the header in E2).
 
 **Original Day 3 (app shell + my-games + New Game + editor shell) — rolled forward to Day 5 morning, shipped as Slices E1–E5:**
+
 - ✅ **E1 (PR #16):** App shell `(app)` route group with logo + wordmark header.
 - ✅ **E2 (PR #17):** Sign-out moved into header dropdown.
 - ✅ **E3a (PR #18):** Projects RLS uses JWT `pseudonym_id` claim — fixed a latent policy bug discovered when E3b first tried to read projects.
@@ -161,8 +165,9 @@ Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty i
 
 ### Day 8 — Tue Apr 29 — Image generation with approve/retry gate
 
-- DALL-E call from server route; return image URL (not yet stored).
-- Dialog: preview + **Use this** / **Try again** / **Cancel**.
+- ✅ First slice: OpenAI image-generation preview path from Chatty. Playwright uses `FMS_FAKE_IMAGE_GENERATION=1`; real usage reads `OPENAI_API_KEY`.
+- ✅ Dialog: preview + **Use this** / **Try again** / **Cancel**. **Use this** is intentionally disabled until the storage/apply slice lands.
+- DALL-E / GPT Image call from server action; return image data URL (not yet stored).
 - On accept: upload to Supabase Storage, write URL into `GameConfig` (character sprite or background).
 - On reject / cancel: discard; do not upload. Log attempt as `ai_interaction` with accepted/rejected state.
 - **Ship:** kid generates a dragon sprite, rejects two, accepts one; accepted one appears in the game.
@@ -195,6 +200,7 @@ Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty i
 ### Risk log / cut-list if behind
 
 Cut in this order if running out of runway:
+
 1. Sound bindings (Chatty can still change colors/levels/character).
 2. Background image gen (keep character sprite gen only).
 3. Visual polish pass (Day 9) compresses to 2 hours.

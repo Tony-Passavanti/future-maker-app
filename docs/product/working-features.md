@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Slice F5 (`Chatty` prompt safety filter).
+Reflects: `main` through Day 8 preview slice (`Chatty` image preview gate).
 
 ---
 
@@ -150,9 +150,9 @@ The preview starts paused with `Level 1 - Press Space to start`. Space starts th
 
 The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config. The save path validates bounded Platformer config, normalizes persisted JSON to strip unknown client keys, scopes writes by the active child's resolved `pseudonym_id`, and disables editable controls while saving so stale responses cannot mark newer local edits as saved.
 
-The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Manual tuning controls are disabled while a Chatty edit is pending so the returned config cannot overwrite unsaved local edits.
+The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Image-style prompts such as drawing a character sprite call a separate image-preview action, return a generated image in an approval dialog, support Try again and Cancel, and do not mutate or upload anything yet. Manual tuning controls are disabled while Chatty is pending so returned work cannot overwrite unsaved local edits.
 
-The action checks the signed-in parent and verifies the project is visible through RLS before applying edits. Playwright runs with `FMS_FAKE_CHATTY=1` so E2E tests are deterministic and do not call Anthropic; real local/prod usage requires `ANTHROPIC_API_KEY`.
+The actions check the signed-in parent and verify the project is visible through RLS before applying edits or generating image previews. Playwright runs with `FMS_FAKE_CHATTY=1` and `FMS_FAKE_IMAGE_GENERATION=1` so E2E tests are deterministic and do not call Anthropic or OpenAI; real local/prod usage requires `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
 
 **How to test**
 
@@ -166,6 +166,7 @@ The action checks the signed-in parent and verifies the project is visible throu
 - Unit/integration: `npx vitest run lib/chatty/applyEdits.test.ts lib/chatty/actions.test.ts lib/chatty/sendMessage.test.ts` - bounded edit validation, Chatty route revalidation, project RLS, consent gating before model calls, persistence, `ai_interaction` logging, and disallowed-prompt `safety_event` logging.
 - E2E: `npx playwright test tests/e2e/chatty-structured-edit.spec.ts` - Chatty applies a character color edit, updates the preview controls, and persists across reload.
 - E2E: `npx playwright test tests/e2e/chatty-pending-state.spec.ts` - manual tuning controls are disabled while Chatty is applying an edit.
+- E2E: `npx playwright test tests/e2e/chatty-image-preview.spec.ts` - Chatty opens a generated image preview dialog, supports Cancel, and leaves the game config unchanged.
 
 ### `/my-games` (active child's projects)
 
@@ -225,7 +226,7 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 ## Not yet working (next slices)
 
-- Image gen with approve/retry gate (Day 8)
+- Accepting a generated image: upload to Supabase Storage, apply it to `GameConfig`, render it in the preview, and log accepted/rejected state.
 
 ---
 

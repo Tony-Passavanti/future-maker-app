@@ -1,11 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useTransition } from "react";
 
-import { sendChattyMessage } from "@/app/(app)/games/[id]/actions";
+import {
+  generateChattyImagePreview,
+  sendChattyMessage,
+} from "@/app/(app)/games/[id]/actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { isChattyImageRequest } from "@/lib/chatty/imageIntent";
 import type { PlatformerConfig } from "@/lib/platformer/types";
 
 type ChatMessage = {
@@ -21,6 +26,12 @@ type ChattyProps = {
   onPendingChange?: (isPending: boolean) => void;
 };
 
+type ImagePreview = {
+  prompt: string;
+  imageDataUrl: string;
+  revisedPrompt?: string;
+};
+
 export function Chatty({
   projectId,
   onConfigChange,
@@ -30,7 +41,38 @@ export function Chatty({
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<ImagePreview | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  function requestImagePreview(imagePrompt: string, appendTranscript: boolean) {
+    setError(null);
+    onPendingChange?.(true);
+    startTransition(async () => {
+      try {
+        const result = await generateChattyImagePreview(projectId, imagePrompt);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+
+        if (appendTranscript) {
+          setMessages((current) => [
+            ...current,
+            { id: crypto.randomUUID(), role: "user", text: imagePrompt },
+            { id: crypto.randomUUID(), role: "chatty", text: result.reply },
+          ]);
+        }
+        setImagePreview({
+          prompt: imagePrompt,
+          imageDataUrl: result.imageDataUrl,
+          revisedPrompt: result.revisedPrompt,
+        });
+        setPrompt("");
+      } finally {
+        onPendingChange?.(false);
+      }
+    });
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,6 +87,11 @@ export function Chatty({
     }
 
     setError(null);
+    if (isChattyImageRequest(trimmedPrompt)) {
+      requestImagePreview(trimmedPrompt, true);
+      return;
+    }
+
     onPendingChange?.(true);
     startTransition(async () => {
       try {
@@ -127,6 +174,63 @@ export function Chatty({
           ) : null}
         </div>
       </form>
+
+      {imagePreview ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="chatty-image-preview-title"
+            className="bg-background w-full max-w-md rounded-lg border p-4 shadow-xl"
+          >
+            <div className="space-y-3">
+              <div>
+                <h3
+                  id="chatty-image-preview-title"
+                  className="text-base font-semibold"
+                >
+                  Generated image preview
+                </h3>
+                <p className="text-muted-foreground text-sm">
+                  {imagePreview.revisedPrompt ?? imagePreview.prompt}
+                </p>
+              </div>
+              <div className="bg-muted flex aspect-square items-center justify-center overflow-hidden rounded-md border">
+                <Image
+                  src={imagePreview.imageDataUrl}
+                  alt="Generated character preview"
+                  width={512}
+                  height={512}
+                  unoptimized
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" disabled>
+                  Use this
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={() =>
+                    requestImagePreview(imagePreview.prompt, false)
+                  }
+                >
+                  {isPending ? "Drawing" : "Try again"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setImagePreview(null)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
