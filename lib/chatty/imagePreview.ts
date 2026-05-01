@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -68,17 +68,21 @@ function base64UrlDecode(value: string) {
   return Buffer.from(value, "base64url").toString("utf8");
 }
 
-function previewTokenSecret() {
+// Why: domain-separate the preview-token HMAC key from the safety_events AES key
+// so a compromise or rotation of one purpose cannot collide with the other.
+function previewTokenKey() {
   const secret = process.env.FMS_SAFETY_ENCRYPTION_KEY;
   if (!secret) {
     throw new Error("FMS_SAFETY_ENCRYPTION_KEY is required.");
   }
-  return secret;
+  return Buffer.from(
+    hkdfSync("sha256", secret, Buffer.alloc(0), "fms-preview-token-v1", 32),
+  );
 }
 
 function signPreviewToken(payload: PreviewTokenPayload) {
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
-  const signature = createHmac("sha256", previewTokenSecret())
+  const signature = createHmac("sha256", previewTokenKey())
     .update(encodedPayload)
     .digest("base64url");
   return `${encodedPayload}.${signature}`;
@@ -99,7 +103,7 @@ function verifyPreviewToken({
       return null;
     }
 
-    const expectedSignature = createHmac("sha256", previewTokenSecret())
+    const expectedSignature = createHmac("sha256", previewTokenKey())
       .update(encodedPayload)
       .digest("base64url");
     const provided = Buffer.from(signature, "base64url");

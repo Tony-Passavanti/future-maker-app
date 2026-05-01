@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -232,6 +232,42 @@ describe("generateChattyImagePreviewForUser", () => {
     const result = await acceptChattyImagePreviewForUser(client, admin, {
       projectId: parent.projectId,
       previewToken: `${preview.previewToken}tampered`,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Generated image preview could not be verified.",
+    });
+    expect(imageStoreMocks.promoteGeneratedImagePreview).not.toHaveBeenCalled();
+  });
+
+  test("rejects a preview token signed with the raw safety encryption key", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const payload = {
+      version: 1,
+      projectId: parent.projectId,
+      activeChildId: parent.childProfileId,
+      storagePath: "previews/project-1/sprite.svg",
+      contentType: "image/svg+xml",
+      expiresAt: Date.now() + 60_000,
+    };
+    const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString(
+      "base64url",
+    );
+    const rawSignature = createHmac(
+      "sha256",
+      process.env.FMS_SAFETY_ENCRYPTION_KEY!,
+    )
+      .update(encoded)
+      .digest("base64url");
+    const forgedToken = `${encoded}.${rawSignature}`;
+    imageStoreMocks.promoteGeneratedImagePreview.mockClear();
+
+    const result = await acceptChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: forgedToken,
     });
 
     expect(result).toEqual({
