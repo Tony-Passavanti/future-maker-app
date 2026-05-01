@@ -11,6 +11,7 @@ import {
   promoteGeneratedImagePreview,
   storeGeneratedImagePreview,
 } from "@/lib/imageGeneration/storeGeneratedImage";
+import { logEvent } from "@/lib/logEvent";
 import { resolvePlatformerConfig } from "@/lib/platformer/config";
 import { savePlatformerConfigForUser } from "@/lib/platformer/saveConfig";
 import type { PlatformerConfig } from "@/lib/platformer/types";
@@ -48,7 +49,7 @@ function imageGenerationUserMessage(error: unknown) {
   return "I couldn't draw that image right now. Try again in a minute.";
 }
 
-const PREVIEW_TOKEN_VERSION = 1;
+const PREVIEW_TOKEN_VERSION = 2;
 const PREVIEW_TOKEN_TTL_MS = 10 * 60 * 1000;
 
 type PreviewTokenPayload = {
@@ -57,6 +58,7 @@ type PreviewTokenPayload = {
   activeChildId: string;
   storagePath: string;
   contentType: string;
+  prompt: string;
   expiresAt: number;
 };
 
@@ -124,6 +126,7 @@ function verifyPreviewToken({
       payload.activeChildId === activeChildId &&
       typeof payload.storagePath === "string" &&
       typeof payload.contentType === "string" &&
+      typeof payload.prompt === "string" &&
       typeof payload.expiresAt === "number" &&
       payload.expiresAt > Date.now();
     return isValid ? (payload as PreviewTokenPayload) : null;
@@ -212,6 +215,7 @@ export async function generateChattyImagePreviewForUser(
         activeChildId,
         storagePath: storedPreview.storagePath,
         contentType: storedPreview.contentType,
+        prompt: trimmedPrompt,
         expiresAt: Date.now() + PREVIEW_TOKEN_TTL_MS,
       }),
       revisedPrompt: preview.revisedPrompt,
@@ -295,6 +299,19 @@ export async function acceptChattyImagePreviewForUser(
   if (!saveResult.ok) {
     return saveResult;
   }
+
+  await logEvent(admin, {
+    childProfileId: activeChildId,
+    eventType: "ai_interaction",
+    payload: {
+      project_id: project.id,
+      prompt_text: verifiedPreview.prompt,
+      prompt_origin: "free_form",
+      model: "gpt-image-1",
+      response_disposition: "accepted",
+      edit_delta: { character: { spriteUrl: storedImage.publicUrl } },
+    },
+  });
 
   return {
     ok: true,
