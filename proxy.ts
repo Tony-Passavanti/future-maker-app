@@ -1,6 +1,9 @@
 // Default-deny route guards + session refresh.
 //
-// - Public (no auth required): /, /signup, /login, /auth/* (OAuth callbacks).
+// - Public (no auth required): /signup, /login, /auth/* (OAuth callbacks).
+//   `/` is intentionally NOT public — the proxy redirects unauth visitors to
+//   /login and auth-no-child visitors to /onboarding. Auth-with-child visitors
+//   fall through to app/page.tsx, which redirects them to /my-account.
 // - Onboarding-open (authed-without-child can reach): /onboarding (in addition
 //   to all public routes, so a mid-onboarding parent isn't bounced).
 // - Everything else requires an authenticated parent WITH an active child
@@ -14,7 +17,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = new Set(["/", "/signup", "/login"]);
+const PUBLIC_PATHS = new Set(["/signup", "/login"]);
 const PUBLIC_PREFIXES = ["/auth/"];
 const ONBOARDING_PATHS = new Set(["/onboarding"]);
 
