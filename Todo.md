@@ -2,16 +2,16 @@
 
 Ordered by priority. Review this file at the start of each session before picking up work.
 
-## Where we are right now (2026-05-01, through Day 8 accept branch)
+## Where we are right now (2026-05-01, Day 8 closed)
 
-- **Sprint status:** Day 7 Chatty structured edits are merged through F5; the Day 8 image-preview slice is merged; the image accept/apply slice is implemented on `feat/chatty-image-accept` for PR review.
-- **Last merged:** PR #35 (Chatty image preview gate).
+- **Sprint status:** Day 7 Chatty structured edits are merged through F5; Day 8 fully closed — image-preview gate, accept/apply, accepted-attempt logging, and reject-with-cleanup all merged.
+- **Last merged:** PR #37 (accepted ai_interaction logging) + Day 8 reject slice on `feat/chatty-image-reject`.
 - **Days 1-3:** shipped on schedule (Slices A, C1, D1, D2, D3a-d).
 - **Day 3 rollover (app shell + my-games + New Game + editor shell):** shipped post-Day-3 as Slices E1-E5 (PRs #16, #17, #18, #19, #20, #22) by Day 5 morning.
 - **Day 4:** mostly absorbed elsewhere; see Day 4 section below for what shipped vs. moved to Day 7.
 - **Day 5:** Platformer engine shipped in PR #24.
 - **Day 6:** live Platformer config editor shipped in PR #26.
-- **Up next:** finish Day 8 rejected/cancelled image-attempt logging, then Day 9 full-screen play mode / polish.
+- **Up next:** Day 9 — full-screen play mode and demo-grade polish pass.
 - **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
@@ -169,8 +169,13 @@ Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty i
 - ✅ Dialog: preview + **Use this** / **Try again** / **Cancel**.
 - DALL-E / GPT Image call from server action; return image data URL for approval.
 - ✅ On preview: store generated image bytes in private Supabase Storage; on accept: verify the signed preview token, promote the image to public storage, and write the public URL into `GameConfig.character.spriteUrl`.
-- On reject / cancel: add cleanup for private preview objects and log attempt as `ai_interaction` with accepted/rejected state.
+- ✅ On reject / cancel: cleanup of private preview objects + log attempt as `ai_interaction` with accepted/rejected state.
 - **Ship:** kid generates a dragon sprite, rejects two, accepts one; accepted one appears in the game.
+
+**Day 8 follow-ups (deferred from PR #37 / #38 reviews):**
+
+- ⏭️ Wrap the accept-path `logEvent` call in `acceptChattyImagePreviewForUser` in try/catch so an observability failure (RPC outage, network blip) cannot break the user-visible accept response after the sprite has already been persisted. Slice should add a Vitest case where `logEvent` throws and the action still returns `{ ok: true }` plus a one-line `console.error` breadcrumb.
+- ⏭️ In `rejectChattyImagePreviewForUser`, add a `console.warn` on the invalid-token branch so HMAC-secret-rotation deploy mismatches leave a server-side breadcrumb instead of silently no-op'ing every reject (which would also leak staged bytes indefinitely). Slice should add a Vitest case spying `console.warn` on a tampered token.
 
 ### Day 9 — Wed Apr 30 — Play mode + polish pass 1
 

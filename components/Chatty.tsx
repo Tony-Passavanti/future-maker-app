@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import {
   acceptChattyImagePreview,
   generateChattyImagePreview,
+  rejectChattyImagePreview,
   sendChattyMessage,
 } from "@/app/(app)/games/[id]/actions";
 import { Button } from "@/components/ui/button";
@@ -74,6 +75,67 @@ export function Chatty({
           revisedPrompt: result.revisedPrompt,
         });
         setPrompt("");
+      } finally {
+        onPendingChange?.(false);
+      }
+    });
+  }
+
+  function rejectCurrentImagePreview() {
+    const current = imagePreview;
+    if (!current) {
+      return Promise.resolve();
+    }
+    return rejectChattyImagePreview(projectId, current.previewToken).catch(
+      (error: unknown) => {
+        console.error("Chatty image rejection failed", error);
+      },
+    );
+  }
+
+  function cancelImagePreview() {
+    if (!imagePreview) {
+      return;
+    }
+    setError(null);
+    onPendingChange?.(true);
+    startTransition(async () => {
+      try {
+        await rejectCurrentImagePreview();
+        setImagePreview(null);
+      } finally {
+        onPendingChange?.(false);
+      }
+    });
+  }
+
+  function retryImagePreview() {
+    const current = imagePreview;
+    if (!current) {
+      return;
+    }
+    setError(null);
+    onPendingChange?.(true);
+    startTransition(async () => {
+      try {
+        await rejectCurrentImagePreview();
+        const result = await generateChattyImagePreview(
+          projectId,
+          current.prompt,
+        );
+        if (!result.ok) {
+          if (result.debugError) {
+            console.error("Chatty image generation failed", result.debugError);
+          }
+          setError(result.error);
+          return;
+        }
+        setImagePreview({
+          prompt: current.prompt,
+          imageUrl: result.imageUrl,
+          previewToken: result.previewToken,
+          revisedPrompt: result.revisedPrompt,
+        });
       } finally {
         onPendingChange?.(false);
       }
@@ -253,9 +315,7 @@ export function Chatty({
                   type="button"
                   variant="outline"
                   disabled={isPending}
-                  onClick={() =>
-                    requestImagePreview(imagePreview.prompt, false)
-                  }
+                  onClick={retryImagePreview}
                 >
                   {isPending ? "Drawing" : "Try again"}
                 </Button>
@@ -263,7 +323,7 @@ export function Chatty({
                   type="button"
                   variant="outline"
                   disabled={isPending}
-                  onClick={() => setImagePreview(null)}
+                  onClick={cancelImagePreview}
                 >
                   Cancel
                 </Button>
