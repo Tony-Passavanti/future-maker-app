@@ -1,0 +1,191 @@
+import { randomUUID } from "node:crypto";
+
+import { createClient } from "@supabase/supabase-js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
+import { createAdminClient } from "@/lib/test/supabaseAdmin";
+
+import { decryptSafetyContent } from "../encryption";
+import { generateChattyImagePreviewForUser } from "./imagePreview";
+
+const admin = createAdminClient();
+const password = "correct-horse-battery-staple";
+
+vi.mock("@/lib/imageGeneration/generateImagePreview", () => ({
+  generateImagePreview: vi.fn(async () => ({
+    imageDataUrl: "data:image/svg+xml;base64,PHN2Zy8+",
+  })),
+}));
+
+type Parent = {
+  authUserId: string;
+  accountId: string;
+  childProfileId: string;
+  pseudonymId: string;
+  projectId: string;
+  email: string;
+};
+
+async function createParentWithProject(label: string): Promise<Parent> {
+  const email = `chatty-image-${label}-${randomUUID()}@fms.local`;
+  const { data: userData, error: userError } =
+    await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
+  if (userError || !userData.user) {
+    throw new Error(`createUser failed: ${userError?.message}`);
+  }
+
+  const { data: account, error: accountError } = await admin
+    .from("accounts")
+    .insert({ auth_user_id: userData.user.id, email })
+    .select("id")
+    .single();
+  if (accountError || !account) {
+    throw new Error(`insert account failed: ${accountError?.message}`);
+  }
+
+  const { data: child, error: childError } = await admin
+    .from("child_profiles")
+    .insert({
+      account_id: account.id,
+      display_name: "Ada",
+      age_bracket: "10-12",
+      birth_year: 2014,
+    })
+    .select("id")
+    .single();
+  if (childError || !child) {
+    throw new Error(`insert child failed: ${childError?.message}`);
+  }
+
+  const { data: pseudo, error: pseudoError } = await admin
+    .from("user_pseudonyms")
+    .insert({ child_profile_id: child.id })
+    .select("pseudonym_id")
+    .single();
+  if (pseudoError || !pseudo) {
+    throw new Error(`insert pseudonym failed: ${pseudoError?.message}`);
+  }
+
+  await admin.auth.admin.updateUserById(userData.user.id, {
+    app_metadata: { active_child_profile_id: child.id },
+  });
+
+  const { data: project, error: projectError } = await admin
+    .from("projects")
+    .insert({
+      pseudonym_id: pseudo.pseudonym_id,
+      name: `${label} project`,
+      genre: "platformer",
+      template_id: "platformer-v1",
+      game_state: DEFAULT_PLATFORMER_CONFIG,
+    })
+    .select("id")
+    .single();
+  if (projectError || !project) {
+    throw new Error(`insert project failed: ${projectError?.message}`);
+  }
+
+  return {
+    authUserId: userData.user.id,
+    accountId: account.id,
+    childProfileId: child.id,
+    pseudonymId: pseudo.pseudonym_id,
+    projectId: project.id,
+    email,
+  };
+}
+
+async function authedClient(email: string) {
+  const client = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return client;
+}
+
+async function grantConsent(parent: Parent, scopes: string[]) {
+  const { error } = await admin.from("consent_records").insert({
+    account_id: parent.accountId,
+    child_profile_id: parent.childProfileId,
+    scopes,
+    policy_version: "test",
+    mechanism: "email_verify",
+  });
+  if (error) {
+    throw new Error(`insert consent failed: ${error.message}`);
+  }
+}
+
+describe("generateChattyImagePreviewForUser", () => {
+  let parent: Parent;
+
+  beforeEach(async () => {
+    parent = await createParentWithProject("alice");
+  });
+
+  afterEach(async () => {
+    await admin
+      .from("safety_events")
+      .delete()
+      .eq("pseudonym_id", parent.pseudonymId);
+    await admin.from("events").delete().eq("pseudonym_id", parent.pseudonymId);
+    await admin.from("projects").delete().eq("id", parent.projectId);
+    await admin
+      .from("user_pseudonyms")
+      .delete()
+      .eq("child_profile_id", parent.childProfileId);
+    await admin.from("child_profiles").delete().eq("id", parent.childProfileId);
+    await admin.from("accounts").delete().eq("id", parent.accountId);
+    await admin.auth.admin.deleteUser(parent.authUserId);
+    vi.clearAllMocks();
+  });
+
+  test("refuses a disallowed image prompt and writes a decryptable safety event", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const result = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a gun sprite",
+    });
+
+    const { data: safetyEvent } = await admin
+      .from("safety_events")
+      .select(
+        "guardrail_type, layer, severity, system_response, trigger_content_encrypted",
+      )
+      .eq("pseudonym_id", parent.pseudonymId)
+      .single();
+    const { data: events } = await admin
+      .from("events")
+      .select("event_type, ref_table")
+      .eq("pseudonym_id", parent.pseudonymId);
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, and level names.",
+    });
+    expect(events).toEqual([
+      { event_type: "safety_event", ref_table: "safety_events" },
+    ]);
+    expect(safetyEvent).toMatchObject({
+      guardrail_type: "input_filter",
+      layer: "chatty_prompt",
+      severity: "block",
+    });
+    expect(
+      decryptSafetyContent(safetyEvent?.trigger_content_encrypted ?? ""),
+    ).toBe("draw a gun sprite");
+  });
+});

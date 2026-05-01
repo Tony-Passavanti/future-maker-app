@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
-import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { resolvePlatformerConfig } from "@/lib/platformer/config";
 import type { PlatformerConfig } from "@/lib/platformer/types";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
@@ -15,6 +14,7 @@ import {
 } from "./anthropic";
 import { applyChattyEdits } from "./applyEdits";
 import { filterChattyPrompt } from "./promptFilter";
+import { childAgeBracket, writePromptSafetyEvent } from "./safetyEvent";
 
 export type SendChattyMessageResult =
   | { ok: true; reply: string; config: PlatformerConfig }
@@ -39,22 +39,6 @@ function filterAiTextPayload(
     }
   }
   return rest;
-}
-
-async function childAgeBracket(
-  admin: SupabaseClient,
-  activeChildId: string,
-): Promise<"7-9" | "10-12" | "13+" | null> {
-  const { data: child, error } = await admin
-    .from("child_profiles")
-    .select("age_bracket")
-    .eq("id", activeChildId)
-    .single();
-  if (error || !child) {
-    return null;
-  }
-
-  return child.age_bracket;
 }
 
 export async function sendChattyMessageForUser(
@@ -102,43 +86,17 @@ export async function sendChattyMessageForUser(
   const currentConfig = resolvePlatformerConfig(project.game_state);
   const promptSafety = filterChattyPrompt(trimmedPrompt);
   if (!promptSafety.allowed) {
-    const pseudonymId = await resolveActivePseudonym(admin, {
+    const safetyEvent = await writePromptSafetyEvent({
+      admin,
       authUserId: userData.user.id,
       activeChildId,
+      projectId: project.id,
+      prompt: trimmedPrompt,
+      activeScopes,
+      promptSafety,
     });
-    const ageBracket = await childAgeBracket(admin, activeChildId);
-    if (!ageBracket) {
-      return { ok: false, error: "No active child profile." };
-    }
-
-    const triggerContentHash = hashSafetyContent(trimmedPrompt);
-    const { error: safetyLogError } = await admin.rpc("log_safety_event", {
-      p_event_type: "safety_event",
-      p_occurred_at: new Date().toISOString(),
-      p_pseudonym_id: pseudonymId,
-      p_user_age_bracket: ageBracket,
-      p_session_id: null,
-      p_consent_scope: Array.from(activeScopes),
-      p_payload: toJson({
-        project_id: project.id,
-        trigger_content_hash: triggerContentHash,
-      }),
-      p_detail_id: randomUUID(),
-      p_guardrail_type: promptSafety.guardrailType,
-      p_layer: promptSafety.layer,
-      p_severity: promptSafety.severity,
-      p_trigger_content_encrypted: encryptSafetyContent(trimmedPrompt),
-      p_trigger_content_hash: triggerContentHash,
-      p_system_response: promptSafety.systemResponse,
-      p_child_next_action: "unknown",
-      p_false_positive_flag: false,
-    });
-
-    if (safetyLogError) {
-      return {
-        ok: false,
-        error: `Failed to save safety event: ${safetyLogError.message}`,
-      };
+    if (!safetyEvent.ok) {
+      return safetyEvent;
     }
 
     return { ok: false, error: promptSafety.systemResponse };

@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
+import {
+  generateChattyImagePreviewForUser,
+  type GenerateChattyImagePreviewResult,
+} from "@/lib/chatty/imagePreview";
 import { sendChattyMessageForUser } from "@/lib/chatty/sendMessage";
 import {
   savePlatformerConfigForUser,
@@ -42,6 +46,18 @@ export async function savePlatformerConfig(
   revalidatePath(`/games/${projectId}`);
   revalidatePath("/my-games");
   return result;
+}
+
+export async function generateChattyImagePreview(
+  projectId: string,
+  prompt: string,
+): Promise<GenerateChattyImagePreviewResult> {
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  return generateChattyImagePreviewForUser(supabase, admin, {
+    projectId,
+    prompt,
+  });
 }
 
 export async function sendChattyMessage(
