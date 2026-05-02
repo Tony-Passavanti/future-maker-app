@@ -74,6 +74,32 @@ describe("generateImagePreview", () => {
     expect(body.prompt).toContain("Character idea: draw a dragon sprite");
   });
 
+  test("requests a transparent background so the sprite drops cleanly into the canvas", async () => {
+    process.env.OPENAI_API_KEY = "test-key";
+    const fetchMock = vi.fn(async (...args: [string, RequestInit?]) => {
+      void args;
+      return new Response(
+        JSON.stringify({
+          data: [{ b64_json: Buffer.from("png").toString("base64") }],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await generateImagePreview("draw a dragon sprite");
+
+    const [, init] = fetchMock.mock.calls[0];
+    const body = JSON.parse(init?.body as string) as {
+      prompt: string;
+      background?: string;
+      output_format?: string;
+    };
+    expect(body.background).toBe("transparent");
+    expect(body.output_format).toBe("png");
+    expect(body.prompt).toContain("transparent background");
+  });
+
   test("marks OpenAI moderation blocks with a friendly message", async () => {
     process.env.OPENAI_API_KEY = "test-key";
     vi.stubGlobal(
