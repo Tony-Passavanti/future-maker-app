@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PlatformerEditor } from "@/components/platformer/PlatformerEditor";
+import { EditableProjectTitle } from "@/components/projects/EditableProjectTitle";
 import { resolvePlatformerConfig } from "@/lib/platformer/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -45,7 +46,7 @@ export default async function EditorPage({
       >
         <ArrowLeft className="size-4" /> Back to games
       </Link>
-      <h1 className="mb-4 text-2xl font-semibold">{project.name}</h1>
+      <EditableProjectTitle projectId={project.id} initialName={project.name} />
       <PlatformerEditor
         projectId={project.id}
         initialConfig={resolvePlatformerConfig(project.game_state)}

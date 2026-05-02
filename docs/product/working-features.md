@@ -137,15 +137,17 @@ Reached from a `/my-games` card or the New Game redirect. Reads the project via 
 - `editor-preview-pane` — playable canvas-based Platformer preview using the project's current config.
 - `editor-chatty-pane` - Chatty transcript with structured Platformer edits, plus manual Platformer tuning controls.
 
-A "← Back to games" link above the project title returns the parent to `/my-games`.
+A "← Back to games" link above the project title returns the parent to `/my-games`. The project title has a pencil icon to its right (`title="Edit Name"`); clicking it inlines an editable input. Enter or blur saves the trimmed name to `projects.name`; Escape cancels. Empty names and overly long names (>80 chars) are rejected with an inline error and the prior name is preserved. The save path scopes by the active child's resolved `pseudonym_id`, so a non-owner request gets `Project not found.` and no row is touched.
 
 - Route: `app/(app)/games/[id]/page.tsx`
 - Editor component: `components/platformer/PlatformerEditor.tsx`
 - Chatty component: `components/Chatty.tsx`
 - Preview component: `components/platformer/PlatformerPreview.tsx`
 - Engine/config: `lib/platformer/{engine,defaultConfig,types}.ts`
-- Save action: `app/(app)/games/[id]/actions.ts`
+- Save and rename actions: `app/(app)/games/[id]/actions.ts`
 - Config validation/persistence: `lib/platformer/{config,saveConfig}.ts`
+- Rename component: `components/projects/EditableProjectTitle.tsx`
+- Rename action lib + test: `lib/projects/{renameProject,renameProject.test}.ts`
 - Stale save-status regression test: `components/platformer/PlatformerEditor.test.tsx`
 - Config save E2E: `tests/e2e/editor-config.spec.ts`
 
@@ -161,6 +163,7 @@ The actions check the signed-in parent and verify the project is visible through
 
 - Unit: `npx vitest run lib/platformer/engine.test.ts` — ready/start/collect/hazard/level-complete/final-win state transitions.
 - Unit: `npx vitest run lib/platformer/config.test.ts lib/platformer/saveConfig.test.ts` - bounded config validation, normalized persistence, and forbidden save ownership coverage.
+- Unit: `npx vitest run lib/projects/renameProject.test.ts` — rename trims, rejects empty, rejects another child's project.
 - Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx` - editable controls are disabled while save is pending.
 - E2E: `npx playwright test tests/e2e/editor-shell.spec.ts tests/e2e/platformer-engine.spec.ts` — owner navigates from card click, RLS-driven 404 for non-owner, and playable preview mounts with the Space-to-start flow.
 - E2E: `npx playwright test tests/e2e/editor-config.spec.ts` — config edits update the preview immediately and persist after reload.
