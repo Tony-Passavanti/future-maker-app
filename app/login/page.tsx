@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,6 +42,12 @@ export default function LoginPage() {
           </form>
         </CardContent>
       </Card>
+      <p className="text-muted-foreground text-sm">
+        No account?{" "}
+        <Link href="/signup" className="font-medium underline">
+          Sign up
+        </Link>
+      </p>
     </main>
   );
 }
