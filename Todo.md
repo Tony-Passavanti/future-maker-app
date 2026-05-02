@@ -262,5 +262,3 @@ Cut in this order if running out of runway:
 - Append-only `events` table as canonical research log; heavy text in detail tables (`ai_interactions`, `safety_events`)
 - Append-only `consent_records` (revocations are new rows, never updates)
 - `slate` as shadcn base color
-
-## Test Change
