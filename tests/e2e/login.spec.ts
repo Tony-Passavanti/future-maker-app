@@ -43,3 +43,20 @@ test("login page links to signup for visitors without an account", async ({
   await expect(page).toHaveURL(/\/signup$/);
   await expect(page.getByLabel("Email")).toBeVisible();
 });
+
+test("bad credentials clear the form and show an invalid credentials message", async ({
+  page,
+}) => {
+  await page.goto("/login");
+
+  await page.getByLabel("Email").fill(`missing-${randomUUID()}@fms.local`);
+  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByRole("button", { name: /sign in/i }).click();
+
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByText("The email or password was incorrect."),
+  ).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue("");
+  await expect(page.getByLabel("Password")).toHaveValue("");
+});
