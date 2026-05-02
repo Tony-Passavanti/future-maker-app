@@ -275,9 +275,9 @@ Cut in this order if running out of runway:
 - Safety trigger content encrypted at rest (AES-GCM, app-layer, key from Supabase Vault)
 - Append-only `events` table as canonical research log; heavy text in detail tables (`ai_interactions`, `safety_events`)
 - Append-only `consent_records` (revocations are new rows, never updates)
-- `slate` retained as shadcn neutral chrome (`--muted`, `--border`, `--secondary`); brand blue (`#4A8FD9`) for `--primary` / `--ring`, brand purple (`#8B6AD9`) for `--accent`. Original "`slate` as shadcn base color" decision relaxed for G7 brand pass on 2026-05-02 (see G7a in Day 9).
+- `slate` retained as shadcn neutral chrome (`--muted`, `--border`, `--secondary`); `--brand-blue-strong` (`#2D6BB8`) for `--primary` / `--ring`, `--brand-purple-strong` (`#7553BF`) for `--accent`. Strong companions to canonical brand-blue / brand-purple keep white text on default buttons / Chatty bubbles / DropdownMenu focus surfaces above WCAG AA (4.5:1). Original "`slate` as shadcn base color" decision relaxed for G7 brand pass on 2026-05-02 (see G7a in Day 9).
 
 ## G7 follow-ups (post-MVP / nice-to-have)
 
 - **Brand palette color space:** brand colors are stored as hex (`--brand-*`) while neutrals stay oklch. Tailwind v4 opacity modifiers and `color-mix()` interpolate slightly differently across spaces. If interpolation issues surface, convert brand hex → oklch.
-- **Dark-mode contrast for brand primary/accent:** `#4A8FD9` and `#8B6AD9` on dark slate backgrounds with white foreground are readable but not WCAG AAA. Dark mode is not user-toggleable in MVP, so deferred. Revisit if dark mode ships.
+- **Dark-mode contrast review:** `--brand-blue-strong` and `--brand-purple-strong` were tuned for WCAG AA on the light theme (white background). Dark mode currently reuses them on dark backgrounds, where contrast is different. Dark mode is not user-toggleable in MVP, so deferred. Revisit if dark mode ships.

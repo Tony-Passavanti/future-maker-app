@@ -25,28 +25,40 @@ Sourced from the live landing page (futuremakerstudio.ai). Defined as CSS
 variables in `app/globals.css` under `:root`, exposed to Tailwind via
 `@theme inline` as `--color-brand-*`.
 
-| Token            | Hex      | Tailwind class       | Use                             |
-| ---------------- | -------- | -------------------- | ------------------------------- |
-| `--brand-teal`   | `#0098B3` | `bg-brand-teal`     | wordmark cycle                  |
-| `--brand-green`  | `#22A882` | `bg-brand-green`    | wordmark cycle / success accent |
-| `--brand-blue`   | `#4A8FD9` | `bg-brand-blue`     | **primary CTA** (aliased to `--primary`) |
-| `--brand-purple` | `#8B6AD9` | `bg-brand-purple`   | **accent** (aliased to `--accent`) |
-| `--brand-pink`   | `#CC5A96` | `bg-brand-pink`     | wordmark cycle                  |
-| `--brand-red`    | `#D94A6B` | `bg-brand-red`      | wordmark cycle (not error — `--destructive` stays the error color) |
-| `--brand-orange` | `#D9922E` | `bg-brand-orange`   | wordmark cycle                  |
+| Token                   | Hex       | Tailwind class             | Use                             |
+| ----------------------- | --------- | -------------------------- | ------------------------------- |
+| `--brand-teal`          | `#0098B3` | `bg-brand-teal`            | wordmark cycle                  |
+| `--brand-green`         | `#22A882` | `bg-brand-green`           | wordmark cycle / success accent |
+| `--brand-blue`          | `#4A8FD9` | `bg-brand-blue`            | decorative blue (wordmark, badges on white) |
+| `--brand-blue-strong`   | `#2D6BB8` | `bg-brand-blue-strong`     | **primary CTA** (aliased to `--primary`); 5.38:1 on white |
+| `--brand-purple`        | `#8B6AD9` | `bg-brand-purple`          | decorative purple (wordmark, badges on white) |
+| `--brand-purple-strong` | `#7553BF` | `bg-brand-purple-strong`   | **accent** (aliased to `--accent`); 5.61:1 on white |
+| `--brand-pink`          | `#CC5A96` | `bg-brand-pink`            | wordmark cycle                  |
+| `--brand-red`           | `#D94A6B` | `bg-brand-red`             | wordmark cycle (not error — `--destructive` stays the error color) |
+| `--brand-orange`        | `#D9922E` | `bg-brand-orange`          | wordmark cycle                  |
+
+**Why two blue / purple shades?** The canonical brand-blue and brand-purple
+match the live landing page exactly, but white text on either fails WCAG AA
+(blue: 3.38:1, purple: 4.04:1) on normal-size text. Wherever a brand color
+sits behind white text — `--primary` (default Button, Chatty user bubbles,
+the `link` Button variant) and `--accent` (DropdownMenu focus surface) —
+we use the `*-strong` darker companion (5+:1). The canonical hues stay reserved for decorative use where
+contrast is not the constraint (animated wordmark letter cycle, badges on
+white backgrounds).
 
 **Semantic-token assignments (G7a):**
 
-- `--primary` → `--brand-blue`, `--primary-foreground` white
-- `--accent` → `--brand-purple`, `--accent-foreground` white
-- `--ring` → `--brand-blue`
+- `--primary` → `--brand-blue-strong`, `--primary-foreground` white
+- `--accent` → `--brand-purple-strong`, `--accent-foreground` white
+- `--ring` → `--brand-blue-strong`
 - Slate stays for `--muted`, `--border`, `--secondary` (neutral chrome)
 - `--destructive` unchanged (error red is distinct from `--brand-red`)
 
 Apply brand colors via the semantic tokens (`bg-primary`, `text-accent`)
-where the use case is "the CTA / the accent", not the literal color. Use the
-`bg-brand-*` classes only when you specifically need that hue (e.g., the
-animated wordmark letter cycle).
+where the use case is "the CTA / the accent", not the literal color. Use
+the canonical `bg-brand-*` classes only when you specifically need that
+hue on a non-text-bearing surface (e.g., the animated wordmark letter
+cycle); use `bg-brand-*-strong` if you need the brand hue behind white text.
 
 ---
 

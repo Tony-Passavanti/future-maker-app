@@ -12,7 +12,9 @@
   --color-brand-teal: var(--brand-teal);
   --color-brand-green: var(--brand-green);
   --color-brand-blue: var(--brand-blue);
+  --color-brand-blue-strong: var(--brand-blue-strong);
   --color-brand-purple: var(--brand-purple);
+  --color-brand-purple-strong: var(--brand-purple-strong);
   --color-brand-pink: var(--brand-pink);
   --color-brand-red: var(--brand-red);
   --color-brand-orange: var(--brand-orange);
@@ -57,11 +59,17 @@
 :root {
   /* Future Maker brand palette — see docs/development/brand.md. Sourced from
      the live landing page (futuremakerstudio.ai). Hex preserved as-is for
-     fidelity; semantic tokens below alias these into the shadcn token set. */
+     fidelity; semantic tokens below alias these into the shadcn token set.
+     `*-strong` variants are darker companions used wherever the surface
+     carries white text so the combination clears WCAG AA (4.5:1). The
+     canonical brand-blue / brand-purple stay for decorative use (wordmark,
+     badges on white) where contrast is not the constraint. */
   --brand-teal: #0098b3;
   --brand-green: #22a882;
   --brand-blue: #4a8fd9;
+  --brand-blue-strong: #2d6bb8; /* 5.38:1 on white */
   --brand-purple: #8b6ad9;
+  --brand-purple-strong: #7553bf; /* 5.61:1 on white */
   --brand-pink: #cc5a96;
   --brand-red: #d94a6b;
   --brand-orange: #d9922e;
@@ -72,20 +80,24 @@
   --card-foreground: oklch(0.129 0.042 264.695);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.129 0.042 264.695);
-  /* Primary = brand blue; accent = brand purple. Slate stays for neutrals
-     (muted, border, secondary) per G7a brand-foundation decision. */
-  --primary: var(--brand-blue);
+  /* Primary = brand-blue-strong (darkened brand blue) so white text on every
+     bg-primary surface clears WCAG AA. Accent = brand-purple-strong for the
+     same reason wherever bg-accent carries white text. Canonical brand-blue
+     and brand-purple stay available for decorative use via bg-brand-* classes
+     (animated wordmark in G7b, badges on white). Slate stays for neutrals
+     (muted, border, secondary) per the G7a brand-foundation decision. */
+  --primary: var(--brand-blue-strong);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
   --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: var(--brand-purple);
+  --accent: var(--brand-purple-strong);
   --accent-foreground: oklch(1 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.929 0.013 255.508);
   --input: oklch(0.929 0.013 255.508);
-  --ring: var(--brand-blue);
+  --ring: var(--brand-blue-strong);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -109,20 +121,21 @@
   --card-foreground: oklch(0.984 0.003 247.858);
   --popover: oklch(0.208 0.042 265.755);
   --popover-foreground: oklch(0.984 0.003 247.858);
-  /* Brand colors carry through to dark mode unchanged so CTA / accent feel
-     matches across themes. brand-* vars inherit from :root. */
-  --primary: var(--brand-blue);
+  /* Dark mode keeps the same brand-strong values for consistency. brand-*
+     vars inherit from :root. Dark-mode contrast is captured as a G7
+     follow-up in Todo.md; dark mode is not user-toggleable in MVP. */
+  --primary: var(--brand-blue-strong);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.279 0.041 260.031);
   --secondary-foreground: oklch(0.984 0.003 247.858);
   --muted: oklch(0.279 0.041 260.031);
   --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: var(--brand-purple);
+  --accent: var(--brand-purple-strong);
   --accent-foreground: oklch(1 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: var(--brand-blue);
+  --ring: var(--brand-blue-strong);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
