@@ -22,6 +22,14 @@ import {
   type RenameProjectResult,
 } from "@/lib/projects/renameProject";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
+import {
+  closeSessionForUser,
+  type CloseSessionResult,
+} from "@/lib/sessions/closeSession";
+import {
+  openSessionForUser,
+  type OpenSessionResult,
+} from "@/lib/sessions/openSession";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -95,6 +103,54 @@ export async function renameProject(
   revalidatePath(`/games/${projectId}`);
   revalidatePath("/my-games");
   return result;
+}
+
+export async function openEditorSession(
+  projectId: string,
+): Promise<OpenSessionResult> {
+  const supabase = await createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const admin = createAdminClient();
+  return openSessionForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId,
+  });
+}
+
+export async function closeEditorSession(
+  sessionId: string,
+): Promise<CloseSessionResult> {
+  const supabase = await createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const admin = createAdminClient();
+  return closeSessionForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    sessionId,
+  });
 }
 
 export async function logPlatformerPlayModeEvent(
