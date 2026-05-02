@@ -35,6 +35,7 @@ function buildImagePrompt(prompt: string) {
   return [
     "Create a bright, friendly, non-violent 2D cartoon character sprite for a children's platform game.",
     "Use a playful, age-appropriate style with clear silhouette and simple game-ready shapes.",
+    "Centered character on a fully transparent background — no scenery, ground, sky, or backdrop.",
     "No weapons, gore, horror, real people, copyrighted characters, threatening imagery, or sexual content.",
     `Character idea: ${prompt}`,
   ].join("\n");
@@ -111,6 +112,8 @@ export async function generateImagePreview(
       prompt: buildImagePrompt(prompt),
       size: "1024x1024",
       quality: "low",
+      background: "transparent",
+      output_format: "png",
     }),
   });
 
