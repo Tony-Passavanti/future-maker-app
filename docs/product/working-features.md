@@ -19,7 +19,7 @@ Reflects: `main` through Day 8 accept slice (`Chatty` image accept/apply).
 
 ### Parent signup
 
-Email + password creates an `auth.users` row and a matching `public.accounts` row, then redirects to `/onboarding`.
+Email + password creates an `auth.users` row and a matching `public.accounts` row, then redirects to `/onboarding`. The page also renders an "Already have an account? Sign in" link to `/login` for returning parents who hit signup by mistake.
 
 - Route: `app/signup/page.tsx`
 - Action: `app/signup/actions.ts`
