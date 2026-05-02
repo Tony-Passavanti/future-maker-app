@@ -66,6 +66,8 @@ test("Play Mode hides editor chrome, exits with Esc, and logs play events", asyn
   const sessionMarker = page.getByTestId("editor-session-id");
   await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
   const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("keep this draft");
 
   await page.getByRole("button", { name: "Play" }).click();
 
@@ -75,7 +77,10 @@ test("Play Mode hides editor chrome, exits with Esc, and logs play events", asyn
   await expect(
     page.getByRole("button", { name: "Exit Play Mode" }),
   ).toBeHidden();
-  const canvasBox = await page.getByTestId("platformer-canvas").boundingBox();
+  const canvasBox = await page
+    .getByTestId("platformer-play-mode")
+    .getByTestId("platformer-canvas")
+    .boundingBox();
   expect(canvasBox).not.toBeNull();
   expect(canvasBox!.y + canvasBox!.height).toBeLessThanOrEqual(
     page.viewportSize()!.height,
@@ -89,6 +94,9 @@ test("Play Mode hides editor chrome, exits with Esc, and logs play events", asyn
 
   await expect(page.getByTestId("platformer-play-mode")).toBeHidden();
   await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
+  await expect(chatty.getByLabel("Message Chatty")).toHaveValue(
+    "keep this draft",
+  );
 
   await expect
     .poll(async () => playEventsForSession(sessionId))

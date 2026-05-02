@@ -63,4 +63,22 @@ describe("PlatformerPreview", () => {
     expect(screen.getByText("Next Config")).toBeTruthy();
     expect(screen.getByText("Next Config - Press Space to start")).toBeTruthy();
   });
+
+  test("ignores keyboard start input while inactive", () => {
+    const pausedConfig = configWithFirstLevelName("Paused Preview");
+
+    render(<PlatformerPreview config={pausedConfig} active={false} />);
+
+    expect(screen.getByText("Paused Preview")).toBeTruthy();
+    expect(
+      screen.getByText("Paused Preview - Press Space to start"),
+    ).toBeTruthy();
+    expect(window.requestAnimationFrame).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { code: "Space" });
+
+    expect(
+      screen.getByText("Paused Preview - Press Space to start"),
+    ).toBeTruthy();
+  });
 });

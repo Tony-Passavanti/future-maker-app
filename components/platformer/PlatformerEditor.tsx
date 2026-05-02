@@ -113,101 +113,107 @@ export function PlatformerEditor({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [exitPlayMode, isPlayMode]);
 
-  if (isPlayMode) {
-    return (
-      <div
-        data-testid="platformer-play-mode"
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-4"
-      >
-        <div className="h-full w-full max-w-[calc((100vh-5rem)*16/9)]">
-          <PlatformerPreview config={config} />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-5">
-      <section
-        data-testid="editor-preview-pane"
-        aria-label="Game preview"
-        className="bg-muted flex min-h-[420px] items-center justify-center rounded-lg border lg:col-span-3"
+    <>
+      <div
+        className={
+          isPlayMode ? "hidden" : "grid flex-1 grid-cols-1 gap-4 lg:grid-cols-5"
+        }
       >
-        <div className="flex h-full w-full flex-col gap-3 p-3">
-          <div className="flex justify-end">
-            <Button type="button" onClick={enterPlayMode}>
-              <Maximize2 data-icon="inline-start" />
-              Play
-            </Button>
+        <section
+          data-testid="editor-preview-pane"
+          aria-label="Game preview"
+          className="bg-muted flex min-h-[420px] items-center justify-center rounded-lg border lg:col-span-3"
+        >
+          <div className="flex h-full w-full flex-col gap-3 p-3">
+            <div className="flex justify-end">
+              <Button type="button" onClick={enterPlayMode}>
+                <Maximize2 data-icon="inline-start" />
+                Play
+              </Button>
+            </div>
+            <div className="min-h-0 flex-1">
+              <PlatformerPreview active={!isPlayMode} config={config} />
+            </div>
           </div>
-          <div className="min-h-0 flex-1">
+        </section>
+        <section
+          data-testid="editor-chatty-pane"
+          aria-label="Chatty"
+          className="flex min-h-[320px] flex-col gap-6 rounded-lg border p-4 lg:col-span-2"
+        >
+          <Chatty
+            projectId={projectId}
+            disabledReason={
+              hasUnsavedManualChanges
+                ? "Save manual changes before asking Chatty."
+                : isPending
+                  ? "Wait for the current save to finish."
+                  : null
+            }
+            onConfigChange={(nextConfig) => {
+              setConfig(nextConfig);
+              setSaveStatus("saved");
+              setHasUnsavedManualChanges(false);
+              setError(null);
+            }}
+            onPendingChange={setIsChattyPending}
+          />
+          <div className="border-t pt-5">
+            <h2 className="mb-3 text-sm font-semibold">Manual tuning</h2>
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="level-1-name">Level 1 name</Label>
+                <Input
+                  id="level-1-name"
+                  value={firstLevel?.name ?? ""}
+                  disabled={isManualEditorDisabled}
+                  onChange={(event) => updateFirstLevelName(event.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="character-color">Character color</Label>
+                <Input
+                  id="character-color"
+                  type="color"
+                  value={config.character.color}
+                  disabled={isManualEditorDisabled}
+                  onChange={(event) => updateCharacterColor(event.target.value)}
+                  className="h-10 p-1"
+                />
+              </div>
+              <div className="flex items-center gap-3">
+                <Button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isManualEditorDisabled}
+                >
+                  {isPending ? "Saving" : "Save"}
+                </Button>
+                {saveStatus === "saved" ? (
+                  <p className="text-sm font-medium text-emerald-700">Saved</p>
+                ) : null}
+                {saveStatus === "error" && error ? (
+                  <p className="text-destructive text-sm font-medium">
+                    {error}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {isPlayMode ? (
+        <div
+          data-testid="platformer-play-mode"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-4"
+        >
+          <div className="h-full w-full max-w-[calc((100vh-5rem)*16/9)]">
             <PlatformerPreview config={config} />
           </div>
         </div>
-      </section>
-      <section
-        data-testid="editor-chatty-pane"
-        aria-label="Chatty"
-        className="flex min-h-[320px] flex-col gap-6 rounded-lg border p-4 lg:col-span-2"
-      >
-        <Chatty
-          projectId={projectId}
-          disabledReason={
-            hasUnsavedManualChanges
-              ? "Save manual changes before asking Chatty."
-              : isPending
-                ? "Wait for the current save to finish."
-                : null
-          }
-          onConfigChange={(nextConfig) => {
-            setConfig(nextConfig);
-            setSaveStatus("saved");
-            setHasUnsavedManualChanges(false);
-            setError(null);
-          }}
-          onPendingChange={setIsChattyPending}
-        />
-        <div className="border-t pt-5">
-          <h2 className="mb-3 text-sm font-semibold">Manual tuning</h2>
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="level-1-name">Level 1 name</Label>
-              <Input
-                id="level-1-name"
-                value={firstLevel?.name ?? ""}
-                disabled={isManualEditorDisabled}
-                onChange={(event) => updateFirstLevelName(event.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="character-color">Character color</Label>
-              <Input
-                id="character-color"
-                type="color"
-                value={config.character.color}
-                disabled={isManualEditorDisabled}
-                onChange={(event) => updateCharacterColor(event.target.value)}
-                className="h-10 p-1"
-              />
-            </div>
-            <div className="flex items-center gap-3">
-              <Button
-                type="button"
-                onClick={handleSave}
-                disabled={isManualEditorDisabled}
-              >
-                {isPending ? "Saving" : "Save"}
-              </Button>
-              {saveStatus === "saved" ? (
-                <p className="text-sm font-medium text-emerald-700">Saved</p>
-              ) : null}
-              {saveStatus === "error" && error ? (
-                <p className="text-destructive text-sm font-medium">{error}</p>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
+      ) : null}
+    </>
   );
 }
