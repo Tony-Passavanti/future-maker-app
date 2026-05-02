@@ -2,6 +2,7 @@
 
 import { Maximize2 } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import {
   logPlatformerPlayModeEvent,
@@ -68,10 +69,12 @@ export function PlatformerEditor({
       if (result.ok) {
         setSaveStatus("saved");
         setHasUnsavedManualChanges(false);
+        toast.success("Game saved");
         return;
       }
       setSaveStatus("error");
       setError(result.error);
+      toast.error("Save failed", { description: result.error });
     });
   }
 

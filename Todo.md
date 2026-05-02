@@ -4,14 +4,14 @@ Ordered by priority. Review this file at the start of each session before pickin
 
 ## Where we are right now (2026-05-02, Day 9 in progress)
 
-- **Sprint status:** Day 8 is fully closed. Day 9 has shipped game rename from the editor header, editor session open/close tracking, session_id threading through event writes, and full-screen play mode with follow-up review fixes.
+- **Sprint status:** Day 8 is fully closed. Day 9 has shipped game rename from the editor header, editor session open/close tracking, session_id threading through event writes, full-screen play mode with follow-up review fixes, and polish for loading states plus toasts.
 - **Last merged:** PR #47 (fixes from PR #46 review: preserve editor state during play mode and pause the hidden editor preview).
 - **Days 1-3:** shipped on schedule (Slices A, C1, D1, D2, D3a-d).
 - **Day 3 rollover (app shell + my-games + New Game + editor shell):** shipped post-Day-3 as Slices E1-E5 (PRs #16, #17, #18, #19, #20, #22) by Day 5 morning.
 - **Day 4:** mostly absorbed elsewhere; see Day 4 section below for what shipped vs. moved to Day 7.
 - **Day 5:** Platformer engine shipped in PR #24.
 - **Day 6:** live Platformer config editor shipped in PR #26.
-- **Up next:** Continue Day 9 with the remaining slices: G2 (`/my-games` rename), G6 polish/toasts, G7 brand pass, and G8-G9 admin dashboard.
+- **Up next:** Continue Day 9 with the remaining slices: G2 (`/my-games` rename), G7 brand pass, and G8-G9 admin dashboard.
 - **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
@@ -201,7 +201,7 @@ walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
   Esc to return. Logs `play_started` / `play_ended` events tied to the active
   `session_id` (no new session row — see G3 reasoning). Shipped in PR #46;
   review fixes shipped in PR #47.
-- ⏭️ **G6 — Polish: loading + empty + error toasts:** add `sonner` (deferred
+- ✅ **G6 — Polish: loading + empty + error toasts:** add `sonner` (deferred
   shadcn from §3 above); toasts on save success/failure and image-gen failure;
   skeletons on `/my-games` and editor load.
 - ⏭️ **G7 — Brand styling pass:** per `docs/development/brand.md` — fonts,
