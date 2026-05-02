@@ -66,6 +66,7 @@ This timeline is compressed to deliver a functional MVP for a school project dea
 - Payment / subscription system
 - Brand design system (use clean defaults for now)
 - **Multiple child profiles per parent account** — schema (`child_profiles.account_id`, no unique constraint) and the JWT custom access token hook (`active_child_profile_id` in `raw_app_meta_data`) already support this. MVP onboarding creates one child and guards against creating a second. Post-MVP work: add-child flow, child switcher UI, per-child state isolation in the app shell.
+- **Visual regression testing for brand surfaces** — G7 brand pass ships with Playwright behavioral smoke only. Once the brand stabilizes, add Playwright screenshot baselines for `/login`, `/signup`, `/onboarding`, `/my-games`, and `/games/[id]` so future styling changes can't drift the brand silently. Out of scope for MVP because baselines require a stable visual target and dedicated review when intentional changes land.
 
 > *The 4-week timeline is aggressive but achievable for a solo builder with AI assistance, IF decisions are made quickly in Week 1. Every day spent deliberating in Phase 0 compresses the build phases.*
 
