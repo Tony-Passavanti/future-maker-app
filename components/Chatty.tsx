@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import {
   acceptChattyImagePreview,
@@ -58,6 +59,7 @@ export function Chatty({
             console.error("Chatty image generation failed", result.debugError);
           }
           setError(result.error);
+          toast.error("Image generation failed", { description: result.error });
           return;
         }
 
@@ -128,6 +130,7 @@ export function Chatty({
             console.error("Chatty image generation failed", result.debugError);
           }
           setError(result.error);
+          toast.error("Image generation failed", { description: result.error });
           return;
         }
         setImagePreview({

@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: `main` through Day 9 G3 (editor session lifecycle on top of G5 full-screen play mode).
+Reflects: Day 9 G6 (loading skeletons and toasts on top of G5 full-screen play mode).
 
 ---
 
@@ -60,14 +60,14 @@ The defensive `if (!user) redirect("/login")` previously in `app/my-account/page
 
 ### Parent login
 
-Existing parent signs in with email + password on `/login` (shadcn form, mirrors `/signup`). The action calls `supabase.auth.signInWithPassword` and redirects to `/my-account`. Same session-only cookie rules apply (see "Parent signup" above — closing the browser signs the parent out). The page also renders a "No account? Sign up" link to `/signup` for first-time visitors.
+Existing parent signs in with email + password on `/login` (shadcn form, mirrors `/signup`). The action calls `supabase.auth.signInWithPassword` and redirects to `/my-account`. Bad credentials keep the parent on `/login`, clear the email/password fields, and show "The email or password was incorrect." instead of surfacing a Next.js error. Same session-only cookie rules apply (see "Parent signup" above — closing the browser signs the parent out). The page also renders a "No account? Sign up" link to `/signup` for first-time visitors.
 
 - Route: `app/login/page.tsx`
 - Action: `app/login/actions.ts`
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/login.spec.ts`
+- E2E: `npx playwright test tests/e2e/login.spec.ts` - covers successful login, the signup link, and bad-credential handling.
 - Manual: start dev server, sign up a parent + complete onboarding, clear cookies (or close the browser), go to `/login`, submit the same credentials, expect redirect to `/my-account` with the child card visible.
 
 ### Onboarding: child profile + consent
@@ -160,6 +160,8 @@ The preview starts paused with `Level 1 - Press Space to start`. Space starts th
 
 The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config. The save path validates bounded Platformer config, normalizes persisted JSON to strip unknown client keys, scopes writes by the active child's resolved `pseudonym_id`, and disables editable controls while saving so stale responses cannot mark newer local edits as saved.
 
+Saving raises a toast on success or failure while keeping the inline saved/error status near the button. Image-generation failures in Chatty also raise a toast with the same kid-safe error text shown inline.
+
 The preview pane includes **Play**, which enters a full-screen play mode that hides the app/editor chrome and renders only the game. Pressing Escape returns to the editor without losing in-memory editor state, including a draft Chatty prompt. Entering and exiting play mode writes `play_started` and `play_ended` events through `logEvent`; if an open editor session row exists for the active child, both events use that `session_id`.
 
 The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Image-style prompts such as drawing a character sprite call a separate image-preview action, store the generated preview in the private `image-previews` Supabase Storage bucket, return a signed preview URL in an approval dialog, support Try again and Cancel, and apply only after **Use this**. Accepting verifies a server-signed preview token, promotes the image into the public `game-assets` bucket, writes the public URL to `GameConfig.character.spriteUrl`, persists `projects.game_state`, revalidates the editor and `/my-games`, updates the live preview, and preserves the sprite after reload without sending image bytes through a Server Action. The accept path also writes one `ai_interaction` event with `response_disposition = 'accepted'`, the original prompt, and the applied `spriteUrl` in `edit_delta`. Cancel and Try again call a server reject action that removes the staged preview from `image-previews` and writes one `ai_interaction` event with `response_disposition = 'rejected'`; reject is idempotent so a stale token from double-cancel does not surface an error. Manual tuning controls are disabled while Chatty is pending so returned work cannot overwrite unsaved local edits.
@@ -175,8 +177,10 @@ The actions check the signed-in parent and verify the project is visible through
 - E2E: `npx playwright test tests/e2e/editor-session.spec.ts` — opening `/games/[id]` lands a `sessions` row; leaving via Back to games sets `ended_at`.
 - Manual: open a project, watch a row land in `public.sessions`; close the tab and verify `ended_at` populates within ~1s.
 - Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx` - editable controls are disabled while save is pending.
+- Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx components/Chatty.test.tsx` - save failures and image-generation failures raise toasts.
 - E2E: `npx playwright test tests/e2e/editor-shell.spec.ts tests/e2e/platformer-engine.spec.ts` — owner navigates from card click, RLS-driven 404 for non-owner, and playable preview mounts with the Space-to-start flow.
 - E2E: `npx playwright test tests/e2e/editor-config.spec.ts` — config edits update the preview immediately and persist after reload.
+- E2E: `npx playwright test tests/e2e/g6-polish.spec.ts` - editor save raises a success toast.
 - E2E: `npx playwright test tests/e2e/chatty-scaffold.spec.ts` - Chatty accepts a prompt and shows the reply in the transcript.
 - Unit: `npx vitest run lib/encryption.test.ts` - AES-GCM safety-content round trip and wrong-key rejection.
 - Unit/integration: `npx vitest run lib/chatty/applyEdits.test.ts lib/chatty/actions.test.ts lib/chatty/sendMessage.test.ts` - bounded edit validation, Chatty route revalidation, project RLS, consent gating before model calls, persistence, `ai_interaction` logging, and disallowed-prompt `safety_event` logging.
@@ -197,9 +201,12 @@ Reached via the **Play** button on `/my-account`. Lists the active child's proje
 
 The empty state shows "No games yet." Clicking **New Game** in the header creates the first project and redirects into the editor at `/games/[id]`; subsequent clicks auto-increment the suffix. Each card is also a link to its project's editor.
 
+Route-level loading skeletons render while `/my-games` and `/games/[id]` stream in during client-side navigation.
+
 **How to test**
 
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, single-create, and auto-numbered cases.
+- Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.
 
 ### Event logging - `logEvent` (slices C1 + C2/F1 + C3/F2 + F5)
 
@@ -246,7 +253,7 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 ## Not yet working (next slices)
 
-- Day 9: demo-grade polish pass, brand styling, and admin session review surfaces.
+- Day 9: brand styling and admin session review surfaces.
 
 ---
 
