@@ -137,6 +137,8 @@ Reached from a `/my-games` card or the New Game redirect. Reads the project via 
 - `editor-preview-pane` — playable canvas-based Platformer preview using the project's current config.
 - `editor-chatty-pane` - Chatty transcript with structured Platformer edits, plus manual Platformer tuning controls.
 
+A "← Back to games" link above the project title returns the parent to `/my-games`.
+
 - Route: `app/(app)/games/[id]/page.tsx`
 - Editor component: `components/platformer/PlatformerEditor.tsx`
 - Chatty component: `components/Chatty.tsx`
@@ -170,6 +172,7 @@ The actions check the signed-in parent and verify the project is visible through
 - E2E: `npx playwright test tests/e2e/chatty-image-preview.spec.ts` - Chatty opens a generated image preview dialog, supports Cancel, and leaves the game config unchanged.
 - E2E: `npx playwright test tests/e2e/chatty-image-accept.spec.ts` - Chatty accepts a generated preview, promotes it to public Supabase Storage, writes `character.spriteUrl`, and preserves it after reload.
 - E2E: `npx playwright test tests/e2e/chatty-image-reject.spec.ts` - cancelling a generated preview removes the staged byte and writes a rejected `ai_interaction`.
+- E2E: `npx playwright test tests/e2e/editor-back-link.spec.ts` - back link from editor returns to /my-games.
 
 ### `/my-games` (active child's projects)
 

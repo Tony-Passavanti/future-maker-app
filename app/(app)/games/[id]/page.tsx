@@ -1,3 +1,5 @@
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PlatformerEditor } from "@/components/platformer/PlatformerEditor";
@@ -37,6 +39,12 @@ export default async function EditorPage({
 
   return (
     <main className="flex flex-1 flex-col p-6">
+      <Link
+        href="/my-games"
+        className="text-muted-foreground hover:text-foreground mb-2 inline-flex w-fit items-center gap-1 text-sm"
+      >
+        <ArrowLeft className="size-4" /> Back to games
+      </Link>
       <h1 className="mb-4 text-2xl font-semibold">{project.name}</h1>
       <PlatformerEditor
         projectId={project.id}
