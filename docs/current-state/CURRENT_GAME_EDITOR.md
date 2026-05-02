@@ -1,0 +1,549 @@
+# Current Game Editor
+
+This document inventories the current game editor and runtime as they exist today. It is descriptive, not a proposal for the next engine.
+
+Owner-confirmed product intent: the current Platformer editor/runtime is temporary. It should remain working until the newer engine/editor is ready, then be replaced rather than expanded into the long-term architecture.
+
+## 1. Current Role
+
+The current editor is a bridge implementation for the MVP:
+
+- It creates and edits only Platformer projects.
+- It stores the active editable game state in `projects.game_state`.
+- It renders a playable 2D canvas preview.
+- It supports narrow manual tuning plus bounded Chatty edits.
+- It supports generated character sprite previews with accept/retry/cancel.
+
+It is not a general game-building system. It does not contain a future Game IR, a multi-runtime architecture, a visual level editor, or a 3D runtime.
+
+## 2. Entry Points
+
+| Path | Purpose | Notes |
+| ---- | ------- | ----- |
+| `app/(app)/my-games/page.tsx` | Lists the active child's projects. | Cards link to `/games/[id]`; New Game submits the creation action. |
+| `app/(app)/my-games/actions.ts` | Creates Platformer projects. | Inserts `projects` rows with `genre = "platformer"` and `template_id = "platformer-v1"`. |
+| `app/(app)/games/[id]/page.tsx` | Loads one project and renders the editor. | Validates UUID, relies on RLS for ownership, renders 404 for missing/non-owner rows. |
+| `app/(app)/games/[id]/actions.ts` | Server actions used by the editor. | Saves manual config, sends Chatty prompts, generates/accepts/rejects image previews. |
+| `components/platformer/PlatformerEditor.tsx` | Main editor client component. | Owns React config state and coordinates preview, Chatty, manual controls, and save state. |
+| `components/platformer/PlatformerPreview.tsx` | Canvas game preview. | Runs input handling, animation loop, sprite loading, and drawing. |
+| `components/Chatty.tsx` | Chat and image-preview UI. | Sends prompts to server actions and applies returned config to editor state. |
+
+## 3. Project Creation Flow
+
+The current creation flow starts from `/my-games`:
+
+1. The parent/child must already pass `proxy.ts` route guards.
+2. The user clicks `New Game` on `app/(app)/my-games/page.tsx`.
+3. The form calls `createPlatformerProject()` in `app/(app)/my-games/actions.ts`.
+4. The action reads the signed-in Supabase user using `lib/supabase/server.ts`.
+5. It reads `active_child_profile_id` from `user.app_metadata`.
+6. It calls `resolveActivePseudonym()` from `lib/projects/resolveActivePseudonym.ts` to verify child ownership and resolve `pseudonym_id`.
+7. It counts existing Platformer projects for that pseudonym.
+8. It inserts a `projects` row with:
+   - `pseudonym_id`
+   - `name = "Platformer N"`
+   - `genre = "platformer"`
+   - `template_id = "platformer-v1"`
+9. It revalidates `/my-games`.
+10. It redirects to `/games/{created.id}`.
+
+New projects do not insert an explicit initial `game_state`. The database default for `projects.game_state` is `{}` from `supabase/migrations/20260426000002_add_project_game_state.sql`. The editor resolves that empty object to the default Platformer config.
+
+## 4. Editor Load Flow
+
+`app/(app)/games/[id]/page.tsx` is the only editor route currently present.
+
+Load behavior:
+
+- `params.id` is validated with a UUID regex before querying Postgres.
+- Invalid IDs call `notFound()`.
+- The page queries `projects` for `id`, `name`, and `game_state` using the authenticated Supabase server client.
+- Ownership is enforced by the `projects_owner_select` RLS policy.
+- Missing or non-owned projects call `notFound()`.
+- The page renders the project name, a back link to `/my-games`, and `PlatformerEditor`.
+- `initialConfig` is computed with `resolvePlatformerConfig(project.game_state)`.
+
+If `game_state` is invalid or empty, `resolvePlatformerConfig()` falls back to `DEFAULT_PLATFORMER_CONFIG`.
+
+## 5. UI Layout
+
+`PlatformerEditor` uses a responsive CSS grid:
+
+- Preview pane: `data-testid="editor-preview-pane"`, `aria-label="Game preview"`, three columns on large screens.
+- Chatty/manual pane: `data-testid="editor-chatty-pane"`, `aria-label="Chatty"`, two columns on large screens.
+
+The right pane contains:
+
+- `Chatty`
+- `Manual tuning`
+- Level 1 name input
+- Character color input
+- Save button
+- Saved/error status text
+
+The current UI does not include:
+
+- A raw JSON editor.
+- Drag/drop level editing.
+- Platform/hazard/coin editing controls.
+- Template selection.
+- Full-screen play mode.
+- Share/export/publish controls.
+
+## 6. Editor State Model
+
+The editor state is local React state in `components/platformer/PlatformerEditor.tsx`.
+
+Important state values:
+
+- `config`: current `PlatformerConfig`.
+- `saveStatus`: `"idle"`, `"saved"`, or `"error"`.
+- `error`: save error string.
+- `hasUnsavedManualChanges`: blocks Chatty until manual edits are saved.
+- `isChattyPending`: disables manual editing while Chatty is working.
+- `isPending`: React transition state for manual save.
+
+Manual edits update `config` immediately in memory, so the preview updates before persistence.
+
+Manual editable fields today:
+
+- `config.levels[0].name`
+- `config.character.color`
+
+When Chatty returns a successful config, `onConfigChange()` replaces the local `config`, marks the state as saved, clears manual unsaved state, and clears errors.
+
+## 7. Platformer Config Shape
+
+The current config type is `PlatformerConfig` in `lib/platformer/types.ts`.
+
+Top-level fields:
+
+- `world`
+- `character`
+- `levels`
+
+`world` fields:
+
+- `width`
+- `height`
+- `gravity`
+- `backgroundColor`
+
+`character` fields:
+
+- `name`
+- `color`
+- optional `spriteUrl`
+- `width`
+- `height`
+- `speed`
+- `jumpVelocity`
+
+`levels` contain:
+
+- `id`
+- `name`
+- `start`
+- `goal`
+- `platforms`
+- `hazards`
+- `collectibles`
+
+`goal`, `platforms`, and `hazards` use rectangle objects with `id`, `x`, `y`, `width`, and `height`.
+
+`collectibles` use objects with `id`, `x`, `y`, and `radius`.
+
+## 8. Default Config
+
+`lib/platformer/defaultConfig.ts` defines `DEFAULT_PLATFORMER_CONFIG`.
+
+Confirmed defaults:
+
+- World size: `960 x 540`.
+- Gravity: `1650`.
+- Background color: `#dff7ff`.
+- Character name: `Nova`.
+- Character color: `#f97316`.
+- Character size: `34 x 42`.
+- Character speed: `260`.
+- Character jump velocity: `690`.
+- Levels: three fixed levels.
+- Hazards: static spike rectangles in each level.
+- Collectibles: coin circles.
+- Goals: fixed rectangles.
+
+The default config is the fallback for invalid or empty persisted state.
+
+## 9. Config Validation
+
+`lib/platformer/config.ts` validates and normalizes persisted or submitted config.
+
+Validation is manual TypeScript code, not a schema library.
+
+Important behavior:
+
+- Invalid config returns `null` from `normalizePlatformerConfig()`.
+- `resolvePlatformerConfig()` returns the default config if normalization fails.
+- Unknown keys are stripped because normalization builds a new object with known fields only.
+- `character.spriteUrl`, when present, must be a URL from the configured Supabase origin and include `/storage/v1/object/public/game-assets/`.
+
+Selected bounds:
+
+| Field | Bounds |
+| ----- | ------ |
+| `world.width` | integer 320 to 1920 |
+| `world.height` | integer 240 to 1080 |
+| `world.gravity` | 100 to 4000 |
+| `character.name` | 1 to 40 chars |
+| `character.spriteUrl` | 1 to 2048 chars, public game-assets URL |
+| `character.width` | 8 to 128 |
+| `character.height` | 8 to 160 |
+| `character.speed` | 50 to 1000 |
+| `character.jumpVelocity` | 100 to 2000 |
+| `levels` | 1 to 50 |
+| `platforms` per level | max 40 |
+| `hazards` per level | max 40 |
+| `collectibles` per level | max 80 |
+
+## 10. Manual Save Flow
+
+Manual save starts in `PlatformerEditor.handleSave()`.
+
+Flow:
+
+1. User changes Level 1 name or character color.
+2. Editor marks `hasUnsavedManualChanges = true`.
+3. User clicks `Save`.
+4. `savePlatformerConfig(projectId, config)` server action runs.
+5. Server action gets current user from Supabase auth.
+6. Server action reads `active_child_profile_id`.
+7. Server action calls `savePlatformerConfigForUser()`.
+8. `savePlatformerConfigForUser()` normalizes config.
+9. It resolves the active child's pseudonym and verifies ownership.
+10. It updates `projects.game_state` and `projects.last_edited_at` where both project id and pseudonym match.
+11. Server action revalidates `/games/{projectId}` and `/my-games`.
+12. Client sets save status to `saved` or displays error text.
+
+Manual save does not write `project_snapshots`.
+
+## 11. Runtime Architecture
+
+The runtime is split between pure logic and React/browser integration:
+
+| File | Responsibility |
+| ---- | -------------- |
+| `lib/platformer/engine.ts` | Pure state transitions, collision checks, level start/death/complete/win logic. |
+| `lib/platformer/types.ts` | Runtime/config/input/state types. |
+| `components/platformer/PlatformerPreview.tsx` | Canvas rendering, animation loop, keyboard input, sprite image loading. |
+
+No external game engine library is used.
+
+The runtime state is `PlatformerState`:
+
+- `levelIndex`
+- `status`
+- `player`
+- `collectedIds`
+- `levelCompleteElapsedMs`
+
+Statuses:
+
+- `ready`
+- `playing`
+- `dead`
+- `levelComplete`
+- `gameComplete`
+
+## 12. Rendering
+
+Rendering is done with Canvas 2D APIs in `drawPlatformer()`.
+
+Current drawing behavior:
+
+- Clears the canvas.
+- Fills world background with `config.world.backgroundColor`.
+- Draws platforms as slate rectangles.
+- Draws hazards as red triangles, even though they are stored as rectangles.
+- Draws goal as a green rectangle with a small white mark.
+- Draws uncollected coins as yellow circles.
+- Draws the player as either:
+  - `character.spriteUrl` image if loaded.
+  - `character.color` rectangle otherwise.
+
+Hardcoded visual choices include platform color, hazard color, collectible color, goal style, overlay style, and fallback player shape.
+
+## 13. Input and Game Loop
+
+`PlatformerPreview` handles keyboard input with browser event listeners.
+
+Controls:
+
+- `ArrowLeft`: move left.
+- `ArrowRight`: move right.
+- `Space`: jump/start/restart.
+- `ArrowUp`: jump/start/restart.
+
+Input guard:
+
+- Keyboard controls are ignored when the event target is an interactive element such as `button`, `input`, `textarea`, `select`, link, menu item, or contenteditable area.
+
+Game loop:
+
+- `requestAnimationFrame` drives updates.
+- Each frame calls `stepPlatformer(config, state, inputRef.current, dtMs)`.
+- `dtMs` is capped to 50 ms inside movement logic.
+- The canvas redraws when config, state, or loaded sprite changes.
+
+## 14. Gameplay Behavior
+
+Confirmed behavior from `lib/platformer/engine.ts`:
+
+- New state starts at level 0 with status `ready`.
+- Space or ArrowUp starts the current level from `ready` or restarts from `dead`.
+- Moving uses `character.speed`.
+- Jumping uses `character.jumpVelocity`.
+- Gravity uses `world.gravity`.
+- Player X is clamped within the world width.
+- Landing checks whether the player crossed a platform top while falling.
+- Falling below the world sets status to `dead`.
+- Intersecting a hazard sets status to `dead`.
+- Intersecting a goal sets status to `levelComplete`.
+- Level completion waits 1200 ms before advancing.
+- After the final level, status becomes `gameComplete`.
+- If status is `gameComplete`, starting again resets to level 0.
+- Collecting a coin records its id once in `collectedIds`.
+
+There are no enemies, projectiles, moving platforms, timers, health, scoring beyond collected coin count, or authored win conditions beyond reaching goals.
+
+## 15. Chatty Text Edits
+
+Text prompt UI lives in `components/Chatty.tsx`.
+
+Text edit backend files:
+
+- `lib/chatty/sendMessage.ts`
+- `lib/chatty/anthropic.ts`
+- `lib/chatty/applyEdits.ts`
+- `lib/chatty/promptFilter.ts`
+
+Flow:
+
+1. User enters a prompt in Chatty.
+2. `isChattyImageRequest()` decides whether the prompt is image-oriented.
+3. Non-image prompts call `sendChattyMessage(projectId, prompt)`.
+4. Server verifies authentication and active child.
+5. Server requires active `ai_logging` consent before model calls.
+6. Server loads the project through the authenticated client, relying on RLS.
+7. Server resolves current config with `resolvePlatformerConfig(project.game_state)`.
+8. Server runs `filterChattyPrompt()`.
+9. Blocked prompts write a safety event and do not call Anthropic.
+10. Allowed prompts call Anthropic unless `FMS_FAKE_CHATTY=1`.
+11. Anthropic is asked for exactly one tool call named `apply_platformer_edits`.
+12. `applyChattyEdits()` applies the edit payload and validates the resulting config.
+13. Server resolves pseudonym and age bracket.
+14. Server calls `save_chatty_edit_event` RPC to atomically persist `projects.game_state` and write `ai_interaction`.
+15. Server action revalidates editor and `/my-games`.
+16. Client appends transcript messages and replaces local config.
+
+Supported edit commands:
+
+- `set_character_color`
+- `set_character_name`
+- `set_character_speed`
+- `set_character_jump_velocity`
+- `set_world_background_color`
+- `set_level_name`
+
+Chatty text edits do not generate game code.
+
+## 16. Chatty Image Flow
+
+Image intent detection lives in `lib/chatty/imageIntent.ts`.
+
+Image request patterns include:
+
+- `draw`
+- `image`
+- `picture`
+- `sprite`
+- `character art`
+- `background art`
+
+Important caveat: although the detector includes `background art`, the current accept path always writes the accepted image URL to `config.character.spriteUrl`. There is no background-image config field in `PlatformerConfig`.
+
+Image backend files:
+
+- `lib/chatty/imagePreview.ts`
+- `lib/imageGeneration/generateImagePreview.ts`
+- `lib/imageGeneration/storeGeneratedImage.ts`
+
+Preview generation flow:
+
+1. User enters an image-like prompt.
+2. Client calls `generateChattyImagePreview(projectId, prompt)`.
+3. Server verifies auth, active child, active `ai_logging`, and project visibility.
+4. Server runs the same deterministic prompt safety filter.
+5. Server calls OpenAI image generation unless `FMS_FAKE_IMAGE_GENERATION=1`.
+6. Server stores returned image bytes in private Supabase Storage bucket `image-previews`.
+7. Server returns a signed preview URL plus a server-signed preview token.
+8. Client opens a modal dialog with generated image preview.
+
+Accept flow:
+
+1. User clicks `Use this`.
+2. Server verifies preview token, project id, active child id, and token expiry.
+3. Server promotes the stored image into public bucket `game-assets`.
+4. Server writes the public URL to `config.character.spriteUrl`.
+5. Server saves the config through `savePlatformerConfigForUser()`.
+6. Server logs an `ai_interaction` with `response_disposition = "accepted"`.
+7. Client appends Chatty reply, updates local config, and closes dialog.
+
+Retry/cancel flow:
+
+1. Client calls reject action for the current preview token.
+2. Server verifies token.
+3. Server removes the staged preview from `image-previews`.
+4. Server logs an `ai_interaction` with `response_disposition = "rejected"`.
+5. Retry then generates a new preview for the same prompt.
+
+Invalid reject tokens are treated as idempotent success and do not surface an error to the child.
+
+## 17. Persistence and Storage
+
+Database persistence:
+
+- Current project state lives in `projects.game_state`.
+- Manual and image saves update `projects.game_state` through `savePlatformerConfigForUser()`.
+- Chatty text edits update `projects.game_state` through `save_chatty_edit_event`.
+- `last_edited_at` is updated on save.
+
+Versioning:
+
+- `project_snapshots` exists in the database schema.
+- Current inspected editor save paths do not insert snapshots.
+
+Storage:
+
+- Private previews use Supabase Storage bucket `image-previews`.
+- Accepted assets use public bucket `game-assets`.
+- Accepted image URLs are stored directly in `PlatformerConfig.character.spriteUrl`.
+- No asset registry table or manifest is present.
+
+## 18. Safety and Consent Behavior
+
+Consent:
+
+- Chatty text and image model calls require active `ai_logging`.
+- If `ai_logging` is missing, Chatty returns a disabled message and does not call the model.
+
+Prompt filter:
+
+- `lib/chatty/promptFilter.ts` blocks obvious unsafe terms related to weapons, killing, gore, self-harm, nudity, and sexual content.
+- Blocked prompts return a kid-facing refusal string.
+- Blocked prompts write encrypted safety events through `lib/chatty/safetyEvent.ts`.
+
+Logging:
+
+- Text edits write `ai_interaction` rows through `save_chatty_edit_event`.
+- Accepted/rejected image attempts call `logEvent()` as `ai_interaction`.
+- Safety events are persisted separately with encrypted trigger content.
+
+Known limitation:
+
+- The safety filter is deterministic and basic. There is no broad output moderation pipeline in the current editor path beyond bounded structured edit validation and image-provider safety responses.
+
+## 19. Current Tests
+
+Relevant unit and component tests:
+
+- `lib/platformer/engine.test.ts`: runtime state transitions.
+- `lib/platformer/config.test.ts`: config validation and normalization.
+- `lib/platformer/saveConfig.test.ts`: save persistence and ownership checks.
+- `components/platformer/PlatformerEditor.test.tsx`: save-pending UI behavior.
+- `components/platformer/PlatformerPreview.test.tsx`: preview reset behavior on config change.
+- `lib/chatty/applyEdits.test.ts`: bounded edit payload validation.
+- `lib/chatty/sendMessage.test.ts`: Chatty consent, ownership, persistence, safety, and logging behavior.
+- `lib/chatty/imagePreview.test.ts`: image preview, accept, reject, token, safety, and logging behavior.
+- `lib/imageGeneration/generateImagePreview.test.ts`: OpenAI request/error/fake behavior.
+- `lib/imageGeneration/storeGeneratedImage.test.ts`: image storage cleanup behavior.
+
+Relevant E2E tests:
+
+- `tests/e2e/editor-shell.spec.ts`
+- `tests/e2e/editor-config.spec.ts`
+- `tests/e2e/platformer-engine.spec.ts`
+- `tests/e2e/editor-back-link.spec.ts`
+- `tests/e2e/chatty-scaffold.spec.ts`
+- `tests/e2e/chatty-structured-edit.spec.ts`
+- `tests/e2e/chatty-pending-state.spec.ts`
+- `tests/e2e/chatty-dirty-state.spec.ts`
+- `tests/e2e/chatty-image-preview.spec.ts`
+- `tests/e2e/chatty-image-accept.spec.ts`
+- `tests/e2e/chatty-image-reject.spec.ts`
+
+## 20. Current Limitations
+
+Confirmed limitations:
+
+- Only Platformer projects are creatable through the UI.
+- The editor route is Platformer-specific.
+- The runtime is custom 2D canvas logic, not a reusable engine abstraction.
+- Manual controls edit only Level 1 name and character color.
+- There is no visual level editing.
+- There is no raw JSON editing UI.
+- There is no generalized asset registry.
+- Generated images only apply as character sprites.
+- There is no audio behavior in the runtime.
+- There are no enemies or moving hazards.
+- There is no full-screen play mode in the inspected files.
+- There is no shareable/public game page.
+- Current saves do not write project snapshots.
+- Chat transcript is local UI state, not a persistent user-visible chat history.
+
+Owner-confirmed future direction:
+
+- This Platformer/editor should be completely replaced by the newer engine/editor once that version is ready.
+- Until replacement, this editor should remain functional as the current working game-building path.
+
+## 21. Compatibility Contract Until Replacement
+
+Because this editor is temporary but still live, future work should preserve these behaviors unless intentionally replacing the current editor:
+
+- `/my-games` can create a Platformer project.
+- `/games/[id]` loads owned projects and 404s malformed/non-owned projects.
+- Empty or invalid `projects.game_state` falls back to `DEFAULT_PLATFORMER_CONFIG`.
+- Manual Level 1 name edits update preview immediately.
+- Manual character color edits update preview immediately.
+- Save persists valid config to `projects.game_state`.
+- Reload restores saved config.
+- Canvas preview starts with a Space-to-start overlay.
+- Arrow keys and Space/ArrowUp operate the preview without hijacking focused controls.
+- Chatty can apply a supported structured edit and persist it.
+- Chatty blocks while unsaved manual edits exist.
+- Manual controls disable while Chatty is pending.
+- Image preview can be generated, accepted, rejected, retried, and cancelled.
+- Accepted image previews persist as `character.spriteUrl`.
+- Rejected previews are removed from private storage when token verification succeeds.
+
+## 22. Replacement Notes
+
+When the new engine/editor is ready, likely replacement seams are:
+
+- `app/(app)/games/[id]/page.tsx`: route currently assumes Platformer.
+- `app/(app)/games/[id]/actions.ts`: action names and types are Platformer-specific.
+- `components/platformer/*`: editor and preview UI are Platformer-specific.
+- `lib/platformer/*`: config/runtime/save logic is Platformer-specific.
+- `lib/chatty/applyEdits.ts`: edit commands mutate `PlatformerConfig` directly.
+- `lib/chatty/anthropic.ts`: tool schema is Platformer-specific.
+- `lib/chatty/imagePreview.ts`: accepted images write `character.spriteUrl`.
+- `app/(app)/my-games/actions.ts`: project creation hardcodes `genre = "platformer"` and `template_id = "platformer-v1"`.
+
+Reusable pieces around the replacement are likely outside the Platformer-specific code:
+
+- Auth and route guards.
+- Parent/child/pseudonym ownership model.
+- Project list shell.
+- Supabase client utilities.
+- Consent gates.
+- Event logging tables/RPC patterns.
+- Image preview approve/retry/cancel storage pattern, if future asset handling still needs staged approval.
