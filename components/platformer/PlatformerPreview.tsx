@@ -16,10 +16,12 @@ import type {
 } from "@/lib/platformer/types";
 
 type PlatformerPreviewProps = {
+  active?: boolean;
   config?: PlatformerConfig;
 };
 
 type PlatformerPreviewInstanceProps = {
+  active: boolean;
   config: PlatformerConfig;
 };
 
@@ -125,14 +127,22 @@ function drawPlatformer(
 }
 
 export function PlatformerPreview({
+  active = true,
   config = DEFAULT_PLATFORMER_CONFIG,
 }: PlatformerPreviewProps) {
   return (
-    <PlatformerPreviewInstance key={getConfigKey(config)} config={config} />
+    <PlatformerPreviewInstance
+      key={getConfigKey(config)}
+      active={active}
+      config={config}
+    />
   );
 }
 
-function PlatformerPreviewInstance({ config }: PlatformerPreviewInstanceProps) {
+function PlatformerPreviewInstance({
+  active,
+  config,
+}: PlatformerPreviewInstanceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<PlatformerInput>({});
   const [state, setState] = useState(() => createPlatformerState(config));
@@ -142,6 +152,11 @@ function PlatformerPreviewInstance({ config }: PlatformerPreviewInstanceProps) {
   } | null>(null);
 
   useEffect(() => {
+    if (!active) {
+      inputRef.current = {};
+      return;
+    }
+
     function handleKeyDown(event: KeyboardEvent) {
       if (isInteractiveKeyboardTarget(event.target)) {
         return;
@@ -182,9 +197,14 @@ function PlatformerPreviewInstance({ config }: PlatformerPreviewInstanceProps) {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [config]);
+  }, [active, config]);
 
   useEffect(() => {
+    if (!active) {
+      inputRef.current = {};
+      return;
+    }
+
     let frame = 0;
     let previous = performance.now();
 
@@ -199,7 +219,7 @@ function PlatformerPreviewInstance({ config }: PlatformerPreviewInstanceProps) {
 
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
-  }, [config]);
+  }, [active, config]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
