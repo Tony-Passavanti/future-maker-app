@@ -210,12 +210,11 @@ walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
   - ✅ **G7a — Brand foundation:** DM Sans + Bricolage Grotesque wired via
     `next/font`; brand palette CSS vars; `--primary` → brand blue, `--accent`
     → brand purple; slate retained for neutral chrome.
-  - ⏭️ **G7b — `<FutureMakerWordmark>` animated component:** reproduces the
-    landing-page "I am a Future Maker" per-letter color cycle; respects
-    `prefers-reduced-motion`.
-  - ⏭️ **G7c — Auth screens (signup, login) restyle:** drop wordmark below
-    rocket; typography + button + card pass.
-  - ⏭️ **G7d — Onboarding restyle.**
+  - ✅ **G7b/c/d — Wordmark + auth/onboarding pass (combined):** built
+    `<FutureMakerWordmark>` with per-letter brand-palette color cycle and
+    `prefers-reduced-motion` fallback; dropped on `/signup` and `/login`
+    below the rocket; typography + spacing pass on signup, login, and
+    onboarding (`CardTitle` to `text-2xl`, vertical rhythm to `gap-8`).
   - ⏭️ **G7e — App shell header polish.**
   - ⏭️ **G7f — `/my-account` restyle.**
   - ⏭️ **G7g — Editor chrome polish (Chatty panel, toolbar, save bar).**
