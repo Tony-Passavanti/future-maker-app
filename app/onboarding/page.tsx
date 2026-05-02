@@ -17,7 +17,7 @@ const BIRTH_YEAR_OPTIONS = Array.from(
 
 export default function OnboardingPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-8 p-6">
       {/* Logo — see docs/development/brand.md. */}
       <Image
         src="/LOGO_ANIMATED_ROCKET.svg"
@@ -28,7 +28,9 @@ export default function OnboardingPage() {
       />
       <Card className="w-full max-w-lg">
         <CardHeader>
-          <CardTitle>Set up your child&rsquo;s profile</CardTitle>
+          <CardTitle className="text-2xl">
+            Set up your child&rsquo;s profile
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <form action={completeOnboarding} className="flex flex-col gap-6">

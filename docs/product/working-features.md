@@ -228,10 +228,42 @@ Active scopes are computed per-scope last-write-wins ordered by `created_at`: a 
 
 ### Brand: rocket logo on auth pages
 
-Animated rocket SVG renders at 192 px on `/signup` and `/onboarding`.
+Animated rocket SVG renders at 192 px on `/signup`, `/login`, and
+`/onboarding`.
 
 - Asset: `public/LOGO_ANIMATED_ROCKET.svg`
 - Docs: `docs/development/brand.md` (read before building any page with branding space)
+
+### Brand: animated "I am a Future Maker" wordmark (G7b/c/d)
+
+`<FutureMakerWordmark />` reproduces the landing-page wordmark animation:
+each non-space letter cycles through the seven brand hues over 7s with a
+60ms-per-letter stagger, producing a colored wave across the phrase.
+`prefers-reduced-motion: reduce` swaps the animation for a static
+brand-blue-strong fill. Container is `role="img"` with `aria-label="I am
+a Future Maker"`; per-letter spans are `aria-hidden="true"` so screen
+readers announce the phrase once.
+
+The wordmark renders below the rocket logo on `/signup` and `/login`.
+Onboarding does not get the wordmark (post-auth surface, rocket carries
+the brand anchor). All three auth pages picked up a light typography pass
+in the same slice — `CardTitle` bumped to `text-2xl`, vertical rhythm
+between logo and card harmonized to `gap-8`.
+
+- Component: `components/brand/FutureMakerWordmark.tsx`
+- Keyframes: `app/globals.css` (`@keyframes future-maker-wordmark-cycle`)
+- Docs: `docs/development/brand.md` § Wordmark
+
+**How to test**
+
+- E2E: `npx playwright test tests/e2e/wordmark.spec.ts` — accessible label,
+  per-letter span count, default animation running, reduced-motion
+  fallback.
+- Regression: `npx playwright test tests/e2e/signup.spec.ts tests/e2e/login.spec.ts tests/e2e/onboarding.spec.ts`
+  still passes.
+- Manual: `npm run dev`, open `/signup` and `/login`. Letters of "I am a
+  Future Maker" should ripple through the brand palette. Toggle
+  "Reduce motion" in OS settings → wordmark goes static.
 
 ### Brand: typography + color palette (G7a)
 

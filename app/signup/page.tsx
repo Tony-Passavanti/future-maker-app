@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { FutureMakerWordmark } from "@/components/brand/FutureMakerWordmark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,18 +11,21 @@ import { signup } from "./actions";
 
 export default function SignupPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
-      {/* Logo — see docs/development/brand.md. */}
-      <Image
-        src="/LOGO_ANIMATED_ROCKET.svg"
-        alt="Future Maker Studio"
-        width={192}
-        height={192}
-        priority
-      />
+    <main className="flex min-h-screen flex-col items-center justify-center gap-8 p-6">
+      <div className="flex flex-col items-center gap-4">
+        {/* Logo — see docs/development/brand.md. */}
+        <Image
+          src="/LOGO_ANIMATED_ROCKET.svg"
+          alt="Future Maker Studio"
+          width={192}
+          height={192}
+          priority
+        />
+        <FutureMakerWordmark />
+      </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Create an account</CardTitle>
+          <CardTitle className="text-2xl">Create an account</CardTitle>
         </CardHeader>
         <CardContent>
           <form action={signup} className="flex flex-col gap-4">

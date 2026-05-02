@@ -166,4 +166,34 @@
   body[data-platformer-play-mode="true"] [data-platformer-editor-chrome] {
     display: none;
   }
+
+  /* Future Maker wordmark — per-letter color cycle through the brand palette.
+     The animation is 7s linear infinite; per-letter `animation-delay` (set
+     inline on each letter span by FutureMakerWordmark.tsx) creates the wave.
+     Reduced-motion users get a single static brand color. The resting color
+     and the reduced-motion fallback are deliberately the same so the
+     fallback experience matches the colors the wordmark passes through. */
+  .future-maker-wordmark-letter {
+    display: inline-block;
+    animation: future-maker-wordmark-cycle 7s linear infinite;
+    color: var(--brand-blue-strong);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .future-maker-wordmark-letter {
+      animation: none;
+      color: var(--brand-blue-strong);
+    }
+  }
+}
+
+@keyframes future-maker-wordmark-cycle {
+  0%   { color: var(--brand-teal); }
+  14%  { color: var(--brand-green); }
+  28%  { color: var(--brand-blue); }
+  42%  { color: var(--brand-purple); }
+  56%  { color: var(--brand-pink); }
+  70%  { color: var(--brand-red); }
+  84%  { color: var(--brand-orange); }
+  100% { color: var(--brand-teal); }
 }

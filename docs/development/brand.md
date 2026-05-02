@@ -62,6 +62,43 @@ cycle); use `bg-brand-*-strong` if you need the brand hue behind white text.
 
 ---
 
+## Wordmark — "I am a Future Maker"
+
+The animated wordmark from the live landing page, reproduced as
+`<FutureMakerWordmark />` (`components/brand/FutureMakerWordmark.tsx`).
+
+- **Phrase:** `I am a Future Maker` (single static phrase — the animation
+  is per-letter color cycling, not rotating identities).
+- **Animation:** each non-space letter cycles its `color` through the seven
+  brand hues (teal → green → blue → purple → pink → red → orange) over 7s
+  on an infinite loop. Per-letter `animation-delay` is staggered by 60ms,
+  producing a wave that travels across the phrase.
+- **Reduced motion:** `@media (prefers-reduced-motion: reduce)` swaps the
+  animation for a static `--brand-blue-strong` fill. Tested in Playwright.
+- **Accessibility:** the container is `role="img"` with `aria-label="I am
+  a Future Maker"`; per-letter spans are `aria-hidden="true"`. Screen
+  readers announce the phrase once, not letter-by-letter.
+- **Typography:** `font-heading` (Bricolage Grotesque), bold. Default size
+  is responsive (`text-2xl sm:text-3xl md:text-4xl`); pass a `className`
+  to override.
+
+**Where used today:**
+
+- `app/signup/page.tsx` — below the rocket logo
+- `app/login/page.tsx` — below the rocket logo
+
+Onboarding deliberately omits the wordmark: it's a different surface
+(post-auth, kid-account-setup), and the rocket logo carries the brand
+anchor there.
+
+```tsx
+import { FutureMakerWordmark } from "@/components/brand/FutureMakerWordmark";
+
+<FutureMakerWordmark />
+```
+
+---
+
 ## Logo — rocket
 
 - **File:** `public/LOGO_ANIMATED_ROCKET.svg`
