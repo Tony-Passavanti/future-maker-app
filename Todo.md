@@ -11,7 +11,7 @@ Ordered by priority. Review this file at the start of each session before pickin
 - **Day 4:** mostly absorbed elsewhere; see Day 4 section below for what shipped vs. moved to Day 7.
 - **Day 5:** Platformer engine shipped in PR #24.
 - **Day 6:** live Platformer config editor shipped in PR #26.
-- **Up next:** Day 9 — full-screen play mode and demo-grade polish pass.
+- **Up next:** Day 9 — play mode + polish + session tracking + game rename + read-only admin dashboard (slices G1–G9).
 - **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
@@ -177,12 +177,47 @@ Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty i
 - ⏭️ Wrap the accept-path `logEvent` call in `acceptChattyImagePreviewForUser` in try/catch so an observability failure (RPC outage, network blip) cannot break the user-visible accept response after the sprite has already been persisted. Slice should add a Vitest case where `logEvent` throws and the action still returns `{ ok: true }` plus a one-line `console.error` breadcrumb.
 - ⏭️ In `rejectChattyImagePreviewForUser`, add a `console.warn` on the invalid-token branch so HMAC-secret-rotation deploy mismatches leave a server-side breadcrumb instead of silently no-op'ing every reject (which would also leak staged bytes indefinitely). Slice should add a Vitest case spying `console.warn` on a tampered token.
 
-### Day 9 — Wed Apr 30 — Play mode + polish pass 1
+### Day 9 — Wed Apr 30 — Play mode + polish + sessions + admin
 
-- Full-screen play mode (hide editor, show game only, Esc to return).
-- Loading states, error toasts, empty states.
-- Brand-ish styling pass (fonts, colors, Chatty avatar).
-- **Ship:** demo-grade visual polish on the happy path.
+Original Day 9 was play mode + polish only. Expanded 2026-05-02 to also cover
+session tracking, game rename, and a read-only admin dashboard so the demo
+walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
+
+- ⏭️ **G1 — Rename game (editor header):** pencil icon to the right of the
+  title on `/games/[id]` with `title="Edit Name"`; click → inline editable
+  input → server action updates `projects.name`. RLS already scopes by
+  `pseudonym_id`. Zone 2 test on the action; Zone 3 happy path.
+- ⏭️ **G2 — Rename game (`/my-games` card):** reuses G1's server action;
+  same pencil affordance on the card. Zone 3 test.
+- ⏭️ **G3 — Open/close session on editor mount:** insert one `sessions` row
+  when `/games/[id]` loads; close on unmount / route-change / `visibilitychange`
+  via `navigator.sendBeacon` best-effort. One session = one sitting (edit and
+  play interleave inside it). Zone 2 test on the open/close server actions.
+- ⏭️ **G4 — Thread `session_id` through event writes:** add `session_id`
+  parameter to `logEvent` and the three RPCs (`log_ai_interaction_event`,
+  `save_chatty_edit_event`, `log_safety_event`); editor passes the active
+  session id from G3 into chatty + image + save call sites. Zone 2 tests on
+  each RPC update.
+- ⏭️ **G5 — Full-screen play mode:** hide editor chrome, render game only,
+  Esc to return. Logs `play_started` / `play_ended` events tied to the active
+  `session_id` (no new session row — see G3 reasoning).
+- ⏭️ **G6 — Polish: loading + empty + error toasts:** add `sonner` (deferred
+  shadcn from §3 above); toasts on save success/failure and image-gen failure;
+  skeletons on `/my-games` and editor load.
+- ⏭️ **G7 — Brand styling pass:** per `docs/development/brand.md` — fonts,
+  colors, Chatty avatar. Applies to header, auth screens, splash/empty states.
+- ⏭️ **G8 — Admin dashboard: session list:** `/admin` route gated by an email
+  allowlist in `FMS_ADMIN_EMAILS` env var (`.env.example` adds the empty key;
+  real value in `.env.local` only). Lists recent sessions: child pseudonym,
+  project name, opened/closed timestamps, event count. Read-only.
+- ⏭️ **G9 — Admin: session detail drill-down:** `/admin/sessions/[id]` shows
+  the event timeline for one session — chatty prompts + responses, image gen
+  attempts (accepted/rejected), saves, safety events. Decrypts
+  `safety_events.trigger_content_encrypted` server-side for display.
+
+- **Ship:** demo-grade visual polish on the happy path; every Chatty edit,
+  image-gen attempt, and play burst attributable to a `sessions` row visible
+  in the admin view.
 
 ### Day 10 — Thu May 1 — End-to-end rehearsal + safety hardening
 
