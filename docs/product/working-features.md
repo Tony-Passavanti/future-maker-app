@@ -233,6 +233,44 @@ Animated rocket SVG renders at 192 px on `/signup` and `/onboarding`.
 - Asset: `public/LOGO_ANIMATED_ROCKET.svg`
 - Docs: `docs/development/brand.md` (read before building any page with branding space)
 
+### Brand: typography + color palette (G7a)
+
+Every screen renders body copy in **DM Sans** and headings (`font-heading`,
+including `CardTitle`) in **Bricolage Grotesque**, sourced from the live
+landing page (futuremakerstudio.ai). Both load via `next/font/google` in
+`app/layout.tsx`. The document `<title>` and meta description are set to the
+Future Maker Studio brand copy (was the create-next-app placeholder).
+
+The Future Maker color palette is wired as CSS vars in `app/globals.css` and
+exposed to Tailwind as `bg-brand-{teal,green,blue,purple,pink,red,orange}`,
+plus `bg-brand-blue-strong` / `bg-brand-purple-strong` darker companions.
+Semantic tokens: `--primary` and `--ring` use `--brand-blue-strong`
+(`#2D6BB8`, 5.34:1 on white); `--accent` uses `--brand-purple-strong`
+(`#7553BF`, 5.56:1 on white). Canonical `--brand-blue` (`#4A8FD9`) and
+`--brand-purple` (`#8B6AD9`) stay for decorative use where contrast isn't
+the constraint (animated wordmark, badges on white). Slate stays for neutral
+chrome (`--muted`, `--border`, `--secondary`); `--destructive` unchanged.
+Rationale and the canonical-vs-strong distinction are documented in
+`docs/development/brand.md` § Color palette.
+
+**Cascade effect — site-wide:** because shadcn `Button` defaults to
+`bg-primary` and `CardTitle` to `font-heading`, every existing default
+button across the app (signup, login, onboarding, my-account, my-games,
+editor save bar) now renders in brand-blue-strong, every Chatty user-message
+bubble renders in brand-blue-strong, every DropdownMenu focus surface
+renders in brand-purple-strong, and every Card title renders in Bricolage
+Grotesque. Subsequent G7b–G7h slices restyle the rest of each screen on top
+of this baseline.
+
+- Layout: `app/layout.tsx`
+- Tokens: `app/globals.css`
+- Docs: `docs/development/brand.md` § Typography, § Color palette
+
+**How to test**
+
+- Manual: `npm run dev`, open any page. Heading text on Cards renders in
+  Bricolage Grotesque; body in DM Sans. Default buttons render in brand blue.
+
 ### Database schema (12 migrations through image storage buckets)
 
 Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
