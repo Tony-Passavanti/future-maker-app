@@ -8,6 +8,7 @@ import {
   savePlatformerConfig,
 } from "@/app/(app)/games/[id]/actions";
 import { Chatty } from "@/components/Chatty";
+import { useEditorSessionId } from "@/components/sessions/EditorSessionProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +19,6 @@ import { PlatformerPreview } from "./PlatformerPreview";
 type PlatformerEditorProps = {
   projectId: string;
   initialConfig: PlatformerConfig;
-  activeSessionId: string | null;
 };
 
 type SaveStatus = "idle" | "saved" | "error";
@@ -26,8 +26,8 @@ type SaveStatus = "idle" | "saved" | "error";
 export function PlatformerEditor({
   projectId,
   initialConfig,
-  activeSessionId,
 }: PlatformerEditorProps) {
+  const activeSessionId = useEditorSessionId();
   const [config, setConfig] = useState(initialConfig);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);

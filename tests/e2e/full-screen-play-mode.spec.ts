@@ -35,64 +35,6 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
-async function openSessionForEmail(email: string, projectId: string) {
-  const admin = adminClient();
-  const { data: account, error: accountError } = await admin
-    .from("accounts")
-    .select("id")
-    .eq("email", email)
-    .single();
-  if (accountError) {
-    throw new Error(accountError.message);
-  }
-
-  const { data: child, error: childError } = await admin
-    .from("child_profiles")
-    .select("id")
-    .eq("account_id", account.id)
-    .single();
-  if (childError) {
-    throw new Error(childError.message);
-  }
-
-  const { data: pseudo, error: pseudoError } = await admin
-    .from("user_pseudonyms")
-    .select("pseudonym_id")
-    .eq("child_profile_id", child.id)
-    .single();
-  if (pseudoError) {
-    throw new Error(pseudoError.message);
-  }
-
-  const { data: session, error: sessionError } = await admin
-    .from("sessions")
-    .insert({ pseudonym_id: pseudo.pseudonym_id })
-    .select("id")
-    .single();
-  if (
-    sessionError?.message.includes('column "project_id"') ||
-    sessionError?.message.includes('column "project_id" of relation "sessions"')
-  ) {
-    const { data: projectSession, error: projectSessionError } = await admin
-      .from("sessions")
-      .insert({
-        pseudonym_id: pseudo.pseudonym_id,
-        project_id: projectId,
-      } as never)
-      .select("id")
-      .single();
-    if (projectSessionError) {
-      throw new Error(projectSessionError.message);
-    }
-    return projectSession.id;
-  }
-  if (sessionError) {
-    throw new Error(sessionError.message);
-  }
-
-  return session.id;
-}
-
 async function playEventsForSession(sessionId: string) {
   const { data, error } = await adminClient()
     .from("events")
@@ -115,11 +57,15 @@ test("Play Mode hides editor chrome, exits with Esc, and logs play events", asyn
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
-  const projectId = page.url().split("/").at(-1)!;
-  const staleSessionId = await openSessionForEmail(email, projectId);
-  await page.waitForTimeout(10);
-  const sessionId = await openSessionForEmail(email, projectId);
-  await page.reload();
+
+  // EditorSessionProvider opens the active session client-side; read
+  // the resolved id from the DOM marker once the open server action
+  // has resolved so the play_started event lands with the expected
+  // session_id without racing React 18 Strict Mode's dev double-invoke.
+  await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
 
   await page.getByRole("button", { name: "Play" }).click();
 
@@ -150,5 +96,4 @@ test("Play Mode hides editor chrome, exits with Esc, and logs play events", asyn
       { event_type: "play_started", session_id: sessionId },
       { event_type: "play_ended", session_id: sessionId },
     ]);
-  expect(await playEventsForSession(staleSessionId)).toEqual([]);
 });

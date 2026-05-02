@@ -656,6 +656,7 @@ export type Database = {
           id: string
           idle_duration_ms: number | null
           platform_version: string | null
+          project_id: string
           pseudonym_id: string
           re_engagement_trigger: string | null
           started_at: string
@@ -668,6 +669,7 @@ export type Database = {
           id?: string
           idle_duration_ms?: number | null
           platform_version?: string | null
+          project_id: string
           pseudonym_id: string
           re_engagement_trigger?: string | null
           started_at?: string
@@ -680,11 +682,19 @@ export type Database = {
           id?: string
           idle_duration_ms?: number | null
           platform_version?: string | null
+          project_id?: string
           pseudonym_id?: string
           re_engagement_trigger?: string | null
           started_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "sessions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sessions_pseudonym_id_fkey"
             columns: ["pseudonym_id"]

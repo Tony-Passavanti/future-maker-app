@@ -21,7 +21,6 @@ describe("PlatformerEditor", () => {
       <PlatformerEditor
         projectId="project-1"
         initialConfig={DEFAULT_PLATFORMER_CONFIG}
-        activeSessionId={null}
       />,
     );
 

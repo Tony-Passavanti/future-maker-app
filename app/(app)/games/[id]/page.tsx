@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { PlatformerEditor } from "@/components/platformer/PlatformerEditor";
 import { EditableProjectTitle } from "@/components/projects/EditableProjectTitle";
+import { EditorSessionProvider } from "@/components/sessions/EditorSessionProvider";
 import { resolvePlatformerConfig } from "@/lib/platformer/config";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -12,6 +13,12 @@ import { createClient } from "@/lib/supabase/server";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Server-side seed for the EditorSessionProvider's initial value.
+// On a fresh navigation there is no row yet and this returns null;
+// the client-side tracker opens a row on mount and populates the
+// context. On a reload while a previous session row is still open
+// (pagehide beacon hadn't completed yet) this returns that row, so
+// the context never flickers through null on first paint.
 async function findActiveSessionId(projectId: string) {
   const supabase = await createClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -32,31 +39,19 @@ async function findActiveSessionId(projectId: string) {
     activeChildId,
   });
 
-  const baseSessionQuery = () =>
-    admin
-      .from("sessions")
-      .select("id")
-      .eq("pseudonym_id", pseudonymId)
-      .is("ended_at", null)
-      .order("started_at", { ascending: false })
-      .limit(1);
-
-  const { data, error } = await baseSessionQuery()
-    .filter("project_id", "eq", projectId)
+  const { data, error } = await admin
+    .from("sessions")
+    .select("id")
+    .eq("pseudonym_id", pseudonymId)
+    .eq("project_id", projectId)
+    .is("ended_at", null)
+    .order("started_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
-  if (!error) {
-    return data?.id ?? null;
-  }
-  if (!error.message.includes('column "project_id"')) {
+  if (error) {
     throw new Error(`Failed to load active session: ${error.message}`);
   }
-
-  const { data: fallbackData, error: fallbackError } =
-    await baseSessionQuery().maybeSingle();
-  if (fallbackError) {
-    throw new Error(`Failed to load active session: ${fallbackError.message}`);
-  }
-  return fallbackData?.id ?? null;
+  return data?.id ?? null;
 }
 
 export default async function EditorPage({
@@ -87,6 +82,8 @@ export default async function EditorPage({
     notFound();
   }
 
+  const initialSessionId = await findActiveSessionId(project.id);
+
   return (
     <main className="flex flex-1 flex-col p-6">
       <div data-platformer-editor-chrome>
@@ -101,11 +98,15 @@ export default async function EditorPage({
           initialName={project.name}
         />
       </div>
-      <PlatformerEditor
+      <EditorSessionProvider
         projectId={project.id}
-        initialConfig={resolvePlatformerConfig(project.game_state)}
-        activeSessionId={await findActiveSessionId(project.id)}
-      />
+        initialSessionId={initialSessionId}
+      >
+        <PlatformerEditor
+          projectId={project.id}
+          initialConfig={resolvePlatformerConfig(project.game_state)}
+        />
+      </EditorSessionProvider>
     </main>
   );
 }
