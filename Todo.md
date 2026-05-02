@@ -2,16 +2,16 @@
 
 Ordered by priority. Review this file at the start of each session before picking up work.
 
-## Where we are right now (2026-05-01, Day 8 closed)
+## Where we are right now (2026-05-02, Day 9 in progress)
 
-- **Sprint status:** Day 7 Chatty structured edits are merged through F5; Day 8 fully closed — image-preview gate, accept/apply, accepted-attempt logging, and reject-with-cleanup all merged.
-- **Last merged:** PR #37 (accepted ai_interaction logging) + Day 8 reject slice on `feat/chatty-image-reject`.
+- **Sprint status:** Day 8 is fully closed. Day 9 has shipped game rename from the editor header, editor session open/close tracking, session_id threading through event writes, and full-screen play mode with follow-up review fixes.
+- **Last merged:** PR #47 (fixes from PR #46 review: preserve editor state during play mode and pause the hidden editor preview).
 - **Days 1-3:** shipped on schedule (Slices A, C1, D1, D2, D3a-d).
 - **Day 3 rollover (app shell + my-games + New Game + editor shell):** shipped post-Day-3 as Slices E1-E5 (PRs #16, #17, #18, #19, #20, #22) by Day 5 morning.
 - **Day 4:** mostly absorbed elsewhere; see Day 4 section below for what shipped vs. moved to Day 7.
 - **Day 5:** Platformer engine shipped in PR #24.
 - **Day 6:** live Platformer config editor shipped in PR #26.
-- **Up next:** Day 9 — play mode + polish + session tracking + game rename + read-only admin dashboard (slices G1–G9).
+- **Up next:** Continue Day 9 with the remaining slices: G2 (`/my-games` rename), G6 polish/toasts, G7 brand pass, and G8-G9 admin dashboard.
 - **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
@@ -183,24 +183,24 @@ Original Day 9 was play mode + polish only. Expanded 2026-05-02 to also cover
 session tracking, game rename, and a read-only admin dashboard so the demo
 walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
 
-- ⏭️ **G1 — Rename game (editor header):** pencil icon to the right of the
+- ✅ **G1 — Rename game (editor header):** pencil icon to the right of the
   title on `/games/[id]` with `title="Edit Name"`; click → inline editable
   input → server action updates `projects.name`. RLS already scopes by
-  `pseudonym_id`. Zone 2 test on the action; Zone 3 happy path.
+  `pseudonym_id`. Shipped in PR #44.
 - ⏭️ **G2 — Rename game (`/my-games` card):** reuses G1's server action;
   same pencil affordance on the card. Zone 3 test.
-- ⏭️ **G3 — Open/close session on editor mount:** insert one `sessions` row
+- ✅ **G3 — Open/close session on editor mount:** insert one `sessions` row
   when `/games/[id]` loads; close on unmount / route-change / `visibilitychange`
   via `navigator.sendBeacon` best-effort. One session = one sitting (edit and
-  play interleave inside it). Zone 2 test on the open/close server actions.
-- ⏭️ **G4 — Thread `session_id` through event writes:** add `session_id`
+  play interleave inside it). Shipped in PR #45.
+- ✅ **G4 — Thread `session_id` through event writes:** add `session_id`
   parameter to `logEvent` and the three RPCs (`log_ai_interaction_event`,
   `save_chatty_edit_event`, `log_safety_event`); editor passes the active
-  session id from G3 into chatty + image + save call sites. Zone 2 tests on
-  each RPC update.
+  session id from G3 into chatty + image + save call sites.
 - ✅ **G5 — Full-screen play mode:** hide editor chrome, render game only,
   Esc to return. Logs `play_started` / `play_ended` events tied to the active
-  `session_id` (no new session row — see G3 reasoning).
+  `session_id` (no new session row — see G3 reasoning). Shipped in PR #46;
+  review fixes shipped in PR #47.
 - ⏭️ **G6 — Polish: loading + empty + error toasts:** add `sonner` (deferred
   shadcn from §3 above); toasts on save success/failure and image-gen failure;
   skeletons on `/my-games` and editor load.
