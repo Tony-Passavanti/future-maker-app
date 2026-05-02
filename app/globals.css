@@ -127,4 +127,9 @@
   html {
     @apply font-sans;
   }
+
+  body[data-platformer-play-mode="true"] [data-app-shell-header],
+  body[data-platformer-play-mode="true"] [data-platformer-editor-chrome] {
+    display: none;
+  }
 }

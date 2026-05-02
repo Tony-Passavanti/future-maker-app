@@ -4,7 +4,10 @@ import { UserMenu } from "@/components/UserMenu";
 
 export function AppShellHeader() {
   return (
-    <header className="flex h-14 items-center gap-3 border-b px-6">
+    <header
+      data-app-shell-header
+      className="flex h-14 items-center gap-3 border-b px-6"
+    >
       <Image
         src="/LOGO_ANIMATED_ROCKET.svg"
         alt="Future Maker Studio"

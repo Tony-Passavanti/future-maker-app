@@ -11,6 +11,7 @@ import {
   type RejectChattyImagePreviewResult,
 } from "@/lib/chatty/imagePreview";
 import { sendChattyMessageForUser } from "@/lib/chatty/sendMessage";
+import { logEvent } from "@/lib/logEvent";
 import {
   savePlatformerConfigForUser,
   type SavePlatformerConfigResult,
@@ -20,8 +21,15 @@ import {
   renameProjectForUser,
   type RenameProjectResult,
 } from "@/lib/projects/renameProject";
+import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+
+export type LogPlatformerPlayModeEventResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+const PLAY_MODE_EVENT_TYPES = new Set(["play_started", "play_ended"]);
 
 export async function savePlatformerConfig(
   projectId: string,
@@ -87,6 +95,79 @@ export async function renameProject(
   revalidatePath(`/games/${projectId}`);
   revalidatePath("/my-games");
   return result;
+}
+
+export async function logPlatformerPlayModeEvent(
+  projectId: string,
+  eventType: string,
+  sessionId: string | null,
+): Promise<LogPlatformerPlayModeEventResult> {
+  if (!PLAY_MODE_EVENT_TYPES.has(eventType)) {
+    return { ok: false, error: "Invalid play event type." };
+  }
+
+  const supabase = await createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const admin = createAdminClient();
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+
+  const { data: project, error: projectError } = await admin
+    .from("projects")
+    .select("id")
+    .eq("id", projectId)
+    .eq("pseudonym_id", pseudonymId)
+    .maybeSingle();
+  if (projectError) {
+    return {
+      ok: false,
+      error: `Failed to load project: ${projectError.message}`,
+    };
+  }
+  if (!project) {
+    return { ok: false, error: "Project not found." };
+  }
+
+  if (sessionId) {
+    const { data: activeSession, error: sessionError } = await admin
+      .from("sessions")
+      .select("id")
+      .eq("id", sessionId)
+      .eq("pseudonym_id", pseudonymId)
+      .is("ended_at", null)
+      .maybeSingle();
+    if (sessionError) {
+      return {
+        ok: false,
+        error: `Failed to load active session: ${sessionError.message}`,
+      };
+    }
+    if (!activeSession) {
+      return { ok: false, error: "Active session not found." };
+    }
+  }
+
+  await logEvent(admin, {
+    childProfileId: activeChildId,
+    eventType,
+    sessionId,
+    payload: { project_id: projectId },
+  });
+
+  return { ok: true };
 }
 
 export async function generateChattyImagePreview(

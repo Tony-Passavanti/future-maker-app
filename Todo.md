@@ -198,7 +198,7 @@ walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
   `save_chatty_edit_event`, `log_safety_event`); editor passes the active
   session id from G3 into chatty + image + save call sites. Zone 2 tests on
   each RPC update.
-- ⏭️ **G5 — Full-screen play mode:** hide editor chrome, render game only,
+- ✅ **G5 — Full-screen play mode:** hide editor chrome, render game only,
   Esc to return. Logs `play_started` / `play_ended` events tied to the active
   `session_id` (no new session row — see G3 reasoning).
 - ⏭️ **G6 — Polish: loading + empty + error toasts:** add `sonner` (deferred

@@ -1,8 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Maximize2 } from "lucide-react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 
-import { savePlatformerConfig } from "@/app/(app)/games/[id]/actions";
+import {
+  logPlatformerPlayModeEvent,
+  savePlatformerConfig,
+} from "@/app/(app)/games/[id]/actions";
 import { Chatty } from "@/components/Chatty";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +18,7 @@ import { PlatformerPreview } from "./PlatformerPreview";
 type PlatformerEditorProps = {
   projectId: string;
   initialConfig: PlatformerConfig;
+  activeSessionId: string | null;
 };
 
 type SaveStatus = "idle" | "saved" | "error";
@@ -21,12 +26,14 @@ type SaveStatus = "idle" | "saved" | "error";
 export function PlatformerEditor({
   projectId,
   initialConfig,
+  activeSessionId,
 }: PlatformerEditorProps) {
   const [config, setConfig] = useState(initialConfig);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hasUnsavedManualChanges, setHasUnsavedManualChanges] = useState(false);
   const [isChattyPending, setIsChattyPending] = useState(false);
+  const [isPlayMode, setIsPlayMode] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const firstLevel = config.levels[0];
@@ -68,6 +75,57 @@ export function PlatformerEditor({
     });
   }
 
+  const enterPlayMode = useCallback(() => {
+    document.body.dataset.platformerPlayMode = "true";
+    setIsPlayMode(true);
+    void logPlatformerPlayModeEvent(projectId, "play_started", activeSessionId);
+  }, [activeSessionId, projectId]);
+
+  const exitPlayMode = useCallback(() => {
+    delete document.body.dataset.platformerPlayMode;
+    setIsPlayMode(false);
+    void logPlatformerPlayModeEvent(projectId, "play_ended", activeSessionId);
+  }, [activeSessionId, projectId]);
+
+  useEffect(() => {
+    if (!isPlayMode) {
+      return;
+    }
+
+    document.body.dataset.platformerPlayMode = "true";
+    return () => {
+      delete document.body.dataset.platformerPlayMode;
+    };
+  }, [isPlayMode]);
+
+  useEffect(() => {
+    if (!isPlayMode) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.code === "Escape") {
+        exitPlayMode();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [exitPlayMode, isPlayMode]);
+
+  if (isPlayMode) {
+    return (
+      <div
+        data-testid="platformer-play-mode"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-4"
+      >
+        <div className="h-full w-full max-w-[calc((100vh-5rem)*16/9)]">
+          <PlatformerPreview config={config} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-5">
       <section
@@ -75,7 +133,17 @@ export function PlatformerEditor({
         aria-label="Game preview"
         className="bg-muted flex min-h-[420px] items-center justify-center rounded-lg border lg:col-span-3"
       >
-        <PlatformerPreview config={config} />
+        <div className="flex h-full w-full flex-col gap-3 p-3">
+          <div className="flex justify-end">
+            <Button type="button" onClick={enterPlayMode}>
+              <Maximize2 data-icon="inline-start" />
+              Play
+            </Button>
+          </div>
+          <div className="min-h-0 flex-1">
+            <PlatformerPreview config={config} />
+          </div>
+        </div>
       </section>
       <section
         data-testid="editor-chatty-pane"
