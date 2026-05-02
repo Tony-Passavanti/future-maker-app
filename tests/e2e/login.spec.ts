@@ -32,3 +32,14 @@ test("existing onboarded parent signs in and lands on /my-account", async ({
   await expect(page).toHaveURL(/\/my-account$/);
   await expect(page.getByText("Ada")).toBeVisible();
 });
+
+test("login page links to signup for visitors without an account", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  const signupLink = page.getByRole("link", { name: /sign up/i });
+  await expect(signupLink).toBeVisible();
+  await signupLink.click();
+  await expect(page).toHaveURL(/\/signup$/);
+  await expect(page.getByLabel("Email")).toBeVisible();
+});

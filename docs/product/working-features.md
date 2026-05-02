@@ -19,7 +19,7 @@ Reflects: `main` through Day 8 accept slice (`Chatty` image accept/apply).
 
 ### Parent signup
 
-Email + password creates an `auth.users` row and a matching `public.accounts` row, then redirects to `/onboarding`.
+Email + password creates an `auth.users` row and a matching `public.accounts` row, then redirects to `/onboarding`. The page also renders an "Already have an account? Sign in" link to `/login` for returning parents who hit signup by mistake.
 
 - Route: `app/signup/page.tsx`
 - Action: `app/signup/actions.ts`
@@ -60,7 +60,7 @@ The defensive `if (!user) redirect("/login")` previously in `app/my-account/page
 
 ### Parent login
 
-Existing parent signs in with email + password on `/login` (shadcn form, mirrors `/signup`). The action calls `supabase.auth.signInWithPassword` and redirects to `/my-account`. Same session-only cookie rules apply (see "Parent signup" above — closing the browser signs the parent out).
+Existing parent signs in with email + password on `/login` (shadcn form, mirrors `/signup`). The action calls `supabase.auth.signInWithPassword` and redirects to `/my-account`. Same session-only cookie rules apply (see "Parent signup" above — closing the browser signs the parent out). The page also renders a "No account? Sign up" link to `/signup` for first-time visitors.
 
 - Route: `app/login/page.tsx`
 - Action: `app/login/actions.ts`

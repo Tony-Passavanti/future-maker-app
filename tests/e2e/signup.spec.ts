@@ -27,3 +27,14 @@ test("new parent signs up and lands on /onboarding", async ({ page }) => {
     expect(c.expires, `cookie ${c.name} should be session-only`).toBe(-1);
   }
 });
+
+test("signup page links to login for visitors who already have an account", async ({
+  page,
+}) => {
+  await page.goto("/signup");
+  const loginLink = page.getByRole("link", { name: /sign in/i });
+  await expect(loginLink).toBeVisible();
+  await loginLink.click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
