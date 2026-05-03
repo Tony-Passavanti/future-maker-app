@@ -110,7 +110,7 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 ### App shell (protected routes)
 
-`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo in a subtle brand-blue treatment and the static `font-heading` "Future Maker Studio" wordmark per `docs/development/brand.md`, and a right-aligned **Account** dropdown menu containing **Sign out**. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell.
+`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo in a subtle brand-blue treatment and the static `font-heading` "Future Maker Studio" wordmark per `docs/development/brand.md`, and a right-aligned **Account** dropdown menu containing **Sign out**. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell. Route-level loading skeletons for `/my-games` and `/games/[id]` use the same G7 app-card chrome as their loaded screens.
 
 - Layout: `app/(app)/layout.tsx`
 - Header: `components/AppShellHeader.tsx`
@@ -165,7 +165,7 @@ The preview starts paused with `Level 1 - Press Space to start`. Space starts th
 
 The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config. The save path validates bounded Platformer config, normalizes persisted JSON to strip unknown client keys, scopes writes by the active child's resolved `pseudonym_id`, and disables editable controls while saving so stale responses cannot mark newer local edits as saved.
 
-Saving raises a toast on success or failure while keeping the inline saved/error status near the button. Image-generation failures in Chatty also raise a toast with the same kid-safe error text shown inline.
+Saving raises a brand-themed rich-color toast on success or failure while keeping the inline saved/error status near the button. Image-generation failures in Chatty also raise a toast with the same kid-safe error text shown inline. Toast theme guidance lives in `docs/development/brand.md`.
 
 The preview pane includes **Play**, which enters a full-screen play mode that hides the app/editor chrome and renders only the game. Pressing Escape returns to the editor without losing in-memory editor state, including a draft Chatty prompt. Entering and exiting play mode writes `play_started` and `play_ended` events through `logEvent`; if an open editor session row exists for the active child, both events use that `session_id`.
 
@@ -204,9 +204,9 @@ Reached via the **Play** button on `/my-account`. Lists the active child's proje
 - Route: `app/(app)/my-games/page.tsx`
 - Action: `app/(app)/my-games/actions.ts` — `createPlatformerProject` resolves the active child's `pseudonym_id` via the admin client (the JWT claim isn't surfaced through `getUser()`), then inserts a `projects` row (`genre = 'platformer'`, `template_id = 'platformer-v1'`, name auto-numbered `Platformer N`) using the service role since `projects` has no INSERT policy. After insert it `revalidatePath('/my-games')` and redirects back so the new card is visible.
 
-The empty state shows "No games yet." Clicking **New Game** in the header creates the first project and redirects into the editor at `/games/[id]`; subsequent clicks auto-increment the suffix. Each card is also a link to its project's editor.
+The empty state shows a branded "Ready to make your first game?" prompt with a short Platformer/Chatty hint. Clicking **New Game** in the header creates the first project and redirects into the editor at `/games/[id]`; subsequent clicks auto-increment the suffix. Each card is also a link to its project's editor.
 
-Route-level loading skeletons render while `/my-games` and `/games/[id]` stream in during client-side navigation.
+Route-level loading skeletons render with G7 app-card chrome while `/my-games` and `/games/[id]` stream in during client-side navigation.
 
 **How to test**
 

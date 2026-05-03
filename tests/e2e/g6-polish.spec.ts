@@ -30,5 +30,7 @@ test("editor save shows a success toast", async ({ page }) => {
   await page.getByLabel("Level 1 name").fill("Toast Town");
   await page.getByRole("button", { name: "Save" }).click();
 
-  await expect(page.getByText("Game saved")).toBeVisible();
+  const toast = page.getByText("Game saved");
+  await expect(toast).toBeVisible();
+  await expect(toast).toHaveCSS("color", "rgb(45, 107, 184)");
 });

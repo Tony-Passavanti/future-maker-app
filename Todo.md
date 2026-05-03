@@ -218,7 +218,7 @@ walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
   - ✅ **G7e — App shell header polish.**
   - ✅ **G7f — `/my-account` restyle.**
   - ✅ **G7g — Editor chrome polish (Chatty panel, toolbar, save bar).**
-  - ⏭️ **G7h — Empty / loading states + sonner toast theme.**
+  - ✅ **G7h — Empty / loading states + sonner toast theme.**
 - ⏭️ **G8 — Admin dashboard: session list:** `/admin` route gated by an email
   allowlist in `FMS_ADMIN_EMAILS` env var (`.env.example` adds the empty key;
   real value in `.env.local` only). Lists recent sessions: child pseudonym,
