@@ -27,7 +27,12 @@ const PROMPT_ORIGINS = [
   "template",
   "suggestion_modified",
 ] as const;
-const RESPONSE_DISPOSITIONS = ["accepted", "edited", "rejected"] as const;
+const RESPONSE_DISPOSITIONS = [
+  "accepted",
+  "edited",
+  "rejected",
+  "unsupported",
+] as const;
 
 function filterPayload(
   payload: Record<string, unknown>,

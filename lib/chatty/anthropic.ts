@@ -2,10 +2,9 @@ import type { PlatformerConfig } from "@/lib/platformer/types";
 
 import type { ChattyEditPayload } from "./applyEdits";
 
-export type ChattyModelResult = {
-  reply: string;
-  editPayload: ChattyEditPayload;
-};
+export type ChattyModelResult =
+  | { kind: "edit"; reply: string; editPayload: ChattyEditPayload }
+  | { kind: "decline"; reply: string };
 
 export type ChattyModelClient = (input: {
   prompt: string;
@@ -13,6 +12,7 @@ export type ChattyModelClient = (input: {
 }) => Promise<ChattyModelResult>;
 
 const MODEL = "claude-sonnet-4-6";
+const MAX_EDITS_PER_RESPONSE = 6;
 
 const EDIT_TOOL_SCHEMA = {
   type: "object",
@@ -91,14 +91,48 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function textFromContentBlock(value: unknown) {
+  if (
+    !isRecord(value) ||
+    value.type !== "text" ||
+    typeof value.text !== "string"
+  ) {
+    return null;
+  }
+
+  return value.text.trim() || null;
+}
+
+function editsFromToolInput(input: unknown): ChattyEditPayload["edits"] {
+  if (
+    !isRecord(input) ||
+    input.schema_version !== 1 ||
+    !Array.isArray(input.edits) ||
+    input.edits.length < 1 ||
+    input.edits.length > MAX_EDITS_PER_RESPONSE
+  ) {
+    throw new Error("Anthropic response included an invalid edit payload.");
+  }
+
+  return input.edits as ChattyEditPayload["edits"];
+}
+
 export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
   const lowerPrompt = prompt.toLowerCase();
   if (lowerPrompt.includes("slow")) {
     await new Promise((resolve) => setTimeout(resolve, 750));
   }
 
+  if (lowerPrompt.includes("unsupported")) {
+    return {
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    };
+  }
+
   if (lowerPrompt.includes("blue")) {
     return {
+      kind: "edit",
       reply: "I changed the character color to blue.",
       editPayload: {
         schema_version: 1,
@@ -108,6 +142,7 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
   }
 
   return {
+    kind: "edit",
     reply: "I made a small jump-height tweak.",
     editPayload: {
       schema_version: 1,
@@ -140,7 +175,7 @@ export const anthropicChattyModelClient: ChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly game editing assistant. Return exactly one tool call that edits the provided Platformer config. Do not generate code.",
+        "You are Chatty, a kid-friendly game editing assistant for a platformer game.\n\nYou can make these changes:\n- Character color (any color)\n- Character name\n- Character speed (50-1000)\n- Character jump height (100-2000)\n- World background color (any color)\n- Level name\n\nIf the user's request maps to one or more of these, call the apply_platformer_edits tool. If it does not, reply with a short, friendly sentence explaining that you can't do that yet. Do not force an unrelated edit. Do not generate code.",
       messages: [
         {
           role: "user",
@@ -158,7 +193,7 @@ export const anthropicChattyModelClient: ChattyModelClient = async ({
           input_schema: EDIT_TOOL_SCHEMA,
         },
       ],
-      tool_choice: { type: "tool", name: "apply_platformer_edits" },
+      tool_choice: { type: "auto" },
     }),
   });
 
@@ -171,18 +206,40 @@ export const anthropicChattyModelClient: ChattyModelClient = async ({
     throw new Error("Anthropic response did not include content.");
   }
 
-  const toolUse = body.content.find(
+  const toolUses = body.content.filter(
     (item) =>
       isRecord(item) &&
       item.type === "tool_use" &&
       item.name === "apply_platformer_edits",
   );
-  if (!isRecord(toolUse)) {
-    throw new Error("Anthropic response did not include a tool call.");
+  if (toolUses.length === 0) {
+    return {
+      kind: "decline",
+      reply:
+        body.content.map(textFromContentBlock).find(Boolean) ??
+        "Sorry, I can't do that quite yet!",
+    };
+  }
+
+  const firstToolUseIndex = body.content.indexOf(toolUses[0]);
+
+  const edits = toolUses.flatMap((toolUse) =>
+    isRecord(toolUse) ? editsFromToolInput(toolUse.input) : [],
+  );
+  if (edits.length > MAX_EDITS_PER_RESPONSE) {
+    throw new Error("Anthropic response included too many edits.");
   }
 
   return {
-    reply: "I updated your game.",
-    editPayload: toolUse.input as ChattyEditPayload,
+    kind: "edit",
+    reply:
+      body.content
+        .slice(0, firstToolUseIndex)
+        .map(textFromContentBlock)
+        .find(Boolean) ?? "I updated your game.",
+    editPayload: {
+      schema_version: 1,
+      edits,
+    },
   };
 };

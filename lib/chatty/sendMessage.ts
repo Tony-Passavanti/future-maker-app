@@ -115,11 +115,17 @@ export async function sendChattyMessageForUser(
     };
   }
 
-  let nextConfig: PlatformerConfig;
-  try {
-    nextConfig = applyChattyEdits(currentConfig, modelResult.editPayload);
-  } catch {
-    return { ok: false, error: "Chatty returned an invalid edit." };
+  let nextConfig = currentConfig;
+  let responseDisposition: "accepted" | "unsupported" = "unsupported";
+  let editDelta: Json | null = null;
+  if (modelResult.kind === "edit") {
+    try {
+      nextConfig = applyChattyEdits(currentConfig, modelResult.editPayload);
+    } catch {
+      return { ok: false, error: "Chatty returned an invalid edit." };
+    }
+    responseDisposition = "accepted";
+    editDelta = toJson(modelResult.editPayload);
   }
 
   const pseudonymId = await resolveActivePseudonym(admin, {
@@ -139,11 +145,53 @@ export async function sendChattyMessageForUser(
       response_text: modelResult.reply,
       prompt_origin: "free_form",
       model: "claude-sonnet-4-6",
-      response_disposition: "accepted",
-      edit_delta: modelResult.editPayload,
+      response_disposition: responseDisposition,
+      edit_delta: editDelta,
     },
     activeScopes,
   );
+
+  if (modelResult.kind === "decline") {
+    const { error: logError } = await admin.rpc("log_ai_interaction_event", {
+      p_event_type: "ai_interaction",
+      p_occurred_at: new Date().toISOString(),
+      p_pseudonym_id: pseudonymId,
+      p_user_age_bracket: ageBracket,
+      p_session_id: null,
+      p_consent_scope: Array.from(activeScopes),
+      p_payload: toJson(payload),
+      p_detail_id: randomUUID(),
+      p_project_id: project.id,
+      p_prompt_text:
+        typeof payload.prompt_text === "string" ? payload.prompt_text : null,
+      p_prompt_origin: "free_form",
+      p_prompt_complexity_score: null,
+      p_response_text:
+        typeof payload.response_text === "string"
+          ? payload.response_text
+          : null,
+      p_model: "claude-sonnet-4-6",
+      p_latency_ms: null,
+      p_input_tokens: null,
+      p_output_tokens: null,
+      p_response_disposition: responseDisposition,
+      p_edit_delta: editDelta,
+      p_iteration_chain_id: randomUUID(),
+      p_iteration_index: 0,
+      p_time_to_prompt_ms: null,
+      p_game_context: null,
+      p_safety_flags: [],
+    });
+
+    if (logError) {
+      return {
+        ok: false,
+        error: `Failed to log Chatty response: ${logError.message}`,
+      };
+    }
+
+    return { ok: true, reply: modelResult.reply, config: currentConfig };
+  }
 
   const { error: saveLogError } = await admin.rpc("save_chatty_edit_event", {
     p_project_id: project.id,
@@ -167,8 +215,8 @@ export async function sendChattyMessageForUser(
     p_latency_ms: null,
     p_input_tokens: null,
     p_output_tokens: null,
-    p_response_disposition: "accepted",
-    p_edit_delta: toJson(modelResult.editPayload),
+    p_response_disposition: responseDisposition,
+    p_edit_delta: editDelta,
     p_iteration_chain_id: randomUUID(),
     p_iteration_index: 0,
     p_time_to_prompt_ms: null,

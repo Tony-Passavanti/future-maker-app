@@ -36,6 +36,13 @@ type ImagePreview = {
   revisedPrompt?: string;
 };
 
+const SUGGESTED_PROMPTS = [
+  "Change the background color to pink",
+  "Make the character move faster",
+  "Make the character jump higher",
+  "Draw a turtle wearing a hat to use for the character",
+];
+
 export function Chatty({
   projectId,
   onConfigChange,
@@ -216,6 +223,7 @@ export function Chatty({
   }
 
   const isDisabled = isPending || disabledReason !== null;
+  const showSuggestedPrompts = prompt.length === 0 && !isDisabled;
 
   return (
     <div className="flex flex-col gap-4">
@@ -235,26 +243,39 @@ export function Chatty({
 
       <div
         aria-label="Chatty transcript"
-        className="flex min-h-40 flex-col gap-3 rounded-lg border border-border/70 bg-muted/30 p-3"
+        className="border-border/70 bg-muted/30 flex min-h-40 flex-col gap-3 rounded-lg border p-3"
       >
-        {messages.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            Try: make the character blue.
-          </p>
-        ) : (
-          messages.map((message) => (
-            <div
-              key={message.id}
-              className={
-                message.role === "user"
-                  ? "ml-8 rounded-lg border border-border/70 bg-background px-3 py-2 text-sm shadow-sm"
-                  : "mr-8 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground shadow-sm"
-              }
-            >
-              {message.text}
-            </div>
-          ))
-        )}
+        {messages.length > 0
+          ? messages.map((message) => (
+              <div
+                key={message.id}
+                className={
+                  message.role === "user"
+                    ? "border-border/70 bg-background ml-8 rounded-lg border px-3 py-2 text-sm shadow-sm"
+                    : "bg-primary text-primary-foreground mr-8 rounded-lg px-3 py-2 text-sm shadow-sm"
+                }
+              >
+                {message.text}
+              </div>
+            ))
+          : null}
+        {showSuggestedPrompts ? (
+          <div className="flex flex-wrap gap-2">
+            {SUGGESTED_PROMPTS.map((suggestedPrompt) => (
+              <Button
+                key={suggestedPrompt}
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isDisabled}
+                className="rounded-full"
+                onClick={() => setPrompt(suggestedPrompt)}
+              >
+                {suggestedPrompt}
+              </Button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <form className="space-y-3" onSubmit={handleSubmit}>
@@ -265,7 +286,7 @@ export function Chatty({
             value={prompt}
             disabled={isDisabled}
             onChange={(event) => setPrompt(event.target.value)}
-            placeholder="make the character blue"
+            placeholder="Ask Chatty to change something..."
           />
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -284,7 +305,7 @@ export function Chatty({
             role="dialog"
             aria-modal="true"
             aria-labelledby="chatty-image-preview-title"
-            className="w-full max-w-md rounded-lg border border-border/70 bg-background p-4 shadow-xl"
+            className="border-border/70 bg-background w-full max-w-md rounded-lg border p-4 shadow-xl"
           >
             <div className="space-y-3">
               <div>
@@ -298,7 +319,7 @@ export function Chatty({
                   {imagePreview.revisedPrompt ?? imagePreview.prompt}
                 </p>
               </div>
-              <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-border/70 bg-muted/30">
+              <div className="border-border/70 bg-muted/30 flex aspect-square items-center justify-center overflow-hidden rounded-lg border">
                 <Image
                   src={imagePreview.imageUrl}
                   alt="Generated character preview"
