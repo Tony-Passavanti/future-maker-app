@@ -16,6 +16,8 @@ import { logEvent } from "@/lib/logEvent";
 import { resolvePlatformerConfig } from "@/lib/platformer/config";
 import { savePlatformerConfigForUser } from "@/lib/platformer/saveConfig";
 import type { PlatformerConfig } from "@/lib/platformer/types";
+import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
+import { validateActiveSessionForPseudonym } from "@/lib/sessions/validateActiveSession";
 
 import { filterChattyPrompt } from "./promptFilter";
 import { writePromptSafetyEvent } from "./safetyEvent";
@@ -61,6 +63,7 @@ type PreviewTokenPayload = {
   version: typeof PREVIEW_TOKEN_VERSION;
   projectId: string;
   activeChildId: string;
+  sessionId: string | null;
   storagePath: string;
   contentType: string;
   prompt: string;
@@ -129,6 +132,7 @@ function verifyPreviewToken({
       payload.version === PREVIEW_TOKEN_VERSION &&
       payload.projectId === projectId &&
       payload.activeChildId === activeChildId &&
+      (payload.sessionId === null || typeof payload.sessionId === "string") &&
       typeof payload.storagePath === "string" &&
       typeof payload.contentType === "string" &&
       typeof payload.prompt === "string" &&
@@ -143,7 +147,7 @@ function verifyPreviewToken({
 export async function generateChattyImagePreviewForUser(
   supabase: SupabaseClient,
   admin: SupabaseClient,
-  input: { projectId: string; prompt: string },
+  input: { projectId: string; prompt: string; sessionId?: string | null },
 ): Promise<GenerateChattyImagePreviewResult> {
   const trimmedPrompt = input.prompt.trim();
   if (!trimmedPrompt) {
@@ -182,6 +186,7 @@ export async function generateChattyImagePreviewForUser(
     return { ok: false, error: "Game not found." };
   }
 
+  const shouldRequireSession = Object.hasOwn(input, "sessionId");
   const promptSafety = filterChattyPrompt(trimmedPrompt);
   if (!promptSafety.allowed) {
     const safetyEvent = await writePromptSafetyEvent({
@@ -190,6 +195,8 @@ export async function generateChattyImagePreviewForUser(
       activeChildId,
       projectId: project.id,
       prompt: trimmedPrompt,
+      sessionId: input.sessionId ?? null,
+      requireSession: shouldRequireSession,
       activeScopes,
       promptSafety,
     });
@@ -198,6 +205,20 @@ export async function generateChattyImagePreviewForUser(
     }
 
     return { ok: false, error: promptSafety.systemResponse };
+  }
+
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId: input.sessionId ?? null,
+    pseudonymId,
+    projectId: project.id,
+    requireSession: shouldRequireSession,
+  });
+  if (!activeSession.ok) {
+    return activeSession;
   }
 
   try {
@@ -218,6 +239,7 @@ export async function generateChattyImagePreviewForUser(
         version: PREVIEW_TOKEN_VERSION,
         projectId: project.id,
         activeChildId,
+        sessionId: activeSession.sessionId,
         storagePath: storedPreview.storagePath,
         contentType: storedPreview.contentType,
         prompt: trimmedPrompt,
@@ -238,7 +260,7 @@ export async function generateChattyImagePreviewForUser(
 export async function acceptChattyImagePreviewForUser(
   supabase: SupabaseClient,
   admin: SupabaseClient,
-  input: { projectId: string; previewToken: string },
+  input: { projectId: string; previewToken: string; sessionId?: string | null },
 ): Promise<AcceptChattyImagePreviewResult> {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) {
@@ -275,6 +297,19 @@ export async function acceptChattyImagePreviewForUser(
       error: "Generated image preview could not be verified.",
     };
   }
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId: input.sessionId ?? verifiedPreview.sessionId,
+    pseudonymId,
+    projectId: project.id,
+    requireSession: Object.hasOwn(input, "sessionId"),
+  });
+  if (!activeSession.ok) {
+    return activeSession;
+  }
 
   const storedImage = await promoteGeneratedImagePreview({
     admin,
@@ -308,6 +343,7 @@ export async function acceptChattyImagePreviewForUser(
   await logEvent(admin, {
     childProfileId: activeChildId,
     eventType: "ai_interaction",
+    sessionId: activeSession.sessionId,
     payload: {
       project_id: project.id,
       prompt_text: verifiedPreview.prompt,
@@ -328,7 +364,7 @@ export async function acceptChattyImagePreviewForUser(
 export async function rejectChattyImagePreviewForUser(
   supabase: SupabaseClient,
   admin: SupabaseClient,
-  input: { projectId: string; previewToken: string },
+  input: { projectId: string; previewToken: string; sessionId?: string | null },
 ): Promise<RejectChattyImagePreviewResult> {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) {
@@ -347,10 +383,23 @@ export async function rejectChattyImagePreviewForUser(
     projectId: input.projectId,
     activeChildId,
   });
-  // Why: reject is idempotent — a stale or already-cleaned token from double-cancel
+  // Why: reject is idempotent; a stale or already-cleaned token from double-cancel
   // should not surface an error to the kid.
   if (!verifiedPreview) {
     return { ok: true };
+  }
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId: input.sessionId ?? verifiedPreview.sessionId,
+    pseudonymId,
+    projectId: input.projectId,
+    requireSession: Object.hasOwn(input, "sessionId"),
+  });
+  if (!activeSession.ok) {
+    return activeSession;
   }
 
   const removed = await removeGeneratedImagePreview({
@@ -366,6 +415,7 @@ export async function rejectChattyImagePreviewForUser(
   await logEvent(admin, {
     childProfileId: activeChildId,
     eventType: "ai_interaction",
+    sessionId: activeSession.sessionId,
     payload: {
       project_id: input.projectId,
       prompt_text: verifiedPreview.prompt,

@@ -38,7 +38,8 @@ export function PlatformerEditor({
   const [isPending, startTransition] = useTransition();
 
   const firstLevel = config.levels[0];
-  const isManualEditorDisabled = isPending || isChattyPending;
+  const isSessionReady = activeSessionId !== null;
+  const isManualEditorDisabled = !isSessionReady || isPending || isChattyPending;
 
   function updateFirstLevelName(name: string) {
     setSaveStatus("idle");
@@ -63,9 +64,18 @@ export function PlatformerEditor({
   }
 
   function handleSave() {
+    if (!activeSessionId) {
+      setSaveStatus("error");
+      setError("Editor session is still starting.");
+      return;
+    }
     startTransition(async () => {
       setError(null);
-      const result = await savePlatformerConfig(projectId, config);
+      const result = await savePlatformerConfig(
+        projectId,
+        config,
+        activeSessionId,
+      );
       if (result.ok) {
         setSaveStatus("saved");
         setHasUnsavedManualChanges(false);
@@ -130,7 +140,11 @@ export function PlatformerEditor({
         >
           <div className="flex h-full w-full flex-col gap-3 p-3 sm:p-4">
             <div className="flex justify-end">
-              <Button type="button" onClick={enterPlayMode}>
+              <Button
+                type="button"
+                onClick={enterPlayMode}
+                disabled={!isSessionReady}
+              >
                 <Maximize2 data-icon="inline-start" />
                 Play
               </Button>
@@ -147,8 +161,11 @@ export function PlatformerEditor({
         >
           <Chatty
             projectId={projectId}
+            sessionId={activeSessionId}
             disabledReason={
-              hasUnsavedManualChanges
+              !isSessionReady
+                ? "Editor session is still starting."
+                : hasUnsavedManualChanges
                 ? "Save manual changes before asking Chatty."
                 : isPending
                   ? "Wait for the current save to finish."

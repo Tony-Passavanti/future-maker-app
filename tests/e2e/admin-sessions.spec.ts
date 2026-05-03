@@ -4,6 +4,8 @@ import { loadEnvFile } from "node:process";
 import { expect, test } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import { encryptSafetyContent } from "../../lib/encryption";
+
 try {
   loadEnvFile(".env.local");
 } catch {
@@ -197,6 +199,76 @@ async function cleanupSeed(admin: SupabaseClient, row: SeededSession) {
   await admin.auth.admin.deleteUser(row.authUserId);
 }
 
+async function seedTimelineDetails(
+  admin: SupabaseClient,
+  row: SeededSession,
+) {
+  if (!process.env.FMS_SAFETY_ENCRYPTION_KEY) {
+    throw new Error("FMS_SAFETY_ENCRYPTION_KEY is required for this test.");
+  }
+
+  const aiInteractionId = randomUUID();
+  const safetyEventId = randomUUID();
+
+  const { error: aiError } = await admin.from("ai_interactions").insert({
+    id: aiInteractionId,
+    pseudonym_id: row.pseudonymId,
+    session_id: row.sessionId,
+    project_id: row.projectId,
+    prompt_text: "make the character blue",
+    prompt_origin: "free_form",
+    response_text: "I made the character blue.",
+    model: "claude-sonnet-4-6",
+    response_disposition: "accepted",
+    edit_delta: { edits: [{ target: "character.color", value: "#2563eb" }] },
+    iteration_chain_id: randomUUID(),
+  });
+  if (aiError) throw new Error(`insert ai interaction failed: ${aiError.message}`);
+
+  const { error: safetyError } = await admin.from("safety_events").insert({
+    id: safetyEventId,
+    pseudonym_id: row.pseudonymId,
+    session_id: row.sessionId,
+    guardrail_type: "input_filter",
+    layer: "prompt_filter",
+    severity: "block",
+    trigger_content_encrypted: encryptSafetyContent("draw a scary weapon"),
+    trigger_content_hash: "e2e-hash",
+    system_response: "Let's keep this game friendly.",
+  });
+  if (safetyError) {
+    throw new Error(`insert safety event failed: ${safetyError.message}`);
+  }
+
+  const { error: eventsError } = await admin.from("events").insert([
+    {
+      event_type: "ai_interaction",
+      occurred_at: "2099-02-01T00:01:00.000Z",
+      session_id: row.sessionId,
+      pseudonym_id: row.pseudonymId,
+      user_age_bracket: "10-12",
+      consent_scope: ["basic_analytics", "ai_logging"],
+      payload: { project_id: row.projectId },
+      ref_table: "ai_interactions",
+      ref_id: aiInteractionId,
+    },
+    {
+      event_type: "safety_event",
+      occurred_at: "2099-02-01T00:02:00.000Z",
+      session_id: row.sessionId,
+      pseudonym_id: row.pseudonymId,
+      user_age_bracket: "10-12",
+      consent_scope: ["basic_analytics"],
+      payload: { project_id: row.projectId },
+      ref_table: "safety_events",
+      ref_id: safetyEventId,
+    },
+  ]);
+  if (eventsError) {
+    throw new Error(`insert detail events failed: ${eventsError.message}`);
+  }
+}
+
 test("allowlisted admin can view recent sessions", async ({ page }) => {
   const admin = adminClient();
   const adminUserId = await createAdminUser(admin);
@@ -217,6 +289,36 @@ test("allowlisted admin can view recent sessions", async ({ page }) => {
     const row = page.getByRole("row").filter({ hasText: session.projectName });
     await expect(row).toContainText(session.pseudonymId);
     await expect(row).toContainText("2");
+  } finally {
+    await cleanupSeed(admin, session);
+    await admin.auth.admin.deleteUser(adminUserId);
+  }
+});
+
+test("allowlisted admin can drill into a session timeline", async ({ page }) => {
+  const admin = adminClient();
+  const adminUserId = await createAdminUser(admin);
+  const session = await seedSession(admin);
+  await seedTimelineDetails(admin, session);
+
+  try {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(adminEmail);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: /sign in/i }).click();
+    await expect(page).toHaveURL(/\/(my-account|onboarding)$/);
+
+    await page.goto("/admin");
+    await page.getByRole("link", { name: session.projectName }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/admin/sessions/${session.sessionId}$`));
+    await expect(
+      page.getByRole("heading", { name: /session detail/i }),
+    ).toBeVisible();
+    await expect(page.getByText("make the character blue")).toBeVisible();
+    await expect(page.getByText("I made the character blue.")).toBeVisible();
+    await expect(page.getByText("draw a scary weapon")).toBeVisible();
+    await expect(page.getByText("Let's keep this game friendly.")).toBeVisible();
   } finally {
     await cleanupSeed(admin, session);
     await admin.auth.admin.deleteUser(adminUserId);

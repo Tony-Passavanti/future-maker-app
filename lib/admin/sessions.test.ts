@@ -161,7 +161,10 @@ describe("admin session list", () => {
       eventCount: 2,
     });
 
-    const sessions = await listAdminSessions(admin, { limit: 2 });
+    const sessions = (await listAdminSessions(admin, { limit: 20 })).filter(
+      (session) =>
+        session.id === newer.sessionId || session.id === older.sessionId,
+    );
 
     expect(sessions).toEqual([
       {

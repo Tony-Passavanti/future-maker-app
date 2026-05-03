@@ -3,6 +3,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { generateImagePreview } from "@/lib/imageGeneration/generateImagePreview";
 import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
 import { createAdminClient } from "@/lib/test/supabaseAdmin";
 
@@ -386,6 +387,21 @@ describe("generateChattyImagePreviewForUser", () => {
       .select("event_id")
       .eq("pseudonym_id", parent.pseudonymId);
     expect(events).toEqual([]);
+  });
+
+  test("does not generate or store previews without a valid active session", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const result = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a dragon sprite",
+      sessionId: null,
+    });
+
+    expect(result).toEqual({ ok: false, error: "Active session not found." });
+    expect(vi.mocked(generateImagePreview)).not.toHaveBeenCalled();
+    expect(imageStoreMocks.storeGeneratedImagePreview).not.toHaveBeenCalled();
   });
 
   test("stores generated preview bytes server-side before returning the preview", async () => {

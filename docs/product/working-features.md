@@ -231,7 +231,7 @@ Active scopes are computed per-scope last-write-wins ordered by `created_at`: a 
 
 - Integration (Zone 2 + 4): `npx vitest run lib/logEvent.test.ts` - covers the basic insert, consent_scope population, payload-strip on `ai_logging` absent/revoked/missing-records, payload-preserve on `ai_logging` granted, `ai_interactions` detail writes, COPPA-gated NULL text in the detail row, rollback on failed detail insert, and a JWT round-trip case where the parent signs in via real auth and the resulting `events.pseudonym_id` matches the JWT `pseudonym_id` claim.
 
-### Admin session list
+### Admin session list and detail
 
 `/admin` is a read-only operational view for allowlisted parent accounts.
 Access requires an authenticated parent whose email appears in
@@ -245,19 +245,32 @@ project name, opened timestamp, closed timestamp, and canonical `events`
 count. The page uses the service-role Supabase client only in server code and
 does not expose mutations.
 
+Each session links to `/admin/sessions/[id]`, which renders the canonical
+event timeline for that one session. The detail view shows plain events such
+as saves/play events, Chatty `ai_interactions` with prompt/response text,
+image-generation attempts through the same AI detail table, and
+`safety_events` with `trigger_content_encrypted` decrypted on the server for
+admin display. If safety content cannot be decrypted, the page shows an
+explicit unavailable state instead of crashing.
+
 - Route: `app/admin/page.tsx`
+- Detail route: `app/admin/sessions/[id]/page.tsx`
 - Auth helper: `lib/admin/auth.ts`
-- Session list helper + test: `lib/admin/{sessions,sessions.test}.ts`
+- Session helpers + tests: `lib/admin/{sessions,sessionDetail}.ts`
 - Proxy allowlist helper: `lib/admin/emailAllowlist.ts`
 
 **How to test**
 
 - Integration: `npx vitest run lib/admin/sessions.test.ts` - seeds sessions,
   projects, and events, then asserts newest-first admin rows with event counts.
+- Integration: `npx vitest run lib/admin/sessionDetail.test.ts` - seeds a
+  timeline with a save event, Chatty interaction, and encrypted safety event,
+  then asserts chronological detail rows and decrypted safety content.
 - E2E: `npx playwright test tests/e2e/admin-sessions.spec.ts` - signs in an
-  allowlisted admin and verifies the seeded session row appears on `/admin`.
+  allowlisted admin, verifies the seeded session row appears on `/admin`,
+  opens the detail page, and verifies prompt/response/safety timeline content.
 - Manual: set `FMS_ADMIN_EMAILS` in `.env.local`, start the dev server, sign in
-  with that parent email, then visit `/admin`.
+  with that parent email, then visit `/admin` and open a session row.
 
 ### Brand: rocket logo on auth pages
 
@@ -356,7 +369,7 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 ## Not yet working (next slices)
 
-- Day 9: admin session detail drill-down.
+- No known Day 9 admin review surface gaps.
 
 ---
 

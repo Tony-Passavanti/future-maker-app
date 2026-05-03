@@ -6,6 +6,7 @@ import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { resolvePlatformerConfig } from "@/lib/platformer/config";
 import type { PlatformerConfig } from "@/lib/platformer/types";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
+import { validateActiveSessionForPseudonym } from "@/lib/sessions/validateActiveSession";
 import type { Json } from "@/types/database.types";
 
 import {
@@ -44,7 +45,12 @@ function filterAiTextPayload(
 export async function sendChattyMessageForUser(
   supabase: SupabaseClient,
   admin: SupabaseClient,
-  input: { projectId: string; prompt: string; modelClient?: ChattyModelClient },
+  input: {
+    projectId: string;
+    prompt: string;
+    sessionId?: string | null;
+    modelClient?: ChattyModelClient;
+  },
 ): Promise<SendChattyMessageResult> {
   const trimmedPrompt = input.prompt.trim();
   if (!trimmedPrompt) {
@@ -83,7 +89,22 @@ export async function sendChattyMessageForUser(
     return { ok: false, error: "Game not found." };
   }
 
+  const shouldRequireSession = Object.hasOwn(input, "sessionId");
   const currentConfig = resolvePlatformerConfig(project.game_state);
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId: input.sessionId ?? null,
+    pseudonymId,
+    projectId: project.id,
+    requireSession: shouldRequireSession,
+  });
+  if (!activeSession.ok) {
+    return activeSession;
+  }
+
   const promptSafety = filterChattyPrompt(trimmedPrompt);
   if (!promptSafety.allowed) {
     const safetyEvent = await writePromptSafetyEvent({
@@ -92,6 +113,7 @@ export async function sendChattyMessageForUser(
       activeChildId,
       projectId: project.id,
       prompt: trimmedPrompt,
+      sessionId: activeSession.sessionId,
       activeScopes,
       promptSafety,
     });
@@ -128,11 +150,6 @@ export async function sendChattyMessageForUser(
     editDelta = toJson(modelResult.editPayload);
   }
 
-  const pseudonymId = await resolveActivePseudonym(admin, {
-    authUserId: userData.user.id,
-    activeChildId,
-  });
-
   const ageBracket = await childAgeBracket(admin, activeChildId);
   if (!ageBracket) {
     return { ok: false, error: "No active child profile." };
@@ -157,7 +174,7 @@ export async function sendChattyMessageForUser(
       p_occurred_at: new Date().toISOString(),
       p_pseudonym_id: pseudonymId,
       p_user_age_bracket: ageBracket,
-      p_session_id: null,
+      p_session_id: activeSession.sessionId,
       p_consent_scope: Array.from(activeScopes),
       p_payload: toJson(payload),
       p_detail_id: randomUUID(),
@@ -200,7 +217,7 @@ export async function sendChattyMessageForUser(
     p_occurred_at: new Date().toISOString(),
     p_pseudonym_id: pseudonymId,
     p_user_age_bracket: ageBracket,
-    p_session_id: null,
+    p_session_id: activeSession.sessionId,
     p_consent_scope: Array.from(activeScopes),
     p_payload: toJson(payload),
     p_detail_id: randomUUID(),

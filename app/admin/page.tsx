@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { requireAdminUser } from "@/lib/admin/auth";
 import { listAdminSessions } from "@/lib/admin/sessions";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -57,7 +59,12 @@ export default async function AdminSessionsPage() {
                         {session.pseudonymId}
                       </td>
                       <td className="px-4 py-3 font-medium">
-                        {session.projectName}
+                        <Link
+                          href={`/admin/sessions/${session.id}`}
+                          className="underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {session.projectName}
+                        </Link>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {formatTimestamp(session.startedAt)}

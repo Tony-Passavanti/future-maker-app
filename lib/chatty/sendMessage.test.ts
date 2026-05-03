@@ -297,6 +297,36 @@ describe("sendChattyMessageForUser", () => {
     expect(interactions).toEqual([]);
   });
 
+  test("does not call the model or write rows without a valid active session", async () => {
+    const client = await authedClient(alice.email);
+    await grantConsent(alice, ["ai_logging"]);
+    let modelCalls = 0;
+
+    const result = await sendChattyMessageForUser(client, admin, {
+      projectId: alice.projectId,
+      prompt: "make the character blue",
+      sessionId: randomUUID(),
+      modelClient: async () => {
+        modelCalls += 1;
+        return modelClient();
+      },
+    });
+
+    const { data: events } = await admin
+      .from("events")
+      .select("event_id")
+      .eq("pseudonym_id", alice.pseudonymId);
+    const { data: interactions } = await admin
+      .from("ai_interactions")
+      .select("id")
+      .eq("pseudonym_id", alice.pseudonymId);
+
+    expect(result).toEqual({ ok: false, error: "Active session not found." });
+    expect(modelCalls).toBe(0);
+    expect(events).toEqual([]);
+    expect(interactions).toEqual([]);
+  });
+
   test("does not echo for another parent's project", async () => {
     const client = await authedClient(alice.email);
     await grantConsent(alice, ["ai_logging"]);

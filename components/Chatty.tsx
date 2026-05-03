@@ -24,6 +24,7 @@ type ChatMessage = {
 
 type ChattyProps = {
   projectId: string;
+  sessionId?: string | null;
   onConfigChange: (config: PlatformerConfig) => void;
   disabledReason?: string | null;
   onPendingChange?: (isPending: boolean) => void;
@@ -45,6 +46,7 @@ const SUGGESTED_PROMPTS = [
 
 export function Chatty({
   projectId,
+  sessionId = null,
   onConfigChange,
   disabledReason = null,
   onPendingChange,
@@ -60,7 +62,11 @@ export function Chatty({
     onPendingChange?.(true);
     startTransition(async () => {
       try {
-        const result = await generateChattyImagePreview(projectId, imagePrompt);
+        const result = await generateChattyImagePreview(
+          projectId,
+          imagePrompt,
+          sessionId,
+        );
         if (!result.ok) {
           if (result.debugError) {
             console.error("Chatty image generation failed", result.debugError);
@@ -95,11 +101,13 @@ export function Chatty({
     if (!current) {
       return Promise.resolve();
     }
-    return rejectChattyImagePreview(projectId, current.previewToken).catch(
-      (error: unknown) => {
-        console.error("Chatty image rejection failed", error);
-      },
-    );
+    return rejectChattyImagePreview(
+      projectId,
+      current.previewToken,
+      sessionId,
+    ).catch((error: unknown) => {
+      console.error("Chatty image rejection failed", error);
+    });
   }
 
   function cancelImagePreview() {
@@ -131,6 +139,7 @@ export function Chatty({
         const result = await generateChattyImagePreview(
           projectId,
           current.prompt,
+          sessionId,
         );
         if (!result.ok) {
           if (result.debugError) {
@@ -164,6 +173,7 @@ export function Chatty({
         const result = await acceptChattyImagePreview(
           projectId,
           imagePreview.previewToken,
+          sessionId,
         );
         if (!result.ok) {
           setError(result.error);
@@ -203,7 +213,11 @@ export function Chatty({
     onPendingChange?.(true);
     startTransition(async () => {
       try {
-        const result = await sendChattyMessage(projectId, trimmedPrompt);
+        const result = await sendChattyMessage(
+          projectId,
+          trimmedPrompt,
+          sessionId,
+        );
         if (!result.ok) {
           setError(result.error);
           return;
