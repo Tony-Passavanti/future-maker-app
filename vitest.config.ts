@@ -1,4 +1,4 @@
-// Vitest config. Kept minimal — defaults are fine for Zone 1 (pure logic).
+// Vitest config. Kept minimal; defaults are fine for Zone 1 (pure logic).
 // We will extend this when Zone 2 (DB) tests land and need a setup file that
 // boots the local Supabase client / resets state between tests.
 import { resolve } from "node:path";
@@ -10,7 +10,7 @@ export default defineConfig({
   // bundles from importing server code. Next.js avoids that by setting the
   // "react-server" export condition in Server Component builds. Vitest runs
   // under the plain "default" condition, so we alias `server-only` to its own
-  // empty.js — the same file the react-server condition would resolve to.
+  // empty.js, the same file the react-server condition would resolve to.
   resolve: {
     alias: {
       "@": resolve(__dirname),
@@ -22,7 +22,13 @@ export default defineConfig({
     // except node_modules / build output. Colocation is the convention per
     // docs/development/workflow.md.
     include: ["**/*.test.ts", "**/*.test.tsx"],
-    exclude: ["node_modules/**", ".next/**", "out/**", "build/**"],
+    exclude: [
+      "node_modules/**",
+      ".next/**",
+      "out/**",
+      "build/**",
+      ".claude/**",
+    ],
 
     // Node env by default. Zone 3 component tests (when they land) will
     // override this file-by-file with `// @vitest-environment jsdom`.

@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
+import { validateActiveSessionForPseudonym } from "@/lib/sessions/validateActiveSession";
 import type { Json } from "@/types/database.types";
 
 import type { PromptSafetyDecision } from "./promptFilter";
@@ -34,6 +35,8 @@ export async function writePromptSafetyEvent({
   activeChildId,
   projectId,
   prompt,
+  sessionId = null,
+  requireSession = false,
   activeScopes,
   promptSafety,
 }: {
@@ -42,6 +45,8 @@ export async function writePromptSafetyEvent({
   activeChildId: string;
   projectId: string;
   prompt: string;
+  sessionId?: string | null;
+  requireSession?: boolean;
   activeScopes: Set<string>;
   promptSafety: Extract<PromptSafetyDecision, { allowed: false }>;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -53,6 +58,15 @@ export async function writePromptSafetyEvent({
   if (!ageBracket) {
     return { ok: false, error: "No active child profile." };
   }
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId,
+    pseudonymId,
+    projectId,
+    requireSession,
+  });
+  if (!activeSession.ok) {
+    return activeSession;
+  }
 
   const triggerContentHash = hashSafetyContent(prompt);
   const { error } = await admin.rpc("log_safety_event", {
@@ -60,7 +74,7 @@ export async function writePromptSafetyEvent({
     p_occurred_at: new Date().toISOString(),
     p_pseudonym_id: pseudonymId,
     p_user_age_bracket: ageBracket,
-    p_session_id: null,
+    p_session_id: activeSession.sessionId,
     p_consent_scope: Array.from(activeScopes),
     p_payload: toJson({
       project_id: projectId,

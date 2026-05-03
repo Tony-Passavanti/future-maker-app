@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { savePlatformerConfig } from "@/app/(app)/games/[id]/actions";
 import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
@@ -11,6 +17,12 @@ import { PlatformerEditor } from "./PlatformerEditor";
 vi.mock("@/app/(app)/games/[id]/actions", () => ({
   savePlatformerConfig: vi.fn(() => new Promise(() => {})),
   logPlatformerPlayModeEvent: vi.fn(),
+}));
+
+let mockedSessionId: string | null = "session-1";
+
+vi.mock("@/components/sessions/EditorSessionProvider", () => ({
+  useEditorSessionId: () => mockedSessionId,
 }));
 
 vi.mock("sonner", () => ({
@@ -25,6 +37,15 @@ vi.mock("./PlatformerPreview", () => ({
 }));
 
 describe("PlatformerEditor", () => {
+  beforeEach(() => {
+    mockedSessionId = "session-1";
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
   test("disables editable controls while save is pending", async () => {
     render(
       <PlatformerEditor
@@ -43,6 +64,31 @@ describe("PlatformerEditor", () => {
     expect(
       (screen.getByLabelText("Character color") as HTMLInputElement).disabled,
     ).toBe(true);
+  });
+
+  test("disables editor actions until the session is ready", () => {
+    mockedSessionId = null;
+
+    render(
+      <PlatformerEditor
+        projectId="project-1"
+        initialConfig={DEFAULT_PLATFORMER_CONFIG}
+      />,
+    );
+
+    expect(
+      (screen.getByRole("button", { name: "Play" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "Send" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(screen.getByText("Editor session is still starting.")).toBeTruthy();
   });
 
   test("shows a toast when save fails", async () => {

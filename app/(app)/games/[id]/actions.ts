@@ -30,6 +30,7 @@ import {
   openSessionForUser,
   type OpenSessionResult,
 } from "@/lib/sessions/openSession";
+import { validateActiveSessionForPseudonym } from "@/lib/sessions/validateActiveSession";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,6 +43,7 @@ const PLAY_MODE_EVENT_TYPES = new Set(["play_started", "play_ended"]);
 export async function savePlatformerConfig(
   projectId: string,
   config: PlatformerConfig,
+  sessionId: string | null = null,
 ): Promise<SavePlatformerConfigResult> {
   const supabase = await createClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -57,6 +59,20 @@ export async function savePlatformerConfig(
   }
 
   const admin = createAdminClient();
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId,
+    pseudonymId,
+    projectId,
+    requireSession: true,
+  });
+  if (!activeSession.ok) {
+    return activeSession;
+  }
+
   const result = await savePlatformerConfigForUser(admin, {
     authUserId: userData.user.id,
     activeChildId,
@@ -66,6 +82,13 @@ export async function savePlatformerConfig(
   if (!result.ok) {
     return result;
   }
+
+  await logEvent(admin, {
+    childProfileId: activeChildId,
+    eventType: "project_saved",
+    sessionId: activeSession.sessionId,
+    payload: { project_id: projectId },
+  });
 
   revalidatePath(`/games/${projectId}`);
   revalidatePath("/my-games");
@@ -197,29 +220,20 @@ export async function logPlatformerPlayModeEvent(
     return { ok: false, error: "Project not found." };
   }
 
-  if (sessionId) {
-    const { data: activeSession, error: sessionError } = await admin
-      .from("sessions")
-      .select("id")
-      .eq("id", sessionId)
-      .eq("pseudonym_id", pseudonymId)
-      .is("ended_at", null)
-      .maybeSingle();
-    if (sessionError) {
-      return {
-        ok: false,
-        error: `Failed to load active session: ${sessionError.message}`,
-      };
-    }
-    if (!activeSession) {
-      return { ok: false, error: "Active session not found." };
-    }
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId,
+    pseudonymId,
+    projectId,
+    requireSession: true,
+  });
+  if (!activeSession.ok) {
+    return activeSession;
   }
 
   await logEvent(admin, {
     childProfileId: activeChildId,
     eventType,
-    sessionId,
+    sessionId: activeSession.sessionId,
     payload: { project_id: projectId },
   });
 
@@ -229,24 +243,28 @@ export async function logPlatformerPlayModeEvent(
 export async function generateChattyImagePreview(
   projectId: string,
   prompt: string,
+  sessionId: string | null = null,
 ): Promise<GenerateChattyImagePreviewResult> {
   const supabase = await createClient();
   const admin = createAdminClient();
   return generateChattyImagePreviewForUser(supabase, admin, {
     projectId,
     prompt,
+    sessionId,
   });
 }
 
 export async function acceptChattyImagePreview(
   projectId: string,
   previewToken: string,
+  sessionId: string | null = null,
 ): Promise<AcceptChattyImagePreviewResult> {
   const supabase = await createClient();
   const admin = createAdminClient();
   const result = await acceptChattyImagePreviewForUser(supabase, admin, {
     projectId,
     previewToken,
+    sessionId,
   });
   if (!result.ok) {
     return result;
@@ -260,24 +278,28 @@ export async function acceptChattyImagePreview(
 export async function rejectChattyImagePreview(
   projectId: string,
   previewToken: string,
+  sessionId: string | null = null,
 ): Promise<RejectChattyImagePreviewResult> {
   const supabase = await createClient();
   const admin = createAdminClient();
   return rejectChattyImagePreviewForUser(supabase, admin, {
     projectId,
     previewToken,
+    sessionId,
   });
 }
 
 export async function sendChattyMessage(
   projectId: string,
   prompt: string,
+  sessionId: string | null = null,
 ): Promise<Awaited<ReturnType<typeof sendChattyMessageForUser>>> {
   const supabase = await createClient();
   const admin = createAdminClient();
   const result = await sendChattyMessageForUser(supabase, admin, {
     projectId,
     prompt,
+    sessionId,
   });
   if (!result.ok) {
     return result;

@@ -11,7 +11,7 @@ Ordered by priority. Review this file at the start of each session before pickin
 - **Day 4:** mostly absorbed elsewhere; see Day 4 section below for what shipped vs. moved to Day 7.
 - **Day 5:** Platformer engine shipped in PR #24.
 - **Day 6:** live Platformer config editor shipped in PR #26.
-- **Up next:** Continue Day 9 with the remaining slices: G2 (`/my-games` rename), G7 brand pass, and G8-G9 admin dashboard.
+- **Up next:** Continue Day 9 with the remaining G7 brand pass wrap-up.
 - **Decisions locked / MVP scope:** unchanged (see bottom of file).
 
 ---
@@ -187,8 +187,8 @@ walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
   title on `/games/[id]` with `title="Edit Name"`; click → inline editable
   input → server action updates `projects.name`. RLS already scopes by
   `pseudonym_id`. Shipped in PR #44.
-- ⏭️ **G2 — Rename game (`/my-games` card):** reuses G1's server action;
-  same pencil affordance on the card. Zone 3 test.
+- ❌ **G2 — Rename game (`/my-games` card):** intentionally skipped; the
+  `/my-games` card rename affordance is out of scope for this demo.
 - ✅ **G3 — Open/close session on editor mount:** insert one `sessions` row
   when `/games/[id]` loads; close on unmount / route-change / `visibilitychange`
   via `navigator.sendBeacon` best-effort. One session = one sitting (edit and
@@ -219,11 +219,11 @@ walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
   - ✅ **G7f — `/my-account` restyle.**
   - ✅ **G7g — Editor chrome polish (Chatty panel, toolbar, save bar).**
   - ✅ **G7h — Empty / loading states + sonner toast theme.**
-- ⏭️ **G8 — Admin dashboard: session list:** `/admin` route gated by an email
+- ✅ **G8 — Admin dashboard: session list:** `/admin` route gated by an email
   allowlist in `FMS_ADMIN_EMAILS` env var (`.env.example` adds the empty key;
   real value in `.env.local` only). Lists recent sessions: child pseudonym,
   project name, opened/closed timestamps, event count. Read-only.
-- ⏭️ **G9 — Admin: session detail drill-down:** `/admin/sessions/[id]` shows
+- ✅ **G9 — Admin: session detail drill-down:** `/admin/sessions/[id]` shows
   the event timeline for one session — chatty prompts + responses, image gen
   attempts (accepted/rejected), saves, safety events. Decrypts
   `safety_events.trigger_content_encrypted` server-side for display.
