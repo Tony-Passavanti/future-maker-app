@@ -24,15 +24,23 @@ test("app shell header shows logo and wordmark on protected pages", async ({
   const accountHeader = page.getByRole("banner");
   await expect(accountHeader).toBeVisible();
   await expect(
-    accountHeader.getByRole("img", { name: "Future Maker Studio" }),
+    accountHeader.locator(
+      'img[alt=""][src*="LOGO_ANIMATED_ROCKET.svg"]',
+    ),
   ).toBeVisible();
+  await expect(
+    accountHeader.getByRole("img", { name: "Future Maker Studio" }),
+  ).toHaveCount(0);
   await expect(accountHeader.getByText("Future Maker Studio")).toBeVisible();
 
   await page.goto("/my-games");
   const gamesHeader = page.getByRole("banner");
   await expect(gamesHeader).toBeVisible();
   await expect(
-    gamesHeader.getByRole("img", { name: "Future Maker Studio" }),
+    gamesHeader.locator('img[alt=""][src*="LOGO_ANIMATED_ROCKET.svg"]'),
   ).toBeVisible();
+  await expect(
+    gamesHeader.getByRole("img", { name: "Future Maker Studio" }),
+  ).toHaveCount(0);
   await expect(gamesHeader.getByText("Future Maker Studio")).toBeVisible();
 });

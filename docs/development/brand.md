@@ -91,6 +91,11 @@ Onboarding deliberately omits the wordmark: it's a different surface
 (post-auth, kid-account-setup), and the rocket logo carries the brand
 anchor there.
 
+Protected app shell headers deliberately use the static "Future Maker Studio"
+wordmark instead of `<FutureMakerWordmark />`. The header appears on every
+protected page, so the animated wordmark would add persistent motion to a
+work-focused navigation surface.
+
 ```tsx
 import { FutureMakerWordmark } from "@/components/brand/FutureMakerWordmark";
 
@@ -111,9 +116,11 @@ import { FutureMakerWordmark } from "@/components/brand/FutureMakerWordmark";
 - **Render width:**
   - Auth pages (signup, onboarding, login) — **192 px**, centered above the
     card. Logo is the visual anchor on every entry screen.
-  - App shell header (post-D3) — **40 px**, left-aligned, paired with wordmark.
-- **Alt text:** `"Future Maker Studio"` — the logo *is* the wordmark at
-  display sizes, so no separate text label is needed.
+  - App shell header (post-D3) — **40 px**, left-aligned in a brand-tinted
+    44px container, paired with the static `font-heading` wordmark.
+- **Alt text:** use `"Future Maker Studio"` when the logo stands alone as the
+  brand label. Use `alt=""` when it is paired with adjacent visible wordmark
+  text, such as the app shell header, to avoid duplicate screen-reader output.
 
 Render with `next/image` so Next can serve optimized sizes for the embedded
 raster. Pass `priority` on auth / splash screens where the logo is above the

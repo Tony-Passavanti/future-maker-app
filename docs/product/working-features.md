@@ -110,7 +110,7 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 ### App shell (protected routes)
 
-`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo and the "Future Maker Studio" wordmark per `docs/development/brand.md`, and a right-aligned **Account** dropdown menu containing **Sign out**. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell.
+`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo in a subtle brand-blue treatment and the static `font-heading` "Future Maker Studio" wordmark per `docs/development/brand.md`, and a right-aligned **Account** dropdown menu containing **Sign out**. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell.
 
 - Layout: `app/(app)/layout.tsx`
 - Header: `components/AppShellHeader.tsx`
@@ -120,6 +120,7 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 **How to test**
 
 - E2E: `npx playwright test tests/e2e/app-shell.spec.ts` — asserts the header banner with logo + wordmark renders on `/my-account` and `/my-games`.
+- Manual: protected pages should show the static Bricolage Grotesque header wordmark; the animated "I am a Future Maker" wordmark remains limited to auth branding surfaces.
 
 ### `/my-account` (parent account hub)
 
