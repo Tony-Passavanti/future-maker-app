@@ -174,8 +174,8 @@ Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty i
 
 **Day 8 follow-ups (deferred from PR #37 / #38 reviews):**
 
-- ⏭️ Wrap the accept-path `logEvent` call in `acceptChattyImagePreviewForUser` in try/catch so an observability failure (RPC outage, network blip) cannot break the user-visible accept response after the sprite has already been persisted. Slice should add a Vitest case where `logEvent` throws and the action still returns `{ ok: true }` plus a one-line `console.error` breadcrumb.
-- ⏭️ In `rejectChattyImagePreviewForUser`, add a `console.warn` on the invalid-token branch so HMAC-secret-rotation deploy mismatches leave a server-side breadcrumb instead of silently no-op'ing every reject (which would also leak staged bytes indefinitely). Slice should add a Vitest case spying `console.warn` on a tampered token.
+- ✅ Wrap the accept-path `logEvent` call in `acceptChattyImagePreviewForUser` in try/catch so an observability failure (RPC outage, network blip) cannot break the user-visible accept response after the sprite has already been persisted. Slice added a Vitest case where `logEvent` throws and the action still returns `{ ok: true }` plus a one-line `console.error` breadcrumb.
+- ✅ In `rejectChattyImagePreviewForUser`, add a `console.warn` on the invalid-token branch so HMAC-secret-rotation deploy mismatches leave a server-side breadcrumb instead of silently no-op'ing every reject (which would also leak staged bytes indefinitely). Slice added a Vitest case spying `console.warn` on a tampered token.
 
 ### Day 9 — Wed Apr 30 — Play mode + polish + sessions + admin
 

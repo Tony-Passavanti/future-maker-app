@@ -35,6 +35,10 @@ const imageStoreMocks = vi.hoisted(() => ({
   removeGeneratedImagePreview: vi.fn(async () => ({ ok: true })),
 }));
 
+const logEventMocks = vi.hoisted(() => ({
+  logEvent: vi.fn(),
+}));
+
 vi.mock("@/lib/imageGeneration/generateImagePreview", () => ({
   generateImagePreview: vi.fn(async () => ({
     imageDataUrl: imagePreviewDataUrl,
@@ -46,6 +50,15 @@ vi.mock("@/lib/imageGeneration/storeGeneratedImage", () => ({
   promoteGeneratedImagePreview: imageStoreMocks.promoteGeneratedImagePreview,
   removeGeneratedImagePreview: imageStoreMocks.removeGeneratedImagePreview,
 }));
+
+vi.mock("@/lib/logEvent", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/logEvent")>();
+  logEventMocks.logEvent.mockImplementation(actual.logEvent);
+  return {
+    ...actual,
+    logEvent: logEventMocks.logEvent,
+  };
+});
 
 type Parent = {
   authUserId: string;
@@ -326,6 +339,42 @@ describe("generateChattyImagePreviewForUser", () => {
     });
   });
 
+  test("accepts a promoted image when logging the accepted event fails", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a helpful robot sprite",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+    logEventMocks.logEvent.mockRejectedValueOnce(new Error("RPC offline"));
+
+    const result = await acceptChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      reply: "I added the image to your character.",
+      config: {
+        character: {
+          spriteUrl: `${supabaseOrigin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
+        },
+      },
+    });
+    expect(consoleError).toHaveBeenCalledWith(
+      "Preview accept logging failed",
+      expect.any(Error),
+    );
+  });
+
   test("logs a rejected ai_interaction and removes the staged preview when rejected", async () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);
@@ -373,6 +422,9 @@ describe("generateChattyImagePreviewForUser", () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);
     imageStoreMocks.removeGeneratedImagePreview.mockClear();
+    const consoleWarn = vi
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
 
     const result = await rejectChattyImagePreviewForUser(client, admin, {
       projectId: parent.projectId,
@@ -380,6 +432,9 @@ describe("generateChattyImagePreviewForUser", () => {
     });
 
     expect(result).toEqual({ ok: true });
+    expect(consoleWarn).toHaveBeenCalledWith(
+      "Generated image preview reject received an invalid token.",
+    );
     expect(imageStoreMocks.removeGeneratedImagePreview).not.toHaveBeenCalled();
 
     const { data: events } = await admin
