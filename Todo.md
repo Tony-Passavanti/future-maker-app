@@ -215,7 +215,7 @@ walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
     `prefers-reduced-motion` fallback; dropped on `/signup` and `/login`
     below the rocket; typography + spacing pass on signup, login, and
     onboarding (`CardTitle` to `text-2xl`, vertical rhythm to `gap-8`).
-  - ⏭️ **G7e — App shell header polish.**
+  - ✅ **G7e — App shell header polish.**
   - ⏭️ **G7f — `/my-account` restyle.**
   - ⏭️ **G7g — Editor chrome polish (Chatty panel, toolbar, save bar).**
   - ⏭️ **G7h — Empty / loading states + sonner toast theme.**
