@@ -20,12 +20,17 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_PATHS = new Set(["/signup", "/login"]);
 const PUBLIC_PREFIXES = ["/auth/"];
 const ONBOARDING_PATHS = new Set(["/onboarding"]);
+const ADMIN_PREFIX = "/admin";
 
 function isPublic(pathname: string): boolean {
   return (
     PUBLIC_PATHS.has(pathname) ||
     PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))
   );
+}
+
+function isAdminPath(pathname: string): boolean {
+  return pathname === ADMIN_PREFIX || pathname.startsWith(`${ADMIN_PREFIX}/`);
 }
 
 export async function proxy(request: NextRequest) {
@@ -79,6 +84,7 @@ export async function proxy(request: NextRequest) {
   );
 
   if (!hasActiveChild) {
+    if (isAdminPath(pathname)) return response;
     if (isPublic(pathname) || ONBOARDING_PATHS.has(pathname)) return response;
     const url = request.nextUrl.clone();
     url.pathname = "/onboarding";

@@ -231,6 +231,34 @@ Active scopes are computed per-scope last-write-wins ordered by `created_at`: a 
 
 - Integration (Zone 2 + 4): `npx vitest run lib/logEvent.test.ts` - covers the basic insert, consent_scope population, payload-strip on `ai_logging` absent/revoked/missing-records, payload-preserve on `ai_logging` granted, `ai_interactions` detail writes, COPPA-gated NULL text in the detail row, rollback on failed detail insert, and a JWT round-trip case where the parent signs in via real auth and the resulting `events.pseudonym_id` matches the JWT `pseudonym_id` claim.
 
+### Admin session list
+
+`/admin` is a read-only operational view for allowlisted parent accounts.
+Access requires an authenticated parent whose email appears in
+`FMS_ADMIN_EMAILS` (comma-separated exact emails, case-insensitive).
+Unauthenticated visitors are redirected to `/login`; authenticated
+non-admins see the standard 404. Admins are allowed through the proxy even
+without an active child profile so the admin account does not need demo data.
+
+The page lists recent `sessions` rows newest-first with child pseudonym,
+project name, opened timestamp, closed timestamp, and canonical `events`
+count. The page uses the service-role Supabase client only in server code and
+does not expose mutations.
+
+- Route: `app/admin/page.tsx`
+- Auth helper: `lib/admin/auth.ts`
+- Session list helper + test: `lib/admin/{sessions,sessions.test}.ts`
+- Proxy allowlist helper: `lib/admin/emailAllowlist.ts`
+
+**How to test**
+
+- Integration: `npx vitest run lib/admin/sessions.test.ts` - seeds sessions,
+  projects, and events, then asserts newest-first admin rows with event counts.
+- E2E: `npx playwright test tests/e2e/admin-sessions.spec.ts` - signs in an
+  allowlisted admin and verifies the seeded session row appears on `/admin`.
+- Manual: set `FMS_ADMIN_EMAILS` in `.env.local`, start the dev server, sign in
+  with that parent email, then visit `/admin`.
+
 ### Brand: rocket logo on auth pages
 
 Animated rocket SVG renders at 192 px on `/signup`, `/login`, and
@@ -328,7 +356,7 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 ## Not yet working (next slices)
 
-- Day 9: brand styling and admin session review surfaces.
+- Day 9: admin session detail drill-down.
 
 ---
 
