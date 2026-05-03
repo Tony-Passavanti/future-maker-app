@@ -148,6 +148,15 @@ import Image from "next/image";
 Add to this list when the logo lands in new surfaces so the next change can
 find every instance.
 
+## Toasts
+
+`components/ui/sonner.tsx` owns the Sonner theme. Rich-color variants use
+brand-strong colors for success/info text and borders on light mixed
+backgrounds, while destructive keeps the semantic error token. Do not put
+normal-size white text on canonical brand hues in toast surfaces; use
+`--brand-blue-strong` / `--brand-purple-strong` or an existing semantic token
+when text contrast matters.
+
 ## Future work (not blocking MVP)
 
 - Export an optimized, smaller variant (ideally a real vector SVG for the

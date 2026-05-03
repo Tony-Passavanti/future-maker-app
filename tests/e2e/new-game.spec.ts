@@ -42,7 +42,7 @@ test("New Game button creates a Platformer project that appears on /my-games", a
   await signUpAndOnboard(page, email);
 
   await page.goto("/my-games");
-  await expect(page.getByText(/no games yet/i)).toBeVisible();
+  await expect(page.getByText("Ready to make your first game?")).toBeVisible();
 
   await page.getByRole("button", { name: /new game/i }).click();
 

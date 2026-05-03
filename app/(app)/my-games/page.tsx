@@ -25,9 +25,11 @@ export default async function MyGamesPage() {
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center gap-6 p-6">
+    <main className="flex flex-1 flex-col items-center gap-6 bg-muted/20 p-4 sm:p-6">
       <div className="flex w-full max-w-3xl items-center justify-between">
-        <h1 className="text-2xl font-semibold">My Games</h1>
+        <h1 className="font-heading text-3xl font-bold tracking-normal">
+          My Games
+        </h1>
         <form action={createPlatformerProject}>
           <Button type="submit">New Game</Button>
         </form>
@@ -40,7 +42,7 @@ export default async function MyGamesPage() {
                 href={`/games/${project.id}`}
                 className="block focus:outline-none focus-visible:ring-2"
               >
-                <Card>
+                <Card className="rounded-lg border border-border/70 shadow-sm">
                   <CardHeader>
                     <CardTitle>{project.name}</CardTitle>
                   </CardHeader>
@@ -51,7 +53,17 @@ export default async function MyGamesPage() {
           ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground text-sm">No games yet.</p>
+        <div className="w-full max-w-3xl rounded-lg border border-dashed border-brand-blue/35 bg-card p-6 text-center shadow-sm">
+          <div className="font-heading mx-auto mb-4 flex size-12 items-center justify-center rounded-lg bg-brand-blue/10 text-lg font-bold text-brand-blue-strong">
+            FMS
+          </div>
+          <h2 className="font-heading text-2xl font-bold tracking-normal">
+            Ready to make your first game?
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+            Start with a Platformer and customize it with Chatty.
+          </p>
+        </div>
       )}
     </main>
   );
