@@ -77,4 +77,129 @@ describe("anthropicChattyModelClient", () => {
       editPayload,
     });
   });
+
+  test("merges edits from every returned Anthropic edit tool call", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_FAKE_CHATTY", "0");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        anthropicResponse([
+          { type: "text", text: "I changed the speed and background." },
+          {
+            type: "tool_use",
+            name: "apply_platformer_edits",
+            input: {
+              schema_version: 1,
+              edits: [{ type: "set_character_speed", speed: 420 }],
+            },
+          },
+          {
+            type: "tool_use",
+            name: "apply_platformer_edits",
+            input: {
+              schema_version: 1,
+              edits: [{ type: "set_world_background_color", color: "#f9a8d4" }],
+            },
+          },
+        ]),
+      ),
+    );
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "make the character faster and the background pink",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I changed the speed and background.",
+      editPayload: {
+        schema_version: 1,
+        edits: [
+          { type: "set_character_speed", speed: 420 },
+          { type: "set_world_background_color", color: "#f9a8d4" },
+        ],
+      },
+    });
+  });
+
+  test("rejects merged Anthropic edit tool calls with more than six total edits", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_FAKE_CHATTY", "0");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        anthropicResponse([
+          {
+            type: "tool_use",
+            name: "apply_platformer_edits",
+            input: {
+              schema_version: 1,
+              edits: [
+                { type: "set_character_speed", speed: 300 },
+                { type: "set_character_speed", speed: 310 },
+                { type: "set_character_speed", speed: 320 },
+                { type: "set_character_speed", speed: 330 },
+              ],
+            },
+          },
+          {
+            type: "tool_use",
+            name: "apply_platformer_edits",
+            input: {
+              schema_version: 1,
+              edits: [
+                { type: "set_character_jump_velocity", jump_velocity: 700 },
+                { type: "set_character_jump_velocity", jump_velocity: 710 },
+                { type: "set_character_jump_velocity", jump_velocity: 720 },
+              ],
+            },
+          },
+        ]),
+      ),
+    );
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "change too many things",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).rejects.toThrow("Anthropic response included too many edits.");
+  });
+
+  test("rejects mixed valid and malformed Anthropic edit tool calls", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_FAKE_CHATTY", "0");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        anthropicResponse([
+          {
+            type: "tool_use",
+            name: "apply_platformer_edits",
+            input: {
+              schema_version: 1,
+              edits: [{ type: "set_character_speed", speed: 420 }],
+            },
+          },
+          {
+            type: "tool_use",
+            name: "apply_platformer_edits",
+            input: {
+              schema_version: 2,
+              edits: [{ type: "set_world_background_color", color: "#f9a8d4" }],
+            },
+          },
+        ]),
+      ),
+    );
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "make the character faster and the background pink",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).rejects.toThrow("Anthropic response included an invalid edit payload.");
+  });
 });

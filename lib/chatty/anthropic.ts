@@ -12,6 +12,7 @@ export type ChattyModelClient = (input: {
 }) => Promise<ChattyModelResult>;
 
 const MODEL = "claude-sonnet-4-6";
+const MAX_EDITS_PER_RESPONSE = 6;
 
 const EDIT_TOOL_SCHEMA = {
   type: "object",
@@ -100,6 +101,20 @@ function textFromContentBlock(value: unknown) {
   }
 
   return value.text.trim() || null;
+}
+
+function editsFromToolInput(input: unknown): ChattyEditPayload["edits"] {
+  if (
+    !isRecord(input) ||
+    input.schema_version !== 1 ||
+    !Array.isArray(input.edits) ||
+    input.edits.length < 1 ||
+    input.edits.length > MAX_EDITS_PER_RESPONSE
+  ) {
+    throw new Error("Anthropic response included an invalid edit payload.");
+  }
+
+  return input.edits as ChattyEditPayload["edits"];
 }
 
 export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
@@ -191,14 +206,13 @@ export const anthropicChattyModelClient: ChattyModelClient = async ({
     throw new Error("Anthropic response did not include content.");
   }
 
-  const toolUseIndex = body.content.findIndex(
+  const toolUses = body.content.filter(
     (item) =>
       isRecord(item) &&
       item.type === "tool_use" &&
       item.name === "apply_platformer_edits",
   );
-  const toolUse = body.content[toolUseIndex];
-  if (!isRecord(toolUse)) {
+  if (toolUses.length === 0) {
     return {
       kind: "decline",
       reply:
@@ -207,13 +221,25 @@ export const anthropicChattyModelClient: ChattyModelClient = async ({
     };
   }
 
+  const firstToolUseIndex = body.content.indexOf(toolUses[0]);
+
+  const edits = toolUses.flatMap((toolUse) =>
+    isRecord(toolUse) ? editsFromToolInput(toolUse.input) : [],
+  );
+  if (edits.length > MAX_EDITS_PER_RESPONSE) {
+    throw new Error("Anthropic response included too many edits.");
+  }
+
   return {
     kind: "edit",
     reply:
       body.content
-        .slice(0, toolUseIndex)
+        .slice(0, firstToolUseIndex)
         .map(textFromContentBlock)
         .find(Boolean) ?? "I updated your game.",
-    editPayload: toolUse.input as ChattyEditPayload,
+    editPayload: {
+      schema_version: 1,
+      edits,
+    },
   };
 };
