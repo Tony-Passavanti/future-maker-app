@@ -43,7 +43,11 @@ test("editor saves platformer config changes and reloads them", async ({
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Saved")).toBeVisible();
+  await expect(
+    page.getByTestId("editor-chatty-pane").getByText("Saved", {
+      exact: true,
+    }),
+  ).toBeVisible();
 
   await page.reload();
 

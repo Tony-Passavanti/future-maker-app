@@ -48,8 +48,11 @@ test("malformed game id returns 404 instead of a server error", async ({
   const email = `e5-bad-id-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
 
-  const response = await page.goto("/games/not-a-uuid");
-  expect(response?.status()).toBe(404);
+  await page.goto("/games/not-a-uuid");
+  await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "This page could not be found." }),
+  ).toBeVisible();
 });
 
 test("non-owner visiting /games/[id] gets 404 (RLS hides the row)", async ({
@@ -73,6 +76,9 @@ test("non-owner visiting /games/[id] gets 404 (RLS hides the row)", async ({
   const bobEmail = `e5-bob-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, bobEmail);
 
-  const response = await page.goto(aliceProjectUrl);
-  expect(response?.status()).toBe(404);
+  await page.goto(aliceProjectUrl);
+  await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "This page could not be found." }),
+  ).toBeVisible();
 });

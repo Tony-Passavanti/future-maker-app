@@ -66,7 +66,7 @@ export function EditableProjectTitle({
 
   if (isEditing) {
     return (
-      <div className="mb-4 flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <Input
             ref={inputRef}
@@ -85,7 +85,7 @@ export function EditableProjectTitle({
             disabled={isPending}
             aria-label="Game name"
             maxLength={80}
-            className="text-2xl font-semibold"
+            className="font-heading h-12 max-w-xl text-3xl font-bold tracking-normal"
           />
         </div>
         {error ? (
@@ -98,14 +98,16 @@ export function EditableProjectTitle({
   }
 
   return (
-    <div className="mb-4 flex items-center gap-2">
-      <h1 className="text-2xl font-semibold">{name}</h1>
+    <div className="flex items-center gap-2">
+      <h1 className="font-heading min-w-0 flex-1 break-words text-3xl font-bold tracking-normal">
+        {name}
+      </h1>
       <button
         type="button"
         onClick={startEditing}
         title="Edit Name"
         aria-label="Edit Name"
-        className="text-muted-foreground hover:text-foreground inline-flex size-7 items-center justify-center rounded-md hover:bg-accent"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <Pencil className="size-4" />
       </button>

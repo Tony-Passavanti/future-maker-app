@@ -120,15 +120,15 @@ export function PlatformerEditor({
     <>
       <div
         className={
-          isPlayMode ? "hidden" : "grid flex-1 grid-cols-1 gap-4 lg:grid-cols-5"
+          isPlayMode ? "hidden" : "grid flex-1 grid-cols-1 gap-5 lg:grid-cols-5"
         }
       >
         <section
           data-testid="editor-preview-pane"
           aria-label="Game preview"
-          className="bg-muted flex min-h-[420px] items-center justify-center rounded-lg border lg:col-span-3"
+          className="flex min-h-[420px] items-center justify-center rounded-lg border border-border/70 bg-card shadow-sm lg:col-span-3"
         >
-          <div className="flex h-full w-full flex-col gap-3 p-3">
+          <div className="flex h-full w-full flex-col gap-3 p-3 sm:p-4">
             <div className="flex justify-end">
               <Button type="button" onClick={enterPlayMode}>
                 <Maximize2 data-icon="inline-start" />
@@ -143,7 +143,7 @@ export function PlatformerEditor({
         <section
           data-testid="editor-chatty-pane"
           aria-label="Chatty"
-          className="flex min-h-[320px] flex-col gap-6 rounded-lg border p-4 lg:col-span-2"
+          className="flex min-h-[320px] flex-col gap-6 rounded-lg border border-border/70 bg-card p-4 shadow-sm lg:col-span-2"
         >
           <Chatty
             projectId={projectId}
@@ -162,8 +162,10 @@ export function PlatformerEditor({
             }}
             onPendingChange={setIsChattyPending}
           />
-          <div className="border-t pt-5">
-            <h2 className="mb-3 text-sm font-semibold">Manual tuning</h2>
+          <div className="border-t border-border/70 pt-5">
+            <h2 className="font-heading mb-3 text-base font-semibold">
+              Manual tuning
+            </h2>
             <div className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="level-1-name">Level 1 name</Label>
@@ -185,7 +187,7 @@ export function PlatformerEditor({
                   className="h-10 p-1"
                 />
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border/70 bg-muted/30 p-3">
                 <Button
                   type="button"
                   onClick={handleSave}
