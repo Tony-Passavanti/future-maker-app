@@ -85,11 +85,11 @@ export default async function EditorPage({
   const initialSessionId = await findActiveSessionId(project.id);
 
   return (
-    <main className="flex flex-1 flex-col p-6">
-      <div data-platformer-editor-chrome>
+    <main className="flex flex-1 flex-col bg-muted/20 p-4 sm:p-6">
+      <div data-platformer-editor-chrome className="mb-5">
         <Link
           href="/my-games"
-          className="text-muted-foreground hover:text-foreground mb-2 inline-flex w-fit items-center gap-1 text-sm"
+          className="mb-2 inline-flex w-fit items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
         >
           <ArrowLeft className="size-4" /> Back to games
         </Link>

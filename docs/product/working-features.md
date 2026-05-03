@@ -137,7 +137,7 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 
 ### `/games/[id]` (editor shell + platformer config editing)
 
-Reached from a `/my-games` card or the New Game redirect. Reads the project via the authed-user server client; the `projects_owner_select` RLS policy ensures non-owners get an empty result, which the page surfaces as `notFound()` (Next renders the standard 404). Layout is a 60/40 split:
+Reached from a `/my-games` card or the New Game redirect. Reads the project via the authed-user server client; the `projects_owner_select` RLS policy ensures non-owners get an empty result, which the page surfaces as `notFound()` (Next renders the standard 404). The editor chrome uses the G7 brand heading hierarchy, card surfaces, and neutral slate borders while preserving the existing 60/40 split:
 
 - `editor-preview-pane` — playable canvas-based Platformer preview using the project's current config.
 - `editor-chatty-pane` - Chatty transcript with structured Platformer edits, plus manual Platformer tuning controls.

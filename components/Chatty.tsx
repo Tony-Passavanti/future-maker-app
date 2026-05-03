@@ -220,7 +220,9 @@ export function Chatty({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-semibold">Chatty</h2>
+        <h2 className="font-heading text-xl font-semibold tracking-normal">
+          Chatty
+        </h2>
         <p className="text-muted-foreground text-sm">
           Ask for a game change. Chatty applies safe edits to your game.
         </p>
@@ -233,7 +235,7 @@ export function Chatty({
 
       <div
         aria-label="Chatty transcript"
-        className="bg-muted/40 flex min-h-40 flex-col gap-3 rounded-md border p-3"
+        className="flex min-h-40 flex-col gap-3 rounded-lg border border-border/70 bg-muted/30 p-3"
       >
         {messages.length === 0 ? (
           <p className="text-muted-foreground text-sm">
@@ -245,8 +247,8 @@ export function Chatty({
               key={message.id}
               className={
                 message.role === "user"
-                  ? "bg-background ml-8 rounded-md border px-3 py-2 text-sm"
-                  : "bg-primary text-primary-foreground mr-8 rounded-md px-3 py-2 text-sm"
+                  ? "ml-8 rounded-lg border border-border/70 bg-background px-3 py-2 text-sm shadow-sm"
+                  : "mr-8 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground shadow-sm"
               }
             >
               {message.text}
@@ -266,7 +268,7 @@ export function Chatty({
             placeholder="make the character blue"
           />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={isDisabled}>
             {isPending ? "Sending" : "Send"}
           </Button>
@@ -282,13 +284,13 @@ export function Chatty({
             role="dialog"
             aria-modal="true"
             aria-labelledby="chatty-image-preview-title"
-            className="bg-background w-full max-w-md rounded-lg border p-4 shadow-xl"
+            className="w-full max-w-md rounded-lg border border-border/70 bg-background p-4 shadow-xl"
           >
             <div className="space-y-3">
               <div>
                 <h3
                   id="chatty-image-preview-title"
-                  className="text-base font-semibold"
+                  className="font-heading text-base font-semibold"
                 >
                   Generated image preview
                 </h3>
@@ -296,7 +298,7 @@ export function Chatty({
                   {imagePreview.revisedPrompt ?? imagePreview.prompt}
                 </p>
               </div>
-              <div className="bg-muted flex aspect-square items-center justify-center overflow-hidden rounded-md border">
+              <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-border/70 bg-muted/30">
                 <Image
                   src={imagePreview.imageUrl}
                   alt="Generated character preview"
