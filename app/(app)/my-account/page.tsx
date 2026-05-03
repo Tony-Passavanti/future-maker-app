@@ -24,19 +24,26 @@ export default async function MyAccountPage() {
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center gap-6 p-6">
+    <main className="flex flex-1 flex-col items-center gap-6 bg-muted/20 p-4 sm:p-6">
       <div className="flex w-full max-w-3xl items-center justify-between">
-        <h1 className="text-2xl font-semibold">My Account</h1>
+        <h1 className="font-heading text-3xl font-bold tracking-normal">
+          My Account
+        </h1>
       </div>
       <ul className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
         {(children ?? []).map((child) => (
           <li key={child.id}>
-            <Card>
-              <CardHeader>
-                <CardTitle>{child.display_name}</CardTitle>
+            <Card className="rounded-lg border border-border/70 shadow-sm">
+              <CardHeader className="pb-1">
+                <CardTitle className="text-lg font-semibold">
+                  {child.display_name}
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <Link href="/my-games" className={buttonVariants()}>
+                <Link
+                  href="/my-games"
+                  className={buttonVariants({ className: "w-full sm:w-auto" })}
+                >
                   Play
                 </Link>
               </CardContent>

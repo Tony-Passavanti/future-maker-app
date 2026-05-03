@@ -216,7 +216,7 @@ walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
     below the rocket; typography + spacing pass on signup, login, and
     onboarding (`CardTitle` to `text-2xl`, vertical rhythm to `gap-8`).
   - ✅ **G7e — App shell header polish.**
-  - ⏭️ **G7f — `/my-account` restyle.**
+  - ✅ **G7f — `/my-account` restyle.**
   - ⏭️ **G7g — Editor chrome polish (Chatty panel, toolbar, save bar).**
   - ⏭️ **G7h — Empty / loading states + sonner toast theme.**
 - ⏭️ **G8 — Admin dashboard: session list:** `/admin` route gated by an email

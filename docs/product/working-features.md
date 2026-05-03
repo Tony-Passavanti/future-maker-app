@@ -124,12 +124,16 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 ### `/my-account` (parent account hub)
 
-Post-login / post-onboarding landing. Lists the parent's (non-deleted) child profiles as cards. Each card has a **Play** button that navigates to `/my-games`. For MVP there is exactly one card; the list markup is already plural so multi-child is a data change, not a layout change.
+Post-login / post-onboarding landing. Lists the parent's (non-deleted) child profiles as cards with the G7 brand heading hierarchy and app-card chrome. Each card has a **Play** button that navigates to `/my-games`. For MVP there is exactly one card; the list markup is already plural so multi-child is a data change, not a layout change.
 
 Data read uses the authed-user server client (`createClient()`), so the `child_profiles_owner_select` RLS policy is the gate — no service role used on this page. Auth + child-profile gating is enforced by `proxy.ts` (see "Route guards" above); any request that reaches this page is an authenticated parent with an active child.
 
 - Route: `app/(app)/my-account/page.tsx`
 - Sign-out is in the app shell header (see "App shell" above), not on this page anymore.
+
+**How to test**
+
+- E2E: `npx playwright test tests/e2e/my-account.spec.ts` — asserts the child card renders after onboarding and **Play** navigates to `/my-games`.
 
 ### `/games/[id]` (editor shell + platformer config editing)
 
