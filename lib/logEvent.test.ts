@@ -293,6 +293,39 @@ describe("logEvent — ai_interactions detail writes (Slice F2 / C3)", () => {
     });
   });
 
+  it("preserves unsupported response disposition for ai_interaction events", async () => {
+    await grantScopes(seeded, ["basic_analytics", "ai_logging"]);
+
+    const { eventId } = await logEvent(admin, {
+      childProfileId: seeded.childProfileId,
+      eventType: "ai_interaction",
+      payload: {
+        prompt_text: "add enemies",
+        response_text: "Sorry, I can't do that quite yet!",
+        prompt_origin: "free_form",
+        model: "claude-sonnet-4-6",
+        response_disposition: "unsupported",
+        edit_delta: null,
+      },
+    });
+
+    const { data: event } = await admin
+      .from("events")
+      .select("ref_id")
+      .eq("event_id", eventId)
+      .single();
+    const { data: detail } = await admin
+      .from("ai_interactions")
+      .select("response_disposition, edit_delta")
+      .eq("id", event!.ref_id!)
+      .single();
+
+    expect(detail).toEqual({
+      response_disposition: "unsupported",
+      edit_delta: null,
+    });
+  });
+
   it("writes null prompt_text and response_text in ai_interactions when ai_logging is revoked", async () => {
     await grantScopes(seeded, ["basic_analytics", "ai_logging"]);
     await admin.from("consent_records").insert({

@@ -61,7 +61,14 @@ const eslintConfig = defineConfig([
   // Re-declaring ignores because eslint-config-next's defaults don't
   // propagate through defineConfig() in all versions. Keep in sync with
   // any build-output dirs we add later.
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    // Local agent worktrees can contain generated Next build output.
+    ".claude/**",
+    "next-env.d.ts",
+  ]),
 ]);
 
 export default eslintConfig;

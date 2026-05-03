@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
 import { createAdminClient } from "@/lib/test/supabaseAdmin";
 
+import { fakeChattyModelClient } from "./anthropic";
 import { decryptSafetyContent } from "../encryption";
 import { sendChattyMessageForUser } from "./sendMessage";
 
@@ -138,6 +139,7 @@ describe("sendChattyMessageForUser", () => {
   let alice: Parent;
   let bob: Parent;
   const modelClient = async () => ({
+    kind: "edit" as const,
     reply: "I changed the character color to blue.",
     editPayload: {
       schema_version: 1 as const,
@@ -210,6 +212,47 @@ describe("sendChattyMessageForUser", () => {
     expect(event).toEqual({
       event_type: "ai_interaction",
       ref_table: "ai_interactions",
+    });
+  });
+
+  test("logs unsupported requests without changing the game config", async () => {
+    const client = await authedClient(alice.email);
+    await grantConsent(alice, ["ai_logging"]);
+
+    const { data: projectBefore } = await admin
+      .from("projects")
+      .select("last_edited_at")
+      .eq("id", alice.projectId)
+      .single();
+
+    const result = await sendChattyMessageForUser(client, admin, {
+      projectId: alice.projectId,
+      prompt: "unsupported: add enemies",
+      modelClient: fakeChattyModelClient,
+    });
+
+    const { data: project } = await admin
+      .from("projects")
+      .select("game_state, last_edited_at")
+      .eq("id", alice.projectId)
+      .single();
+    const { data: interaction } = await admin
+      .from("ai_interactions")
+      .select("response_disposition, edit_delta, response_text")
+      .eq("pseudonym_id", alice.pseudonymId)
+      .single();
+
+    expect(result).toEqual({
+      ok: true,
+      reply: "Sorry, I can't do that quite yet!",
+      config: DEFAULT_PLATFORMER_CONFIG,
+    });
+    expect(project?.game_state).toEqual(DEFAULT_PLATFORMER_CONFIG);
+    expect(project?.last_edited_at).toBe(projectBefore?.last_edited_at);
+    expect(interaction).toEqual({
+      response_disposition: "unsupported",
+      edit_delta: null,
+      response_text: "Sorry, I can't do that quite yet!",
     });
   });
 
