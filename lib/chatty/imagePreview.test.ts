@@ -346,33 +346,37 @@ describe("generateChattyImagePreviewForUser", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
 
-    const preview = await generateChattyImagePreviewForUser(client, admin, {
-      projectId: parent.projectId,
-      prompt: "draw a helpful robot sprite",
-    });
-    if (!preview.ok) {
-      throw new Error(preview.error);
-    }
-    logEventMocks.logEvent.mockRejectedValueOnce(new Error("RPC offline"));
+    try {
+      const preview = await generateChattyImagePreviewForUser(client, admin, {
+        projectId: parent.projectId,
+        prompt: "draw a helpful robot sprite",
+      });
+      if (!preview.ok) {
+        throw new Error(preview.error);
+      }
+      logEventMocks.logEvent.mockRejectedValueOnce(new Error("RPC offline"));
 
-    const result = await acceptChattyImagePreviewForUser(client, admin, {
-      projectId: parent.projectId,
-      previewToken: preview.previewToken,
-    });
+      const result = await acceptChattyImagePreviewForUser(client, admin, {
+        projectId: parent.projectId,
+        previewToken: preview.previewToken,
+      });
 
-    expect(result).toMatchObject({
-      ok: true,
-      reply: "I added the image to your character.",
-      config: {
-        character: {
-          spriteUrl: `${supabaseOrigin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
+      expect(result).toMatchObject({
+        ok: true,
+        reply: "I added the image to your character.",
+        config: {
+          character: {
+            spriteUrl: `${supabaseOrigin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
+          },
         },
-      },
-    });
-    expect(consoleError).toHaveBeenCalledWith(
-      "Preview accept logging failed",
-      expect.any(Error),
-    );
+      });
+      expect(consoleError).toHaveBeenCalledWith(
+        "Preview accept logging failed",
+        expect.any(Error),
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 
   test("logs a rejected ai_interaction and removes the staged preview when rejected", async () => {
@@ -426,22 +430,26 @@ describe("generateChattyImagePreviewForUser", () => {
       .spyOn(console, "warn")
       .mockImplementation(() => undefined);
 
-    const result = await rejectChattyImagePreviewForUser(client, admin, {
-      projectId: parent.projectId,
-      previewToken: "not-a-real-token",
-    });
+    try {
+      const result = await rejectChattyImagePreviewForUser(client, admin, {
+        projectId: parent.projectId,
+        previewToken: "not-a-real-token",
+      });
 
-    expect(result).toEqual({ ok: true });
-    expect(consoleWarn).toHaveBeenCalledWith(
-      "Generated image preview reject received an invalid token.",
-    );
-    expect(imageStoreMocks.removeGeneratedImagePreview).not.toHaveBeenCalled();
+      expect(result).toEqual({ ok: true });
+      expect(consoleWarn).toHaveBeenCalledWith(
+        "Generated image preview reject received an invalid token.",
+      );
+      expect(imageStoreMocks.removeGeneratedImagePreview).not.toHaveBeenCalled();
 
-    const { data: events } = await admin
-      .from("events")
-      .select("event_id")
-      .eq("pseudonym_id", parent.pseudonymId);
-    expect(events).toEqual([]);
+      const { data: events } = await admin
+        .from("events")
+        .select("event_id")
+        .eq("pseudonym_id", parent.pseudonymId);
+      expect(events).toEqual([]);
+    } finally {
+      consoleWarn.mockRestore();
+    }
   });
 
   test("does not generate or store previews without a valid active session", async () => {
