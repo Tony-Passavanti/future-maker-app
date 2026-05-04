@@ -324,7 +324,7 @@ Do not expose secret values. This section lists variable names only.
 - Legacy Platformer boundary: `lib/platformer/*` and `components/platformer/*` still contain the previous config/runtime/editor path.
 - Chatty boundary: `components/Chatty.tsx` is UI; `lib/chatty/sendMessage.ts`, `anthropic.ts`, and `applyEdits.ts` handle AI calls and structured edit application; `lib/chatty/imagePreview.ts` handles image preview lifecycle.
 - Event logging boundary: `lib/logEvent.ts` and Supabase RPCs handle canonical events/detail tables.
-- Unclear/tightly coupled areas: Chatty edit payloads directly target legacy `PlatformerConfig`; image generation only applies to `character.spriteUrl`; the V1 editor does not yet have AI document operations or asset approval flows.
+- Unclear/tightly coupled areas: Chatty UI/server actions still directly target legacy `PlatformerConfig`; image generation only applies to `character.spriteUrl`; the V1 editor does not yet have wired AI document operations or asset approval flows.
 
 ## 20. Reuse Candidates
 
@@ -347,7 +347,7 @@ These are candidates based on current code shape, not implemented changes.
 
 - Legacy Platformer runtime: `lib/platformer/engine.ts` and `PlatformerPreview` are specific to one template and shape-based rendering.
 - Legacy Platformer config schema: `PlatformerConfig` is useful for migration/reference but is no longer the V1 create/load schema.
-- V1 AI editing gap: `Chatty` is still wired to Platformer-specific state and actions, not V1 document operations.
+- V1 AI editing gap: `lib/game-engine/chattyOperations.ts` can convert the first bounded V1 player-color payload into a document operation, but `Chatty` is still wired to Platformer-specific state and actions.
 - Limited V1 manual editor: only scene name, world background, player name, player color, and player speed are editable through form controls.
 - No visual level editor: entities and components are configurable in the V1 document schema but not directly editable in UI.
 - Legacy snapshots unused: `project_snapshots` exists but legacy save/chat/image paths update `projects.game_state` directly; V1 uses `game_document_versions`.

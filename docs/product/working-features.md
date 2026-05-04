@@ -153,8 +153,10 @@ The current V1 editor surface shows:
 - a **Play** / **Edit** toggle that swaps the properties pane for a V1 play-mode status pane
 - a **Save** button that writes a normalized V1 document version and restores it on reload
 
-Chatty is still an upcoming new-engine slice. The current `/my-games` New Game
-action creates a V1 project row and seeds its first saved V1 document version.
+Chatty UI wiring is still an upcoming new-engine slice. The pure V1 adapter in
+`lib/game-engine/chattyOperations.ts` can convert the first bounded player-color
+payload into a document operation, but the current `/my-games` New Game action
+only creates a V1 project row and seeds its first saved V1 document version.
 
 - Route: `app/(app)/games/[id]/page.tsx`
 - V1 editor: `components/game-engine/GameEditor.tsx`
@@ -174,6 +176,8 @@ action creates a V1 project row and seeds its first saved V1 document version.
   restored.
 - E2E: `npx playwright test tests/e2e/new-engine-play-mode.spec.ts` - enters
   and exits the V1 play-mode pane.
+- Unit: `npx vitest run lib/game-engine/chattyOperations.test.ts` - converts
+  the first bounded V1 player-color payload into a validated document operation.
 - Integration: `npx vitest run lib/game-engine/saveDocument.test.ts` - saves an
   owned V1 document version, reloads it, and rejects another child's project.
 - Component: `npx vitest run components/game-engine` - covers the V1 editor
