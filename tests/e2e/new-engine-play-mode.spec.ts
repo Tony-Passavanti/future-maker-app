@@ -1,8 +1,37 @@
 import { randomUUID } from "node:crypto";
+import { loadEnvFile } from "node:process";
 
 import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+try {
+  loadEnvFile(".env.local");
+} catch {
+  // optional in CI
+}
 
 const password = "correct-horse-battery-staple";
+
+function adminClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+}
+
+async function v1PlayEventsForSession(sessionId: string) {
+  const { data, error } = await adminClient()
+    .from("events")
+    .select("event_type, session_id, payload")
+    .eq("session_id", sessionId)
+    .in("event_type", ["v1_play_started", "v1_play_ended"])
+    .order("occurred_at", { ascending: true });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data;
+}
 
 async function signUpAndOnboard(
   page: import("@playwright/test").Page,
@@ -26,6 +55,9 @@ test("enters and exits V1 play mode", async ({ page }) => {
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /[0-9a-f-]+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
 
   await expect(
     page.getByRole("complementary", { name: "Game properties" }),
@@ -53,4 +85,18 @@ test("enters and exits V1 play mode", async ({ page }) => {
     "data-mode",
     "edit",
   );
+  await expect
+    .poll(() => v1PlayEventsForSession(sessionId))
+    .toEqual([
+      {
+        event_type: "v1_play_started",
+        session_id: sessionId,
+        payload: expect.objectContaining({ engine: "new-engine-v1" }),
+      },
+      {
+        event_type: "v1_play_ended",
+        session_id: sessionId,
+        payload: expect.objectContaining({ engine: "new-engine-v1" }),
+      },
+    ]);
 });

@@ -102,6 +102,9 @@ The right pane contains:
 The header includes a **Play** / **Edit** toggle. Play mode keeps the same route and canvas surface, hides the
 properties form, and shows compact play status plus scene contents. It is not a full-screen mode.
 
+Manual V1 operations log `v1_manual_operation`, saves log `v1_game_saved`, and play-mode enter/exit logs
+`v1_play_started` / `v1_play_ended` with the active editor session id.
+
 The current UI does not include:
 
 - A raw JSON editor.
