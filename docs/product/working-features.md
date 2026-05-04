@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: new-engine V1 editor route on `feat/new-engine-v1`.
+Reflects: new-engine V1 manual editor controls on `feat/new-engine-v1`.
 
 ---
 
@@ -147,12 +147,12 @@ The current V1 editor surface shows:
 
 - the default top-down starter document, `Crystal Garden Adventure`
 - a Pixi-backed game preview mounted through `components/game-engine/GameCanvas.tsx`
-- a read-only properties panel for the starter scene, background, player, and player speed
+- in-memory controls for the starter scene name, background color, player name, player color, and player speed
 
-Manual editing, save/load, Chatty, and V1 project creation are still upcoming
-new-engine slices. The current `/my-games` New Game action still creates a
-project row with the legacy Platformer metadata, but the editor route displays
-the V1 replacement shell on this branch.
+Save/load, Chatty, and V1 project creation are still upcoming new-engine
+slices. The current `/my-games` New Game action still creates a project row with
+the legacy Platformer metadata, but the editor route displays the V1 replacement
+shell on this branch.
 
 - Route: `app/(app)/games/[id]/page.tsx`
 - V1 editor: `components/game-engine/GameEditor.tsx`
@@ -165,7 +165,7 @@ the V1 replacement shell on this branch.
   onboards, creates a project, and verifies the V1 editor preview/properties
   shell loads instead of the Platformer Chatty pane.
 - Component: `npx vitest run components/game-engine` - covers the V1 editor
-  shell and canvas wrapper.
+  shell, canvas wrapper, and in-memory preview updates from manual controls.
 
 ### `/games/[id]` on `main` (editor shell + platformer config editing)
 
