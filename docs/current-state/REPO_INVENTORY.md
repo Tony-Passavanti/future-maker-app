@@ -125,7 +125,7 @@ a PixiJS-backed canvas runtime, and retains legacy Platformer/Chatty code for th
 - Engine/library used: custom TypeScript document/runtime logic with PixiJS owning game-scene rendering.
 - Rendering approach: `GameCanvas` mounts the pure renderer wrapper and renders the current `GameDocument` scene.
 - Game loop approach: the V1 runtime steps document-driven state through built-in systems and the input action abstraction.
-- Template behavior: new projects start from the default top-down adventure document with one player, room bounds, collectibles, a goal/exit, decorations, one interactable item, and one NPC with dialogue.
+- Template behavior: new projects start from the default top-down adventure document with one player using bundled `hero-sprite` art, room bounds, collectibles, a goal/exit, decorations, one interactable item, and one NPC with dialogue.
 - Persistence: V1 documents are saved through `game_documents` and append-only `game_document_versions`.
 - Configurable behavior: scene name, world background, player name, player color, and player speed are currently exposed through manual editor controls.
 - Legacy note: Platformer-specific runtime/config details remain below as retained MVP inventory and migration reference.
@@ -355,7 +355,7 @@ These are candidates based on current code shape, not implemented changes.
 - Limited V1 manual editor: only scene name, world background, player name, player color, and player speed are editable through form controls.
 - No visual level editor: entities and components are configurable in the V1 document schema but not directly editable in UI.
 - Legacy snapshots unused: `project_snapshots` exists but legacy save/chat/image paths update `projects.game_state` directly; V1 uses `game_document_versions`.
-- Asset registry follow-up: V1 has a document asset manifest, while accepted generated sprites are still stored and referenced by URL in the legacy Platformer path.
+- Asset registry follow-up: V1 has a document asset manifest with the bundled `hero-sprite` sample asset, while accepted generated sprites are still stored and referenced by URL in the legacy Platformer path.
 - Safety filter is basic: deterministic regex list only; no output moderation pipeline is visible beyond bounded schema validation.
 - Chat transcript not persisted for user replay: only event logs/details persist AI interaction data.
 - Missing CI workflow: no GitHub Actions workflow is present.

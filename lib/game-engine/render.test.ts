@@ -1,5 +1,6 @@
-import { existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { inflateSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
@@ -32,20 +33,6 @@ describe("V1 game render frame", () => {
 
   it("preserves valid asset render items", () => {
     const document = createDefaultGameDocument();
-    document.assets.push({
-      id: "hero-sprite",
-      kind: "image",
-      src: "/game-engine-samples/hero.png",
-      animations: [
-        { name: "idle", frames: ["hero.png"], frameDurationMs: 120 },
-      ],
-    });
-    document.scenes[0].entities[0].components.visual = {
-      mode: "asset",
-      assetId: "hero-sprite",
-      animation: "idle",
-      opacity: 0.75,
-    };
 
     const frame = createRenderFrame(document, createRuntimeState(document));
 
@@ -57,12 +44,67 @@ describe("V1 game render frame", () => {
           assetId: "hero-sprite",
           src: "/game-engine-samples/hero.png",
           animation: "idle",
-          opacity: 0.75,
+          opacity: 1,
         }),
       ]),
     );
     expect(
-      existsSync(join(process.cwd(), "public/game-engine-samples/hero.png")),
-    ).toBe(true);
+      readPngStats(join(process.cwd(), "public/game-engine-samples/hero.png")),
+    ).toEqual({
+      width: 16,
+      height: 16,
+      hasNonTransparentPixel: true,
+    });
   });
 });
+
+const readPngStats = (
+  filePath: string,
+): { width: number; height: number; hasNonTransparentPixel: boolean } => {
+  const buffer = readFileSync(filePath);
+  const signature = buffer.subarray(0, 8);
+  expect([...signature]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let colorType = -1;
+  const idatChunks: Buffer[] = [];
+
+  while (offset < buffer.length) {
+    const length = buffer.readUInt32BE(offset);
+    const type = buffer.subarray(offset + 4, offset + 8).toString("ascii");
+    const data = buffer.subarray(offset + 8, offset + 8 + length);
+    offset += 12 + length;
+
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      colorType = data[9];
+    }
+    if (type === "IDAT") {
+      idatChunks.push(data);
+    }
+    if (type === "IEND") {
+      break;
+    }
+  }
+
+  expect(colorType).toBe(6);
+  const rgba = inflateSync(Buffer.concat(idatChunks));
+  const rowLength = 1 + width * 4;
+  let hasNonTransparentPixel = false;
+
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * rowLength;
+    expect(rgba[rowStart]).toBe(0);
+    for (let x = 0; x < width; x++) {
+      const alpha = rgba[rowStart + 1 + x * 4 + 3];
+      if (alpha > 0) {
+        hasNonTransparentPixel = true;
+      }
+    }
+  }
+
+  return { width, height, hasNonTransparentPixel };
+};
