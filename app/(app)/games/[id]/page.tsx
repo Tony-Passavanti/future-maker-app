@@ -2,10 +2,10 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { PlatformerEditor } from "@/components/platformer/PlatformerEditor";
+import { GameEditor } from "@/components/game-engine/GameEditor";
 import { EditableProjectTitle } from "@/components/projects/EditableProjectTitle";
 import { EditorSessionProvider } from "@/components/sessions/EditorSessionProvider";
-import { resolvePlatformerConfig } from "@/lib/platformer/config";
+import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -72,7 +72,7 @@ export default async function EditorPage({
   const supabase = await createClient();
   const { data: project, error } = await supabase
     .from("projects")
-    .select("id, name, game_state")
+    .select("id, name")
     .eq("id", id)
     .maybeSingle();
   if (error) {
@@ -85,11 +85,11 @@ export default async function EditorPage({
   const initialSessionId = await findActiveSessionId(project.id);
 
   return (
-    <main className="flex flex-1 flex-col bg-muted/20 p-4 sm:p-6">
+    <main className="bg-muted/20 flex flex-1 flex-col p-4 sm:p-6">
       <div data-platformer-editor-chrome className="mb-5">
         <Link
           href="/my-games"
-          className="mb-2 inline-flex w-fit items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+          className="text-muted-foreground hover:text-primary mb-2 inline-flex w-fit items-center gap-1 text-sm font-medium transition-colors"
         >
           <ArrowLeft className="size-4" /> Back to games
         </Link>
@@ -102,10 +102,7 @@ export default async function EditorPage({
         projectId={project.id}
         initialSessionId={initialSessionId}
       >
-        <PlatformerEditor
-          projectId={project.id}
-          initialConfig={resolvePlatformerConfig(project.game_state)}
-        />
+        <GameEditor initialDocument={createDefaultGameDocument()} />
       </EditorSessionProvider>
     </main>
   );

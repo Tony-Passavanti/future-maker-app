@@ -11,6 +11,10 @@ try {
 }
 
 const password = "correct-horse-battery-staple";
+test.skip(
+  true,
+  "Platformer editor Chatty image E2E is retired on the new-engine route branch.",
+);
 
 function adminClient() {
   return createClient(
@@ -79,7 +83,9 @@ test("accepts a generated image preview and persists it as the character sprite"
   ).toBeVisible();
 
   const savedSpriteUrl = await projectSpriteUrl(projectId);
-  expect(savedSpriteUrl).toMatch(/\/storage\/v1\/object\/public\/game-assets\//);
+  expect(savedSpriteUrl).toMatch(
+    /\/storage\/v1\/object\/public\/game-assets\//,
+  );
 
   await page.reload();
   expect(await projectSpriteUrl(projectId)).toBe(savedSpriteUrl);

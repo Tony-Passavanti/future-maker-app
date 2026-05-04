@@ -11,6 +11,10 @@ try {
 }
 
 const password = "correct-horse-battery-staple";
+test.skip(
+  true,
+  "Platformer editor Chatty image E2E is retired on the new-engine route branch.",
+);
 
 function adminClient() {
   return createClient(
@@ -87,7 +91,9 @@ test("cancelling an image preview removes the staged byte and logs a rejected ai
   await expect(dialog).toBeHidden();
 
   await expect
-    .poll(() => rejectedAiInteractionsForProject(projectId).then((r) => r.length))
+    .poll(() =>
+      rejectedAiInteractionsForProject(projectId).then((r) => r.length),
+    )
     .toBe(1);
   expect(await projectSpriteUrl(projectId)).toBeNull();
 });

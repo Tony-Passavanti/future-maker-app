@@ -19,7 +19,7 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
-test("owner clicks game card and lands on editor with preview + chatty panes", async ({
+test("owner clicks game card and lands on the V1 editor shell", async ({
   page,
 }) => {
   const email = `e5-${randomUUID()}@fms.local`;
@@ -29,8 +29,11 @@ test("owner clicks game card and lands on editor with preview + chatty panes", a
   await page.getByRole("button", { name: /new game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
 
-  await expect(page.getByTestId("editor-preview-pane")).toBeVisible();
-  await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "V1 game editor" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Playable V1 game preview")).toBeVisible();
+  await expect(page.getByTestId("editor-chatty-pane")).toHaveCount(0);
 
   // Card on /my-games is a link back to the same project.
   await page.goto("/my-games");
@@ -39,7 +42,9 @@ test("owner clicks game card and lands on editor with preview + chatty panes", a
     .getByText("Platformer 1")
     .click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
-  await expect(page.getByTestId("editor-preview-pane")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "V1 game editor" }),
+  ).toBeVisible();
 });
 
 test("malformed game id returns 404 instead of a server error", async ({
@@ -69,7 +74,10 @@ test("non-owner visiting /games/[id] gets 404 (RLS hides the row)", async ({
   const aliceProjectUrl = page.url();
 
   // Sign Alice out via the header dropdown so we can sign in as Bob.
-  await page.getByRole("banner").getByRole("button", { name: /account menu/i }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /account menu/i })
+    .click();
   await page.getByRole("menuitem", { name: /sign out/i }).click();
   await expect(page).toHaveURL(/\/login$/);
 

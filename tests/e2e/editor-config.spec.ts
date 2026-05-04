@@ -11,6 +11,10 @@ try {
 }
 
 const password = "correct-horse-battery-staple";
+test.skip(
+  true,
+  "Platformer config editor E2E is retired on the new-engine route branch.",
+);
 
 function adminClient() {
   return createClient(
