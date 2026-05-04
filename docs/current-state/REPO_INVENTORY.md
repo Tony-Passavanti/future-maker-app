@@ -113,10 +113,10 @@ a PixiJS-backed canvas runtime, and retains legacy Platformer/Chatty code for th
 - Editing model: currently limited manual form controls for scene name, world background color, player name, player color, and player speed. Legacy Platformer Chatty can apply bounded structured edits for character color/name/speed/jump velocity, world background color, and level name, but that path is not part of V1 editor editing yet.
 - Visual editing: there is no drag-and-drop level editor or direct manipulation UI in the current repo.
 - JSON editing: there is no raw JSON editor UI. The V1 JSON shape is represented by TypeScript document types and persisted through `game_documents` / `game_document_versions`.
-- Preview/play mode: `GameCanvas` renders the current V1 document preview. There is no full-screen play mode implemented in files listed here.
+- Preview/play mode: `GameCanvas` renders the current V1 document preview. The V1 editor has a **Play** / **Edit** toggle that swaps the properties pane for a play-mode status pane; there is no full-screen play mode implemented in files listed here.
 - Save behavior: manual save calls `app/(app)/games/[id]/actions.ts` `saveGameDocument`, which calls `lib/game-engine/saveDocument.ts` and writes a new versioned document when the active child owns the project and the editor session is valid.
 - Legacy Chatty/image behavior: `lib/chatty/sendMessage.ts` and `lib/chatty/imagePreview.ts` still operate on Platformer config and `projects.game_state` for the legacy path.
-- Limitations visible in implementation: one V1 template, narrow form editor, no raw JSON editor, no visual level editor, no sharing flow, no full-screen play mode, and Platformer-specific Chatty/image code has not been replaced for the V1 document model.
+- Limitations visible in implementation: one V1 template, narrow form editor, no raw JSON editor, no visual level editor, no sharing flow, no full-screen play polish, and Platformer-specific Chatty/image code has not been replaced for the V1 document model.
 
 ## 8. Current V1 Game Template and Runtime
 

@@ -87,6 +87,7 @@ Legacy Platformer fallback from `projects.game_state` is not used by the current
 - Main pane: `aria-label="V1 game editor"` with V1 engine label, project document title, object counts, and
   `GameCanvas`.
 - Properties pane: `aria-label="Game properties"` with save controls and limited document fields.
+- Play pane: `aria-label="Play mode"` replaces properties while the V1 editor is in play mode.
 
 The right pane contains:
 
@@ -97,6 +98,9 @@ The right pane contains:
 - Player speed input
 - Save button
 - Saved/error status text
+
+The header includes a **Play** / **Edit** toggle. Play mode keeps the same route and canvas surface, hides the
+properties form, and shows compact play status plus scene contents. It is not a full-screen mode.
 
 The current UI does not include:
 

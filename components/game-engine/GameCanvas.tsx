@@ -8,9 +8,10 @@ import type { GameDocument } from "@/lib/game-engine/types";
 
 type GameCanvasProps = {
   document: GameDocument;
+  mode?: "edit" | "play";
 };
 
-export function GameCanvas({ document }: GameCanvasProps) {
+export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<GameRenderer | null>(null);
 
@@ -38,6 +39,7 @@ export function GameCanvas({ document }: GameCanvasProps) {
   return (
     <div
       aria-label="Playable V1 game preview"
+      data-mode={mode}
       className="relative min-h-[360px] w-full overflow-hidden rounded-lg bg-slate-950"
     >
       <div

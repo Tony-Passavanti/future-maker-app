@@ -150,6 +150,7 @@ The current V1 editor surface shows:
 - the default top-down starter document, `Crystal Garden Adventure`
 - a Pixi-backed game preview mounted through `components/game-engine/GameCanvas.tsx`
 - in-memory controls for the starter scene name, background color, player name, player color, and player speed
+- a **Play** / **Edit** toggle that swaps the properties pane for a V1 play-mode status pane
 - a **Save** button that writes a normalized V1 document version and restores it on reload
 
 Chatty is still an upcoming new-engine slice. The current `/my-games` New Game
@@ -171,6 +172,8 @@ action creates a V1 project row and seeds its first saved V1 document version.
 - E2E: `npx playwright test tests/e2e/new-engine-save-load.spec.ts` - edits a
   V1 document property, saves, reloads, and verifies the saved document is
   restored.
+- E2E: `npx playwright test tests/e2e/new-engine-play-mode.spec.ts` - enters
+  and exits the V1 play-mode pane.
 - Integration: `npx vitest run lib/game-engine/saveDocument.test.ts` - saves an
   owned V1 document version, reloads it, and rejects another child's project.
 - Component: `npx vitest run components/game-engine` - covers the V1 editor
@@ -208,7 +211,7 @@ The editor keeps the Platformer config in React state, so changing the Level 1 n
 
 Saving raises a brand-themed rich-color toast on success or failure while keeping the inline saved/error status near the button. Image-generation failures in Chatty also raise a toast with the same kid-safe error text shown inline. Toast theme guidance lives in `docs/development/brand.md`.
 
-Starting the embedded editor preview with Space or ArrowUp writes a `play_started` event through `logEvent` using the active editor `session_id`. The preview pane also includes **Play**, which enters a full-screen play mode that hides the app/editor chrome and renders only the game. Pressing Escape returns to the editor without losing in-memory editor state, including a draft Chatty prompt. Entering and exiting play mode writes `play_started` and `play_ended` events through `logEvent`; if an open editor session row exists for the active child, both events use that `session_id`.
+On `feat/new-engine-v1`, the active V1 editor uses the **Play** / **Edit** pane toggle documented above. The retired Platformer full-screen Play Mode and play lifecycle event specs are no longer the current `/games/[id]` path on this branch.
 
 The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. When the textarea is empty and Chatty is idle, the transcript shows four clickable suggestion chips that fill the textarea without submitting so the kid can review or tweak the prompt first. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content, including weapon/violence/self-harm terms and nudity terms such as `nude` and `naked`. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. If Claude says the request is outside the supported edit types, Chatty returns the friendly decline as a normal `{ ok: true }` response, leaves `projects.game_state` unchanged, and writes one `ai_interaction` with `response_disposition = 'unsupported'` and `edit_delta = NULL`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Image-style prompts such as drawing a character sprite call a separate image-preview action, reserve one of the child's five rolling 15-minute image-generation slots in `image_generation_requests`, store the generated preview in the private `image-previews` Supabase Storage bucket, return a signed preview URL in an approval dialog, support Try again and Cancel, and apply only after **Use this**. If the rolling limit is already exhausted, the action returns a friendly rate-limit message before calling OpenAI or writing preview bytes and writes one `ai_interaction` with `response_disposition = 'rate_limited'`. If OpenAI blocks the image prompt as inappropriate, the action returns the image safety message and writes an encrypted `safety_event` with layer `openai_image_generation`. Accepting verifies a server-signed preview token, promotes the image into the public `game-assets` bucket, writes the public URL to `GameConfig.character.spriteUrl`, persists `projects.game_state`, revalidates the editor and `/my-games`, updates the live preview, and preserves the sprite after reload without sending image bytes through a Server Action. The accept path also writes one `ai_interaction` event with `response_disposition = 'accepted'`, the original prompt, and the applied `spriteUrl` in `edit_delta`; if that logging write fails after the sprite is promoted and saved, the action still returns success and logs a server breadcrumb. Cancel and Try again call a server reject action that removes the staged preview from `image-previews` and writes one `ai_interaction` event with `response_disposition = 'rejected'`; reject is idempotent so a stale token from double-cancel does not surface an error, and invalid reject tokens write a server warning breadcrumb. Manual tuning controls are disabled while Chatty is pending so returned work cannot overwrite unsaved local edits.
 
@@ -238,8 +241,7 @@ The actions check the signed-in parent and verify the project is visible through
 - E2E: `npx playwright test tests/e2e/chatty-image-reject.spec.ts` - cancelling a generated preview removes the staged byte and writes a rejected `ai_interaction`.
 - Unit/integration: `npx vitest run lib/chatty/imagePreview.test.ts` - image preview generation, the rolling rate limit before OpenAI calls, rate-limited `ai_interaction` logging, OpenAI image safety rejection logging, accept/reject logging, invalid-token warning breadcrumbs, and accept-path logging failure tolerance.
 - E2E: `npx playwright test tests/e2e/editor-back-link.spec.ts` - back link from editor returns to /my-games.
-- E2E: `npx playwright test tests/e2e/editor-preview-play-event.spec.ts` - pressing Space in the embedded editor preview writes a `play_started` event tied to the active session.
-- E2E: `npx playwright test tests/e2e/full-screen-play-mode.spec.ts` - Play Mode hides editor chrome, exits with Esc, and writes play lifecycle events tied to the active session.
+- E2E: `npx playwright test tests/e2e/new-engine-play-mode.spec.ts` - the V1 Play/Edit toggle enters and exits the play-mode pane.
 
 ### `/my-games` (active child's projects)
 
