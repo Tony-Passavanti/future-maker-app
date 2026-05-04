@@ -56,6 +56,10 @@ function acquireEditorSessionEntry(
   return entry;
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Unknown error";
+}
+
 function scheduleEditorSessionRelease(
   projectId: string,
   entry: EditorSessionEntry,
@@ -141,13 +145,21 @@ export function EditorSessionProvider({
       });
     } else {
       if (!entry.openPromise) {
-        entry.openPromise = openEditorSession(projectId).then((result) => {
-          entry.openPromise = null;
-          if (result.ok) {
-            entry.sessionId = result.sessionId;
-          }
-          return result;
-        });
+        entry.openPromise = openEditorSession(projectId)
+          .then((result) => {
+            entry.openPromise = null;
+            if (result.ok) {
+              entry.sessionId = result.sessionId;
+            }
+            return result;
+          })
+          .catch((error: unknown) => {
+            entry.openPromise = null;
+            return {
+              ok: false,
+              error: `Failed to open editor session: ${errorMessage(error)}`,
+            };
+          });
       }
 
       void entry.openPromise.then((result) => {
