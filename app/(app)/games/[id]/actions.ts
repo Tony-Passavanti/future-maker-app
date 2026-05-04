@@ -11,6 +11,11 @@ import {
   type RejectChattyImagePreviewResult,
 } from "@/lib/chatty/imagePreview";
 import { sendChattyMessageForUser } from "@/lib/chatty/sendMessage";
+import {
+  saveGameDocumentForUser,
+  type SaveGameDocumentResult,
+} from "@/lib/game-engine/saveDocument";
+import type { GameDocument } from "@/lib/game-engine/types";
 import { logEvent } from "@/lib/logEvent";
 import {
   savePlatformerConfigForUser,
@@ -89,6 +94,69 @@ export async function savePlatformerConfig(
     sessionId: activeSession.sessionId,
     payload: { project_id: projectId },
   });
+
+  revalidatePath(`/games/${projectId}`);
+  revalidatePath("/my-games");
+  return result;
+}
+
+export async function saveGameDocument(
+  projectId: string,
+  document: GameDocument,
+  sessionId: string | null = null,
+): Promise<SaveGameDocumentResult> {
+  const supabase = await createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const admin = createAdminClient();
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId,
+    pseudonymId,
+    projectId,
+    requireSession: true,
+  });
+  if (!activeSession.ok) {
+    return activeSession;
+  }
+
+  const result = await saveGameDocumentForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId,
+    document,
+  });
+  if (!result.ok) {
+    return result;
+  }
+
+  try {
+    await logEvent(admin, {
+      childProfileId: activeChildId,
+      eventType: "project_saved",
+      sessionId: activeSession.sessionId,
+      payload: {
+        project_id: projectId,
+        game_document_id: result.gameDocumentId,
+        version: result.version,
+      },
+    });
+  } catch (error) {
+    console.warn("Failed to log V1 game document save:", error);
+  }
 
   revalidatePath(`/games/${projectId}`);
   revalidatePath("/my-games");

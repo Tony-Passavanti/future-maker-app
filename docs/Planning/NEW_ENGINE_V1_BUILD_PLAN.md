@@ -465,6 +465,11 @@ Production target:
 - `projects` remains the project root.
 - New versioned game document tables store the canonical document.
 - Relational metadata tracks schema version, current version, assets, and operational state.
+- Slice 9 decision: `game_documents` stores one document root per project and
+  `game_document_versions` stores append-only normalized document JSON. The
+  current pointer lives on `game_documents.current_version_id`; writes use the
+  service-role-only `save_game_document_version` RPC so version insert, current
+  pointer update, and `projects.last_edited_at` update are atomic.
 
 Decision:
 
@@ -563,6 +568,11 @@ Full production merge verification:
 - V1 reuses the current consent and safety logging posture.
 - Platformer mode can remain during the build, but no long-term public legacy support is required before first release.
 - Existing local Platformer projects do not need migration.
+- During the new-engine integration branch, `/games/[id]` opens the V1 editor
+  shell for owned projects. Until the create-project slice lands, `/my-games`
+  still creates rows with legacy Platformer metadata.
+- V1 persistence uses `game_documents` and `game_document_versions`; it does not
+  write new-engine documents to `projects.game_state`.
 - PixiJS owns game rendering; React owns editor chrome.
 - The game engine must remain independent from React.
 - V1 uses custom lightweight top-down movement/collision.
@@ -579,8 +589,6 @@ Full production merge verification:
 
 ## 16. Remaining Decisions Before Production Merge
 
-- Exact versioned game document table schema.
-- Exact row-level security policy shape for game document tables.
 - Exact first operation vocabulary beyond the initial top-down preset.
 - Whether Platformer files are deleted or archived before the first real release.
 - Exact wording for `docs/product/working-features.md` after the replacement path is ready.
