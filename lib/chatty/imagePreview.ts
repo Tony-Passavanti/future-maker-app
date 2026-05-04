@@ -340,19 +340,23 @@ export async function acceptChattyImagePreviewForUser(
     return saveResult;
   }
 
-  await logEvent(admin, {
-    childProfileId: activeChildId,
-    eventType: "ai_interaction",
-    sessionId: activeSession.sessionId,
-    payload: {
-      project_id: project.id,
-      prompt_text: verifiedPreview.prompt,
-      prompt_origin: "free_form",
-      model: "gpt-image-1",
-      response_disposition: "accepted",
-      edit_delta: { character: { spriteUrl: storedImage.publicUrl } },
-    },
-  });
+  try {
+    await logEvent(admin, {
+      childProfileId: activeChildId,
+      eventType: "ai_interaction",
+      sessionId: activeSession.sessionId,
+      payload: {
+        project_id: project.id,
+        prompt_text: verifiedPreview.prompt,
+        prompt_origin: "free_form",
+        model: "gpt-image-1",
+        response_disposition: "accepted",
+        edit_delta: { character: { spriteUrl: storedImage.publicUrl } },
+      },
+    });
+  } catch (error) {
+    console.error("Preview accept logging failed", error);
+  }
 
   return {
     ok: true,
@@ -386,6 +390,7 @@ export async function rejectChattyImagePreviewForUser(
   // Why: reject is idempotent; a stale or already-cleaned token from double-cancel
   // should not surface an error to the kid.
   if (!verifiedPreview) {
+    console.warn("Generated image preview reject received an invalid token.");
     return { ok: true };
   }
   const pseudonymId = await resolveActivePseudonym(admin, {
