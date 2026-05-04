@@ -22,6 +22,163 @@ type SeededSession = {
 
 const seeded: SeededSession[] = [];
 
+type FakeQueryResult = {
+  data?: Array<Record<string, unknown>> | null;
+  error: null;
+  count?: number | null;
+};
+
+class FakeAdminSessionsQuery {
+  selectColumns: string | null = null;
+  selectOptions: { count?: string; head?: boolean } | null = null;
+  equals: Array<{ column: string; value: unknown }> = [];
+  inFilters: Array<{ column: string; values: unknown[] }> = [];
+
+  constructor(
+    private readonly owner: FakeAdminSessionsSupabase,
+    readonly table: string,
+  ) {}
+
+  select(
+    columns: string,
+    options?: { count?: string; head?: boolean },
+  ): FakeAdminSessionsQuery {
+    this.selectColumns = columns;
+    this.selectOptions = options ?? null;
+    return this;
+  }
+
+  order(): FakeAdminSessionsQuery {
+    return this;
+  }
+
+  limit(): FakeAdminSessionsQuery {
+    return this;
+  }
+
+  eq(column: string, value: unknown): FakeAdminSessionsQuery {
+    this.equals.push({ column, value });
+    return this;
+  }
+
+  in(column: string, values: unknown[]): FakeAdminSessionsQuery {
+    this.inFilters.push({ column, values });
+    return this;
+  }
+
+  then<TResult1 = FakeQueryResult, TResult2 = never>(
+    onfulfilled?:
+      | ((value: FakeQueryResult) => TResult1 | PromiseLike<TResult1>)
+      | null,
+    onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+  ): Promise<TResult1 | TResult2> {
+    return Promise.resolve(this.owner.execute(this)).then(
+      onfulfilled,
+      onrejected,
+    );
+  }
+}
+
+class FakeAdminSessionsSupabase {
+  readonly queries: FakeAdminSessionsQuery[] = [];
+
+  from(table: string): FakeAdminSessionsQuery {
+    const query = new FakeAdminSessionsQuery(this, table);
+    this.queries.push(query);
+    return query;
+  }
+
+  execute(query: FakeAdminSessionsQuery): FakeQueryResult {
+    if (query.table === "sessions") {
+      return {
+        data: [
+          {
+            id: "session-with-safety",
+            pseudonym_id: "pseudo-1",
+            project_id: "project-1",
+            started_at: "2099-01-01T00:00:00+00:00",
+            ended_at: null,
+          },
+          {
+            id: "session-without-safety",
+            pseudonym_id: "pseudo-2",
+            project_id: "project-2",
+            started_at: "2098-01-01T00:00:00+00:00",
+            ended_at: null,
+          },
+        ],
+        error: null,
+      };
+    }
+
+    if (query.table === "projects") {
+      return {
+        data: [
+          { id: "project-1", name: "Safety project" },
+          { id: "project-2", name: "Calm project" },
+        ],
+        error: null,
+      };
+    }
+
+    if (query.table === "events" && query.selectOptions?.head) {
+      const sessionId = query.equals.find(
+        (filter) => filter.column === "session_id",
+      )?.value;
+      const refTable = query.equals.find(
+        (filter) => filter.column === "ref_table",
+      )?.value;
+      if (refTable === "safety_events") {
+        return {
+          count: sessionId === "session-with-safety" ? 1 : 0,
+          error: null,
+        };
+      }
+
+      return { count: sessionId === "session-with-safety" ? 2 : 1, error: null };
+    }
+
+    if (
+      query.table === "events" &&
+      query.selectColumns === "session_id" &&
+      query.inFilters.some((filter) => filter.column === "session_id") &&
+      query.equals.some(
+        (filter) =>
+          filter.column === "ref_table" && filter.value === "safety_events",
+      )
+    ) {
+      return { data: [{ session_id: "session-with-safety" }], error: null };
+    }
+
+    return { data: [], error: null };
+  }
+
+  get perSessionSafetyCountQueries(): number {
+    return this.queries.filter(
+      (query) =>
+        query.table === "events" &&
+        query.selectOptions?.head === true &&
+        query.equals.some(
+          (filter) =>
+            filter.column === "ref_table" && filter.value === "safety_events",
+        ),
+    ).length;
+  }
+
+  get batchedSafetyPresenceQueries(): number {
+    return this.queries.filter(
+      (query) =>
+        query.table === "events" &&
+        query.selectColumns === "session_id" &&
+        query.inFilters.some((filter) => filter.column === "session_id") &&
+        query.equals.some(
+          (filter) =>
+            filter.column === "ref_table" && filter.value === "safety_events",
+        ),
+    ).length;
+  }
+}
+
 async function seedSession({
   label,
   startedAt,
@@ -243,6 +400,28 @@ describe("admin session list", () => {
       expect.objectContaining({
         id: calm.sessionId,
         eventCount: 1,
+        hasSafetyEvent: false,
+      }),
+    ]);
+  });
+
+  test("loads safety event flags in one batch", async () => {
+    const fakeSupabase = new FakeAdminSessionsSupabase();
+
+    const sessions = await listAdminSessions(
+      fakeSupabase as unknown as Parameters<typeof listAdminSessions>[0],
+      { limit: 20 },
+    );
+
+    expect(fakeSupabase.perSessionSafetyCountQueries).toBe(0);
+    expect(fakeSupabase.batchedSafetyPresenceQueries).toBe(1);
+    expect(sessions).toEqual([
+      expect.objectContaining({
+        id: "session-with-safety",
+        hasSafetyEvent: true,
+      }),
+      expect.objectContaining({
+        id: "session-without-safety",
         hasSafetyEvent: false,
       }),
     ]);

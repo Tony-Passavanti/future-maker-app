@@ -51,27 +51,26 @@ export async function listAdminSessions(
       return [sessionId, count ?? 0] as const;
     }),
   );
-  const safetyEventPairs = await Promise.all(
-    sessionIds.map(async (sessionId) => {
-      const { count, error } = await supabase
-        .from("events")
-        .select("*", { count: "exact", head: true })
-        .eq("session_id", sessionId)
-        .eq("ref_table", "safety_events");
-      if (error) {
-        throw new Error(
-          `Failed to load admin safety event count: ${error.message}`,
-        );
-      }
-      return [sessionId, (count ?? 0) > 0] as const;
-    }),
-  );
+  const { data: safetyEventRows, error: safetyEventsError } = await supabase
+    .from("events")
+    .select("session_id")
+    .in("session_id", sessionIds)
+    .eq("ref_table", "safety_events");
+  if (safetyEventsError) {
+    throw new Error(
+      `Failed to load admin safety event flags: ${safetyEventsError.message}`,
+    );
+  }
 
   const projectNames = new Map(
     (projects ?? []).map((project) => [project.id, project.name]),
   );
   const eventCounts = new Map(eventCountPairs);
-  const safetyEventFlags = new Map(safetyEventPairs);
+  const safetyEventSessionIds = new Set(
+    ((safetyEventRows ?? []) as Array<{ session_id: string | null }>)
+      .map((row) => row.session_id)
+      .filter((sessionId): sessionId is string => sessionId !== null),
+  );
 
   return sessions.map((session) => ({
     id: session.id,
@@ -80,6 +79,6 @@ export async function listAdminSessions(
     startedAt: session.started_at,
     endedAt: session.ended_at,
     eventCount: eventCounts.get(session.id) ?? 0,
-    hasSafetyEvent: safetyEventFlags.get(session.id) ?? false,
+    hasSafetyEvent: safetyEventSessionIds.has(session.id),
   }));
 }
