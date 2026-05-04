@@ -814,6 +814,7 @@ const validateDocumentReferences = (
       validateEntityReferences(
         entity,
         entityPath,
+        sceneIds,
         assetIds,
         assetAnimations,
         issues,
@@ -825,6 +826,7 @@ const validateDocumentReferences = (
 const validateEntityReferences = (
   entity: GameEntity,
   path: string,
+  sceneIds: Set<string>,
   assetIds: Set<string>,
   assetAnimations: Map<string, Set<string>>,
   issues: GameDocumentIssue[],
@@ -838,6 +840,16 @@ const validateEntityReferences = (
       `${path}.components.dialogue`,
       "missing_component",
       "Entities with showDialogue interactions must include dialogue.",
+    );
+  }
+
+  const goal = entity.components.goal;
+  if (goal?.targetSceneId && !sceneIds.has(goal.targetSceneId)) {
+    addIssue(
+      issues,
+      `${path}.components.goal.targetSceneId`,
+      "missing_reference",
+      "Goal targetSceneId must reference an existing scene.",
     );
   }
 
