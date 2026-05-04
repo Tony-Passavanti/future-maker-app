@@ -25,6 +25,16 @@ type SaveStatus = "idle" | "saved" | "error";
 type EditorMode = "edit" | "play";
 
 export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
+  return (
+    <GameEditorStateful
+      key={getInitialDocumentIdentityKey(initialDocument)}
+      initialDocument={initialDocument}
+      projectId={projectId}
+    />
+  );
+}
+
+function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
   const activeSessionId = useEditorSessionId();
   const [document, setDocument] = useState(initialDocument);
   const [mode, setMode] = useState<EditorMode>("edit");
@@ -32,6 +42,7 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
   const [error, setError] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isPending, startTransition] = useTransition();
+
   const startScene = document.scenes.find(
     (scene) => scene.id === document.startSceneId,
   );
@@ -317,6 +328,21 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
     </section>
   );
 }
+
+const initialDocumentIdentityKeys = new WeakMap<GameDocument, number>();
+let nextInitialDocumentIdentityKey = 0;
+
+const getInitialDocumentIdentityKey = (document: GameDocument): number => {
+  const existingKey = initialDocumentIdentityKeys.get(document);
+  if (existingKey !== undefined) {
+    return existingKey;
+  }
+
+  const key = nextInitialDocumentIdentityKey;
+  nextInitialDocumentIdentityKey += 1;
+  initialDocumentIdentityKeys.set(document, key);
+  return key;
+};
 
 const SceneContents = ({
   collectibles,
