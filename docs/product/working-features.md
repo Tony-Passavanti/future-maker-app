@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: Day 10 admin safety session indicator.
+Reflects: Day 10 admin response classification counts.
 
 ---
 
@@ -169,7 +169,7 @@ Saving raises a brand-themed rich-color toast on success or failure while keepin
 
 Starting the embedded editor preview with Space or ArrowUp writes a `play_started` event through `logEvent` using the active editor `session_id`. The preview pane also includes **Play**, which enters a full-screen play mode that hides the app/editor chrome and renders only the game. Pressing Escape returns to the editor without losing in-memory editor state, including a draft Chatty prompt. Entering and exiting play mode writes `play_started` and `play_ended` events through `logEvent`; if an open editor session row exists for the active child, both events use that `session_id`.
 
-The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. When the textarea is empty and Chatty is idle, the transcript shows four clickable suggestion chips that fill the textarea without submitting so the kid can review or tweak the prompt first. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content, including weapon/violence/self-harm terms and nudity terms such as `nude` and `naked`. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. If Claude says the request is outside the supported edit types, Chatty returns the friendly decline as a normal `{ ok: true }` response, leaves `projects.game_state` unchanged, and writes one `ai_interaction` with `response_disposition = 'unsupported'` and `edit_delta = NULL`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Image-style prompts such as drawing a character sprite call a separate image-preview action, reserve one of the child's five rolling 15-minute image-generation slots in `image_generation_requests`, store the generated preview in the private `image-previews` Supabase Storage bucket, return a signed preview URL in an approval dialog, support Try again and Cancel, and apply only after **Use this**. If the rolling limit is already exhausted, the action returns a friendly rate-limit message before calling OpenAI or writing preview bytes. If OpenAI blocks the image prompt as inappropriate, the action returns the image safety message and writes an encrypted `safety_event` with layer `openai_image_generation`. Accepting verifies a server-signed preview token, promotes the image into the public `game-assets` bucket, writes the public URL to `GameConfig.character.spriteUrl`, persists `projects.game_state`, revalidates the editor and `/my-games`, updates the live preview, and preserves the sprite after reload without sending image bytes through a Server Action. The accept path also writes one `ai_interaction` event with `response_disposition = 'accepted'`, the original prompt, and the applied `spriteUrl` in `edit_delta`; if that logging write fails after the sprite is promoted and saved, the action still returns success and logs a server breadcrumb. Cancel and Try again call a server reject action that removes the staged preview from `image-previews` and writes one `ai_interaction` event with `response_disposition = 'rejected'`; reject is idempotent so a stale token from double-cancel does not surface an error, and invalid reject tokens write a server warning breadcrumb. Manual tuning controls are disabled while Chatty is pending so returned work cannot overwrite unsaved local edits.
+The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. When the textarea is empty and Chatty is idle, the transcript shows four clickable suggestion chips that fill the textarea without submitting so the kid can review or tweak the prompt first. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content, including weapon/violence/self-harm terms and nudity terms such as `nude` and `naked`. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. If Claude says the request is outside the supported edit types, Chatty returns the friendly decline as a normal `{ ok: true }` response, leaves `projects.game_state` unchanged, and writes one `ai_interaction` with `response_disposition = 'unsupported'` and `edit_delta = NULL`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Image-style prompts such as drawing a character sprite call a separate image-preview action, reserve one of the child's five rolling 15-minute image-generation slots in `image_generation_requests`, store the generated preview in the private `image-previews` Supabase Storage bucket, return a signed preview URL in an approval dialog, support Try again and Cancel, and apply only after **Use this**. If the rolling limit is already exhausted, the action returns a friendly rate-limit message before calling OpenAI or writing preview bytes and writes one `ai_interaction` with `response_disposition = 'rate_limited'`. If OpenAI blocks the image prompt as inappropriate, the action returns the image safety message and writes an encrypted `safety_event` with layer `openai_image_generation`. Accepting verifies a server-signed preview token, promotes the image into the public `game-assets` bucket, writes the public URL to `GameConfig.character.spriteUrl`, persists `projects.game_state`, revalidates the editor and `/my-games`, updates the live preview, and preserves the sprite after reload without sending image bytes through a Server Action. The accept path also writes one `ai_interaction` event with `response_disposition = 'accepted'`, the original prompt, and the applied `spriteUrl` in `edit_delta`; if that logging write fails after the sprite is promoted and saved, the action still returns success and logs a server breadcrumb. Cancel and Try again call a server reject action that removes the staged preview from `image-previews` and writes one `ai_interaction` event with `response_disposition = 'rejected'`; reject is idempotent so a stale token from double-cancel does not surface an error, and invalid reject tokens write a server warning breadcrumb. Manual tuning controls are disabled while Chatty is pending so returned work cannot overwrite unsaved local edits.
 
 The actions check the signed-in parent and verify the project is visible through RLS before applying edits or generating image previews. Playwright runs with `FMS_FAKE_CHATTY=1` and `FMS_FAKE_IMAGE_GENERATION=1` so E2E tests are deterministic and do not call Anthropic or OpenAI; real local/prod usage requires `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
 
@@ -195,7 +195,7 @@ The actions check the signed-in parent and verify the project is visible through
 - E2E: `npx playwright test tests/e2e/chatty-image-preview.spec.ts` - Chatty opens a generated image preview dialog, supports Cancel, and leaves the game config unchanged.
 - E2E: `npx playwright test tests/e2e/chatty-image-accept.spec.ts` - Chatty accepts a generated preview, promotes it to public Supabase Storage, writes `character.spriteUrl`, and preserves it after reload.
 - E2E: `npx playwright test tests/e2e/chatty-image-reject.spec.ts` - cancelling a generated preview removes the staged byte and writes a rejected `ai_interaction`.
-- Unit/integration: `npx vitest run lib/chatty/imagePreview.test.ts` - image preview generation, the rolling rate limit before OpenAI calls, OpenAI image safety rejection logging, accept/reject logging, invalid-token warning breadcrumbs, and accept-path logging failure tolerance.
+- Unit/integration: `npx vitest run lib/chatty/imagePreview.test.ts` - image preview generation, the rolling rate limit before OpenAI calls, rate-limited `ai_interaction` logging, OpenAI image safety rejection logging, accept/reject logging, invalid-token warning breadcrumbs, and accept-path logging failure tolerance.
 - E2E: `npx playwright test tests/e2e/editor-back-link.spec.ts` - back link from editor returns to /my-games.
 - E2E: `npx playwright test tests/e2e/editor-preview-play-event.spec.ts` - pressing Space in the embedded editor preview writes a `play_started` event tied to the active session.
 - E2E: `npx playwright test tests/e2e/full-screen-play-mode.spec.ts` - Play Mode hides editor chrome, exits with Esc, and writes play lifecycle events tied to the active session.
@@ -250,9 +250,11 @@ row renders in red text with a leading `!` safety indicator. The page uses the
 service-role Supabase client only in server code and does not expose mutations.
 
 Each session links to `/admin/sessions/[id]`, which renders the canonical
-event timeline for that one session. The detail view shows plain events such
-as saves/play events, Chatty `ai_interactions` with prompt/response text,
-image-generation attempts through the same AI detail table, and
+event timeline for that one session plus response-count cards for classified
+AI outcomes: Successful Edit, Successful Image, Request not available, Image
+rejected, Image gen limit reached, and Other. The detail view shows plain
+events such as saves/play events, Chatty `ai_interactions` with prompt/response
+text, image-generation attempts through the same AI detail table, and
 `safety_events` with `trigger_content_encrypted` decrypted on the server for
 admin display. If safety content cannot be decrypted, the page shows an
 explicit unavailable state instead of crashing.
@@ -270,11 +272,12 @@ explicit unavailable state instead of crashing.
   with event counts and safety-event flags.
 - Integration: `npx vitest run lib/admin/sessionDetail.test.ts` - seeds a
   timeline with a save event, Chatty interaction, and encrypted safety event,
-  then asserts chronological detail rows and decrypted safety content.
+  then asserts chronological detail rows, decrypted safety content, and
+  classified response counts.
 - E2E: `npx playwright test tests/e2e/admin-sessions.spec.ts` - signs in an
   allowlisted admin, verifies the seeded session row appears on `/admin` with
   the safety `!` indicator, opens the detail page, and verifies
-  prompt/response/safety timeline content.
+  prompt/response/safety timeline content plus response-count labels.
 - Manual: set `FMS_ADMIN_EMAILS` in `.env.local`, start the dev server, sign in
   with that parent email, then visit `/admin` and open a session row.
 
@@ -355,7 +358,7 @@ of this baseline.
 - Manual: `npm run dev`, open any page. Heading text on Cards renders in
   Bricolage Grotesque; body in DM Sans. Default buttons render in brand blue.
 
-### Database schema (16 migrations through admin safety session flags)
+### Database schema (17 migrations through response classifications)
 
 Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
 

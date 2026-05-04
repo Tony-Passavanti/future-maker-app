@@ -512,6 +512,89 @@ describe("generateChattyImagePreviewForUser", () => {
     expect(imageStoreMocks.storeGeneratedImagePreview).not.toHaveBeenCalled();
   });
 
+  test("logs a rate-limited ai_interaction when image generation is capped", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const recentRequests = Array.from({ length: 5 }, (_, index) => ({
+      pseudonym_id: parent.pseudonymId,
+      project_id: parent.projectId,
+      requested_at: new Date(Date.now() - index * 60_000).toISOString(),
+    }));
+    const { error } = await admin
+      .from("image_generation_requests")
+      .insert(recentRequests);
+    if (error) {
+      throw new Error(`insert rate limit rows failed: ${error.message}`);
+    }
+
+    const result = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw another dragon sprite",
+    });
+
+    const { data: interaction } = await admin
+      .from("ai_interactions")
+      .select("project_id, prompt_text, response_text, response_disposition")
+      .eq("pseudonym_id", parent.pseudonymId)
+      .single();
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "You've made a few images quickly. Try another image in a few minutes.",
+    });
+    expect(interaction).toEqual({
+      project_id: parent.projectId,
+      prompt_text: "draw another dragon sprite",
+      response_text:
+        "You've made a few images quickly. Try another image in a few minutes.",
+      response_disposition: "rate_limited",
+    });
+    expect(vi.mocked(generateImagePreview)).not.toHaveBeenCalled();
+  });
+
+  test("returns the rate-limit message when rate-limit logging fails", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    try {
+      const recentRequests = Array.from({ length: 5 }, (_, index) => ({
+        pseudonym_id: parent.pseudonymId,
+        project_id: parent.projectId,
+        requested_at: new Date(Date.now() - index * 60_000).toISOString(),
+      }));
+      const { error } = await admin
+        .from("image_generation_requests")
+        .insert(recentRequests);
+      if (error) {
+        throw new Error(`insert rate limit rows failed: ${error.message}`);
+      }
+      logEventMocks.logEvent.mockRejectedValueOnce(new Error("RPC offline"));
+
+      const result = await generateChattyImagePreviewForUser(client, admin, {
+        projectId: parent.projectId,
+        prompt: "draw another dragon sprite",
+      });
+
+      expect(result).toEqual({
+        ok: false,
+        error:
+          "You've made a few images quickly. Try another image in a few minutes.",
+      });
+      expect(consoleError).toHaveBeenCalledWith(
+        "Image rate-limit logging failed",
+        expect.any(Error),
+      );
+      expect(vi.mocked(generateImagePreview)).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   test("logs a safety event when OpenAI blocks the image prompt", async () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);

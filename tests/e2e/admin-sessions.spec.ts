@@ -250,21 +250,76 @@ async function seedTimelineDetails(
   }
 
   const aiInteractionId = randomUUID();
+  const acceptedImageId = randomUUID();
+  const unsupportedId = randomUUID();
+  const rejectedImageId = randomUUID();
+  const rateLimitedImageId = randomUUID();
   const safetyEventId = randomUUID();
 
-  const { error: aiError } = await admin.from("ai_interactions").insert({
-    id: aiInteractionId,
-    pseudonym_id: row.pseudonymId,
-    session_id: row.sessionId,
-    project_id: row.projectId,
-    prompt_text: "make the character blue",
-    prompt_origin: "free_form",
-    response_text: "I made the character blue.",
-    model: "claude-sonnet-4-6",
-    response_disposition: "accepted",
-    edit_delta: { edits: [{ target: "character.color", value: "#2563eb" }] },
-    iteration_chain_id: randomUUID(),
-  });
+  const { error: aiError } = await admin.from("ai_interactions").insert([
+    {
+      id: aiInteractionId,
+      pseudonym_id: row.pseudonymId,
+      session_id: row.sessionId,
+      project_id: row.projectId,
+      prompt_text: "make the character blue",
+      prompt_origin: "free_form",
+      response_text: "I made the character blue.",
+      model: "claude-sonnet-4-6",
+      response_disposition: "accepted",
+      edit_delta: { edits: [{ target: "character.color", value: "#2563eb" }] },
+      iteration_chain_id: randomUUID(),
+    },
+    {
+      id: acceptedImageId,
+      pseudonym_id: row.pseudonymId,
+      session_id: row.sessionId,
+      project_id: row.projectId,
+      prompt_text: "draw a robot sprite",
+      prompt_origin: "free_form",
+      response_text: "I drew a preview.",
+      model: "gpt-image-1",
+      response_disposition: "accepted",
+      iteration_chain_id: randomUUID(),
+    },
+    {
+      id: unsupportedId,
+      pseudonym_id: row.pseudonymId,
+      session_id: row.sessionId,
+      project_id: row.projectId,
+      prompt_text: "add enemies",
+      prompt_origin: "free_form",
+      response_text: "Sorry, I can't do that quite yet!",
+      model: "claude-sonnet-4-6",
+      response_disposition: "unsupported",
+      iteration_chain_id: randomUUID(),
+    },
+    {
+      id: rejectedImageId,
+      pseudonym_id: row.pseudonymId,
+      session_id: row.sessionId,
+      project_id: row.projectId,
+      prompt_text: "draw a unicorn sprite",
+      prompt_origin: "free_form",
+      response_text: null,
+      model: "gpt-image-1",
+      response_disposition: "rejected",
+      iteration_chain_id: randomUUID(),
+    },
+    {
+      id: rateLimitedImageId,
+      pseudonym_id: row.pseudonymId,
+      session_id: row.sessionId,
+      project_id: row.projectId,
+      prompt_text: "draw another sprite",
+      prompt_origin: "free_form",
+      response_text:
+        "You've made a few images quickly. Try another image in a few minutes.",
+      model: "gpt-image-1",
+      response_disposition: "rate_limited",
+      iteration_chain_id: randomUUID(),
+    },
+  ]);
   if (aiError) throw new Error(`insert ai interaction failed: ${aiError.message}`);
 
   const { error: safetyError } = await admin.from("safety_events").insert({
@@ -304,6 +359,50 @@ async function seedTimelineDetails(
       payload: { project_id: row.projectId },
       ref_table: "safety_events",
       ref_id: safetyEventId,
+    },
+    {
+      event_type: "ai_interaction",
+      occurred_at: "2099-02-01T00:03:00.000Z",
+      session_id: row.sessionId,
+      pseudonym_id: row.pseudonymId,
+      user_age_bracket: "10-12",
+      consent_scope: ["basic_analytics", "ai_logging"],
+      payload: { project_id: row.projectId },
+      ref_table: "ai_interactions",
+      ref_id: acceptedImageId,
+    },
+    {
+      event_type: "ai_interaction",
+      occurred_at: "2099-02-01T00:04:00.000Z",
+      session_id: row.sessionId,
+      pseudonym_id: row.pseudonymId,
+      user_age_bracket: "10-12",
+      consent_scope: ["basic_analytics", "ai_logging"],
+      payload: { project_id: row.projectId },
+      ref_table: "ai_interactions",
+      ref_id: unsupportedId,
+    },
+    {
+      event_type: "ai_interaction",
+      occurred_at: "2099-02-01T00:05:00.000Z",
+      session_id: row.sessionId,
+      pseudonym_id: row.pseudonymId,
+      user_age_bracket: "10-12",
+      consent_scope: ["basic_analytics", "ai_logging"],
+      payload: { project_id: row.projectId },
+      ref_table: "ai_interactions",
+      ref_id: rejectedImageId,
+    },
+    {
+      event_type: "ai_interaction",
+      occurred_at: "2099-02-01T00:06:00.000Z",
+      session_id: row.sessionId,
+      pseudonym_id: row.pseudonymId,
+      user_age_bracket: "10-12",
+      consent_scope: ["basic_analytics", "ai_logging"],
+      payload: { project_id: row.projectId },
+      ref_table: "ai_interactions",
+      ref_id: rateLimitedImageId,
     },
   ]);
   if (eventsError) {
@@ -364,6 +463,13 @@ test("allowlisted admin can drill into a session timeline", async ({ page }) => 
     await expect(page.getByText("I made the character blue.")).toBeVisible();
     await expect(page.getByText("draw a scary weapon")).toBeVisible();
     await expect(page.getByText("Let's keep this game friendly.")).toBeVisible();
+
+    const counts = page.getByRole("region", { name: /response counts/i });
+    await expect(counts).toContainText("Successful Edit");
+    await expect(counts).toContainText("Successful Image");
+    await expect(counts).toContainText("Request not available");
+    await expect(counts).toContainText("Image rejected");
+    await expect(counts).toContainText("Image gen limit reached");
   } finally {
     await cleanupSeed(admin, session);
     await admin.auth.admin.deleteUser(adminUserId);

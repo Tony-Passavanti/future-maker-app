@@ -250,6 +250,99 @@ describe("admin session detail", () => {
     ]);
   });
 
+  test("counts classified AI response outcomes", async () => {
+    if (!seeded) throw new Error("missing seed");
+
+    const rows = [
+      {
+        id: randomUUID(),
+        prompt_text: "draw a robot sprite",
+        response_text: "I drew a preview.",
+        model: "gpt-image-1",
+        response_disposition: "accepted" as const,
+      },
+      {
+        id: randomUUID(),
+        prompt_text: "add enemies",
+        response_text: "Sorry, I can't do that quite yet!",
+        model: "claude-sonnet-4-6",
+        response_disposition: "unsupported" as const,
+      },
+      {
+        id: randomUUID(),
+        prompt_text: "draw a unicorn sprite",
+        response_text: null,
+        model: "gpt-image-1",
+        response_disposition: "rejected" as const,
+      },
+      {
+        id: randomUUID(),
+        prompt_text: "draw another sprite",
+        response_text:
+          "You've made a few images quickly. Try another image in a few minutes.",
+        model: "gpt-image-1",
+        response_disposition: "rate_limited" as const,
+      },
+      {
+        id: randomUUID(),
+        prompt_text: "change the whole engine",
+        response_text: "I can't apply that change.",
+        model: "claude-sonnet-4-6",
+        response_disposition: "rejected" as const,
+      },
+    ];
+
+    const { error: aiError } = await admin.from("ai_interactions").insert(
+      rows.map((row) => ({
+        id: row.id,
+        pseudonym_id: seeded!.pseudonymId,
+        session_id: seeded!.sessionId,
+        project_id: seeded!.projectId,
+        prompt_text: row.prompt_text,
+        prompt_origin: "free_form",
+        response_text: row.response_text,
+        model: row.model,
+        response_disposition: row.response_disposition,
+        iteration_chain_id: randomUUID(),
+      })),
+    );
+    if (aiError) {
+      throw new Error(`insert classified ai rows failed: ${aiError.message}`);
+    }
+
+    const { error: eventError } = await admin.from("events").insert(
+      rows.map((row, index) => ({
+        event_type: "ai_interaction",
+        occurred_at: `2099-03-01T00:0${index + 4}:00.000Z`,
+        session_id: seeded!.sessionId,
+        pseudonym_id: seeded!.pseudonymId,
+        user_age_bracket: "10-12" as const,
+        consent_scope: ["basic_analytics", "ai_logging"],
+        payload: { index },
+        ref_table: "ai_interactions",
+        ref_id: row.id,
+      })),
+    );
+    if (eventError) {
+      throw new Error(`insert classified ai events failed: ${eventError.message}`);
+    }
+
+    const detail = await getAdminSessionDetail(admin, seeded.sessionId);
+
+    expect(detail?.responseCounts).toEqual([
+      { key: "successful_edit", label: "Successful Edit", count: 1 },
+      { key: "successful_image", label: "Successful Image", count: 1 },
+      { key: "request_not_available", label: "Request not available", count: 1 },
+      { key: "image_rejected", label: "Image rejected", count: 1 },
+      {
+        key: "image_gen_limit_reached",
+        label: "Image gen limit reached",
+        count: 1,
+      },
+      { key: "other", label: "Other", count: 1 },
+    ]);
+  });
+
   test("does not hydrate detail rows from another session", async () => {
     if (!seeded) throw new Error("missing seed");
 

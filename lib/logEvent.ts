@@ -32,6 +32,7 @@ const RESPONSE_DISPOSITIONS = [
   "edited",
   "rejected",
   "unsupported",
+  "rate_limited",
 ] as const;
 
 function filterPayload(
