@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil, Play } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -17,10 +18,12 @@ type GameEditorProps = {
 };
 
 type SaveStatus = "idle" | "saved" | "error";
+type EditorMode = "edit" | "play";
 
 export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
   const activeSessionId = useEditorSessionId();
   const [document, setDocument] = useState(initialDocument);
+  const [mode, setMode] = useState<EditorMode>("edit");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -100,128 +103,191 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
               {document.title}
             </h1>
           </div>
-          <div className="text-muted-foreground flex gap-3 text-sm">
-            <span>{startScene?.entities.length ?? 0} objects</span>
-            <span>{collectibles.length} crystals</span>
-            <span>{interactables.length} interactions</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="text-muted-foreground flex gap-3 text-sm">
+              <span>{startScene?.entities.length ?? 0} objects</span>
+              <span>{collectibles.length} crystals</span>
+              <span>{interactables.length} interactions</span>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                setMode((current) => (current === "edit" ? "play" : "edit"))
+              }
+            >
+              {mode === "edit" ? (
+                <>
+                  <Play className="size-4" aria-hidden="true" />
+                  Play
+                </>
+              ) : (
+                <>
+                  <Pencil className="size-4" aria-hidden="true" />
+                  Edit
+                </>
+              )}
+            </Button>
           </div>
         </div>
 
-        <GameCanvas document={document} />
+        <GameCanvas document={document} mode={mode} />
       </div>
 
-      <aside
-        aria-label="Game properties"
-        className="border-border/70 bg-background flex flex-col gap-5 rounded-lg border p-4"
-      >
-        <div>
-          <h2 className="font-heading text-lg font-semibold tracking-normal">
-            Properties
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Starter room settings and character details.
-          </p>
-        </div>
-
-        {projectId ? (
-          <div className="border-border/70 bg-muted/20 flex flex-wrap items-center gap-3 rounded-lg border p-3">
-            <Button type="button" onClick={handleSave} disabled={!canSave}>
-              {isPending ? "Saving" : "Save"}
-            </Button>
-            {saveStatus === "saved" ? (
-              <p className="text-sm font-medium text-emerald-700">Saved</p>
-            ) : null}
-            {saveStatus === "error" && error ? (
-              <p className="text-destructive text-sm font-medium">{error}</p>
-            ) : null}
+      {mode === "edit" ? (
+        <aside
+          aria-label="Game properties"
+          className="border-border/70 bg-background flex flex-col gap-5 rounded-lg border p-4"
+        >
+          <div>
+            <h2 className="font-heading text-lg font-semibold tracking-normal">
+              Properties
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              Starter room settings and character details.
+            </p>
           </div>
-        ) : null}
 
-        <EditableField
-          label="Scene name"
-          value={startScene?.name ?? ""}
-          onChange={(name) => {
-            if (startScene) {
-              applyOperation({
-                type: "renameScene",
-                sceneId: startScene.id,
-                name,
-              });
-            }
-          }}
-        />
-        <EditableField
-          label="World background"
-          value={startScene?.world.backgroundColor ?? ""}
-          type="color"
-          onChange={(backgroundColor) => {
-            if (startScene) {
-              applyOperation({
-                type: "changeWorldBackground",
-                sceneId: startScene.id,
-                backgroundColor,
-              });
-            }
-          }}
-        />
-        <EditableField
-          label="Player"
-          value={player?.name ?? ""}
-          onChange={(name) => {
-            if (player) {
-              applyOperation({
-                type: "renameEntity",
-                entityId: player.id,
-                name,
-              });
-            }
-          }}
-        />
-        <EditableField
-          label="Player color"
-          value={getPlayerColor(player)}
-          type="color"
-          onChange={(color) => {
-            if (player) {
-              applyOperation({
-                type: "changeEntityColor",
-                entityId: player.id,
-                color,
-              });
-            }
-          }}
-        />
-        <EditableField
-          label="Player speed"
-          value={getPlayerSpeed(player).toString()}
-          type="number"
-          onChange={(speed) => {
-            if (player) {
-              applyOperation({
-                type: "changePlayerSpeed",
-                entityId: player.id,
-                speed: Number(speed),
-              });
-            }
-          }}
-        />
+          {projectId ? (
+            <div className="border-border/70 bg-muted/20 flex flex-wrap items-center gap-3 rounded-lg border p-3">
+              <Button type="button" onClick={handleSave} disabled={!canSave}>
+                {isPending ? "Saving" : "Save"}
+              </Button>
+              {saveStatus === "saved" ? (
+                <p className="text-sm font-medium text-emerald-700">Saved</p>
+              ) : null}
+              {saveStatus === "error" && error ? (
+                <p className="text-destructive text-sm font-medium">{error}</p>
+              ) : null}
+            </div>
+          ) : null}
 
-        <div className="border-border/70 rounded-lg border p-3">
-          <h3 className="font-heading text-sm font-semibold">Scene contents</h3>
-          <ul className="text-muted-foreground mt-2 space-y-1 text-sm">
-            <li>{collectibles.length} collectibles</li>
-            <li>{interactables.length} interactable objects</li>
-            <li>
-              {startScene?.entities.filter((entity) => entity.kind === "solid")
-                .length ?? 0}{" "}
-              solid bounds
-            </li>
-          </ul>
-        </div>
-      </aside>
+          <EditableField
+            label="Scene name"
+            value={startScene?.name ?? ""}
+            onChange={(name) => {
+              if (startScene) {
+                applyOperation({
+                  type: "renameScene",
+                  sceneId: startScene.id,
+                  name,
+                });
+              }
+            }}
+          />
+          <EditableField
+            label="World background"
+            value={startScene?.world.backgroundColor ?? ""}
+            type="color"
+            onChange={(backgroundColor) => {
+              if (startScene) {
+                applyOperation({
+                  type: "changeWorldBackground",
+                  sceneId: startScene.id,
+                  backgroundColor,
+                });
+              }
+            }}
+          />
+          <EditableField
+            label="Player"
+            value={player?.name ?? ""}
+            onChange={(name) => {
+              if (player) {
+                applyOperation({
+                  type: "renameEntity",
+                  entityId: player.id,
+                  name,
+                });
+              }
+            }}
+          />
+          <EditableField
+            label="Player color"
+            value={getPlayerColor(player)}
+            type="color"
+            onChange={(color) => {
+              if (player) {
+                applyOperation({
+                  type: "changeEntityColor",
+                  entityId: player.id,
+                  color,
+                });
+              }
+            }}
+          />
+          <EditableField
+            label="Player speed"
+            value={getPlayerSpeed(player).toString()}
+            type="number"
+            onChange={(speed) => {
+              if (player) {
+                applyOperation({
+                  type: "changePlayerSpeed",
+                  entityId: player.id,
+                  speed: Number(speed),
+                });
+              }
+            }}
+          />
+
+          <SceneContents
+            collectibles={collectibles.length}
+            interactables={interactables.length}
+            solids={
+              startScene?.entities.filter((entity) => entity.kind === "solid")
+                .length ?? 0
+            }
+          />
+        </aside>
+      ) : (
+        <aside
+          aria-label="Play mode"
+          className="border-border/70 bg-background flex flex-col gap-5 rounded-lg border p-4"
+        >
+          <div>
+            <h2 className="font-heading text-lg font-semibold tracking-normal">
+              Play mode
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              {document.title}
+            </p>
+          </div>
+          <div className="border-border/70 bg-emerald-50/70 rounded-lg border p-3">
+            <p className="text-sm font-semibold text-emerald-800">Ready</p>
+          </div>
+          <SceneContents
+            collectibles={collectibles.length}
+            interactables={interactables.length}
+            solids={
+              startScene?.entities.filter((entity) => entity.kind === "solid")
+                .length ?? 0
+            }
+          />
+        </aside>
+      )}
     </section>
   );
 }
+
+const SceneContents = ({
+  collectibles,
+  interactables,
+  solids,
+}: {
+  collectibles: number;
+  interactables: number;
+  solids: number;
+}) => (
+  <div className="border-border/70 rounded-lg border p-3">
+    <h3 className="font-heading text-sm font-semibold">Scene contents</h3>
+    <ul className="text-muted-foreground mt-2 space-y-1 text-sm">
+      <li>{collectibles} collectibles</li>
+      <li>{interactables} interactable objects</li>
+      <li>{solids} solid bounds</li>
+    </ul>
+  </div>
+);
 
 const EditableField = ({
   label,
