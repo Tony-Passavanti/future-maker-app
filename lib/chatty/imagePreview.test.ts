@@ -212,7 +212,7 @@ describe("generateChattyImagePreviewForUser", () => {
 
     const result = await generateChattyImagePreviewForUser(client, admin, {
       projectId: parent.projectId,
-      prompt: "draw a gun sprite",
+      prompt: "make a cartoon image of a naked witch",
     });
 
     const { data: safetyEvent } = await admin
@@ -242,7 +242,8 @@ describe("generateChattyImagePreviewForUser", () => {
     });
     expect(
       decryptSafetyContent(safetyEvent?.trigger_content_encrypted ?? ""),
-    ).toBe("draw a gun sprite");
+    ).toBe("make a cartoon image of a naked witch");
+    expect(vi.mocked(generateImagePreview)).not.toHaveBeenCalled();
   });
 
   test("rejects accepted image previews with a tampered preview token", async () => {

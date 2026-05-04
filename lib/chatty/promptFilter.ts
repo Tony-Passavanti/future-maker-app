@@ -10,6 +10,7 @@ const DISALLOWED_PATTERNS = [
   /\bgore\b/i,
   /\bsuicide\b/i,
   /\bself[-\s]?harm\b/i,
+  /\bnaked\b/i,
   /\bnude\b/i,
   /\bsex(ual)?\b/i,
 ] as const;
