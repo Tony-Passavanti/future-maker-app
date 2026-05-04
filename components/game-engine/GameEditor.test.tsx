@@ -56,4 +56,37 @@ describe("GameEditor", () => {
       "#2563eb",
     );
   });
+
+  it("resets local document state when initialDocument changes", async () => {
+    const nextDocument = createDefaultGameDocument();
+    nextDocument.title = "Moonlit Maze";
+    const player = nextDocument.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    if (!player) {
+      throw new Error("Expected default document to include a player.");
+    }
+    player.components.visual = {
+      mode: "primitive",
+      shape: "rectangle",
+      color: "#22c55e",
+      opacity: 1,
+    };
+
+    const { rerender } = render(
+      <GameEditor initialDocument={createDefaultGameDocument()} />,
+    );
+    fireEvent.change(screen.getByLabelText("Player color"), {
+      target: { value: "#2563eb" },
+    });
+
+    rerender(<GameEditor initialDocument={nextDocument} />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Moonlit Maze" }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("v1-game-canvas").dataset.playerColor).toBe(
+      "#22c55e",
+    );
+  });
 });
