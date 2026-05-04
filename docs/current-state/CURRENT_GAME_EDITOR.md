@@ -105,6 +105,9 @@ properties form, and shows compact play status plus scene contents. It is not a 
 Manual V1 operations log `v1_manual_operation`, saves log `v1_game_saved`, and play-mode enter/exit logs
 `v1_play_started` / `v1_play_ended` with the active editor session id.
 
+The default V1 document includes a bundled `hero-sprite` asset pointing at `/game-engine-samples/hero.png`, and the
+starter player renders through that asset visual.
+
 The current UI does not include:
 
 - A raw JSON editor.

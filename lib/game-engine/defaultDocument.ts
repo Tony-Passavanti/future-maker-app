@@ -100,7 +100,20 @@ export const createDefaultGameDocument = (): GameDocument => ({
     createdBy: "system",
     template: "top-down-adventure",
   },
-  assets: [],
+  assets: [
+    {
+      id: "hero-sprite",
+      kind: "image",
+      src: "/game-engine-samples/hero.png",
+      animations: [
+        {
+          name: "idle",
+          frames: ["hero.png"],
+          frameDurationMs: 160,
+        },
+      ],
+    },
+  ],
   systems: [
     { id: "top-down-movement", enabled: true },
     { id: "collection", enabled: true },
@@ -131,9 +144,9 @@ export const createDefaultGameDocument = (): GameDocument => ({
               layer: 10,
             },
             visual: {
-              mode: "primitive",
-              shape: "circle",
-              color: "#4a8fd9",
+              mode: "asset",
+              assetId: "hero-sprite",
+              animation: "idle",
               opacity: 1,
             },
             collider: {

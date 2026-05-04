@@ -101,6 +101,37 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("preserves a valid asset reference", () => {
+    const result = normalizeGameDocument(createDefaultGameDocument());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const player = result.document.scenes[0].entities.find(
+      (entity) => entity.kind === "player",
+    );
+    const visual = player?.components.visual;
+
+    expect(result.document.assets).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "hero-sprite",
+          kind: "image",
+          src: "/game-engine-samples/hero.png",
+        }),
+      ]),
+    );
+    expect(visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "hero-sprite",
+        animation: "idle",
+      }),
+    );
+  });
+
   it("rejects duplicate entity ids without falling back to the default document", () => {
     const duplicate = createDefaultGameDocument();
     duplicate.scenes[0].entities[1].id = duplicate.scenes[0].entities[0].id;

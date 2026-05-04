@@ -149,6 +149,8 @@ The current V1 editor surface shows:
 
 - the default top-down starter document, `Crystal Garden Adventure`
 - a Pixi-backed game preview mounted through `components/game-engine/GameCanvas.tsx`
+- a bundled starter asset manifest entry, `hero-sprite`, referencing
+  `/game-engine-samples/hero.png` for the player visual
 - in-memory controls for the starter scene name, background color, player name, player color, and player speed
 - a **Play** / **Edit** toggle that swaps the properties pane for a V1 play-mode status pane
 - a **Save** button that writes a normalized V1 document version and restores it on reload
@@ -181,6 +183,8 @@ version.
 - E2E: `npx playwright test tests/e2e/new-engine-play-mode.spec.ts` - enters
   and exits the V1 play-mode pane and verifies `v1_play_started` /
   `v1_play_ended` events.
+- Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
+  default document and preserves the bundled player asset reference.
 - Integration: `npx vitest run lib/game-engine/logging.test.ts` - writes a
   `v1_game_saved` event with project, document version, and session context.
 - Unit: `npx vitest run lib/game-engine/chattyOperations.test.ts` - converts
