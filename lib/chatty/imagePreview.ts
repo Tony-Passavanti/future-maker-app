@@ -58,6 +58,10 @@ function imageGenerationUserMessage(error: unknown) {
 
 const PREVIEW_TOKEN_VERSION = 2;
 const PREVIEW_TOKEN_TTL_MS = 10 * 60 * 1000;
+const IMAGE_GENERATION_RATE_LIMIT = 5;
+const IMAGE_GENERATION_RATE_LIMIT_WINDOW = "15 minutes";
+const IMAGE_GENERATION_RATE_LIMIT_ERROR =
+  "You've made a few images quickly. Try another image in a few minutes.";
 
 type PreviewTokenPayload = {
   version: typeof PREVIEW_TOKEN_VERSION;
@@ -144,6 +148,37 @@ function verifyPreviewToken({
   }
 }
 
+async function reserveImageGenerationRequest(
+  admin: SupabaseClient,
+  {
+    pseudonymId,
+    projectId,
+  }: {
+    pseudonymId: string;
+    projectId: string;
+  },
+): Promise<{ ok: true } | { ok: false; error: string; debugError?: string }> {
+  const { data, error } = await admin.rpc("reserve_image_generation_request", {
+    p_pseudonym_id: pseudonymId,
+    p_project_id: projectId,
+    p_limit: IMAGE_GENERATION_RATE_LIMIT,
+    p_window: IMAGE_GENERATION_RATE_LIMIT_WINDOW,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: "I couldn't draw that image right now. Try again in a minute.",
+      debugError:
+        process.env.NODE_ENV === "production" ? undefined : error.message,
+    };
+  }
+  if (data !== true) {
+    return { ok: false, error: IMAGE_GENERATION_RATE_LIMIT_ERROR };
+  }
+
+  return { ok: true };
+}
+
 export async function generateChattyImagePreviewForUser(
   supabase: SupabaseClient,
   admin: SupabaseClient,
@@ -219,6 +254,13 @@ export async function generateChattyImagePreviewForUser(
   });
   if (!activeSession.ok) {
     return activeSession;
+  }
+  const rateLimit = await reserveImageGenerationRequest(admin, {
+    pseudonymId,
+    projectId: project.id,
+  });
+  if (!rateLimit.ok) {
+    return rateLimit;
   }
 
   try {
