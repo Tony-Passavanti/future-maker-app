@@ -890,3 +890,6 @@ Before considering the branch mergeable:
 
 - Delete Platformer files, leave them unused, or preserve them for legacy project compatibility.
 - Working-features doc wording for the post-merge app.
+- Decided for Slice 16: preserve legacy Platformer files for compatibility and reference, but isolate their server
+  actions in `app/(app)/games/[id]/legacyPlatformerActions.ts` so the active V1 editor action module no longer exports
+  Platformer or legacy Chatty actions.

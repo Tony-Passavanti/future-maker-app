@@ -53,6 +53,19 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: mocks.createClient,
 }));
 
+describe("active V1 editor action boundary", () => {
+  test("does not export legacy Platformer or Chatty actions", async () => {
+    const actions = await import("@/app/(app)/games/[id]/actions");
+
+    expect(actions).not.toHaveProperty("savePlatformerConfig");
+    expect(actions).not.toHaveProperty("logPlatformerPlayModeEvent");
+    expect(actions).not.toHaveProperty("sendChattyMessage");
+    expect(actions).not.toHaveProperty("generateChattyImagePreview");
+    expect(actions).not.toHaveProperty("acceptChattyImagePreview");
+    expect(actions).not.toHaveProperty("rejectChattyImagePreview");
+  });
+});
+
 describe("sendChattyMessage action", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -68,7 +81,7 @@ describe("sendChattyMessage action", () => {
     });
 
     const { sendChattyMessage } =
-      await import("@/app/(app)/games/[id]/actions");
+      await import("@/app/(app)/games/[id]/legacyPlatformerActions");
     const result = await sendChattyMessage("project-1", "make it blue");
 
     expect(result).toMatchObject({ ok: true });
@@ -84,7 +97,7 @@ describe("logPlatformerPlayModeEvent action", () => {
 
   test("rejects unknown event types before auth or logging", async () => {
     const { logPlatformerPlayModeEvent } =
-      await import("@/app/(app)/games/[id]/actions");
+      await import("@/app/(app)/games/[id]/legacyPlatformerActions");
 
     const result = await logPlatformerPlayModeEvent(
       "project-1",
@@ -118,7 +131,7 @@ describe("logPlatformerPlayModeEvent action", () => {
     });
 
     const { logPlatformerPlayModeEvent } =
-      await import("@/app/(app)/games/[id]/actions");
+      await import("@/app/(app)/games/[id]/legacyPlatformerActions");
 
     const result = await logPlatformerPlayModeEvent(
       "project-1",
