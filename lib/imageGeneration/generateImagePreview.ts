@@ -25,6 +25,7 @@ export class OpenAiImageGenerationError extends Error {
   constructor(
     message: string,
     readonly userMessage?: string,
+    readonly safetyBlocked = false,
   ) {
     super(message);
     this.name = "OpenAiImageGenerationError";
@@ -70,7 +71,7 @@ async function openAiError(response: Response) {
       ? "That image idea was blocked by the image safety system. Try a friendly character with no weapons or scary details."
       : undefined;
 
-  return new OpenAiImageGenerationError(message, userMessage);
+  return new OpenAiImageGenerationError(message, userMessage, !!userMessage);
 }
 
 function fakePreview(prompt: string): GeneratedImagePreview {

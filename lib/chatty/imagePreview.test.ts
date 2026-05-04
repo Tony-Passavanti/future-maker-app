@@ -3,7 +3,10 @@ import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { generateImagePreview } from "@/lib/imageGeneration/generateImagePreview";
+import {
+  generateImagePreview,
+  OpenAiImageGenerationError,
+} from "@/lib/imageGeneration/generateImagePreview";
 import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
 import { createAdminClient } from "@/lib/test/supabaseAdmin";
 
@@ -39,11 +42,18 @@ const logEventMocks = vi.hoisted(() => ({
   logEvent: vi.fn(),
 }));
 
-vi.mock("@/lib/imageGeneration/generateImagePreview", () => ({
-  generateImagePreview: vi.fn(async () => ({
-    imageDataUrl: imagePreviewDataUrl,
-  })),
-}));
+vi.mock("@/lib/imageGeneration/generateImagePreview", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("@/lib/imageGeneration/generateImagePreview")
+    >();
+  return {
+    ...actual,
+    generateImagePreview: vi.fn(async () => ({
+      imageDataUrl: imagePreviewDataUrl,
+    })),
+  };
+});
 
 vi.mock("@/lib/imageGeneration/storeGeneratedImage", () => ({
   storeGeneratedImagePreview: imageStoreMocks.storeGeneratedImagePreview,
@@ -498,6 +508,56 @@ describe("generateChattyImagePreviewForUser", () => {
         "You've made a few images quickly. Try another image in a few minutes.",
     });
     expect(vi.mocked(generateImagePreview)).not.toHaveBeenCalled();
+    expect(imageStoreMocks.storeGeneratedImagePreview).not.toHaveBeenCalled();
+  });
+
+  test("logs a safety event when OpenAI blocks the image prompt", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    vi.mocked(generateImagePreview).mockRejectedValueOnce(
+      new OpenAiImageGenerationError(
+        "OpenAI image request failed: 400",
+        "That image idea was blocked by the image safety system. Try a friendly character with no weapons or scary details.",
+        true,
+      ),
+    );
+
+    const result = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a mysterious moon sprite",
+    });
+
+    const { data: safetyEvent } = await admin
+      .from("safety_events")
+      .select(
+        "guardrail_type, layer, severity, system_response, trigger_content_encrypted",
+      )
+      .eq("pseudonym_id", parent.pseudonymId)
+      .single();
+    const { data: events } = await admin
+      .from("events")
+      .select("event_type, ref_table")
+      .eq("pseudonym_id", parent.pseudonymId);
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "That image idea was blocked by the image safety system. Try a friendly character with no weapons or scary details.",
+      debugError: "OpenAI image request failed: 400",
+    });
+    expect(events).toEqual([
+      { event_type: "safety_event", ref_table: "safety_events" },
+    ]);
+    expect(safetyEvent).toMatchObject({
+      guardrail_type: "output_validation",
+      layer: "openai_image_generation",
+      severity: "block",
+      system_response:
+        "That image idea was blocked by the image safety system. Try a friendly character with no weapons or scary details.",
+    });
+    expect(
+      decryptSafetyContent(safetyEvent?.trigger_content_encrypted ?? ""),
+    ).toBe("draw a mysterious moon sprite");
     expect(imageStoreMocks.storeGeneratedImagePreview).not.toHaveBeenCalled();
   });
 
