@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 
@@ -19,6 +19,10 @@ vi.mock("@/lib/game-engine/GameRenderer", () => ({
 }));
 
 describe("GameCanvas", () => {
+  beforeEach(() => {
+    mount.mockResolvedValue(undefined);
+  });
+
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
@@ -42,5 +46,28 @@ describe("GameCanvas", () => {
     unmount();
 
     expect(destroy).toHaveBeenCalledOnce();
+  });
+
+  it("destroys the renderer when mount rejects", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    let rejectMount!: (error: Error) => void;
+    mount.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        rejectMount = reject;
+      }),
+    );
+
+    render(<GameCanvas document={createDefaultGameDocument()} />);
+    rejectMount(new Error("mount failed"));
+
+    await waitFor(() => {
+      expect(destroy).toHaveBeenCalledOnce();
+    });
+    expect(errorSpy).toHaveBeenCalledWith(
+      "Failed to mount V1 game renderer:",
+      expect.any(Error),
+    );
+
+    errorSpy.mockRestore();
   });
 });
