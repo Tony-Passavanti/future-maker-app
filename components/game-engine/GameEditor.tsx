@@ -4,7 +4,11 @@ import { Pencil, Play } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { saveGameDocument } from "@/app/(app)/games/[id]/actions";
+import {
+  logV1ManualOperationEvent,
+  logV1PlayModeEvent,
+  saveGameDocument,
+} from "@/app/(app)/games/[id]/actions";
 import { useEditorSessionId } from "@/components/sessions/EditorSessionProvider";
 import { Button } from "@/components/ui/button";
 import { applyGameDocumentOperation } from "@/lib/game-engine/operations";
@@ -40,6 +44,7 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
   const interactables =
     startScene?.entities.filter((entity) => entity.components.interaction) ??
     [];
+  const canEdit = projectId === undefined || activeSessionId !== null;
   const applyOperation = (
     operation: Parameters<typeof applyGameDocumentOperation>[1],
   ) => {
@@ -49,6 +54,7 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
       setSaveStatus("idle");
       setError(null);
       setHasUnsavedChanges(true);
+      logManualOperation(operation);
     }
   };
   const canSave =
@@ -56,6 +62,46 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
     activeSessionId !== null &&
     hasUnsavedChanges &&
     !isPending;
+
+  function logManualOperation(
+    operation: Parameters<typeof applyGameDocumentOperation>[1],
+  ) {
+    if (!projectId || !activeSessionId) {
+      return;
+    }
+
+    void logV1ManualOperationEvent(projectId, operation, activeSessionId)
+      .then((result) => {
+        if (!result.ok) {
+          console.warn("Failed to log V1 manual operation:", result.error);
+        }
+      })
+      .catch((error) => {
+        console.warn("Failed to log V1 manual operation:", error);
+      });
+  }
+
+  function logPlayModeEvent(eventType: "v1_play_started" | "v1_play_ended") {
+    if (!projectId || !activeSessionId) {
+      return;
+    }
+
+    void logV1PlayModeEvent(projectId, eventType, activeSessionId)
+      .then((result) => {
+        if (!result.ok) {
+          console.warn("Failed to log V1 play mode event:", result.error);
+        }
+      })
+      .catch((error) => {
+        console.warn("Failed to log V1 play mode event:", error);
+      });
+  }
+
+  function toggleMode() {
+    const nextMode = mode === "edit" ? "play" : "edit";
+    setMode(nextMode);
+    logPlayModeEvent(nextMode === "play" ? "v1_play_started" : "v1_play_ended");
+  }
 
   function handleSave() {
     if (!projectId) {
@@ -112,9 +158,8 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
             <Button
               type="button"
               variant="outline"
-              onClick={() =>
-                setMode((current) => (current === "edit" ? "play" : "edit"))
-              }
+              onClick={toggleMode}
+              disabled={!canEdit}
             >
               {mode === "edit" ? (
                 <>
@@ -165,6 +210,7 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
           <EditableField
             label="Scene name"
             value={startScene?.name ?? ""}
+            disabled={!canEdit}
             onChange={(name) => {
               if (startScene) {
                 applyOperation({
@@ -179,6 +225,7 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
             label="World background"
             value={startScene?.world.backgroundColor ?? ""}
             type="color"
+            disabled={!canEdit}
             onChange={(backgroundColor) => {
               if (startScene) {
                 applyOperation({
@@ -192,6 +239,7 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
           <EditableField
             label="Player"
             value={player?.name ?? ""}
+            disabled={!canEdit}
             onChange={(name) => {
               if (player) {
                 applyOperation({
@@ -206,6 +254,7 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
             label="Player color"
             value={getPlayerColor(player)}
             type="color"
+            disabled={!canEdit}
             onChange={(color) => {
               if (player) {
                 applyOperation({
@@ -220,6 +269,7 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
             label="Player speed"
             value={getPlayerSpeed(player).toString()}
             type="number"
+            disabled={!canEdit}
             onChange={(speed) => {
               if (player) {
                 applyOperation({
@@ -249,11 +299,9 @@ export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
             <h2 className="font-heading text-lg font-semibold tracking-normal">
               Play mode
             </h2>
-            <p className="text-muted-foreground text-sm">
-              {document.title}
-            </p>
+            <p className="text-muted-foreground text-sm">{document.title}</p>
           </div>
-          <div className="border-border/70 bg-emerald-50/70 rounded-lg border p-3">
+          <div className="border-border/70 rounded-lg border bg-emerald-50/70 p-3">
             <p className="text-sm font-semibold text-emerald-800">Ready</p>
           </div>
           <SceneContents
@@ -293,11 +341,13 @@ const EditableField = ({
   label,
   value,
   type = "text",
+  disabled = false,
   onChange,
 }: {
   label: string;
   value: string;
   type?: "color" | "number" | "text";
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) => (
   <label className="flex flex-col gap-2 text-sm font-medium">
@@ -306,6 +356,7 @@ const EditableField = ({
       aria-label={label}
       type={type}
       value={value}
+      disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
       min={type === "number" ? 1 : undefined}
       className="border-input bg-background h-10 rounded-md border px-3 text-sm"

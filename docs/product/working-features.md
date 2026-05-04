@@ -152,6 +152,7 @@ The current V1 editor surface shows:
 - in-memory controls for the starter scene name, background color, player name, player color, and player speed
 - a **Play** / **Edit** toggle that swaps the properties pane for a V1 play-mode status pane
 - a **Save** button that writes a normalized V1 document version and restores it on reload
+- V1 editor event logging for manual operations, document saves, and play-mode enter/exit events with the active editor `session_id`
 
 Chatty UI wiring is still an upcoming new-engine slice. The pure V1 adapter in
 `lib/game-engine/chattyOperations.ts` can convert the first bounded player-color
@@ -175,7 +176,10 @@ only creates a V1 project row and seeds its first saved V1 document version.
   V1 document property, saves, reloads, and verifies the saved document is
   restored.
 - E2E: `npx playwright test tests/e2e/new-engine-play-mode.spec.ts` - enters
-  and exits the V1 play-mode pane.
+  and exits the V1 play-mode pane and verifies `v1_play_started` /
+  `v1_play_ended` events.
+- Integration: `npx vitest run lib/game-engine/logging.test.ts` - writes a
+  `v1_game_saved` event with project, document version, and session context.
 - Unit: `npx vitest run lib/game-engine/chattyOperations.test.ts` - converts
   the first bounded V1 player-color payload into a validated document operation.
 - Integration: `npx vitest run lib/game-engine/saveDocument.test.ts` - saves an
