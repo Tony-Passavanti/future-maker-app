@@ -54,7 +54,7 @@ export const logV1ManualOperation = (
     payload: {
       project_id: input.projectId,
       operation_type: input.operation.type,
-      operation: summarizeOperation(input.operation),
+      operation: summarizeGameDocumentOperation(input.operation),
       engine: ENGINE_ID,
     },
   });
@@ -73,7 +73,7 @@ export const logV1PlayEvent = (
     },
   });
 
-const summarizeOperation = (
+export const summarizeGameDocumentOperation = (
   operation: GameDocumentOperation,
 ): Record<string, unknown> => {
   switch (operation.type) {
