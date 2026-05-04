@@ -73,9 +73,8 @@ test("opens a session row when the editor mounts and closes it on leave", async 
   const pseudonymId = await pseudonymForEmail(admin, email);
 
   // Read the resolved session id from the DOM marker that
-  // EditorSessionProvider renders. This avoids racing against React 18
-  // Strict Mode's dev-only double-invocation, which can leave a closed
-  // session row briefly visible to admin queries.
+  // EditorSessionProvider renders so the DB assertion uses the same row
+  // descendant event loggers receive through context.
   const sessionMarker = page.getByTestId("editor-session-id");
   await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
   const openRowId = (await sessionMarker.getAttribute("data-session-id"))!;
@@ -92,6 +91,14 @@ test("opens a session row when the editor mounts and closes it on leave", async 
     ended_at: null,
   });
   expect(row?.started_at).toBeTruthy();
+
+  const { data: sessionRows } = await admin
+    .from("sessions")
+    .select("id, ended_at")
+    .eq("project_id", projectId)
+    .eq("pseudonym_id", pseudonymId);
+  expect(sessionRows).toHaveLength(1);
+  expect(sessionRows?.[0]?.id).toBe(openRowId);
 
   // Leave the editor by clicking Back to games. The unmount fires the
   // closeEditorSession server action.

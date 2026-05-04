@@ -22,6 +22,91 @@ type EditorSessionProviderProps = {
 
 const EditorSessionContext = createContext<string | null>(null);
 
+type EditorSessionEntry = {
+  sessionId: string | null;
+  openPromise: Promise<Awaited<ReturnType<typeof openEditorSession>>> | null;
+  refCount: number;
+  closeTimer: ReturnType<typeof setTimeout> | null;
+};
+
+const editorSessionEntries = new Map<string, EditorSessionEntry>();
+
+function acquireEditorSessionEntry(
+  projectId: string,
+  initialSessionId: string | null,
+): EditorSessionEntry {
+  let entry = editorSessionEntries.get(projectId);
+  if (!entry) {
+    entry = {
+      sessionId: initialSessionId,
+      openPromise: null,
+      refCount: 0,
+      closeTimer: null,
+    };
+    editorSessionEntries.set(projectId, entry);
+  } else if (!entry.sessionId && initialSessionId) {
+    entry.sessionId = initialSessionId;
+  }
+
+  if (entry.closeTimer) {
+    clearTimeout(entry.closeTimer);
+    entry.closeTimer = null;
+  }
+  entry.refCount += 1;
+  return entry;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Unknown error";
+}
+
+function scheduleEditorSessionRelease(
+  projectId: string,
+  entry: EditorSessionEntry,
+) {
+  entry.refCount = Math.max(0, entry.refCount - 1);
+  if (entry.refCount > 0 || entry.closeTimer) {
+    return;
+  }
+
+  entry.closeTimer = setTimeout(() => {
+    entry.closeTimer = null;
+    if (entry.refCount > 0) {
+      return;
+    }
+
+    const closeAndForget = (sessionId: string) => {
+      editorSessionEntries.delete(projectId);
+      void closeEditorSession(sessionId).catch((error) => {
+        console.warn("Failed to close editor session:", error);
+      });
+    };
+
+    if (entry.sessionId) {
+      closeAndForget(entry.sessionId);
+      return;
+    }
+
+    const pendingOpen = entry.openPromise;
+    if (!pendingOpen) {
+      editorSessionEntries.delete(projectId);
+      return;
+    }
+
+    void pendingOpen.then((result) => {
+      if (entry.refCount > 0 || editorSessionEntries.get(projectId) !== entry) {
+        return;
+      }
+      editorSessionEntries.delete(projectId);
+      if (result.ok) {
+        void closeEditorSession(result.sessionId).catch((error) => {
+          console.warn("Failed to close orphaned editor session:", error);
+        });
+      }
+    });
+  }, 0);
+}
+
 // Wraps the editor page. Tracks one sessions row per editor sitting:
 // opens on mount; closes on unmount via the server action; also fires
 // navigator.sendBeacon to the close route handler on pagehide so a tab
@@ -33,8 +118,8 @@ const EditorSessionContext = createContext<string | null>(null);
 // `initialSessionId` is the value the page resolved on the server (via
 // findActiveSessionId on the editor route). It seeds the context so a
 // reload that happens while a previous session row is still open does
-// not flicker through null on first paint. The tracker still opens a
-// fresh row on mount and the new id replaces the seed once it resolves.
+// not flicker through null on first paint. The tracker reuses that row,
+// and it also deduplicates React Strict Mode's dev-only remount cycle.
 //
 // closeSessionForUser is idempotent so the unmount close racing the
 // beacon does not corrupt ended_at.
@@ -48,27 +133,47 @@ export function EditorSessionProvider({
 
   useEffect(() => {
     let cancelled = false;
+    const entry = acquireEditorSessionEntry(projectId, initialSessionId);
 
-    (async () => {
-      const result = await openEditorSession(projectId);
-      if (!result.ok) {
+    if (entry.sessionId) {
+      sessionIdRef.current = entry.sessionId;
+      const resolvedSessionId = entry.sessionId;
+      void Promise.resolve().then(() => {
         if (!cancelled) {
-          console.warn("Failed to open editor session:", result.error);
+          setSessionId(resolvedSessionId);
         }
-        return;
+      });
+    } else {
+      if (!entry.openPromise) {
+        entry.openPromise = openEditorSession(projectId)
+          .then((result) => {
+            entry.openPromise = null;
+            if (result.ok) {
+              entry.sessionId = result.sessionId;
+            }
+            return result;
+          })
+          .catch((error: unknown) => {
+            entry.openPromise = null;
+            return {
+              ok: false,
+              error: `Failed to open editor session: ${errorMessage(error)}`,
+            };
+          });
       }
-      // If the editor unmounted while the open call was in flight,
-      // close the row immediately so the user does not leave an orphan
-      // open session behind. closeSessionForUser is idempotent.
-      if (cancelled) {
-        void closeEditorSession(result.sessionId).catch((error) => {
-          console.warn("Failed to close orphaned editor session:", error);
-        });
-        return;
-      }
-      sessionIdRef.current = result.sessionId;
-      setSessionId(result.sessionId);
-    })();
+
+      void entry.openPromise.then((result) => {
+        if (cancelled) {
+          return;
+        }
+        if (!result.ok) {
+          console.warn("Failed to open editor session:", result.error);
+          return;
+        }
+        sessionIdRef.current = result.sessionId;
+        setSessionId(result.sessionId);
+      });
+    }
 
     function handlePageHide() {
       const id = sessionIdRef.current;
@@ -84,15 +189,10 @@ export function EditorSessionProvider({
     return () => {
       cancelled = true;
       window.removeEventListener("pagehide", handlePageHide);
-      const id = sessionIdRef.current;
-      if (id) {
-        sessionIdRef.current = null;
-        void closeEditorSession(id).catch((error) => {
-          console.warn("Failed to close editor session:", error);
-        });
-      }
+      sessionIdRef.current = null;
+      scheduleEditorSessionRelease(projectId, entry);
     };
-  }, [projectId]);
+  }, [initialSessionId, projectId]);
 
   return (
     <EditorSessionContext.Provider value={sessionId}>
