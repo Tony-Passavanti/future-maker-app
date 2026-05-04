@@ -32,14 +32,14 @@ describe("GameEditor", () => {
 
     expect(screen.getByTestId("v1-game-canvas")).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "Crystal Garden Adventure" }),
+      screen.getByRole("heading", { name: "Lightkeeper Grove" }),
     ).toBeTruthy();
     expect(
       screen.getByRole("complementary", { name: "Game properties" }),
     ).toBeTruthy();
     expect(
       (screen.getByLabelText("Scene name") as HTMLInputElement).value,
-    ).toBe("Starter Room");
+    ).toBe("Lightkeeper Grove");
     expect(
       (screen.getByLabelText("Player speed") as HTMLInputElement).value,
     ).toBe("220");

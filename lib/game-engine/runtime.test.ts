@@ -22,8 +22,8 @@ describe("V1 game runtime state", () => {
     expect(runtime.entitiesById.player).toEqual(
       expect.objectContaining({
         id: "player",
-        position: { x: 140, y: 320 },
-        size: { width: 42, height: 42 },
+        position: { x: 138, y: 318 },
+        size: { width: 52, height: 52 },
       }),
     );
     expect(runtime.collectedEntityIds).toEqual(new Set());
@@ -50,9 +50,9 @@ describe("V1 game runtime state", () => {
       deltaMs: 100,
     });
 
-    expect(nextRuntime.entitiesById.player.position.x).toBe(162);
-    expect(nextRuntime.entitiesById.player.position.y).toBe(320);
-    expect(runtime.entitiesById.player.position.x).toBe(140);
+    expect(nextRuntime.entitiesById.player.position.x).toBe(160);
+    expect(nextRuntime.entitiesById.player.position.y).toBe(318);
+    expect(runtime.entitiesById.player.position.x).toBe(138);
   });
 
   it("transitions from ready to playing after a valid step", () => {
@@ -103,8 +103,8 @@ describe("V1 game runtime state", () => {
     expect(nextRuntime.status).toBe("completed");
     expect(nextRuntime.completed).toBe(true);
     expect(nextRuntime.entitiesById.player.position).toEqual({
-      x: 140,
-      y: 320,
+      x: 138,
+      y: 318,
     });
   });
 
@@ -257,6 +257,12 @@ describe("V1 game runtime state", () => {
 
     const goalRuntime = createRuntimeState(normalized.document);
     goalRuntime.entitiesById.player.position = { x: 798, y: 500 };
+    for (const entity of normalized.document.scenes[0].entities) {
+      if (entity.kind === "collectible") {
+        goalRuntime.collectedEntityIds.add(entity.id);
+        goalRuntime.entitiesById[entity.id].active = false;
+      }
+    }
 
     const afterGoal = stepRuntime(normalized.document, goalRuntime, {
       input: {
@@ -269,6 +275,51 @@ describe("V1 game runtime state", () => {
 
     expect(afterGoal.status).toBe("completed");
     expect(afterGoal.completed).toBe(true);
+  });
+
+  it("requires every collectible before completing at the portal", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 798, y: 500 };
+
+    const beforeCollecting = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(beforeCollecting.status).toBe("playing");
+    expect(beforeCollecting.completed).toBe(false);
+    expect(beforeCollecting.interactionTargetId).toBe("exit-portal");
+
+    for (const entity of normalized.document.scenes[0].entities) {
+      if (entity.kind === "collectible") {
+        runtime.collectedEntityIds.add(entity.id);
+        runtime.entitiesById[entity.id].active = false;
+      }
+    }
+
+    const afterCollecting = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(afterCollecting.status).toBe("completed");
+    expect(afterCollecting.completed).toBe(true);
   });
 
   it("restarts the player when touching a trigger hazard", () => {
@@ -335,8 +386,8 @@ describe("V1 game runtime state", () => {
     expect(nextRuntime.status).toBe("ready");
     expect(nextRuntime.completed).toBe(false);
     expect(nextRuntime.entitiesById.player.position).toEqual({
-      x: 140,
-      y: 320,
+      x: 138,
+      y: 318,
     });
   });
 });

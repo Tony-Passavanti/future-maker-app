@@ -16,12 +16,12 @@ describe("V1 game render frame", () => {
 
     const frame = createRenderFrame(document, runtime);
 
-    expect(frame.backgroundColor).toBe("#dff7ff");
+    expect(frame.backgroundColor).toBe("#2b7158");
     expect(frame.items[0]).toEqual(
       expect.objectContaining({
-        id: "garden-bed",
-        type: "primitive",
-        layer: 0,
+        id: "grove-backdrop",
+        type: "asset",
+        layer: -20,
       }),
     );
     expect(frame.items.at(-1)).toEqual(
@@ -43,17 +43,37 @@ describe("V1 game render frame", () => {
           id: "player",
           type: "asset",
           assetId: "hero-sprite",
-          src: "/game-engine-samples/hero.png",
+          src: "/game-engine-samples/nova-hero.png",
           animation: "idle",
           opacity: 1,
+        }),
+        expect.objectContaining({
+          id: "grove-backdrop",
+          type: "asset",
+          assetId: "grove-background",
+          src: "/game-engine-samples/crystal-grove-background.png",
         }),
       ]),
     );
     expect(
-      readPngStats(join(process.cwd(), "public/game-engine-samples/hero.png")),
+      readPngStats(
+        join(process.cwd(), "public/game-engine-samples/nova-hero.png"),
+      ),
     ).toEqual({
-      width: 16,
-      height: 16,
+      width: 64,
+      height: 64,
+      hasNonTransparentPixel: true,
+    });
+    expect(
+      readPngStats(
+        join(
+          process.cwd(),
+          "public/game-engine-samples/crystal-grove-background.png",
+        ),
+      ),
+    ).toEqual({
+      width: 960,
+      height: 640,
       hasNonTransparentPixel: true,
     });
   });

@@ -8,8 +8,12 @@ import {
 } from "pixi.js";
 
 import { createRenderFrame, type RenderFrame, type RenderItem } from "./render";
-import { createRuntimeState } from "./runtime";
-import type { GameDocument, GameRuntimeState } from "./types";
+import { createRuntimeState, stepRuntime } from "./runtime";
+import type {
+  GameDocument,
+  GameRuntimeState,
+  RuntimeStepOptions,
+} from "./types";
 
 export type GameRendererOptions = {
   host: HTMLElement;
@@ -65,6 +69,19 @@ export class GameRenderer {
     this.app.renderer.resize(frame.width, frame.height);
     this.app.renderer.background.color = frame.backgroundColor;
     await this.renderFrame(frame);
+  }
+
+  async step(
+    document: GameDocument,
+    options: RuntimeStepOptions,
+  ): Promise<GameRuntimeState> {
+    if (this.destroyed) {
+      return this.runtime;
+    }
+
+    this.runtime = stepRuntime(document, this.runtime, options);
+    await this.render(document);
+    return this.runtime;
   }
 
   destroy() {

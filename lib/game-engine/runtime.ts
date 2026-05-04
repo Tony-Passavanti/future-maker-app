@@ -208,8 +208,12 @@ const processTriggers = (
     }
 
     if (entity.components.goal) {
-      runtime.status = "completed";
-      runtime.completed = true;
+      if (hasCollectedAllCollectibles(entities, runtime)) {
+        runtime.status = "completed";
+        runtime.completed = true;
+      } else if (entity.components.interaction) {
+        runtime.interactionTargetId = entity.id;
+      }
       continue;
     }
 
@@ -231,6 +235,14 @@ const processTriggers = (
     }
   }
 };
+
+const hasCollectedAllCollectibles = (
+  entities: GameEntity[],
+  runtime: GameRuntimeState,
+): boolean =>
+  entities
+    .filter((entity) => entity.kind === "collectible")
+    .every((entity) => runtime.collectedEntityIds.has(entity.id));
 
 const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
   ...runtime,
