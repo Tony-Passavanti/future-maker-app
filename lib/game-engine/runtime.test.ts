@@ -151,6 +151,86 @@ describe("V1 game runtime state", () => {
     }
   });
 
+  it("does not tunnel through thin solid colliders", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const document = {
+      ...normalized.document,
+      scenes: normalized.document.scenes.map((scene) =>
+        scene.id === normalized.document.startSceneId
+          ? {
+              ...scene,
+              entities: [
+                ...scene.entities.map((entity) =>
+                  entity.id === "player"
+                    ? {
+                        ...entity,
+                        components: {
+                          ...entity.components,
+                          transform: {
+                            ...entity.components.transform!,
+                            position: { x: 100, y: 100 },
+                            size: { width: 0.25, height: 0.25 },
+                          },
+                          playerControl: {
+                            ...entity.components.playerControl!,
+                            speed: 300,
+                          },
+                        },
+                      }
+                    : entity,
+                ),
+                {
+                  id: "thin-wall",
+                  name: "Thin Wall",
+                  kind: "solid" as const,
+                  components: {
+                    transform: {
+                      position: { x: 115.5, y: 96 },
+                      size: { width: 0.1, height: 20 },
+                      layer: 1,
+                    },
+                    visual: {
+                      mode: "primitive" as const,
+                      shape: "rectangle" as const,
+                      color: "#334155",
+                      opacity: 1,
+                    },
+                    collider: {
+                      shape: "rectangle" as const,
+                      isTrigger: false,
+                      offset: { x: 0, y: 0 },
+                    },
+                    solid: {
+                      blocksMovement: true as const,
+                    },
+                  },
+                },
+              ],
+            }
+          : scene,
+      ),
+    };
+    const runtime = createRuntimeState(document);
+
+    const nextRuntime = stepRuntime(document, runtime, {
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(nextRuntime.entitiesById.player.position.x).toBeLessThan(115.5);
+  });
+
   it("collects trigger collectibles and completes on the goal", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);

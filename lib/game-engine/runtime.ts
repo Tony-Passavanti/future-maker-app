@@ -92,17 +92,32 @@ export const stepRuntime = (
   const movement = normalizeMovement(options.input.moveX, options.input.moveY);
   const distance =
     playerDocumentEntity.components.playerControl.speed * deltaSeconds;
-  const targetPosition = {
-    x: playerRuntimeEntity.position.x + movement.x * distance,
-    y: playerRuntimeEntity.position.y + movement.y * distance,
+  const maxStepDistance =
+    Math.min(playerRuntimeEntity.size.width, playerRuntimeEntity.size.height) /
+    2;
+  const stepCount = Math.max(1, Math.ceil(distance / maxStepDistance));
+  const stepDelta = {
+    x: (movement.x * distance) / stepCount,
+    y: (movement.y * distance) / stepCount,
   };
 
-  const candidateRuntimeEntity = {
-    ...playerRuntimeEntity,
-    position: targetPosition,
-  };
+  for (let stepIndex = 0; stepIndex < stepCount; stepIndex += 1) {
+    const targetPosition = {
+      x: playerRuntimeEntity.position.x + stepDelta.x,
+      y: playerRuntimeEntity.position.y + stepDelta.y,
+    };
 
-  if (!collidesWithSolid(scene.entities, nextRuntime, candidateRuntimeEntity)) {
+    const candidateRuntimeEntity = {
+      ...playerRuntimeEntity,
+      position: targetPosition,
+    };
+
+    if (
+      collidesWithSolid(scene.entities, nextRuntime, candidateRuntimeEntity)
+    ) {
+      break;
+    }
+
     playerRuntimeEntity.position = targetPosition;
   }
 
