@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+
+import { applyGameDocumentOperation } from "@/lib/game-engine/operations";
 import type { GameDocument, GameEntity } from "@/lib/game-engine/types";
 
 import { GameCanvas } from "./GameCanvas";
@@ -9,8 +12,9 @@ type GameEditorProps = {
 };
 
 export function GameEditor({ initialDocument }: GameEditorProps) {
-  const startScene = initialDocument.scenes.find(
-    (scene) => scene.id === initialDocument.startSceneId,
+  const [document, setDocument] = useState(initialDocument);
+  const startScene = document.scenes.find(
+    (scene) => scene.id === document.startSceneId,
   );
   const player = startScene?.entities.find(
     (entity) => entity.kind === "player",
@@ -21,6 +25,14 @@ export function GameEditor({ initialDocument }: GameEditorProps) {
   const interactables =
     startScene?.entities.filter((entity) => entity.components.interaction) ??
     [];
+  const applyOperation = (
+    operation: Parameters<typeof applyGameDocumentOperation>[1],
+  ) => {
+    const result = applyGameDocumentOperation(document, operation);
+    if (result.ok) {
+      setDocument(result.document);
+    }
+  };
 
   return (
     <section
@@ -34,7 +46,7 @@ export function GameEditor({ initialDocument }: GameEditorProps) {
               V1 Engine
             </p>
             <h1 className="font-heading text-2xl font-semibold tracking-normal">
-              {initialDocument.title}
+              {document.title}
             </h1>
           </div>
           <div className="text-muted-foreground flex gap-3 text-sm">
@@ -44,7 +56,7 @@ export function GameEditor({ initialDocument }: GameEditorProps) {
           </div>
         </div>
 
-        <GameCanvas document={initialDocument} />
+        <GameCanvas document={document} />
       </div>
 
       <aside
@@ -60,16 +72,73 @@ export function GameEditor({ initialDocument }: GameEditorProps) {
           </p>
         </div>
 
-        <ReadOnlyField label="Scene name" value={startScene?.name ?? ""} />
-        <ReadOnlyField
+        <EditableField
+          label="Scene name"
+          value={startScene?.name ?? ""}
+          onChange={(name) => {
+            if (startScene) {
+              applyOperation({
+                type: "renameScene",
+                sceneId: startScene.id,
+                name,
+              });
+            }
+          }}
+        />
+        <EditableField
           label="World background"
           value={startScene?.world.backgroundColor ?? ""}
+          type="color"
+          onChange={(backgroundColor) => {
+            if (startScene) {
+              applyOperation({
+                type: "changeWorldBackground",
+                sceneId: startScene.id,
+                backgroundColor,
+              });
+            }
+          }}
         />
-        <ReadOnlyField label="Player" value={player?.name ?? ""} />
-        <ReadOnlyField
+        <EditableField
+          label="Player"
+          value={player?.name ?? ""}
+          onChange={(name) => {
+            if (player) {
+              applyOperation({
+                type: "renameEntity",
+                entityId: player.id,
+                name,
+              });
+            }
+          }}
+        />
+        <EditableField
+          label="Player color"
+          value={getPlayerColor(player)}
+          type="color"
+          onChange={(color) => {
+            if (player) {
+              applyOperation({
+                type: "changeEntityColor",
+                entityId: player.id,
+                color,
+              });
+            }
+          }}
+        />
+        <EditableField
           label="Player speed"
           value={getPlayerSpeed(player).toString()}
           type="number"
+          onChange={(speed) => {
+            if (player) {
+              applyOperation({
+                type: "changePlayerSpeed",
+                entityId: player.id,
+                speed: Number(speed),
+              });
+            }
+          }}
         />
 
         <div className="border-border/70 rounded-lg border p-3">
@@ -89,26 +158,41 @@ export function GameEditor({ initialDocument }: GameEditorProps) {
   );
 }
 
-const ReadOnlyField = ({
+const EditableField = ({
   label,
   value,
   type = "text",
+  onChange,
 }: {
   label: string;
   value: string;
-  type?: "text" | "number";
+  type?: "color" | "number" | "text";
+  onChange: (value: string) => void;
 }) => (
   <label className="flex flex-col gap-2 text-sm font-medium">
     {label}
     <input
       aria-label={label}
-      readOnly
       type={type}
       value={value}
-      className="border-input bg-muted/40 h-10 rounded-md border px-3 text-sm"
+      onChange={(event) => onChange(event.target.value)}
+      min={type === "number" ? 1 : undefined}
+      className="border-input bg-background h-10 rounded-md border px-3 text-sm"
     />
   </label>
 );
 
 const getPlayerSpeed = (player: GameEntity | undefined): number =>
   player?.components.playerControl?.speed ?? 0;
+
+const getPlayerColor = (player: GameEntity | undefined): string => {
+  const visual = player?.components.visual;
+
+  if (!visual) {
+    return "#000000";
+  }
+
+  return visual.mode === "primitive"
+    ? visual.color
+    : (visual.tint ?? "#ffffff");
+};
