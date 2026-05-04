@@ -39,12 +39,25 @@ export type AdminTimelineEntry =
       systemResponse: string | null;
     };
 
+export type AdminResponseCount = {
+  key:
+    | "successful_edit"
+    | "successful_image"
+    | "request_not_available"
+    | "image_rejected"
+    | "image_gen_limit_reached"
+    | "other";
+  label: string;
+  count: number;
+};
+
 export type AdminSessionDetail = {
   id: string;
   pseudonymId: string;
   projectName: string;
   startedAt: string;
   endedAt: string | null;
+  responseCounts: AdminResponseCount[];
   timeline: AdminTimelineEntry[];
 };
 
@@ -60,6 +73,14 @@ type EventRow = {
 
 const EVENT_PAGE_SIZE = 1000;
 const DETAIL_ID_CHUNK_SIZE = 100;
+const RESPONSE_COUNT_TEMPLATE = [
+  { key: "successful_edit", label: "Successful Edit" },
+  { key: "successful_image", label: "Successful Image" },
+  { key: "request_not_available", label: "Request not available" },
+  { key: "image_rejected", label: "Image rejected" },
+  { key: "image_gen_limit_reached", label: "Image gen limit reached" },
+  { key: "other", label: "Other" },
+] as const satisfies ReadonlyArray<Omit<AdminResponseCount, "count">>;
 
 async function loadAllSessionEvents(
   supabase: SupabaseClient,
@@ -179,6 +200,52 @@ function decryptTriggerContent(
   }
 }
 
+function isImageModel(model: string): boolean {
+  return model.toLowerCase().includes("image");
+}
+
+function responseCountKey(row: {
+  model: string;
+  response_disposition: string | null;
+}): AdminResponseCount["key"] {
+  if (
+    row.response_disposition === "accepted" ||
+    row.response_disposition === "edited"
+  ) {
+    return isImageModel(row.model) ? "successful_image" : "successful_edit";
+  }
+  if (row.response_disposition === "unsupported") {
+    return "request_not_available";
+  }
+  if (row.response_disposition === "rejected") {
+    return isImageModel(row.model) ? "image_rejected" : "other";
+  }
+  if (row.response_disposition === "rate_limited") {
+    return "image_gen_limit_reached";
+  }
+
+  return "other";
+}
+
+function buildResponseCounts(
+  rows: Array<{ model: string; response_disposition: string | null }>,
+): AdminResponseCount[] {
+  const counts = new Map<AdminResponseCount["key"], number>(
+    RESPONSE_COUNT_TEMPLATE.map(({ key }) => [key, 0]),
+  );
+
+  for (const row of rows) {
+    const key = responseCountKey(row);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  return RESPONSE_COUNT_TEMPLATE.map(({ key, label }) => ({
+    key,
+    label,
+    count: counts.get(key) ?? 0,
+  }));
+}
+
 export async function getAdminSessionDetail(
   supabase: SupabaseClient,
   sessionId: string,
@@ -290,6 +357,7 @@ export async function getAdminSessionDetail(
     projectName: project?.name ?? "Unknown project",
     startedAt: session.started_at,
     endedAt: session.ended_at,
+    responseCounts: buildResponseCounts(aiInteractionRows),
     timeline,
   };
 }

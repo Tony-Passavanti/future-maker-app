@@ -913,7 +913,12 @@ export type Database = {
         | "other"
       project_status: "draft" | "active" | "archived"
       prompt_origin: "free_form" | "template" | "suggestion_modified"
-      response_disposition: "accepted" | "edited" | "rejected" | "unsupported"
+      response_disposition:
+        | "accepted"
+        | "edited"
+        | "rejected"
+        | "unsupported"
+        | "rate_limited"
       safety_severity: "info" | "warning" | "block"
     }
     CompositeTypes: {
@@ -1091,7 +1096,13 @@ export const Constants = {
       ],
       project_status: ["draft", "active", "archived"],
       prompt_origin: ["free_form", "template", "suggestion_modified"],
-      response_disposition: ["accepted", "edited", "rejected", "unsupported"],
+      response_disposition: [
+        "accepted",
+        "edited",
+        "rejected",
+        "unsupported",
+        "rate_limited",
+      ],
       safety_severity: ["info", "warning", "block"],
     },
   },

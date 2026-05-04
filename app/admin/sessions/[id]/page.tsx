@@ -161,6 +161,36 @@ export default async function AdminSessionDetailPage({
           </dl>
         </header>
 
+        <section
+          aria-labelledby="response-counts-title"
+          className="rounded-lg border bg-background p-4"
+        >
+          <div className="mb-3">
+            <h2
+              id="response-counts-title"
+              className="font-heading text-lg font-semibold tracking-normal"
+            >
+              Response counts
+            </h2>
+          </div>
+
+          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {detail.responseCounts.map((responseCount) => (
+              <div
+                key={responseCount.key}
+                className="rounded-md border bg-muted/20 p-3"
+              >
+                <dt className="text-xs text-muted-foreground">
+                  {responseCount.label}
+                </dt>
+                <dd className="text-2xl font-semibold tabular-nums">
+                  {responseCount.count}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
         <section className="overflow-hidden rounded-lg border bg-background">
           {detail.timeline.length > 0 ? (
             <ol>

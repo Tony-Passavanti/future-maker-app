@@ -148,6 +148,15 @@ function verifyPreviewToken({
   }
 }
 
+type ImageGenerationReservationResult =
+  | { ok: true }
+  | {
+      ok: false;
+      error: string;
+      debugError?: string;
+      reason?: "rate_limited";
+    };
+
 async function reserveImageGenerationRequest(
   admin: SupabaseClient,
   {
@@ -157,7 +166,7 @@ async function reserveImageGenerationRequest(
     pseudonymId: string;
     projectId: string;
   },
-): Promise<{ ok: true } | { ok: false; error: string; debugError?: string }> {
+): Promise<ImageGenerationReservationResult> {
   const { data, error } = await admin.rpc("reserve_image_generation_request", {
     p_pseudonym_id: pseudonymId,
     p_project_id: projectId,
@@ -173,7 +182,11 @@ async function reserveImageGenerationRequest(
     };
   }
   if (data !== true) {
-    return { ok: false, error: IMAGE_GENERATION_RATE_LIMIT_ERROR };
+    return {
+      ok: false,
+      error: IMAGE_GENERATION_RATE_LIMIT_ERROR,
+      reason: "rate_limited",
+    };
   }
 
   return { ok: true };
@@ -260,7 +273,30 @@ export async function generateChattyImagePreviewForUser(
     projectId: project.id,
   });
   if (!rateLimit.ok) {
-    return rateLimit;
+    if (rateLimit.reason === "rate_limited") {
+      try {
+        await logEvent(admin, {
+          childProfileId: activeChildId,
+          eventType: "ai_interaction",
+          sessionId: activeSession.sessionId,
+          payload: {
+            project_id: project.id,
+            prompt_text: trimmedPrompt,
+            response_text: rateLimit.error,
+            prompt_origin: "free_form",
+            model: "gpt-image-1",
+            response_disposition: "rate_limited",
+            edit_delta: null,
+          },
+        });
+      } catch (error) {
+        console.error("Image rate-limit logging failed", error);
+      }
+    }
+    const { error, debugError } = rateLimit;
+    return debugError === undefined
+      ? { ok: false, error }
+      : { ok: false, error, debugError };
   }
 
   try {
