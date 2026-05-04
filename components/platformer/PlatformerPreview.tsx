@@ -18,11 +18,13 @@ import type {
 type PlatformerPreviewProps = {
   active?: boolean;
   config?: PlatformerConfig;
+  onPlayStarted?: () => void;
 };
 
 type PlatformerPreviewInstanceProps = {
   active: boolean;
   config: PlatformerConfig;
+  onPlayStarted?: () => void;
 };
 
 const configKeys = new WeakMap<PlatformerConfig, number>();
@@ -129,12 +131,14 @@ function drawPlatformer(
 export function PlatformerPreview({
   active = true,
   config = DEFAULT_PLATFORMER_CONFIG,
+  onPlayStarted,
 }: PlatformerPreviewProps) {
   return (
     <PlatformerPreviewInstance
       key={getConfigKey(config)}
       active={active}
       config={config}
+      onPlayStarted={onPlayStarted}
     />
   );
 }
@@ -142,10 +146,12 @@ export function PlatformerPreview({
 function PlatformerPreviewInstance({
   active,
   config,
+  onPlayStarted,
 }: PlatformerPreviewInstanceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<PlatformerInput>({});
   const [state, setState] = useState(() => createPlatformerState(config));
+  const previousStatusRef = useRef(state.status);
   const [characterSprite, setCharacterSprite] = useState<{
     url: string;
     image: HTMLImageElement;
@@ -198,6 +204,14 @@ function PlatformerPreviewInstance({
       window.removeEventListener("keyup", handleKeyUp);
     };
   }, [active, config]);
+
+  useEffect(() => {
+    const previousStatus = previousStatusRef.current;
+    if (previousStatus !== "playing" && state.status === "playing") {
+      onPlayStarted?.();
+    }
+    previousStatusRef.current = state.status;
+  }, [onPlayStarted, state.status]);
 
   useEffect(() => {
     if (!active) {

@@ -100,6 +100,10 @@ export function PlatformerEditor({
     void logPlatformerPlayModeEvent(projectId, "play_ended", activeSessionId);
   }, [activeSessionId, projectId]);
 
+  const handleEmbeddedPreviewPlayStarted = useCallback(() => {
+    void logPlatformerPlayModeEvent(projectId, "play_started", activeSessionId);
+  }, [activeSessionId, projectId]);
+
   useEffect(() => {
     if (!isPlayMode) {
       return;
@@ -150,7 +154,11 @@ export function PlatformerEditor({
               </Button>
             </div>
             <div className="min-h-0 flex-1">
-              <PlatformerPreview active={!isPlayMode} config={config} />
+              <PlatformerPreview
+                active={!isPlayMode}
+                config={config}
+                onPlayStarted={handleEmbeddedPreviewPlayStarted}
+              />
             </div>
           </div>
         </section>
