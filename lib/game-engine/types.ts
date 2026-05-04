@@ -226,3 +226,25 @@ export type GameDocumentOperation =
       sceneId: string;
       backgroundColor: string;
     };
+
+export type RuntimeStatus = "ready" | "playing" | "completed";
+
+export type RuntimeEntityState = {
+  id: string;
+  sceneId: string;
+  kind: GameEntityKind;
+  position: Vector2;
+  size: Size2;
+  layer: number;
+  active: boolean;
+};
+
+export type GameRuntimeState = {
+  status: RuntimeStatus;
+  sceneId: string;
+  playerEntityId: string;
+  entitiesById: Record<string, RuntimeEntityState>;
+  collectedEntityIds: Set<string>;
+  interactionTargetId: string | null;
+  completed: boolean;
+};
