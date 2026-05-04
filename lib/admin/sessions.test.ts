@@ -81,11 +81,22 @@ class FakeAdminSessionsQuery {
 
 class FakeAdminSessionsSupabase {
   readonly queries: FakeAdminSessionsQuery[] = [];
+  readonly rpcCalls: Array<{ functionName: string; args: unknown }> = [];
 
   from(table: string): FakeAdminSessionsQuery {
     const query = new FakeAdminSessionsQuery(this, table);
     this.queries.push(query);
     return query;
+  }
+
+  async rpc(functionName: string, args: unknown): Promise<FakeQueryResult> {
+    this.rpcCalls.push({ functionName, args });
+
+    if (functionName === "list_admin_safety_session_ids") {
+      return { data: [{ session_id: "session-with-safety" }], error: null };
+    }
+
+    return { data: [], error: null };
   }
 
   execute(query: FakeAdminSessionsQuery): FakeQueryResult {
@@ -165,7 +176,7 @@ class FakeAdminSessionsSupabase {
     ).length;
   }
 
-  get batchedSafetyPresenceQueries(): number {
+  get rawSafetyPresenceQueries(): number {
     return this.queries.filter(
       (query) =>
         query.table === "events" &&
@@ -175,6 +186,12 @@ class FakeAdminSessionsSupabase {
           (filter) =>
             filter.column === "ref_table" && filter.value === "safety_events",
         ),
+    ).length;
+  }
+
+  get distinctSafetySessionIdRpcCalls(): number {
+    return this.rpcCalls.filter(
+      (call) => call.functionName === "list_admin_safety_session_ids",
     ).length;
   }
 }
@@ -405,7 +422,7 @@ describe("admin session list", () => {
     ]);
   });
 
-  test("loads safety event flags in one batch", async () => {
+  test("loads safety event flags with one distinct-session query", async () => {
     const fakeSupabase = new FakeAdminSessionsSupabase();
 
     const sessions = await listAdminSessions(
@@ -414,7 +431,8 @@ describe("admin session list", () => {
     );
 
     expect(fakeSupabase.perSessionSafetyCountQueries).toBe(0);
-    expect(fakeSupabase.batchedSafetyPresenceQueries).toBe(1);
+    expect(fakeSupabase.rawSafetyPresenceQueries).toBe(0);
+    expect(fakeSupabase.distinctSafetySessionIdRpcCalls).toBe(1);
     expect(sessions).toEqual([
       expect.objectContaining({
         id: "session-with-safety",

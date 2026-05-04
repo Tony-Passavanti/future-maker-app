@@ -355,7 +355,7 @@ of this baseline.
 - Manual: `npm run dev`, open any page. Heading text on Cards renders in
   Bricolage Grotesque; body in DM Sans. Default buttons render in brand blue.
 
-### Database schema (15 migrations through image generation rate limiting)
+### Database schema (16 migrations through admin safety session flags)
 
 Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
 

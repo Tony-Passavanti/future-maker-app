@@ -51,11 +51,10 @@ export async function listAdminSessions(
       return [sessionId, count ?? 0] as const;
     }),
   );
-  const { data: safetyEventRows, error: safetyEventsError } = await supabase
-    .from("events")
-    .select("session_id")
-    .in("session_id", sessionIds)
-    .eq("ref_table", "safety_events");
+  const { data: safetyEventRows, error: safetyEventsError } = await supabase.rpc(
+    "list_admin_safety_session_ids",
+    { p_session_ids: sessionIds },
+  );
   if (safetyEventsError) {
     throw new Error(
       `Failed to load admin safety event flags: ${safetyEventsError.message}`,

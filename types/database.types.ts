@@ -833,6 +833,10 @@ export type Database = {
         }
         Returns: string
       }
+      list_admin_safety_session_ids: {
+        Args: { p_session_ids: string[] }
+        Returns: { session_id: string }[]
+      }
       save_chatty_edit_event: {
         Args: {
           p_ai_interaction_project_id: string
