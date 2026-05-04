@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: Day 10 nudity prompt-filter hardening.
+Reflects: Day 10 admin safety session indicator.
 
 ---
 
@@ -245,8 +245,9 @@ without an active child profile so the admin account does not need demo data.
 
 The page lists recent `sessions` rows newest-first with child pseudonym,
 project name, opened timestamp, closed timestamp, and canonical `events`
-count. The page uses the service-role Supabase client only in server code and
-does not expose mutations.
+count. If a session has any canonical event pointing at `safety_events`, the
+row renders in red text with a leading `!` safety indicator. The page uses the
+service-role Supabase client only in server code and does not expose mutations.
 
 Each session links to `/admin/sessions/[id]`, which renders the canonical
 event timeline for that one session. The detail view shows plain events such
@@ -265,13 +266,15 @@ explicit unavailable state instead of crashing.
 **How to test**
 
 - Integration: `npx vitest run lib/admin/sessions.test.ts` - seeds sessions,
-  projects, and events, then asserts newest-first admin rows with event counts.
+  projects, events, and a safety event, then asserts newest-first admin rows
+  with event counts and safety-event flags.
 - Integration: `npx vitest run lib/admin/sessionDetail.test.ts` - seeds a
   timeline with a save event, Chatty interaction, and encrypted safety event,
   then asserts chronological detail rows and decrypted safety content.
 - E2E: `npx playwright test tests/e2e/admin-sessions.spec.ts` - signs in an
-  allowlisted admin, verifies the seeded session row appears on `/admin`,
-  opens the detail page, and verifies prompt/response/safety timeline content.
+  allowlisted admin, verifies the seeded session row appears on `/admin` with
+  the safety `!` indicator, opens the detail page, and verifies
+  prompt/response/safety timeline content.
 - Manual: set `FMS_ADMIN_EMAILS` in `.env.local`, start the dev server, sign in
   with that parent email, then visit `/admin` and open a session row.
 

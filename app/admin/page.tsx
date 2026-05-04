@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireAdminUser } from "@/lib/admin/auth";
 import { listAdminSessions } from "@/lib/admin/sessions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cn } from "@/lib/utils";
 
 function formatTimestamp(value: string | null): string {
   if (!value) return "Open";
@@ -35,6 +36,9 @@ export default async function AdminSessionsPage() {
               <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="border-b bg-muted/50 text-xs text-muted-foreground uppercase">
                   <tr>
+                    <th scope="col" className="w-10 px-4 py-3 font-medium">
+                      <span className="sr-only">Safety event</span>
+                    </th>
                     <th scope="col" className="px-4 py-3 font-medium">
                       Child pseudonym
                     </th>
@@ -54,7 +58,18 @@ export default async function AdminSessionsPage() {
                 </thead>
                 <tbody>
                   {sessions.map((session) => (
-                    <tr key={session.id} className="border-b last:border-0">
+                    <tr
+                      key={session.id}
+                      className={cn(
+                        "border-b last:border-0",
+                        session.hasSafetyEvent && "text-destructive",
+                      )}
+                    >
+                      <td className="px-4 py-3 text-center font-bold">
+                        {session.hasSafetyEvent ? (
+                          <span aria-label="Safety event triggered">!</span>
+                        ) : null}
+                      </td>
                       <td className="max-w-72 px-4 py-3 font-mono text-xs break-all">
                         {session.pseudonymId}
                       </td>
@@ -66,10 +81,20 @@ export default async function AdminSessionsPage() {
                           {session.projectName}
                         </Link>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                      <td
+                        className={cn(
+                          "px-4 py-3",
+                          !session.hasSafetyEvent && "text-muted-foreground",
+                        )}
+                      >
                         {formatTimestamp(session.startedAt)}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                      <td
+                        className={cn(
+                          "px-4 py-3",
+                          !session.hasSafetyEvent && "text-muted-foreground",
+                        )}
+                      >
                         {formatTimestamp(session.endedAt)}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">
