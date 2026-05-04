@@ -1,7 +1,7 @@
 "use client";
 
 import { Maximize2 } from "lucide-react";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import {
@@ -35,6 +35,7 @@ export function PlatformerEditor({
   const [hasUnsavedManualChanges, setHasUnsavedManualChanges] = useState(false);
   const [isChattyPending, setIsChattyPending] = useState(false);
   const [isPlayMode, setIsPlayMode] = useState(false);
+  const hasPendingEmbeddedPlayStartRef = useRef(false);
   const [isPending, startTransition] = useTransition();
 
   const firstLevel = config.levels[0];
@@ -101,6 +102,19 @@ export function PlatformerEditor({
   }, [activeSessionId, projectId]);
 
   const handleEmbeddedPreviewPlayStarted = useCallback(() => {
+    if (!activeSessionId) {
+      hasPendingEmbeddedPlayStartRef.current = true;
+      return;
+    }
+    void logPlatformerPlayModeEvent(projectId, "play_started", activeSessionId);
+  }, [activeSessionId, projectId]);
+
+  useEffect(() => {
+    if (!activeSessionId || !hasPendingEmbeddedPlayStartRef.current) {
+      return;
+    }
+
+    hasPendingEmbeddedPlayStartRef.current = false;
     void logPlatformerPlayModeEvent(projectId, "play_started", activeSessionId);
   }, [activeSessionId, projectId]);
 
