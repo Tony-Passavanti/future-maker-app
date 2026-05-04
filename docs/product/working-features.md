@@ -156,8 +156,11 @@ The current V1 editor surface shows:
 
 Chatty UI wiring is still an upcoming new-engine slice. The pure V1 adapter in
 `lib/game-engine/chattyOperations.ts` can convert the first bounded player-color
-payload into a document operation, but the current `/my-games` New Game action
-only creates a V1 project row and seeds its first saved V1 document version.
+payload into a document operation. `lib/game-engine/chattyLogging.ts` can log V1
+blocked prompts as encrypted safety events and V1 proposed/applied operations as
+sanitized `ai_interaction` edit deltas, but the current `/my-games` New Game
+action only creates a V1 project row and seeds its first saved V1 document
+version.
 
 - Route: `app/(app)/games/[id]/page.tsx`
 - V1 editor: `components/game-engine/GameEditor.tsx`
@@ -182,6 +185,9 @@ only creates a V1 project row and seeds its first saved V1 document version.
   `v1_game_saved` event with project, document version, and session context.
 - Unit: `npx vitest run lib/game-engine/chattyOperations.test.ts` - converts
   the first bounded V1 player-color payload into a validated document operation.
+- Integration: `npx vitest run lib/game-engine/chattyLogging.test.ts` - writes
+  encrypted V1 blocked-prompt safety events and sanitized proposed/applied
+  operation deltas.
 - Integration: `npx vitest run lib/game-engine/saveDocument.test.ts` - saves an
   owned V1 document version, reloads it, and rejects another child's project.
 - Component: `npx vitest run components/game-engine` - covers the V1 editor
