@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: new-engine V1 manual editor controls on `feat/new-engine-v1`.
+Reflects: new-engine V1 save/load on `feat/new-engine-v1`.
 
 ---
 
@@ -141,29 +141,40 @@ On the new-engine integration branch, owned project routes now render the V1
 replacement editor shell instead of the temporary Platformer editor. The route
 still validates malformed UUIDs before querying Postgres, still relies on
 `projects_owner_select` RLS so non-owned project rows return 404, and still
-opens an editor session through `EditorSessionProvider`.
+opens an editor session through `EditorSessionProvider`. Saved V1 documents load
+from `game_documents` / `game_document_versions`; projects without a saved V1
+document still start from the default top-down starter document.
 
 The current V1 editor surface shows:
 
 - the default top-down starter document, `Crystal Garden Adventure`
 - a Pixi-backed game preview mounted through `components/game-engine/GameCanvas.tsx`
 - in-memory controls for the starter scene name, background color, player name, player color, and player speed
+- a **Save** button that writes a normalized V1 document version and restores it on reload
 
-Save/load, Chatty, and V1 project creation are still upcoming new-engine
-slices. The current `/my-games` New Game action still creates a project row with
-the legacy Platformer metadata, but the editor route displays the V1 replacement
-shell on this branch.
+Chatty and V1 project creation are still upcoming new-engine slices. The current
+`/my-games` New Game action still creates a project row with the legacy
+Platformer metadata, but the editor route displays and saves the V1 replacement
+document on this branch.
 
 - Route: `app/(app)/games/[id]/page.tsx`
 - V1 editor: `components/game-engine/GameEditor.tsx`
 - V1 canvas wrapper: `components/game-engine/GameCanvas.tsx`
 - Renderer: `lib/game-engine/GameRenderer.ts`
+- Persistence adapter: `lib/game-engine/saveDocument.ts`
+- Save action: `app/(app)/games/[id]/actions.ts`
+- Storage: `game_documents` plus append-only `game_document_versions`
 
 **How to test**
 
 - E2E: `npx playwright test tests/e2e/new-engine-editor.spec.ts` - signs up,
   onboards, creates a project, and verifies the V1 editor preview/properties
   shell loads instead of the Platformer Chatty pane.
+- E2E: `npx playwright test tests/e2e/new-engine-save-load.spec.ts` - edits a
+  V1 document property, saves, reloads, and verifies the saved document is
+  restored.
+- Integration: `npx vitest run lib/game-engine/saveDocument.test.ts` - saves an
+  owned V1 document version, reloads it, and rejects another child's project.
 - Component: `npx vitest run components/game-engine` - covers the V1 editor
   shell, canvas wrapper, and in-memory preview updates from manual controls.
 
@@ -390,11 +401,11 @@ of this baseline.
 - Manual: `npm run dev`, open any page. Heading text on Cards renders in
   Bricolage Grotesque; body in DM Sans. Default buttons render in brand blue.
 
-### Database schema (17 migrations through response classifications)
+### Database schema (18 migrations through V1 game document persistence)
 
 Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
 
-Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects` (including `game_state` for editable Platformer config), `sessions`, `events`, `image_generation_requests`, + detail tables for AI interactions and safety events. Safety trigger content is encrypted at the app layer before writing `safety_events.trigger_content_encrypted`. The private Supabase Storage bucket `image-previews` stores generated previews behind signed URLs, and the public bucket `game-assets` stores accepted generated character sprites.
+Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects` (including `game_state` for editable Platformer config), `game_documents`, append-only `game_document_versions`, `sessions`, `events`, `image_generation_requests`, + detail tables for AI interactions and safety events. Safety trigger content is encrypted at the app layer before writing `safety_events.trigger_content_encrypted`. The private Supabase Storage bucket `image-previews` stores generated previews behind signed URLs, and the public bucket `game-assets` stores accepted generated character sprites.
 
 RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `SECURITY DEFINER` (fix migration `20260423000001`) and injects `pseudonym_id` + `active_child_profile_id` claims whenever `active_child_profile_id` is set in the parent's `raw_app_meta_data`.
 

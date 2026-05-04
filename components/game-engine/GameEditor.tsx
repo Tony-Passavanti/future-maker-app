@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
 
+import { saveGameDocument } from "@/app/(app)/games/[id]/actions";
+import { useEditorSessionId } from "@/components/sessions/EditorSessionProvider";
+import { Button } from "@/components/ui/button";
 import { applyGameDocumentOperation } from "@/lib/game-engine/operations";
 import type { GameDocument, GameEntity } from "@/lib/game-engine/types";
 
@@ -9,10 +13,18 @@ import { GameCanvas } from "./GameCanvas";
 
 type GameEditorProps = {
   initialDocument: GameDocument;
+  projectId?: string;
 };
 
-export function GameEditor({ initialDocument }: GameEditorProps) {
+type SaveStatus = "idle" | "saved" | "error";
+
+export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
+  const activeSessionId = useEditorSessionId();
   const [document, setDocument] = useState(initialDocument);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const startScene = document.scenes.find(
     (scene) => scene.id === document.startSceneId,
   );
@@ -31,8 +43,47 @@ export function GameEditor({ initialDocument }: GameEditorProps) {
     const result = applyGameDocumentOperation(document, operation);
     if (result.ok) {
       setDocument(result.document);
+      setSaveStatus("idle");
+      setError(null);
+      setHasUnsavedChanges(true);
     }
   };
+  const canSave =
+    projectId !== undefined &&
+    activeSessionId !== null &&
+    hasUnsavedChanges &&
+    !isPending;
+
+  function handleSave() {
+    if (!projectId) {
+      return;
+    }
+    if (!activeSessionId) {
+      setSaveStatus("error");
+      setError("Editor session is still starting.");
+      return;
+    }
+
+    startTransition(async () => {
+      setError(null);
+      const result = await saveGameDocument(
+        projectId,
+        document,
+        activeSessionId,
+      );
+      if (result.ok) {
+        setDocument(result.document);
+        setSaveStatus("saved");
+        setHasUnsavedChanges(false);
+        toast.success("Game saved");
+        return;
+      }
+
+      setSaveStatus("error");
+      setError(result.error);
+      toast.error("Save failed", { description: result.error });
+    });
+  }
 
   return (
     <section
@@ -71,6 +122,20 @@ export function GameEditor({ initialDocument }: GameEditorProps) {
             Starter room settings and character details.
           </p>
         </div>
+
+        {projectId ? (
+          <div className="border-border/70 bg-muted/20 flex flex-wrap items-center gap-3 rounded-lg border p-3">
+            <Button type="button" onClick={handleSave} disabled={!canSave}>
+              {isPending ? "Saving" : "Save"}
+            </Button>
+            {saveStatus === "saved" ? (
+              <p className="text-sm font-medium text-emerald-700">Saved</p>
+            ) : null}
+            {saveStatus === "error" && error ? (
+              <p className="text-destructive text-sm font-medium">{error}</p>
+            ) : null}
+          </div>
+        ) : null}
 
         <EditableField
           label="Scene name"

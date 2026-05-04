@@ -6,6 +6,7 @@ import { GameEditor } from "@/components/game-engine/GameEditor";
 import { EditableProjectTitle } from "@/components/projects/EditableProjectTitle";
 import { EditorSessionProvider } from "@/components/sessions/EditorSessionProvider";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
+import { loadGameDocumentForUser } from "@/lib/game-engine/saveDocument";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -82,7 +83,30 @@ export default async function EditorPage({
     notFound();
   }
 
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    notFound();
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    notFound();
+  }
+
+  const admin = createAdminClient();
+  const savedDocument = await loadGameDocumentForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId: project.id,
+  });
+  if (!savedDocument.ok) {
+    throw new Error(savedDocument.error);
+  }
+
   const initialSessionId = await findActiveSessionId(project.id);
+  const initialDocument = savedDocument.document ?? createDefaultGameDocument();
 
   return (
     <main className="bg-muted/20 flex flex-1 flex-col p-4 sm:p-6">
@@ -102,7 +126,7 @@ export default async function EditorPage({
         projectId={project.id}
         initialSessionId={initialSessionId}
       >
-        <GameEditor initialDocument={createDefaultGameDocument()} />
+        <GameEditor projectId={project.id} initialDocument={initialDocument} />
       </EditorSessionProvider>
     </main>
   );

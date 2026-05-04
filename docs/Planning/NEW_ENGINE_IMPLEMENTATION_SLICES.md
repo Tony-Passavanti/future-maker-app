@@ -869,9 +869,14 @@ Before considering the branch mergeable:
 
 ## 6. Required Decisions Before Running Slice 9
 
-- Exact versioned game document table names, columns, indexes, and row-level security policies.
-- Whether existing Platformer projects continue opening in legacy mode during the build.
-- Whether new projects are all V1 or selected through a template/version switch.
+- Decided for Slice 9: use `game_documents` and append-only
+  `game_document_versions`; current version is tracked by
+  `game_documents.current_version_id`; writes use the service-role-only
+  `save_game_document_version` RPC.
+- Decided for Slice 9: existing Platformer projects do not need migration during
+  this build; on `feat/new-engine-v1`, `/games/[id]` opens the V1 editor shell.
+- Decided for Slice 9: new project creation remains legacy metadata until Slice
+  10 changes the create-project action.
 
 ## 7. Required Decisions Before Running Slice 12
 
