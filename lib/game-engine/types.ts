@@ -182,3 +182,47 @@ export type GameDocumentResult =
       ok: false;
       issues: GameDocumentIssue[];
     };
+
+export type GameDocumentOperation =
+  | {
+      type: "renameGame";
+      title: string;
+    }
+  | {
+      type: "renameScene";
+      sceneId: string;
+      name: string;
+    }
+  | {
+      type: "renameEntity";
+      entityId: string;
+      name: string;
+    }
+  | {
+      type: "moveEntity";
+      entityId: string;
+      position: Vector2;
+    }
+  | {
+      type: "changeEntityColor";
+      entityId: string;
+      color: string;
+    }
+  | {
+      type: "changeEntityAsset";
+      entityId: string;
+      assetId: string;
+      animation?: string;
+      tint?: string;
+      opacity?: number;
+    }
+  | {
+      type: "changePlayerSpeed";
+      entityId?: string;
+      speed: number;
+    }
+  | {
+      type: "changeWorldBackground";
+      sceneId: string;
+      backgroundColor: string;
+    };
