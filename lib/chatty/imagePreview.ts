@@ -20,7 +20,7 @@ import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import { validateActiveSessionForPseudonym } from "@/lib/sessions/validateActiveSession";
 
 import { filterChattyPrompt } from "./promptFilter";
-import { writePromptSafetyEvent } from "./safetyEvent";
+import { writePromptSafetyEvent, writeSafetyEvent } from "./safetyEvent";
 
 export type GenerateChattyImagePreviewResult =
   | {
@@ -291,6 +291,26 @@ export async function generateChattyImagePreviewForUser(
       reply: "I drew a preview. Choose it when you're ready to add it.",
     };
   } catch (error) {
+    if (error instanceof OpenAiImageGenerationError && error.safetyBlocked) {
+      const systemResponse = imageGenerationUserMessage(error);
+      const safetyEvent = await writeSafetyEvent({
+        admin,
+        authUserId: userData.user.id,
+        activeChildId,
+        projectId: project.id,
+        triggerContent: trimmedPrompt,
+        sessionId: activeSession.sessionId,
+        activeScopes,
+        guardrailType: "output_validation",
+        layer: "openai_image_generation",
+        severity: "block",
+        systemResponse,
+      });
+      if (!safetyEvent.ok) {
+        return safetyEvent;
+      }
+    }
+
     return {
       ok: false,
       error: imageGenerationUserMessage(error),

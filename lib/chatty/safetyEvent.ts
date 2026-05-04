@@ -50,6 +50,49 @@ export async function writePromptSafetyEvent({
   activeScopes: Set<string>;
   promptSafety: Extract<PromptSafetyDecision, { allowed: false }>;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
+  return writeSafetyEvent({
+    admin,
+    authUserId,
+    activeChildId,
+    projectId,
+    triggerContent: prompt,
+    sessionId,
+    requireSession,
+    activeScopes,
+    guardrailType: promptSafety.guardrailType,
+    layer: promptSafety.layer,
+    severity: promptSafety.severity,
+    systemResponse: promptSafety.systemResponse,
+  });
+}
+
+export async function writeSafetyEvent({
+  admin,
+  authUserId,
+  activeChildId,
+  projectId,
+  triggerContent,
+  sessionId = null,
+  requireSession = false,
+  activeScopes,
+  guardrailType,
+  layer,
+  severity,
+  systemResponse,
+}: {
+  admin: SupabaseClient;
+  authUserId: string;
+  activeChildId: string;
+  projectId: string;
+  triggerContent: string;
+  sessionId?: string | null;
+  requireSession?: boolean;
+  activeScopes: Set<string>;
+  guardrailType: string;
+  layer: string;
+  severity: string;
+  systemResponse: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
   const pseudonymId = await resolveActivePseudonym(admin, {
     authUserId,
     activeChildId,
@@ -68,7 +111,7 @@ export async function writePromptSafetyEvent({
     return activeSession;
   }
 
-  const triggerContentHash = hashSafetyContent(prompt);
+  const triggerContentHash = hashSafetyContent(triggerContent);
   const { error } = await admin.rpc("log_safety_event", {
     p_event_type: "safety_event",
     p_occurred_at: new Date().toISOString(),
@@ -81,12 +124,12 @@ export async function writePromptSafetyEvent({
       trigger_content_hash: triggerContentHash,
     }),
     p_detail_id: randomUUID(),
-    p_guardrail_type: promptSafety.guardrailType,
-    p_layer: promptSafety.layer,
-    p_severity: promptSafety.severity,
-    p_trigger_content_encrypted: encryptSafetyContent(prompt),
+    p_guardrail_type: guardrailType,
+    p_layer: layer,
+    p_severity: severity,
+    p_trigger_content_encrypted: encryptSafetyContent(triggerContent),
     p_trigger_content_hash: triggerContentHash,
-    p_system_response: promptSafety.systemResponse,
+    p_system_response: systemResponse,
     p_child_next_action: "unknown",
     p_false_positive_flag: false,
   });
