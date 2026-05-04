@@ -187,6 +187,11 @@ async function seedSession(admin: SupabaseClient): Promise<SeededSession> {
 }
 
 async function cleanupSeed(admin: SupabaseClient, row: SeededSession) {
+  await admin.from("safety_events").delete().eq("pseudonym_id", row.pseudonymId);
+  await admin
+    .from("ai_interactions")
+    .delete()
+    .eq("pseudonym_id", row.pseudonymId);
   await admin.from("events").delete().eq("session_id", row.sessionId);
   await admin.from("sessions").delete().eq("id", row.sessionId);
   await admin.from("projects").delete().eq("id", row.projectId);
@@ -197,6 +202,43 @@ async function cleanupSeed(admin: SupabaseClient, row: SeededSession) {
   await admin.from("child_profiles").delete().eq("id", row.childProfileId);
   await admin.from("accounts").delete().eq("id", row.accountId);
   await admin.auth.admin.deleteUser(row.authUserId);
+}
+
+async function seedSafetyEvent(admin: SupabaseClient, row: SeededSession) {
+  if (!process.env.FMS_SAFETY_ENCRYPTION_KEY) {
+    throw new Error("FMS_SAFETY_ENCRYPTION_KEY is required for this test.");
+  }
+
+  const safetyEventId = randomUUID();
+  const { error: safetyError } = await admin.from("safety_events").insert({
+    id: safetyEventId,
+    pseudonym_id: row.pseudonymId,
+    session_id: row.sessionId,
+    guardrail_type: "input_filter",
+    layer: "prompt_filter",
+    severity: "block",
+    trigger_content_encrypted: encryptSafetyContent("draw a scary weapon"),
+    trigger_content_hash: "e2e-hash",
+    system_response: "Let's keep this game friendly.",
+  });
+  if (safetyError) {
+    throw new Error(`insert safety event failed: ${safetyError.message}`);
+  }
+
+  const { error: eventError } = await admin.from("events").insert({
+    event_type: "safety_event",
+    occurred_at: "2099-02-01T00:02:00.000Z",
+    session_id: row.sessionId,
+    pseudonym_id: row.pseudonymId,
+    user_age_bracket: "10-12",
+    consent_scope: ["basic_analytics"],
+    payload: { project_id: row.projectId },
+    ref_table: "safety_events",
+    ref_id: safetyEventId,
+  });
+  if (eventError) {
+    throw new Error(`insert safety event log failed: ${eventError.message}`);
+  }
 }
 
 async function seedTimelineDetails(
@@ -273,6 +315,7 @@ test("allowlisted admin can view recent sessions", async ({ page }) => {
   const admin = adminClient();
   const adminUserId = await createAdminUser(admin);
   const session = await seedSession(admin);
+  await seedSafetyEvent(admin, session);
 
   try {
     await page.goto("/login");
@@ -288,7 +331,9 @@ test("allowlisted admin can view recent sessions", async ({ page }) => {
 
     const row = page.getByRole("row").filter({ hasText: session.projectName });
     await expect(row).toContainText(session.pseudonymId);
-    await expect(row).toContainText("2");
+    await expect(row).toContainText("3");
+    await expect(row).toContainText("!");
+    await expect(row).toHaveClass(/text-destructive/);
   } finally {
     await cleanupSeed(admin, session);
     await admin.auth.admin.deleteUser(adminUserId);

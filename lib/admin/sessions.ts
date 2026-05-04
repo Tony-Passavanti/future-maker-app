@@ -9,6 +9,7 @@ export type AdminSessionRow = {
   startedAt: string;
   endedAt: string | null;
   eventCount: number;
+  hasSafetyEvent: boolean;
 };
 
 export async function listAdminSessions(
@@ -50,11 +51,25 @@ export async function listAdminSessions(
       return [sessionId, count ?? 0] as const;
     }),
   );
+  const { data: safetyEventRows, error: safetyEventsError } = await supabase.rpc(
+    "list_admin_safety_session_ids",
+    { p_session_ids: sessionIds },
+  );
+  if (safetyEventsError) {
+    throw new Error(
+      `Failed to load admin safety event flags: ${safetyEventsError.message}`,
+    );
+  }
 
   const projectNames = new Map(
     (projects ?? []).map((project) => [project.id, project.name]),
   );
   const eventCounts = new Map(eventCountPairs);
+  const safetyEventSessionIds = new Set(
+    ((safetyEventRows ?? []) as Array<{ session_id: string | null }>)
+      .map((row) => row.session_id)
+      .filter((sessionId): sessionId is string => sessionId !== null),
+  );
 
   return sessions.map((session) => ({
     id: session.id,
@@ -63,5 +78,6 @@ export async function listAdminSessions(
     startedAt: session.started_at,
     endedAt: session.ended_at,
     eventCount: eventCounts.get(session.id) ?? 0,
+    hasSafetyEvent: safetyEventSessionIds.has(session.id),
   }));
 }
