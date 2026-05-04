@@ -61,6 +61,42 @@ export type Database = {
         }
         Relationships: []
       }
+      image_generation_requests: {
+        Row: {
+          id: string
+          project_id: string
+          pseudonym_id: string
+          requested_at: string
+        }
+        Insert: {
+          id?: string
+          project_id: string
+          pseudonym_id: string
+          requested_at?: string
+        }
+        Update: {
+          id?: string
+          project_id?: string
+          pseudonym_id?: string
+          requested_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "image_generation_requests_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "image_generation_requests_pseudonym_id_fkey"
+            columns: ["pseudonym_id"]
+            isOneToOne: false
+            referencedRelation: "user_pseudonyms"
+            referencedColumns: ["pseudonym_id"]
+          },
+        ]
+      }
       ai_interactions: {
         Row: {
           created_at: string
@@ -736,6 +772,15 @@ export type Database = {
     }
     Functions: {
       custom_access_token_hook: { Args: { event: Json }; Returns: Json }
+      reserve_image_generation_request: {
+        Args: {
+          p_limit?: number
+          p_project_id: string
+          p_pseudonym_id: string
+          p_window?: string
+        }
+        Returns: boolean
+      }
       log_ai_interaction_event: {
         Args: {
           p_consent_scope: string[]

@@ -235,7 +235,9 @@ walkthrough can be reviewed end-to-end. Slice order below; one PR per slice.
 ### Day 10 — Thu May 1 — End-to-end rehearsal + safety hardening
 
 - Full walkthrough: signup → onboarding → new game → 5 Chatty edits → 1 image gen → save → play.
-- Fix every jank. Add sensible rate limits to image gen.
+- Fix every jank.
+- ✅ Add sensible rate limits to image gen: each child can reserve up to five
+  Chatty image preview requests per rolling 15 minutes before OpenAI is called.
 - Deploy to Vercel preview; test on the actual demo machine/network.
 - **Ship:** stage-ready build on a URL.
 

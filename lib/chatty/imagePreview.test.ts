@@ -177,6 +177,10 @@ describe("generateChattyImagePreviewForUser", () => {
 
   afterEach(async () => {
     await admin
+      .from("image_generation_requests")
+      .delete()
+      .eq("pseudonym_id", parent.pseudonymId);
+    await admin
       .from("safety_events")
       .delete()
       .eq("pseudonym_id", parent.pseudonymId);
@@ -465,6 +469,73 @@ describe("generateChattyImagePreviewForUser", () => {
     expect(result).toEqual({ ok: false, error: "Active session not found." });
     expect(vi.mocked(generateImagePreview)).not.toHaveBeenCalled();
     expect(imageStoreMocks.storeGeneratedImagePreview).not.toHaveBeenCalled();
+  });
+
+  test("rate limits image preview generation before calling OpenAI", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const recentRequests = Array.from({ length: 5 }, (_, index) => ({
+      pseudonym_id: parent.pseudonymId,
+      project_id: parent.projectId,
+      requested_at: new Date(Date.now() - index * 60_000).toISOString(),
+    }));
+    const { error } = await admin
+      .from("image_generation_requests")
+      .insert(recentRequests);
+    if (error) {
+      throw new Error(`insert rate limit rows failed: ${error.message}`);
+    }
+
+    const result = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a dragon sprite",
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "You've made a few images quickly. Try another image in a few minutes.",
+    });
+    expect(vi.mocked(generateImagePreview)).not.toHaveBeenCalled();
+    expect(imageStoreMocks.storeGeneratedImagePreview).not.toHaveBeenCalled();
+  });
+
+  test("does not expose reservation RPC debug errors in production", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    vi.stubEnv("NODE_ENV", "production");
+    const adminWithFailingRpc = new Proxy(admin, {
+      get(target, prop, receiver) {
+        if (prop === "rpc") {
+          return vi.fn(async () => ({
+            data: null,
+            error: { message: "relation leaked_private_table does not exist" },
+          }));
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+
+    try {
+      const result = await generateChattyImagePreviewForUser(
+        client,
+        adminWithFailingRpc,
+        {
+          projectId: parent.projectId,
+          prompt: "draw a dragon sprite",
+        },
+      );
+
+      expect(result).toEqual({
+        ok: false,
+        error: "I couldn't draw that image right now. Try again in a minute.",
+        debugError: undefined,
+      });
+      expect(vi.mocked(generateImagePreview)).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   test("stores generated preview bytes server-side before returning the preview", async () => {
