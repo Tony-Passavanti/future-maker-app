@@ -101,6 +101,34 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("rejects goal targetSceneId values that reference missing scenes", () => {
+    const document = createDefaultGameDocument();
+    const goalIndex = document.scenes[0].entities.findIndex(
+      (entity) => entity.kind === "goal",
+    );
+    expect(goalIndex).toBeGreaterThanOrEqual(0);
+
+    document.scenes[0].entities[goalIndex].components.goal = {
+      targetSceneId: "missing-scene",
+    };
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected missing goal target scenes to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_reference",
+          path: `scenes[0].entities[${goalIndex}].components.goal.targetSceneId`,
+        }),
+      ]),
+    );
+  });
+
   it("preserves a valid asset reference", () => {
     const result = normalizeGameDocument(createDefaultGameDocument());
 
