@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: Day 9 G6 plus Chatty suggested prompts and unsupported-request handling.
+Reflects: Day 10 session lifecycle dedupe.
 
 ---
 
@@ -144,7 +144,7 @@ Reached from a `/my-games` card or the New Game redirect. Reads the project via 
 
 A "← Back to games" link above the project title returns the parent to `/my-games`. The project title has a pencil icon to its right (`title="Edit Name"`); clicking it inlines an editable input. Enter or blur saves the trimmed name to `projects.name`; Escape cancels. Empty names and overly long names (>80 chars) are rejected with an inline error and the prior name is preserved. The save path scopes by the active child's resolved `pseudonym_id`, so a non-owner request gets `Project not found.` and no row is touched.
 
-Mounting `/games/[id]` opens one row in `public.sessions` keyed by `(pseudonym_id, project_id)`; leaving the page closes it by setting `ended_at`. Tab close and hard refresh also close the row via `navigator.sendBeacon` to a route handler at `/api/sessions/close`. The close path is idempotent — a session whose `ended_at` is already set is left untouched, so the unmount close racing the beacon does not corrupt the duration. A non-owner cannot close another child's session (returns `Session not found.`). The `sessions` table got a new `project_id` column in migration `20260502000001_sessions_add_project_id.sql`; safe because no caller had written to `sessions` before this slice.
+Mounting `/games/[id]` opens exactly one row in `public.sessions` keyed by `(pseudonym_id, project_id)` for that editor sitting, including the dev Strict Mode remount cycle; leaving the page closes it by setting `ended_at`. Tab close and hard refresh also close the row via `navigator.sendBeacon` to a route handler at `/api/sessions/close`. The close path is idempotent — a session whose `ended_at` is already set is left untouched, so the unmount close racing the beacon does not corrupt the duration. A non-owner cannot close another child's session (returns `Session not found.`). The `sessions` table got a new `project_id` column in migration `20260502000001_sessions_add_project_id.sql`; safe because no caller had written to `sessions` before this slice.
 
 - Route: `app/(app)/games/[id]/page.tsx`
 - Editor component: `components/platformer/PlatformerEditor.tsx`
@@ -155,7 +155,7 @@ Mounting `/games/[id]` opens one row in `public.sessions` keyed by `(pseudonym_i
 - Config validation/persistence: `lib/platformer/{config,saveConfig}.ts`
 - Rename component: `components/projects/EditableProjectTitle.tsx`
 - Rename action lib + test: `lib/projects/{renameProject,renameProject.test}.ts`
-- Session lifecycle component: `components/sessions/EditorSessionTracker.tsx`
+- Session lifecycle component: `components/sessions/EditorSessionProvider.tsx`
 - Session lib + tests: `lib/sessions/{openSession,closeSession,session.test}.ts`
 - Beacon close route handler: `app/api/sessions/close/route.ts`
 - Stale save-status regression test: `components/platformer/PlatformerEditor.test.tsx`
@@ -179,7 +179,7 @@ The actions check the signed-in parent and verify the project is visible through
 - Unit: `npx vitest run lib/platformer/config.test.ts lib/platformer/saveConfig.test.ts` - bounded config validation, normalized persistence, and forbidden save ownership coverage.
 - Unit: `npx vitest run lib/projects/renameProject.test.ts` — rename trims, rejects empty, rejects another child's project.
 - Unit: `npx vitest run lib/sessions/session.test.ts` — open/close lifecycle, ownership scoping, idempotent close.
-- E2E: `npx playwright test tests/e2e/editor-session.spec.ts` — opening `/games/[id]` lands a `sessions` row; leaving via Back to games sets `ended_at`.
+- E2E: `npx playwright test tests/e2e/editor-session.spec.ts` — opening `/games/[id]` lands exactly one `sessions` row; leaving via Back to games sets `ended_at`.
 - Manual: open a project, watch a row land in `public.sessions`; close the tab and verify `ended_at` populates within ~1s.
 - Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx` - editable controls are disabled while save is pending.
 - Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx components/Chatty.test.tsx` - save failures and image-generation failures raise toasts, and Chatty suggestion chips fill the textarea.
