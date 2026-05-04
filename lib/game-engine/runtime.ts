@@ -82,6 +82,12 @@ export const stepRuntime = (
     return nextRuntime;
   }
 
+  if (runtime.completed || runtime.status === "completed") {
+    return nextRuntime;
+  }
+
+  nextRuntime.status = "playing";
+
   const deltaSeconds = Math.max(0, Math.min(options.deltaMs, 100)) / 1000;
   const movement = normalizeMovement(options.input.moveX, options.input.moveY);
   const distance =
@@ -190,6 +196,19 @@ const processTriggers = (
       runtime.status = "completed";
       runtime.completed = true;
       continue;
+    }
+
+    if (entity.components.hazard?.effect === "restart") {
+      const playerTransform = playerDocumentEntity.components.transform;
+      if (!playerTransform) {
+        return;
+      }
+
+      playerRuntimeEntity.position = { ...playerTransform.position };
+      runtime.status = "ready";
+      runtime.completed = false;
+      runtime.interactionTargetId = null;
+      return;
     }
 
     if (entity.components.interaction) {

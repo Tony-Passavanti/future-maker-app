@@ -55,6 +55,59 @@ describe("V1 game runtime state", () => {
     expect(runtime.entitiesById.player.position.x).toBe(140);
   });
 
+  it("transitions from ready to playing after a valid step", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    const nextRuntime = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    expect(nextRuntime.status).toBe("playing");
+    expect(nextRuntime.completed).toBe(false);
+  });
+
+  it("keeps completed runtime state completed on later steps", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.status = "completed";
+    runtime.completed = true;
+
+    const nextRuntime = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(nextRuntime.status).toBe("completed");
+    expect(nextRuntime.completed).toBe(true);
+    expect(nextRuntime.entitiesById.player.position).toEqual({
+      x: 140,
+      y: 320,
+    });
+  });
+
   it("does not move the player through solid room bounds", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);
@@ -136,5 +189,74 @@ describe("V1 game runtime state", () => {
 
     expect(afterGoal.status).toBe("completed");
     expect(afterGoal.completed).toBe(true);
+  });
+
+  it("restarts the player when touching a trigger hazard", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const hazardDocument = {
+      ...normalized.document,
+      scenes: normalized.document.scenes.map((scene) =>
+        scene.id === normalized.document.startSceneId
+          ? {
+              ...scene,
+              entities: [
+                ...scene.entities,
+                {
+                  id: "spark-hazard",
+                  name: "Spark Hazard",
+                  kind: "hazard" as const,
+                  components: {
+                    transform: {
+                      position: { x: 272, y: 320 },
+                      size: { width: 40, height: 40 },
+                      layer: 1,
+                    },
+                    visual: {
+                      mode: "primitive" as const,
+                      shape: "rectangle" as const,
+                      color: "#ef4444",
+                      opacity: 1,
+                    },
+                    collider: {
+                      shape: "rectangle" as const,
+                      isTrigger: true,
+                      offset: { x: 0, y: 0 },
+                    },
+                    hazard: {
+                      effect: "restart" as const,
+                    },
+                  },
+                },
+              ],
+            }
+          : scene,
+      ),
+    };
+    const runtime = createRuntimeState(hazardDocument);
+    runtime.status = "playing";
+    runtime.entitiesById.player.position = { x: 250, y: 320 };
+
+    const nextRuntime = stepRuntime(hazardDocument, runtime, {
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(nextRuntime.status).toBe("ready");
+    expect(nextRuntime.completed).toBe(false);
+    expect(nextRuntime.entitiesById.player.position).toEqual({
+      x: 140,
+      y: 320,
+    });
   });
 });
