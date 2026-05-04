@@ -27,10 +27,18 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
       host,
       document: normalized.document,
     });
+    let disposed = false;
     rendererRef.current = renderer;
-    void renderer.mount(normalized.document);
+    void renderer.mount(normalized.document).catch((error: unknown) => {
+      console.error("Failed to mount V1 game renderer:", error);
+      if (!disposed) {
+        renderer.destroy();
+        rendererRef.current = null;
+      }
+    });
 
     return () => {
+      disposed = true;
       renderer.destroy();
       rendererRef.current = null;
     };

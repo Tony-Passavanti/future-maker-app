@@ -69,7 +69,7 @@ export class GameRenderer {
 
   destroy() {
     this.destroyed = true;
-    this.scene.removeChildren();
+    destroyRemovedChildren(this.scene);
     this.app?.destroy(true, {
       children: true,
       texture: false,
@@ -83,7 +83,7 @@ export class GameRenderer {
       return;
     }
 
-    this.scene.removeChildren();
+    destroyRemovedChildren(this.scene);
 
     for (const item of frame.items) {
       const displayObject = await createDisplayObject(item);
@@ -136,6 +136,16 @@ const createDisplayObject = async (item: RenderItem) => {
     .fill(item.color);
 
   return graphics;
+};
+
+const destroyRemovedChildren = (container: Container) => {
+  for (const child of container.removeChildren()) {
+    child.destroy({
+      children: true,
+      texture: false,
+      textureSource: false,
+    });
+  }
 };
 
 const loadTexture = async (src: string): Promise<Texture> =>
