@@ -46,7 +46,7 @@ const applyValidatedOperation = (
       return;
     case "moveEntity":
       findEntity(document, operation.entityId).components.transform!.position =
-        operation.position;
+        { ...operation.position };
       return;
     case "changeEntityColor":
       changeEntityColor(

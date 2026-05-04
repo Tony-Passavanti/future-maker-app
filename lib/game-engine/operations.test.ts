@@ -33,6 +33,34 @@ describe("V1 game document operations", () => {
     );
   });
 
+  it("copies move entity position payloads into the returned document", () => {
+    const source = createDefaultGameDocument();
+    const operation = {
+      type: "moveEntity" as const,
+      entityId: "player",
+      position: { x: 240, y: 180 },
+    };
+
+    const result = applyGameDocumentOperation(source, operation);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    operation.position.x = 999;
+    operation.position.y = 999;
+
+    const updatedPlayer = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+
+    expect(updatedPlayer?.components.transform?.position).toEqual({
+      x: 240,
+      y: 180,
+    });
+  });
+
   it("rejects invalid entity ids", () => {
     const result = applyGameDocumentOperation(createDefaultGameDocument(), {
       type: "renameEntity",
