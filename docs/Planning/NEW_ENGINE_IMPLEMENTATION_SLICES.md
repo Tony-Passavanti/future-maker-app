@@ -875,8 +875,8 @@ Before considering the branch mergeable:
   `save_game_document_version` RPC.
 - Decided for Slice 9: existing Platformer projects do not need migration during
   this build; on `feat/new-engine-v1`, `/games/[id]` opens the V1 editor shell.
-- Decided for Slice 9: new project creation remains legacy metadata until Slice
-  10 changes the create-project action.
+- Decided in Slice 10: new project creation now uses V1 top-down metadata and
+  seeds the first saved V1 document version.
 
 ## 7. Required Decisions Before Running Slice 12
 

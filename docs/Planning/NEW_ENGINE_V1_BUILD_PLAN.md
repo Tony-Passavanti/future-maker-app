@@ -569,8 +569,8 @@ Full production merge verification:
 - Platformer mode can remain during the build, but no long-term public legacy support is required before first release.
 - Existing local Platformer projects do not need migration.
 - During the new-engine integration branch, `/games/[id]` opens the V1 editor
-  shell for owned projects. Until the create-project slice lands, `/my-games`
-  still creates rows with legacy Platformer metadata.
+  shell for owned projects. `/my-games` now creates V1 top-down project rows
+  with `template_id = "new-engine-v1"`.
 - V1 persistence uses `game_documents` and `game_document_versions`; it does not
   write new-engine documents to `projects.game_state`.
 - PixiJS owns game rendering; React owns editor chrome.

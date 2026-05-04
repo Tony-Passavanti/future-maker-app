@@ -35,7 +35,7 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
-test("New Game button creates a Platformer project that appears on /my-games", async ({
+test("New Game button creates a V1 project that appears on /my-games", async ({
   page,
 }) => {
   const email = `e4-${randomUUID()}@fms.local`;
@@ -51,11 +51,11 @@ test("New Game button creates a Platformer project that appears on /my-games", a
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
   await page.goto("/my-games");
   await expect(
-    page.locator("[data-slot='card-title']").getByText("Platformer 1"),
+    page.locator("[data-slot='card-title']").getByText("Adventure 1"),
   ).toBeVisible();
 });
 
-test("New Game button auto-numbers subsequent platformer projects", async ({
+test("New Game button auto-numbers subsequent V1 projects", async ({
   page,
 }) => {
   const email = `e4-multi-${randomUUID()}@fms.local`;
@@ -70,10 +70,10 @@ test("New Game button auto-numbers subsequent platformer projects", async ({
 
   await page.goto("/my-games");
   await expect(
-    page.locator("[data-slot='card-title']").getByText("Platformer 1"),
+    page.locator("[data-slot='card-title']").getByText("Adventure 1"),
   ).toBeVisible();
   await expect(
-    page.locator("[data-slot='card-title']").getByText("Platformer 2"),
+    page.locator("[data-slot='card-title']").getByText("Adventure 2"),
   ).toBeVisible();
 
   // Sanity-check both rows exist server-side.
@@ -95,11 +95,29 @@ test("New Game button auto-numbers subsequent platformer projects", async ({
     .single();
   const { data: rows } = await admin
     .from("projects")
-    .select("name, genre")
+    .select("id, name, genre, template_id")
     .eq("pseudonym_id", pseudo!.pseudonym_id)
     .order("name");
+  const { data: documents } = await admin
+    .from("game_documents")
+    .select("project_id, current_version_id")
+    .in("project_id", rows?.map((row) => row.id) ?? []);
   expect(rows).toEqual([
-    { name: "Platformer 1", genre: "platformer" },
-    { name: "Platformer 2", genre: "platformer" },
+    {
+      id: expect.any(String),
+      name: "Adventure 1",
+      genre: "top_down",
+      template_id: "new-engine-v1",
+    },
+    {
+      id: expect.any(String),
+      name: "Adventure 2",
+      genre: "top_down",
+      template_id: "new-engine-v1",
+    },
   ]);
+  expect(documents).toHaveLength(2);
+  expect(
+    documents?.every((document) => document.current_version_id !== null),
+  ).toBe(true);
 });
