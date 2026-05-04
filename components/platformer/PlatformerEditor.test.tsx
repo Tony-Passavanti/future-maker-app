@@ -9,7 +9,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { savePlatformerConfig } from "@/app/(app)/games/[id]/actions";
+import {
+  logPlatformerPlayModeEvent,
+  savePlatformerConfig,
+} from "@/app/(app)/games/[id]/actions";
 import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
 
 import { PlatformerEditor } from "./PlatformerEditor";
@@ -33,7 +36,19 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("./PlatformerPreview", () => ({
-  PlatformerPreview: () => <div data-testid="platformer-preview" />,
+  PlatformerPreview: ({
+    onPlayStarted,
+  }: {
+    onPlayStarted?: () => void;
+  }) => (
+    <button
+      type="button"
+      data-testid="platformer-preview"
+      onClick={onPlayStarted}
+    >
+      Start preview
+    </button>
+  ),
 }));
 
 describe("PlatformerEditor", () => {
@@ -111,6 +126,37 @@ describe("PlatformerEditor", () => {
       expect(toast.error).toHaveBeenCalledWith("Save failed", {
         description: "Could not save.",
       });
+    });
+  });
+
+  test("defers embedded preview play_started logging until the session is ready", async () => {
+    mockedSessionId = null;
+
+    const { rerender } = render(
+      <PlatformerEditor
+        projectId="project-1"
+        initialConfig={DEFAULT_PLATFORMER_CONFIG}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("platformer-preview"));
+
+    expect(logPlatformerPlayModeEvent).not.toHaveBeenCalled();
+
+    mockedSessionId = "session-2";
+    rerender(
+      <PlatformerEditor
+        projectId="project-1"
+        initialConfig={DEFAULT_PLATFORMER_CONFIG}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(logPlatformerPlayModeEvent).toHaveBeenCalledWith(
+        "project-1",
+        "play_started",
+        "session-2",
+      );
     });
   });
 });
