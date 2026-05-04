@@ -880,9 +880,11 @@ Before considering the branch mergeable:
 
 ## 7. Required Decisions Before Running Slice 12
 
-- Whether V1 Chatty shares the existing `components/Chatty.tsx` UI or gets a new engine-specific adapter.
-- Which first edit command is the canonical smoke test.
-- How V1 operation proposals are represented in `ai_interactions.edit_delta`.
+- Slice 12 starts with a pure V1 Chatty operation adapter instead of wiring the existing Platformer
+  `components/Chatty.tsx` UI.
+- The canonical first edit command is `changeEntityColor` targeting the semantic `"player"` entity.
+- `ai_interactions.edit_delta` representation remains deferred until V1 Chatty is wired through server actions and
+  logging slices.
 
 ## 8. Required Decisions Before Running Slice 16
 
