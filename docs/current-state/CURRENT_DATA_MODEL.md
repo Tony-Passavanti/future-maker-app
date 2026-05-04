@@ -333,7 +333,7 @@ Added later:
 
 Current writes:
 
-- `app/(app)/my-games/actions.ts` inserts new Platformer projects.
+- `app/(app)/my-games/actions.ts` inserts new V1 top-down projects.
 - `lib/platformer/saveConfig.ts` updates `game_state` and `last_edited_at`.
 - `public.save_chatty_edit_event` updates `game_state` and `last_edited_at`.
 - `lib/chatty/imagePreview.ts` accepts images by saving a config with `character.spriteUrl`.
@@ -348,9 +348,9 @@ Current reads:
 
 Current project values:
 
-- New projects use `genre = "platformer"`.
-- New projects use `template_id = "platformer-v1"`.
-- New project names are auto-numbered as `Platformer N`.
+- New projects use `genre = "top_down"`.
+- New projects use `template_id = "new-engine-v1"`.
+- New project names are auto-numbered as `Adventure N`.
 
 RLS:
 
@@ -840,10 +840,12 @@ Tables:
 
 ### Project creation
 
-1. `createPlatformerProject()` reads auth user and active child ID.
+1. `createV1Project()` reads auth user and active child ID.
 2. It resolves active pseudonym with service role and ownership verification.
-3. It counts existing Platformer projects for the pseudonym.
+3. It counts existing V1 projects for the pseudonym.
 4. It inserts a new `projects` row.
+5. It writes the default V1 document to `game_documents` /
+   `game_document_versions`.
 
 Tables:
 
@@ -851,6 +853,8 @@ Tables:
 - `child_profiles`
 - `accounts`
 - `projects`
+- `game_documents`
+- `game_document_versions`
 
 ### Editor load
 
@@ -1070,7 +1074,7 @@ Current friction points:
 - Game state has no explicit schema versioning.
 - `project_snapshots` exists but no current app flow writes to it.
 - Accepted generated assets have no first-class asset registry table.
-- New projects currently use `template_id = "platformer-v1"`.
+- New projects currently use `template_id = "new-engine-v1"`.
 - Accepted image URLs are stored directly inside Platformer config.
 
 ## 18. Forward-Looking Decisions

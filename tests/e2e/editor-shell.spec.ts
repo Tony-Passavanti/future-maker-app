@@ -39,7 +39,7 @@ test("owner clicks game card and lands on the V1 editor shell", async ({
   await page.goto("/my-games");
   await page
     .locator("[data-slot='card-title']")
-    .getByText("Platformer 1")
+    .getByText("Adventure 1")
     .click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
   await expect(

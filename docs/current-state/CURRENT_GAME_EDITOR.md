@@ -2,31 +2,42 @@
 
 This document inventories the current game editor and runtime as they exist today. It is descriptive, not a proposal for the next engine.
 
-Owner-confirmed product intent: the current Platformer editor/runtime is temporary. It should remain working until the newer engine/editor is ready, then be replaced rather than expanded into the long-term architecture.
+Owner-confirmed product intent: the Platformer editor/runtime is temporary. On
+`feat/new-engine-v1`, New Game now creates V1 top-down projects and `/games/[id]`
+renders the V1 editor shell; the Platformer files remain in the repo as legacy
+implementation until the replacement path is complete enough to delete or
+archive them.
 
 ## 1. Current Role
 
-The current editor is a bridge implementation for the MVP:
+The current branch has two editor tracks in the codebase:
 
-- It creates and edits only Platformer projects.
-- It stores the active editable game state in `projects.game_state`.
-- It renders a playable 2D canvas preview.
-- It supports narrow manual tuning plus bounded Chatty edits.
-- It supports generated character sprite previews with accept/retry/cancel.
+- The active `/my-games` and `/games/[id]` path creates and edits V1 top-down projects backed by
+  `game_documents` and `game_document_versions`.
+- The V1 editor renders through `components/game-engine/GameEditor.tsx` and
+  `components/game-engine/GameCanvas.tsx`.
+- Legacy Platformer code remains in the repo as a bridge implementation for the MVP and as reference material
+  until it can be safely removed.
+- Legacy Platformer state still uses `projects.game_state` and supports narrow manual tuning, bounded Chatty
+  edits, and generated character sprite previews.
 
-It is not a general game-building system. It does not contain a future Game IR, a multi-runtime architecture, a visual level editor, or a 3D runtime.
+The V1 path is the production-oriented replacement foundation. It is still intentionally narrow: it has the V1
+document model, canvas preview, limited manual properties, and versioned save/load, but not the full visual editor,
+AI editing path, or publish/share workflow.
 
 ## 2. Entry Points
 
-| Path | Purpose | Notes |
-| ---- | ------- | ----- |
-| `app/(app)/my-games/page.tsx` | Lists the active child's projects. | Cards link to `/games/[id]`; New Game submits the creation action. |
-| `app/(app)/my-games/actions.ts` | Creates Platformer projects. | Inserts `projects` rows with `genre = "platformer"` and `template_id = "platformer-v1"`. |
-| `app/(app)/games/[id]/page.tsx` | Loads one project and renders the editor. | Validates UUID, relies on RLS for ownership, renders 404 for missing/non-owner rows. |
-| `app/(app)/games/[id]/actions.ts` | Server actions used by the editor. | Saves manual config, sends Chatty prompts, generates/accepts/rejects image previews. |
-| `components/platformer/PlatformerEditor.tsx` | Main editor client component. | Owns React config state and coordinates preview, Chatty, manual controls, and save state. |
-| `components/platformer/PlatformerPreview.tsx` | Canvas game preview. | Runs input handling, animation loop, sprite loading, and drawing. |
-| `components/Chatty.tsx` | Chat and image-preview UI. | Sends prompts to server actions and applies returned config to editor state. |
+| Path                                          | Purpose                                   | Notes                                                                                                                            |
+| --------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `app/(app)/my-games/page.tsx`                 | Lists the active child's projects.        | Cards link to `/games/[id]`; New Game submits the creation action.                                                               |
+| `app/(app)/my-games/actions.ts`               | Creates V1 projects.                      | Inserts `projects` rows with `genre = "top_down"` and `template_id = "new-engine-v1"`, then seeds the first V1 document version. |
+| `app/(app)/games/[id]/page.tsx`               | Loads one project and renders the editor. | Validates UUID, relies on RLS for ownership, renders 404 for missing/non-owner rows.                                             |
+| `app/(app)/games/[id]/actions.ts`             | Server actions used by the editor.        | Saves V1 documents, keeps legacy Platformer and Chatty actions until those paths are replaced.                                   |
+| `components/game-engine/GameEditor.tsx`       | Current V1 editor client component.       | Owns local V1 document state, limited property controls, preview, and save state.                                                |
+| `components/game-engine/GameCanvas.tsx`       | Current V1 canvas wrapper.                | Mounts the PixiJS-backed game renderer through the thin React wrapper.                                                           |
+| `components/platformer/PlatformerEditor.tsx`  | Legacy Platformer editor component.       | Owns React config state and coordinates preview, Chatty, manual controls, and save state for old Platformer paths.               |
+| `components/platformer/PlatformerPreview.tsx` | Legacy Platformer canvas preview.         | Runs input handling, animation loop, sprite loading, and drawing for old Platformer paths.                                       |
+| `components/Chatty.tsx`                       | Legacy Chat and image-preview UI.         | Sends Platformer-specific prompts to server actions and applies returned config to editor state.                                 |
 
 ## 3. Project Creation Flow
 
@@ -34,20 +45,23 @@ The current creation flow starts from `/my-games`:
 
 1. The parent/child must already pass `proxy.ts` route guards.
 2. The user clicks `New Game` on `app/(app)/my-games/page.tsx`.
-3. The form calls `createPlatformerProject()` in `app/(app)/my-games/actions.ts`.
+3. The form calls `createV1Project()` in `app/(app)/my-games/actions.ts`.
 4. The action reads the signed-in Supabase user using `lib/supabase/server.ts`.
 5. It reads `active_child_profile_id` from `user.app_metadata`.
 6. It calls `resolveActivePseudonym()` from `lib/projects/resolveActivePseudonym.ts` to verify child ownership and resolve `pseudonym_id`.
-7. It counts existing Platformer projects for that pseudonym.
+7. It counts existing V1 projects for that pseudonym.
 8. It inserts a `projects` row with:
    - `pseudonym_id`
-   - `name = "Platformer N"`
-   - `genre = "platformer"`
-   - `template_id = "platformer-v1"`
-9. It revalidates `/my-games`.
-10. It redirects to `/games/{created.id}`.
+   - `name = "Adventure N"`
+   - `genre = "top_down"`
+   - `template_id = "new-engine-v1"`
+9. It saves the default V1 document through `game_documents` and
+   `game_document_versions`.
+10. It revalidates `/my-games`.
+11. It redirects to `/games/{created.id}`.
 
-New projects do not insert an explicit initial `game_state`. The database default for `projects.game_state` is `{}` from `supabase/migrations/20260426000002_add_project_game_state.sql`. The editor resolves that empty object to the default Platformer config.
+New V1 projects do not use `projects.game_state`. The legacy Platformer
+`game_state` default remains `{}` for older Platformer-specific code paths.
 
 ## 4. Editor Load Flow
 
@@ -57,27 +71,30 @@ Load behavior:
 
 - `params.id` is validated with a UUID regex before querying Postgres.
 - Invalid IDs call `notFound()`.
-- The page queries `projects` for `id`, `name`, and `game_state` using the authenticated Supabase server client.
+- The page queries `projects` for `id` and `name` using the authenticated Supabase server client.
 - Ownership is enforced by the `projects_owner_select` RLS policy.
 - Missing or non-owned projects call `notFound()`.
-- The page renders the project name, a back link to `/my-games`, and `PlatformerEditor`.
-- `initialConfig` is computed with `resolvePlatformerConfig(project.game_state)`.
+- The page loads the active child's saved V1 document through `loadGameDocumentForUser()`.
+- If no saved V1 document exists, the editor initializes from `createDefaultGameDocument()`.
+- The page renders the project title, a back link to `/my-games`, an `EditorSessionProvider`, and `GameEditor`.
 
-If `game_state` is invalid or empty, `resolvePlatformerConfig()` falls back to `DEFAULT_PLATFORMER_CONFIG`.
+Legacy Platformer fallback from `projects.game_state` is not used by the current V1 editor route.
 
 ## 5. UI Layout
 
-`PlatformerEditor` uses a responsive CSS grid:
+`GameEditor` uses a responsive CSS grid:
 
-- Preview pane: `data-testid="editor-preview-pane"`, `aria-label="Game preview"`, three columns on large screens.
-- Chatty/manual pane: `data-testid="editor-chatty-pane"`, `aria-label="Chatty"`, two columns on large screens.
+- Main pane: `aria-label="V1 game editor"` with V1 engine label, project document title, object counts, and
+  `GameCanvas`.
+- Properties pane: `aria-label="Game properties"` with save controls and limited document fields.
 
 The right pane contains:
 
-- `Chatty`
-- `Manual tuning`
-- Level 1 name input
-- Character color input
+- Scene name input
+- World background color input
+- Player name input
+- Player color input
+- Player speed input
 - Save button
 - Saved/error status text
 
@@ -90,9 +107,12 @@ The current UI does not include:
 - Full-screen play mode.
 - Share/export/publish controls.
 
-## 6. Editor State Model
+Sections 6 through 18 below inventory legacy Platformer behavior still present in the repository. They are no longer
+the current create/load path on `feat/new-engine-v1`.
 
-The editor state is local React state in `components/platformer/PlatformerEditor.tsx`.
+## 6. Legacy Platformer Editor State Model
+
+The legacy Platformer editor state is local React state in `components/platformer/PlatformerEditor.tsx`.
 
 Important state values:
 
@@ -112,9 +132,9 @@ Manual editable fields today:
 
 When Chatty returns a successful config, `onConfigChange()` replaces the local `config`, marks the state as saved, clears manual unsaved state, and clears errors.
 
-## 7. Platformer Config Shape
+## 7. Legacy Platformer Config Shape
 
-The current config type is `PlatformerConfig` in `lib/platformer/types.ts`.
+The legacy config type is `PlatformerConfig` in `lib/platformer/types.ts`.
 
 Top-level fields:
 
@@ -153,7 +173,7 @@ Top-level fields:
 
 `collectibles` use objects with `id`, `x`, `y`, and `radius`.
 
-## 8. Default Config
+## 8. Legacy Platformer Default Config
 
 `lib/platformer/defaultConfig.ts` defines `DEFAULT_PLATFORMER_CONFIG`.
 
@@ -174,7 +194,7 @@ Confirmed defaults:
 
 The default config is the fallback for invalid or empty persisted state.
 
-## 9. Config Validation
+## 9. Legacy Platformer Config Validation
 
 `lib/platformer/config.ts` validates and normalizes persisted or submitted config.
 
@@ -189,25 +209,25 @@ Important behavior:
 
 Selected bounds:
 
-| Field | Bounds |
-| ----- | ------ |
-| `world.width` | integer 320 to 1920 |
-| `world.height` | integer 240 to 1080 |
-| `world.gravity` | 100 to 4000 |
-| `character.name` | 1 to 40 chars |
-| `character.spriteUrl` | 1 to 2048 chars, public game-assets URL |
-| `character.width` | 8 to 128 |
-| `character.height` | 8 to 160 |
-| `character.speed` | 50 to 1000 |
-| `character.jumpVelocity` | 100 to 2000 |
-| `levels` | 1 to 50 |
-| `platforms` per level | max 40 |
-| `hazards` per level | max 40 |
-| `collectibles` per level | max 80 |
+| Field                    | Bounds                                  |
+| ------------------------ | --------------------------------------- |
+| `world.width`            | integer 320 to 1920                     |
+| `world.height`           | integer 240 to 1080                     |
+| `world.gravity`          | 100 to 4000                             |
+| `character.name`         | 1 to 40 chars                           |
+| `character.spriteUrl`    | 1 to 2048 chars, public game-assets URL |
+| `character.width`        | 8 to 128                                |
+| `character.height`       | 8 to 160                                |
+| `character.speed`        | 50 to 1000                              |
+| `character.jumpVelocity` | 100 to 2000                             |
+| `levels`                 | 1 to 50                                 |
+| `platforms` per level    | max 40                                  |
+| `hazards` per level      | max 40                                  |
+| `collectibles` per level | max 80                                  |
 
-## 10. Manual Save Flow
+## 10. Legacy Platformer Manual Save Flow
 
-Manual save starts in `PlatformerEditor.handleSave()`.
+Legacy Platformer manual save starts in `PlatformerEditor.handleSave()`.
 
 Flow:
 
@@ -226,15 +246,15 @@ Flow:
 
 Manual save does not write `project_snapshots`.
 
-## 11. Runtime Architecture
+## 11. Legacy Platformer Runtime Architecture
 
 The runtime is split between pure logic and React/browser integration:
 
-| File | Responsibility |
-| ---- | -------------- |
-| `lib/platformer/engine.ts` | Pure state transitions, collision checks, level start/death/complete/win logic. |
-| `lib/platformer/types.ts` | Runtime/config/input/state types. |
-| `components/platformer/PlatformerPreview.tsx` | Canvas rendering, animation loop, keyboard input, sprite image loading. |
+| File                                          | Responsibility                                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------------- |
+| `lib/platformer/engine.ts`                    | Pure state transitions, collision checks, level start/death/complete/win logic. |
+| `lib/platformer/types.ts`                     | Runtime/config/input/state types.                                               |
+| `components/platformer/PlatformerPreview.tsx` | Canvas rendering, animation loop, keyboard input, sprite image loading.         |
 
 No external game engine library is used.
 
@@ -254,11 +274,11 @@ Statuses:
 - `levelComplete`
 - `gameComplete`
 
-## 12. Rendering
+## 12. Legacy Platformer Rendering
 
 Rendering is done with Canvas 2D APIs in `drawPlatformer()`.
 
-Current drawing behavior:
+Legacy drawing behavior:
 
 - Clears the canvas.
 - Fills world background with `config.world.backgroundColor`.
@@ -272,7 +292,7 @@ Current drawing behavior:
 
 Hardcoded visual choices include platform color, hazard color, collectible color, goal style, overlay style, and fallback player shape.
 
-## 13. Input and Game Loop
+## 13. Legacy Platformer Input and Game Loop
 
 `PlatformerPreview` handles keyboard input with browser event listeners.
 
@@ -294,7 +314,7 @@ Game loop:
 - `dtMs` is capped to 50 ms inside movement logic.
 - The canvas redraws when config, state, or loaded sprite changes.
 
-## 14. Gameplay Behavior
+## 14. Legacy Platformer Gameplay Behavior
 
 Confirmed behavior from `lib/platformer/engine.ts`:
 
@@ -315,7 +335,7 @@ Confirmed behavior from `lib/platformer/engine.ts`:
 
 There are no enemies, projectiles, moving platforms, timers, health, scoring beyond collected coin count, or authored win conditions beyond reaching goals.
 
-## 15. Chatty Text Edits
+## 15. Legacy Platformer Chatty Text Edits
 
 Text prompt UI lives in `components/Chatty.tsx`.
 
@@ -356,7 +376,7 @@ Supported edit commands:
 
 Chatty text edits do not generate game code.
 
-## 16. Chatty Image Flow
+## 16. Legacy Platformer Chatty Image Flow
 
 Image intent detection lives in `lib/chatty/imageIntent.ts`.
 
@@ -408,11 +428,11 @@ Retry/cancel flow:
 
 Invalid reject tokens are treated as idempotent success and do not surface an error to the child.
 
-## 17. Persistence and Storage
+## 17. Legacy Platformer Persistence and Storage
 
 Database persistence:
 
-- Current project state lives in `projects.game_state`.
+- Legacy Platformer project state lives in `projects.game_state`.
 - Manual and image saves update `projects.game_state` through `savePlatformerConfigForUser()`.
 - Chatty text edits update `projects.game_state` through `save_chatty_edit_event`.
 - `last_edited_at` is updated on save.
@@ -429,7 +449,7 @@ Storage:
 - Accepted image URLs are stored directly in `PlatformerConfig.character.spriteUrl`.
 - No asset registry table or manifest is present.
 
-## 18. Safety and Consent Behavior
+## 18. Legacy Platformer Safety and Consent Behavior
 
 Consent:
 
@@ -450,7 +470,8 @@ Logging:
 
 Known limitation:
 
-- The safety filter is deterministic and basic. There is no broad output moderation pipeline in the current editor path beyond bounded structured edit validation and image-provider safety responses.
+- The safety filter is deterministic and basic. There is no broad output moderation pipeline in the legacy
+  Platformer editor path beyond bounded structured edit validation and image-provider safety responses.
 
 ## 19. Current Tests
 
@@ -485,19 +506,17 @@ Relevant E2E tests:
 
 Confirmed limitations:
 
-- Only Platformer projects are creatable through the UI.
-- The editor route is Platformer-specific.
-- The runtime is custom 2D canvas logic, not a reusable engine abstraction.
-- Manual controls edit only Level 1 name and character color.
-- There is no visual level editing.
+- New projects created from `/my-games` are V1 top-down projects; legacy Platformer creation is retired on
+  `feat/new-engine-v1`.
+- Legacy Platformer editor code is still present in `components/platformer/*` and `lib/platformer/*`.
+- The legacy Platformer runtime is custom 2D canvas logic, not the reusable V1 PixiJS engine.
+- Legacy manual controls edit only Level 1 name and character color.
+- The V1 editor has limited in-memory manual controls and does not yet provide full visual level editing.
 - There is no raw JSON editing UI.
-- There is no generalized asset registry.
-- Generated images only apply as character sprites.
+- Generated images still only apply to the legacy Platformer character sprite flow.
 - There is no audio behavior in the runtime.
-- There are no enemies or moving hazards.
 - There is no full-screen play mode in the inspected files.
 - There is no shareable/public game page.
-- Current saves do not write project snapshots.
 - Chat transcript is local UI state, not a persistent user-visible chat history.
 
 Owner-confirmed future direction:
@@ -507,36 +526,34 @@ Owner-confirmed future direction:
 
 ## 21. Compatibility Contract Until Replacement
 
-Because this editor is temporary but still live, future work should preserve these behaviors unless intentionally replacing the current editor:
+Because legacy Platformer code is temporary but still present, future work should preserve these behaviors unless
+intentionally replacing that path:
 
-- `/my-games` can create a Platformer project.
+- `/my-games` can create a V1 top-down project.
 - `/games/[id]` loads owned projects and 404s malformed/non-owned projects.
-- Empty or invalid `projects.game_state` falls back to `DEFAULT_PLATFORMER_CONFIG`.
-- Manual Level 1 name edits update preview immediately.
-- Manual character color edits update preview immediately.
-- Save persists valid config to `projects.game_state`.
-- Reload restores saved config.
-- Canvas preview starts with a Space-to-start overlay.
-- Arrow keys and Space/ArrowUp operate the preview without hijacking focused controls.
-- Chatty can apply a supported structured edit and persist it.
-- Chatty blocks while unsaved manual edits exist.
-- Manual controls disable while Chatty is pending.
-- Image preview can be generated, accepted, rejected, retried, and cancelled.
-- Accepted image previews persist as `character.spriteUrl`.
-- Rejected previews are removed from private storage when token verification succeeds.
+- Empty or invalid legacy `projects.game_state` falls back to `DEFAULT_PLATFORMER_CONFIG` only in preserved
+  Platformer code paths.
+- V1 project creation seeds a versioned game document before redirecting to the editor.
+- Manual V1 edits update the preview immediately.
+- Save persists valid V1 documents to `game_documents` and `game_document_versions`.
+- Reload restores the saved V1 document.
+- V1 preview input operates through the game-engine action abstraction.
+- Legacy Chatty and image preview behavior remains Platformer-specific until replaced.
 
 ## 22. Replacement Notes
 
-When the new engine/editor is ready, likely replacement seams are:
+Likely replacement or follow-up seams are:
 
-- `app/(app)/games/[id]/page.tsx`: route currently assumes Platformer.
-- `app/(app)/games/[id]/actions.ts`: action names and types are Platformer-specific.
+- `app/(app)/games/[id]/page.tsx`: route now loads V1 documents but still carries compatibility decisions for
+  legacy Platformer projects.
+- `app/(app)/games/[id]/actions.ts`: now saves V1 documents; Chatty/image actions remain future work for V1.
 - `components/platformer/*`: editor and preview UI are Platformer-specific.
 - `lib/platformer/*`: config/runtime/save logic is Platformer-specific.
 - `lib/chatty/applyEdits.ts`: edit commands mutate `PlatformerConfig` directly.
 - `lib/chatty/anthropic.ts`: tool schema is Platformer-specific.
 - `lib/chatty/imagePreview.ts`: accepted images write `character.spriteUrl`.
-- `app/(app)/my-games/actions.ts`: project creation hardcodes `genre = "platformer"` and `template_id = "platformer-v1"`.
+- `app/(app)/my-games/actions.ts`: project creation now hardcodes the V1 starter metadata and seeds the
+  versioned default game document.
 
 Reusable pieces around the replacement are likely outside the Platformer-specific code:
 

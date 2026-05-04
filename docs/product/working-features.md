@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: new-engine V1 save/load on `feat/new-engine-v1`.
+Reflects: new-engine V1 project creation on `feat/new-engine-v1`.
 
 ---
 
@@ -152,10 +152,8 @@ The current V1 editor surface shows:
 - in-memory controls for the starter scene name, background color, player name, player color, and player speed
 - a **Save** button that writes a normalized V1 document version and restores it on reload
 
-Chatty and V1 project creation are still upcoming new-engine slices. The current
-`/my-games` New Game action still creates a project row with the legacy
-Platformer metadata, but the editor route displays and saves the V1 replacement
-document on this branch.
+Chatty is still an upcoming new-engine slice. The current `/my-games` New Game
+action creates a V1 project row and seeds its first saved V1 document version.
 
 - Route: `app/(app)/games/[id]/page.tsx`
 - V1 editor: `components/game-engine/GameEditor.tsx`
@@ -248,9 +246,9 @@ The actions check the signed-in parent and verify the project is visible through
 Reached via the **Play** button on `/my-account`. Lists the active child's projects as cards (newest-edited first) or an empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim — no service role used here.
 
 - Route: `app/(app)/my-games/page.tsx`
-- Action: `app/(app)/my-games/actions.ts` — `createPlatformerProject` resolves the active child's `pseudonym_id` via the admin client (the JWT claim isn't surfaced through `getUser()`), then inserts a `projects` row (`genre = 'platformer'`, `template_id = 'platformer-v1'`, name auto-numbered `Platformer N`) using the service role since `projects` has no INSERT policy. After insert it `revalidatePath('/my-games')` and redirects back so the new card is visible.
+- Action: `app/(app)/my-games/actions.ts` — `createV1Project` resolves the active child's `pseudonym_id` via the admin client (the JWT claim isn't surfaced through `getUser()`), then inserts a `projects` row (`genre = 'top_down'`, `template_id = 'new-engine-v1'`, name auto-numbered `Adventure N`) using the service role since `projects` has no INSERT policy. It seeds the default V1 document through `game_documents` / `game_document_versions`, then `revalidatePath('/my-games')` and redirects into the editor.
 
-The empty state shows a branded "Ready to make your first game?" prompt with a short Platformer/Chatty hint. Clicking **New Game** in the header creates the first project and redirects into the editor at `/games/[id]`; subsequent clicks auto-increment the suffix. Each card is also a link to its project's editor.
+The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header creates the first project and redirects into the editor at `/games/[id]`; subsequent clicks auto-increment the suffix. Each card is also a link to its project's editor.
 
 Route-level loading skeletons render with G7 app-card chrome while `/my-games` and `/games/[id]` stream in during client-side navigation.
 
