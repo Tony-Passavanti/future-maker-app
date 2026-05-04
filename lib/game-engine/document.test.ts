@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+
+import { createDefaultGameDocument } from "./defaultDocument";
+import { normalizeGameDocument } from "./document";
+
+describe("V1 game document normalization", () => {
+  it("normalizes the default top-down game document", () => {
+    const result = normalizeGameDocument(createDefaultGameDocument());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const document = result.document;
+    const startScene = document.scenes.find(
+      (scene) => scene.id === document.startSceneId,
+    );
+
+    expect(document.scenes).toHaveLength(1);
+    expect(startScene).toBeDefined();
+    expect(
+      startScene?.entities.filter((entity) => entity.kind === "solid"),
+    ).toHaveLength(4);
+    expect(
+      startScene?.entities.filter((entity) => entity.kind === "collectible"),
+    ).toHaveLength(3);
+    expect(
+      startScene?.entities.filter((entity) => entity.kind === "decoration")
+        .length,
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      startScene?.entities.filter((entity) => entity.kind === "player"),
+    ).toHaveLength(1);
+    expect(startScene?.entities.some((entity) => entity.kind === "goal")).toBe(
+      true,
+    );
+    expect(
+      startScene?.entities.some((entity) => entity.components.interaction),
+    ).toBe(true);
+    expect(
+      startScene?.entities.some(
+        (entity) =>
+          entity.kind === "npc" &&
+          entity.components.dialogue?.lines.some((line) => line.trim() !== ""),
+      ),
+    ).toBe(true);
+
+    for (const entity of document.scenes.flatMap((scene) => scene.entities)) {
+      expect(entity.components.transform).toBeDefined();
+
+      if (entity.components.interaction?.action === "showDialogue") {
+        expect(entity.components.dialogue).toBeDefined();
+      }
+
+      if (entity.components.dialogue) {
+        expect(entity.components.dialogue.lines.length).toBeGreaterThan(0);
+        expect(
+          entity.components.dialogue.lines.every((line) => line.trim() !== ""),
+        ).toBe(true);
+      }
+
+      const visual = entity.components.visual;
+      if (visual?.mode === "asset") {
+        const asset = document.assets.find(
+          (candidate) => candidate.id === visual.assetId,
+        );
+        expect(asset).toBeDefined();
+
+        if (visual.animation) {
+          expect(
+            asset?.animations.some(({ name }) => name === visual.animation),
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("rejects asset visuals that reference missing manifest items", () => {
+    const document = createDefaultGameDocument();
+    document.scenes[0].entities[0].components.visual = {
+      mode: "asset",
+      assetId: "missing-player-sprite",
+      opacity: 1,
+    };
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected missing asset references to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_reference",
+          path: "scenes[0].entities[0].components.visual.assetId",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects duplicate entity ids without falling back to the default document", () => {
+    const duplicate = createDefaultGameDocument();
+    duplicate.scenes[0].entities[1].id = duplicate.scenes[0].entities[0].id;
+
+    const result = normalizeGameDocument(duplicate);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected duplicate entity ids to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "duplicate_id",
+          path: "scenes[0].entities[1].id",
+        }),
+      ]),
+    );
+    expect(result.issues[0]).toEqual(
+      expect.objectContaining({
+        path: expect.any(String),
+        code: expect.any(String),
+        message: expect.any(String),
+      }),
+    );
+  });
+});
