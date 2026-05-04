@@ -9,7 +9,7 @@ import {
   generateChattyImagePreview,
   rejectChattyImagePreview,
   sendChattyMessage,
-} from "@/app/(app)/games/[id]/actions";
+} from "@/app/(app)/games/[id]/legacyPlatformerActions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";

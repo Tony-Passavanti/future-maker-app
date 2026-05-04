@@ -164,12 +164,20 @@ sanitized `ai_interaction` edit deltas, but the current `/my-games` New Game
 action only creates a V1 project row and seeds its first saved V1 document
 version.
 
+The active V1 server action module, `app/(app)/games/[id]/actions.ts`, is now
+limited to V1 document save/logging plus shared project rename and editor
+session actions. Legacy Platformer save/play logging and legacy Chatty text/image
+actions remain available only from
+`app/(app)/games/[id]/legacyPlatformerActions.ts` for compatibility/reference
+while the V1 editor path stays isolated from Platformer UI wiring.
+
 - Route: `app/(app)/games/[id]/page.tsx`
 - V1 editor: `components/game-engine/GameEditor.tsx`
 - V1 canvas wrapper: `components/game-engine/GameCanvas.tsx`
 - Renderer: `lib/game-engine/GameRenderer.ts`
 - Persistence adapter: `lib/game-engine/saveDocument.ts`
-- Save action: `app/(app)/games/[id]/actions.ts`
+- V1 save/logging/session actions: `app/(app)/games/[id]/actions.ts`
+- Legacy Platformer/Chatty actions: `app/(app)/games/[id]/legacyPlatformerActions.ts`
 - Storage: `game_documents` plus append-only `game_document_versions`
 
 **How to test**

@@ -27,17 +27,18 @@ AI editing path, or publish/share workflow.
 
 ## 2. Entry Points
 
-| Path                                          | Purpose                                   | Notes                                                                                                                            |
-| --------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `app/(app)/my-games/page.tsx`                 | Lists the active child's projects.        | Cards link to `/games/[id]`; New Game submits the creation action.                                                               |
-| `app/(app)/my-games/actions.ts`               | Creates V1 projects.                      | Inserts `projects` rows with `genre = "top_down"` and `template_id = "new-engine-v1"`, then seeds the first V1 document version. |
-| `app/(app)/games/[id]/page.tsx`               | Loads one project and renders the editor. | Validates UUID, relies on RLS for ownership, renders 404 for missing/non-owner rows.                                             |
-| `app/(app)/games/[id]/actions.ts`             | Server actions used by the editor.        | Saves V1 documents, keeps legacy Platformer and Chatty actions until those paths are replaced.                                   |
-| `components/game-engine/GameEditor.tsx`       | Current V1 editor client component.       | Owns local V1 document state, limited property controls, preview, and save state.                                                |
-| `components/game-engine/GameCanvas.tsx`       | Current V1 canvas wrapper.                | Mounts the PixiJS-backed game renderer through the thin React wrapper.                                                           |
-| `components/platformer/PlatformerEditor.tsx`  | Legacy Platformer editor component.       | Owns React config state and coordinates preview, Chatty, manual controls, and save state for old Platformer paths.               |
-| `components/platformer/PlatformerPreview.tsx` | Legacy Platformer canvas preview.         | Runs input handling, animation loop, sprite loading, and drawing for old Platformer paths.                                       |
-| `components/Chatty.tsx`                       | Legacy Chat and image-preview UI.         | Sends Platformer-specific prompts to server actions and applies returned config to editor state.                                 |
+| Path                                              | Purpose                                   | Notes                                                                                                                            |
+| ------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `app/(app)/my-games/page.tsx`                     | Lists the active child's projects.        | Cards link to `/games/[id]`; New Game submits the creation action.                                                               |
+| `app/(app)/my-games/actions.ts`                   | Creates V1 projects.                      | Inserts `projects` rows with `genre = "top_down"` and `template_id = "new-engine-v1"`, then seeds the first V1 document version. |
+| `app/(app)/games/[id]/page.tsx`                   | Loads one project and renders the editor. | Validates UUID, relies on RLS for ownership, renders 404 for missing/non-owner rows.                                             |
+| `app/(app)/games/[id]/actions.ts`                 | Active V1 editor server actions.          | Saves V1 documents, logs V1 editor/play events, renames projects, and manages editor sessions.                                   |
+| `app/(app)/games/[id]/legacyPlatformerActions.ts` | Legacy Platformer server actions.         | Preserves Platformer save/play logging and Platformer-specific Chatty text/image actions outside the active V1 action module.    |
+| `components/game-engine/GameEditor.tsx`           | Current V1 editor client component.       | Owns local V1 document state, limited property controls, preview, and save state.                                                |
+| `components/game-engine/GameCanvas.tsx`           | Current V1 canvas wrapper.                | Mounts the PixiJS-backed game renderer through the thin React wrapper.                                                           |
+| `components/platformer/PlatformerEditor.tsx`      | Legacy Platformer editor component.       | Owns React config state and coordinates preview, Chatty, manual controls, and save state for old Platformer paths.               |
+| `components/platformer/PlatformerPreview.tsx`     | Legacy Platformer canvas preview.         | Runs input handling, animation loop, sprite loading, and drawing for old Platformer paths.                                       |
+| `components/Chatty.tsx`                           | Legacy Chat and image-preview UI.         | Sends Platformer-specific prompts to server actions and applies returned config to editor state.                                 |
 
 ## 3. Project Creation Flow
 
@@ -118,7 +119,8 @@ The current UI does not include:
 - Share/export/publish controls.
 
 Sections 6 through 18 below inventory legacy Platformer behavior still present in the repository. They are no longer
-the current create/load path on `feat/new-engine-v1`.
+the current create/load path on `feat/new-engine-v1`, and their server actions
+are isolated in `app/(app)/games/[id]/legacyPlatformerActions.ts`.
 
 ## 6. Legacy Platformer Editor State Model
 
@@ -244,7 +246,8 @@ Flow:
 1. User changes Level 1 name or character color.
 2. Editor marks `hasUnsavedManualChanges = true`.
 3. User clicks `Save`.
-4. `savePlatformerConfig(projectId, config)` server action runs.
+4. `savePlatformerConfig(projectId, config)` server action runs from
+   `app/(app)/games/[id]/legacyPlatformerActions.ts`.
 5. Server action gets current user from Supabase auth.
 6. Server action reads `active_child_profile_id`.
 7. Server action calls `savePlatformerConfigForUser()`.
@@ -360,7 +363,8 @@ Flow:
 
 1. User enters a prompt in Chatty.
 2. `isChattyImageRequest()` decides whether the prompt is image-oriented.
-3. Non-image prompts call `sendChattyMessage(projectId, prompt)`.
+3. Non-image prompts call `sendChattyMessage(projectId, prompt)` from
+   `app/(app)/games/[id]/legacyPlatformerActions.ts`.
 4. Server verifies authentication and active child.
 5. Server requires active `ai_logging` consent before model calls.
 6. Server loads the project through the authenticated client, relying on RLS.
@@ -410,7 +414,8 @@ Image backend files:
 Preview generation flow:
 
 1. User enters an image-like prompt.
-2. Client calls `generateChattyImagePreview(projectId, prompt)`.
+2. Client calls `generateChattyImagePreview(projectId, prompt)` from
+   `app/(app)/games/[id]/legacyPlatformerActions.ts`.
 3. Server verifies auth, active child, active `ai_logging`, and project visibility.
 4. Server runs the same deterministic prompt safety filter.
 5. Server calls OpenAI image generation unless `FMS_FAKE_IMAGE_GENERATION=1`.
@@ -556,7 +561,8 @@ Likely replacement or follow-up seams are:
 
 - `app/(app)/games/[id]/page.tsx`: route now loads V1 documents but still carries compatibility decisions for
   legacy Platformer projects.
-- `app/(app)/games/[id]/actions.ts`: now saves V1 documents; Chatty/image actions remain future work for V1.
+- `app/(app)/games/[id]/actions.ts`: now saves V1 documents and owns only V1/shared editor actions; Chatty/image actions remain future work for V1.
+- `app/(app)/games/[id]/legacyPlatformerActions.ts`: preserves old Platformer save/play and Chatty/image actions without coupling them to the V1 action module.
 - `components/platformer/*`: editor and preview UI are Platformer-specific.
 - `lib/platformer/*`: config/runtime/save logic is Platformer-specific.
 - `lib/chatty/applyEdits.ts`: edit commands mutate `PlatformerConfig` directly.

@@ -39,3 +39,22 @@ test("loads the replacement editor for a new project", async ({ page }) => {
   await expect(page.getByLabel("Playable V1 game preview")).toBeVisible();
   await expect(page.getByTestId("editor-chatty-pane")).toHaveCount(0);
 });
+
+test("does not render Platformer-specific controls for a V1 project", async ({
+  page,
+}) => {
+  const email = `new-engine-no-platformer-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+
+  await expect(
+    page.getByRole("region", { name: "V1 game editor" }),
+  ).toBeVisible();
+  await expect(page.getByText("Manual tuning")).toHaveCount(0);
+  await expect(page.getByLabel("Level 1 name")).toHaveCount(0);
+  await expect(page.getByTestId("editor-chatty-pane")).toHaveCount(0);
+  await expect(page.getByLabel("Message Chatty")).toHaveCount(0);
+});
