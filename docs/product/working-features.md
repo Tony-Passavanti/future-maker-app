@@ -2,7 +2,7 @@
 
 Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
 
-Reflects: Day 10 admin response classification counts.
+Reflects: new-engine V1 editor route on `feat/new-engine-v1`.
 
 ---
 
@@ -135,7 +135,39 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 
 - E2E: `npx playwright test tests/e2e/my-account.spec.ts` — asserts the child card renders after onboarding and **Play** navigates to `/my-games`.
 
-### `/games/[id]` (editor shell + platformer config editing)
+### `/games/[id]` on `feat/new-engine-v1` (V1 replacement editor shell)
+
+On the new-engine integration branch, owned project routes now render the V1
+replacement editor shell instead of the temporary Platformer editor. The route
+still validates malformed UUIDs before querying Postgres, still relies on
+`projects_owner_select` RLS so non-owned project rows return 404, and still
+opens an editor session through `EditorSessionProvider`.
+
+The current V1 editor surface shows:
+
+- the default top-down starter document, `Crystal Garden Adventure`
+- a Pixi-backed game preview mounted through `components/game-engine/GameCanvas.tsx`
+- a read-only properties panel for the starter scene, background, player, and player speed
+
+Manual editing, save/load, Chatty, and V1 project creation are still upcoming
+new-engine slices. The current `/my-games` New Game action still creates a
+project row with the legacy Platformer metadata, but the editor route displays
+the V1 replacement shell on this branch.
+
+- Route: `app/(app)/games/[id]/page.tsx`
+- V1 editor: `components/game-engine/GameEditor.tsx`
+- V1 canvas wrapper: `components/game-engine/GameCanvas.tsx`
+- Renderer: `lib/game-engine/GameRenderer.ts`
+
+**How to test**
+
+- E2E: `npx playwright test tests/e2e/new-engine-editor.spec.ts` - signs up,
+  onboards, creates a project, and verifies the V1 editor preview/properties
+  shell loads instead of the Platformer Chatty pane.
+- Component: `npx vitest run components/game-engine` - covers the V1 editor
+  shell and canvas wrapper.
+
+### `/games/[id]` on `main` (editor shell + platformer config editing)
 
 Reached from a `/my-games` card or the New Game redirect. Reads the project via the authed-user server client; the `projects_owner_select` RLS policy ensures non-owners get an empty result, which the page surfaces as `notFound()` (Next renders the standard 404). The editor chrome uses the G7 brand heading hierarchy, card surfaces, and neutral slate borders while preserving the existing 60/40 split:
 

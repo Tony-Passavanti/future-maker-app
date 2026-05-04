@@ -3,6 +3,10 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 const password = "correct-horse-battery-staple";
+test.skip(
+  true,
+  "Platformer editor Chatty E2E is retired on the new-engine route branch.",
+);
 
 async function signUpAndOnboard(
   page: import("@playwright/test").Page,
