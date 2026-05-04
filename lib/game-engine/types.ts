@@ -248,3 +248,14 @@ export type GameRuntimeState = {
   interactionTargetId: string | null;
   completed: boolean;
 };
+
+export type RuntimeInputState = {
+  moveX: number;
+  moveY: number;
+  interact: boolean;
+};
+
+export type RuntimeStepOptions = {
+  input: RuntimeInputState;
+  deltaMs: number;
+};

@@ -1,8 +1,11 @@
+import { boundsOverlap, getEntityBounds } from "./collision";
 import type {
   GameDocument,
   GameEntity,
   GameRuntimeState,
+  RuntimeStepOptions,
   RuntimeEntityState,
+  Vector2,
 } from "./types";
 
 export const createRuntimeState = (
@@ -56,3 +59,156 @@ const createRuntimeEntityState = (
     active: true,
   };
 };
+
+export const stepRuntime = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  options: RuntimeStepOptions,
+): GameRuntimeState => {
+  const nextRuntime = cloneRuntimeState(runtime);
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === runtime.sceneId,
+  );
+  const playerDocumentEntity = scene?.entities.find(
+    (entity) => entity.id === runtime.playerEntityId,
+  );
+
+  if (!scene || !playerDocumentEntity?.components.playerControl) {
+    return nextRuntime;
+  }
+
+  const playerRuntimeEntity = nextRuntime.entitiesById[runtime.playerEntityId];
+  if (!playerRuntimeEntity) {
+    return nextRuntime;
+  }
+
+  const deltaSeconds = Math.max(0, Math.min(options.deltaMs, 100)) / 1000;
+  const movement = normalizeMovement(options.input.moveX, options.input.moveY);
+  const distance =
+    playerDocumentEntity.components.playerControl.speed * deltaSeconds;
+  const targetPosition = {
+    x: playerRuntimeEntity.position.x + movement.x * distance,
+    y: playerRuntimeEntity.position.y + movement.y * distance,
+  };
+
+  const candidateRuntimeEntity = {
+    ...playerRuntimeEntity,
+    position: targetPosition,
+  };
+
+  if (!collidesWithSolid(scene.entities, nextRuntime, candidateRuntimeEntity)) {
+    playerRuntimeEntity.position = targetPosition;
+  }
+
+  processTriggers(scene.entities, nextRuntime, playerRuntimeEntity);
+
+  return nextRuntime;
+};
+
+const collidesWithSolid = (
+  entities: GameEntity[],
+  runtime: GameRuntimeState,
+  candidatePlayer: RuntimeEntityState,
+): boolean => {
+  const playerDocumentEntity = entities.find(
+    (entity) => entity.id === candidatePlayer.id,
+  );
+
+  if (!playerDocumentEntity) {
+    return false;
+  }
+
+  const playerBounds = getEntityBounds(candidatePlayer, playerDocumentEntity);
+
+  return entities.some((entity) => {
+    const runtimeEntity = runtime.entitiesById[entity.id];
+
+    if (
+      !runtimeEntity ||
+      !runtimeEntity.active ||
+      entity.id === candidatePlayer.id ||
+      !entity.components.solid ||
+      entity.components.collider?.isTrigger
+    ) {
+      return false;
+    }
+
+    return boundsOverlap(playerBounds, getEntityBounds(runtimeEntity, entity));
+  });
+};
+
+const normalizeMovement = (x: number, y: number): Vector2 => {
+  const length = Math.hypot(x, y);
+  if (length === 0) {
+    return { x: 0, y: 0 };
+  }
+
+  return {
+    x: x / length,
+    y: y / length,
+  };
+};
+
+const processTriggers = (
+  entities: GameEntity[],
+  runtime: GameRuntimeState,
+  playerRuntimeEntity: RuntimeEntityState,
+) => {
+  const playerDocumentEntity = entities.find(
+    (entity) => entity.id === playerRuntimeEntity.id,
+  );
+  if (!playerDocumentEntity) {
+    return;
+  }
+
+  const playerBounds = getEntityBounds(
+    playerRuntimeEntity,
+    playerDocumentEntity,
+  );
+  runtime.interactionTargetId = null;
+
+  for (const entity of entities) {
+    const runtimeEntity = runtime.entitiesById[entity.id];
+
+    if (
+      !runtimeEntity ||
+      !runtimeEntity.active ||
+      entity.id === playerRuntimeEntity.id ||
+      !entity.components.collider?.isTrigger ||
+      !boundsOverlap(playerBounds, getEntityBounds(runtimeEntity, entity))
+    ) {
+      continue;
+    }
+
+    if (entity.components.collectible) {
+      runtime.collectedEntityIds.add(entity.id);
+      runtimeEntity.active = false;
+      continue;
+    }
+
+    if (entity.components.goal) {
+      runtime.status = "completed";
+      runtime.completed = true;
+      continue;
+    }
+
+    if (entity.components.interaction) {
+      runtime.interactionTargetId = entity.id;
+    }
+  }
+};
+
+const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
+  ...runtime,
+  entitiesById: Object.fromEntries(
+    Object.entries(runtime.entitiesById).map(([id, entity]) => [
+      id,
+      {
+        ...entity,
+        position: { ...entity.position },
+        size: { ...entity.size },
+      },
+    ]),
+  ),
+  collectedEntityIds: new Set(runtime.collectedEntityIds),
+});
