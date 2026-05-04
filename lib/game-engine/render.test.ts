@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { inflateSync } from "node:zlib";
+import { deflateSync, inflateSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
@@ -56,7 +57,70 @@ describe("V1 game render frame", () => {
       hasNonTransparentPixel: true,
     });
   });
+
+  it("reads visible pixels from filtered RGBA PNG scanlines", () => {
+    const tempDir = mkdtempSync(join(tmpdir(), "fms-png-"));
+    const filePath = join(tempDir, "filtered.png");
+
+    try {
+      writeFileSync(filePath, createFilteredRgbaPng());
+
+      expect(readPngStats(filePath)).toEqual({
+        width: 2,
+        height: 1,
+        hasNonTransparentPixel: true,
+      });
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
 });
+
+const createFilteredRgbaPng = (): Buffer => {
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(2, 0);
+  ihdr.writeUInt32BE(1, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+  const scanline = Buffer.from([1, 255, 0, 0, 255, 1, 0, 0, 0]);
+
+  return Buffer.concat([
+    signature,
+    createPngChunk("IHDR", ihdr),
+    createPngChunk("IDAT", deflateSync(scanline)),
+    createPngChunk("IEND", Buffer.alloc(0)),
+  ]);
+};
+
+const createPngChunk = (type: string, data: Buffer): Buffer => {
+  const chunk = Buffer.alloc(12 + data.length);
+  const typeBuffer = Buffer.from(type, "ascii");
+  chunk.writeUInt32BE(data.length, 0);
+  typeBuffer.copy(chunk, 4);
+  data.copy(chunk, 8);
+  chunk.writeUInt32BE(
+    crc32(Buffer.concat([typeBuffer, data])),
+    8 + data.length,
+  );
+  return chunk;
+};
+
+const crc32 = (buffer: Buffer): number => {
+  let crc = 0xffffffff;
+
+  for (const byte of buffer) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) {
+      crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+    }
+  }
+
+  return (crc ^ 0xffffffff) >>> 0;
+};
 
 const readPngStats = (
   filePath: string,
@@ -93,18 +157,87 @@ const readPngStats = (
   expect(colorType).toBe(6);
   const rgba = inflateSync(Buffer.concat(idatChunks));
   const rowLength = 1 + width * 4;
+  const bytesPerPixel = 4;
+  let previousRow: Buffer<ArrayBufferLike> = Buffer.alloc(
+    width * bytesPerPixel,
+  );
   let hasNonTransparentPixel = false;
 
   for (let y = 0; y < height; y++) {
     const rowStart = y * rowLength;
-    expect(rgba[rowStart]).toBe(0);
+    const filterType = rgba[rowStart];
+    const row = decodePngScanline(
+      filterType,
+      rgba.subarray(rowStart + 1, rowStart + rowLength),
+      previousRow,
+      bytesPerPixel,
+    );
+
     for (let x = 0; x < width; x++) {
-      const alpha = rgba[rowStart + 1 + x * 4 + 3];
+      const alpha = row[x * 4 + 3];
       if (alpha > 0) {
         hasNonTransparentPixel = true;
       }
     }
+    previousRow = row;
   }
 
   return { width, height, hasNonTransparentPixel };
+};
+
+const decodePngScanline = (
+  filterType: number,
+  filtered: Buffer<ArrayBufferLike>,
+  previousRow: Buffer<ArrayBufferLike>,
+  bytesPerPixel: number,
+): Buffer<ArrayBufferLike> => {
+  const row = Buffer.alloc(filtered.length);
+
+  for (let i = 0; i < filtered.length; i++) {
+    const left = i >= bytesPerPixel ? row[i - bytesPerPixel] : 0;
+    const up = previousRow[i] ?? 0;
+    const upLeft =
+      i >= bytesPerPixel ? (previousRow[i - bytesPerPixel] ?? 0) : 0;
+    const value = filtered[i];
+
+    if (filterType === 0) {
+      row[i] = value;
+      continue;
+    }
+    if (filterType === 1) {
+      row[i] = (value + left) & 0xff;
+      continue;
+    }
+    if (filterType === 2) {
+      row[i] = (value + up) & 0xff;
+      continue;
+    }
+    if (filterType === 3) {
+      row[i] = (value + Math.floor((left + up) / 2)) & 0xff;
+      continue;
+    }
+    if (filterType === 4) {
+      row[i] = (value + paethPredictor(left, up, upLeft)) & 0xff;
+      continue;
+    }
+
+    throw new Error(`Unsupported PNG filter type: ${filterType}`);
+  }
+
+  return row;
+};
+
+const paethPredictor = (left: number, up: number, upLeft: number): number => {
+  const estimate = left + up - upLeft;
+  const leftDistance = Math.abs(estimate - left);
+  const upDistance = Math.abs(estimate - up);
+  const upLeftDistance = Math.abs(estimate - upLeft);
+
+  if (leftDistance <= upDistance && leftDistance <= upLeftDistance) {
+    return left;
+  }
+  if (upDistance <= upLeftDistance) {
+    return up;
+  }
+  return upLeft;
 };
