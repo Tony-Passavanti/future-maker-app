@@ -81,7 +81,7 @@ describe("applyChattyEdits", () => {
       x: 852,
       y: 358,
     });
-    expect(platformIds).toEqual(["ground-4", "goal-support-4"]);
+    expect(platformIds).toEqual(["ground-4", "platform-4-1"]);
     expect(addedLevel.collectibles).toHaveLength(3);
   });
 
@@ -106,6 +106,48 @@ describe("applyChattyEdits", () => {
       y: 302,
       width: 230,
       height: 24,
+    });
+  });
+
+  test("moving a door lower preserves existing platforms", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [{ type: "move_goal", level_id: "level-3", placement: "low" }],
+    });
+
+    expect(result.levels[2].platforms).toEqual(
+      DEFAULT_PLATFORMER_CONFIG.levels[2].platforms,
+    );
+  });
+
+  test("moving a door recomputes collectibles for rewritten support geometry", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [
+        { type: "set_coin_count", level_id: "level-1", count: 4 },
+        { type: "set_platform_count", level_id: "level-1", count: 5 },
+        { type: "move_goal", level_id: "level-1", placement: "high" },
+      ],
+    });
+
+    expect(result.levels[0].collectibles[3]).toMatchObject({
+      x: 805,
+      y: 264,
+    });
+  });
+
+  test("coin edits use existing support geometry after a door move", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [
+        { type: "move_goal", level_id: "level-1", placement: "high" },
+        { type: "set_coin_count", level_id: "level-1", count: 4 },
+      ],
+    });
+
+    expect(result.levels[0].collectibles[3]).toMatchObject({
+      x: 805,
+      y: 264,
     });
   });
 

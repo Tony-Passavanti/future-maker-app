@@ -194,14 +194,13 @@ function buildPlatforms(
   return platforms;
 }
 
-function buildCollectibles(
+function buildCollectiblesForPlatforms(
   config: PlatformerConfig,
   levelId: string,
-  platformCount: number,
+  platforms: PlatformerConfig["levels"][number]["platforms"],
   count: number,
 ) {
   const levelNumber = levelNumberFromId(levelId, 1);
-  const platforms = buildPlatforms(config, levelNumber, platformCount).slice(1);
   const groundY = config.world.height - 52;
 
   return Array.from({ length: count }, (_unused, index) => {
@@ -281,16 +280,16 @@ function platformsWithGoalSupport(
   const levelNumber = levelNumberFromId(levelId, 1);
   const supportPlatform = supportPlatformForGoal(config, levelId, goal);
   const requiresElevatedRoute = needsGoalSupport(config, levelId, goal);
-  const minimumPlatformCount = requiresElevatedRoute
-    ? MIN_ELEVATED_GOAL_PLATFORM_COUNT
-    : 2;
-  const basePlatforms = requiresElevatedRoute
-    ? buildPlatforms(
-        config,
-        levelNumber,
-        Math.max(platforms.length, minimumPlatformCount),
-      )
-    : platforms;
+  if (!requiresElevatedRoute) {
+    return platforms;
+  }
+
+  const minimumPlatformCount = MIN_ELEVATED_GOAL_PLATFORM_COUNT;
+  const basePlatforms = buildPlatforms(
+    config,
+    levelNumber,
+    Math.max(platforms.length, minimumPlatformCount),
+  );
   const existingSupportIndex = basePlatforms.findIndex(
     (platform) => platform.id === supportPlatform.id,
   );
@@ -356,10 +355,10 @@ function addGeneratedLevel(config: PlatformerConfig): PlatformerConfig {
           ...hazard,
           id: `spike-${levelNumber}-${index + 1}`,
         })),
-        collectibles: buildCollectibles(
+        collectibles: buildCollectiblesForPlatforms(
           config,
           levelId,
-          platformCount,
+          platforms.slice(1),
           collectibleCount,
         ),
       },
@@ -404,10 +403,10 @@ export function applyChattyEdits(
           level.id === edit.level_id
             ? {
                 ...level,
-                collectibles: buildCollectibles(
+                collectibles: buildCollectiblesForPlatforms(
                   nextConfig,
                   level.id,
-                  level.platforms.length,
+                  level.platforms.slice(1),
                   edit.count,
                 ),
               }
@@ -439,10 +438,10 @@ export function applyChattyEdits(
                 return {
                   ...level,
                   platforms: safePlatforms,
-                  collectibles: buildCollectibles(
+                  collectibles: buildCollectiblesForPlatforms(
                     nextConfig,
                     level.id,
-                    safePlatforms.length,
+                    safePlatforms.slice(1),
                     level.collectibles.length,
                   ),
                 };
@@ -459,14 +458,21 @@ export function applyChattyEdits(
                   level.id,
                   edit.placement,
                 );
+                const safePlatforms = platformsWithGoalSupport(
+                  nextConfig,
+                  level.id,
+                  level.platforms,
+                  goal,
+                );
                 return {
                   ...level,
                   goal,
-                  platforms: platformsWithGoalSupport(
+                  platforms: safePlatforms,
+                  collectibles: buildCollectiblesForPlatforms(
                     nextConfig,
                     level.id,
-                    level.platforms,
-                    goal,
+                    safePlatforms.slice(1),
+                    level.collectibles.length,
                   ),
                 };
               })()
