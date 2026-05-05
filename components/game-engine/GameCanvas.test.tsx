@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -43,6 +44,7 @@ describe("GameCanvas", () => {
 
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.clearAllMocks();
     animationCallbacks = [];
@@ -129,5 +131,45 @@ describe("GameCanvas", () => {
         "Collect the three light shards, then step into the awakened portal.",
       ),
     ).toBeTruthy();
+  });
+
+  it("keeps NPC dialogue visible for three seconds after interaction input", async () => {
+    vi.useFakeTimers();
+    const document = createDefaultGameDocument();
+    const runtime = createRuntimeState(document);
+    runtime.status = "playing";
+    runtime.interactionTargetId = "guide-npc";
+    step.mockResolvedValue(runtime);
+    const dialogueLine =
+      "Collect the three light shards, then step into the awakened portal.";
+
+    render(<GameCanvas document={document} mode="play" />);
+
+    fireEvent.keyDown(window, { code: "Enter" });
+    fireEvent.keyUp(window, { code: "Enter" });
+    await act(async () => {
+      animationCallbacks[0](100);
+      await Promise.resolve();
+    });
+    expect(screen.getByText(dialogueLine)).toBeTruthy();
+
+    await act(async () => {
+      animationCallbacks[1](116);
+      await Promise.resolve();
+    });
+    expect(screen.getByText(dialogueLine)).toBeTruthy();
+
+    await act(async () => {
+      vi.advanceTimersByTime(2999);
+      await Promise.resolve();
+    });
+    expect(screen.getByText(dialogueLine)).toBeTruthy();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(dialogueLine)).toBeNull();
+    expect(screen.getByText("Enter / Space: Talk to Elder Mira")).toBeTruthy();
   });
 });
