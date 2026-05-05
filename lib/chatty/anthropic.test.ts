@@ -78,6 +78,83 @@ describe("anthropicChattyModelClient", () => {
     });
   });
 
+  test("allows Anthropic to return bounded layout edit commands", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_FAKE_CHATTY", "0");
+    const editPayload = {
+      schema_version: 1,
+      edits: [
+        { type: "set_coin_count", level_id: "level-1", count: 4 },
+        { type: "set_platform_count", level_id: "level-1", count: 5 },
+        { type: "move_goal", level_id: "level-1", placement: "high" },
+        { type: "add_level" },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        anthropicResponse([
+          { type: "text", text: "I made the level feel bigger." },
+          {
+            type: "tool_use",
+            name: "apply_platformer_edits",
+            input: editPayload,
+          },
+        ]),
+      ),
+    );
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "add coins, platforms, a level, and move the door higher",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made the level feel bigger.",
+      editPayload,
+    });
+  });
+
+  test("advertises layout edit support in the Anthropic request", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_FAKE_CHATTY", "0");
+    const fetchMock = vi.fn(async () =>
+      anthropicResponse([
+        {
+          type: "text",
+          text: "Sorry, I can't do that quite yet!",
+        },
+      ]),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await anthropicChattyModelClient({
+      prompt: "add more coins",
+      config: DEFAULT_PLATFORMER_CONFIG,
+    });
+
+    const fetchCalls = fetchMock.mock.calls as unknown as [
+      Parameters<typeof fetch>[0],
+      RequestInit,
+    ][];
+    const requestBody = JSON.parse(String(fetchCalls[0]?.[1]?.body));
+
+    expect(requestBody.system).toContain("Coin count");
+    expect(requestBody.system).toContain("Platform count");
+    expect(requestBody.system).toContain("Door position");
+    expect(requestBody.system).toContain("Starting lives");
+    expect(JSON.stringify(requestBody.tools[0].input_schema)).toContain(
+      "set_coin_count",
+    );
+    expect(JSON.stringify(requestBody.tools[0].input_schema)).toContain(
+      "add_level",
+    );
+    expect(JSON.stringify(requestBody.tools[0].input_schema)).toContain(
+      "set_starting_lives",
+    );
+  });
+
   test("merges edits from every returned Anthropic edit tool call", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_FAKE_CHATTY", "0");

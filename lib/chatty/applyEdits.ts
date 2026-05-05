@@ -7,15 +7,54 @@ type ChattyEdit =
   | { type: "set_character_speed"; speed: number }
   | { type: "set_character_jump_velocity"; jump_velocity: number }
   | { type: "set_world_background_color"; color: string }
-  | { type: "set_level_name"; level_id: string; name: string };
+  | { type: "set_level_name"; level_id: string; name: string }
+  | { type: "set_coin_count"; level_id: string; count: number }
+  | { type: "set_platform_count"; level_id: string; count: number }
+  | {
+      type: "move_goal";
+      level_id: string;
+      placement: "low" | "middle" | "high";
+    }
+  | { type: "add_level" }
+  | { type: "set_starting_lives"; count: number };
 
 export type ChattyEditPayload = {
   schema_version: 1;
   edits: ChattyEdit[];
 };
 
+const MAX_LEVELS = 50;
+const MAX_PLATFORMS = 40;
+const MAX_COLLECTIBLES = 80;
+const MIN_STARTING_LIVES = 1;
+const MAX_STARTING_LIVES = 9;
+const MIN_ELEVATED_GOAL_PLATFORM_COUNT = 5;
+const GOAL_PLACEMENTS = ["low", "middle", "high"] as const;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function isIntegerInRange(
+  value: unknown,
+  min: number,
+  max: number,
+): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= min &&
+    value <= max
+  );
+}
+
+function isGoalPlacement(
+  value: unknown,
+): value is (typeof GOAL_PLACEMENTS)[number] {
+  return (
+    typeof value === "string" &&
+    GOAL_PLACEMENTS.includes(value as (typeof GOAL_PLACEMENTS)[number])
+  );
 }
 
 function parseEdit(value: unknown): ChattyEdit | null {
@@ -49,6 +88,35 @@ function parseEdit(value: unknown): ChattyEdit | null {
         typeof value.name === "string"
         ? { type: value.type, level_id: value.level_id, name: value.name }
         : null;
+    case "set_coin_count":
+      return typeof value.level_id === "string" &&
+        isIntegerInRange(value.count, 0, MAX_COLLECTIBLES)
+        ? { type: value.type, level_id: value.level_id, count: value.count }
+        : null;
+    case "set_platform_count":
+      return typeof value.level_id === "string" &&
+        isIntegerInRange(value.count, 1, MAX_PLATFORMS)
+        ? { type: value.type, level_id: value.level_id, count: value.count }
+        : null;
+    case "move_goal":
+      return typeof value.level_id === "string" &&
+        isGoalPlacement(value.placement)
+        ? {
+            type: value.type,
+            level_id: value.level_id,
+            placement: value.placement,
+          }
+        : null;
+    case "add_level":
+      return { type: value.type };
+    case "set_starting_lives":
+      return isIntegerInRange(
+        value.count,
+        MIN_STARTING_LIVES,
+        MAX_STARTING_LIVES,
+      )
+        ? { type: value.type, count: value.count }
+        : null;
     default:
       return null;
   }
@@ -73,6 +141,232 @@ function parsePayload(payload: unknown): ChattyEditPayload | null {
   return { schema_version: 1, edits: edits as ChattyEdit[] };
 }
 
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(value, max));
+}
+
+function levelNumberFromId(levelId: string, fallback: number) {
+  const match = /^level-(\d+)$/.exec(levelId);
+  return match ? Number(match[1]) : fallback;
+}
+
+function nextLevelNumber(config: PlatformerConfig) {
+  return (
+    Math.max(
+      0,
+      ...config.levels.map((level, index) =>
+        levelNumberFromId(level.id, index + 1),
+      ),
+    ) + 1
+  );
+}
+
+function buildPlatforms(
+  config: PlatformerConfig,
+  levelNumber: number,
+  count: number,
+) {
+  const groundHeight = 52;
+  const groundY = config.world.height - groundHeight;
+  const platforms = [
+    {
+      id: `ground-${levelNumber}`,
+      x: 0,
+      y: groundY,
+      width: config.world.width,
+      height: groundHeight,
+    },
+  ];
+
+  for (let index = 1; index < count; index += 1) {
+    const column = (index - 1) % 4;
+    const row = Math.floor((index - 1) / 4);
+    const width = column === 3 ? 145 : 120;
+    platforms.push({
+      id: `platform-${levelNumber}-${index}`,
+      x: clamp(170 + column * 190, 0, config.world.width - width),
+      y: clamp(groundY - 64 * (column + 1) - row * 36, 80, groundY - 48),
+      width,
+      height: 24,
+    });
+  }
+
+  return platforms;
+}
+
+function buildCollectibles(
+  config: PlatformerConfig,
+  levelId: string,
+  platformCount: number,
+  count: number,
+) {
+  const levelNumber = levelNumberFromId(levelId, 1);
+  const platforms = buildPlatforms(config, levelNumber, platformCount).slice(1);
+  const groundY = config.world.height - 52;
+
+  return Array.from({ length: count }, (_unused, index) => {
+    const platform = platforms[index % platforms.length];
+    if (platform) {
+      return {
+        id: `coin-${levelNumber}-${index + 1}`,
+        x: platform.x + platform.width / 2,
+        y: platform.y - 38,
+        radius: 14,
+      };
+    }
+
+    return {
+      id: `coin-${levelNumber}-${index + 1}`,
+      x: clamp(220 + index * 90, 80, config.world.width - 80),
+      y: groundY - 42,
+      radius: 14,
+    };
+  });
+}
+
+function goalForPlacement(
+  config: PlatformerConfig,
+  levelId: string,
+  placement: "low" | "middle" | "high",
+) {
+  const levelNumber = levelNumberFromId(levelId, 1);
+  const yOffsets = {
+    low: 182,
+    middle: 262,
+    high: 332,
+  };
+
+  return {
+    id: `goal-${levelNumber}`,
+    x: clamp(config.world.width - 108, 0, config.world.width - 54),
+    y: clamp(config.world.height - yOffsets[placement], 40, 4000),
+    width: 54,
+    height: 82,
+  };
+}
+
+function supportPlatformForGoal(
+  config: PlatformerConfig,
+  levelId: string,
+  goal: ReturnType<typeof goalForPlacement>,
+) {
+  const levelNumber = levelNumberFromId(levelId, 1);
+  const width = 230;
+
+  return {
+    id: `goal-support-${levelNumber}`,
+    x: clamp(goal.x - 162, 0, config.world.width - width),
+    y: clamp(goal.y + goal.height + 12, 80, config.world.height - 76),
+    width,
+    height: 24,
+  };
+}
+
+function needsGoalSupport(
+  config: PlatformerConfig,
+  levelId: string,
+  goal: ReturnType<typeof goalForPlacement>,
+) {
+  return (
+    supportPlatformForGoal(config, levelId, goal).y < config.world.height - 120
+  );
+}
+
+function platformsWithGoalSupport(
+  config: PlatformerConfig,
+  levelId: string,
+  platforms: PlatformerConfig["levels"][number]["platforms"],
+  goal: ReturnType<typeof goalForPlacement>,
+) {
+  const levelNumber = levelNumberFromId(levelId, 1);
+  const supportPlatform = supportPlatformForGoal(config, levelId, goal);
+  const requiresElevatedRoute = needsGoalSupport(config, levelId, goal);
+  const minimumPlatformCount = requiresElevatedRoute
+    ? MIN_ELEVATED_GOAL_PLATFORM_COUNT
+    : 2;
+  const basePlatforms = requiresElevatedRoute
+    ? buildPlatforms(
+        config,
+        levelNumber,
+        Math.max(platforms.length, minimumPlatformCount),
+      )
+    : platforms;
+  const existingSupportIndex = basePlatforms.findIndex(
+    (platform) => platform.id === supportPlatform.id,
+  );
+  if (existingSupportIndex >= 0) {
+    return basePlatforms.map((platform, index) =>
+      index === existingSupportIndex ? supportPlatform : platform,
+    );
+  }
+
+  if (
+    basePlatforms.length < minimumPlatformCount &&
+    basePlatforms.length < MAX_PLATFORMS
+  ) {
+    return [...basePlatforms, supportPlatform];
+  }
+
+  const replaceIndex = Math.max(1, basePlatforms.length - 1);
+  return basePlatforms.map((platform, index) =>
+    index === replaceIndex ? supportPlatform : platform,
+  );
+}
+
+function addGeneratedLevel(config: PlatformerConfig): PlatformerConfig {
+  if (config.levels.length >= MAX_LEVELS) {
+    return config;
+  }
+
+  const previousLevel = config.levels[config.levels.length - 1];
+  const levelNumber = nextLevelNumber(config);
+  const platformCount = Math.min(
+    previousLevel.platforms.length + 1,
+    MAX_PLATFORMS,
+  );
+  const collectibleCount = Math.min(
+    previousLevel.collectibles.length + 1,
+    MAX_COLLECTIBLES,
+  );
+  const levelId = `level-${levelNumber}`;
+  const goalPlacement =
+    platformCount >= MIN_ELEVATED_GOAL_PLATFORM_COUNT ? "high" : "low";
+  const goal = goalForPlacement(config, levelId, goalPlacement);
+  const platforms = platformsWithGoalSupport(
+    config,
+    levelId,
+    buildPlatforms(config, levelNumber, platformCount),
+    goal,
+  );
+
+  return {
+    ...config,
+    levels: [
+      ...config.levels,
+      {
+        id: levelId,
+        name: `Level ${levelNumber}`,
+        start: {
+          x: 72,
+          y: clamp(config.world.height - 110, 40, config.world.height - 1),
+        },
+        goal,
+        platforms,
+        hazards: previousLevel.hazards.map((hazard, index) => ({
+          ...hazard,
+          id: `spike-${levelNumber}-${index + 1}`,
+        })),
+        collectibles: buildCollectibles(
+          config,
+          levelId,
+          platformCount,
+          collectibleCount,
+        ),
+      },
+    ],
+  };
+}
+
 export function applyChattyEdits(
   config: PlatformerConfig,
   payload: unknown,
@@ -82,7 +376,7 @@ export function applyChattyEdits(
     throw new Error("Invalid Chatty edit payload.");
   }
 
-  const nextConfig: PlatformerConfig = structuredClone(config);
+  let nextConfig: PlatformerConfig = structuredClone(config);
   for (const edit of parsed.edits) {
     switch (edit.type) {
       case "set_character_color":
@@ -104,6 +398,86 @@ export function applyChattyEdits(
         nextConfig.levels = nextConfig.levels.map((level) =>
           level.id === edit.level_id ? { ...level, name: edit.name } : level,
         );
+        break;
+      case "set_coin_count":
+        nextConfig.levels = nextConfig.levels.map((level) =>
+          level.id === edit.level_id
+            ? {
+                ...level,
+                collectibles: buildCollectibles(
+                  nextConfig,
+                  level.id,
+                  level.platforms.length,
+                  edit.count,
+                ),
+              }
+            : level,
+        );
+        break;
+      case "set_platform_count":
+        nextConfig.levels = nextConfig.levels.map((level, index) =>
+          level.id === edit.level_id
+            ? (() => {
+                const platforms = buildPlatforms(
+                  nextConfig,
+                  levelNumberFromId(level.id, index + 1),
+                  edit.count,
+                );
+                const safePlatforms = needsGoalSupport(
+                  nextConfig,
+                  level.id,
+                  level.goal,
+                )
+                  ? platformsWithGoalSupport(
+                      nextConfig,
+                      level.id,
+                      platforms,
+                      level.goal,
+                    )
+                  : platforms;
+
+                return {
+                  ...level,
+                  platforms: safePlatforms,
+                  collectibles: buildCollectibles(
+                    nextConfig,
+                    level.id,
+                    safePlatforms.length,
+                    level.collectibles.length,
+                  ),
+                };
+              })()
+            : level,
+        );
+        break;
+      case "move_goal":
+        nextConfig.levels = nextConfig.levels.map((level) =>
+          level.id === edit.level_id
+            ? (() => {
+                const goal = goalForPlacement(
+                  nextConfig,
+                  level.id,
+                  edit.placement,
+                );
+                return {
+                  ...level,
+                  goal,
+                  platforms: platformsWithGoalSupport(
+                    nextConfig,
+                    level.id,
+                    level.platforms,
+                    goal,
+                  ),
+                };
+              })()
+            : level,
+        );
+        break;
+      case "add_level":
+        nextConfig = addGeneratedLevel(nextConfig);
+        break;
+      case "set_starting_lives":
+        nextConfig.rules.startingLives = edit.count;
         break;
     }
   }

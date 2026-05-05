@@ -281,8 +281,11 @@ function PlatformerPreviewInstance({
         className="flex items-center justify-between bg-slate-950 px-4 py-2 text-xs font-semibold tracking-wide text-white uppercase"
       >
         <span>{level?.name ?? "Level"}</span>
-        <span>
-          Coins {collectedInLevel}/{level?.collectibles.length ?? 0}
+        <span className="flex items-center gap-4">
+          <span>Lives {state.remainingLives}</span>
+          <span>
+            Coins {collectedInLevel}/{level?.collectibles.length ?? 0}
+          </span>
         </span>
       </div>
       <div className="relative flex flex-1 items-center justify-center">

@@ -81,6 +81,53 @@ const EDIT_TOOL_SCHEMA = {
               name: { type: "string", minLength: 1, maxLength: 60 },
             },
           },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "level_id", "count"],
+            properties: {
+              type: { const: "set_coin_count" },
+              level_id: { type: "string", minLength: 1, maxLength: 64 },
+              count: { type: "integer", minimum: 0, maximum: 80 },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "level_id", "count"],
+            properties: {
+              type: { const: "set_platform_count" },
+              level_id: { type: "string", minLength: 1, maxLength: 64 },
+              count: { type: "integer", minimum: 1, maximum: 40 },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "level_id", "placement"],
+            properties: {
+              type: { const: "move_goal" },
+              level_id: { type: "string", minLength: 1, maxLength: 64 },
+              placement: { enum: ["low", "middle", "high"] },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type"],
+            properties: {
+              type: { const: "add_level" },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "count"],
+            properties: {
+              type: { const: "set_starting_lives" },
+              count: { type: "integer", minimum: 1, maximum: 9 },
+            },
+          },
         ],
       },
     },
@@ -130,6 +177,56 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
     };
   }
 
+  if (
+    lowerPrompt.includes("coin") ||
+    lowerPrompt.includes("platform") ||
+    lowerPrompt.includes("door") ||
+    lowerPrompt.includes("level") ||
+    lowerPrompt.includes("lives") ||
+    lowerPrompt.includes("life")
+  ) {
+    const edits: ChattyEditPayload["edits"] = [];
+    if (lowerPrompt.includes("lives") || lowerPrompt.includes("life")) {
+      edits.push({
+        type: "set_starting_lives",
+        count: 5,
+      });
+    }
+    if (lowerPrompt.includes("coin")) {
+      edits.push({
+        type: "set_coin_count",
+        level_id: "level-1",
+        count: 4,
+      });
+    }
+    if (lowerPrompt.includes("platform")) {
+      edits.push({
+        type: "set_platform_count",
+        level_id: "level-1",
+        count: 5,
+      });
+    }
+    if (lowerPrompt.includes("door")) {
+      edits.push({
+        type: "move_goal",
+        level_id: "level-1",
+        placement: "high",
+      });
+    }
+    if (lowerPrompt.includes("level")) {
+      edits.push({ type: "add_level" });
+    }
+
+    return {
+      kind: "edit",
+      reply: "I made the level feel bigger.",
+      editPayload: {
+        schema_version: 1,
+        edits,
+      },
+    };
+  }
+
   if (lowerPrompt.includes("blue")) {
     return {
       kind: "edit",
@@ -175,7 +272,7 @@ export const anthropicChattyModelClient: ChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly game editing assistant for a platformer game.\n\nYou can make these changes:\n- Character color (any color)\n- Character name\n- Character speed (50-1000)\n- Character jump height (100-2000)\n- World background color (any color)\n- Level name\n\nIf the user's request maps to one or more of these, call the apply_platformer_edits tool. If it does not, reply with a short, friendly sentence explaining that you can't do that yet. Do not force an unrelated edit. Do not generate code.",
+        "You are Chatty, a kid-friendly game editing assistant for a platformer game.\n\nYou can make these changes:\n- Character color (any color)\n- Character name\n- Character speed (50-1000)\n- Character jump height (100-2000)\n- World background color (any color)\n- Level name\n- Coin count for a level\n- Platform count for a level\n- Door position for a level using low, middle, or high safe placements\n- Add a new level using a safe template\n- Starting lives (1-9)\n\nIf the user's request maps to one or more of these, call the apply_platformer_edits tool. Use the level ids from current_config, and default to level-1 when the request does not name a level. If adding a level, use the add_level command; the app will make it one step bigger than the previous highest level. If it does not, reply with a short, friendly sentence explaining that you can't do that yet. Do not force an unrelated edit. Do not generate code.",
       messages: [
         {
           role: "user",

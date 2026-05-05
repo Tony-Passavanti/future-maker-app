@@ -42,18 +42,21 @@ const logEventMocks = vi.hoisted(() => ({
   logEvent: vi.fn(),
 }));
 
-vi.mock("@/lib/imageGeneration/generateImagePreview", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/lib/imageGeneration/generateImagePreview")
-    >();
-  return {
-    ...actual,
-    generateImagePreview: vi.fn(async () => ({
-      imageDataUrl: imagePreviewDataUrl,
-    })),
-  };
-});
+vi.mock(
+  "@/lib/imageGeneration/generateImagePreview",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/imageGeneration/generateImagePreview")
+      >();
+    return {
+      ...actual,
+      generateImagePreview: vi.fn(async () => ({
+        imageDataUrl: imagePreviewDataUrl,
+      })),
+    };
+  },
+);
 
 vi.mock("@/lib/imageGeneration/storeGeneratedImage", () => ({
   storeGeneratedImagePreview: imageStoreMocks.storeGeneratedImagePreview,
@@ -230,7 +233,7 @@ describe("generateChattyImagePreviewForUser", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, and level names.",
+        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, level names, coins, platforms, doors, and levels.",
     });
     expect(events).toEqual([
       { event_type: "safety_event", ref_table: "safety_events" },
@@ -455,7 +458,9 @@ describe("generateChattyImagePreviewForUser", () => {
       expect(consoleWarn).toHaveBeenCalledWith(
         "Generated image preview reject received an invalid token.",
       );
-      expect(imageStoreMocks.removeGeneratedImagePreview).not.toHaveBeenCalled();
+      expect(
+        imageStoreMocks.removeGeneratedImagePreview,
+      ).not.toHaveBeenCalled();
 
       const { data: events } = await admin
         .from("events")

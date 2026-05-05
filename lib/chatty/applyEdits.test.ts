@@ -21,6 +21,147 @@ describe("applyChattyEdits", () => {
     });
   });
 
+  test("applies bounded layout edit commands", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [
+        { type: "set_coin_count", level_id: "level-1", count: 4 },
+        { type: "set_platform_count", level_id: "level-1", count: 5 },
+        { type: "move_goal", level_id: "level-1", placement: "high" },
+      ],
+    });
+
+    expect(result.levels[0].collectibles).toHaveLength(4);
+    expect(result.levels[0].platforms).toHaveLength(5);
+    expect(result.levels[0].goal).toMatchObject({
+      id: "goal-1",
+      x: 852,
+      y: 208,
+    });
+  });
+
+  test("adds a level with one more coin and platform than the previous highest level", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [{ type: "add_level" }],
+    });
+
+    const addedLevel = result.levels[3];
+
+    expect(result.levels).toHaveLength(4);
+    expect(addedLevel).toMatchObject({
+      id: "level-4",
+      name: "Level 4",
+      start: { x: 72, y: 430 },
+    });
+    expect(addedLevel.collectibles).toHaveLength(3);
+    expect(addedLevel.platforms).toHaveLength(6);
+    expect(addedLevel.goal).toMatchObject({
+      id: "goal-4",
+      x: 852,
+      y: 208,
+    });
+  });
+
+  test("adds a reachable level after the previous level has a low platform count", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [
+        { type: "move_goal", level_id: "level-3", placement: "low" },
+        { type: "set_platform_count", level_id: "level-3", count: 1 },
+        { type: "add_level" },
+      ],
+    });
+
+    const addedLevel = result.levels[3];
+    const platformIds = addedLevel.platforms.map((platform) => platform.id);
+
+    expect(addedLevel.goal).toMatchObject({
+      id: "goal-4",
+      x: 852,
+      y: 358,
+    });
+    expect(platformIds).toEqual(["ground-4", "goal-support-4"]);
+    expect(addedLevel.collectibles).toHaveLength(3);
+  });
+
+  test("moving a door higher adds reachable support geometry", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [{ type: "move_goal", level_id: "level-1", placement: "high" }],
+    });
+
+    const level = result.levels[0];
+    const supportPlatform = level.platforms.find(
+      (platform) => platform.id === "goal-support-1",
+    );
+
+    expect(level.goal).toMatchObject({
+      id: "goal-1",
+      x: 852,
+      y: 208,
+    });
+    expect(supportPlatform).toMatchObject({
+      x: 690,
+      y: 302,
+      width: 230,
+      height: 24,
+    });
+  });
+
+  test("preserves a reachable high-door route when platform count is low", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [
+        { type: "set_platform_count", level_id: "level-1", count: 1 },
+        { type: "move_goal", level_id: "level-1", placement: "high" },
+      ],
+    });
+
+    const platformIds = result.levels[0].platforms.map(
+      (platform) => platform.id,
+    );
+
+    expect(platformIds).toEqual([
+      "ground-1",
+      "platform-1-1",
+      "platform-1-2",
+      "platform-1-3",
+      "goal-support-1",
+    ]);
+  });
+
+  test("preserves high-door support when platform count runs after the door move", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [
+        { type: "move_goal", level_id: "level-1", placement: "high" },
+        { type: "set_platform_count", level_id: "level-1", count: 1 },
+      ],
+    });
+
+    const platformIds = result.levels[0].platforms.map(
+      (platform) => platform.id,
+    );
+
+    expect(platformIds).toEqual([
+      "ground-1",
+      "platform-1-1",
+      "platform-1-2",
+      "platform-1-3",
+      "goal-support-1",
+    ]);
+  });
+
+  test("applies a starting lives edit", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [{ type: "set_starting_lives", count: 5 }],
+    });
+
+    expect(result.rules.startingLives).toBe(5);
+  });
+
   test("rejects edits outside the bounded schema", () => {
     expect(() =>
       applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {

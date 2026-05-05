@@ -66,6 +66,45 @@ describe("platformer engine", () => {
     expect(getLevelOverlayText(config, dead)).toBe("Try again - Press Space");
   });
 
+  test("losing all lives ends the game", () => {
+    const config = {
+      ...DEFAULT_PLATFORMER_CONFIG,
+      rules: { startingLives: 2 },
+    };
+    const hazard = config.levels[0].hazards[0];
+    const readyState = createPlatformerState(config);
+    const firstHazardState = {
+      ...startCurrentLevel(config, readyState),
+      player: {
+        ...readyState.player,
+        x: hazard.x,
+        y: hazard.y,
+      },
+    };
+
+    const firstDeath = stepPlatformer(config, firstHazardState, {}, 16);
+    const restarted = startCurrentLevel(config, firstDeath);
+    const secondHazardState = {
+      ...restarted,
+      player: {
+        ...restarted.player,
+        x: hazard.x,
+        y: hazard.y,
+      },
+    };
+    const gameOver = stepPlatformer(config, secondHazardState, {}, 16);
+
+    expect(firstDeath.status).toBe("dead");
+    expect(firstDeath.remainingLives).toBe(1);
+    expect(restarted.status).toBe("playing");
+    expect(restarted.remainingLives).toBe(1);
+    expect(gameOver.status).toBe("gameOver");
+    expect(gameOver.remainingLives).toBe(0);
+    expect(getLevelOverlayText(config, gameOver)).toBe(
+      "Game over - Press Space",
+    );
+  });
+
   test("reaching a goal shows level complete before auto-advancing", () => {
     const config = DEFAULT_PLATFORMER_CONFIG;
     const goal = config.levels[0].goal;
