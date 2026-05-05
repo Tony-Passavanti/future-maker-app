@@ -337,6 +337,16 @@ describe("anthropicChattyModelClient", () => {
 
     await expect(
       anthropicChattyModelClient({
+        prompt: "do I have lives left?",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Ask me to change starting lives and tell me a number.",
+    });
+
+    await expect(
+      anthropicChattyModelClient({
         prompt: "give me five lives",
         config: DEFAULT_PLATFORMER_CONFIG,
       }),

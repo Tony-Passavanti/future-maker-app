@@ -200,12 +200,15 @@ function hasStartingLivesIntent(prompt: string) {
   return (
     mentionsLives &&
     !hasReadOnlyStartingLivesIntent(prompt) &&
-    /\b(set|change|make|give|start|starting|have)\b.*\blives?\b/.test(prompt)
+    /\b(set|change|make|give|start|starting)\b.*\blives?\b/.test(prompt)
   );
 }
 
 function hasReadOnlyStartingLivesIntent(prompt: string) {
-  return /\b(how\s+many|what|show|tell\s+me)\b.*\blives?\b/.test(prompt);
+  return (
+    /\b(how\s+many|what|show|tell\s+me)\b.*\blives?\b/.test(prompt) ||
+    /\bdo\s+i\s+have\b.*\blives?\b/.test(prompt)
+  );
 }
 
 function requestedLevelIdFromPrompt(prompt: string) {
