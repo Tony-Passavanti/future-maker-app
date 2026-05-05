@@ -398,6 +398,60 @@ describe("anthropicChattyModelClient", () => {
     });
   });
 
+  test("requires explicit layout edit intent in fake mode", async () => {
+    vi.stubEnv("FMS_FAKE_CHATTY", "1");
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "how many coins are in level 1?",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Ask me to change coins, platforms, or the door.",
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "show me the platforms on level 1",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Ask me to change coins, platforms, or the door.",
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "where is the door in level 1?",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Ask me to change coins, platforms, or the door.",
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "are there coins in level 1?",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Ask me to change coins, platforms, or the door.",
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "does level 1 have platforms?",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Ask me to change coins, platforms, or the door.",
+    });
+  });
+
   test("merges edits from every returned Anthropic edit tool call", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_FAKE_CHATTY", "0");

@@ -211,6 +211,22 @@ function hasReadOnlyStartingLivesIntent(prompt: string) {
   );
 }
 
+function hasLayoutEditIntent(prompt: string) {
+  return /\b(add|set|change|make|move|raise|lower|increase|decrease)\b.*\b(coins?|platforms?|doors?)\b/.test(
+    prompt,
+  );
+}
+
+function hasLayoutMention(prompt: string) {
+  return /\b(coins?|platforms?|doors?)\b/.test(prompt);
+}
+
+function hasReadOnlyLayoutIntent(prompt: string) {
+  return /\b(how\s+many|what|where|which|list|show|tell\s+me)\b.*\b(coins?|platforms?|doors?)\b/.test(
+    prompt,
+  );
+}
+
 function requestedLevelIdFromPrompt(prompt: string) {
   const match = /\blevel\s+(\d+)\b/.exec(prompt);
   const levelNumber = match ? Number(match[1]) : 1;
@@ -226,6 +242,7 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
   const wantsLevelName = hasLevelNameIntent(lowerPrompt);
   const wantsAddLevel = hasExplicitAddLevelIntent(lowerPrompt);
   const wantsStartingLives = hasStartingLivesIntent(lowerPrompt);
+  const wantsLayoutEdit = hasLayoutEditIntent(lowerPrompt);
   const requestedLevelId = requestedLevelIdFromPrompt(lowerPrompt);
   if (lowerPrompt.includes("slow")) {
     await new Promise((resolve) => setTimeout(resolve, 750));
@@ -252,10 +269,28 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
     };
   }
 
+  if (hasReadOnlyLayoutIntent(lowerPrompt)) {
+    return {
+      kind: "decline",
+      reply: "Ask me to change coins, platforms, or the door.",
+    };
+  }
+
   if (
-    lowerPrompt.includes("coin") ||
-    lowerPrompt.includes("platform") ||
-    lowerPrompt.includes("door") ||
+    hasLayoutMention(lowerPrompt) &&
+    !wantsLayoutEdit &&
+    !wantsAddLevel &&
+    !wantsLevelName &&
+    !wantsStartingLives
+  ) {
+    return {
+      kind: "decline",
+      reply: "Ask me to change coins, platforms, or the door.",
+    };
+  }
+
+  if (
+    wantsLayoutEdit ||
     wantsAddLevel ||
     wantsLevelName ||
     wantsStartingLives
@@ -274,21 +309,21 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
         count: 5,
       });
     }
-    if (lowerPrompt.includes("coin")) {
+    if (wantsLayoutEdit && lowerPrompt.includes("coin")) {
       edits.push({
         type: "set_coin_count",
         level_id: requestedLevelId,
         count: 4,
       });
     }
-    if (lowerPrompt.includes("platform")) {
+    if (wantsLayoutEdit && lowerPrompt.includes("platform")) {
       edits.push({
         type: "set_platform_count",
         level_id: requestedLevelId,
         count: 5,
       });
     }
-    if (lowerPrompt.includes("door")) {
+    if (wantsLayoutEdit && lowerPrompt.includes("door")) {
       edits.push({
         type: "move_goal",
         level_id: requestedLevelId,

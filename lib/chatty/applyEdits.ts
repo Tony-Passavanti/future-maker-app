@@ -312,6 +312,26 @@ function platformsWithGoalSupport(
   );
 }
 
+function samePlatformGeometry(
+  left: PlatformerConfig["levels"][number]["platforms"],
+  right: PlatformerConfig["levels"][number]["platforms"],
+) {
+  return (
+    left.length === right.length &&
+    left.every((platform, index) => {
+      const other = right[index];
+      return (
+        other &&
+        platform.id === other.id &&
+        platform.x === other.x &&
+        platform.y === other.y &&
+        platform.width === other.width &&
+        platform.height === other.height
+      );
+    })
+  );
+}
+
 function addGeneratedLevel(config: PlatformerConfig): PlatformerConfig {
   if (config.levels.length >= MAX_LEVELS) {
     throw new Error("Cannot add more than 50 levels.");
@@ -464,16 +484,22 @@ export function applyChattyEdits(
                   level.platforms,
                   goal,
                 );
+                const platformGeometryChanged = !samePlatformGeometry(
+                  safePlatforms,
+                  level.platforms,
+                );
                 return {
                   ...level,
                   goal,
                   platforms: safePlatforms,
-                  collectibles: buildCollectiblesForPlatforms(
-                    nextConfig,
-                    level.id,
-                    safePlatforms.slice(1),
-                    level.collectibles.length,
-                  ),
+                  collectibles: platformGeometryChanged
+                    ? buildCollectiblesForPlatforms(
+                        nextConfig,
+                        level.id,
+                        safePlatforms.slice(1),
+                        level.collectibles.length,
+                      )
+                    : level.collectibles,
                 };
               })()
             : level,

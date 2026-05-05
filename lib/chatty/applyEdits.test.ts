@@ -146,6 +146,42 @@ describe("applyChattyEdits", () => {
     );
   });
 
+  test("moving a door lower preserves existing collectible placement", () => {
+    const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [{ type: "move_goal", level_id: "level-3", placement: "low" }],
+    });
+
+    expect(result.levels[2].collectibles).toEqual(
+      DEFAULT_PLATFORMER_CONFIG.levels[2].collectibles,
+    );
+  });
+
+  test("moving a door to the same elevated placement preserves existing collectible placement", () => {
+    const configured = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
+      schema_version: 1,
+      edits: [{ type: "move_goal", level_id: "level-1", placement: "high" }],
+    });
+    const customCollectibles = [
+      { id: "custom-coin", x: 444, y: 222, radius: 14 },
+    ];
+    const configuredWithCustomCoins = {
+      ...configured,
+      levels: configured.levels.map((level) =>
+        level.id === "level-1"
+          ? { ...level, collectibles: customCollectibles }
+          : level,
+      ),
+    };
+
+    const result = applyChattyEdits(configuredWithCustomCoins, {
+      schema_version: 1,
+      edits: [{ type: "move_goal", level_id: "level-1", placement: "high" }],
+    });
+
+    expect(result.levels[0].collectibles).toEqual(customCollectibles);
+  });
+
   test("moving a door recomputes collectibles for rewritten support geometry", () => {
     const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
       schema_version: 1,
