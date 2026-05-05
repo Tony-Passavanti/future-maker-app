@@ -314,6 +314,44 @@ describe("anthropicChattyModelClient", () => {
     });
   });
 
+  test("uses requested level ids for fake mode layout edits", async () => {
+    vi.stubEnv("FMS_FAKE_CHATTY", "1");
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "add coins, add platforms, and move the door on level 3",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made the level feel bigger.",
+      editPayload: {
+        schema_version: 1,
+        edits: [
+          { type: "set_coin_count", level_id: "level-3", count: 4 },
+          { type: "set_platform_count", level_id: "level-3", count: 5 },
+          { type: "move_goal", level_id: "level-3", placement: "high" },
+        ],
+      },
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "rename level 2 to Moon Base",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I renamed Level 2.",
+      editPayload: {
+        schema_version: 1,
+        edits: [
+          { type: "set_level_name", level_id: "level-2", name: "Moon Base" },
+        ],
+      },
+    });
+  });
+
   test("merges edits from every returned Anthropic edit tool call", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_FAKE_CHATTY", "0");

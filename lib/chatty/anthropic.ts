@@ -185,10 +185,21 @@ function hasLevelNameIntent(prompt: string) {
   return /\blevel\s+names?\b/.test(prompt) || prompt.includes("rename level");
 }
 
+function requestedLevelIdFromPrompt(prompt: string) {
+  const match = /\blevel\s+(\d+)\b/.exec(prompt);
+  const levelNumber = match ? Number(match[1]) : 1;
+  return `level-${Math.max(1, levelNumber)}`;
+}
+
+function levelNameForReply(levelId: string) {
+  return levelId.replace(/^level-/, "Level ");
+}
+
 export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
   const lowerPrompt = prompt.toLowerCase();
   const wantsLevelName = hasLevelNameIntent(lowerPrompt);
   const wantsAddLevel = hasExplicitAddLevelIntent(lowerPrompt);
+  const requestedLevelId = requestedLevelIdFromPrompt(lowerPrompt);
   if (lowerPrompt.includes("slow")) {
     await new Promise((resolve) => setTimeout(resolve, 750));
   }
@@ -213,7 +224,7 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
     if (wantsLevelName) {
       edits.push({
         type: "set_level_name",
-        level_id: "level-1",
+        level_id: requestedLevelId,
         name: "Moon Base",
       });
     }
@@ -226,21 +237,21 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
     if (lowerPrompt.includes("coin")) {
       edits.push({
         type: "set_coin_count",
-        level_id: "level-1",
+        level_id: requestedLevelId,
         count: 4,
       });
     }
     if (lowerPrompt.includes("platform")) {
       edits.push({
         type: "set_platform_count",
-        level_id: "level-1",
+        level_id: requestedLevelId,
         count: 5,
       });
     }
     if (lowerPrompt.includes("door")) {
       edits.push({
         type: "move_goal",
-        level_id: "level-1",
+        level_id: requestedLevelId,
         placement: "high",
       });
     }
@@ -252,7 +263,7 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
       kind: "edit",
       reply:
         edits.length === 1 && edits[0]?.type === "set_level_name"
-          ? "I renamed Level 1."
+          ? `I renamed ${levelNameForReply(requestedLevelId)}.`
           : "I made the level feel bigger.",
       editPayload: {
         schema_version: 1,
