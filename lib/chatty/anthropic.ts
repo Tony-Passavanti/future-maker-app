@@ -194,6 +194,20 @@ function hasReadOnlyLevelNameIntent(prompt: string) {
   );
 }
 
+function hasStartingLivesIntent(prompt: string) {
+  const mentionsLives = /\blives?\b/.test(prompt);
+
+  return (
+    mentionsLives &&
+    !hasReadOnlyStartingLivesIntent(prompt) &&
+    /\b(set|change|make|give|start|starting|have)\b.*\blives?\b/.test(prompt)
+  );
+}
+
+function hasReadOnlyStartingLivesIntent(prompt: string) {
+  return /\b(how\s+many|what|show|tell\s+me)\b.*\blives?\b/.test(prompt);
+}
+
 function requestedLevelIdFromPrompt(prompt: string) {
   const match = /\blevel\s+(\d+)\b/.exec(prompt);
   const levelNumber = match ? Number(match[1]) : 1;
@@ -208,6 +222,7 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
   const lowerPrompt = prompt.toLowerCase();
   const wantsLevelName = hasLevelNameIntent(lowerPrompt);
   const wantsAddLevel = hasExplicitAddLevelIntent(lowerPrompt);
+  const wantsStartingLives = hasStartingLivesIntent(lowerPrompt);
   const requestedLevelId = requestedLevelIdFromPrompt(lowerPrompt);
   if (lowerPrompt.includes("slow")) {
     await new Promise((resolve) => setTimeout(resolve, 750));
@@ -227,14 +242,20 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
     };
   }
 
+  if (hasReadOnlyStartingLivesIntent(lowerPrompt)) {
+    return {
+      kind: "decline",
+      reply: "Ask me to change starting lives and tell me a number.",
+    };
+  }
+
   if (
     lowerPrompt.includes("coin") ||
     lowerPrompt.includes("platform") ||
     lowerPrompt.includes("door") ||
     wantsAddLevel ||
     wantsLevelName ||
-    lowerPrompt.includes("lives") ||
-    lowerPrompt.includes("life")
+    wantsStartingLives
   ) {
     const edits: ChattyEditPayload["edits"] = [];
     if (wantsLevelName) {
@@ -244,7 +265,7 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
         name: "Moon Base",
       });
     }
-    if (lowerPrompt.includes("lives") || lowerPrompt.includes("life")) {
+    if (wantsStartingLives) {
       edits.push({
         type: "set_starting_lives",
         count: 5,

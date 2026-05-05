@@ -63,6 +63,32 @@ describe("applyChattyEdits", () => {
     });
   });
 
+  test("rejects add_level when the level cap is reached", () => {
+    const fullConfig = {
+      ...DEFAULT_PLATFORMER_CONFIG,
+      levels: Array.from({ length: 50 }, (_unused, index) => {
+        const levelNumber = index + 1;
+        const sourceLevel =
+          DEFAULT_PLATFORMER_CONFIG.levels[
+            index % DEFAULT_PLATFORMER_CONFIG.levels.length
+          ];
+
+        return {
+          ...sourceLevel,
+          id: `level-${levelNumber}`,
+          name: `Level ${levelNumber}`,
+        };
+      }),
+    };
+
+    expect(() =>
+      applyChattyEdits(fullConfig, {
+        schema_version: 1,
+        edits: [{ type: "add_level" }],
+      }),
+    ).toThrow("Cannot add more than 50 levels.");
+  });
+
   test("adds a reachable level after the previous level has a low platform count", () => {
     const result = applyChattyEdits(DEFAULT_PLATFORMER_CONFIG, {
       schema_version: 1,

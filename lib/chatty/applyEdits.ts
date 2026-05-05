@@ -314,7 +314,7 @@ function platformsWithGoalSupport(
 
 function addGeneratedLevel(config: PlatformerConfig): PlatformerConfig {
   if (config.levels.length >= MAX_LEVELS) {
-    return config;
+    throw new Error("Cannot add more than 50 levels.");
   }
 
   const previousLevel = config.levels[config.levels.length - 1];

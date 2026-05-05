@@ -322,6 +322,34 @@ describe("anthropicChattyModelClient", () => {
     });
   });
 
+  test("requires explicit starting-lives edit intent in fake mode", async () => {
+    vi.stubEnv("FMS_FAKE_CHATTY", "1");
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "how many lives do I have?",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Ask me to change starting lives and tell me a number.",
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "give me five lives",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made the level feel bigger.",
+      editPayload: {
+        schema_version: 1,
+        edits: [{ type: "set_starting_lives", count: 5 }],
+      },
+    });
+  });
+
   test("uses requested level ids for fake mode layout edits", async () => {
     vi.stubEnv("FMS_FAKE_CHATTY", "1");
 
