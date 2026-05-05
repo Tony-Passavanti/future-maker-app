@@ -182,7 +182,16 @@ function hasExplicitAddLevelIntent(prompt: string) {
 }
 
 function hasLevelNameIntent(prompt: string) {
-  return /\blevel\s+names?\b/.test(prompt) || prompt.includes("rename level");
+  return (
+    /\b(rename|name)\s+(the\s+)?level\s+\d*\b/.test(prompt) ||
+    /\b(set|change)\s+(the\s+)?level\s+(\d+\s+)?names?\b/.test(prompt)
+  );
+}
+
+function hasReadOnlyLevelNameIntent(prompt: string) {
+  return /\b(what|which|list|show|tell\s+me)\b.*\blevel\s+names?\b/.test(
+    prompt,
+  );
 }
 
 function requestedLevelIdFromPrompt(prompt: string) {
@@ -208,6 +217,13 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
     return {
       kind: "decline",
       reply: "Sorry, I can't do that quite yet!",
+    };
+  }
+
+  if (hasReadOnlyLevelNameIntent(lowerPrompt)) {
+    return {
+      kind: "decline",
+      reply: "Ask me to rename a specific level and tell me the new name.",
     };
   }
 

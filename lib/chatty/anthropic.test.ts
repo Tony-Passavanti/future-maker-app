@@ -176,17 +176,25 @@ describe("anthropicChattyModelClient", () => {
 
     await expect(
       anthropicChattyModelClient({
-        prompt: "add a level name Moon Base",
+        prompt: "what are the level names?",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Ask me to rename a specific level and tell me the new name.",
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "change level 1 harder",
         config: DEFAULT_PLATFORMER_CONFIG,
       }),
     ).resolves.toEqual({
       kind: "edit",
-      reply: "I renamed Level 1.",
+      reply: "I made a small jump-height tweak.",
       editPayload: {
         schema_version: 1,
-        edits: [
-          { type: "set_level_name", level_id: "level-1", name: "Moon Base" },
-        ],
+        edits: [{ type: "set_character_jump_velocity", jump_velocity: 760 }],
       },
     });
 
