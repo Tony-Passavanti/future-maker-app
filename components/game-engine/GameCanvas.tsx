@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from "react";
 
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { GameRenderer } from "@/lib/game-engine/GameRenderer";
@@ -16,12 +23,17 @@ type GameCanvasProps = {
   mode?: "edit" | "play";
 };
 
+type DialogueTimeoutRef = MutableRefObject<number | null>;
+
+const DIALOGUE_HOLD_MS = 3000;
+
 export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<GameRenderer | null>(null);
   const inputRef = useRef<RuntimeInputState>(createEmptyInputState());
   const pressedKeysRef = useRef(new Set<string>());
   const interactionRequestedRef = useRef(false);
+  const dialogueTimeoutRef = useRef<number | null>(null);
   const [playUiState, setPlayUiState] = useState(() =>
     createPlayUiState(document),
   );
@@ -63,6 +75,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
     if (mode !== "play") {
       resetInput(inputState, pressedKeys);
       interactionRequestedRef.current = false;
+      clearDialogueTimeout(dialogueTimeoutRef);
       return;
     }
 
@@ -95,6 +108,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
       window.removeEventListener("keyup", handleKeyUp);
       resetInput(inputState, pressedKeys);
       interactionRequestedRef.current = false;
+      clearDialogueTimeout(dialogueTimeoutRef);
     };
   }, [mode]);
 
@@ -144,6 +158,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
               showDialogue,
               setPlayUiState,
               playUiStateKeyRef,
+              dialogueTimeoutRef,
             );
           })
           .catch((error: unknown) => {
@@ -161,6 +176,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
     return () => {
       disposed = true;
       window.cancelAnimationFrame(animationFrameId);
+      clearDialogueTimeout(dialogueTimeoutRef);
     };
   }, [document, mode]);
 
@@ -312,18 +328,75 @@ const updatePlayUiState = (
   document: GameDocument,
   runtime: GameRuntimeState,
   showDialogue: boolean,
-  setPlayUiState: (state: PlayUiState) => void,
+  setPlayUiState: Dispatch<SetStateAction<PlayUiState>>,
   playUiStateKeyRef: MutableRefObject<string>,
+  dialogueTimeoutRef: DialogueTimeoutRef,
 ) => {
   const nextState = createPlayUiState(document, runtime, showDialogue);
-  const nextKey = createPlayUiStateKey(nextState);
 
-  if (nextKey === playUiStateKeyRef.current) {
+  if (showDialogue) {
+    clearDialogueTimeout(dialogueTimeoutRef);
+    if (nextState.dialogueLines.length > 0) {
+      scheduleDialogueClear(
+        setPlayUiState,
+        playUiStateKeyRef,
+        dialogueTimeoutRef,
+      );
+    }
+  }
+
+  setPlayUiState((currentState) => {
+    const stateWithHeldDialogue =
+      !showDialogue &&
+      dialogueTimeoutRef.current !== null &&
+      currentState.dialogueLines.length > 0
+        ? {
+            ...nextState,
+            speaker: currentState.speaker,
+            dialogueLines: currentState.dialogueLines,
+          }
+        : nextState;
+    const nextKey = createPlayUiStateKey(stateWithHeldDialogue);
+
+    if (nextKey === playUiStateKeyRef.current) {
+      return currentState;
+    }
+
+    playUiStateKeyRef.current = nextKey;
+    return stateWithHeldDialogue;
+  });
+};
+
+const scheduleDialogueClear = (
+  setPlayUiState: Dispatch<SetStateAction<PlayUiState>>,
+  playUiStateKeyRef: MutableRefObject<string>,
+  dialogueTimeoutRef: DialogueTimeoutRef,
+) => {
+  dialogueTimeoutRef.current = window.setTimeout(() => {
+    setPlayUiState((currentState) => {
+      if (currentState.dialogueLines.length === 0) {
+        return currentState;
+      }
+
+      const nextState = {
+        ...currentState,
+        speaker: null,
+        dialogueLines: [],
+      };
+      playUiStateKeyRef.current = createPlayUiStateKey(nextState);
+      return nextState;
+    });
+    dialogueTimeoutRef.current = null;
+  }, DIALOGUE_HOLD_MS);
+};
+
+const clearDialogueTimeout = (dialogueTimeoutRef: DialogueTimeoutRef) => {
+  if (dialogueTimeoutRef.current === null) {
     return;
   }
 
-  playUiStateKeyRef.current = nextKey;
-  setPlayUiState(nextState);
+  window.clearTimeout(dialogueTimeoutRef.current);
+  dialogueTimeoutRef.current = null;
 };
 
 const createPlayUiStateKey = (state: PlayUiState): string =>

@@ -156,7 +156,8 @@ The current V1 editor surface shows:
 - Play mode advances the V1 runtime on animation frames, with Arrow keys or
   WASD moving the player in the Pixi preview
 - a Play-mode HUD that shows the objective, light-shard progress, interaction
-  prompts, NPC/item dialogue, and completion feedback
+  prompts, NPC/item dialogue that remains visible briefly after interaction,
+  and completion feedback
 - an enforced first-game loop: talk to Elder Mira, collect all three light
   shards, then enter the Moon Gate after it wakes up
 - a **Save** button that writes a normalized V1 document version and restores it on reload
