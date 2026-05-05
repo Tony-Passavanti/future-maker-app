@@ -155,6 +155,165 @@ describe("anthropicChattyModelClient", () => {
     );
   });
 
+  test("does not add a level for level-name prompts in fake mode", async () => {
+    vi.stubEnv("FMS_FAKE_CHATTY", "1");
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "rename level 1 to Moon Base",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I renamed Level 1.",
+      editPayload: {
+        schema_version: 1,
+        edits: [
+          { type: "set_level_name", level_id: "level-1", name: "Moon Base" },
+        ],
+      },
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "add a level name Moon Base",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I renamed Level 1.",
+      editPayload: {
+        schema_version: 1,
+        edits: [
+          { type: "set_level_name", level_id: "level-1", name: "Moon Base" },
+        ],
+      },
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "rename level 1 to Moon Base and add more levels",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made the level feel bigger.",
+      editPayload: {
+        schema_version: 1,
+        edits: [
+          { type: "set_level_name", level_id: "level-1", name: "Moon Base" },
+          { type: "add_level" },
+        ],
+      },
+    });
+  });
+
+  test("does not add a level for non-creation level prompts in fake mode", async () => {
+    vi.stubEnv("FMS_FAKE_CHATTY", "1");
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "make level 1 harder",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made a small jump-height tweak.",
+      editPayload: {
+        schema_version: 1,
+        edits: [{ type: "set_character_jump_velocity", jump_velocity: 760 }],
+      },
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "make a level harder",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made a small jump-height tweak.",
+      editPayload: {
+        schema_version: 1,
+        edits: [{ type: "set_character_jump_velocity", jump_velocity: 760 }],
+      },
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "no more levels",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made a small jump-height tweak.",
+      editPayload: {
+        schema_version: 1,
+        edits: [{ type: "set_character_jump_velocity", jump_velocity: 760 }],
+      },
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "don't add more levels",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made a small jump-height tweak.",
+      editPayload: {
+        schema_version: 1,
+        edits: [{ type: "set_character_jump_velocity", jump_velocity: 760 }],
+      },
+    });
+  });
+
+  test("adds a level for plural add-level prompts in fake mode", async () => {
+    vi.stubEnv("FMS_FAKE_CHATTY", "1");
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "add more levels",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made the level feel bigger.",
+      editPayload: {
+        schema_version: 1,
+        edits: [{ type: "add_level" }],
+      },
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "add a new level",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made the level feel bigger.",
+      editPayload: {
+        schema_version: 1,
+        edits: [{ type: "add_level" }],
+      },
+    });
+
+    await expect(
+      anthropicChattyModelClient({
+        prompt: "create a new level",
+        config: DEFAULT_PLATFORMER_CONFIG,
+      }),
+    ).resolves.toEqual({
+      kind: "edit",
+      reply: "I made the level feel bigger.",
+      editPayload: {
+        schema_version: 1,
+        edits: [{ type: "add_level" }],
+      },
+    });
+  });
+
   test("merges edits from every returned Anthropic edit tool call", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_FAKE_CHATTY", "0");

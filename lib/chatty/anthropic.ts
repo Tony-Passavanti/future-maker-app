@@ -164,8 +164,31 @@ function editsFromToolInput(input: unknown): ChattyEditPayload["edits"] {
   return input.edits as ChattyEditPayload["edits"];
 }
 
+function hasExplicitAddLevelIntent(prompt: string) {
+  const isNegated =
+    /\b(do\s+not|don't|dont|never)\s+(add|create|make)\b.*\blevels?\b/.test(
+      prompt,
+    ) || /\bno\s+more\s+levels?\b/.test(prompt);
+
+  return (
+    !isNegated &&
+    (/\b(add|create)\s+(a\s+|an\s+)?(new\s+|another\s+|extra\s+|more\s+)?levels?\b(?!\s+names?\b)/.test(
+      prompt,
+    ) ||
+      /\bmake\s+(a\s+|an\s+)?(new|another|extra|more)\s+levels?\b(?!\s+names?\b)/.test(
+        prompt,
+      ))
+  );
+}
+
+function hasLevelNameIntent(prompt: string) {
+  return /\blevel\s+names?\b/.test(prompt) || prompt.includes("rename level");
+}
+
 export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
   const lowerPrompt = prompt.toLowerCase();
+  const wantsLevelName = hasLevelNameIntent(lowerPrompt);
+  const wantsAddLevel = hasExplicitAddLevelIntent(lowerPrompt);
   if (lowerPrompt.includes("slow")) {
     await new Promise((resolve) => setTimeout(resolve, 750));
   }
@@ -181,11 +204,19 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
     lowerPrompt.includes("coin") ||
     lowerPrompt.includes("platform") ||
     lowerPrompt.includes("door") ||
-    lowerPrompt.includes("level") ||
+    wantsAddLevel ||
+    wantsLevelName ||
     lowerPrompt.includes("lives") ||
     lowerPrompt.includes("life")
   ) {
     const edits: ChattyEditPayload["edits"] = [];
+    if (wantsLevelName) {
+      edits.push({
+        type: "set_level_name",
+        level_id: "level-1",
+        name: "Moon Base",
+      });
+    }
     if (lowerPrompt.includes("lives") || lowerPrompt.includes("life")) {
       edits.push({
         type: "set_starting_lives",
@@ -213,13 +244,16 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
         placement: "high",
       });
     }
-    if (lowerPrompt.includes("level")) {
+    if (wantsAddLevel) {
       edits.push({ type: "add_level" });
     }
 
     return {
       kind: "edit",
-      reply: "I made the level feel bigger.",
+      reply:
+        edits.length === 1 && edits[0]?.type === "set_level_name"
+          ? "I renamed Level 1."
+          : "I made the level feel bigger.",
       editPayload: {
         schema_version: 1,
         edits,
