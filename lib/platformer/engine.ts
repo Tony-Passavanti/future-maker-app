@@ -47,13 +47,26 @@ function resetPlayerForLevel(
 function createReadyState(
   config: PlatformerConfig,
   levelIndex: number,
+  remainingLives = config.rules.startingLives,
 ): PlatformerState {
   return {
     levelIndex,
     status: "ready",
     player: resetPlayerForLevel(config, levelIndex),
+    remainingLives,
     collectedIds: [],
     levelCompleteElapsedMs: 0,
+  };
+}
+
+function loseLife(state: PlatformerState): PlatformerState {
+  const remainingLives = Math.max(0, state.remainingLives - 1);
+
+  return {
+    ...state,
+    status: remainingLives === 0 ? "gameOver" : "dead",
+    remainingLives,
+    player: { ...state.player, vx: 0, vy: 0 },
   };
 }
 
@@ -96,11 +109,7 @@ function resolveImmediateEvents(
 
   const player = playerRect(config, state);
   if (level.hazards.some((hazard) => intersects(player, hazard))) {
-    return {
-      ...state,
-      status: "dead",
-      player: { ...state.player, vx: 0, vy: 0 },
-    };
+    return loseLife(state);
   }
 
   if (intersects(player, level.goal)) {
@@ -134,7 +143,7 @@ function advanceLevelComplete(
     };
   }
 
-  return createReadyState(config, nextLevelIndex);
+  return createReadyState(config, nextLevelIndex, state.remainingLives);
 }
 
 function movePlayer(
@@ -187,11 +196,10 @@ function movePlayer(
   }
 
   if (y + config.character.height > config.world.height) {
-    return {
+    return loseLife({
       ...state,
-      status: "dead",
-      player: { ...state.player, x, y, vx: 0, vy: 0, onGround: false },
-    };
+      player: { ...state.player, x, y, onGround: false },
+    });
   }
 
   return {
@@ -220,12 +228,16 @@ export function startCurrentLevel(
     return startCurrentLevel(config, createReadyState(config, 0));
   }
 
+  if (state.status === "gameOver") {
+    return startCurrentLevel(config, createReadyState(config, 0));
+  }
+
   if (state.status !== "ready" && state.status !== "dead") {
     return state;
   }
 
   return {
-    ...createReadyState(config, state.levelIndex),
+    ...createReadyState(config, state.levelIndex, state.remainingLives),
     status: "playing",
   };
 }
@@ -271,6 +283,9 @@ export function getLevelOverlayText(
   }
   if (state.status === "gameComplete") {
     return "You won!";
+  }
+  if (state.status === "gameOver") {
+    return "Game over - Press Space";
   }
 
   return null;

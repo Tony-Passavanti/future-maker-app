@@ -81,6 +81,53 @@ const EDIT_TOOL_SCHEMA = {
               name: { type: "string", minLength: 1, maxLength: 60 },
             },
           },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "level_id", "count"],
+            properties: {
+              type: { const: "set_coin_count" },
+              level_id: { type: "string", minLength: 1, maxLength: 64 },
+              count: { type: "integer", minimum: 0, maximum: 80 },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "level_id", "count"],
+            properties: {
+              type: { const: "set_platform_count" },
+              level_id: { type: "string", minLength: 1, maxLength: 64 },
+              count: { type: "integer", minimum: 1, maximum: 40 },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "level_id", "placement"],
+            properties: {
+              type: { const: "move_goal" },
+              level_id: { type: "string", minLength: 1, maxLength: 64 },
+              placement: { enum: ["low", "middle", "high"] },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type"],
+            properties: {
+              type: { const: "add_level" },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "count"],
+            properties: {
+              type: { const: "set_starting_lives" },
+              count: { type: "integer", minimum: 1, maximum: 9 },
+            },
+          },
         ],
       },
     },
@@ -117,8 +164,86 @@ function editsFromToolInput(input: unknown): ChattyEditPayload["edits"] {
   return input.edits as ChattyEditPayload["edits"];
 }
 
+function hasExplicitAddLevelIntent(prompt: string) {
+  const isNegated =
+    /\b(do\s+not|don't|dont|never)\s+(add|create|make)\b.*\blevels?\b/.test(
+      prompt,
+    ) || /\bno\s+more\s+levels?\b/.test(prompt);
+
+  return (
+    !isNegated &&
+    (/\b(add|create)\s+(a\s+|an\s+)?(new\s+|another\s+|extra\s+|more\s+)?levels?\b(?!\s+names?\b)/.test(
+      prompt,
+    ) ||
+      /\bmake\s+(a\s+|an\s+)?(new|another|extra|more)\s+levels?\b(?!\s+names?\b)/.test(
+        prompt,
+      ))
+  );
+}
+
+function hasLevelNameIntent(prompt: string) {
+  return (
+    /\b(rename|name)\s+(the\s+)?level\s+\d*\b/.test(prompt) ||
+    /\b(set|change)\s+(the\s+)?level\s+(\d+\s+)?names?\b/.test(prompt)
+  );
+}
+
+function hasReadOnlyLevelNameIntent(prompt: string) {
+  return /\b(what|which|list|show|tell\s+me)\b.*\blevel\s+names?\b/.test(
+    prompt,
+  );
+}
+
+function hasStartingLivesIntent(prompt: string) {
+  const mentionsLives = /\blives?\b/.test(prompt);
+
+  return (
+    mentionsLives &&
+    !hasReadOnlyStartingLivesIntent(prompt) &&
+    /\b(set|change|make|give|start|starting)\b.*\blives?\b/.test(prompt)
+  );
+}
+
+function hasReadOnlyStartingLivesIntent(prompt: string) {
+  return (
+    /\b(how\s+many|what|show|tell\s+me)\b.*\blives?\b/.test(prompt) ||
+    /\bdo\s+i\s+have\b.*\blives?\b/.test(prompt)
+  );
+}
+
+function hasLayoutEditIntent(prompt: string) {
+  return /\b(add|set|change|make|move|raise|lower|increase|decrease)\b.*\b(coins?|platforms?|doors?)\b/.test(
+    prompt,
+  );
+}
+
+function hasLayoutMention(prompt: string) {
+  return /\b(coins?|platforms?|doors?)\b/.test(prompt);
+}
+
+function hasReadOnlyLayoutIntent(prompt: string) {
+  return /\b(how\s+many|what|where|which|list|show|tell\s+me)\b.*\b(coins?|platforms?|doors?)\b/.test(
+    prompt,
+  );
+}
+
+function requestedLevelIdFromPrompt(prompt: string) {
+  const match = /\blevel\s+(\d+)\b/.exec(prompt);
+  const levelNumber = match ? Number(match[1]) : 1;
+  return `level-${Math.max(1, levelNumber)}`;
+}
+
+function levelNameForReply(levelId: string) {
+  return levelId.replace(/^level-/, "Level ");
+}
+
 export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
   const lowerPrompt = prompt.toLowerCase();
+  const wantsLevelName = hasLevelNameIntent(lowerPrompt);
+  const wantsAddLevel = hasExplicitAddLevelIntent(lowerPrompt);
+  const wantsStartingLives = hasStartingLivesIntent(lowerPrompt);
+  const wantsLayoutEdit = hasLayoutEditIntent(lowerPrompt);
+  const requestedLevelId = requestedLevelIdFromPrompt(lowerPrompt);
   if (lowerPrompt.includes("slow")) {
     await new Promise((resolve) => setTimeout(resolve, 750));
   }
@@ -127,6 +252,98 @@ export const fakeChattyModelClient: ChattyModelClient = async ({ prompt }) => {
     return {
       kind: "decline",
       reply: "Sorry, I can't do that quite yet!",
+    };
+  }
+
+  if (hasReadOnlyLevelNameIntent(lowerPrompt)) {
+    return {
+      kind: "decline",
+      reply: "Ask me to rename a specific level and tell me the new name.",
+    };
+  }
+
+  if (hasReadOnlyStartingLivesIntent(lowerPrompt)) {
+    return {
+      kind: "decline",
+      reply: "Ask me to change starting lives and tell me a number.",
+    };
+  }
+
+  if (hasReadOnlyLayoutIntent(lowerPrompt)) {
+    return {
+      kind: "decline",
+      reply: "Ask me to change coins, platforms, or the door.",
+    };
+  }
+
+  if (
+    hasLayoutMention(lowerPrompt) &&
+    !wantsLayoutEdit &&
+    !wantsAddLevel &&
+    !wantsLevelName &&
+    !wantsStartingLives
+  ) {
+    return {
+      kind: "decline",
+      reply: "Ask me to change coins, platforms, or the door.",
+    };
+  }
+
+  if (
+    wantsLayoutEdit ||
+    wantsAddLevel ||
+    wantsLevelName ||
+    wantsStartingLives
+  ) {
+    const edits: ChattyEditPayload["edits"] = [];
+    if (wantsLevelName) {
+      edits.push({
+        type: "set_level_name",
+        level_id: requestedLevelId,
+        name: "Moon Base",
+      });
+    }
+    if (wantsStartingLives) {
+      edits.push({
+        type: "set_starting_lives",
+        count: 5,
+      });
+    }
+    if (wantsLayoutEdit && lowerPrompt.includes("coin")) {
+      edits.push({
+        type: "set_coin_count",
+        level_id: requestedLevelId,
+        count: 4,
+      });
+    }
+    if (wantsLayoutEdit && lowerPrompt.includes("platform")) {
+      edits.push({
+        type: "set_platform_count",
+        level_id: requestedLevelId,
+        count: 5,
+      });
+    }
+    if (wantsLayoutEdit && lowerPrompt.includes("door")) {
+      edits.push({
+        type: "move_goal",
+        level_id: requestedLevelId,
+        placement: "high",
+      });
+    }
+    if (wantsAddLevel) {
+      edits.push({ type: "add_level" });
+    }
+
+    return {
+      kind: "edit",
+      reply:
+        edits.length === 1 && edits[0]?.type === "set_level_name"
+          ? `I renamed ${levelNameForReply(requestedLevelId)}.`
+          : "I made the level feel bigger.",
+      editPayload: {
+        schema_version: 1,
+        edits,
+      },
     };
   }
 
@@ -175,7 +392,7 @@ export const anthropicChattyModelClient: ChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly game editing assistant for a platformer game.\n\nYou can make these changes:\n- Character color (any color)\n- Character name\n- Character speed (50-1000)\n- Character jump height (100-2000)\n- World background color (any color)\n- Level name\n\nIf the user's request maps to one or more of these, call the apply_platformer_edits tool. If it does not, reply with a short, friendly sentence explaining that you can't do that yet. Do not force an unrelated edit. Do not generate code.",
+        "You are Chatty, a kid-friendly game editing assistant for a platformer game.\n\nYou can make these changes:\n- Character color (any color)\n- Character name\n- Character speed (50-1000)\n- Character jump height (100-2000)\n- World background color (any color)\n- Level name\n- Coin count for a level\n- Platform count for a level\n- Door position for a level using low, middle, or high safe placements\n- Add a new level using a safe template\n- Starting lives (1-9)\n\nIf the user's request maps to one or more of these, call the apply_platformer_edits tool. Use the level ids from current_config, and default to level-1 when the request does not name a level. If adding a level, use the add_level command; the app will make it one step bigger than the previous highest level. If it does not, reply with a short, friendly sentence explaining that you can't do that yet. Do not force an unrelated edit. Do not generate code.",
       messages: [
         {
           role: "user",

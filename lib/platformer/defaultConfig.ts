@@ -7,6 +7,9 @@ export const DEFAULT_PLATFORMER_CONFIG: PlatformerConfig = {
     gravity: 1_650,
     backgroundColor: "#dff7ff",
   },
+  rules: {
+    startingLives: 3,
+  },
   character: {
     name: "Nova",
     color: "#f97316",

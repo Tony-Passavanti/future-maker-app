@@ -81,4 +81,10 @@ describe("PlatformerPreview", () => {
       screen.getByText("Paused Preview - Press Space to start"),
     ).toBeTruthy();
   });
+
+  test("shows the remaining lives counter in the HUD", () => {
+    render(<PlatformerPreview config={DEFAULT_PLATFORMER_CONFIG} />);
+
+    expect(screen.getByText("Lives 3")).toBeTruthy();
+  });
 });
