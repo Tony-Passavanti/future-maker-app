@@ -36,6 +36,16 @@ describe("GameCanvas", () => {
     expect(mount).toHaveBeenCalledOnce();
   });
 
+  it("scales large documents into the editor preview", () => {
+    render(<GameCanvas document={createDefaultGameDocument()} />);
+
+    const host = screen.getByTestId("game-engine-canvas-host");
+
+    expect(host.style.width).toBe("1920px");
+    expect(host.style.height).toBe("1280px");
+    expect(host.style.transform).toBe("translateX(-50%) scale(0.28125)");
+  });
+
   it("destroys the renderer when unmounted during a pending mount", () => {
     mount.mockReturnValueOnce(new Promise(() => {}));
 
