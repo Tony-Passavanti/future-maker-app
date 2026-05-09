@@ -81,8 +81,8 @@ describe("V1 domain operation helpers", () => {
         expect.objectContaining({
           type: "add-container",
           sceneId: "forest-crossing",
-          closedAssetId: "hero-sprite",
-          openAssetId: "hero-sprite",
+          closedAssetId: "treasure-chest-closed",
+          openAssetId: "treasure-chest-open",
           prompt: "Press Enter to Open",
           rewardItemIds: ["gem-01"],
         }),
