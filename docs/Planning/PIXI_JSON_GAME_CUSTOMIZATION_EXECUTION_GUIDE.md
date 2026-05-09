@@ -357,6 +357,30 @@ The slices below are ordered so each one leaves the branch in a useful,
 reviewable state. Do not skip ahead unless the earlier slice has already landed
 in `feat/new-engine-v1`.
 
+### Existing Feature Branch Adaptation Rule
+
+As of May 9, 2026, `feat/new-engine-v1` already contains a first replacement
+engine implementation under:
+
+- `lib/game-engine/`
+- `components/game-engine/`
+- `tests/e2e/new-engine-*.spec.ts`
+
+Agents must not create a duplicate `lib/pixi-game` or `components/pixi-game`
+tree. The slice descriptions below are behavioral targets. If the named module
+or behavior already exists, the slice becomes an audit/backfill slice:
+
+1. Inspect the existing implementation.
+2. Compare it against `PIXI_JSON_GAME_DOCUMENT_CONTRACT.md`.
+3. Identify the smallest missing behavior.
+4. Write the first failing test for that missing behavior.
+5. Patch the existing `lib/game-engine` or `components/game-engine` code.
+6. Keep file names and route names consistent with the existing branch unless a
+   dedicated rename slice is explicitly planned.
+
+Do not satisfy a slice by adding parallel types, validators, runtime state, or
+renderers with a new namespace.
+
 ### Slice 0: Land This Guide
 
 Behavior:
@@ -462,18 +486,20 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/document.test.ts`
+- `lib/game-engine/document.test.ts`
 - `accepts the default Pixi game document shape`
 
 Why it fails now:
 
-- `lib/pixi-game` does not exist.
+- The existing `lib/game-engine` document model does not yet prove the full
+  Pixi top-down document contract in
+  `PIXI_JSON_GAME_DOCUMENT_CONTRACT.md`.
 
 Files likely to change:
 
-- `lib/pixi-game/types.ts`
-- `lib/pixi-game/defaultDocument.ts`
-- `lib/pixi-game/document.test.ts`
+- `lib/game-engine/types.ts`
+- `lib/game-engine/defaultDocument.ts`
+- `lib/game-engine/document.test.ts`
 
 Out of scope:
 
@@ -491,7 +517,7 @@ Implementation notes:
 Verification:
 
 ```powershell
-npm test -- lib/pixi-game/document.test.ts
+npm test -- lib/game-engine/document.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -516,18 +542,19 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/document.test.ts`
+- `lib/game-engine/document.test.ts`
 - `returns validation issues for duplicate entity ids`
 
 Why it fails now:
 
-- No document validator exists.
+- The existing document validator does not yet prove every Pixi top-down
+  contract rule required by this guide.
 
 Files likely to change:
 
-- `lib/pixi-game/document.ts`
-- `lib/pixi-game/document.test.ts`
-- `lib/pixi-game/types.ts`
+- `lib/game-engine/document.ts`
+- `lib/game-engine/document.test.ts`
+- `lib/game-engine/types.ts`
 
 Out of scope:
 
@@ -550,7 +577,7 @@ Validation requirements:
 Verification:
 
 ```powershell
-npm test -- lib/pixi-game/document.test.ts
+npm test -- lib/game-engine/document.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -575,18 +602,19 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/defaultDocument.test.ts`
+- `lib/game-engine/defaultDocument.test.ts`
 - `creates a valid forest crossing starter document`
 
 Why it fails now:
 
-- No Pixi starter document exists in the app.
+- The existing default document is a primitive starter room, not the forest
+  crossing Pixi starter document described by this guide.
 
 Files likely to change:
 
-- `lib/pixi-game/defaultDocument.ts`
-- `lib/pixi-game/defaultDocument.test.ts`
-- `lib/pixi-game/document.ts`
+- `lib/game-engine/defaultDocument.ts`
+- `lib/game-engine/defaultDocument.test.ts`
+- `lib/game-engine/document.ts`
 
 Out of scope:
 
@@ -609,7 +637,7 @@ Starter requirements:
 Verification:
 
 ```powershell
-npm test -- lib/pixi-game/defaultDocument.test.ts lib/pixi-game/document.test.ts
+npm test -- lib/game-engine/defaultDocument.test.ts lib/game-engine/document.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -634,18 +662,19 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/operations.test.ts`
+- `lib/game-engine/operations.test.ts`
 - `updates player move speed without mutating the original document`
 
 Why it fails now:
 
-- No operation application layer exists.
+- The existing operation layer does not yet cover the Pixi JSON operations
+  required for player feel, containers, rewards, scenes, and themes.
 
 Files likely to change:
 
-- `lib/pixi-game/operations.ts`
-- `lib/pixi-game/operations.test.ts`
-- `lib/pixi-game/types.ts`
+- `lib/game-engine/operations.ts`
+- `lib/game-engine/operations.test.ts`
+- `lib/game-engine/types.ts`
 
 Out of scope:
 
@@ -667,7 +696,7 @@ Initial operations:
 Verification:
 
 ```powershell
-npm test -- lib/pixi-game/operations.test.ts
+npm test -- lib/game-engine/operations.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -692,18 +721,19 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/domainOperations.test.ts`
+- `lib/game-engine/domainOperations.test.ts`
 - `adds a treasure chest containing a gem`
 
 Why it fails now:
 
-- No domain operation helper exists.
+- The existing Chatty operation helper does not yet cover the Pixi JSON domain
+  operations required by the four minimum acceptance examples.
 
 Files likely to change:
 
-- `lib/pixi-game/domainOperations.ts`
-- `lib/pixi-game/domainOperations.test.ts`
-- `lib/pixi-game/operations.ts`
+- `lib/game-engine/domainOperations.ts`
+- `lib/game-engine/domainOperations.test.ts`
+- `lib/game-engine/operations.ts`
 
 Out of scope:
 
@@ -721,7 +751,7 @@ Required examples:
 Verification:
 
 ```powershell
-npm test -- lib/pixi-game/domainOperations.test.ts lib/pixi-game/operations.test.ts
+npm test -- lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -746,18 +776,19 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/runtime.test.ts`
+- `lib/game-engine/runtime.test.ts`
 - `starts the player at the scene spawn`
 
 Why it fails now:
 
-- No Pixi game runtime state exists.
+- The existing runtime does not yet prove the Pixi top-down runtime state
+  described by this guide.
 
 Files likely to change:
 
-- `lib/pixi-game/runtime.ts`
-- `lib/pixi-game/runtime.test.ts`
-- `lib/pixi-game/types.ts`
+- `lib/game-engine/runtime.ts`
+- `lib/game-engine/runtime.test.ts`
+- `lib/game-engine/types.ts`
 
 Out of scope:
 
@@ -778,7 +809,7 @@ Runtime state requirements:
 Verification:
 
 ```powershell
-npm test -- lib/pixi-game/runtime.test.ts
+npm test -- lib/game-engine/runtime.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -803,7 +834,7 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/runtime.test.ts`
+- `lib/game-engine/runtime.test.ts`
 - `blocks movement into water`
 
 Why it fails now:
@@ -812,9 +843,9 @@ Why it fails now:
 
 Files likely to change:
 
-- `lib/pixi-game/runtime.ts`
-- `lib/pixi-game/collision.ts`
-- `lib/pixi-game/runtime.test.ts`
+- `lib/game-engine/runtime.ts`
+- `lib/game-engine/collision.ts`
+- `lib/game-engine/runtime.test.ts`
 
 Out of scope:
 
@@ -834,7 +865,7 @@ Runtime requirements:
 Verification:
 
 ```powershell
-npm test -- lib/pixi-game/runtime.test.ts
+npm test -- lib/game-engine/runtime.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -859,7 +890,7 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/runtime.test.ts`
+- `lib/game-engine/runtime.test.ts`
 - `opens a chest once and collects its reward`
 
 Why it fails now:
@@ -868,9 +899,9 @@ Why it fails now:
 
 Files likely to change:
 
-- `lib/pixi-game/runtime.ts`
-- `lib/pixi-game/runtime.test.ts`
-- `lib/pixi-game/types.ts`
+- `lib/game-engine/runtime.ts`
+- `lib/game-engine/runtime.test.ts`
+- `lib/game-engine/types.ts`
 
 Out of scope:
 
@@ -890,7 +921,7 @@ Runtime requirements:
 Verification:
 
 ```powershell
-npm test -- lib/pixi-game/runtime.test.ts
+npm test -- lib/game-engine/runtime.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -971,13 +1002,14 @@ First failing test:
 
 Why it fails now:
 
-- No Pixi preview component or route exists.
+- The existing game-engine preview does not yet prove document-driven Pixi
+  rendering for the forest starter.
 
 Files likely to change:
 
-- `components/pixi-game/PixiGamePreview.tsx`
-- `lib/pixi-game/rendering/PixiGameRenderer.ts`
-- `lib/pixi-game/rendering/assets.ts`
+- `components/game-engine/GameCanvas.tsx`
+- `lib/game-engine/GameRenderer.ts`
+- `lib/game-engine/assets.ts`
 - `tests/e2e/pixi-preview.spec.ts`
 
 Out of scope:
@@ -1027,19 +1059,20 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/assets.test.ts`
+- `lib/game-engine/assets.test.ts`
 - `resolves bundled starter assets from the manifest`
 
 Why it fails now:
 
-- No Future Maker Pixi asset manifest exists.
+- The existing asset path does not yet prove the Pixi starter asset manifest
+  and bundled forest asset references.
 
 Files likely to change:
 
-- `lib/pixi-game/assets.ts`
-- `lib/pixi-game/assets.test.ts`
+- `lib/game-engine/assets.ts`
+- `lib/game-engine/assets.test.ts`
 - `public` or `assets` paths selected for bundled game assets
-- `components/pixi-game/PixiGamePreview.tsx`
+- `components/game-engine/GameCanvas.tsx`
 
 Out of scope:
 
@@ -1057,7 +1090,7 @@ Requirements:
 Verification:
 
 ```powershell
-npm test -- lib/pixi-game/assets.test.ts
+npm test -- lib/game-engine/assets.test.ts
 npx playwright test tests/e2e/pixi-preview.spec.ts
 npm run lint
 npx tsc --noEmit
@@ -1093,8 +1126,8 @@ Why it fails now:
 Files likely to change:
 
 - App route files for Pixi/new-engine projects.
-- `components/pixi-game/PixiGameEditor.tsx`
-- `components/pixi-game/PixiGamePreview.tsx`
+- `components/game-engine/GameEditor.tsx`
+- `components/game-engine/GameCanvas.tsx`
 
 Out of scope:
 
@@ -1146,8 +1179,8 @@ Why it fails now:
 
 Files likely to change:
 
-- `components/pixi-game/PixiGameEditor.tsx`
-- `components/pixi-game/PixiInspector.tsx`
+- `components/game-engine/GameEditor.tsx`
+- `components/game-engine/GameInspector.tsx`
 - `tests/e2e/pixi-editor-controls.spec.ts`
 
 Out of scope:
@@ -1191,7 +1224,7 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/persistence.test.ts`
+- `lib/game-engine/persistence.test.ts`
 - `saves a new Pixi game document version for the active child`
 
 Why it fails now:
@@ -1202,8 +1235,8 @@ Files likely to change:
 
 - Supabase migration files.
 - `types/database.types.ts`
-- `lib/pixi-game/persistence.ts`
-- `lib/pixi-game/persistence.test.ts`
+- `lib/game-engine/persistence.ts`
+- `lib/game-engine/persistence.test.ts`
 - `.env.example` only if a new env key is required.
 
 Out of scope:
@@ -1225,7 +1258,7 @@ Verification:
 
 ```powershell
 supabase db reset
-npm test -- lib/pixi-game/persistence.test.ts
+npm test -- lib/game-engine/persistence.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -1372,7 +1405,7 @@ Files likely to change:
 
 - `lib/chatty/pixiAnthropic.ts`
 - `lib/chatty/pixiAnthropic.test.ts`
-- `lib/pixi-game/domainOperations.ts`
+- `lib/game-engine/domainOperations.ts`
 
 Out of scope:
 
@@ -1452,7 +1485,7 @@ Verification:
 
 ```powershell
 npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts
-npm test -- lib/chatty/pixiAnthropic.test.ts lib/pixi-game/domainOperations.test.ts
+npm test -- lib/chatty/pixiAnthropic.test.ts lib/game-engine/domainOperations.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -1511,7 +1544,7 @@ Verification:
 
 ```powershell
 npx playwright test tests/e2e/pixi-chatty-chest.spec.ts
-npm test -- lib/pixi-game/domainOperations.test.ts lib/pixi-game/runtime.test.ts
+npm test -- lib/game-engine/domainOperations.test.ts lib/game-engine/runtime.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -1569,7 +1602,7 @@ Verification:
 
 ```powershell
 npx playwright test tests/e2e/pixi-chatty-night-forest.spec.ts
-npm test -- lib/pixi-game/domainOperations.test.ts lib/pixi-game/runtime.test.ts
+npm test -- lib/game-engine/domainOperations.test.ts lib/game-engine/runtime.test.ts
 npm run lint
 npx tsc --noEmit
 ```
@@ -1653,7 +1686,7 @@ Test level:
 
 First failing test:
 
-- `lib/pixi-game/events.test.ts`
+- `lib/game-engine/events.test.ts`
 - `logs a Pixi document operation event with the active session id`
 
 Why it fails now:
@@ -1683,7 +1716,7 @@ Requirements:
 Verification:
 
 ```powershell
-npm test -- lib/pixi-game/events.test.ts lib/logEvent.test.ts
+npm test -- lib/game-engine/events.test.ts lib/logEvent.test.ts
 npm run lint
 npx tsc --noEmit
 ```
