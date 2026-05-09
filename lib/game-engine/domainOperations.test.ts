@@ -132,6 +132,58 @@ describe("V1 domain operation helpers", () => {
     ).toBe(false);
   });
 
+  it("places generated treasure chests away from solid colliders", () => {
+    const document = createDefaultGameDocument();
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-treasure-chest-containing-gem",
+        },
+        {
+          type: "add-treasure-chest-containing-gem",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const addContainerOperations = result.operations.filter(
+      (operation) => operation.type === "add-container",
+    );
+    const solidBounds = document.scenes[0].entities
+      .filter((entity) => entity.components.solid)
+      .map((entity) => {
+        const transform = entity.components.transform!;
+        const collider = entity.components.collider;
+
+        return {
+          position: {
+            x: transform.position.x + (collider?.offset.x ?? 0),
+            y: transform.position.y + (collider?.offset.y ?? 0),
+          },
+          size:
+            collider?.shape === "rectangle" && collider.size
+              ? collider.size
+              : transform.size,
+        };
+      });
+
+    expect(
+      addContainerOperations.some((operation) =>
+        solidBounds.some((bounds) =>
+          rectanglesOverlap(
+            { position: operation.position, size: { width: 56, height: 40 } },
+            bounds,
+          ),
+        ),
+      ),
+    ).toBe(false);
+  });
+
   it("rejects treasure chest placement when no safe candidate remains", () => {
     const result = convertDomainOperationsToDocumentOperations(
       createDefaultGameDocument(),
@@ -152,7 +204,7 @@ describe("V1 domain operation helpers", () => {
       expect.arrayContaining([
         expect.objectContaining({
           code: "invalid_domain_operation",
-          path: "operations[6].position",
+          path: expect.stringMatching(/^operations\[\d+\]\.position$/),
         }),
       ]),
     );

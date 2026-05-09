@@ -2,6 +2,7 @@ import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
 import type {
   GameDocument,
+  GameEntity,
   GameDocumentIssue,
   GameDocumentOperation,
   GameScene,
@@ -370,22 +371,72 @@ const findStartScenePlayer = (document: GameDocument) =>
   findStartScene(document)?.entities.find((entity) => entity.kind === "player");
 
 const chooseTreasureChestPosition = (scene: GameScene): Vector2 | undefined => {
-  const existingInteractionBounds = scene.entities
-    .filter((entity) => entity.components.interaction)
-    .map((entity) => ({
-      position: entity.components.transform!.position,
-      size: entity.components.transform!.size,
-    }));
+  const occupiedBounds = scene.entities.flatMap((entity) =>
+    getTreasureChestPlacementBlocker(entity),
+  );
 
   return TREASURE_CHEST_CANDIDATE_POSITIONS.find(
     (position) =>
-      !existingInteractionBounds.some((bounds) =>
+      !occupiedBounds.some((bounds) =>
         rectanglesOverlap(
           { position, size: GENERATED_CHEST_SIZE },
           bounds,
         ),
       ),
   );
+};
+
+const getTreasureChestPlacementBlocker = (
+  entity: GameEntity,
+): { position: Vector2; size: Size2 }[] => {
+  if (!entity.components.interaction && !entity.components.solid) {
+    return [];
+  }
+
+  const transform = entity.components.transform;
+  if (!transform) {
+    return [];
+  }
+
+  const collider = entity.components.collider;
+  if (!collider) {
+    return [{ position: transform.position, size: transform.size }];
+  }
+
+  if (collider.shape === "circle") {
+    const radius =
+      collider.radius ?? Math.min(transform.size.width, transform.size.height) / 2;
+    return [
+      {
+        position: {
+          x:
+            transform.position.x +
+            transform.size.width / 2 +
+            collider.offset.x -
+            radius,
+          y:
+            transform.position.y +
+            transform.size.height / 2 +
+            collider.offset.y -
+            radius,
+        },
+        size: {
+          width: radius * 2,
+          height: radius * 2,
+        },
+      },
+    ];
+  }
+
+  return [
+    {
+      position: {
+        x: transform.position.x + collider.offset.x,
+        y: transform.position.y + collider.offset.y,
+      },
+      size: collider.size ?? transform.size,
+    },
+  ];
 };
 
 const rectanglesOverlap = (
