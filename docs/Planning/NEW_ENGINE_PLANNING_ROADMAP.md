@@ -55,6 +55,8 @@ Implementation starts only after the required planning gates in this document ar
 | Current data model inventory | Complete | `docs/current-state/CURRENT_DATA_MODEL.md` | Documents current Supabase tables, migrations, RLS posture, persistence flows, storage buckets, and current gaps. Future decisions were removed from this file so it remains factual. |
 | Future data model decisions | Complete | `docs/Planning/DATA_MODEL_DECISIONS.md` | Records the hybrid approach: keep `projects` as the root, keep `projects.game_state` as temporary Platformer state, and use new versioned tables for future game documents. |
 | Founder brief Markdown replacement | Complete outside this roadmap | `docs/Planning/future-maker-studio-founder-messaging.md` | User confirmed this untracked Markdown file replaces the deleted founder brief PDF. This is strategic context, not current technical truth. |
+| Pixi JSON customization execution guide | Complete | `docs/Planning/PIXI_JSON_GAME_CUSTOMIZATION_EXECUTION_GUIDE.md` | Concrete Pixi-backed top-down execution plan based on the local Pixi starter, including branch flow, PR gates, review loop, milestone gates, and ordered slices. |
+| Pixi JSON document contract | Complete | `docs/Planning/PIXI_JSON_GAME_DOCUMENT_CONTRACT.md` | Defines the first concrete JSON document, runtime state, asset references, validation rules, and domain operations that Chatty may use instead of editing game code. |
 
 ## 5. Remaining Documentation Steps
 
