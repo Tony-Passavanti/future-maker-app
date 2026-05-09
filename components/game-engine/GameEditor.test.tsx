@@ -13,11 +13,17 @@ vi.mock("./GameCanvas", () => ({
       .flatMap((scene) => scene.entities)
       .find((entity) => entity.kind === "player");
     const visual = player?.components.visual;
+    const control = player?.components.playerControl;
     const playerColor =
       visual?.mode === "primitive" ? visual.color : (visual?.tint ?? "");
 
     return (
-      <div data-testid="v1-game-canvas" data-player-color={playerColor}>
+      <div
+        data-testid="v1-game-canvas"
+        data-player-color={playerColor}
+        data-player-speed={control?.speed}
+        data-player-jump-height={control?.jumpVisualHeight ?? 64}
+      >
         Playable Pixi game preview
       </div>
     );
@@ -46,6 +52,9 @@ describe("GameEditor", () => {
     expect(
       (screen.getByLabelText("Player speed") as HTMLInputElement).value,
     ).toBe("220");
+    expect(
+      (screen.getByLabelText("Player jump height") as HTMLInputElement).value,
+    ).toBe("64");
   });
 
   it("updates the preview when the player color changes", () => {
@@ -57,6 +66,24 @@ describe("GameEditor", () => {
 
     expect(screen.getByTestId("v1-game-canvas").dataset.playerColor).toBe(
       "#2563eb",
+    );
+  });
+
+  it("updates the preview when player feel controls change", () => {
+    render(<GameEditor initialDocument={createDefaultGameDocument()} />);
+
+    fireEvent.change(screen.getByLabelText("Player speed"), {
+      target: { value: "320" },
+    });
+    fireEvent.change(screen.getByLabelText("Player jump height"), {
+      target: { value: "96" },
+    });
+
+    expect(screen.getByTestId("v1-game-canvas").dataset.playerSpeed).toBe(
+      "320",
+    );
+    expect(screen.getByTestId("v1-game-canvas").dataset.playerJumpHeight).toBe(
+      "96",
     );
   });
 

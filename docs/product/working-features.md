@@ -152,7 +152,7 @@ The current Pixi JSON editor surface shows:
 - a Pixi inspector pane for starter scene and player properties
 - a bundled starter asset manifest entry, `hero-sprite`, referencing
   `/game-engine-samples/hero.png` for the player visual
-- in-memory controls for the starter scene name, background color, player name, player color, and player speed
+- in-memory controls for the starter scene name, background color, player name, player color, player speed, and player jump height
 - a **Play** / **Edit** toggle that swaps the Pixi inspector for a V1 play-mode status pane
 - a **Save** button that writes a normalized V1 document version and restores it on reload
 - V1 editor event logging for manual operations, document saves, and play-mode enter/exit events with the active editor `session_id`
