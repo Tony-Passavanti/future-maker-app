@@ -42,6 +42,42 @@ Update means: new behavior gets a bullet under the relevant feature, broken/chan
 
 Use `.github/pull_request_template.md`. Every PR must paste real red + green test output and check the verification boxes.
 
+### GitHub PR code reviewer
+
+Every pull request is expected to receive a GitHub-hosted PR code reviewer pass
+after each push.
+
+Rules:
+
+- After opening a PR, wait for required GitHub checks and the PR code reviewer.
+- The PR code reviewer may take up to 10 minutes to post comments.
+- Poll the PR for review comments, inline comments, requested changes, and
+  failing check output.
+- Also poll PR reactions. A thumbs-up (`+1`) reaction from the configured
+  reviewer bot, currently `chatgpt-codex-connector[bot]`, after the latest push
+  means the PR code reviewer completed with no findings for that push.
+- Wait at least 15 minutes after the latest push before merging when no reviewer
+  comments have appeared.
+- If the reviewer bot posts comments or adds a thumbs-up reaction after the
+  latest push and before the 15-minute window ends, the reviewer wait is
+  complete for that push.
+- If comments appear, read every comment and classify each one:
+  - **Agree** - fix in the same PR when the fix is in scope.
+  - **Disagree** - reply with the repo-grounded reason.
+  - **Follow-up** - reply with the reason it belongs in a later slice.
+  - **Decide** - wait for Tony only when the comment changes product scope,
+    weakens safety/privacy boundaries, requires production access, or affects a
+    merge to `main`.
+- After pushing fixes, restart the reviewer wait window from that latest push.
+- Do not merge while required checks are failing or blocking reviewer comments
+  remain unresolved.
+- If the reviewer bot gives a thumbs-up, or if 15 minutes pass after the latest
+  push with no reviewer comments, required checks are green or not configured,
+  and branch protection allows the merge, the PR may be merged.
+
+This GitHub PR reviewer wait is separate from the local pre-commit Codex review
+loop below. Non-documentation changes need both.
+
 ### Before committing: Codex subagent review loop
 
 Every non-documentation slice must get a Codex review before the commit is

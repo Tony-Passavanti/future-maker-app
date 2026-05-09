@@ -2,6 +2,13 @@
 
 This document breaks the first replacement-engine build into repo-compliant implementation slices.
 
+Note: for Pixi-backed top-down customization work, use
+`docs/Planning/PIXI_JSON_GAME_CUSTOMIZATION_EXECUTION_GUIDE.md` and
+`docs/Planning/PIXI_JSON_GAME_DOCUMENT_CONTRACT.md` as the current execution
+documents. Those docs supersede this file where they are more specific about
+Pixi JSON document operations, the existing `lib/game-engine` implementation,
+autonomous PR handling, and GitHub PR reviewer polling.
+
 Each slice should add one behavior, use the lowest meaningful test level, and preserve the ability to review or roll back the branch.
 
 Before editing App Router files, read the relevant Next.js docs under `node_modules/next/dist/docs/` because this repo's `AGENTS.md` explicitly warns that this Next.js version has breaking changes.

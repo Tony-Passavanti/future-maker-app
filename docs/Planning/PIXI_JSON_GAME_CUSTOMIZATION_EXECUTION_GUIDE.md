@@ -327,6 +327,15 @@ git diff feat/new-engine-v1...HEAD
 After the slice branch is pushed and a PR is opened:
 
 1. Wait for required CI checks and reviewer automation to finish.
+   - The GitHub PR code reviewer runs after every push.
+   - It may take up to 10 minutes to post comments.
+   - Poll for PR review comments, inline comments, requested changes, and check
+     output.
+   - Poll PR reactions too. A thumbs-up (`+1`) reaction from the configured
+     reviewer bot, currently `chatgpt-codex-connector[bot]`, after the latest
+     push means the reviewer completed with no findings for that push.
+   - Wait at least 15 minutes after the latest push before merging if no
+     reviewer comments appear.
 2. Read PR review comments, inline comments, requested changes, and failing
    check output.
 3. Classify every item:
@@ -340,16 +349,19 @@ After the slice branch is pushed and a PR is opened:
 4. Push follow-up commits for fixes.
 5. Re-run the affected targeted test, then `npm test`, `npm run lint`, and
    `npx tsc --noEmit`.
-6. Wait for updated PR checks and reviewer automation again.
+6. Wait for updated PR checks and reviewer automation again. Every follow-up
+   push restarts the 15-minute reviewer wait window.
 7. Continue until required checks pass and no blocking review items remain.
-8. Squash-merge into `feat/new-engine-v1`.
+8. If the reviewer bot gives a thumbs-up, or if 15 minutes pass after the
+   latest push with no reviewer comments, required checks are green or not
+   configured, and branch protection allows the merge, squash-merge into
+   `feat/new-engine-v1`.
 9. Update the local integration branch.
 10. Start the next slice branch.
 
-If no PR code-review automation is configured for the repository, the agent
-should still wait for required GitHub checks. Once required checks pass and no
-review is pending or required by branch protection, the agent may merge the
-slice PR into `feat/new-engine-v1`.
+If reviewer automation appears unavailable, still wait 15 minutes after the
+latest push before merging. The absence of comments or reviewer-bot reaction
+after that window is treated as no reviewer findings for that push.
 
 ## Slice Order
 
@@ -1964,13 +1976,14 @@ After opening the PR:
 
 - [ ] PR URL is captured in the session notes.
 - [ ] Required CI checks complete.
-- [ ] PR code-review automation completes, or branch protection shows no
-      reviewer is pending or required.
+- [ ] Waited at least 15 minutes after the latest push for PR code-review
+      comments, unless comments or a reviewer thumbs-up arrived earlier.
 - [ ] Every PR comment and review finding is read.
 - [ ] Every blocking finding is fixed or answered with a repo-grounded reason.
 - [ ] Verification is rerun after every code change.
 - [ ] Follow-up commits are pushed to the same slice branch.
-- [ ] Updated checks and reviewer automation complete after follow-up commits.
+- [ ] The 15-minute reviewer wait window is repeated after every follow-up
+      push.
 - [ ] No unresolved blocking comments remain.
 - [ ] PR is squash-merged into `feat/new-engine-v1`.
 - [ ] Local `feat/new-engine-v1` is updated from the remote branch.
