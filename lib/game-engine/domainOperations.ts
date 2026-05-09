@@ -4,7 +4,20 @@ import type {
   GameDocument,
   GameDocumentIssue,
   GameDocumentOperation,
+  GameScene,
+  Size2,
+  Vector2,
 } from "./types";
+
+const GENERATED_CHEST_SIZE = { width: 56, height: 40 } as const;
+const TREASURE_CHEST_CANDIDATE_POSITIONS = [
+  { x: 544, y: 992 },
+  { x: 608, y: 992 },
+  { x: 480, y: 896 },
+  { x: 672, y: 896 },
+  { x: 416, y: 864 },
+  { x: 736, y: 832 },
+] as const;
 
 export type DomainOperationEnvelope = {
   schemaVersion: 1;
@@ -267,7 +280,7 @@ const convertTreasureChest = (
     entityId: nextEntityId(document, "treasure-chest"),
     closedAssetId: "hero-sprite",
     openAssetId: "hero-sprite",
-    position: { x: 416, y: 992 },
+    position: chooseTreasureChestPosition(targetScene),
     prompt: "Press Enter to Open",
     rewardItemIds: ["gem-01"],
   });
@@ -325,6 +338,36 @@ const findStartScene = (document: GameDocument) =>
 
 const findStartScenePlayer = (document: GameDocument) =>
   findStartScene(document)?.entities.find((entity) => entity.kind === "player");
+
+const chooseTreasureChestPosition = (scene: GameScene): Vector2 => {
+  const existingInteractionBounds = scene.entities
+    .filter((entity) => entity.components.interaction)
+    .map((entity) => ({
+      position: entity.components.transform!.position,
+      size: entity.components.transform!.size,
+    }));
+
+  return (
+    TREASURE_CHEST_CANDIDATE_POSITIONS.find(
+      (position) =>
+        !existingInteractionBounds.some((bounds) =>
+          rectanglesOverlap(
+            { position, size: GENERATED_CHEST_SIZE },
+            bounds,
+          ),
+        ),
+    ) ?? TREASURE_CHEST_CANDIDATE_POSITIONS[0]
+  );
+};
+
+const rectanglesOverlap = (
+  first: { position: Vector2; size: Size2 },
+  second: { position: Vector2; size: Size2 },
+) =>
+  first.position.x < second.position.x + second.size.width &&
+  first.position.x + first.size.width > second.position.x &&
+  first.position.y < second.position.y + second.size.height &&
+  first.position.y + first.size.height > second.position.y;
 
 const nextEntityId = (document: GameDocument, baseId: string): string => {
   const entityIds = new Set(

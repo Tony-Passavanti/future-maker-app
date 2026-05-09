@@ -90,6 +90,48 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("places a generated treasure chest away from existing interactables", () => {
+    const document = createDefaultGameDocument();
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-treasure-chest-containing-gem",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const addContainerOperation = result.operations.find(
+      (operation) => operation.type === "add-container",
+    );
+    expect(addContainerOperation?.type).toBe("add-container");
+    if (addContainerOperation?.type !== "add-container") {
+      throw new Error("Expected an add-container operation.");
+    }
+
+    const generatedBounds = {
+      position: addContainerOperation.position,
+      size: { width: 56, height: 40 },
+    };
+    const existingInteractionBounds = document.scenes[0].entities
+      .filter((entity) => entity.components.interaction)
+      .map((entity) => ({
+        position: entity.components.transform!.position,
+        size: entity.components.transform!.size,
+      }));
+
+    expect(
+      existingInteractionBounds.some((bounds) =>
+        rectanglesOverlap(generatedBounds, bounds),
+      ),
+    ).toBe(false);
+  });
+
   it("adds a new level that looks like a night time forest", () => {
     const result = convertDomainOperationsToDocumentOperations(
       createDefaultGameDocument(),
@@ -214,3 +256,12 @@ describe("V1 domain operation helpers", () => {
     );
   });
 });
+
+const rectanglesOverlap = (
+  first: { position: { x: number; y: number }; size: { width: number; height: number } },
+  second: { position: { x: number; y: number }; size: { width: number; height: number } },
+) =>
+  first.position.x < second.position.x + second.size.width &&
+  first.position.x + first.size.width > second.position.x &&
+  first.position.y < second.position.y + second.size.height &&
+  first.position.y + first.size.height > second.position.y;
