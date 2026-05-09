@@ -35,7 +35,7 @@
 
 ## GitHub PR code reviewer
 
-- [ ] Waited at least 15 minutes after the latest push, or reviewer comments arrived earlier
+- [ ] Waited at least 15 minutes after the latest push, or reviewer comments / reviewer thumbs-up arrived earlier
 - [ ] Read every reviewer comment and check result
 - [ ] Resolved or answered every blocking reviewer comment
 

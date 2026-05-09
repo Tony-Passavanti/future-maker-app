@@ -53,8 +53,13 @@ Rules:
 - The PR code reviewer may take up to 10 minutes to post comments.
 - Poll the PR for review comments, inline comments, requested changes, and
   failing check output.
+- Also poll PR reactions. A thumbs-up (`+1`) reaction from the configured
+  reviewer bot, currently `chatgpt-codex-connector[bot]`, means the PR code
+  reviewer completed with no findings.
 - Wait at least 15 minutes after the latest push before merging when no reviewer
   comments have appeared.
+- If the reviewer bot posts comments or adds a thumbs-up reaction before the
+  15-minute window ends, the reviewer wait is complete for that push.
 - If comments appear, read every comment and classify each one:
   - **Agree** - fix in the same PR when the fix is in scope.
   - **Disagree** - reply with the repo-grounded reason.
@@ -65,9 +70,9 @@ Rules:
 - After pushing fixes, restart the reviewer wait window from that latest push.
 - Do not merge while required checks are failing or blocking reviewer comments
   remain unresolved.
-- If 15 minutes pass after the latest push with no reviewer comments, required
-  checks are green or not configured, and branch protection allows the merge,
-  the PR may be merged.
+- If the reviewer bot gives a thumbs-up, or if 15 minutes pass after the latest
+  push with no reviewer comments, required checks are green or not configured,
+  and branch protection allows the merge, the PR may be merged.
 
 This GitHub PR reviewer wait is separate from the local pre-commit Codex review
 loop below. Non-documentation changes need both.

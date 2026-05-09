@@ -331,6 +331,9 @@ After the slice branch is pushed and a PR is opened:
    - It may take up to 10 minutes to post comments.
    - Poll for PR review comments, inline comments, requested changes, and check
      output.
+   - Poll PR reactions too. A thumbs-up (`+1`) reaction from the configured
+     reviewer bot, currently `chatgpt-codex-connector[bot]`, means the reviewer
+     completed with no findings.
    - Wait at least 15 minutes after the latest push before merging if no
      reviewer comments appear.
 2. Read PR review comments, inline comments, requested changes, and failing
@@ -349,15 +352,16 @@ After the slice branch is pushed and a PR is opened:
 6. Wait for updated PR checks and reviewer automation again. Every follow-up
    push restarts the 15-minute reviewer wait window.
 7. Continue until required checks pass and no blocking review items remain.
-8. If 15 minutes pass after the latest push with no reviewer comments, required
-   checks are green or not configured, and branch protection allows the merge,
-   squash-merge into `feat/new-engine-v1`.
+8. If the reviewer bot gives a thumbs-up, or if 15 minutes pass after the
+   latest push with no reviewer comments, required checks are green or not
+   configured, and branch protection allows the merge, squash-merge into
+   `feat/new-engine-v1`.
 9. Update the local integration branch.
 10. Start the next slice branch.
 
 If reviewer automation appears unavailable, still wait 15 minutes after the
-latest push before merging. The absence of comments after that window is treated
-as no reviewer findings for that push.
+latest push before merging. The absence of comments or reviewer-bot reaction
+after that window is treated as no reviewer findings for that push.
 
 ## Slice Order
 
@@ -1973,7 +1977,7 @@ After opening the PR:
 - [ ] PR URL is captured in the session notes.
 - [ ] Required CI checks complete.
 - [ ] Waited at least 15 minutes after the latest push for PR code-review
-      comments, unless comments arrived earlier.
+      comments, unless comments or a reviewer thumbs-up arrived earlier.
 - [ ] Every PR comment and review finding is read.
 - [ ] Every blocking finding is fixed or answered with a repo-grounded reason.
 - [ ] Verification is rerun after every code change.
