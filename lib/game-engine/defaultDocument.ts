@@ -219,7 +219,23 @@ export const createDefaultGameDocument = (): GameDocument => ({
         },
       ],
     },
+    {
+      id: "gem-01",
+      kind: "image",
+      src: "/game-engine-samples/gem.png",
+      animations: [],
+    },
   ],
+  inventory: {
+    items: [
+      {
+        id: "gem-01",
+        name: "Gem",
+        assetId: "gem-01",
+        description: "A bright forest gem.",
+      },
+    ],
+  },
   systems: [
     { id: "top-down-movement", enabled: true },
     { id: "collection", enabled: true },
@@ -230,6 +246,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
     {
       id: "forest-crossing",
       name: "Forest Crossing",
+      themeId: "day-forest",
       world: {
         size: WORLD_SIZE,
         backgroundColor: "#8fcf7a",
@@ -238,6 +255,20 @@ export const createDefaultGameDocument = (): GameDocument => ({
           visible: false,
         },
       },
+      spawns: [
+        {
+          id: "player-start",
+          position: { x: 96, y: 1056 },
+          facing: "right",
+        },
+      ],
+      exits: [
+        {
+          id: "northeast-exit",
+          position: { x: 1824, y: 160 },
+          size: { width: TILE_SIZE, height: TILE_SIZE },
+        },
+      ],
       entities: [
         {
           id: "player",
