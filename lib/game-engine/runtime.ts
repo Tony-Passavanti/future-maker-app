@@ -308,7 +308,11 @@ const processTriggers = (
     }
 
     if (entity.components.interaction) {
-      if (entity.components.container && runtime.openedInteractionIds.has(entity.id)) {
+      if (
+        entity.components.interaction.action === "openContainer" &&
+        entity.components.container &&
+        runtime.openedInteractionIds.has(entity.id)
+      ) {
         continue;
       }
 
@@ -334,7 +338,11 @@ const processTriggers = (
     return;
   }
 
-  if (interact && nearestInteraction.entity.components.container) {
+  if (
+    interact &&
+    interaction.action === "openContainer" &&
+    nearestInteraction.entity.components.container
+  ) {
     runtime.openedInteractionIds.add(nearestInteraction.entity.id);
     for (const itemId of nearestInteraction.entity.components.container
       .rewardItemIds) {

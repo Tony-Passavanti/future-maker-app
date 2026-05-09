@@ -429,6 +429,55 @@ describe("V1 game runtime state", () => {
     expect(reopenedRuntime.collectedItemIds).toEqual(new Set(["gem-01"]));
   });
 
+  it("does not open container data without an open-container interaction", () => {
+    const withContainer = applyGameDocumentOperations(createDefaultGameDocument(), {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-container",
+          sceneId: "forest-crossing",
+          entityId: "dialogue-container",
+          closedAssetId: "hero-sprite",
+          openAssetId: "hero-sprite",
+          position: { x: 96, y: 1056 },
+          prompt: "Talk",
+          rewardItemIds: ["gem-01"],
+        },
+      ],
+    });
+    expect(withContainer.ok).toBe(true);
+    if (!withContainer.ok) {
+      throw new Error(
+        withContainer.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const dialogueContainer = withContainer.document.scenes[0].entities.find(
+      (entity) => entity.id === "dialogue-container",
+    );
+    if (!dialogueContainer?.components.interaction) {
+      throw new Error("Expected dialogue-container to have an interaction.");
+    }
+    dialogueContainer.components.interaction.action = "showDialogue";
+
+    const runtime = createRuntimeState(withContainer.document);
+    const nextRuntime = stepRuntime(withContainer.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: true,
+      },
+      deltaMs: 16,
+    });
+
+    expect(nextRuntime.interactionTargetId).toBe("dialogue-container");
+    expect(nextRuntime.activePrompt).toBe("Talk");
+    expect(nextRuntime.openedInteractionIds.has("dialogue-container")).toBe(
+      false,
+    );
+    expect(nextRuntime.collectedItemIds.has("gem-01")).toBe(false);
+  });
+
   it("restarts the player when touching a trigger hazard", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);
