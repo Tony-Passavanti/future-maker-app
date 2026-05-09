@@ -5,6 +5,61 @@ import { normalizeGameDocument } from "./document";
 import { createRuntimeState, stepRuntime } from "./runtime";
 
 describe("V1 game runtime state", () => {
+  it("starts the player at the scene spawn", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const document = {
+      ...normalized.document,
+      scenes: normalized.document.scenes.map((scene) =>
+        scene.id === normalized.document.startSceneId
+          ? {
+              ...scene,
+              spawns: [
+                {
+                  ...scene.spawns[0],
+                  position: { x: 320, y: 352 },
+                  facing: "left" as const,
+                },
+              ],
+              entities: scene.entities.map((entity) =>
+                entity.id === "player"
+                  ? {
+                      ...entity,
+                      components: {
+                        ...entity.components,
+                        transform: {
+                          ...entity.components.transform!,
+                          position: { x: 640, y: 640 },
+                        },
+                      },
+                    }
+                  : entity,
+              ),
+            }
+          : scene,
+      ),
+    };
+
+    const runtime = createRuntimeState(document);
+
+    expect(runtime.player).toEqual({
+      position: { x: 320, y: 352 },
+      facing: "left",
+      animationState: "idle",
+      jumpElapsedMs: 0,
+    });
+    expect(runtime.entitiesById.player.position).toEqual({ x: 320, y: 352 });
+    expect(runtime.openedInteractionIds).toEqual(new Set());
+    expect(runtime.collectedItemIds).toEqual(new Set());
+    expect(runtime.activePrompt).toBeNull();
+  });
+
   it("creates playable runtime state from the default document", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);
@@ -166,6 +221,12 @@ describe("V1 game runtime state", () => {
         scene.id === normalized.document.startSceneId
           ? {
               ...scene,
+              spawns: [
+                {
+                  ...scene.spawns[0],
+                  position: { x: 100, y: 100 },
+                },
+              ],
               entities: [
                 ...scene.entities.map((entity) =>
                   entity.id === "player"
@@ -286,6 +347,13 @@ describe("V1 game runtime state", () => {
         scene.id === normalized.document.startSceneId
           ? {
               ...scene,
+              spawns: [
+                {
+                  ...scene.spawns[0],
+                  position: { x: 144, y: 144 },
+                  facing: "up" as const,
+                },
+              ],
               entities: [
                 ...scene.entities,
                 {
@@ -335,8 +403,11 @@ describe("V1 game runtime state", () => {
     expect(nextRuntime.status).toBe("ready");
     expect(nextRuntime.completed).toBe(false);
     expect(nextRuntime.entitiesById.player.position).toEqual({
-      x: 96,
-      y: 1056,
+      x: 144,
+      y: 144,
     });
+    expect(nextRuntime.player.position).toEqual({ x: 144, y: 144 });
+    expect(nextRuntime.player.facing).toBe("up");
+    expect(nextRuntime.player.animationState).toBe("idle");
   });
 });

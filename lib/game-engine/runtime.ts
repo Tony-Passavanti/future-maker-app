@@ -3,6 +3,7 @@ import type {
   GameDocument,
   GameEntity,
   GameRuntimeState,
+  GameScene,
   RuntimeStepOptions,
   RuntimeEntityState,
   Vector2,
@@ -24,18 +25,36 @@ export const createRuntimeState = (
     throw new Error("Cannot create runtime state without a player entity.");
   }
 
+  const spawn = startScene.spawns[0];
+  if (!spawn) {
+    throw new Error("Cannot create runtime state without a spawn point.");
+  }
+
   return {
     status: "ready",
     sceneId: startScene.id,
     playerEntityId: player.id,
+    player: {
+      position: { ...spawn.position },
+      facing: spawn.facing,
+      animationState: "idle",
+      jumpElapsedMs: 0,
+    },
     entitiesById: Object.fromEntries(
       startScene.entities.map((entity) => [
         entity.id,
-        createRuntimeEntityState(startScene.id, entity),
+        createRuntimeEntityState(
+          startScene.id,
+          entity,
+          entity.id === player.id ? spawn.position : undefined,
+        ),
       ]),
     ),
     collectedEntityIds: new Set<string>(),
+    collectedItemIds: new Set<string>(),
+    openedInteractionIds: new Set<string>(),
     interactionTargetId: null,
+    activePrompt: null,
     completed: false,
   };
 };
@@ -43,6 +62,7 @@ export const createRuntimeState = (
 const createRuntimeEntityState = (
   sceneId: string,
   entity: GameEntity,
+  initialPosition?: Vector2,
 ): RuntimeEntityState => {
   const transform = entity.components.transform;
   if (!transform) {
@@ -53,7 +73,7 @@ const createRuntimeEntityState = (
     id: entity.id,
     sceneId,
     kind: entity.kind,
-    position: { ...transform.position },
+    position: { ...(initialPosition ?? transform.position) },
     size: { ...transform.size },
     layer: transform.layer,
     active: true,
@@ -121,7 +141,8 @@ export const stepRuntime = (
     playerRuntimeEntity.position = targetPosition;
   }
 
-  processTriggers(scene.entities, nextRuntime, playerRuntimeEntity);
+  processTriggers(scene, nextRuntime, playerRuntimeEntity);
+  syncPlayerState(nextRuntime, playerRuntimeEntity, movement);
 
   return nextRuntime;
 };
@@ -170,11 +191,42 @@ const normalizeMovement = (x: number, y: number): Vector2 => {
   };
 };
 
+const syncPlayerState = (
+  runtime: GameRuntimeState,
+  playerRuntimeEntity: RuntimeEntityState,
+  movement: Vector2,
+) => {
+  const isReadyReset = runtime.status === "ready";
+
+  runtime.player = {
+    ...runtime.player,
+    position: { ...playerRuntimeEntity.position },
+    facing: isReadyReset
+      ? runtime.player.facing
+      : directionFromMovement(movement) ?? runtime.player.facing,
+    animationState:
+      isReadyReset || (movement.x === 0 && movement.y === 0) ? "idle" : "walk",
+  };
+};
+
+const directionFromMovement = (movement: Vector2) => {
+  if (movement.x === 0 && movement.y === 0) {
+    return null;
+  }
+
+  if (Math.abs(movement.x) > Math.abs(movement.y)) {
+    return movement.x > 0 ? "right" : "left";
+  }
+
+  return movement.y > 0 ? "down" : "up";
+};
+
 const processTriggers = (
-  entities: GameEntity[],
+  scene: GameScene,
   runtime: GameRuntimeState,
   playerRuntimeEntity: RuntimeEntityState,
 ) => {
+  const entities = scene.entities;
   const playerDocumentEntity = entities.find(
     (entity) => entity.id === playerRuntimeEntity.id,
   );
@@ -187,6 +239,7 @@ const processTriggers = (
     playerDocumentEntity,
   );
   runtime.interactionTargetId = null;
+  runtime.activePrompt = null;
 
   for (const entity of entities) {
     const runtimeEntity = runtime.entitiesById[entity.id];
@@ -214,26 +267,39 @@ const processTriggers = (
     }
 
     if (entity.components.hazard?.effect === "restart") {
-      const playerTransform = playerDocumentEntity.components.transform;
-      if (!playerTransform) {
+      const spawn = scene.spawns[0];
+      if (!spawn) {
         return;
       }
 
-      playerRuntimeEntity.position = { ...playerTransform.position };
+      playerRuntimeEntity.position = { ...spawn.position };
+      runtime.player = {
+        ...runtime.player,
+        position: { ...spawn.position },
+        facing: spawn.facing,
+        animationState: "idle",
+        jumpElapsedMs: 0,
+      };
       runtime.status = "ready";
       runtime.completed = false;
       runtime.interactionTargetId = null;
+      runtime.activePrompt = null;
       return;
     }
 
     if (entity.components.interaction) {
       runtime.interactionTargetId = entity.id;
+      runtime.activePrompt = entity.components.interaction.prompt;
     }
   }
 };
 
 const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
   ...runtime,
+  player: {
+    ...runtime.player,
+    position: { ...runtime.player.position },
+  },
   entitiesById: Object.fromEntries(
     Object.entries(runtime.entitiesById).map(([id, entity]) => [
       id,
@@ -245,4 +311,6 @@ const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
     ]),
   ),
   collectedEntityIds: new Set(runtime.collectedEntityIds),
+  collectedItemIds: new Set(runtime.collectedItemIds),
+  openedInteractionIds: new Set(runtime.openedInteractionIds),
 });
