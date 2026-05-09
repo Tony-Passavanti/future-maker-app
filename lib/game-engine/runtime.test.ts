@@ -206,6 +206,31 @@ describe("V1 game runtime state", () => {
     }
   });
 
+  it("slides along the open axis when diagonal movement hits a solid", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 65, y: 1056 };
+
+    const nextRuntime = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: -1,
+        moveY: -1,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(nextRuntime.entitiesById.player.position.x).toBe(65);
+    expect(nextRuntime.entitiesById.player.position.y).toBeLessThan(1056);
+  });
+
   it("does not tunnel through thin solid colliders", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);

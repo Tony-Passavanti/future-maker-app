@@ -122,23 +122,31 @@ export const stepRuntime = (
   };
 
   for (let stepIndex = 0; stepIndex < stepCount; stepIndex += 1) {
-    const targetPosition = {
+    const targetXPosition = {
       x: playerRuntimeEntity.position.x + stepDelta.x,
-      y: playerRuntimeEntity.position.y + stepDelta.y,
+      y: playerRuntimeEntity.position.y,
     };
-
-    const candidateRuntimeEntity = {
-      ...playerRuntimeEntity,
-      position: targetPosition,
-    };
-
     if (
-      collidesWithSolid(scene.entities, nextRuntime, candidateRuntimeEntity)
+      !collidesWithSolid(scene.entities, nextRuntime, {
+        ...playerRuntimeEntity,
+        position: targetXPosition,
+      })
     ) {
-      break;
+      playerRuntimeEntity.position = targetXPosition;
     }
 
-    playerRuntimeEntity.position = targetPosition;
+    const targetYPosition = {
+      x: playerRuntimeEntity.position.x,
+      y: playerRuntimeEntity.position.y + stepDelta.y,
+    };
+    if (
+      !collidesWithSolid(scene.entities, nextRuntime, {
+        ...playerRuntimeEntity,
+        position: targetYPosition,
+      })
+    ) {
+      playerRuntimeEntity.position = targetYPosition;
+    }
   }
 
   processTriggers(scene, nextRuntime, playerRuntimeEntity);
