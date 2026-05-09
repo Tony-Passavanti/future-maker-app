@@ -77,6 +77,56 @@ export const summarizeGameDocumentOperation = (
   operation: GameDocumentOperation,
 ): Record<string, unknown> => {
   switch (operation.type) {
+    case "set-player-move-speed":
+      return {
+        ...(operation.entityId ? { entity_id: operation.entityId } : {}),
+        speed: operation.speed,
+      };
+    case "set-player-jump-height":
+      return {
+        ...(operation.entityId ? { entity_id: operation.entityId } : {}),
+        jump_visual_height: operation.jumpVisualHeight,
+      };
+    case "add-inventory-item":
+      return {
+        item_id: operation.itemId,
+        asset_id: operation.assetId,
+        text_length: operation.name.trim().length,
+      };
+    case "add-container":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        closed_asset_id: operation.closedAssetId,
+        open_asset_id: operation.openAssetId,
+        reward_count: operation.rewardItemIds.length,
+      };
+    case "add-scene-from-template":
+      return {
+        scene_id: operation.sceneId,
+        theme_id: operation.themeId,
+        ...(operation.sourceSceneId
+          ? { source_scene_id: operation.sourceSceneId }
+          : {}),
+      };
+    case "connect-scenes":
+      return {
+        from_scene_id: operation.fromSceneId,
+        exit_id: operation.exitId,
+        to_scene_id: operation.toSceneId,
+        target_spawn_id: operation.targetSpawnId,
+      };
+    case "set-scene-theme":
+      return {
+        scene_id: operation.sceneId,
+        theme_id: operation.themeId,
+      };
+    case "move-entity":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        position: operation.position,
+      };
     case "renameGame":
       return {
         target: "game",

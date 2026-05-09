@@ -25,6 +25,7 @@ export type GameDocument = {
   assets: GameAsset[];
   scenes: GameScene[];
   systems: GameSystem[];
+  inventory: InventoryDefinition;
 };
 
 export type GameAsset = {
@@ -43,6 +44,7 @@ export type GameAssetAnimation = {
 export type GameScene = {
   id: string;
   name: string;
+  themeId: string;
   world: {
     size: Size2;
     backgroundColor: string;
@@ -52,6 +54,8 @@ export type GameScene = {
     };
   };
   entities: GameEntity[];
+  spawns: SpawnPoint[];
+  exits: ExitTrigger[];
 };
 
 export type GameEntityKind =
@@ -61,6 +65,7 @@ export type GameEntityKind =
   | "goal"
   | "hazard"
   | "decoration"
+  | "container"
   | "item"
   | "npc";
 
@@ -81,6 +86,7 @@ export type EntityComponents = {
   goal?: GoalComponent;
   hazard?: HazardComponent;
   interaction?: InteractionComponent;
+  container?: ContainerComponent;
   dialogue?: DialogueComponent;
 };
 
@@ -124,6 +130,7 @@ export type ColliderComponent =
 
 export type PlayerControlComponent = {
   speed: number;
+  jumpVisualHeight?: number;
 };
 
 export type SolidComponent = {
@@ -144,11 +151,45 @@ export type HazardComponent = {
 
 export type InteractionComponent = {
   prompt: string;
-  action: "showDialogue";
+  action: "showDialogue" | "openContainer";
+};
+
+export type ContainerComponent = {
+  closedAssetId: string;
+  openAssetId: string;
+  rewardItemIds: string[];
 };
 
 export type DialogueComponent = {
   lines: string[];
+};
+
+export type InventoryDefinition = {
+  items: InventoryItemDefinition[];
+};
+
+export type InventoryItemDefinition = {
+  id: string;
+  name: string;
+  assetId: string;
+  description?: string;
+};
+
+export type Direction = "up" | "down" | "left" | "right";
+
+export type SpawnPoint = {
+  id: string;
+  position: Vector2;
+  facing: Direction;
+};
+
+export type ExitTrigger = {
+  id: string;
+  position: Vector2;
+  size: Size2;
+  targetSceneId?: string;
+  targetSpawnId?: string;
+  facingAfterTransition?: Direction;
 };
 
 export type GameSystem =
@@ -179,13 +220,71 @@ export type GameDocumentResult =
   | {
       ok: true;
       document: GameDocument;
+      summary?: string[];
     }
   | {
       ok: false;
       issues: GameDocumentIssue[];
     };
 
+export type GameDocumentOperationEnvelope = {
+  schemaVersion: 1;
+  operations: GameDocumentOperation[];
+};
+
 export type GameDocumentOperation =
+  | {
+      type: "set-player-move-speed";
+      entityId?: string;
+      speed: number;
+    }
+  | {
+      type: "set-player-jump-height";
+      entityId?: string;
+      jumpVisualHeight: number;
+    }
+  | {
+      type: "add-inventory-item";
+      itemId: string;
+      name: string;
+      assetId: string;
+      description?: string;
+    }
+  | {
+      type: "add-container";
+      sceneId: string;
+      entityId: string;
+      closedAssetId: string;
+      openAssetId: string;
+      position: Vector2;
+      prompt: string;
+      rewardItemIds: string[];
+    }
+  | {
+      type: "add-scene-from-template";
+      sceneId: string;
+      name: string;
+      themeId: string;
+      sourceSceneId?: string;
+    }
+  | {
+      type: "connect-scenes";
+      fromSceneId: string;
+      exitId: string;
+      toSceneId: string;
+      targetSpawnId: string;
+    }
+  | {
+      type: "set-scene-theme";
+      sceneId: string;
+      themeId: string;
+    }
+  | {
+      type: "move-entity";
+      sceneId: string;
+      entityId: string;
+      position: Vector2;
+    }
   | {
       type: "renameGame";
       title: string;
