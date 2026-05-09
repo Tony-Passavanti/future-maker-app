@@ -28,15 +28,15 @@ test("loads the replacement editor for a new project", async ({ page }) => {
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
 
   await expect(
-    page.getByRole("region", { name: "V1 game editor" }),
+    page.getByRole("region", { name: "Pixi JSON game editor" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Forest Crossing Adventure" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("complementary", { name: "Game properties" }),
+    page.getByRole("complementary", { name: "Pixi inspector" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Playable V1 game preview")).toBeVisible();
+  await expect(page.getByLabel("Playable Pixi game preview")).toBeVisible();
   await expect(page.getByTestId("editor-chatty-pane")).toHaveCount(0);
 });
 
@@ -51,7 +51,7 @@ test("does not render Platformer-specific controls for a V1 project", async ({
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
 
   await expect(
-    page.getByRole("region", { name: "V1 game editor" }),
+    page.getByRole("region", { name: "Pixi JSON game editor" }),
   ).toBeVisible();
   await expect(page.getByText("Manual tuning")).toHaveCount(0);
   await expect(page.getByLabel("Level 1 name")).toHaveCount(0);

@@ -60,18 +60,18 @@ test("enters and exits V1 play mode", async ({ page }) => {
   const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
 
   await expect(
-    page.getByRole("complementary", { name: "Game properties" }),
+    page.getByRole("complementary", { name: "Pixi inspector" }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Play", exact: true }).click();
 
   await expect(
-    page.getByRole("complementary", { name: "Game properties" }),
+    page.getByRole("complementary", { name: "Pixi inspector" }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("complementary", { name: "Play mode" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Playable V1 game preview")).toHaveAttribute(
+  await expect(page.getByLabel("Playable Pixi game preview")).toHaveAttribute(
     "data-mode",
     "play",
   );
@@ -79,9 +79,9 @@ test("enters and exits V1 play mode", async ({ page }) => {
   await page.getByRole("button", { name: "Edit", exact: true }).click();
 
   await expect(
-    page.getByRole("complementary", { name: "Game properties" }),
+    page.getByRole("complementary", { name: "Pixi inspector" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Playable V1 game preview")).toHaveAttribute(
+  await expect(page.getByLabel("Playable Pixi game preview")).toHaveAttribute(
     "data-mode",
     "edit",
   );

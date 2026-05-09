@@ -18,7 +18,7 @@ vi.mock("./GameCanvas", () => ({
 
     return (
       <div data-testid="v1-game-canvas" data-player-color={playerColor}>
-        Playable V1 game preview
+        Playable Pixi game preview
       </div>
     );
   },
@@ -35,7 +35,10 @@ describe("GameEditor", () => {
       screen.getByRole("heading", { name: "Forest Crossing Adventure" }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("complementary", { name: "Game properties" }),
+      screen.getByRole("complementary", { name: "Pixi inspector" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("region", { name: "Pixi game preview" }),
     ).toBeTruthy();
     expect(
       (screen.getByLabelText("Scene name") as HTMLInputElement).value,

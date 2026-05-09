@@ -147,14 +147,14 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
 
   return (
     <section
-      aria-label="V1 game editor"
+      aria-label="Pixi JSON game editor"
       className="grid min-h-[640px] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
     >
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-              V1 Engine
+              Pixi JSON
             </p>
             <h1 className="font-heading text-2xl font-semibold tracking-normal">
               {document.title}
@@ -187,17 +187,23 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
           </div>
         </div>
 
-        <GameCanvas document={document} mode={mode} />
+        <section
+          aria-label="Pixi game preview"
+          className="min-w-0"
+          data-testid="pixi-preview-pane"
+        >
+          <GameCanvas document={document} mode={mode} />
+        </section>
       </div>
 
       {mode === "edit" ? (
         <aside
-          aria-label="Game properties"
+          aria-label="Pixi inspector"
           className="border-border/70 bg-background flex flex-col gap-5 rounded-lg border p-4"
         >
           <div>
             <h2 className="font-heading text-lg font-semibold tracking-normal">
-              Properties
+              Scene inspector
             </h2>
             <p className="text-muted-foreground text-sm">
               Starter room settings and character details.
