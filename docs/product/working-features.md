@@ -147,12 +147,19 @@ document still start from the default top-down starter document.
 
 The current V1 editor surface shows:
 
-- the default top-down starter document, `Crystal Garden Adventure`
+- the default top-down starter game, `Lightkeeper Grove`
 - a Pixi-backed game preview mounted through `components/game-engine/GameCanvas.tsx`
-- a bundled starter asset manifest entry, `hero-sprite`, referencing
-  `/game-engine-samples/hero.png` for the player visual
+- bundled PNG art for the grove background, Nova, Elder Mira, light shards, the
+  Moon Gate, the Sun Key, rune stones, and glow flowers
 - in-memory controls for the starter scene name, background color, player name, player color, and player speed
 - a **Play** / **Edit** toggle that swaps the properties pane for a V1 play-mode status pane
+- Play mode advances the V1 runtime on animation frames, with Arrow keys or
+  WASD moving the player in the Pixi preview
+- a Play-mode HUD that shows the objective, light-shard progress, interaction
+  prompts, NPC/item dialogue that remains visible briefly after interaction,
+  and completion feedback
+- an enforced first-game loop: talk to Elder Mira, collect all three light
+  shards, then enter the Moon Gate after it wakes up
 - a **Save** button that writes a normalized V1 document version and restores it on reload
 - V1 editor event logging for manual operations, document saves, and play-mode enter/exit events with the active editor `session_id`
 
@@ -203,7 +210,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - Integration: `npx vitest run lib/game-engine/saveDocument.test.ts` - saves an
   owned V1 document version, reloads it, and rejects another child's project.
 - Component: `npx vitest run components/game-engine` - covers the V1 editor
-  shell, canvas wrapper, and in-memory preview updates from manual controls.
+  shell, canvas wrapper, Play-mode runtime stepping, and in-memory preview
+  updates from manual controls.
 
 ### `/games/[id]` on `main` (editor shell + platformer config editing)
 

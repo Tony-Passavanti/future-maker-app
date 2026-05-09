@@ -147,7 +147,17 @@ describe("V1 game document normalization", () => {
         expect.objectContaining({
           id: "hero-sprite",
           kind: "image",
-          src: "/game-engine-samples/hero.png",
+          src: "/game-engine-samples/nova-hero.png",
+        }),
+        expect.objectContaining({
+          id: "grove-background",
+          kind: "image",
+          src: "/game-engine-samples/crystal-grove-background.png",
+        }),
+        expect.objectContaining({
+          id: "light-shard-sprite",
+          kind: "image",
+          src: "/game-engine-samples/light-shard.png",
         }),
       ]),
     );

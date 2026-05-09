@@ -75,6 +75,8 @@ test("enters and exits V1 play mode", async ({ page }) => {
     "data-mode",
     "play",
   );
+  await expect(page.getByText("Light Shards", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 / 3")).toBeVisible();
 
   await page.getByRole("button", { name: "Edit", exact: true }).click();
 

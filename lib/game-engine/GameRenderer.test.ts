@@ -55,12 +55,22 @@ vi.mock("pixi.js", () => {
     }
   }
 
+  class MockSprite {
+    x = 0;
+    y = 0;
+    width = 0;
+    height = 0;
+    alpha = 1;
+    tint = "";
+    destroy = vi.fn();
+  }
+
   return {
     Application: MockApplication,
     Assets: { load: vi.fn() },
     Container: MockContainer,
     Graphics: MockGraphics,
-    Sprite: vi.fn(),
+    Sprite: MockSprite,
     Texture: { WHITE: {} },
   };
 });
@@ -94,6 +104,50 @@ describe("GameRenderer", () => {
     expect(firstRenderObjects.length).toBeGreaterThan(0);
     expect(
       firstRenderObjects.every((displayObject) => {
+        return displayObject.destroy.mock.calls.length === 1;
+      }),
+    ).toBe(true);
+
+    renderer.destroy();
+  });
+
+  it("steps the runtime before rendering the next frame", async () => {
+    const document = createDefaultGameDocument();
+    const player = document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    if (!player) {
+      throw new Error("Expected default document to include a player.");
+    }
+    player.components.visual = {
+      mode: "primitive",
+      shape: "rectangle",
+      color: "#2563eb",
+      opacity: 1,
+    };
+
+    const renderer = new GameRenderer({
+      host: window.document.createElement("div"),
+      document,
+    });
+
+    await renderer.mount(document);
+    const beforeStepRenderObjects = [...pixiMocks.createdGraphics];
+
+    const runtime = await renderer.step(document, {
+      deltaMs: 100,
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+      },
+    });
+
+    expect(runtime.entitiesById.player.position.x).toBeGreaterThan(
+      player.components.transform?.position.x ?? 0,
+    );
+    expect(
+      beforeStepRenderObjects.every((displayObject) => {
         return displayObject.destroy.mock.calls.length === 1;
       }),
     ).toBe(true);

@@ -4,7 +4,7 @@ const wallVisual = {
   mode: "primitive",
   shape: "rectangle",
   color: "#3f4b5f",
-  opacity: 1,
+  opacity: 0.35,
 } as const;
 
 const makeWall = (
@@ -49,9 +49,8 @@ const makeCollectible = (
       layer: 8,
     },
     visual: {
-      mode: "primitive",
-      shape: "circle",
-      color: "#f7c948",
+      mode: "asset",
+      assetId: "light-shard-sprite",
       opacity: 1,
     },
     collider: {
@@ -70,7 +69,8 @@ const makeDecoration = (
   name: string,
   position: { x: number; y: number },
   size: { width: number; height: number },
-  color: string,
+  assetId: string,
+  layer = 1,
 ): GameEntity => ({
   id,
   name,
@@ -79,12 +79,11 @@ const makeDecoration = (
     transform: {
       position,
       size,
-      layer: 0,
+      layer,
     },
     visual: {
-      mode: "primitive",
-      shape: "rectangle",
-      color,
+      mode: "asset",
+      assetId,
       opacity: 1,
     },
   },
@@ -94,7 +93,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
   schemaVersion: "game-document-v1",
   engineVersion: "1.0.0",
   id: "top-down-starter",
-  title: "Crystal Garden Adventure",
+  title: "Lightkeeper Grove",
   startSceneId: "starter-room",
   metadata: {
     createdBy: "system",
@@ -102,16 +101,58 @@ export const createDefaultGameDocument = (): GameDocument => ({
   },
   assets: [
     {
+      id: "grove-background",
+      kind: "image",
+      src: "/game-engine-samples/crystal-grove-background.png",
+      animations: [],
+    },
+    {
       id: "hero-sprite",
       kind: "image",
-      src: "/game-engine-samples/hero.png",
+      src: "/game-engine-samples/nova-hero.png",
       animations: [
         {
           name: "idle",
-          frames: ["hero.png"],
+          frames: ["nova-hero.png"],
           frameDurationMs: 160,
         },
       ],
+    },
+    {
+      id: "guide-sprite",
+      kind: "image",
+      src: "/game-engine-samples/elder-mira.png",
+      animations: [],
+    },
+    {
+      id: "light-shard-sprite",
+      kind: "image",
+      src: "/game-engine-samples/light-shard.png",
+      animations: [],
+    },
+    {
+      id: "portal-sprite",
+      kind: "image",
+      src: "/game-engine-samples/awakened-portal.png",
+      animations: [],
+    },
+    {
+      id: "sun-key-sprite",
+      kind: "image",
+      src: "/game-engine-samples/sun-key.png",
+      animations: [],
+    },
+    {
+      id: "stone-rune-sprite",
+      kind: "image",
+      src: "/game-engine-samples/stone-rune.png",
+      animations: [],
+    },
+    {
+      id: "glow-flower-sprite",
+      kind: "image",
+      src: "/game-engine-samples/glow-flower.png",
+      animations: [],
     },
   ],
   systems: [
@@ -123,24 +164,32 @@ export const createDefaultGameDocument = (): GameDocument => ({
   scenes: [
     {
       id: "starter-room",
-      name: "Starter Room",
+      name: "Lightkeeper Grove",
       world: {
         size: { width: 960, height: 640 },
-        backgroundColor: "#dff7ff",
+        backgroundColor: "#2b7158",
         grid: {
           cellSize: 32,
           visible: false,
         },
       },
       entities: [
+        makeDecoration(
+          "grove-backdrop",
+          "Crystal Grove",
+          { x: 0, y: 0 },
+          { width: 960, height: 640 },
+          "grove-background",
+          -20,
+        ),
         {
           id: "player",
           name: "Nova",
           kind: "player",
           components: {
             transform: {
-              position: { x: 140, y: 320 },
-              size: { width: 42, height: 42 },
+              position: { x: 138, y: 318 },
+              size: { width: 52, height: 52 },
               layer: 10,
             },
             visual: {
@@ -183,24 +232,23 @@ export const createDefaultGameDocument = (): GameDocument => ({
           { x: 928, y: 0 },
           { width: 32, height: 640 },
         ),
-        makeCollectible("sun-crystal", "Sun Crystal", { x: 300, y: 180 }),
-        makeCollectible("moon-crystal", "Moon Crystal", { x: 520, y: 420 }),
-        makeCollectible("star-crystal", "Star Crystal", { x: 730, y: 250 }),
+        makeCollectible("sun-crystal", "Sun Shard", { x: 286, y: 186 }),
+        makeCollectible("moon-crystal", "Moon Shard", { x: 516, y: 418 }),
+        makeCollectible("star-crystal", "Star Shard", { x: 724, y: 250 }),
         {
           id: "exit-portal",
-          name: "Exit Portal",
+          name: "Moon Gate",
           kind: "goal",
           components: {
             transform: {
-              position: { x: 820, y: 500 },
-              size: { width: 56, height: 72 },
+              position: { x: 798, y: 478 },
+              size: { width: 96, height: 112 },
               layer: 8,
             },
             visual: {
-              mode: "primitive",
-              shape: "rectangle",
-              color: "#28a745",
-              opacity: 0.9,
+              mode: "asset",
+              assetId: "portal-sprite",
+              opacity: 1,
             },
             collider: {
               shape: "rectangle",
@@ -208,22 +256,30 @@ export const createDefaultGameDocument = (): GameDocument => ({
               isTrigger: true,
             },
             goal: {},
+            interaction: {
+              prompt: "Check the Moon Gate",
+              action: "showDialogue",
+            },
+            dialogue: {
+              lines: [
+                "The Moon Gate is still sleeping. Bring back all three light shards.",
+              ],
+            },
           },
         },
         {
           id: "ancient-key",
-          name: "Ancient Key",
+          name: "Sun Key",
           kind: "item",
           components: {
             transform: {
-              position: { x: 430, y: 270 },
-              size: { width: 34, height: 24 },
+              position: { x: 432, y: 268 },
+              size: { width: 56, height: 40 },
               layer: 8,
             },
             visual: {
-              mode: "primitive",
-              shape: "rectangle",
-              color: "#f97316",
+              mode: "asset",
+              assetId: "sun-key-sprite",
               opacity: 1,
             },
             collider: {
@@ -232,28 +288,29 @@ export const createDefaultGameDocument = (): GameDocument => ({
               isTrigger: true,
             },
             interaction: {
-              prompt: "Inspect the key",
+              prompt: "Inspect the Sun Key",
               action: "showDialogue",
             },
             dialogue: {
-              lines: ["This key hums when you point it toward the portal."],
+              lines: [
+                "The Sun Key points toward each missing shard. The Moon Gate opens after the third one.",
+              ],
             },
           },
         },
         {
           id: "guide-npc",
-          name: "Guide",
+          name: "Elder Mira",
           kind: "npc",
           components: {
             transform: {
-              position: { x: 210, y: 470 },
-              size: { width: 44, height: 52 },
+              position: { x: 206, y: 454 },
+              size: { width: 64, height: 72 },
               layer: 10,
             },
             visual: {
-              mode: "primitive",
-              shape: "circle",
-              color: "#8b6ad9",
+              mode: "asset",
+              assetId: "guide-sprite",
               opacity: 1,
             },
             collider: {
@@ -262,43 +319,44 @@ export const createDefaultGameDocument = (): GameDocument => ({
               isTrigger: true,
             },
             interaction: {
-              prompt: "Talk",
+              prompt: "Talk to Elder Mira",
               action: "showDialogue",
             },
             dialogue: {
               lines: [
-                "Collect the three crystals, then step into the glowing portal.",
+                "Collect the three light shards, then step into the awakened portal.",
+                "The Moon Gate will stay sealed until every shard is safe.",
               ],
             },
           },
         },
         makeDecoration(
-          "garden-bed",
-          "Garden Bed",
-          { x: 92, y: 90 },
-          { width: 160, height: 72 },
-          "#67c26f",
+          "north-rune",
+          "North Rune Stone",
+          { x: 92, y: 94 },
+          { width: 72, height: 56 },
+          "stone-rune-sprite",
         ),
         makeDecoration(
-          "pond",
-          "Pond",
-          { x: 610, y: 92 },
-          { width: 150, height: 92 },
-          "#58c7d8",
+          "south-rune",
+          "South Rune Stone",
+          { x: 348, y: 510 },
+          { width: 72, height: 56 },
+          "stone-rune-sprite",
         ),
         makeDecoration(
-          "stone-path",
-          "Stone Path",
-          { x: 350, y: 520 },
-          { width: 260, height: 42 },
-          "#b8c0cc",
+          "pink-glow-flower",
+          "Glow Flower",
+          { x: 732, y: 374 },
+          { width: 48, height: 48 },
+          "glow-flower-sprite",
         ),
         makeDecoration(
-          "flower-patch",
-          "Flower Patch",
-          { x: 720, y: 365 },
-          { width: 90, height: 58 },
-          "#f472b6",
+          "west-glow-flower",
+          "West Glow Flower",
+          { x: 176, y: 504 },
+          { width: 48, height: 48 },
+          "glow-flower-sprite",
         ),
       ],
     },
