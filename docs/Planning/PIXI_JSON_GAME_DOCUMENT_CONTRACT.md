@@ -78,6 +78,20 @@ All IDs are stable, lowercase kebab-case strings. Template defaults should use
 semantic IDs when possible, such as `player`, `forest-crossing`,
 `treasure-chest-01`, `gem-01`, and `northeast-exit`.
 
+## Implementation Naming Note
+
+As of May 9, 2026, `feat/new-engine-v1` already contains an implementation under
+`lib/game-engine` with types named `GameDocument`, `GameScene`, `GameEntity`,
+and related helpers.
+
+Those names are acceptable. This contract defines the semantic capabilities the
+document must support, not a mandatory rename to `PixiGameDocument`. Future
+slices should extend the existing `lib/game-engine` model unless a dedicated
+rename slice is explicitly planned.
+
+Do not create a parallel document model only to match the names in this
+contract.
+
 ## Metadata
 
 ```ts
@@ -777,4 +791,3 @@ These requests should produce friendly unsupported responses in the first pass:
 - "Let me paste JavaScript into the game."
 - "Import a random package."
 - "Make a 3D multiplayer shooter."
-
