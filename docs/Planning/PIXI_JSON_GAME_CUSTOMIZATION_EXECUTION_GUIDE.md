@@ -332,8 +332,8 @@ After the slice branch is pushed and a PR is opened:
    - Poll for PR review comments, inline comments, requested changes, and check
      output.
    - Poll PR reactions too. A thumbs-up (`+1`) reaction from the configured
-     reviewer bot, currently `chatgpt-codex-connector[bot]`, means the reviewer
-     completed with no findings.
+     reviewer bot, currently `chatgpt-codex-connector[bot]`, after the latest
+     push means the reviewer completed with no findings for that push.
    - Wait at least 15 minutes after the latest push before merging if no
      reviewer comments appear.
 2. Read PR review comments, inline comments, requested changes, and failing

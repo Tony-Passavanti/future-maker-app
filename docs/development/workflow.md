@@ -54,12 +54,13 @@ Rules:
 - Poll the PR for review comments, inline comments, requested changes, and
   failing check output.
 - Also poll PR reactions. A thumbs-up (`+1`) reaction from the configured
-  reviewer bot, currently `chatgpt-codex-connector[bot]`, means the PR code
-  reviewer completed with no findings.
+  reviewer bot, currently `chatgpt-codex-connector[bot]`, after the latest push
+  means the PR code reviewer completed with no findings for that push.
 - Wait at least 15 minutes after the latest push before merging when no reviewer
   comments have appeared.
-- If the reviewer bot posts comments or adds a thumbs-up reaction before the
-  15-minute window ends, the reviewer wait is complete for that push.
+- If the reviewer bot posts comments or adds a thumbs-up reaction after the
+  latest push and before the 15-minute window ends, the reviewer wait is
+  complete for that push.
 - If comments appear, read every comment and classify each one:
   - **Agree** - fix in the same PR when the fix is in scope.
   - **Disagree** - reply with the repo-grounded reason.
