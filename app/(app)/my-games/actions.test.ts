@@ -127,7 +127,7 @@ describe("create V1 projects", () => {
     expect(version?.document).toEqual(
       expect.objectContaining({
         schemaVersion: "game-document-v1",
-        title: "Crystal Garden Adventure",
+        title: "Forest Crossing Adventure",
       }),
     );
   });

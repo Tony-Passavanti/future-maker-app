@@ -143,11 +143,11 @@ still validates malformed UUIDs before querying Postgres, still relies on
 `projects_owner_select` RLS so non-owned project rows return 404, and still
 opens an editor session through `EditorSessionProvider`. Saved V1 documents load
 from `game_documents` / `game_document_versions`; projects without a saved V1
-document still start from the default top-down starter document.
+document still start from the default Forest Crossing starter document.
 
 The current V1 editor surface shows:
 
-- the default top-down starter document, `Crystal Garden Adventure`
+- the default Forest Crossing starter document, `Forest Crossing Adventure`
 - a Pixi-backed game preview mounted through `components/game-engine/GameCanvas.tsx`
 - a bundled starter asset manifest entry, `hero-sprite`, referencing
   `/game-engine-samples/hero.png` for the player visual
