@@ -42,12 +42,17 @@ test("renders the Pixi starter preview", async ({ page }) => {
     )
     .toEqual({ height: 1280, width: 1920 });
 
-  const screenshot = await preview.screenshot();
+  const screenshot = await canvas.screenshot();
 
-  expect(countDistinctOpaqueColors(screenshot)).toBeGreaterThan(2);
+  expect(
+    hasOpaqueColorNear(screenshot, { red: 185, green: 133, blue: 79 }),
+  ).toBe(true);
 });
 
-const countDistinctOpaqueColors = (png: Buffer): number => {
+const hasOpaqueColorNear = (
+  png: Buffer,
+  expected: { red: number; green: number; blue: number },
+): boolean => {
   expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
 
   let offset = 8;
@@ -81,7 +86,6 @@ const countDistinctOpaqueColors = (png: Buffer): number => {
   const rgba = inflateSync(Buffer.concat(idatChunks));
   const rowLength = 1 + width * bytesPerPixel;
   let previousRow: Buffer<ArrayBufferLike> = Buffer.alloc(width * bytesPerPixel);
-  const colors = new Set<string>();
 
   for (let y = 0; y < height; y++) {
     const rowStart = y * rowLength;
@@ -95,20 +99,20 @@ const countDistinctOpaqueColors = (png: Buffer): number => {
     for (let x = 0; x < width; x++) {
       const pixelStart = x * bytesPerPixel;
       const alpha = colorType === 6 ? row[pixelStart + 3] : 255;
-      if (alpha > 0) {
-        colors.add(
-          `${row[pixelStart]},${row[pixelStart + 1]},${row[pixelStart + 2]}`,
-        );
-      }
-      if (colors.size > 2) {
-        return colors.size;
+      if (
+        alpha > 0 &&
+        Math.abs(row[pixelStart] - expected.red) <= 4 &&
+        Math.abs(row[pixelStart + 1] - expected.green) <= 4 &&
+        Math.abs(row[pixelStart + 2] - expected.blue) <= 4
+      ) {
+        return true;
       }
     }
 
     previousRow = row;
   }
 
-  return colors.size;
+  return false;
 };
 
 const decodePngScanline = (
