@@ -92,6 +92,7 @@ const makeDecoration = (
 
 export const createDefaultGameDocument = (): GameDocument => ({
   schemaVersion: "game-document-v1",
+  engine: "pixi-top-down-v1",
   engineVersion: "1.0.0",
   id: "top-down-starter",
   title: "Crystal Garden Adventure",

@@ -56,6 +56,12 @@ export const normalizeGameDocument = (input: unknown): GameDocumentResult => {
       "schemaVersion",
       issues,
     ),
+    engine: readLiteral(
+      document.engine,
+      "pixi-top-down-v1",
+      "engine",
+      issues,
+    ),
     engineVersion: readString(document.engineVersion, "engineVersion", issues),
     id: readId(document.id, "id", issues),
     title: readNonEmptyString(document.title, "title", issues),
