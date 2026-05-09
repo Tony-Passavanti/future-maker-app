@@ -1140,6 +1140,18 @@ const validateEntityReferences = (
     );
   }
 
+  if (
+    entity.components.interaction?.action === "openContainer" &&
+    !entity.components.container
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.container`,
+      "missing_component",
+      "Entities with openContainer interactions must include container data.",
+    );
+  }
+
   const goal = entity.components.goal;
   if (goal?.targetSceneId && !sceneIds.has(goal.targetSceneId)) {
     addIssue(

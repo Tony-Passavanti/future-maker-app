@@ -185,6 +185,36 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("rejects open container interactions without container data", () => {
+    const document = createDefaultGameDocument();
+    const signpostIndex = document.scenes[0].entities.findIndex(
+      (entity) => entity.id === "signpost-01",
+    );
+    expect(signpostIndex).toBeGreaterThanOrEqual(0);
+
+    document.scenes[0].entities[signpostIndex].components.interaction = {
+      prompt: "Open",
+      action: "openContainer",
+    };
+    delete document.scenes[0].entities[signpostIndex].components.dialogue;
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected openContainer without a container to fail.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_component",
+          path: `scenes[0].entities[${signpostIndex}].components.container`,
+        }),
+      ]),
+    );
+  });
+
   it("preserves a valid asset reference", () => {
     const result = normalizeGameDocument(createDefaultGameDocument());
 
