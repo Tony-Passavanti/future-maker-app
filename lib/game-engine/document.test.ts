@@ -136,6 +136,27 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("returns validation issues for out-of-bounds animation frame duration", () => {
+    const document = createDefaultGameDocument();
+    document.assets[0].animations[0].frameDurationMs = 20;
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected out-of-bounds animation durations to fail.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_range",
+          path: "assets[0].animations[0].frameDurationMs",
+        }),
+      ]),
+    );
+  });
+
   it("rejects goal targetSceneId values that reference missing scenes", () => {
     const document = createDefaultGameDocument();
     const goalIndex = document.scenes[0].entities.findIndex(

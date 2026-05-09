@@ -210,9 +210,11 @@ const normalizeAssetAnimations = (
         `${animationPath}.frames`,
         issues,
       ),
-      frameDurationMs: readPositiveNumber(
+      frameDurationMs: readNumberInRange(
         animationInput.frameDurationMs,
         `${animationPath}.frameDurationMs`,
+        50,
+        500,
         issues,
       ),
     };
