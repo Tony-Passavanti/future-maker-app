@@ -293,6 +293,7 @@ const convertTreasureChest = (
       "Domain operation requires a non-overlapping chest position.",
     );
   }
+  const containerAssets = chooseTreasureChestAssetIds(document);
 
   const operations: GameDocumentOperation[] = [];
   if (!document.inventory.items.some((item) => item.id === "gem-01")) {
@@ -309,8 +310,8 @@ const convertTreasureChest = (
     type: "add-container",
     sceneId: targetScene.id,
     entityId: nextEntityId(document, "treasure-chest"),
-    closedAssetId: "hero-sprite",
-    openAssetId: "hero-sprite",
+    closedAssetId: containerAssets.closedAssetId,
+    openAssetId: containerAssets.openAssetId,
     position,
     prompt: "Press Enter to Open",
     rewardItemIds: ["gem-01"],
@@ -319,6 +320,26 @@ const convertTreasureChest = (
   return {
     ok: true,
     operations,
+  };
+};
+
+const chooseTreasureChestAssetIds = (
+  document: GameDocument,
+): { closedAssetId: string; openAssetId: string } => {
+  const assetIds = new Set(document.assets.map((asset) => asset.id));
+  if (
+    assetIds.has("treasure-chest-closed") &&
+    assetIds.has("treasure-chest-open")
+  ) {
+    return {
+      closedAssetId: "treasure-chest-closed",
+      openAssetId: "treasure-chest-open",
+    };
+  }
+
+  return {
+    closedAssetId: "hero-sprite",
+    openAssetId: "hero-sprite",
   };
 };
 

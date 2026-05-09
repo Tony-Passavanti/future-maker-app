@@ -81,10 +81,41 @@ describe("V1 domain operation helpers", () => {
         expect.objectContaining({
           type: "add-container",
           sceneId: "forest-crossing",
-          closedAssetId: "hero-sprite",
-          openAssetId: "hero-sprite",
+          closedAssetId: "treasure-chest-closed",
+          openAssetId: "treasure-chest-open",
           prompt: "Press Enter to Open",
           rewardItemIds: ["gem-01"],
+        }),
+      ]),
+    );
+  });
+
+  it("falls back to existing assets when generated chest assets are absent", () => {
+    const document = createDefaultGameDocument();
+    document.assets = document.assets.filter((asset) =>
+      ["hero-sprite", "gem-01"].includes(asset.id),
+    );
+
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-treasure-chest-containing-gem",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "add-container",
+          closedAssetId: "hero-sprite",
+          openAssetId: "hero-sprite",
         }),
       ]),
     );

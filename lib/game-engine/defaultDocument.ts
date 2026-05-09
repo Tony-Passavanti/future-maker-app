@@ -1,3 +1,4 @@
+import { createBundledStarterAssets } from "./assets";
 import type { GameDocument, GameEntity, Size2, Vector2 } from "./types";
 
 const TILE_SIZE = 64;
@@ -206,26 +207,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
     createdBy: "system",
     template: "forest-crossing",
   },
-  assets: [
-    {
-      id: "hero-sprite",
-      kind: "image",
-      src: "/game-engine-samples/hero.png",
-      animations: [
-        {
-          name: "idle",
-          frames: ["hero.png"],
-          frameDurationMs: 160,
-        },
-      ],
-    },
-    {
-      id: "gem-01",
-      kind: "image",
-      src: "/game-engine-samples/gem.png",
-      animations: [],
-    },
-  ],
+  assets: createBundledStarterAssets(),
   inventory: {
     items: [
       {
