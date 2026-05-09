@@ -136,6 +136,17 @@ const parseDomainOperation = (
         },
       };
     case "add-treasure-chest-containing-gem":
+      if (
+        "sceneId" in operation &&
+        operation.sceneId !== undefined &&
+        typeof operation.sceneId !== "string"
+      ) {
+        return invalidOperation(
+          `${path}.sceneId`,
+          "Domain operation sceneId must be a string when provided.",
+        );
+      }
+
       return {
         ok: true,
         operation: {
@@ -146,6 +157,17 @@ const parseDomainOperation = (
         },
       };
     case "add-night-forest-scene":
+      if (
+        "fromSceneId" in operation &&
+        operation.fromSceneId !== undefined &&
+        typeof operation.fromSceneId !== "string"
+      ) {
+        return invalidOperation(
+          `${path}.fromSceneId`,
+          "Domain operation fromSceneId must be a string when provided.",
+        );
+      }
+
       return {
         ok: true,
         operation: {
@@ -267,9 +289,12 @@ const convertNightForest = (
     return invalidOperation("fromSceneId", "Domain operation requires a scene.");
   }
 
-  const exit = fromScene.exits[0];
+  const exit = fromScene.exits.find((candidate) => !candidate.targetSceneId);
   if (!exit) {
-    return invalidOperation("exitId", "Domain operation requires a scene exit.");
+    return invalidOperation(
+      "exitId",
+      "Domain operation requires an unconnected scene exit.",
+    );
   }
 
   const sceneId = nextSceneId(document, "night-forest");

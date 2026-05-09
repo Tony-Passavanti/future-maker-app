@@ -153,4 +153,64 @@ describe("V1 domain operation helpers", () => {
       ]),
     );
   });
+
+  it("rejects malformed optional scene ids", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-treasure-chest-containing-gem",
+            sceneId: 42,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected malformed scene ids to fail.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].sceneId",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects night forest connections when no unconnected exit remains", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-night-forest-scene",
+          },
+          {
+            type: "add-night-forest-scene",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected already-connected exits to fail.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[1].exitId",
+        }),
+      ]),
+    );
+  });
 });
