@@ -149,15 +149,15 @@ const parseDomainOperation = (
         },
       };
     case "add-treasure-chest-containing-gem":
-      if (
-        "sceneId" in operation &&
-        operation.sceneId !== undefined &&
-        typeof operation.sceneId !== "string"
-      ) {
-        return invalidOperation(
+      if ("sceneId" in operation && operation.sceneId !== undefined) {
+        const sceneIdValidation = validateOptionalSceneId(
+          operation.sceneId,
           `${path}.sceneId`,
-          "Domain operation sceneId must be a string when provided.",
+          "sceneId",
         );
+        if (!sceneIdValidation.ok) {
+          return sceneIdValidation;
+        }
       }
 
       return {
@@ -170,15 +170,15 @@ const parseDomainOperation = (
         },
       };
     case "add-night-forest-scene":
-      if (
-        "fromSceneId" in operation &&
-        operation.fromSceneId !== undefined &&
-        typeof operation.fromSceneId !== "string"
-      ) {
-        return invalidOperation(
+      if ("fromSceneId" in operation && operation.fromSceneId !== undefined) {
+        const fromSceneIdValidation = validateOptionalSceneId(
+          operation.fromSceneId,
           `${path}.fromSceneId`,
-          "Domain operation fromSceneId must be a string when provided.",
+          "fromSceneId",
         );
+        if (!fromSceneIdValidation.ok) {
+          return fromSceneIdValidation;
+        }
       }
 
       return {
@@ -196,6 +196,28 @@ const parseDomainOperation = (
         "Unsupported V1 domain operation type.",
       );
   }
+};
+
+const validateOptionalSceneId = (
+  value: unknown,
+  path: string,
+  fieldName: string,
+): { ok: true } | { ok: false; issues: GameDocumentIssue[] } => {
+  if (typeof value !== "string") {
+    return invalidOperation(
+      path,
+      `Domain operation ${fieldName} must be a string when provided.`,
+    );
+  }
+
+  if (value.trim().length === 0) {
+    return invalidOperation(
+      path,
+      `Domain operation ${fieldName} must not be blank.`,
+    );
+  }
+
+  return { ok: true };
 };
 
 const convertDomainOperation = (

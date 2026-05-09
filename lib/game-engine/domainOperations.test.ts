@@ -225,6 +225,62 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("rejects blank optional scene ids", () => {
+    const sceneResult = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-treasure-chest-containing-gem",
+            sceneId: "",
+          },
+        ],
+      },
+    );
+
+    expect(sceneResult.ok).toBe(false);
+    if (sceneResult.ok) {
+      throw new Error("Expected blank scene ids to fail.");
+    }
+
+    expect(sceneResult.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].sceneId",
+        }),
+      ]),
+    );
+
+    const fromSceneResult = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-night-forest-scene",
+            fromSceneId: " ",
+          },
+        ],
+      },
+    );
+
+    expect(fromSceneResult.ok).toBe(false);
+    if (fromSceneResult.ok) {
+      throw new Error("Expected blank fromScene ids to fail.");
+    }
+
+    expect(fromSceneResult.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].fromSceneId",
+        }),
+      ]),
+    );
+  });
+
   it("rejects night forest connections when no unconnected exit remains", () => {
     const result = convertDomainOperationsToDocumentOperations(
       createDefaultGameDocument(),
