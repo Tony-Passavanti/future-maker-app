@@ -23,6 +23,22 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("backfills the Pixi engine on legacy default game documents", () => {
+    const legacyDocument: Record<string, unknown> = {
+      ...createDefaultGameDocument(),
+    };
+    delete legacyDocument.engine;
+
+    const result = normalizeGameDocument(legacyDocument);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.document.engine).toBe("pixi-top-down-v1");
+  });
+
   it("normalizes the default top-down game document", () => {
     const result = normalizeGameDocument(createDefaultGameDocument());
 
