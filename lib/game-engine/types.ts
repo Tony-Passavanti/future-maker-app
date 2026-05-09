@@ -340,13 +340,24 @@ export type RuntimeEntityState = {
   active: boolean;
 };
 
+export type RuntimePlayerState = {
+  position: Vector2;
+  facing: Direction;
+  animationState: "idle" | "walk" | "crouch" | "jump";
+  jumpElapsedMs: number;
+};
+
 export type GameRuntimeState = {
   status: RuntimeStatus;
   sceneId: string;
   playerEntityId: string;
+  player: RuntimePlayerState;
   entitiesById: Record<string, RuntimeEntityState>;
   collectedEntityIds: Set<string>;
+  collectedItemIds: Set<string>;
+  openedInteractionIds: Set<string>;
   interactionTargetId: string | null;
+  activePrompt: string | null;
   completed: boolean;
 };
 
