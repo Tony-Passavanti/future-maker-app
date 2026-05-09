@@ -31,7 +31,7 @@ test("loads the replacement editor for a new project", async ({ page }) => {
     page.getByRole("region", { name: "V1 game editor" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Crystal Garden Adventure" }),
+    page.getByRole("heading", { name: "Forest Crossing Adventure" }),
   ).toBeVisible();
   await expect(
     page.getByRole("complementary", { name: "Game properties" }),

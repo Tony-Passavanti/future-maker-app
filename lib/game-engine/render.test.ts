@@ -16,18 +16,18 @@ describe("V1 game render frame", () => {
 
     const frame = createRenderFrame(document, runtime);
 
-    expect(frame.backgroundColor).toBe("#dff7ff");
+    expect(frame.backgroundColor).toBe("#8fcf7a");
     expect(frame.items[0]).toEqual(
       expect.objectContaining({
-        id: "garden-bed",
+        id: "bridge-crossing-01",
         type: "primitive",
         layer: 0,
       }),
     );
     expect(frame.items.at(-1)).toEqual(
       expect.objectContaining({
-        id: "guide-npc",
-        layer: 10,
+        id: "tree-large-02-canopy",
+        layer: 20,
       }),
     );
   });

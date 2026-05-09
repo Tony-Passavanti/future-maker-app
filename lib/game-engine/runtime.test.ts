@@ -22,7 +22,7 @@ describe("V1 game runtime state", () => {
     expect(runtime.entitiesById.player).toEqual(
       expect.objectContaining({
         id: "player",
-        position: { x: 140, y: 320 },
+        position: { x: 96, y: 1056 },
         size: { width: 42, height: 42 },
       }),
     );
@@ -50,9 +50,9 @@ describe("V1 game runtime state", () => {
       deltaMs: 100,
     });
 
-    expect(nextRuntime.entitiesById.player.position.x).toBe(162);
-    expect(nextRuntime.entitiesById.player.position.y).toBe(320);
-    expect(runtime.entitiesById.player.position.x).toBe(140);
+    expect(nextRuntime.entitiesById.player.position.x).toBe(118);
+    expect(nextRuntime.entitiesById.player.position.y).toBe(1056);
+    expect(runtime.entitiesById.player.position.x).toBe(96);
   });
 
   it("transitions from ready to playing after a valid step", () => {
@@ -103,12 +103,12 @@ describe("V1 game runtime state", () => {
     expect(nextRuntime.status).toBe("completed");
     expect(nextRuntime.completed).toBe(true);
     expect(nextRuntime.entitiesById.player.position).toEqual({
-      x: 140,
-      y: 320,
+      x: 96,
+      y: 1056,
     });
   });
 
-  it("does not move the player through solid room bounds", () => {
+  it("does not move the player through solid forest bounds", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);
     if (!normalized.ok) {
@@ -119,19 +119,19 @@ describe("V1 game runtime state", () => {
 
     const blockedMoves = [
       {
-        position: { x: 33, y: 320 },
+        position: { x: 65, y: 1056 },
         input: { moveX: -1, moveY: 0, interact: false },
       },
       {
-        position: { x: 885, y: 320 },
+        position: { x: 1813, y: 1056 },
         input: { moveX: 1, moveY: 0, interact: false },
       },
       {
-        position: { x: 480, y: 33 },
+        position: { x: 960, y: 65 },
         input: { moveX: 0, moveY: -1, interact: false },
       },
       {
-        position: { x: 480, y: 565 },
+        position: { x: 960, y: 1173 },
         input: { moveX: 0, moveY: 1, interact: false },
       },
     ];
@@ -241,7 +241,7 @@ describe("V1 game runtime state", () => {
     }
 
     const collectibleRuntime = createRuntimeState(normalized.document);
-    collectibleRuntime.entitiesById.player.position = { x: 278, y: 180 };
+    collectibleRuntime.entitiesById.player.position = { x: 278, y: 960 };
 
     const afterCollect = stepRuntime(normalized.document, collectibleRuntime, {
       input: {
@@ -256,7 +256,7 @@ describe("V1 game runtime state", () => {
     expect(afterCollect.entitiesById["sun-crystal"].active).toBe(false);
 
     const goalRuntime = createRuntimeState(normalized.document);
-    goalRuntime.entitiesById.player.position = { x: 798, y: 500 };
+    goalRuntime.entitiesById.player.position = { x: 1802, y: 160 };
 
     const afterGoal = stepRuntime(normalized.document, goalRuntime, {
       input: {
@@ -335,8 +335,8 @@ describe("V1 game runtime state", () => {
     expect(nextRuntime.status).toBe("ready");
     expect(nextRuntime.completed).toBe(false);
     expect(nextRuntime.entitiesById.player.position).toEqual({
-      x: 140,
-      y: 320,
+      x: 96,
+      y: 1056,
     });
   });
 });

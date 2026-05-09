@@ -16,9 +16,9 @@ describe("V1 game document normalization", () => {
       expect.objectContaining({
         schemaVersion: "game-document-v1",
         engine: "pixi-top-down-v1",
-        id: "top-down-starter",
-        title: "Crystal Garden Adventure",
-        startSceneId: "starter-room",
+        id: "forest-crossing-starter",
+        title: "Forest Crossing Adventure",
+        startSceneId: "forest-crossing",
       }),
     );
   });
@@ -56,7 +56,7 @@ describe("V1 game document normalization", () => {
     expect(startScene).toBeDefined();
     expect(
       startScene?.entities.filter((entity) => entity.kind === "solid"),
-    ).toHaveLength(4);
+    ).toHaveLength(15);
     expect(
       startScene?.entities.filter((entity) => entity.kind === "collectible"),
     ).toHaveLength(3);

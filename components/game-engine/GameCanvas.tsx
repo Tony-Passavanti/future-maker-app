@@ -14,6 +14,21 @@ type GameCanvasProps = {
 export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<GameRenderer | null>(null);
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  );
+  const previewHeight = mode === "play" ? 640 : 360;
+  const worldScale = scene
+    ? Math.min(1, previewHeight / scene.world.size.height)
+    : 1;
+  const hostStyle = scene
+    ? {
+        width: `${scene.world.size.width}px`,
+        height: `${scene.world.size.height}px`,
+        transform: `translateX(-50%) scale(${worldScale})`,
+        transformOrigin: "top center",
+      }
+    : undefined;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -53,7 +68,8 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
       <div
         ref={hostRef}
         data-testid="game-engine-canvas-host"
-        className="flex h-full min-h-[360px] w-full items-center justify-center"
+        className="absolute top-0 left-1/2"
+        style={hostStyle}
       />
     </div>
   );

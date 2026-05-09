@@ -1,17 +1,36 @@
-import type { GameDocument, GameEntity } from "./types";
+import type { GameDocument, GameEntity, Size2, Vector2 } from "./types";
 
-const wallVisual = {
-  mode: "primitive",
-  shape: "rectangle",
-  color: "#3f4b5f",
-  opacity: 1,
+const TILE_SIZE = 64;
+const WORLD_SIZE = {
+  width: 30 * TILE_SIZE,
+  height: 20 * TILE_SIZE,
 } as const;
 
-const makeWall = (
+const primitiveVisual = (
+  shape: "rectangle" | "circle",
+  color: string,
+  opacity = 1,
+) =>
+  ({
+    mode: "primitive",
+    shape,
+    color,
+    opacity,
+  }) as const;
+
+const tileTopLeft = (tileX: number, tileY: number, size: Size2): Vector2 => ({
+  x: tileX * TILE_SIZE + TILE_SIZE * 0.5 - size.width * 0.5,
+  y: tileY * TILE_SIZE + TILE_SIZE * 0.5 - size.height * 0.5,
+});
+
+const makeSolid = (
   id: string,
   name: string,
-  position: { x: number; y: number },
-  size: { width: number; height: number },
+  position: Vector2,
+  size: Size2,
+  color: string,
+  layer = 5,
+  colliderSize: Size2 = size,
 ): GameEntity => ({
   id,
   name,
@@ -20,12 +39,16 @@ const makeWall = (
     transform: {
       position,
       size,
-      layer: 5,
+      layer,
     },
-    visual: wallVisual,
+    visual: primitiveVisual("rectangle", color),
     collider: {
       shape: "rectangle",
-      offset: { x: 0, y: 0 },
+      size: colliderSize,
+      offset: {
+        x: (size.width - colliderSize.width) / 2,
+        y: size.height - colliderSize.height,
+      },
       isTrigger: false,
     },
     solid: {
@@ -34,10 +57,63 @@ const makeWall = (
   },
 });
 
+const makeSolidProp = (
+  id: string,
+  name: string,
+  tileX: number,
+  tileY: number,
+  size: Size2,
+  color: string,
+): GameEntity =>
+  makeSolid(
+    id,
+    name,
+    tileTopLeft(tileX, tileY, size),
+    size,
+    color,
+    9,
+    {
+      width: Math.max(24, Math.round(size.width * 0.65)),
+      height: Math.min(32, Math.round(size.height * 0.45)),
+    },
+  );
+
+const makeDecoration = (
+  id: string,
+  name: string,
+  position: Vector2,
+  size: Size2,
+  color: string,
+  layer = 0,
+): GameEntity => ({
+  id,
+  name,
+  kind: "decoration",
+  components: {
+    transform: {
+      position,
+      size,
+      layer,
+    },
+    visual: primitiveVisual("rectangle", color),
+  },
+});
+
+const makeDecorationAtTile = (
+  id: string,
+  name: string,
+  tileX: number,
+  tileY: number,
+  size: Size2,
+  color: string,
+  layer = 0,
+): GameEntity =>
+  makeDecoration(id, name, tileTopLeft(tileX, tileY, size), size, color, layer);
+
 const makeCollectible = (
   id: string,
   name: string,
-  position: { x: number; y: number },
+  position: Vector2,
 ): GameEntity => ({
   id,
   name,
@@ -48,12 +124,7 @@ const makeCollectible = (
       size: { width: 28, height: 28 },
       layer: 8,
     },
-    visual: {
-      mode: "primitive",
-      shape: "circle",
-      color: "#f7c948",
-      opacity: 1,
-    },
+    visual: primitiveVisual("circle", "#f7c948"),
     collider: {
       shape: "circle",
       offset: { x: 0, y: 0 },
@@ -65,28 +136,62 @@ const makeCollectible = (
   },
 });
 
-const makeDecoration = (
+const makeInteractableItem = (
   id: string,
   name: string,
-  position: { x: number; y: number },
-  size: { width: number; height: number },
+  position: Vector2,
+  size: Size2,
   color: string,
+  prompt: string,
+  dialogue: string,
 ): GameEntity => ({
   id,
   name,
-  kind: "decoration",
+  kind: "item",
   components: {
     transform: {
       position,
       size,
-      layer: 0,
+      layer: 10,
     },
-    visual: {
-      mode: "primitive",
+    visual: primitiveVisual("rectangle", color),
+    collider: {
       shape: "rectangle",
-      color,
-      opacity: 1,
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
     },
+    interaction: {
+      prompt,
+      action: "showDialogue",
+    },
+    dialogue: {
+      lines: [dialogue],
+    },
+  },
+});
+
+const makeGoal = (
+  id: string,
+  name: string,
+  position: Vector2,
+  size: Size2,
+): GameEntity => ({
+  id,
+  name,
+  kind: "goal",
+  components: {
+    transform: {
+      position,
+      size,
+      layer: 8,
+    },
+    visual: primitiveVisual("rectangle", "#28a745", 0.85),
+    collider: {
+      shape: "rectangle",
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    },
+    goal: {},
   },
 });
 
@@ -94,12 +199,12 @@ export const createDefaultGameDocument = (): GameDocument => ({
   schemaVersion: "game-document-v1",
   engine: "pixi-top-down-v1",
   engineVersion: "1.0.0",
-  id: "top-down-starter",
-  title: "Crystal Garden Adventure",
-  startSceneId: "starter-room",
+  id: "forest-crossing-starter",
+  title: "Forest Crossing Adventure",
+  startSceneId: "forest-crossing",
   metadata: {
     createdBy: "system",
-    template: "top-down-adventure",
+    template: "forest-crossing",
   },
   assets: [
     {
@@ -123,13 +228,13 @@ export const createDefaultGameDocument = (): GameDocument => ({
   ],
   scenes: [
     {
-      id: "starter-room",
-      name: "Starter Room",
+      id: "forest-crossing",
+      name: "Forest Crossing",
       world: {
-        size: { width: 960, height: 640 },
-        backgroundColor: "#dff7ff",
+        size: WORLD_SIZE,
+        backgroundColor: "#8fcf7a",
         grid: {
-          cellSize: 32,
+          cellSize: TILE_SIZE,
           visible: false,
         },
       },
@@ -140,7 +245,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
           kind: "player",
           components: {
             transform: {
-              position: { x: 140, y: 320 },
+              position: { x: 96, y: 1056 },
               size: { width: 42, height: 42 },
               layer: 10,
             },
@@ -160,103 +265,225 @@ export const createDefaultGameDocument = (): GameDocument => ({
             },
           },
         },
-        makeWall(
-          "north-wall",
-          "North Wall",
+        makeSolid(
+          "blocked-boundary-north",
+          "North Forest Boundary",
           { x: 0, y: 0 },
-          { width: 960, height: 32 },
+          { width: WORLD_SIZE.width, height: TILE_SIZE },
+          "#24452f",
         ),
-        makeWall(
-          "south-wall",
-          "South Wall",
-          { x: 0, y: 608 },
-          { width: 960, height: 32 },
+        makeSolid(
+          "blocked-boundary-south",
+          "South Forest Boundary",
+          { x: 0, y: WORLD_SIZE.height - TILE_SIZE },
+          { width: WORLD_SIZE.width, height: TILE_SIZE },
+          "#24452f",
         ),
-        makeWall(
-          "west-wall",
-          "West Wall",
+        makeSolid(
+          "blocked-boundary-west",
+          "West Forest Boundary",
           { x: 0, y: 0 },
-          { width: 32, height: 640 },
+          { width: TILE_SIZE, height: WORLD_SIZE.height },
+          "#24452f",
         ),
-        makeWall(
-          "east-wall",
-          "East Wall",
-          { x: 928, y: 0 },
-          { width: 32, height: 640 },
+        makeSolid(
+          "blocked-boundary-east",
+          "East Forest Boundary",
+          { x: WORLD_SIZE.width - TILE_SIZE, y: 0 },
+          { width: TILE_SIZE, height: WORLD_SIZE.height },
+          "#24452f",
         ),
-        makeCollectible("sun-crystal", "Sun Crystal", { x: 300, y: 180 }),
-        makeCollectible("moon-crystal", "Moon Crystal", { x: 520, y: 420 }),
-        makeCollectible("star-crystal", "Star Crystal", { x: 730, y: 250 }),
-        {
-          id: "exit-portal",
-          name: "Exit Portal",
-          kind: "goal",
-          components: {
-            transform: {
-              position: { x: 820, y: 500 },
-              size: { width: 56, height: 72 },
-              layer: 8,
-            },
-            visual: {
-              mode: "primitive",
-              shape: "rectangle",
-              color: "#28a745",
-              opacity: 0.9,
-            },
-            collider: {
-              shape: "rectangle",
-              offset: { x: 0, y: 0 },
-              isTrigger: true,
-            },
-            goal: {},
-          },
-        },
-        {
-          id: "ancient-key",
-          name: "Ancient Key",
-          kind: "item",
-          components: {
-            transform: {
-              position: { x: 430, y: 270 },
-              size: { width: 34, height: 24 },
-              layer: 8,
-            },
-            visual: {
-              mode: "primitive",
-              shape: "rectangle",
-              color: "#f97316",
-              opacity: 1,
-            },
-            collider: {
-              shape: "rectangle",
-              offset: { x: 0, y: 0 },
-              isTrigger: true,
-            },
-            interaction: {
-              prompt: "Inspect the key",
-              action: "showDialogue",
-            },
-            dialogue: {
-              lines: ["This key hums when you point it toward the portal."],
-            },
-          },
-        },
+        makeSolid(
+          "creek-north",
+          "North Creek",
+          { x: 14 * TILE_SIZE, y: TILE_SIZE },
+          { width: 2 * TILE_SIZE, height: 9 * TILE_SIZE },
+          "#2f8ea3",
+        ),
+        makeSolid(
+          "creek-south",
+          "South Creek",
+          { x: 14 * TILE_SIZE, y: 11 * TILE_SIZE },
+          { width: 2 * TILE_SIZE, height: 8 * TILE_SIZE },
+          "#2f8ea3",
+        ),
+        makeDecoration(
+          "bridge-crossing-01",
+          "Bridge Crossing",
+          { x: 15 * TILE_SIZE, y: 10 * TILE_SIZE },
+          { width: 2 * TILE_SIZE, height: TILE_SIZE },
+          "#b9854f",
+        ),
+        makeDecorationAtTile(
+          "path-southwest",
+          "Southwest Path",
+          2,
+          16,
+          { width: 180, height: 72 },
+          "#c59a62",
+        ),
+        makeDecorationAtTile(
+          "path-northeast",
+          "Northeast Path",
+          27,
+          2,
+          { width: 180, height: 72 },
+          "#c59a62",
+        ),
+        makeSolidProp(
+          "tree-large-01-base",
+          "Large Tree Base",
+          5,
+          4,
+          { width: 72, height: 96 },
+          "#4d7c0f",
+        ),
+        makeDecorationAtTile(
+          "tree-large-01-canopy",
+          "Large Tree Canopy",
+          5,
+          4,
+          { width: 160, height: 144 },
+          "#166534",
+          20,
+        ),
+        makeSolidProp(
+          "tree-large-02-base",
+          "Large Tree Base",
+          10,
+          15,
+          { width: 72, height: 96 },
+          "#4d7c0f",
+        ),
+        makeDecorationAtTile(
+          "tree-large-02-canopy",
+          "Large Tree Canopy",
+          10,
+          15,
+          { width: 160, height: 144 },
+          "#166534",
+          20,
+        ),
+        makeSolidProp(
+          "tree-small-01",
+          "Small Tree",
+          4,
+          3,
+          { width: 54, height: 92 },
+          "#3f6212",
+        ),
+        makeSolidProp(
+          "tree-small-02",
+          "Small Tree",
+          6,
+          3,
+          { width: 54, height: 92 },
+          "#3f6212",
+        ),
+        makeSolidProp(
+          "tree-small-03",
+          "Small Tree",
+          11,
+          14,
+          { width: 54, height: 92 },
+          "#3f6212",
+        ),
+        makeSolidProp(
+          "tree-small-04",
+          "Small Tree",
+          13,
+          15,
+          { width: 54, height: 92 },
+          "#3f6212",
+        ),
+        makeSolidProp(
+          "rock-large-01",
+          "Large Rock",
+          23,
+          7,
+          { width: 96, height: 72 },
+          "#64748b",
+        ),
+        makeSolidProp(
+          "rock-small-01",
+          "Small Rock",
+          8,
+          9,
+          { width: 64, height: 44 },
+          "#94a3b8",
+        ),
+        makeSolidProp(
+          "rock-small-02",
+          "Small Rock",
+          24,
+          12,
+          { width: 64, height: 44 },
+          "#94a3b8",
+        ),
+        makeDecorationAtTile(
+          "bush-01",
+          "Bush",
+          3,
+          13,
+          { width: 64, height: 48 },
+          "#22c55e",
+        ),
+        makeDecorationAtTile(
+          "bush-02",
+          "Bush",
+          21,
+          5,
+          { width: 64, height: 48 },
+          "#22c55e",
+        ),
+        makeDecorationAtTile(
+          "bush-03",
+          "Bush",
+          26,
+          9,
+          { width: 64, height: 48 },
+          "#22c55e",
+        ),
+        makeDecorationAtTile(
+          "mushroom-01",
+          "Mushroom Cluster",
+          7,
+          16,
+          { width: 48, height: 40 },
+          "#ef4444",
+        ),
+        makeCollectible("sun-crystal", "Sun Crystal", { x: 300, y: 960 }),
+        makeCollectible("moon-crystal", "Moon Crystal", { x: 720, y: 760 }),
+        makeCollectible("star-crystal", "Star Crystal", { x: 1320, y: 360 }),
+        makeInteractableItem(
+          "treasure-chest-01",
+          "Treasure Chest",
+          tileTopLeft(6, 15, { width: 56, height: 34 }),
+          { width: 56, height: 34 },
+          "#a16207",
+          "Press Enter to Open",
+          "Inside the chest is a bright gem.",
+        ),
+        makeInteractableItem(
+          "signpost-01",
+          "Signpost",
+          tileTopLeft(20, 10, { width: 40, height: 64 }),
+          { width: 40, height: 64 },
+          "#92400e",
+          "Read Sign",
+          "The bridge leads toward the northeast exit.",
+        ),
         {
           id: "guide-npc",
           name: "Guide",
           kind: "npc",
           components: {
             transform: {
-              position: { x: 210, y: 470 },
+              position: tileTopLeft(3, 16, { width: 44, height: 52 }),
               size: { width: 44, height: 52 },
               layer: 10,
             },
-            visual: {
-              mode: "primitive",
-              shape: "circle",
-              color: "#8b6ad9",
-              opacity: 1,
-            },
+            visual: primitiveVisual("circle", "#8b6ad9"),
             collider: {
               shape: "circle",
               offset: { x: 0, y: 0 },
@@ -267,39 +494,15 @@ export const createDefaultGameDocument = (): GameDocument => ({
               action: "showDialogue",
             },
             dialogue: {
-              lines: [
-                "Collect the three crystals, then step into the glowing portal.",
-              ],
+              lines: ["Follow the path, cross the bridge, and find the exit."],
             },
           },
         },
-        makeDecoration(
-          "garden-bed",
-          "Garden Bed",
-          { x: 92, y: 90 },
-          { width: 160, height: 72 },
-          "#67c26f",
-        ),
-        makeDecoration(
-          "pond",
-          "Pond",
-          { x: 610, y: 92 },
-          { width: 150, height: 92 },
-          "#58c7d8",
-        ),
-        makeDecoration(
-          "stone-path",
-          "Stone Path",
-          { x: 350, y: 520 },
-          { width: 260, height: 42 },
-          "#b8c0cc",
-        ),
-        makeDecoration(
-          "flower-patch",
-          "Flower Patch",
-          { x: 720, y: 365 },
-          { width: 90, height: 58 },
-          "#f472b6",
+        makeGoal(
+          "northeast-exit",
+          "Northeast Exit",
+          { x: 1824, y: 160 },
+          { width: TILE_SIZE, height: TILE_SIZE },
         ),
       ],
     },
