@@ -285,6 +285,14 @@ const convertTreasureChest = (
     return invalidOperation("sceneId", "Domain operation requires a scene.");
   }
 
+  const position = chooseTreasureChestPosition(targetScene);
+  if (!position) {
+    return invalidOperation(
+      "position",
+      "Domain operation requires a non-overlapping chest position.",
+    );
+  }
+
   const operations: GameDocumentOperation[] = [];
   if (!document.inventory.items.some((item) => item.id === "gem-01")) {
     operations.push({
@@ -302,7 +310,7 @@ const convertTreasureChest = (
     entityId: nextEntityId(document, "treasure-chest"),
     closedAssetId: "hero-sprite",
     openAssetId: "hero-sprite",
-    position: chooseTreasureChestPosition(targetScene),
+    position,
     prompt: "Press Enter to Open",
     rewardItemIds: ["gem-01"],
   });
@@ -361,7 +369,7 @@ const findStartScene = (document: GameDocument) =>
 const findStartScenePlayer = (document: GameDocument) =>
   findStartScene(document)?.entities.find((entity) => entity.kind === "player");
 
-const chooseTreasureChestPosition = (scene: GameScene): Vector2 => {
+const chooseTreasureChestPosition = (scene: GameScene): Vector2 | undefined => {
   const existingInteractionBounds = scene.entities
     .filter((entity) => entity.components.interaction)
     .map((entity) => ({
@@ -369,16 +377,14 @@ const chooseTreasureChestPosition = (scene: GameScene): Vector2 => {
       size: entity.components.transform!.size,
     }));
 
-  return (
-    TREASURE_CHEST_CANDIDATE_POSITIONS.find(
-      (position) =>
-        !existingInteractionBounds.some((bounds) =>
-          rectanglesOverlap(
-            { position, size: GENERATED_CHEST_SIZE },
-            bounds,
-          ),
+  return TREASURE_CHEST_CANDIDATE_POSITIONS.find(
+    (position) =>
+      !existingInteractionBounds.some((bounds) =>
+        rectanglesOverlap(
+          { position, size: GENERATED_CHEST_SIZE },
+          bounds,
         ),
-    ) ?? TREASURE_CHEST_CANDIDATE_POSITIONS[0]
+      ),
   );
 };
 

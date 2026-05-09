@@ -132,6 +132,32 @@ describe("V1 domain operation helpers", () => {
     ).toBe(false);
   });
 
+  it("rejects treasure chest placement when no safe candidate remains", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: Array.from({ length: 7 }, () => ({
+          type: "add-treasure-chest-containing-gem" as const,
+        })),
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected occupied chest candidates to fail.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[6].position",
+        }),
+      ]),
+    );
+  });
+
   it("adds a new level that looks like a night time forest", () => {
     const result = convertDomainOperationsToDocumentOperations(
       createDefaultGameDocument(),
