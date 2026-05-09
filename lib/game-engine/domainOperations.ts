@@ -1,0 +1,271 @@
+import { normalizeGameDocument } from "./document";
+import { applyGameDocumentOperations } from "./operations";
+import type {
+  GameDocument,
+  GameDocumentIssue,
+  GameDocumentOperation,
+} from "./types";
+
+export type DomainOperationEnvelope = {
+  schemaVersion: 1;
+  operations: DomainOperation[];
+};
+
+export type DomainOperation =
+  | {
+      type: "make-player-move-faster";
+    }
+  | {
+      type: "make-player-jump-higher";
+    }
+  | {
+      type: "add-treasure-chest-containing-gem";
+      sceneId?: string;
+    }
+  | {
+      type: "add-night-forest-scene";
+      fromSceneId?: string;
+    };
+
+export type DomainOperationResult =
+  | {
+      ok: true;
+      operations: GameDocumentOperation[];
+    }
+  | {
+      ok: false;
+      issues: GameDocumentIssue[];
+    };
+
+export const convertDomainOperationsToDocumentOperations = (
+  document: GameDocument,
+  envelope: DomainOperationEnvelope,
+): DomainOperationResult => {
+  const normalized = normalizeGameDocument(document);
+  if (!normalized.ok) {
+    return normalized;
+  }
+
+  if (envelope.schemaVersion !== 1) {
+    return invalidOperation("schemaVersion", "Domain schemaVersion must be 1.");
+  }
+
+  if (!Array.isArray(envelope.operations) || envelope.operations.length === 0) {
+    return invalidOperation(
+      "operations",
+      "Domain operations must include at least one operation.",
+    );
+  }
+
+  const operations: GameDocumentOperation[] = [];
+  let validationDocument = normalized.document;
+
+  for (const [index, operation] of envelope.operations.entries()) {
+    const converted = convertDomainOperation(validationDocument, operation);
+    if (!converted.ok) {
+      return prefixIssues(converted.issues, `operations[${index}]`);
+    }
+
+    const validation = applyGameDocumentOperations(validationDocument, {
+      schemaVersion: 1,
+      operations: converted.operations,
+    });
+    if (!validation.ok) {
+      return prefixIssues(validation.issues, `operations[${index}]`);
+    }
+
+    operations.push(...converted.operations);
+    validationDocument = validation.document;
+  }
+
+  return {
+    ok: true,
+    operations,
+  };
+};
+
+const convertDomainOperation = (
+  document: GameDocument,
+  operation: DomainOperation,
+): DomainOperationResult => {
+  switch (operation.type) {
+    case "make-player-move-faster":
+      return convertPlayerSpeed(document);
+    case "make-player-jump-higher":
+      return convertPlayerJump(document);
+    case "add-treasure-chest-containing-gem":
+      return convertTreasureChest(document, operation.sceneId);
+    case "add-night-forest-scene":
+      return convertNightForest(document, operation.fromSceneId);
+  }
+};
+
+const convertPlayerSpeed = (document: GameDocument): DomainOperationResult => {
+  const player = findStartScenePlayer(document);
+  if (!player?.components.playerControl) {
+    return invalidOperation("player", "Domain operation requires a player.");
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-player-move-speed",
+        entityId: player.id,
+        speed: Math.round(player.components.playerControl.speed * 1.25),
+      },
+    ],
+  };
+};
+
+const convertPlayerJump = (document: GameDocument): DomainOperationResult => {
+  const player = findStartScenePlayer(document);
+  if (!player?.components.playerControl) {
+    return invalidOperation("player", "Domain operation requires a player.");
+  }
+
+  const currentJumpHeight = player.components.playerControl.jumpVisualHeight ?? 64;
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-player-jump-height",
+        entityId: player.id,
+        jumpVisualHeight: Math.min(160, currentJumpHeight + 32),
+      },
+    ],
+  };
+};
+
+const convertTreasureChest = (
+  document: GameDocument,
+  sceneId: string | undefined,
+): DomainOperationResult => {
+  const targetScene = sceneId
+    ? document.scenes.find((scene) => scene.id === sceneId)
+    : findStartScene(document);
+  if (!targetScene) {
+    return invalidOperation("sceneId", "Domain operation requires a scene.");
+  }
+
+  const operations: GameDocumentOperation[] = [];
+  if (!document.inventory.items.some((item) => item.id === "gem-01")) {
+    operations.push({
+      type: "add-inventory-item",
+      itemId: "gem-01",
+      name: "Gem",
+      assetId: "gem-01",
+      description: "A bright forest gem.",
+    });
+  }
+
+  operations.push({
+    type: "add-container",
+    sceneId: targetScene.id,
+    entityId: nextEntityId(document, "treasure-chest"),
+    closedAssetId: "hero-sprite",
+    openAssetId: "hero-sprite",
+    position: { x: 416, y: 992 },
+    prompt: "Press Enter to Open",
+    rewardItemIds: ["gem-01"],
+  });
+
+  return {
+    ok: true,
+    operations,
+  };
+};
+
+const convertNightForest = (
+  document: GameDocument,
+  fromSceneId: string | undefined,
+): DomainOperationResult => {
+  const fromScene = fromSceneId
+    ? document.scenes.find((scene) => scene.id === fromSceneId)
+    : findStartScene(document);
+  if (!fromScene) {
+    return invalidOperation("fromSceneId", "Domain operation requires a scene.");
+  }
+
+  const exit = fromScene.exits[0];
+  if (!exit) {
+    return invalidOperation("exitId", "Domain operation requires a scene exit.");
+  }
+
+  const sceneId = nextSceneId(document, "night-forest");
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "add-scene-from-template",
+        sceneId,
+        name: "Night Forest",
+        themeId: "night-forest",
+        sourceSceneId: fromScene.id,
+      },
+      {
+        type: "connect-scenes",
+        fromSceneId: fromScene.id,
+        exitId: exit.id,
+        toSceneId: sceneId,
+        targetSpawnId: "player-start",
+      },
+    ],
+  };
+};
+
+const findStartScene = (document: GameDocument) =>
+  document.scenes.find((scene) => scene.id === document.startSceneId);
+
+const findStartScenePlayer = (document: GameDocument) =>
+  findStartScene(document)?.entities.find((entity) => entity.kind === "player");
+
+const nextEntityId = (document: GameDocument, baseId: string): string => {
+  const entityIds = new Set(
+    document.scenes.flatMap((scene) => scene.entities.map((entity) => entity.id)),
+  );
+  return nextId(entityIds, baseId);
+};
+
+const nextSceneId = (document: GameDocument, baseId: string): string => {
+  const sceneIds = new Set(document.scenes.map((scene) => scene.id));
+  return nextId(sceneIds, baseId);
+};
+
+const nextId = (existingIds: Set<string>, baseId: string): string => {
+  for (let index = 1; index <= 999; index += 1) {
+    const candidate = `${baseId}-${String(index).padStart(2, "0")}`;
+    if (!existingIds.has(candidate)) {
+      return candidate;
+    }
+  }
+
+  return `${baseId}-overflow`;
+};
+
+const prefixIssues = (
+  issues: GameDocumentIssue[],
+  pathPrefix: string,
+): { ok: false; issues: GameDocumentIssue[] } => ({
+  ok: false,
+  issues: issues.map((issue) => ({
+    ...issue,
+    path: `${pathPrefix}.${issue.path}`,
+  })),
+});
+
+const invalidOperation = (
+  path: string,
+  message: string,
+): { ok: false; issues: GameDocumentIssue[] } => ({
+  ok: false,
+  issues: [
+    {
+      path,
+      code: "invalid_domain_operation",
+      message,
+    },
+  ],
+});
