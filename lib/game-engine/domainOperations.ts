@@ -39,28 +39,22 @@ export type DomainOperationResult =
 
 export const convertDomainOperationsToDocumentOperations = (
   document: GameDocument,
-  envelope: DomainOperationEnvelope,
+  envelope: unknown,
 ): DomainOperationResult => {
   const normalized = normalizeGameDocument(document);
   if (!normalized.ok) {
     return normalized;
   }
 
-  if (envelope.schemaVersion !== 1) {
-    return invalidOperation("schemaVersion", "Domain schemaVersion must be 1.");
-  }
-
-  if (!Array.isArray(envelope.operations) || envelope.operations.length === 0) {
-    return invalidOperation(
-      "operations",
-      "Domain operations must include at least one operation.",
-    );
+  const parsedEnvelope = parseEnvelope(envelope);
+  if (!parsedEnvelope.ok) {
+    return parsedEnvelope;
   }
 
   const operations: GameDocumentOperation[] = [];
   let validationDocument = normalized.document;
 
-  for (const [index, operation] of envelope.operations.entries()) {
+  for (const [index, operation] of parsedEnvelope.envelope.operations.entries()) {
     const converted = convertDomainOperation(validationDocument, operation);
     if (!converted.ok) {
       return prefixIssues(converted.issues, `operations[${index}]`);
@@ -82,6 +76,91 @@ export const convertDomainOperationsToDocumentOperations = (
     ok: true,
     operations,
   };
+};
+
+const parseEnvelope = (
+  envelope: unknown,
+):
+  | { ok: true; envelope: DomainOperationEnvelope }
+  | { ok: false; issues: GameDocumentIssue[] } => {
+  if (!isRecord(envelope) || envelope.schemaVersion !== 1) {
+    return invalidOperation("schemaVersion", "Domain schemaVersion must be 1.");
+  }
+
+  if (!Array.isArray(envelope.operations) || envelope.operations.length === 0) {
+    return invalidOperation(
+      "operations",
+      "Domain operations must include at least one operation.",
+    );
+  }
+
+  const operations: DomainOperation[] = [];
+  for (const [index, operation] of envelope.operations.entries()) {
+    const parsed = parseDomainOperation(operation, `operations[${index}]`);
+    if (!parsed.ok) {
+      return parsed;
+    }
+
+    operations.push(parsed.operation);
+  }
+
+  return {
+    ok: true,
+    envelope: {
+      schemaVersion: 1,
+      operations,
+    },
+  };
+};
+
+const parseDomainOperation = (
+  operation: unknown,
+  path: string,
+):
+  | { ok: true; operation: DomainOperation }
+  | { ok: false; issues: GameDocumentIssue[] } => {
+  if (!isRecord(operation) || typeof operation.type !== "string") {
+    return invalidOperation(
+      path,
+      "Domain operation must be an object with a type.",
+    );
+  }
+
+  switch (operation.type) {
+    case "make-player-move-faster":
+    case "make-player-jump-higher":
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+        },
+      };
+    case "add-treasure-chest-containing-gem":
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          ...(typeof operation.sceneId === "string"
+            ? { sceneId: operation.sceneId }
+            : {}),
+        },
+      };
+    case "add-night-forest-scene":
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          ...(typeof operation.fromSceneId === "string"
+            ? { fromSceneId: operation.fromSceneId }
+            : {}),
+        },
+      };
+    default:
+      return invalidOperation(
+        `${path}.type`,
+        "Unsupported V1 domain operation type.",
+      );
+  }
 };
 
 const convertDomainOperation = (
@@ -269,3 +348,6 @@ const invalidOperation = (
     },
   ],
 });
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);

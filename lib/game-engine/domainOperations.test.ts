@@ -125,4 +125,32 @@ describe("V1 domain operation helpers", () => {
       },
     ]);
   });
+
+  it("rejects unsupported domain operations without throwing", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "write-arbitrary-script",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected unsupported domain operations to fail.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].type",
+        }),
+      ]),
+    );
+  });
 });
