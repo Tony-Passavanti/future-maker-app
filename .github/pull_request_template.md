@@ -33,6 +33,12 @@
 
 <!-- Paste the pre-commit subagent result, or say documentation-only self-review. -->
 
+## GitHub PR code reviewer
+
+- [ ] Waited at least 15 minutes after the latest push, or reviewer comments arrived earlier
+- [ ] Read every reviewer comment and check result
+- [ ] Resolved or answered every blocking reviewer comment
+
 ## Out of scope
 
 <!-- What this PR deliberately does not do. -->
