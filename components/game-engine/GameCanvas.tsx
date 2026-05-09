@@ -45,7 +45,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
     let disposed = false;
     rendererRef.current = renderer;
     void renderer.mount(normalized.document).catch((error: unknown) => {
-      console.error("Failed to mount V1 game renderer:", error);
+      console.error("Failed to mount Pixi game renderer:", error);
       if (!disposed) {
         renderer.destroy();
         rendererRef.current = null;
@@ -61,7 +61,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
 
   return (
     <div
-      aria-label="Playable V1 game preview"
+      aria-label="Playable Pixi game preview"
       data-mode={mode}
       className="relative min-h-[360px] w-full overflow-hidden rounded-lg bg-slate-950"
     >

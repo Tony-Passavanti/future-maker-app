@@ -31,7 +31,7 @@ describe("GameCanvas", () => {
   it("renders the default game document", () => {
     render(<GameCanvas document={createDefaultGameDocument()} />);
 
-    expect(screen.getByLabelText("Playable V1 game preview")).toBeTruthy();
+    expect(screen.getByLabelText("Playable Pixi game preview")).toBeTruthy();
     expect(screen.getByTestId("game-engine-canvas-host")).toBeTruthy();
     expect(mount).toHaveBeenCalledOnce();
   });
@@ -74,7 +74,7 @@ describe("GameCanvas", () => {
       expect(destroy).toHaveBeenCalledOnce();
     });
     expect(errorSpy).toHaveBeenCalledWith(
-      "Failed to mount V1 game renderer:",
+      "Failed to mount Pixi game renderer:",
       expect.any(Error),
     );
 

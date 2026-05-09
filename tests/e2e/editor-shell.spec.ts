@@ -19,7 +19,7 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
-test("owner clicks game card and lands on the V1 editor shell", async ({
+test("owner clicks game card and lands on the Pixi editor shell", async ({
   page,
 }) => {
   const email = `e5-${randomUUID()}@fms.local`;
@@ -30,9 +30,9 @@ test("owner clicks game card and lands on the V1 editor shell", async ({
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
 
   await expect(
-    page.getByRole("region", { name: "V1 game editor" }),
+    page.getByRole("region", { name: "Pixi JSON game editor" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Playable V1 game preview")).toBeVisible();
+  await expect(page.getByLabel("Playable Pixi game preview")).toBeVisible();
   await expect(page.getByTestId("editor-chatty-pane")).toHaveCount(0);
 
   // Card on /my-games is a link back to the same project.
@@ -43,7 +43,7 @@ test("owner clicks game card and lands on the V1 editor shell", async ({
     .click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
   await expect(
-    page.getByRole("region", { name: "V1 game editor" }),
+    page.getByRole("region", { name: "Pixi JSON game editor" }),
   ).toBeVisible();
 });
 

@@ -135,7 +135,7 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 
 - E2E: `npx playwright test tests/e2e/my-account.spec.ts` — asserts the child card renders after onboarding and **Play** navigates to `/my-games`.
 
-### `/games/[id]` on `feat/new-engine-v1` (V1 replacement editor shell)
+### `/games/[id]` on `feat/new-engine-v1` (Pixi JSON editor shell)
 
 On the new-engine integration branch, owned project routes now render the V1
 replacement editor shell instead of the temporary Platformer editor. The route
@@ -145,14 +145,15 @@ opens an editor session through `EditorSessionProvider`. Saved V1 documents load
 from `game_documents` / `game_document_versions`; projects without a saved V1
 document still start from the default Forest Crossing starter document.
 
-The current V1 editor surface shows:
+The current Pixi JSON editor surface shows:
 
 - the default Forest Crossing starter document, `Forest Crossing Adventure`
-- a Pixi-backed game preview mounted through `components/game-engine/GameCanvas.tsx`
+- a Pixi preview pane mounted through `components/game-engine/GameCanvas.tsx`
+- a Pixi inspector pane for starter scene and player properties
 - a bundled starter asset manifest entry, `hero-sprite`, referencing
   `/game-engine-samples/hero.png` for the player visual
 - in-memory controls for the starter scene name, background color, player name, player color, and player speed
-- a **Play** / **Edit** toggle that swaps the properties pane for a V1 play-mode status pane
+- a **Play** / **Edit** toggle that swaps the Pixi inspector for a V1 play-mode status pane
 - a **Save** button that writes a normalized V1 document version and restores it on reload
 - V1 editor event logging for manual operations, document saves, and play-mode enter/exit events with the active editor `session_id`
 
@@ -173,7 +174,7 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 
 - Route: `app/(app)/games/[id]/page.tsx`
 - V1 editor: `components/game-engine/GameEditor.tsx`
-- V1 canvas wrapper: `components/game-engine/GameCanvas.tsx`
+- Pixi canvas wrapper: `components/game-engine/GameCanvas.tsx`
 - Renderer: `lib/game-engine/GameRenderer.ts`
 - Persistence adapter: `lib/game-engine/saveDocument.ts`
 - V1 save/logging/session actions: `app/(app)/games/[id]/actions.ts`

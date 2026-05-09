@@ -28,7 +28,7 @@ test("renders the Pixi starter preview", async ({ page }) => {
   await page.getByRole("button", { name: /new game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
 
-  const preview = page.getByLabel("Playable V1 game preview");
+  const preview = page.getByLabel("Playable Pixi game preview");
   const canvas = page.getByTestId("game-engine-canvas-host").locator("canvas");
 
   await expect(preview).toBeVisible();
