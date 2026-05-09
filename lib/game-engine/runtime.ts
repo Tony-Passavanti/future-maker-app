@@ -149,7 +149,12 @@ export const stepRuntime = (
     }
   }
 
-  processTriggers(scene, nextRuntime, playerRuntimeEntity);
+  processTriggers(
+    scene,
+    nextRuntime,
+    playerRuntimeEntity,
+    options.input.interact,
+  );
   syncPlayerState(nextRuntime, playerRuntimeEntity, movement);
 
   return nextRuntime;
@@ -233,6 +238,7 @@ const processTriggers = (
   scene: GameScene,
   runtime: GameRuntimeState,
   playerRuntimeEntity: RuntimeEntityState,
+  interact: boolean,
 ) => {
   const entities = scene.entities;
   const playerDocumentEntity = entities.find(
@@ -248,6 +254,12 @@ const processTriggers = (
   );
   runtime.interactionTargetId = null;
   runtime.activePrompt = null;
+  let nearestInteraction:
+    | {
+        entity: GameEntity;
+        distanceSquared: number;
+      }
+    | null = null;
 
   for (const entity of entities) {
     const runtimeEntity = runtime.entitiesById[entity.id];
@@ -296,10 +308,62 @@ const processTriggers = (
     }
 
     if (entity.components.interaction) {
-      runtime.interactionTargetId = entity.id;
-      runtime.activePrompt = entity.components.interaction.prompt;
+      if (entity.components.container && runtime.openedInteractionIds.has(entity.id)) {
+        continue;
+      }
+
+      const distanceSquared = getCenterDistanceSquared(
+        playerRuntimeEntity,
+        runtimeEntity,
+      );
+      if (
+        !nearestInteraction ||
+        distanceSquared < nearestInteraction.distanceSquared
+      ) {
+        nearestInteraction = { entity, distanceSquared };
+      }
     }
   }
+
+  if (!nearestInteraction) {
+    return;
+  }
+
+  const interaction = nearestInteraction.entity.components.interaction;
+  if (!interaction) {
+    return;
+  }
+
+  if (interact && nearestInteraction.entity.components.container) {
+    runtime.openedInteractionIds.add(nearestInteraction.entity.id);
+    for (const itemId of nearestInteraction.entity.components.container
+      .rewardItemIds) {
+      runtime.collectedItemIds.add(itemId);
+    }
+    return;
+  }
+
+  runtime.interactionTargetId = nearestInteraction.entity.id;
+  runtime.activePrompt = interaction.prompt;
+};
+
+const getCenterDistanceSquared = (
+  first: RuntimeEntityState,
+  second: RuntimeEntityState,
+) => {
+  const firstCenter = {
+    x: first.position.x + first.size.width / 2,
+    y: first.position.y + first.size.height / 2,
+  };
+  const secondCenter = {
+    x: second.position.x + second.size.width / 2,
+    y: second.position.y + second.size.height / 2,
+  };
+
+  return (
+    (firstCenter.x - secondCenter.x) ** 2 +
+    (firstCenter.y - secondCenter.y) ** 2
+  );
 };
 
 const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({

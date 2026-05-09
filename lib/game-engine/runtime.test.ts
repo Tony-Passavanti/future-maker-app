@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createDefaultGameDocument } from "./defaultDocument";
 import { normalizeGameDocument } from "./document";
+import { applyGameDocumentOperations } from "./operations";
 import { createRuntimeState, stepRuntime } from "./runtime";
 
 describe("V1 game runtime state", () => {
@@ -355,6 +356,77 @@ describe("V1 game runtime state", () => {
 
     expect(afterGoal.status).toBe("completed");
     expect(afterGoal.completed).toBe(true);
+  });
+
+  it("opens a chest once and collects its reward", () => {
+    const withContainer = applyGameDocumentOperations(createDefaultGameDocument(), {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-container",
+          sceneId: "forest-crossing",
+          entityId: "runtime-test-chest",
+          closedAssetId: "hero-sprite",
+          openAssetId: "hero-sprite",
+          position: { x: 96, y: 1056 },
+          prompt: "Open Chest",
+          rewardItemIds: ["gem-01"],
+        },
+      ],
+    });
+    expect(withContainer.ok).toBe(true);
+    if (!withContainer.ok) {
+      throw new Error(
+        withContainer.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(withContainer.document);
+    const promptedRuntime = stepRuntime(withContainer.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    expect(promptedRuntime.interactionTargetId).toBe("runtime-test-chest");
+    expect(promptedRuntime.activePrompt).toBe("Open Chest");
+    expect(promptedRuntime.openedInteractionIds.has("runtime-test-chest")).toBe(
+      false,
+    );
+    expect(promptedRuntime.collectedItemIds.has("gem-01")).toBe(false);
+
+    const openedRuntime = stepRuntime(withContainer.document, promptedRuntime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: true,
+      },
+      deltaMs: 16,
+    });
+
+    expect(openedRuntime.interactionTargetId).toBeNull();
+    expect(openedRuntime.activePrompt).toBeNull();
+    expect(openedRuntime.openedInteractionIds.has("runtime-test-chest")).toBe(
+      true,
+    );
+    expect(openedRuntime.collectedItemIds).toEqual(new Set(["gem-01"]));
+
+    const reopenedRuntime = stepRuntime(withContainer.document, openedRuntime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: true,
+      },
+      deltaMs: 16,
+    });
+
+    expect(reopenedRuntime.openedInteractionIds).toEqual(
+      new Set(["runtime-test-chest"]),
+    );
+    expect(reopenedRuntime.collectedItemIds).toEqual(new Set(["gem-01"]));
   });
 
   it("restarts the player when touching a trigger hazard", () => {
