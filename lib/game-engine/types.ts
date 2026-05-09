@@ -1,4 +1,5 @@
 export type GameDocumentSchemaVersion = "game-document-v1";
+export type GameDocumentEngine = "pixi-top-down-v1";
 
 export type Vector2 = {
   x: number;
@@ -12,6 +13,7 @@ export type Size2 = {
 
 export type GameDocument = {
   schemaVersion: GameDocumentSchemaVersion;
+  engine: GameDocumentEngine;
   engineVersion: string;
   id: string;
   title: string;

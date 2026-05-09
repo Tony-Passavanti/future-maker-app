@@ -4,6 +4,41 @@ import { createDefaultGameDocument } from "./defaultDocument";
 import { normalizeGameDocument } from "./document";
 
 describe("V1 game document normalization", () => {
+  it("accepts the default Pixi game document shape", () => {
+    const result = normalizeGameDocument(createDefaultGameDocument());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.document).toEqual(
+      expect.objectContaining({
+        schemaVersion: "game-document-v1",
+        engine: "pixi-top-down-v1",
+        id: "top-down-starter",
+        title: "Crystal Garden Adventure",
+        startSceneId: "starter-room",
+      }),
+    );
+  });
+
+  it("backfills the Pixi engine on legacy default game documents", () => {
+    const legacyDocument: Record<string, unknown> = {
+      ...createDefaultGameDocument(),
+    };
+    delete legacyDocument.engine;
+
+    const result = normalizeGameDocument(legacyDocument);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.document.engine).toBe("pixi-top-down-v1");
+  });
+
   it("normalizes the default top-down game document", () => {
     const result = normalizeGameDocument(createDefaultGameDocument());
 
