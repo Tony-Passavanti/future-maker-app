@@ -31,6 +31,7 @@ export class GameRenderer {
   private listening = false;
   private animationFrameId: number | null = null;
   private lastFrameTimeMs: number | null = null;
+  private pressedKeys = new Set<string>();
 
   constructor(options: GameRendererOptions) {
     this.host = options.host;
@@ -143,12 +144,12 @@ export class GameRenderer {
       return;
     }
 
-    if (!this.updateInput(event, true)) {
+    if (!this.updatePressedKey(event.code, true)) {
       return;
     }
 
+    this.syncInputFromPressedKeys();
     event.preventDefault();
-    void this.stepAndRender(100);
     this.startAnimationLoop();
   };
 
@@ -157,39 +158,41 @@ export class GameRenderer {
       return;
     }
 
-    if (this.updateInput(event, false)) {
+    if (this.updatePressedKey(event.code, false)) {
+      this.syncInputFromPressedKeys();
       this.startAnimationLoop();
     }
   };
 
-  private updateInput(event: KeyboardEvent, active: boolean): boolean {
-    switch (event.code) {
-      case "ArrowLeft":
-      case "KeyA":
-        this.input.moveX = active ? -1 : 0;
-        return true;
-      case "ArrowRight":
-      case "KeyD":
-        this.input.moveX = active ? 1 : 0;
-        return true;
-      case "ArrowUp":
-      case "KeyW":
-        this.input.moveY = active ? -1 : 0;
-        return true;
-      case "ArrowDown":
-      case "KeyS":
-        this.input.moveY = active ? 1 : 0;
-        return true;
-      case "Enter":
-      case "KeyE":
-        this.input.interact = active;
-        return true;
-      case "Space":
-        this.input.jump = active;
-        return true;
-      default:
-        return false;
+  private updatePressedKey(code: string, active: boolean): boolean {
+    if (!isGameInputCode(code)) {
+      return false;
     }
+
+    if (active) {
+      this.pressedKeys.add(code);
+      return true;
+    }
+
+    this.pressedKeys.delete(code);
+    return true;
+  }
+
+  private syncInputFromPressedKeys() {
+    const left =
+      this.pressedKeys.has("ArrowLeft") || this.pressedKeys.has("KeyA");
+    const right =
+      this.pressedKeys.has("ArrowRight") || this.pressedKeys.has("KeyD");
+    const up = this.pressedKeys.has("ArrowUp") || this.pressedKeys.has("KeyW");
+    const down =
+      this.pressedKeys.has("ArrowDown") || this.pressedKeys.has("KeyS");
+
+    this.input = {
+      moveX: (right ? 1 : 0) - (left ? 1 : 0),
+      moveY: (down ? 1 : 0) - (up ? 1 : 0),
+      interact: this.pressedKeys.has("Enter") || this.pressedKeys.has("KeyE"),
+      jump: this.pressedKeys.has("Space"),
+    };
   }
 
   private async stepAndRender(deltaMs: number) {
@@ -250,6 +253,25 @@ export class GameRenderer {
     );
   }
 }
+
+const isGameInputCode = (code: string): boolean => {
+  switch (code) {
+    case "ArrowLeft":
+    case "KeyA":
+    case "ArrowRight":
+    case "KeyD":
+    case "ArrowUp":
+    case "KeyW":
+    case "ArrowDown":
+    case "KeyS":
+    case "Enter":
+    case "KeyE":
+    case "Space":
+      return true;
+    default:
+      return false;
+  }
+};
 
 const createDisplayObject = async (item: RenderItem) => {
   if (item.type === "asset") {
