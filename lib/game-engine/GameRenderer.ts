@@ -9,7 +9,11 @@ import {
 
 import { createRenderFrame, type RenderFrame, type RenderItem } from "./render";
 import { createRuntimeState, stepRuntime } from "./runtime";
-import type { GameDocument, GameRuntimeState, RuntimeInputState } from "./types";
+import type {
+  GameDocument,
+  GameRuntimeState,
+  RuntimeInputState,
+} from "./types";
 
 export type GameRuntimeView = {
   activePrompt: string;
@@ -318,8 +322,9 @@ export const createRuntimeView = (
   const containerStates =
     scene?.entities
       .filter((entity) => entity.components.container)
-      .map((entity) =>
-        `${entity.id}:${runtime.openedInteractionIds.has(entity.id) ? "open" : "closed"}`,
+      .map(
+        (entity) =>
+          `${entity.id}:${runtime.openedInteractionIds.has(entity.id) ? "open" : "closed"}`,
       ) ?? [];
   const collectedItems = Array.from(runtime.collectedItemIds).sort();
   const openedInteractionIds = Array.from(runtime.openedInteractionIds).sort();
@@ -402,8 +407,18 @@ const destroyRemovedChildren = (container: Container) => {
   }
 };
 
-const loadTexture = async (src: string): Promise<Texture> =>
-  src === "" ? Texture.WHITE : Assets.load<Texture>(src);
+const loadTexture = async (src: string): Promise<Texture> => {
+  if (src === "") {
+    return Texture.WHITE;
+  }
+
+  try {
+    return await Assets.load<Texture>(src);
+  } catch (error) {
+    console.warn("Failed to load Pixi asset texture:", src, error);
+    return Texture.WHITE;
+  }
+};
 
 const requestFrame = (callback: FrameRequestCallback): number => {
   if (typeof window.requestAnimationFrame === "function") {

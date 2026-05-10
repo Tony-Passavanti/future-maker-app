@@ -141,7 +141,7 @@ describe("generateImagePreview", () => {
     const base64 = preview.imageDataUrl.split(",")[1];
     const bytes = Buffer.from(base64, "base64");
 
-    expect(preview.imageDataUrl).toMatch(/^data:image\/png;base64,/);
+    expect(preview.imageDataUrl).toMatch(/^data:image\/svg\+xml;base64,/);
     expect(bytes.byteLength).toBeGreaterThan(1_000_000);
   });
 });

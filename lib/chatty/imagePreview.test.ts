@@ -12,10 +12,13 @@ import { createAdminClient } from "@/lib/test/supabaseAdmin";
 
 import { decryptSafetyContent } from "../encryption";
 import {
+  acceptPixiChattyImagePreviewForUser,
   acceptChattyImagePreviewForUser,
   generateChattyImagePreviewForUser,
   rejectChattyImagePreviewForUser,
 } from "./imagePreview";
+import { createDefaultGameDocument } from "../game-engine/defaultDocument";
+import { saveGameDocumentForUser } from "../game-engine/saveDocument";
 
 const admin = createAdminClient();
 const password = "correct-horse-battery-staple";
@@ -42,18 +45,21 @@ const logEventMocks = vi.hoisted(() => ({
   logEvent: vi.fn(),
 }));
 
-vi.mock("@/lib/imageGeneration/generateImagePreview", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/lib/imageGeneration/generateImagePreview")
-    >();
-  return {
-    ...actual,
-    generateImagePreview: vi.fn(async () => ({
-      imageDataUrl: imagePreviewDataUrl,
-    })),
-  };
-});
+vi.mock(
+  "@/lib/imageGeneration/generateImagePreview",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/imageGeneration/generateImagePreview")
+      >();
+    return {
+      ...actual,
+      generateImagePreview: vi.fn(async () => ({
+        imageDataUrl: imagePreviewDataUrl,
+      })),
+    };
+  },
+);
 
 vi.mock("@/lib/imageGeneration/storeGeneratedImage", () => ({
   storeGeneratedImagePreview: imageStoreMocks.storeGeneratedImagePreview,
@@ -354,6 +360,66 @@ describe("generateChattyImagePreviewForUser", () => {
     });
   });
 
+  test("accepts a generated image as a Pixi document asset reference", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+    });
+    if (!result.ok) {
+      throw new Error(`accept failed: ${result.error}`);
+    }
+
+    const generatedAsset = result.document.assets.find((asset) =>
+      asset.id.startsWith("generated-prop-"),
+    );
+    const startScene = result.document.scenes.find(
+      (scene) => scene.id === result.document.startSceneId,
+    );
+
+    expect(result.reply).toBe("I added the image to your Pixi game.");
+    expect(generatedAsset).toMatchObject({
+      id: "generated-prop-01",
+      kind: "image",
+      src: `${supabaseOrigin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
+      animations: [],
+    });
+    expect(generatedAsset?.src).not.toContain("/image-previews/");
+    expect(
+      startScene?.entities.some(
+        (entity) =>
+          entity.kind === "decoration" &&
+          entity.components.visual?.mode === "asset" &&
+          entity.components.visual.assetId === generatedAsset?.id,
+      ),
+    ).toBe(true);
+    expect(imageStoreMocks.promoteGeneratedImagePreview).toHaveBeenCalledWith({
+      admin,
+      projectId: parent.projectId,
+      storagePath: "previews/project-1/sprite.svg",
+      contentType: "image/svg+xml",
+    });
+  });
+
   test("accepts a promoted image when logging the accepted event fails", async () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);
@@ -455,7 +521,9 @@ describe("generateChattyImagePreviewForUser", () => {
       expect(consoleWarn).toHaveBeenCalledWith(
         "Generated image preview reject received an invalid token.",
       );
-      expect(imageStoreMocks.removeGeneratedImagePreview).not.toHaveBeenCalled();
+      expect(
+        imageStoreMocks.removeGeneratedImagePreview,
+      ).not.toHaveBeenCalled();
 
       const { data: events } = await admin
         .from("events")

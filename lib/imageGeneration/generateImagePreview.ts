@@ -76,16 +76,19 @@ async function openAiError(response: Response) {
 
 function fakePreview(prompt: string): GeneratedImagePreview {
   const label = prompt.toLowerCase().includes("dragon") ? "DRAGON" : "SPRITE";
-  const tinyPng = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=",
-    "base64",
-  );
-  const padding = Buffer.alloc(1_250_000 - tinyPng.byteLength);
-  Buffer.from(`FMS_FAKE_${label}`).copy(padding, 0);
-  const bytes = Buffer.concat([tinyPng, padding]);
+  const padding = "A".repeat(1_250_000);
+  const svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">`,
+    `<metadata>FMS_FAKE_${label}_${padding}</metadata>`,
+    `<rect width="128" height="128" rx="24" fill="#8B6AD9"/>`,
+    `<circle cx="64" cy="54" r="26" fill="#F7C948"/>`,
+    `<rect x="42" y="82" width="44" height="26" rx="12" fill="#4A8FD9"/>`,
+    `</svg>`,
+  ].join("");
+  const bytes = Buffer.from(svg, "utf8");
 
   return {
-    imageDataUrl: `data:image/png;base64,${bytes.toString("base64")}`,
+    imageDataUrl: `data:image/svg+xml;base64,${bytes.toString("base64")}`,
     revisedPrompt: `Kid-safe platformer character preview: ${prompt}`,
   };
 }
