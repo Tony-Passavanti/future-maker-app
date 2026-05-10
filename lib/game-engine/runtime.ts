@@ -9,6 +9,8 @@ import type {
   Vector2,
 } from "./types";
 
+export const PLAYER_JUMP_DURATION_MS = 400;
+
 export const createRuntimeState = (
   document: GameDocument,
 ): GameRuntimeState => {
@@ -108,7 +110,8 @@ export const stepRuntime = (
 
   nextRuntime.status = "playing";
 
-  const deltaSeconds = Math.max(0, Math.min(options.deltaMs, 100)) / 1000;
+  const deltaMs = Math.max(0, Math.min(options.deltaMs, 100));
+  const deltaSeconds = deltaMs / 1000;
   const movement = normalizeMovement(options.input.moveX, options.input.moveY);
   const distance =
     playerDocumentEntity.components.playerControl.speed * deltaSeconds;
@@ -155,7 +158,13 @@ export const stepRuntime = (
     playerRuntimeEntity,
     options.input.interact,
   );
-  syncPlayerState(nextRuntime, playerRuntimeEntity, movement);
+  syncPlayerState(
+    nextRuntime,
+    playerRuntimeEntity,
+    movement,
+    options.input.jump === true,
+    deltaMs,
+  );
 
   return nextRuntime;
 };
@@ -208,8 +217,21 @@ const syncPlayerState = (
   runtime: GameRuntimeState,
   playerRuntimeEntity: RuntimeEntityState,
   movement: Vector2,
+  jump: boolean,
+  deltaMs: number,
 ) => {
   const isReadyReset = runtime.status === "ready";
+  const wasJumping =
+    runtime.player.animationState === "jump" &&
+    runtime.player.jumpElapsedMs < PLAYER_JUMP_DURATION_MS;
+  const nextJumpElapsedMs =
+    wasJumping || jump
+      ? Math.min(PLAYER_JUMP_DURATION_MS, runtime.player.jumpElapsedMs + deltaMs)
+      : 0;
+  const isJumping =
+    !isReadyReset &&
+    (wasJumping || jump) &&
+    nextJumpElapsedMs < PLAYER_JUMP_DURATION_MS;
 
   runtime.player = {
     ...runtime.player,
@@ -217,8 +239,12 @@ const syncPlayerState = (
     facing: isReadyReset
       ? runtime.player.facing
       : directionFromMovement(movement) ?? runtime.player.facing,
-    animationState:
-      isReadyReset || (movement.x === 0 && movement.y === 0) ? "idle" : "walk",
+    animationState: isJumping
+      ? "jump"
+      : isReadyReset || (movement.x === 0 && movement.y === 0)
+        ? "idle"
+        : "walk",
+    jumpElapsedMs: isJumping ? nextJumpElapsedMs : 0,
   };
 };
 

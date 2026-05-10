@@ -365,6 +365,7 @@ export type RuntimeInputState = {
   moveX: number;
   moveY: number;
   interact: boolean;
+  jump?: boolean;
 };
 
 export type RuntimeStepOptions = {

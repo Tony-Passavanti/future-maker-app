@@ -58,6 +58,35 @@ describe("V1 game render frame", () => {
     });
   });
 
+  it("uses player jump height while rendering a jump frame", () => {
+    const document = createDefaultGameDocument();
+    document.scenes = document.scenes.map((scene) => ({
+      ...scene,
+      entities: scene.entities.map((entity) =>
+        entity.id === "player"
+          ? {
+              ...entity,
+              components: {
+                ...entity.components,
+                playerControl: {
+                  ...entity.components.playerControl!,
+                  jumpVisualHeight: 96,
+                },
+              },
+            }
+          : entity,
+      ),
+    }));
+    const runtime = createRuntimeState(document);
+    runtime.player.animationState = "jump";
+    runtime.player.jumpElapsedMs = 200;
+
+    const frame = createRenderFrame(document, runtime);
+    const playerItem = frame.items.find((item) => item.id === "player");
+
+    expect(playerItem?.position.y).toBe(960);
+  });
+
   it("reads visible pixels from filtered RGBA PNG scanlines", () => {
     const tempDir = mkdtempSync(join(tmpdir(), "fms-png-"));
     const filePath = join(tempDir, "filtered.png");
