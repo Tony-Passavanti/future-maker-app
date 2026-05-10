@@ -206,6 +206,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
   metadata: {
     createdBy: "system",
     template: "forest-crossing",
+    documentVersion: 1,
   },
   assets: createBundledStarterAssets(),
   inventory: {

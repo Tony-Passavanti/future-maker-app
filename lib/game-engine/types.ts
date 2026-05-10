@@ -21,6 +21,7 @@ export type GameDocument = {
   metadata: {
     createdBy: "system" | "user";
     template: string;
+    documentVersion: number;
   };
   assets: GameAsset[];
   scenes: GameScene[];

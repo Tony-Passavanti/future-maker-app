@@ -179,6 +179,68 @@ describe("V1 game document persistence", () => {
     expect(versions?.[0]?.document).toEqual(loadResult.document);
   });
 
+  test("increments the saved document metadata version", async () => {
+    const firstDocument = createDefaultGameDocument();
+    firstDocument.title = "First Saved Garden";
+
+    const firstSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: firstDocument,
+    });
+    if (!firstSave.ok) {
+      throw new Error(firstSave.error);
+    }
+
+    const secondDocument = {
+      ...firstSave.document,
+      title: "Second Saved Garden",
+    };
+    const secondSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: secondDocument,
+    });
+    if (!secondSave.ok) {
+      throw new Error(secondSave.error);
+    }
+
+    const loadResult = await loadGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+    });
+    if (!loadResult.ok || !loadResult.document) {
+      throw new Error(
+        loadResult.ok ? "Missing loaded document." : loadResult.error,
+      );
+    }
+
+    expect(firstSave.version).toBe(1);
+    expect(firstSave.document.metadata.documentVersion).toBe(1);
+    expect(secondSave.version).toBe(2);
+    expect(secondSave.document.metadata.documentVersion).toBe(2);
+    expect(loadResult.version).toBe(2);
+    expect(loadResult.document.metadata.documentVersion).toBe(2);
+
+    const { data: versions } = await admin
+      .from("game_document_versions")
+      .select("version, document")
+      .eq("game_document_id", secondSave.gameDocumentId)
+      .order("version", { ascending: true });
+
+    expect(versions?.map((version) => version.version)).toEqual([1, 2]);
+    expect(
+      versions?.map(
+        (version) =>
+          (version.document as { metadata?: { documentVersion?: number } })
+            .metadata?.documentVersion,
+      ),
+    ).toEqual([1, 2]);
+  });
+
   test("lets an authenticated parent read their own saved V1 document through RLS", async () => {
     const saveResult = await saveGameDocumentForUser(admin, {
       authUserId: alice.authUserId,
