@@ -878,15 +878,26 @@ const normalizeGoal = (
     return {};
   }
 
-  return input.targetSceneId === undefined
-    ? {}
-    : {
-        targetSceneId: readId(
-          input.targetSceneId,
-          `${path}.targetSceneId`,
-          issues,
-        ),
-      };
+  return {
+    ...(input.targetSceneId === undefined
+      ? {}
+      : {
+          targetSceneId: readId(
+            input.targetSceneId,
+            `${path}.targetSceneId`,
+            issues,
+          ),
+        }),
+    ...(input.targetSpawnId === undefined
+      ? {}
+      : {
+          targetSpawnId: readId(
+            input.targetSpawnId,
+            `${path}.targetSpawnId`,
+            issues,
+          ),
+        }),
+  };
 };
 
 const normalizeHazard = (
@@ -1107,6 +1118,7 @@ const validateDocumentReferences = (
         entity,
         entityPath,
         sceneIds,
+        spawnIdsBySceneId,
         assetIds,
         assetAnimations,
         inventoryItemIds,
@@ -1131,6 +1143,7 @@ const validateEntityReferences = (
   entity: GameEntity,
   path: string,
   sceneIds: Set<string>,
+  spawnIdsBySceneId: Map<string, Set<string>>,
   assetIds: Set<string>,
   assetAnimations: Map<string, Set<string>>,
   inventoryItemIds: Set<string>,
@@ -1167,6 +1180,18 @@ const validateEntityReferences = (
       `${path}.components.goal.targetSceneId`,
       "missing_reference",
       "Goal targetSceneId must reference an existing scene.",
+    );
+  }
+  if (
+    goal?.targetSceneId &&
+    goal.targetSpawnId &&
+    !spawnIdsBySceneId.get(goal.targetSceneId)?.has(goal.targetSpawnId)
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.goal.targetSpawnId`,
+      "missing_reference",
+      "Goal targetSpawnId must reference a spawn in the target scene.",
     );
   }
 

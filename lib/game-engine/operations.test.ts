@@ -190,10 +190,28 @@ describe("V1 game document operations", () => {
     expect(addedScene).toMatchObject({
       name: "Night Forest",
       themeId: "night-forest",
+      world: expect.objectContaining({
+        backgroundColor: "#26335f",
+      }),
       spawns: [expect.objectContaining({ id: "player-start" })],
     });
+    expect(addedScene?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "night-forest-player",
+          kind: "player",
+        }),
+      ]),
+    );
     expect(
       startScene?.exits.find((exit) => exit.id === "northeast-exit"),
+    ).toMatchObject({
+      targetSceneId: "night-forest",
+      targetSpawnId: "player-start",
+    });
+    expect(
+      startScene?.entities.find((entity) => entity.id === "northeast-exit")
+        ?.components.goal,
     ).toMatchObject({
       targetSceneId: "night-forest",
       targetSpawnId: "player-start",
@@ -239,6 +257,67 @@ describe("V1 game document operations", () => {
       x: 840,
       y: 640,
     });
+  });
+
+  it("keeps generated scene player copies in sync with player edits", () => {
+    const result = applyGameDocumentOperations(createDefaultGameDocument(), {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-scene-from-template",
+          sceneId: "night-forest",
+          name: "Night Forest",
+          themeId: "night-forest",
+          sourceSceneId: "forest-crossing",
+        },
+        {
+          type: "set-player-move-speed",
+          entityId: "player",
+          speed: 320,
+        },
+        {
+          type: "set-player-jump-height",
+          entityId: "player",
+          jumpVisualHeight: 128,
+        },
+        {
+          type: "renameEntity",
+          entityId: "player",
+          name: "Captain Nova",
+        },
+        {
+          type: "changeEntityColor",
+          entityId: "player",
+          color: "#f97316",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const players = result.document.scenes.flatMap((scene) =>
+      scene.entities.filter((entity) => entity.kind === "player"),
+    );
+
+    expect(players).toHaveLength(2);
+    expect(
+      players.every(
+        (player) =>
+          player.name === "Captain Nova" &&
+          player.components.playerControl?.speed === 320 &&
+          player.components.playerControl?.jumpVisualHeight === 128,
+      ),
+    ).toBe(true);
+    expect(
+      players.every(
+        (player) =>
+          player.components.visual?.mode === "asset" &&
+          player.components.visual.tint === "#f97316",
+      ),
+    ).toBe(true);
   });
 
   it("updates an entity property without mutating the source document", () => {
