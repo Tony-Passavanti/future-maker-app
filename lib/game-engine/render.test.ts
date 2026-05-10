@@ -6,6 +6,7 @@ import { deflateSync, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import { createDefaultGameDocument } from "./defaultDocument";
+import { applyGameDocumentOperations } from "./operations";
 import { createRenderFrame } from "./render";
 import { createRuntimeState } from "./runtime";
 
@@ -85,6 +86,87 @@ describe("V1 game render frame", () => {
     const playerItem = frame.items.find((item) => item.id === "player");
 
     expect(playerItem?.position.y).toBe(960);
+  });
+
+  it("renders opened containers with their open asset", () => {
+    const result = applyGameDocumentOperations(createDefaultGameDocument(), {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-container",
+          sceneId: "forest-crossing",
+          entityId: "render-test-chest",
+          closedAssetId: "treasure-chest-closed",
+          openAssetId: "treasure-chest-open",
+          position: { x: 544, y: 992 },
+          prompt: "Press Enter to Open",
+          rewardItemIds: ["gem-01"],
+        },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const runtime = createRuntimeState(result.document);
+    runtime.openedInteractionIds.add("render-test-chest");
+
+    const frame = createRenderFrame(result.document, runtime);
+
+    expect(frame.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "render-test-chest",
+          type: "asset",
+          assetId: "treasure-chest-open",
+        }),
+      ]),
+    );
+  });
+
+  it("renders closed containers with their closed asset", () => {
+    const result = applyGameDocumentOperations(createDefaultGameDocument(), {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-container",
+          sceneId: "forest-crossing",
+          entityId: "render-test-chest",
+          closedAssetId: "treasure-chest-closed",
+          openAssetId: "treasure-chest-open",
+          position: { x: 544, y: 992 },
+          prompt: "Press Enter to Open",
+          rewardItemIds: ["gem-01"],
+        },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    const chest = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "render-test-chest",
+    );
+    if (chest?.components.visual?.mode !== "asset") {
+      throw new Error("Expected render-test-chest to have an asset visual.");
+    }
+    chest.components.visual.assetId = "hero-sprite";
+
+    const frame = createRenderFrame(
+      result.document,
+      createRuntimeState(result.document),
+    );
+
+    expect(frame.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "render-test-chest",
+          type: "asset",
+          assetId: "treasure-chest-closed",
+        }),
+      ]),
+    );
   });
 
   it("reads visible pixels from filtered RGBA PNG scanlines", () => {

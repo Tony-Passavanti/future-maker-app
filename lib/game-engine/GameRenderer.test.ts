@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { Assets, type Texture } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "./defaultDocument";
@@ -60,17 +61,59 @@ vi.mock("pixi.js", () => {
     }
   }
 
+  class MockSprite {
+    x = 0;
+    y = 0;
+    width = 0;
+    height = 0;
+    alpha = 1;
+    tint: number | undefined;
+    destroy = vi.fn();
+  }
+
   return {
     Application: MockApplication,
     Assets: { load: vi.fn() },
     Container: MockContainer,
     Graphics: MockGraphics,
-    Sprite: vi.fn(),
+    Sprite: MockSprite,
     Texture: { WHITE: {} },
   };
 });
 
 describe("GameRenderer", () => {
+  it("does not publish runtime state after destruction during async render", async () => {
+    let resolveTexture: (texture: Texture) => void = () => {};
+    const texturePromise = new Promise<Texture>((resolve) => {
+      resolveTexture = resolve;
+    });
+    vi.mocked(Assets.load).mockReturnValueOnce(texturePromise as never);
+    const document = createDefaultGameDocument();
+    document.scenes = document.scenes.map((scene) => ({
+      ...scene,
+      entities: scene.entities.filter((entity) => entity.id === "player"),
+    }));
+    const host = window.document.createElement("div");
+    const onRuntimeUpdate = vi.fn();
+    const renderer = new GameRenderer({
+      host,
+      document,
+      onRuntimeUpdate,
+    });
+
+    const mountPromise = renderer.mount(document);
+    await vi.waitFor(() => {
+      expect(Assets.load).toHaveBeenCalled();
+    });
+
+    renderer.destroy();
+    resolveTexture({} as Texture);
+    await mountPromise;
+
+    expect(host.dataset.activePrompt).toBeUndefined();
+    expect(onRuntimeUpdate).not.toHaveBeenCalled();
+  });
+
   it("destroys display objects removed before a later render", async () => {
     const document = createDefaultGameDocument();
     const player = document.scenes[0].entities.find(
