@@ -357,6 +357,7 @@ const processTriggers = (
           document,
           runtime,
           entity.components.goal.targetSceneId,
+          entity.components.goal.targetSpawnId,
         )
       ) {
         return;

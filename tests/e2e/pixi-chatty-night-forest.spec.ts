@@ -56,6 +56,26 @@ async function readPreviewState(
   };
 }
 
+async function alignBridgeLane(
+  page: import("@playwright/test").Page,
+  previewHost: import("@playwright/test").Locator,
+) {
+  for (let step = 0; step < 20; step += 1) {
+    const { y } = await readPreviewState(previewHost);
+    if (y >= 648 && y <= 660) {
+      return;
+    }
+
+    await page.keyboard.down(y < 648 ? "ArrowDown" : "ArrowUp");
+    await page.waitForTimeout(5);
+    await page.keyboard.up(y < 648 ? "ArrowDown" : "ArrowUp");
+    await page.waitForTimeout(25);
+  }
+
+  const state = await readPreviewState(previewHost);
+  throw new Error(`Timed out aligning bridge lane: ${JSON.stringify(state)}.`);
+}
+
 test("adds a night forest scene and transitions into it", async ({ page }) => {
   test.setTimeout(120_000);
 
@@ -83,12 +103,12 @@ test("adds a night forest scene and transitions into it", async ({ page }) => {
     "data-scene-background",
     "#8fcf7a",
   );
-  await page.getByLabel("Player speed").fill("200");
-  await expect(previewHost).toHaveAttribute("data-player-speed", "200");
+  await page.getByLabel("Player speed").fill("100");
+  await expect(previewHost).toHaveAttribute("data-player-speed", "100");
 
   await page.getByLabel("Playable Pixi game preview").click();
   await moveUntil(page, previewHost, "ArrowUp", ({ y }) => y <= 655, 15);
-  await moveUntil(page, previewHost, "ArrowDown", ({ y }) => y >= 650, 15);
+  await alignBridgeLane(page, previewHost);
   await moveUntil(page, previewHost, "ArrowRight", ({ x }) => x >= 1080);
   await moveUntil(page, previewHost, "ArrowUp", ({ y }) => y <= 180);
   await moveUntil(

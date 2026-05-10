@@ -658,4 +658,63 @@ describe("V1 game runtime state", () => {
     expect(nextRuntime.status).toBe("playing");
     expect(nextRuntime.completed).toBe(false);
   });
+
+  it("transitions through a connected goal into the configured target spawn", () => {
+    const result = applyGameDocumentOperations(createDefaultGameDocument(), {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-scene-from-template",
+          sceneId: "night-forest",
+          name: "Night Forest",
+          themeId: "night-forest",
+          sourceSceneId: "forest-crossing",
+        },
+        {
+          type: "connect-scenes",
+          fromSceneId: "forest-crossing",
+          exitId: "northeast-exit",
+          toSceneId: "night-forest",
+          targetSpawnId: "player-start",
+        },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    const targetScene = result.document.scenes.find(
+      (scene) => scene.id === "night-forest",
+    );
+    targetScene?.spawns.push({
+      id: "alternate-start",
+      position: { x: 320, y: 384 },
+      facing: "left",
+    });
+    const goal = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "northeast-exit",
+    );
+    if (!goal?.components.goal) {
+      throw new Error("Expected northeast-exit to include goal data.");
+    }
+    goal.components.goal.targetSpawnId = "alternate-start";
+    result.document.scenes[0].exits = [];
+
+    const runtime = createRuntimeState(result.document);
+    runtime.entitiesById.player.position = { x: 1824, y: 160 };
+    runtime.player.position = { x: 1824, y: 160 };
+
+    const nextRuntime = stepRuntime(result.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    expect(nextRuntime.sceneId).toBe("night-forest");
+    expect(nextRuntime.player.position).toEqual({ x: 320, y: 384 });
+    expect(nextRuntime.player.facing).toBe("left");
+  });
 });

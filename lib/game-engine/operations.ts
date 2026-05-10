@@ -846,6 +846,7 @@ const connectScenes = (
   );
   if (goal?.components.goal) {
     goal.components.goal.targetSceneId = operation.toSceneId;
+    goal.components.goal.targetSpawnId = operation.targetSpawnId;
   }
 };
 

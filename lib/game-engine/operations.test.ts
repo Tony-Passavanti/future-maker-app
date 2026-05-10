@@ -209,6 +209,13 @@ describe("V1 game document operations", () => {
       targetSceneId: "night-forest",
       targetSpawnId: "player-start",
     });
+    expect(
+      startScene?.entities.find((entity) => entity.id === "northeast-exit")
+        ?.components.goal,
+    ).toMatchObject({
+      targetSceneId: "night-forest",
+      targetSpawnId: "player-start",
+    });
   });
 
   it("sets scene theme, player jump height, and scene-scoped entity position", () => {

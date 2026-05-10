@@ -144,6 +144,7 @@ export type CollectibleComponent = {
 
 export type GoalComponent = {
   targetSceneId?: string;
+  targetSpawnId?: string;
 };
 
 export type HazardComponent = {
