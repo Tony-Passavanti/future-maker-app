@@ -124,7 +124,10 @@ export async function promoteGeneratedImagePreview({
       upsert: false,
     });
   if (uploadError) {
-    return { ok: false, error: `Failed to store image: ${uploadError.message}` };
+    return {
+      ok: false,
+      error: `Failed to store image: ${uploadError.message}`,
+    };
   }
 
   const { error: removeError } = await admin.storage
@@ -152,6 +155,22 @@ export async function removeGeneratedImagePreview({
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const { error } = await admin.storage
     .from(PREVIEW_BUCKET)
+    .remove([storagePath]);
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}
+
+export async function removeGeneratedGameAsset({
+  admin,
+  storagePath,
+}: {
+  admin: SupabaseClient;
+  storagePath: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await admin.storage
+    .from(ASSET_BUCKET)
     .remove([storagePath]);
   if (error) {
     return { ok: false, error: error.message };

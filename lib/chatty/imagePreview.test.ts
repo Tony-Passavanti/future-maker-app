@@ -38,6 +38,7 @@ const imageStoreMocks = vi.hoisted(() => ({
     publicUrl: `${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
     storagePath: "projects/project-1/sprite.svg",
   })),
+  removeGeneratedGameAsset: vi.fn(async () => ({ ok: true })),
   removeGeneratedImagePreview: vi.fn(async () => ({ ok: true })),
 }));
 
@@ -64,6 +65,7 @@ vi.mock(
 vi.mock("@/lib/imageGeneration/storeGeneratedImage", () => ({
   storeGeneratedImagePreview: imageStoreMocks.storeGeneratedImagePreview,
   promoteGeneratedImagePreview: imageStoreMocks.promoteGeneratedImagePreview,
+  removeGeneratedGameAsset: imageStoreMocks.removeGeneratedGameAsset,
   removeGeneratedImagePreview: imageStoreMocks.removeGeneratedImagePreview,
 }));
 
@@ -425,6 +427,39 @@ describe("generateChattyImagePreviewForUser", () => {
       storagePath: "previews/project-1/sprite.svg",
       contentType: "image/svg+xml",
     });
+  });
+
+  test("does not promote a Pixi image when the current document is invalid", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+    imageStoreMocks.promoteGeneratedImagePreview.mockClear();
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: { ...saved.document, startSceneId: "missing-scene" },
+    });
+
+    expect(result).toEqual({ ok: false, error: "Invalid game document." });
+    expect(imageStoreMocks.promoteGeneratedImagePreview).not.toHaveBeenCalled();
+    expect(imageStoreMocks.removeGeneratedGameAsset).not.toHaveBeenCalled();
   });
 
   test("accepts a promoted image when logging the accepted event fails", async () => {

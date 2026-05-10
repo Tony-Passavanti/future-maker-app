@@ -3,6 +3,7 @@ import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
+import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
 import type { GameDocument } from "@/lib/game-engine/types";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/lib/imageGeneration/generateImagePreview";
 import {
   promoteGeneratedImagePreview,
+  removeGeneratedGameAsset,
   removeGeneratedImagePreview,
   storeGeneratedImagePreview,
 } from "@/lib/imageGeneration/storeGeneratedImage";
@@ -517,6 +519,15 @@ export async function acceptPixiChattyImagePreviewForUser(
     return activeSession;
   }
 
+  const appliedAsset = addGeneratedPixiPropAsset(
+    input.document,
+    "pending-generated-asset",
+  );
+  const normalized = normalizeGameDocument(appliedAsset.document);
+  if (!normalized.ok) {
+    return { ok: false, error: "Invalid game document." };
+  }
+
   const storedImage = await promoteGeneratedImagePreview({
     admin,
     projectId: input.projectId,
@@ -527,7 +538,7 @@ export async function acceptPixiChattyImagePreviewForUser(
     return storedImage;
   }
 
-  const appliedAsset = addGeneratedPixiPropAsset(
+  const savedAsset = addGeneratedPixiPropAsset(
     input.document,
     storedImage.publicUrl,
   );
@@ -535,9 +546,18 @@ export async function acceptPixiChattyImagePreviewForUser(
     authUserId: userData.user.id,
     activeChildId,
     projectId: input.projectId,
-    document: appliedAsset.document,
+    document: savedAsset.document,
   });
   if (!saveResult.ok) {
+    const cleanup = await removeGeneratedGameAsset({
+      admin,
+      storagePath: storedImage.storagePath,
+    });
+    if (!cleanup.ok) {
+      console.error(
+        `Promoted Pixi image cleanup failed for ${storedImage.storagePath}: ${cleanup.error}`,
+      );
+    }
     return saveResult;
   }
 
@@ -554,7 +574,7 @@ export async function acceptPixiChattyImagePreviewForUser(
         response_disposition: "accepted",
         edit_delta: {
           pixi_asset: {
-            asset_id: appliedAsset.assetId,
+            asset_id: savedAsset.assetId,
             src: storedImage.publicUrl,
           },
         },
