@@ -462,6 +462,73 @@ describe("generateChattyImagePreviewForUser", () => {
     expect(imageStoreMocks.removeGeneratedGameAsset).not.toHaveBeenCalled();
   });
 
+  test("logs accepted Pixi image assets with V1 engine context", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+    const { data: session, error: sessionError } = await admin
+      .from("sessions")
+      .insert({
+        pseudonym_id: parent.pseudonymId,
+        project_id: parent.projectId,
+      })
+      .select("id")
+      .single();
+    if (sessionError || !session) {
+      throw new Error(`insert session failed: ${sessionError?.message}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+      assetKind: "pixi-prop",
+      sessionId: session.id,
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: saved.document,
+      sessionId: session.id,
+    });
+    if (!result.ok) {
+      throw new Error(`accept failed: ${result.error}`);
+    }
+
+    const { data: interaction, error } = await admin
+      .from("ai_interactions")
+      .select("session_id, response_disposition, edit_delta, game_context")
+      .eq("project_id", parent.projectId)
+      .single();
+
+    expect(error).toBeNull();
+    expect(interaction).toMatchObject({
+      session_id: session.id,
+      response_disposition: "accepted",
+      edit_delta: {
+        engine: "new-engine-v1",
+        pixi_asset: {
+          asset_id: "generated-prop-01",
+          src: `${supabaseOrigin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
+        },
+      },
+      game_context: {
+        engine: "new-engine-v1",
+      },
+    });
+  });
+
   test("accepts a promoted image when logging the accepted event fails", async () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);
