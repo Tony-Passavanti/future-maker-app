@@ -33,7 +33,7 @@ test("owner clicks game card and lands on the Pixi editor shell", async ({
     page.getByRole("region", { name: "Pixi JSON game editor" }),
   ).toBeVisible();
   await expect(page.getByLabel("Playable Pixi game preview")).toBeVisible();
-  await expect(page.getByTestId("editor-chatty-pane")).toHaveCount(0);
+  await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
 
   // Card on /my-games is a link back to the same project.
   await page.goto("/my-games");

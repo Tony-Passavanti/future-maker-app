@@ -46,5 +46,5 @@ test("opens a Pixi game editor shell", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Play", exact: true }),
   ).toBeVisible();
-  await expect(page.getByTestId("editor-chatty-pane")).toHaveCount(0);
+  await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
 });

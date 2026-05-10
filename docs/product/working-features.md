@@ -137,13 +137,16 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 
 ### `/games/[id]` on `feat/new-engine-v1` (Pixi JSON editor shell)
 
-On the new-engine integration branch, owned project routes now render the V1
-replacement editor shell instead of the temporary Platformer editor. The route
-still validates malformed UUIDs before querying Postgres, still relies on
-`projects_owner_select` RLS so non-owned project rows return 404, and still
-opens an editor session through `EditorSessionProvider`. Saved V1 documents load
-from `game_documents` / `game_document_versions`; projects without a saved V1
-document still start from the default Forest Crossing starter document.
+On the new-engine integration branch, owned project routes now resolve the
+project engine explicitly from `projects.template_id` / `projects.genre`.
+`new-engine-v1` / `top_down` projects render the V1 replacement editor shell,
+while legacy `platformer-v1` / `platformer` projects continue to open the
+existing Platformer editor. The route still validates malformed UUIDs before
+querying Postgres, still relies on `projects_owner_select` RLS so non-owned
+project rows return 404, and still opens an editor session through
+`EditorSessionProvider`. Saved V1 documents load from `game_documents` /
+`game_document_versions`; Pixi projects without a saved V1 document still start
+from the default Forest Crossing starter document.
 
 The current Pixi JSON editor surface shows:
 
@@ -202,6 +205,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - E2E: `npx playwright test tests/e2e/pixi-full-screen-play-mode.spec.ts` -
   verifies Pixi play mode hides editor chrome, exits with Escape, preserves
   unsaved editor state, and writes session-scoped play start/end events.
+- E2E: `npx playwright test tests/e2e/project-engine-routing.spec.ts` -
+  verifies Pixi and legacy Platformer project rows open their matching editors.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
   submits a V1 Chatty speed request, verifies the live preview and inspector
   update, verifies accepted interaction logging under the active session, and
@@ -264,7 +269,10 @@ The editor keeps the Platformer config in React state, so changing the Level 1 n
 
 Saving raises a brand-themed rich-color toast on success or failure while keeping the inline saved/error status near the button. Image-generation failures in Chatty also raise a toast with the same kid-safe error text shown inline. Toast theme guidance lives in `docs/development/brand.md`.
 
-On `feat/new-engine-v1`, the active V1 editor uses the **Play** / **Edit** pane toggle documented above. The retired Platformer full-screen Play Mode and play lifecycle event specs are no longer the current `/games/[id]` path on this branch.
+On `feat/new-engine-v1`, new projects use the Pixi V1 editor and its full-screen
+play overlay documented above. Legacy `platformer-v1` / `platformer` rows still
+route to this Platformer editor, including its existing full-screen Play Mode
+and play lifecycle event behavior.
 
 The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. When the textarea is empty and Chatty is idle, the transcript shows four clickable suggestion chips that fill the textarea without submitting so the kid can review or tweak the prompt first. Supported edit commands are character color/name/speed/jump velocity, world background color, and level name. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content, including weapon/violence/self-harm terms and nudity terms such as `nude` and `naked`. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. If Claude says the request is outside the supported edit types, Chatty returns the friendly decline as a normal `{ ok: true }` response, leaves `projects.game_state` unchanged, and writes one `ai_interaction` with `response_disposition = 'unsupported'` and `edit_delta = NULL`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Image-style prompts such as drawing a character sprite call a separate image-preview action, reserve one of the child's five rolling 15-minute image-generation slots in `image_generation_requests`, store the generated preview in the private `image-previews` Supabase Storage bucket, return a signed preview URL in an approval dialog, support Try again and Cancel, and apply only after **Use this**. If the rolling limit is already exhausted, the action returns a friendly rate-limit message before calling OpenAI or writing preview bytes and writes one `ai_interaction` with `response_disposition = 'rate_limited'`. If OpenAI blocks the image prompt as inappropriate, the action returns the image safety message and writes an encrypted `safety_event` with layer `openai_image_generation`. Accepting verifies a server-signed preview token, promotes the image into the public `game-assets` bucket, writes the public URL to `GameConfig.character.spriteUrl`, persists `projects.game_state`, revalidates the editor and `/my-games`, updates the live preview, and preserves the sprite after reload without sending image bytes through a Server Action. The accept path also writes one `ai_interaction` event with `response_disposition = 'accepted'`, the original prompt, and the applied `spriteUrl` in `edit_delta`; if that logging write fails after the sprite is promoted and saved, the action still returns success and logs a server breadcrumb. Cancel and Try again call a server reject action that removes the staged preview from `image-previews` and writes one `ai_interaction` event with `response_disposition = 'rejected'`; reject is idempotent so a stale token from double-cancel does not surface an error, and invalid reject tokens write a server warning breadcrumb. Manual tuning controls are disabled while Chatty is pending so returned work cannot overwrite unsaved local edits.
 
