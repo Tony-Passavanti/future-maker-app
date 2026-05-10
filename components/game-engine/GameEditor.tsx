@@ -28,7 +28,7 @@ type EditorMode = "edit" | "play";
 export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
   return (
     <GameEditorStateful
-      key={getInitialDocumentIdentityKey(initialDocument)}
+      key={projectId ?? getInitialDocumentIdentityKey(initialDocument)}
       initialDocument={initialDocument}
       projectId={projectId}
     />

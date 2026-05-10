@@ -131,6 +131,7 @@ export function PixiChattyPanel({
         const result = await acceptPixiChattyImagePreview(
           projectId,
           current.previewToken,
+          document,
           sessionId,
         );
         if (!result.ok) {

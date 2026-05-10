@@ -381,9 +381,15 @@ describe("generateChattyImagePreviewForUser", () => {
       throw new Error(preview.error);
     }
 
+    const currentDocument = {
+      ...saved.document,
+      title: "Unsaved Mushroom Forest",
+    };
+
     const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
       projectId: parent.projectId,
       previewToken: preview.previewToken,
+      document: currentDocument,
     });
     if (!result.ok) {
       throw new Error(`accept failed: ${result.error}`);
@@ -397,6 +403,7 @@ describe("generateChattyImagePreviewForUser", () => {
     );
 
     expect(result.reply).toBe("I added the image to your Pixi game.");
+    expect(result.document.title).toBe("Unsaved Mushroom Forest");
     expect(generatedAsset).toMatchObject({
       id: "generated-prop-01",
       kind: "image",

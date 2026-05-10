@@ -3,10 +3,7 @@ import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
-import {
-  loadGameDocumentForUser,
-  saveGameDocumentForUser,
-} from "@/lib/game-engine/saveDocument";
+import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
 import type { GameDocument } from "@/lib/game-engine/types";
 import {
   generateImagePreview,
@@ -475,7 +472,12 @@ export async function acceptChattyImagePreviewForUser(
 export async function acceptPixiChattyImagePreviewForUser(
   supabase: SupabaseClient,
   admin: SupabaseClient,
-  input: { projectId: string; previewToken: string; sessionId?: string | null },
+  input: {
+    projectId: string;
+    previewToken: string;
+    document: GameDocument;
+    sessionId?: string | null;
+  },
 ): Promise<AcceptPixiChattyImagePreviewResult> {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) {
@@ -515,18 +517,6 @@ export async function acceptPixiChattyImagePreviewForUser(
     return activeSession;
   }
 
-  const loaded = await loadGameDocumentForUser(admin, {
-    authUserId: userData.user.id,
-    activeChildId,
-    projectId: input.projectId,
-  });
-  if (!loaded.ok) {
-    return loaded;
-  }
-  if (!loaded.document) {
-    return { ok: false, error: "Game document not found." };
-  }
-
   const storedImage = await promoteGeneratedImagePreview({
     admin,
     projectId: input.projectId,
@@ -538,7 +528,7 @@ export async function acceptPixiChattyImagePreviewForUser(
   }
 
   const appliedAsset = addGeneratedPixiPropAsset(
-    loaded.document,
+    input.document,
     storedImage.publicUrl,
   );
   const saveResult = await saveGameDocumentForUser(admin, {

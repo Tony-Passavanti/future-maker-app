@@ -61,7 +61,10 @@ async function currentPixiDocument(projectId: string) {
       entities: Array<{
         id: string;
         kind: string;
-        components?: { visual?: { assetId?: string } };
+        components?: {
+          playerControl?: { speed?: number };
+          visual?: { assetId?: string };
+        };
       }>;
     }>;
   };
@@ -81,6 +84,9 @@ test("accepts a generated Pixi prop asset and applies it to the document", async
     /\S+/,
   );
   const projectId = page.url().split("/").at(-1)!;
+
+  await page.getByLabel("Player speed").fill("199");
+  await expect(page.getByLabel("Player speed")).toHaveValue("199");
 
   const chatty = page.getByTestId("editor-chatty-pane");
   await chatty
@@ -106,9 +112,13 @@ test("accepts a generated Pixi prop asset and applies it to the document", async
   const generatedAsset = document.assets.find((asset) =>
     asset.id.startsWith("generated-prop-"),
   );
+  const player = document.scenes[0].entities.find(
+    (entity) => entity.kind === "player",
+  );
   expect(generatedAsset?.src).toMatch(
     /\/storage\/v1\/object\/public\/game-assets\//,
   );
+  expect(player?.components?.playerControl?.speed).toBe(199);
   expect(generatedAsset?.src).not.toContain("/image-previews/");
   expect(
     document.scenes[0].entities.some(

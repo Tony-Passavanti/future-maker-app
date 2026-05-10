@@ -79,6 +79,7 @@ export async function generatePixiChattyImagePreview(
 export async function acceptPixiChattyImagePreview(
   projectId: string,
   previewToken: string,
+  document: GameDocument,
   sessionId: string | null = null,
 ): Promise<AcceptPixiChattyImagePreviewResult> {
   const supabase = await createClient();
@@ -86,6 +87,7 @@ export async function acceptPixiChattyImagePreview(
   const result = await acceptPixiChattyImagePreviewForUser(supabase, admin, {
     projectId,
     previewToken,
+    document,
     sessionId,
   });
   if (result.ok) {
