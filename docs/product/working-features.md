@@ -143,10 +143,13 @@ project engine explicitly from `projects.template_id` / `projects.genre`.
 while legacy `platformer-v1` / `platformer` projects continue to open the
 existing Platformer editor. The route still validates malformed UUIDs before
 querying Postgres, still relies on `projects_owner_select` RLS so non-owned
-project rows return 404, and still opens an editor session through
-`EditorSessionProvider`. Saved V1 documents load from `game_documents` /
-`game_document_versions`; Pixi projects without a saved V1 document still start
-from the default Forest Crossing starter document.
+project rows stay hidden from ordinary client reads, and still opens an editor
+session through `EditorSessionProvider`. The editor route itself resolves the
+active child's pseudonym server-side before loading the project, so a stale
+browser access token missing the `pseudonym_id` claim cannot make an owned game
+404 after New Game or from `/my-games`. Saved V1 documents load from
+`game_documents` / `game_document_versions`; Pixi projects without a saved V1
+document still start from the default Forest Crossing starter document.
 
 The current Pixi JSON editor surface shows:
 
@@ -207,6 +210,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   unsaved editor state, and writes session-scoped play start/end events.
 - E2E: `npx playwright test tests/e2e/project-engine-routing.spec.ts` -
   verifies Pixi and legacy Platformer project rows open their matching editors.
+- Integration: `npx vitest run lib/projects/loadEditorProject.test.ts` -
+  verifies the editor route project loader resolves active-child ownership
+  server-side and still rejects another child's project.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
   submits a V1 Chatty speed request, verifies the live preview and inspector
   update, verifies accepted interaction logging under the active session, and
