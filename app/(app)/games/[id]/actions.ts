@@ -2,6 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 
+import { pixiAnthropicChattyModelClient } from "@/lib/chatty/pixiAnthropic";
+import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
+import { activeScopesForChild } from "@/lib/consent/activeScopes";
+import {
+  logV1BlockedPrompt,
+  logV1ChattyOperations,
+} from "@/lib/game-engine/chattyLogging";
+import { convertDomainOperationsToDocumentOperations } from "@/lib/game-engine/domainOperations";
 import {
   logV1GameSave,
   logV1ManualOperation,
@@ -9,6 +17,7 @@ import {
   type LogV1PlayEventInput,
   type LogV1ManualOperationInput,
 } from "@/lib/game-engine/logging";
+import { applyGameDocumentOperations } from "@/lib/game-engine/operations";
 import {
   saveGameDocumentForUser,
   type SaveGameDocumentResult,
@@ -36,6 +45,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type LogV1GameEventResult = { ok: true } | { ok: false; error: string };
+export type SendPixiChattyMessageResult =
+  | {
+      ok: true;
+      reply: string;
+      document: GameDocument;
+      responseDisposition: "accepted" | "unsupported";
+    }
+  | { ok: false; error: string };
 
 const V1_PLAY_EVENT_TYPES = new Set(["v1_play_started", "v1_play_ended"]);
 
@@ -106,6 +123,161 @@ export async function saveGameDocument(
   revalidatePath(`/games/${projectId}`);
   revalidatePath("/my-games");
   return result;
+}
+
+export async function sendPixiChattyMessage(
+  projectId: string,
+  document: GameDocument,
+  prompt: string,
+  sessionId: string | null = null,
+): Promise<SendPixiChattyMessageResult> {
+  const trimmedPrompt = prompt.trim();
+  if (!trimmedPrompt) {
+    return { ok: false, error: "Ask Chatty for a change first." };
+  }
+
+  const supabase = await createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const admin = createAdminClient();
+  const activeScopes = await activeScopesForChild(admin, activeChildId);
+  if (!activeScopes.has("ai_logging")) {
+    return {
+      ok: false,
+      error: "Chatty is disabled until AI logging consent is granted.",
+    };
+  }
+
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId,
+    pseudonymId,
+    projectId,
+    requireSession: true,
+  });
+  if (!activeSession.ok) {
+    return activeSession;
+  }
+  if (!activeSession.sessionId) {
+    return { ok: false, error: "Active session not found." };
+  }
+
+  const promptSafety = filterChattyPrompt(trimmedPrompt);
+  if (!promptSafety.allowed) {
+    const safetyLog = await logV1BlockedPrompt(admin, {
+      authUserId: userData.user.id,
+      activeChildId,
+      projectId,
+      sessionId: activeSession.sessionId,
+      prompt: trimmedPrompt,
+      activeScopes,
+    });
+    if (!safetyLog.ok) {
+      return safetyLog;
+    }
+
+    return { ok: false, error: promptSafety.systemResponse };
+  }
+
+  let modelResult;
+  try {
+    modelResult = await pixiAnthropicChattyModelClient({
+      prompt: trimmedPrompt,
+      document,
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Chatty failed.",
+    };
+  }
+
+  if (modelResult.kind === "decline") {
+    const logResult = await logV1ChattyOperations(admin, {
+      authUserId: userData.user.id,
+      activeChildId,
+      projectId,
+      sessionId: activeSession.sessionId,
+      promptText: trimmedPrompt,
+      responseText: modelResult.reply,
+      proposedOperations: [],
+      appliedOperations: [],
+      responseDisposition: "unsupported",
+    });
+    if (!logResult.ok) {
+      return logResult;
+    }
+
+    return {
+      ok: true,
+      reply: modelResult.reply,
+      document,
+      responseDisposition: "unsupported",
+    };
+  }
+
+  const conversion = convertDomainOperationsToDocumentOperations(
+    document,
+    modelResult.envelope,
+  );
+  if (!conversion.ok) {
+    return { ok: false, error: "Chatty returned an invalid edit." };
+  }
+
+  const applied = applyGameDocumentOperations(document, {
+    schemaVersion: 1,
+    operations: conversion.operations,
+  });
+  if (!applied.ok) {
+    return { ok: false, error: "Chatty returned an invalid edit." };
+  }
+
+  const logResult = await logV1ChattyOperations(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId,
+    sessionId: activeSession.sessionId,
+    promptText: trimmedPrompt,
+    responseText: modelResult.reply,
+    proposedOperations: conversion.operations,
+    appliedOperations: conversion.operations,
+    responseDisposition: "accepted",
+  });
+  if (!logResult.ok) {
+    return logResult;
+  }
+
+  const saveResult = await saveGameDocumentForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId,
+    document: applied.document,
+  });
+  if (!saveResult.ok) {
+    return saveResult;
+  }
+
+  revalidatePath(`/games/${projectId}`);
+  revalidatePath("/my-games");
+  return {
+    ok: true,
+    reply: modelResult.reply,
+    document: saveResult.document,
+    responseDisposition: "accepted",
+  };
 }
 
 type ActiveEditorEventContext =

@@ -112,7 +112,7 @@ describe("V1 Chatty logging", () => {
       mechanism: "email_verify",
     });
 
-    await logV1ChattyOperations(admin, {
+    const result = await logV1ChattyOperations(admin, {
       authUserId: seeded.authUserId,
       activeChildId: seeded.childProfileId,
       projectId,
@@ -135,6 +135,9 @@ describe("V1 Chatty logging", () => {
         },
       ],
     });
+
+    expect(result).toMatchObject({ ok: true });
+    expect(result.ok ? result.eventId : null).toEqual(expect.any(String));
 
     const { data: interaction, error } = await admin
       .from("ai_interactions")

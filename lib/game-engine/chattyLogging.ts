@@ -31,7 +31,7 @@ export type LogV1ChattyOperationsInput = {
 };
 
 export type LogV1ChattyOperationsResult =
-  | LogEventResult
+  | ({ ok: true } & LogEventResult)
   | { ok: false; error: string };
 
 export const logV1BlockedPrompt = async (
@@ -77,7 +77,7 @@ export const logV1ChattyOperations = async (
     return activeSession;
   }
 
-  return logEvent(admin, {
+  const event = await logEvent(admin, {
     childProfileId: input.activeChildId,
     eventType: "ai_interaction",
     sessionId: activeSession.sessionId,
@@ -103,4 +103,6 @@ export const logV1ChattyOperations = async (
       safety_flags: [],
     },
   });
+
+  return { ok: true, ...event };
 };
