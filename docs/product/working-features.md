@@ -156,28 +156,32 @@ The current Pixi JSON editor surface shows:
 - a **Play** / **Edit** toggle that swaps the Pixi inspector for a V1 play-mode status pane
 - a **Save** button that writes a normalized V1 document version and restores it on reload
 - V1 editor event logging for manual operations, document saves, and play-mode enter/exit events with the active editor `session_id`
+- a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported structured operations to the live document, saves the new document version, and logs the interaction under the active editor session
 
-Chatty UI wiring is still an upcoming new-engine slice. The pure V1 adapter in
-`lib/game-engine/chattyOperations.ts` can convert the first bounded player-color
-payload into a document operation. `lib/game-engine/chattyLogging.ts` can log V1
-blocked prompts as encrypted safety events and V1 proposed/applied operations as
-sanitized `ai_interaction` edit deltas, but the current `/my-games` New Game
-action only creates a V1 project row and seeds its first saved V1 document
-version.
+The V1 Chatty path is isolated from the legacy Platformer Chatty implementation.
+It requires active `ai_logging` consent before calling the Pixi model adapter,
+runs the deterministic prompt safety filter before model calls, logs blocked
+prompts as encrypted safety events, logs accepted/unsupported responses as
+sanitized `ai_interaction` edit deltas, and persists accepted V1 document edits
+through `game_documents` / `game_document_versions`. Playwright runs with
+`FMS_FAKE_CHATTY=1`, so supported requests such as "Make the character move
+faster" are deterministic and do not call Anthropic.
 
 The active V1 server action module, `app/(app)/games/[id]/actions.ts`, is now
-limited to V1 document save/logging plus shared project rename and editor
-session actions. Legacy Platformer save/play logging and legacy Chatty text/image
-actions remain available only from
+limited to V1 document save/logging, V1 Chatty structured edits, shared project
+rename, and editor session actions. Legacy Platformer save/play logging and
+legacy Chatty text/image actions remain available only from
 `app/(app)/games/[id]/legacyPlatformerActions.ts` for compatibility/reference
 while the V1 editor path stays isolated from Platformer UI wiring.
 
 - Route: `app/(app)/games/[id]/page.tsx`
 - V1 editor: `components/game-engine/GameEditor.tsx`
+- V1 Chatty panel: `components/game-engine/PixiChattyPanel.tsx`
 - Pixi canvas wrapper: `components/game-engine/GameCanvas.tsx`
 - Renderer: `lib/game-engine/GameRenderer.ts`
 - Persistence adapter: `lib/game-engine/saveDocument.ts`
 - V1 save/logging/session actions: `app/(app)/games/[id]/actions.ts`
+- V1 Pixi model adapter: `lib/chatty/pixiAnthropic.ts`
 - Legacy Platformer/Chatty actions: `app/(app)/games/[id]/legacyPlatformerActions.ts`
 - Storage: `game_documents` plus append-only `game_document_versions`
 
@@ -192,6 +196,10 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - E2E: `npx playwright test tests/e2e/new-engine-play-mode.spec.ts` - enters
   and exits the V1 play-mode pane and verifies `v1_play_started` /
   `v1_play_ended` events.
+- E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
+  submits a V1 Chatty speed request, verifies the live preview and inspector
+  update, verifies accepted interaction logging under the active session, and
+  verifies the edit persists after reload.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player asset reference.
 - Integration: `npx vitest run lib/game-engine/logging.test.ts` - writes a

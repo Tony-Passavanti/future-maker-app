@@ -15,6 +15,7 @@ import { applyGameDocumentOperation } from "@/lib/game-engine/operations";
 import type { GameDocument, GameEntity } from "@/lib/game-engine/types";
 
 import { GameCanvas } from "./GameCanvas";
+import { PixiChattyPanel } from "./PixiChattyPanel";
 
 type GameEditorProps = {
   initialDocument: GameDocument;
@@ -41,6 +42,7 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [isChattyPending, setIsChattyPending] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const startScene = document.scenes.find(
@@ -55,7 +57,10 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
   const interactables =
     startScene?.entities.filter((entity) => entity.components.interaction) ??
     [];
-  const canEdit = projectId === undefined || activeSessionId !== null;
+  const canEdit =
+    (projectId === undefined || activeSessionId !== null) &&
+    !isPending &&
+    !isChattyPending;
   const applyOperation = (
     operation: Parameters<typeof applyGameDocumentOperation>[1],
   ) => {
@@ -72,7 +77,8 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
     projectId !== undefined &&
     activeSessionId !== null &&
     hasUnsavedChanges &&
-    !isPending;
+    !isPending &&
+    !isChattyPending;
 
   function logManualOperation(
     operation: Parameters<typeof applyGameDocumentOperation>[1],
@@ -143,6 +149,13 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
       setError(result.error);
       toast.error("Save failed", { description: result.error });
     });
+  }
+
+  function handleChattyDocumentChange(nextDocument: GameDocument) {
+    setDocument(nextDocument);
+    setSaveStatus("saved");
+    setError(null);
+    setHasUnsavedChanges(false);
   }
 
   return (
@@ -315,6 +328,21 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
               }
             }}
           />
+
+          {projectId ? (
+            <PixiChattyPanel
+              projectId={projectId}
+              document={document}
+              sessionId={activeSessionId}
+              disabledReason={
+                activeSessionId === null
+                  ? "Editor session is still starting."
+                  : null
+              }
+              onDocumentChange={handleChattyDocumentChange}
+              onPendingChange={setIsChattyPending}
+            />
+          ) : null}
 
           <SceneContents
             collectibles={collectibles.length}

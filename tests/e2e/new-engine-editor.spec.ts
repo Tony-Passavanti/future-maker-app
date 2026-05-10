@@ -37,7 +37,7 @@ test("loads the replacement editor for a new project", async ({ page }) => {
     page.getByRole("complementary", { name: "Pixi inspector" }),
   ).toBeVisible();
   await expect(page.getByLabel("Playable Pixi game preview")).toBeVisible();
-  await expect(page.getByTestId("editor-chatty-pane")).toHaveCount(0);
+  await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
 });
 
 test("does not render Platformer-specific controls for a V1 project", async ({
@@ -55,6 +55,6 @@ test("does not render Platformer-specific controls for a V1 project", async ({
   ).toBeVisible();
   await expect(page.getByText("Manual tuning")).toHaveCount(0);
   await expect(page.getByLabel("Level 1 name")).toHaveCount(0);
-  await expect(page.getByTestId("editor-chatty-pane")).toHaveCount(0);
-  await expect(page.getByLabel("Message Chatty")).toHaveCount(0);
+  await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
+  await expect(page.getByLabel("Message Chatty")).toBeVisible();
 });
