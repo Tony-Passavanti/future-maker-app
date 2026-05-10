@@ -581,10 +581,14 @@ export async function acceptPixiChattyImagePreviewForUser(
         model: "gpt-image-1",
         response_disposition: "accepted",
         edit_delta: {
+          engine: "new-engine-v1",
           pixi_asset: {
             asset_id: savedAsset.assetId,
             src: storedImage.publicUrl,
           },
+        },
+        game_context: {
+          engine: "new-engine-v1",
         },
       },
     });
