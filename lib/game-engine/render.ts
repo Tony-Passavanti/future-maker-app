@@ -86,10 +86,13 @@ const createRenderItem = (
   const position = getRenderPosition(entity, runtime, runtimeEntity.position);
 
   if (visual.mode === "asset") {
-    const assetId =
-      entity.components.container && runtime.openedInteractionIds.has(entity.id)
-        ? entity.components.container.openAssetId
-        : visual.assetId;
+    const container = entity.components.container;
+    let assetId = visual.assetId;
+    if (container) {
+      assetId = runtime.openedInteractionIds.has(entity.id)
+        ? container.openAssetId
+        : container.closedAssetId;
+    }
     const asset = document.assets.find(
       (candidate) => candidate.id === assetId,
     );
