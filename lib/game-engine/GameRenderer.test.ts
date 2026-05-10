@@ -5,7 +5,10 @@ import { createDefaultGameDocument } from "./defaultDocument";
 import { GameRenderer } from "./GameRenderer";
 
 const pixiMocks = vi.hoisted(() => ({
-  createdGraphics: [] as Array<{ destroy: ReturnType<typeof vi.fn> }>,
+  createdGraphics: [] as Array<{
+    destroy: ReturnType<typeof vi.fn>;
+    rects: Array<{ x: number; y: number; width: number; height: number }>;
+  }>,
 }));
 
 vi.mock("pixi.js", () => {
@@ -37,8 +40,10 @@ vi.mock("pixi.js", () => {
   class MockGraphics {
     alpha = 1;
     destroy = vi.fn();
+    rects: Array<{ x: number; y: number; width: number; height: number }> = [];
 
-    rect() {
+    rect(x: number, y: number, width: number, height: number) {
+      this.rects.push({ x, y, width, height });
       return this;
     }
 
@@ -97,6 +102,46 @@ describe("GameRenderer", () => {
         return displayObject.destroy.mock.calls.length === 1;
       }),
     ).toBe(true);
+
+    renderer.destroy();
+  });
+
+  it("steps and renders a jump frame when Space is pressed", async () => {
+    const document = createDefaultGameDocument();
+    document.scenes = document.scenes.map((scene) => ({
+      ...scene,
+      entities: scene.entities
+        .filter((entity) => entity.id === "player")
+        .map((entity) => ({
+          ...entity,
+          components: {
+            ...entity.components,
+            visual: {
+              mode: "primitive" as const,
+              shape: "rectangle" as const,
+              color: "#2563eb",
+              opacity: 1,
+            },
+            playerControl: {
+              ...entity.components.playerControl!,
+              jumpVisualHeight: 96,
+            },
+          },
+        })),
+    }));
+    const renderer = new GameRenderer({
+      host: window.document.createElement("div"),
+      document,
+    });
+
+    await renderer.mount(document);
+    pixiMocks.createdGraphics.length = 0;
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(pixiMocks.createdGraphics.at(-1)?.rects[0].y).toBeLessThan(1056);
 
     renderer.destroy();
   });
