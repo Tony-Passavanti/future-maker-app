@@ -318,4 +318,63 @@ describe("GameRenderer", () => {
       window.cancelAnimationFrame = originalCancelAnimationFrame;
     }
   });
+
+  it("clears held movement keys when keyup bubbles from an editor control", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        entities: scene.entities
+          .filter((entity) => entity.id === "player")
+          .map((entity) => ({
+            ...entity,
+            components: {
+              ...entity.components,
+              visual: {
+                mode: "primitive" as const,
+                shape: "rectangle" as const,
+                color: "#2563eb",
+                opacity: 1,
+              },
+            },
+          })),
+      }));
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+      });
+      const input = window.document.createElement("input");
+      window.document.body.append(input);
+
+      await renderer.mount(document);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+      input.dispatchEvent(
+        new KeyboardEvent("keyup", { code: "ArrowRight", bubbles: true }),
+      );
+      pixiMocks.createdGraphics.length = 0;
+
+      frames.shift()?.(100);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(pixiMocks.createdGraphics.at(-1)?.rects[0].x).toBe(96);
+
+      input.remove();
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
 });

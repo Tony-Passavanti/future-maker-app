@@ -154,10 +154,6 @@ export class GameRenderer {
   };
 
   private readonly handleKeyUp = (event: KeyboardEvent) => {
-    if (isEditableKeyboardTarget(event.target)) {
-      return;
-    }
-
     if (this.updatePressedKey(event.code, false)) {
       this.syncInputFromPressedKeys();
       this.startAnimationLoop();
@@ -170,10 +166,16 @@ export class GameRenderer {
     }
 
     if (active) {
+      if (this.pressedKeys.has(code)) {
+        return false;
+      }
       this.pressedKeys.add(code);
       return true;
     }
 
+    if (!this.pressedKeys.has(code)) {
+      return false;
+    }
     this.pressedKeys.delete(code);
     return true;
   }
