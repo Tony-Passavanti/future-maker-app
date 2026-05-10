@@ -145,4 +145,40 @@ describe("GameRenderer", () => {
 
     renderer.destroy();
   });
+
+  it("does not capture keyboard input from editor controls", async () => {
+    const document = createDefaultGameDocument();
+    const player = document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    if (!player) {
+      throw new Error("Expected default document to include a player.");
+    }
+    player.components.visual = {
+      mode: "primitive",
+      shape: "rectangle",
+      color: "#2563eb",
+      opacity: 1,
+    };
+    const renderer = new GameRenderer({
+      host: window.document.createElement("div"),
+      document,
+    });
+    const input = window.document.createElement("input");
+    window.document.body.append(input);
+
+    await renderer.mount(document);
+    pixiMocks.createdGraphics.length = 0;
+
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { code: "Space", bubbles: true }),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(pixiMocks.createdGraphics).toHaveLength(0);
+
+    input.remove();
+    renderer.destroy();
+  });
 });

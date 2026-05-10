@@ -136,6 +136,10 @@ export class GameRenderer {
   }
 
   private readonly handleKeyDown = (event: KeyboardEvent) => {
+    if (isEditableKeyboardTarget(event.target)) {
+      return;
+    }
+
     if (!this.updateInput(event, true)) {
       return;
     }
@@ -146,6 +150,10 @@ export class GameRenderer {
   };
 
   private readonly handleKeyUp = (event: KeyboardEvent) => {
+    if (isEditableKeyboardTarget(event.target)) {
+      return;
+    }
+
     if (this.updateInput(event, false)) {
       this.startAnimationLoop();
     }
@@ -305,4 +313,16 @@ const cancelFrame = (id: number) => {
   }
 
   window.clearTimeout(id);
+};
+
+const isEditableKeyboardTarget = (target: EventTarget | null): boolean => {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
+  return Boolean(
+    target.closest(
+      "input, textarea, select, button, a[href], [contenteditable='true'], [role='button']",
+    ),
+  );
 };
