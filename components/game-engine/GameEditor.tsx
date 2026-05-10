@@ -1,7 +1,7 @@
 "use client";
 
-import { Pencil, Play } from "lucide-react";
-import { useState, useTransition } from "react";
+import { Play } from "lucide-react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import {
@@ -98,7 +98,8 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
       });
   }
 
-  function logPlayModeEvent(eventType: "v1_play_started" | "v1_play_ended") {
+  const logPlayModeEvent = useCallback(
+    (eventType: "v1_play_started" | "v1_play_ended") => {
     if (!projectId || !activeSessionId) {
       return;
     }
@@ -112,13 +113,45 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
       .catch((error) => {
         console.warn("Failed to log V1 play mode event:", error);
       });
-  }
+    },
+    [activeSessionId, projectId],
+  );
 
-  function toggleMode() {
-    const nextMode = mode === "edit" ? "play" : "edit";
-    setMode(nextMode);
-    logPlayModeEvent(nextMode === "play" ? "v1_play_started" : "v1_play_ended");
-  }
+  const enterPlayMode = useCallback(() => {
+    setMode("play");
+    logPlayModeEvent("v1_play_started");
+  }, [logPlayModeEvent]);
+
+  const exitPlayMode = useCallback(() => {
+    setMode("edit");
+    logPlayModeEvent("v1_play_ended");
+  }, [logPlayModeEvent]);
+
+  useEffect(() => {
+    if (mode !== "play") {
+      return;
+    }
+
+    globalThis.document.body.dataset.pixiPlayMode = "true";
+    return () => {
+      delete globalThis.document.body.dataset.pixiPlayMode;
+    };
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== "play") {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.code === "Escape") {
+        exitPlayMode();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [exitPlayMode, mode]);
 
   function handleSave() {
     if (!projectId) {
@@ -159,10 +192,15 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
   }
 
   return (
-    <section
-      aria-label="Pixi JSON game editor"
-      className="grid min-h-[640px] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
-    >
+    <>
+      <section
+        aria-label="Pixi JSON game editor"
+        className={
+          mode === "play"
+            ? "hidden"
+            : "grid min-h-[640px] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
+        }
+      >
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -182,20 +220,11 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
             <Button
               type="button"
               variant="outline"
-              onClick={toggleMode}
+              onClick={enterPlayMode}
               disabled={!canEdit}
             >
-              {mode === "edit" ? (
-                <>
-                  <Play className="size-4" aria-hidden="true" />
-                  Play
-                </>
-              ) : (
-                <>
-                  <Pencil className="size-4" aria-hidden="true" />
-                  Edit
-                </>
-              )}
+              <Play className="size-4" aria-hidden="true" />
+              Play
             </Button>
           </div>
         </div>
@@ -205,11 +234,12 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
           className="min-w-0"
           data-testid="pixi-preview-pane"
         >
-          <GameCanvas document={document} mode={mode} />
+          {mode === "edit" ? (
+            <GameCanvas document={document} mode="edit" />
+          ) : null}
         </section>
       </div>
 
-      {mode === "edit" ? (
         <aside
           aria-label="Pixi inspector"
           className="border-border/70 bg-background flex flex-col gap-5 rounded-lg border p-4"
@@ -353,31 +383,19 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
             }
           />
         </aside>
-      ) : (
-        <aside
-          aria-label="Play mode"
-          className="border-border/70 bg-background flex flex-col gap-5 rounded-lg border p-4"
+      </section>
+
+      {mode === "play" ? (
+        <div
+          data-testid="pixi-full-screen-play-mode"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-4"
         >
-          <div>
-            <h2 className="font-heading text-lg font-semibold tracking-normal">
-              Play mode
-            </h2>
-            <p className="text-muted-foreground text-sm">{document.title}</p>
+          <div className="h-full w-full max-w-[calc((100vh-2rem)*16/9)]">
+            <GameCanvas document={document} mode="play" />
           </div>
-          <div className="border-border/70 rounded-lg border bg-emerald-50/70 p-3">
-            <p className="text-sm font-semibold text-emerald-800">Ready</p>
-          </div>
-          <SceneContents
-            collectibles={collectibles.length}
-            interactables={interactables.length}
-            solids={
-              startScene?.entities.filter((entity) => entity.kind === "solid")
-                .length ?? 0
-            }
-          />
-        </aside>
-      )}
-    </section>
+        </div>
+      ) : null}
+    </>
   );
 }
 

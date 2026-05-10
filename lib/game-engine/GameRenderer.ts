@@ -112,6 +112,9 @@ export class GameRenderer {
     this.unbindInput();
     this.stopAnimationLoop();
     destroyRemovedChildren(this.scene);
+    if (typeof this.app?.stop === "function") {
+      this.app.stop();
+    }
     this.app?.destroy(true, {
       children: true,
       texture: false,

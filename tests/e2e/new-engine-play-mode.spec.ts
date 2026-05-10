@@ -65,26 +65,27 @@ test("enters and exits V1 play mode", async ({ page }) => {
 
   await page.getByRole("button", { name: "Play", exact: true }).click();
 
+  await expect(page.getByTestId("pixi-full-screen-play-mode")).toBeVisible();
   await expect(
     page.getByRole("complementary", { name: "Pixi inspector" }),
-  ).toHaveCount(0);
+  ).toBeHidden();
   await expect(
-    page.getByRole("complementary", { name: "Play mode" }),
-  ).toBeVisible();
-  await expect(page.getByLabel("Playable Pixi game preview")).toHaveAttribute(
-    "data-mode",
-    "play",
-  );
+    page
+      .getByTestId("pixi-full-screen-play-mode")
+      .getByLabel("Playable Pixi game preview"),
+  ).toHaveAttribute("data-mode", "play");
 
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.keyboard.press("Escape");
 
+  await expect(page.getByTestId("pixi-full-screen-play-mode")).toBeHidden();
   await expect(
     page.getByRole("complementary", { name: "Pixi inspector" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Playable Pixi game preview")).toHaveAttribute(
-    "data-mode",
-    "edit",
-  );
+  await expect(
+    page
+      .getByTestId("pixi-preview-pane")
+      .getByLabel("Playable Pixi game preview"),
+  ).toHaveAttribute("data-mode", "edit");
   await expect
     .poll(() => v1PlayEventsForSession(sessionId))
     .toEqual([

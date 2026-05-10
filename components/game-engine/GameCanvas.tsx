@@ -15,17 +15,17 @@ type GameCanvasProps = {
 };
 
 export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<GameRenderer | null>(null);
   const [runtimeView, setRuntimeView] =
     useState<GameRuntimeView>(EMPTY_RUNTIME_VIEW);
+  const [playViewport, setPlayViewport] = useState({ width: 0, height: 0 });
   const scene = document.scenes.find(
     (candidate) => candidate.id === document.startSceneId,
   );
   const previewHeight = mode === "play" ? 640 : 360;
-  const worldScale = scene
-    ? Math.min(1, previewHeight / scene.world.size.height)
-    : 1;
+  const worldScale = getWorldScale({ mode, scene, playViewport, previewHeight });
   const playerControl = scene?.entities.find(
     (entity) => entity.kind === "player",
   )?.components.playerControl;
@@ -33,10 +33,41 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
     ? {
         width: `${scene.world.size.width}px`,
         height: `${scene.world.size.height}px`,
-        transform: `translateX(-50%) scale(${worldScale})`,
-        transformOrigin: "top center",
+        transform:
+          mode === "play"
+            ? `translate(-50%, -50%) scale(${worldScale})`
+            : `translateX(-50%) scale(${worldScale})`,
+        transformOrigin: mode === "play" ? "center center" : "top center",
       }
     : undefined;
+
+  useEffect(() => {
+    if (mode !== "play") {
+      return;
+    }
+
+    const root = rootRef.current;
+    if (!root) {
+      return;
+    }
+
+    const updatePlayViewport = () => {
+      setPlayViewport({
+        width: root.clientWidth,
+        height: root.clientHeight,
+      });
+    };
+    updatePlayViewport();
+
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(updatePlayViewport);
+      observer.observe(root);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener("resize", updatePlayViewport);
+    return () => window.removeEventListener("resize", updatePlayViewport);
+  }, [mode]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -71,10 +102,15 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
 
   return (
     <div
+      ref={rootRef}
       aria-label="Playable Pixi game preview"
       data-mode={mode}
       tabIndex={0}
-      className="relative min-h-[360px] w-full overflow-hidden rounded-lg bg-slate-950"
+      className={
+        mode === "play"
+          ? "relative h-full min-h-0 w-full overflow-hidden rounded-lg bg-slate-950"
+          : "relative min-h-[360px] w-full overflow-hidden rounded-lg bg-slate-950"
+      }
     >
       <div
         ref={hostRef}
@@ -90,7 +126,11 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
         data-player-y={Math.round(runtimeView.playerPosition.y)}
         data-scene-background={runtimeView.sceneBackground}
         data-scene-id={runtimeView.sceneId}
-        className="absolute top-0 left-1/2"
+        className={
+          mode === "play"
+            ? "absolute top-1/2 left-1/2"
+            : "absolute top-0 left-1/2"
+        }
         style={hostStyle}
       />
       {runtimeView.activePrompt ? (
@@ -104,6 +144,32 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
     </div>
   );
 }
+
+const getWorldScale = ({
+  mode,
+  scene,
+  playViewport,
+  previewHeight,
+}: {
+  mode: "edit" | "play";
+  scene: GameDocument["scenes"][number] | undefined;
+  playViewport: { width: number; height: number };
+  previewHeight: number;
+}): number => {
+  if (!scene) {
+    return 1;
+  }
+
+  if (mode === "play" && playViewport.width > 0 && playViewport.height > 0) {
+    return Math.min(
+      1,
+      playViewport.width / scene.world.size.width,
+      playViewport.height / scene.world.size.height,
+    );
+  }
+
+  return Math.min(1, previewHeight / scene.world.size.height);
+};
 
 const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
   activePrompt: "",
