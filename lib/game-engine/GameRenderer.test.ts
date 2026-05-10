@@ -5,7 +5,10 @@ import { createDefaultGameDocument } from "./defaultDocument";
 import { GameRenderer } from "./GameRenderer";
 
 const pixiMocks = vi.hoisted(() => ({
-  createdGraphics: [] as Array<{ destroy: ReturnType<typeof vi.fn> }>,
+  createdGraphics: [] as Array<{
+    destroy: ReturnType<typeof vi.fn>;
+    rects: Array<{ x: number; y: number; width: number; height: number }>;
+  }>,
 }));
 
 vi.mock("pixi.js", () => {
@@ -37,8 +40,10 @@ vi.mock("pixi.js", () => {
   class MockGraphics {
     alpha = 1;
     destroy = vi.fn();
+    rects: Array<{ x: number; y: number; width: number; height: number }> = [];
 
-    rect() {
+    rect(x: number, y: number, width: number, height: number) {
+      this.rects.push({ x, y, width, height });
       return this;
     }
 
@@ -99,5 +104,332 @@ describe("GameRenderer", () => {
     ).toBe(true);
 
     renderer.destroy();
+  });
+
+  it("steps and renders a jump frame when Space is pressed", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        entities: scene.entities
+          .filter((entity) => entity.id === "player")
+          .map((entity) => ({
+            ...entity,
+            components: {
+              ...entity.components,
+              visual: {
+                mode: "primitive" as const,
+                shape: "rectangle" as const,
+                color: "#2563eb",
+                opacity: 1,
+              },
+              playerControl: {
+                ...entity.components.playerControl!,
+                jumpVisualHeight: 96,
+              },
+            },
+          })),
+      }));
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+      });
+
+      await renderer.mount(document);
+      pixiMocks.createdGraphics.length = 0;
+
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+      frames.shift()?.(100);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(pixiMocks.createdGraphics.at(-1)?.rects[0].y).toBeLessThan(1056);
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
+  it("lets the animation frame own movement timing", async () => {
+    const document = createDefaultGameDocument();
+    const player = document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    if (!player) {
+      throw new Error("Expected default document to include a player.");
+    }
+    player.components.visual = {
+      mode: "primitive",
+      shape: "rectangle",
+      color: "#2563eb",
+      opacity: 1,
+    };
+    const renderer = new GameRenderer({
+      host: window.document.createElement("div"),
+      document,
+    });
+
+    await renderer.mount(document);
+    pixiMocks.createdGraphics.length = 0;
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowRight" }));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(pixiMocks.createdGraphics).toHaveLength(0);
+
+    renderer.destroy();
+  });
+
+  it("does not capture keyboard input from editor controls", async () => {
+    const document = createDefaultGameDocument();
+    const player = document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    if (!player) {
+      throw new Error("Expected default document to include a player.");
+    }
+    player.components.visual = {
+      mode: "primitive",
+      shape: "rectangle",
+      color: "#2563eb",
+      opacity: 1,
+    };
+    const renderer = new GameRenderer({
+      host: window.document.createElement("div"),
+      document,
+    });
+    const input = window.document.createElement("input");
+    window.document.body.append(input);
+
+    await renderer.mount(document);
+    pixiMocks.createdGraphics.length = 0;
+
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { code: "Space", bubbles: true }),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(pixiMocks.createdGraphics).toHaveLength(0);
+
+    input.remove();
+    renderer.destroy();
+  });
+
+  it("does not step on repeated movement keydown events", async () => {
+    const document = createDefaultGameDocument();
+    const player = document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    if (!player) {
+      throw new Error("Expected default document to include a player.");
+    }
+    player.components.visual = {
+      mode: "primitive",
+      shape: "rectangle",
+      color: "#2563eb",
+      opacity: 1,
+    };
+    const renderer = new GameRenderer({
+      host: window.document.createElement("div"),
+      document,
+    });
+
+    await renderer.mount(document);
+    pixiMocks.createdGraphics.length = 0;
+
+    const event = new KeyboardEvent("keydown", {
+      code: "ArrowRight",
+      repeat: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(event);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(pixiMocks.createdGraphics).toHaveLength(0);
+
+    renderer.destroy();
+  });
+
+  it("keeps moving on an axis when an opposite held key is released", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        entities: scene.entities
+          .filter((entity) => entity.id === "player")
+          .map((entity) => ({
+            ...entity,
+            components: {
+              ...entity.components,
+              visual: {
+                mode: "primitive" as const,
+                shape: "rectangle" as const,
+                color: "#2563eb",
+                opacity: 1,
+              },
+            },
+          })),
+      }));
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+      });
+
+      await renderer.mount(document);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowLeft" }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowLeft" }));
+      pixiMocks.createdGraphics.length = 0;
+
+      frames.shift()?.(100);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(pixiMocks.createdGraphics.at(-1)?.rects[0].x).toBeGreaterThan(96);
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
+  it("clears held movement keys when keyup bubbles from an editor control", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        entities: scene.entities
+          .filter((entity) => entity.id === "player")
+          .map((entity) => ({
+            ...entity,
+            components: {
+              ...entity.components,
+              visual: {
+                mode: "primitive" as const,
+                shape: "rectangle" as const,
+                color: "#2563eb",
+                opacity: 1,
+              },
+            },
+          })),
+      }));
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+      });
+      const input = window.document.createElement("input");
+      window.document.body.append(input);
+
+      await renderer.mount(document);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+      input.dispatchEvent(
+        new KeyboardEvent("keyup", { code: "ArrowRight", bubbles: true }),
+      );
+      pixiMocks.createdGraphics.length = 0;
+
+      frames.shift()?.(100);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(pixiMocks.createdGraphics.at(-1)?.rects[0].x).toBe(96);
+
+      input.remove();
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
+  it("clears held movement keys when the window loses focus", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        entities: scene.entities
+          .filter((entity) => entity.id === "player")
+          .map((entity) => ({
+            ...entity,
+            components: {
+              ...entity.components,
+              visual: {
+                mode: "primitive" as const,
+                shape: "rectangle" as const,
+                color: "#2563eb",
+                opacity: 1,
+              },
+            },
+          })),
+      }));
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+      });
+
+      await renderer.mount(document);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+      window.dispatchEvent(new Event("blur"));
+      pixiMocks.createdGraphics.length = 0;
+
+      frames.shift()?.(100);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(pixiMocks.createdGraphics.at(-1)?.rects[0].x).toBe(96);
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
   });
 });

@@ -8,8 +8,8 @@ import {
 } from "pixi.js";
 
 import { createRenderFrame, type RenderFrame, type RenderItem } from "./render";
-import { createRuntimeState } from "./runtime";
-import type { GameDocument, GameRuntimeState } from "./types";
+import { createRuntimeState, stepRuntime } from "./runtime";
+import type { GameDocument, GameRuntimeState, RuntimeInputState } from "./types";
 
 export type GameRendererOptions = {
   host: HTMLElement;
@@ -21,15 +21,27 @@ export class GameRenderer {
   private app: Application | null = null;
   private scene = new Container();
   private runtime: GameRuntimeState;
+  private currentDocument: GameDocument;
+  private input: RuntimeInputState = {
+    moveX: 0,
+    moveY: 0,
+    interact: false,
+  };
   private destroyed = false;
+  private listening = false;
+  private animationFrameId: number | null = null;
+  private lastFrameTimeMs: number | null = null;
+  private pressedKeys = new Set<string>();
 
   constructor(options: GameRendererOptions) {
     this.host = options.host;
+    this.currentDocument = options.document;
     this.runtime = createRuntimeState(options.document);
   }
 
   async mount(document: GameDocument) {
     this.destroyed = false;
+    this.currentDocument = document;
     const frame = createRenderFrame(document, this.runtime);
     const app = new Application();
     await app.init({
@@ -53,6 +65,7 @@ export class GameRenderer {
     this.app = app;
     app.stage.addChild(this.scene);
     this.host.appendChild(app.canvas);
+    this.bindInput();
     await this.render(document);
   }
 
@@ -61,6 +74,7 @@ export class GameRenderer {
       return;
     }
 
+    this.currentDocument = document;
     const frame = createRenderFrame(document, this.runtime);
     this.app.renderer.resize(frame.width, frame.height);
     this.app.renderer.background.color = frame.backgroundColor;
@@ -69,6 +83,8 @@ export class GameRenderer {
 
   destroy() {
     this.destroyed = true;
+    this.unbindInput();
+    this.stopAnimationLoop();
     destroyRemovedChildren(this.scene);
     this.app?.destroy(true, {
       children: true,
@@ -99,7 +115,181 @@ export class GameRenderer {
       this.scene.addChild(displayObject);
     }
   }
+
+  private bindInput() {
+    if (this.listening) {
+      return;
+    }
+
+    window.addEventListener("keydown", this.handleKeyDown);
+    window.addEventListener("keyup", this.handleKeyUp);
+    window.addEventListener("blur", this.handleWindowBlur);
+    this.listening = true;
+  }
+
+  private unbindInput() {
+    if (!this.listening) {
+      return;
+    }
+
+    window.removeEventListener("keydown", this.handleKeyDown);
+    window.removeEventListener("keyup", this.handleKeyUp);
+    window.removeEventListener("blur", this.handleWindowBlur);
+    this.listening = false;
+  }
+
+  private readonly handleKeyDown = (event: KeyboardEvent) => {
+    if (isEditableKeyboardTarget(event.target)) {
+      return;
+    }
+    if (!isGameInputCode(event.code)) {
+      return;
+    }
+
+    event.preventDefault();
+    if (event.repeat) {
+      return;
+    }
+
+    if (!this.updatePressedKey(event.code, true)) {
+      return;
+    }
+
+    this.syncInputFromPressedKeys();
+    this.startAnimationLoop();
+  };
+
+  private readonly handleKeyUp = (event: KeyboardEvent) => {
+    if (this.updatePressedKey(event.code, false)) {
+      this.syncInputFromPressedKeys();
+      this.startAnimationLoop();
+    }
+  };
+
+  private readonly handleWindowBlur = () => {
+    if (this.pressedKeys.size === 0) {
+      return;
+    }
+
+    this.pressedKeys.clear();
+    this.syncInputFromPressedKeys();
+    this.startAnimationLoop();
+  };
+
+  private updatePressedKey(code: string, active: boolean): boolean {
+    if (!isGameInputCode(code)) {
+      return false;
+    }
+
+    if (active) {
+      if (this.pressedKeys.has(code)) {
+        return false;
+      }
+      this.pressedKeys.add(code);
+      return true;
+    }
+
+    if (!this.pressedKeys.has(code)) {
+      return false;
+    }
+    this.pressedKeys.delete(code);
+    return true;
+  }
+
+  private syncInputFromPressedKeys() {
+    const left =
+      this.pressedKeys.has("ArrowLeft") || this.pressedKeys.has("KeyA");
+    const right =
+      this.pressedKeys.has("ArrowRight") || this.pressedKeys.has("KeyD");
+    const up = this.pressedKeys.has("ArrowUp") || this.pressedKeys.has("KeyW");
+    const down =
+      this.pressedKeys.has("ArrowDown") || this.pressedKeys.has("KeyS");
+
+    this.input = {
+      moveX: (right ? 1 : 0) - (left ? 1 : 0),
+      moveY: (down ? 1 : 0) - (up ? 1 : 0),
+      interact: this.pressedKeys.has("Enter") || this.pressedKeys.has("KeyE"),
+      jump: this.pressedKeys.has("Space"),
+    };
+  }
+
+  private async stepAndRender(deltaMs: number) {
+    if (!this.app || this.destroyed) {
+      return;
+    }
+
+    this.runtime = stepRuntime(this.currentDocument, this.runtime, {
+      input: this.input,
+      deltaMs,
+    });
+    await this.render(this.currentDocument);
+  }
+
+  private startAnimationLoop() {
+    if (this.animationFrameId !== null || this.destroyed) {
+      return;
+    }
+
+    this.lastFrameTimeMs = null;
+    this.animationFrameId = requestFrame(this.handleAnimationFrame);
+  }
+
+  private stopAnimationLoop() {
+    if (this.animationFrameId === null) {
+      return;
+    }
+
+    cancelFrame(this.animationFrameId);
+    this.animationFrameId = null;
+    this.lastFrameTimeMs = null;
+  }
+
+  private readonly handleAnimationFrame = (timestampMs: number) => {
+    this.animationFrameId = null;
+    const deltaMs =
+      this.lastFrameTimeMs === null ? 16 : timestampMs - this.lastFrameTimeMs;
+    this.lastFrameTimeMs = timestampMs;
+
+    void this.stepAndRender(deltaMs).then(() => {
+      if (this.shouldContinueAnimationLoop()) {
+        this.animationFrameId = requestFrame(this.handleAnimationFrame);
+        return;
+      }
+
+      this.lastFrameTimeMs = null;
+    });
+  };
+
+  private shouldContinueAnimationLoop(): boolean {
+    return (
+      !this.destroyed &&
+      (this.input.moveX !== 0 ||
+        this.input.moveY !== 0 ||
+        this.input.interact ||
+        this.input.jump === true ||
+        this.runtime.player.animationState === "jump")
+    );
+  }
 }
+
+const isGameInputCode = (code: string): boolean => {
+  switch (code) {
+    case "ArrowLeft":
+    case "KeyA":
+    case "ArrowRight":
+    case "KeyD":
+    case "ArrowUp":
+    case "KeyW":
+    case "ArrowDown":
+    case "KeyS":
+    case "Enter":
+    case "KeyE":
+    case "Space":
+      return true;
+    default:
+      return false;
+  }
+};
 
 const createDisplayObject = async (item: RenderItem) => {
   if (item.type === "asset") {
@@ -150,3 +340,32 @@ const destroyRemovedChildren = (container: Container) => {
 
 const loadTexture = async (src: string): Promise<Texture> =>
   src === "" ? Texture.WHITE : Assets.load<Texture>(src);
+
+const requestFrame = (callback: FrameRequestCallback): number => {
+  if (typeof window.requestAnimationFrame === "function") {
+    return window.requestAnimationFrame(callback);
+  }
+
+  return window.setTimeout(() => callback(performance.now()), 16);
+};
+
+const cancelFrame = (id: number) => {
+  if (typeof window.cancelAnimationFrame === "function") {
+    window.cancelAnimationFrame(id);
+    return;
+  }
+
+  window.clearTimeout(id);
+};
+
+const isEditableKeyboardTarget = (target: EventTarget | null): boolean => {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
+  return Boolean(
+    target.closest(
+      "input, textarea, select, button, a[href], [contenteditable='true'], [role='button']",
+    ),
+  );
+};

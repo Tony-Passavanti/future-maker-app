@@ -21,6 +21,9 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
   const worldScale = scene
     ? Math.min(1, previewHeight / scene.world.size.height)
     : 1;
+  const playerControl = scene?.entities.find(
+    (entity) => entity.kind === "player",
+  )?.components.playerControl;
   const hostStyle = scene
     ? {
         width: `${scene.world.size.width}px`,
@@ -68,6 +71,8 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
       <div
         ref={hostRef}
         data-testid="game-engine-canvas-host"
+        data-player-speed={playerControl?.speed}
+        data-player-jump-height={playerControl?.jumpVisualHeight ?? 64}
         className="absolute top-0 left-1/2"
         style={hostStyle}
       />

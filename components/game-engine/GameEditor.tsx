@@ -286,13 +286,31 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
             label="Player speed"
             value={getPlayerSpeed(player).toString()}
             type="number"
+            min={1}
             disabled={!canEdit}
             onChange={(speed) => {
               if (player) {
                 applyOperation({
-                  type: "changePlayerSpeed",
+                  type: "set-player-move-speed",
                   entityId: player.id,
                   speed: Number(speed),
+                });
+              }
+            }}
+          />
+          <EditableField
+            label="Player jump height"
+            value={getPlayerJumpHeight(player).toString()}
+            type="number"
+            min={0}
+            max={160}
+            disabled={!canEdit}
+            onChange={(jumpVisualHeight) => {
+              if (player) {
+                applyOperation({
+                  type: "set-player-jump-height",
+                  entityId: player.id,
+                  jumpVisualHeight: Number(jumpVisualHeight),
                 });
               }
             }}
@@ -374,12 +392,16 @@ const EditableField = ({
   value,
   type = "text",
   disabled = false,
+  min,
+  max,
   onChange,
 }: {
   label: string;
   value: string;
   type?: "color" | "number" | "text";
   disabled?: boolean;
+  min?: number;
+  max?: number;
   onChange: (value: string) => void;
 }) => (
   <label className="flex flex-col gap-2 text-sm font-medium">
@@ -390,7 +412,8 @@ const EditableField = ({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
-      min={type === "number" ? 1 : undefined}
+      min={type === "number" ? min : undefined}
+      max={type === "number" ? max : undefined}
       className="border-input bg-background h-10 rounded-md border px-3 text-sm"
     />
   </label>
@@ -398,6 +421,9 @@ const EditableField = ({
 
 const getPlayerSpeed = (player: GameEntity | undefined): number =>
   player?.components.playerControl?.speed ?? 0;
+
+const getPlayerJumpHeight = (player: GameEntity | undefined): number =>
+  player?.components.playerControl?.jumpVisualHeight ?? 64;
 
 const getPlayerColor = (player: GameEntity | undefined): string => {
   const visual = player?.components.visual;

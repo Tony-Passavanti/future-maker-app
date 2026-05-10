@@ -111,6 +111,30 @@ describe("V1 game runtime state", () => {
     expect(runtime.entitiesById.player.position.x).toBe(96);
   });
 
+  it("uses jump input to enter the player jump state", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    const nextRuntime = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+        jump: true,
+      },
+      deltaMs: 100,
+    });
+
+    expect(nextRuntime.player.animationState).toBe("jump");
+    expect(nextRuntime.player.jumpElapsedMs).toBe(100);
+  });
+
   it("transitions from ready to playing after a valid step", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);
@@ -356,6 +380,36 @@ describe("V1 game runtime state", () => {
 
     expect(afterGoal.status).toBe("completed");
     expect(afterGoal.completed).toBe(true);
+  });
+
+  it("clears an active jump when the player completes the game", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 1802, y: 160 };
+    runtime.player.animationState = "jump";
+    runtime.player.jumpElapsedMs = 100;
+
+    const afterGoal = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+        jump: true,
+      },
+      deltaMs: 100,
+    });
+
+    expect(afterGoal.status).toBe("completed");
+    expect(afterGoal.completed).toBe(true);
+    expect(afterGoal.player.animationState).toBe("idle");
+    expect(afterGoal.player.jumpElapsedMs).toBe(0);
   });
 
   it("opens a chest once and collects its reward", () => {

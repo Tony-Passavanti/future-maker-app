@@ -1,3 +1,4 @@
+import { PLAYER_JUMP_DURATION_MS } from "./runtime";
 import type {
   GameDocument,
   GameEntity,
@@ -82,6 +83,8 @@ const createRenderItem = (
     return undefined;
   }
 
+  const position = getRenderPosition(entity, runtime, runtimeEntity.position);
+
   if (visual.mode === "asset") {
     const asset = document.assets.find(
       (candidate) => candidate.id === visual.assetId,
@@ -94,7 +97,7 @@ const createRenderItem = (
       type: "asset",
       id: entity.id,
       layer: runtimeEntity.layer,
-      position: { ...runtimeEntity.position },
+      position,
       size: { ...runtimeEntity.size },
       assetId: asset.id,
       src: asset.src,
@@ -108,10 +111,36 @@ const createRenderItem = (
     type: "primitive",
     id: entity.id,
     layer: runtimeEntity.layer,
-    position: { ...runtimeEntity.position },
+    position,
     size: { ...runtimeEntity.size },
     shape: visual.shape,
     color: visual.color,
     opacity: visual.opacity,
+  };
+};
+
+const getRenderPosition = (
+  entity: GameEntity,
+  runtime: GameRuntimeState,
+  position: Vector2,
+): Vector2 => {
+  if (
+    entity.id !== runtime.playerEntityId ||
+    runtime.player.animationState !== "jump"
+  ) {
+    return { ...position };
+  }
+
+  const jumpVisualHeight =
+    entity.components.playerControl?.jumpVisualHeight ?? 64;
+  const progress = Math.min(
+    1,
+    Math.max(0, runtime.player.jumpElapsedMs) / PLAYER_JUMP_DURATION_MS,
+  );
+  const jumpOffset = Math.sin(progress * Math.PI) * jumpVisualHeight;
+
+  return {
+    x: position.x,
+    y: position.y - jumpOffset,
   };
 };
