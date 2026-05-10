@@ -1,0 +1,282 @@
+import type {
+  DomainOperationEnvelope,
+  DomainOperation,
+} from "@/lib/game-engine/domainOperations";
+import { convertDomainOperationsToDocumentOperations } from "@/lib/game-engine/domainOperations";
+import type { GameDocument } from "@/lib/game-engine/types";
+
+export type PixiChattyModelResult =
+  | {
+      kind: "operations";
+      reply: string;
+      envelope: DomainOperationEnvelope;
+    }
+  | {
+      kind: "decline";
+      reply: string;
+    };
+
+export type PixiChattyModelClient = (input: {
+  prompt: string;
+  document: GameDocument;
+}) => Promise<PixiChattyModelResult>;
+
+const MODEL = "claude-sonnet-4-6";
+const MAX_OPERATIONS_PER_RESPONSE = 6;
+const TOOL_NAME = "apply_pixi_domain_operations";
+
+export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["schemaVersion", "operations"],
+  properties: {
+    schemaVersion: { const: 1 },
+    operations: {
+      type: "array",
+      minItems: 1,
+      maxItems: MAX_OPERATIONS_PER_RESPONSE,
+      items: {
+        oneOf: [
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type"],
+            properties: {
+              type: { const: "make-player-move-faster" },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type"],
+            properties: {
+              type: { const: "make-player-jump-higher" },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type"],
+            properties: {
+              type: { const: "add-treasure-chest-containing-gem" },
+              sceneId: { type: "string", minLength: 1, maxLength: 80 },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type"],
+            properties: {
+              type: { const: "add-night-forest-scene" },
+              fromSceneId: { type: "string", minLength: 1, maxLength: 80 },
+            },
+          },
+        ],
+      },
+    },
+  },
+} as const;
+
+export const fakePixiChattyModelClient: PixiChattyModelClient = async ({
+  prompt,
+  document,
+}) => {
+  const lowerPrompt = prompt.toLowerCase();
+  const operation = fakeOperationFromPrompt(lowerPrompt);
+  if (!operation) {
+    return {
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    };
+  }
+
+  const envelope: DomainOperationEnvelope = {
+    schemaVersion: 1,
+    operations: [operation],
+  };
+  const validation = convertDomainOperationsToDocumentOperations(
+    document,
+    envelope,
+  );
+  if (!validation.ok) {
+    return {
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    };
+  }
+
+  return {
+    kind: "operations",
+    reply: replyForOperation(operation),
+    envelope,
+  };
+};
+
+export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
+  prompt,
+  document,
+}) => {
+  if (process.env.FMS_FAKE_CHATTY === "1") {
+    return fakePixiChattyModelClient({ prompt, document });
+  }
+
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new Error("ANTHROPIC_API_KEY is not configured.");
+  }
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 800,
+      system:
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, add a treasure chest containing a gem, or add a connected night forest scene. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
+      messages: [
+        {
+          role: "user",
+          content: JSON.stringify({
+            prompt,
+            current_document: document,
+          }),
+        },
+      ],
+      tools: [
+        {
+          name: TOOL_NAME,
+          description:
+            "Apply bounded, validated domain operations to a Pixi JSON game document.",
+          input_schema: PIXI_CHATTY_OPERATION_TOOL_SCHEMA,
+        },
+      ],
+      tool_choice: { type: "auto" },
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Anthropic request failed: ${response.status}`);
+  }
+
+  const body = (await response.json()) as unknown;
+  if (!isRecord(body) || !Array.isArray(body.content)) {
+    throw new Error("Anthropic response did not include content.");
+  }
+
+  const toolUses = body.content.filter(
+    (item) =>
+      isRecord(item) && item.type === "tool_use" && item.name === TOOL_NAME,
+  );
+  if (toolUses.length === 0) {
+    return {
+      kind: "decline",
+      reply:
+        body.content.map(textFromContentBlock).find(Boolean) ??
+        "Sorry, I can't do that quite yet!",
+    };
+  }
+
+  const firstToolUseIndex = body.content.indexOf(toolUses[0]);
+  const operations = toolUses.flatMap((toolUse) =>
+    isRecord(toolUse) ? operationsFromToolInput(toolUse.input) : [],
+  );
+  if (operations.length > MAX_OPERATIONS_PER_RESPONSE) {
+    throw new Error("Anthropic response included too many Pixi operations.");
+  }
+
+  const envelope: DomainOperationEnvelope = {
+    schemaVersion: 1,
+    operations,
+  };
+  const validation = convertDomainOperationsToDocumentOperations(
+    document,
+    envelope,
+  );
+  if (!validation.ok) {
+    throw new Error("Anthropic response included invalid Pixi operations.");
+  }
+
+  return {
+    kind: "operations",
+    reply:
+      body.content
+        .slice(0, firstToolUseIndex)
+        .map(textFromContentBlock)
+        .find(Boolean) ?? "I updated your game.",
+    envelope,
+  };
+};
+
+const fakeOperationFromPrompt = (prompt: string): DomainOperation | null => {
+  if (
+    ["code", "javascript", "import", "package", "3d", "multiplayer"].some(
+      (term) => prompt.includes(term),
+    )
+  ) {
+    return null;
+  }
+
+  if (prompt.includes("jump")) {
+    return { type: "make-player-jump-higher" };
+  }
+
+  if (prompt.includes("faster") || prompt.includes("speed")) {
+    return { type: "make-player-move-faster" };
+  }
+
+  if (prompt.includes("chest") && prompt.includes("gem")) {
+    return { type: "add-treasure-chest-containing-gem" };
+  }
+
+  if (prompt.includes("night") && prompt.includes("forest")) {
+    return { type: "add-night-forest-scene" };
+  }
+
+  return null;
+};
+
+const replyForOperation = (operation: DomainOperation): string => {
+  switch (operation.type) {
+    case "make-player-jump-higher":
+      return "I made the character jump higher.";
+    case "make-player-move-faster":
+      return "I made the character move faster.";
+    case "add-treasure-chest-containing-gem":
+      return "I added a treasure chest with a gem inside.";
+    case "add-night-forest-scene":
+      return "I added a night forest level.";
+  }
+};
+
+const operationsFromToolInput = (input: unknown): DomainOperation[] => {
+  if (
+    !isRecord(input) ||
+    input.schemaVersion !== 1 ||
+    !Array.isArray(input.operations) ||
+    input.operations.length < 1 ||
+    input.operations.length > MAX_OPERATIONS_PER_RESPONSE
+  ) {
+    throw new Error("Anthropic response included an invalid Pixi payload.");
+  }
+
+  return input.operations as DomainOperation[];
+};
+
+const textFromContentBlock = (value: unknown) => {
+  if (
+    !isRecord(value) ||
+    value.type !== "text" ||
+    typeof value.text !== "string"
+  ) {
+    return null;
+  }
+
+  return value.text.trim() || null;
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
