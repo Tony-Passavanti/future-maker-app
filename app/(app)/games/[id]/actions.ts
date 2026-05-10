@@ -255,22 +255,25 @@ export async function sendPixiChattyMessage(
     return saveResult;
   }
 
-  const logResult = await logV1ChattyOperations(admin, {
-    authUserId: userData.user.id,
-    activeChildId,
-    projectId,
-    sessionId: activeSession.sessionId,
-    promptText: trimmedPrompt,
-    responseText: modelResult.reply,
-    proposedOperations: conversion.operations,
-    appliedOperations: conversion.operations,
-    responseDisposition: "accepted",
-  });
-  if (!logResult.ok) {
-    return logResult;
+  try {
+    const logResult = await logV1ChattyOperations(admin, {
+      authUserId: userData.user.id,
+      activeChildId,
+      projectId,
+      sessionId: activeSession.sessionId,
+      promptText: trimmedPrompt,
+      responseText: modelResult.reply,
+      proposedOperations: conversion.operations,
+      appliedOperations: conversion.operations,
+      responseDisposition: "accepted",
+    });
+    if (!logResult.ok) {
+      console.warn("Failed to log V1 Chatty edit:", logResult.error);
+    }
+  } catch (error) {
+    console.warn("Failed to log V1 Chatty edit:", error);
   }
 
-  revalidatePath(`/games/${projectId}`);
   revalidatePath("/my-games");
   return {
     ok: true,
