@@ -12,10 +12,13 @@ import { createAdminClient } from "@/lib/test/supabaseAdmin";
 
 import { decryptSafetyContent } from "../encryption";
 import {
+  acceptPixiChattyImagePreviewForUser,
   acceptChattyImagePreviewForUser,
   generateChattyImagePreviewForUser,
   rejectChattyImagePreviewForUser,
 } from "./imagePreview";
+import { createDefaultGameDocument } from "../game-engine/defaultDocument";
+import { saveGameDocumentForUser } from "../game-engine/saveDocument";
 
 const admin = createAdminClient();
 const password = "correct-horse-battery-staple";
@@ -35,6 +38,7 @@ const imageStoreMocks = vi.hoisted(() => ({
     publicUrl: `${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
     storagePath: "projects/project-1/sprite.svg",
   })),
+  removeGeneratedGameAsset: vi.fn(async () => ({ ok: true })),
   removeGeneratedImagePreview: vi.fn(async () => ({ ok: true })),
 }));
 
@@ -42,22 +46,26 @@ const logEventMocks = vi.hoisted(() => ({
   logEvent: vi.fn(),
 }));
 
-vi.mock("@/lib/imageGeneration/generateImagePreview", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/lib/imageGeneration/generateImagePreview")
-    >();
-  return {
-    ...actual,
-    generateImagePreview: vi.fn(async () => ({
-      imageDataUrl: imagePreviewDataUrl,
-    })),
-  };
-});
+vi.mock(
+  "@/lib/imageGeneration/generateImagePreview",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/imageGeneration/generateImagePreview")
+      >();
+    return {
+      ...actual,
+      generateImagePreview: vi.fn(async () => ({
+        imageDataUrl: imagePreviewDataUrl,
+      })),
+    };
+  },
+);
 
 vi.mock("@/lib/imageGeneration/storeGeneratedImage", () => ({
   storeGeneratedImagePreview: imageStoreMocks.storeGeneratedImagePreview,
   promoteGeneratedImagePreview: imageStoreMocks.promoteGeneratedImagePreview,
+  removeGeneratedGameAsset: imageStoreMocks.removeGeneratedGameAsset,
   removeGeneratedImagePreview: imageStoreMocks.removeGeneratedImagePreview,
 }));
 
@@ -354,6 +362,106 @@ describe("generateChattyImagePreviewForUser", () => {
     });
   });
 
+  test("accepts a generated image as a Pixi document asset reference", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    const currentDocument = {
+      ...saved.document,
+      title: "Unsaved Mushroom Forest",
+    };
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: currentDocument,
+    });
+    if (!result.ok) {
+      throw new Error(`accept failed: ${result.error}`);
+    }
+
+    const generatedAsset = result.document.assets.find((asset) =>
+      asset.id.startsWith("generated-prop-"),
+    );
+    const startScene = result.document.scenes.find(
+      (scene) => scene.id === result.document.startSceneId,
+    );
+
+    expect(result.reply).toBe("I added the image to your Pixi game.");
+    expect(result.document.title).toBe("Unsaved Mushroom Forest");
+    expect(generatedAsset).toMatchObject({
+      id: "generated-prop-01",
+      kind: "image",
+      src: `${supabaseOrigin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
+      animations: [],
+    });
+    expect(generatedAsset?.src).not.toContain("/image-previews/");
+    expect(
+      startScene?.entities.some(
+        (entity) =>
+          entity.kind === "decoration" &&
+          entity.components.visual?.mode === "asset" &&
+          entity.components.visual.assetId === generatedAsset?.id,
+      ),
+    ).toBe(true);
+    expect(imageStoreMocks.promoteGeneratedImagePreview).toHaveBeenCalledWith({
+      admin,
+      projectId: parent.projectId,
+      storagePath: "previews/project-1/sprite.svg",
+      contentType: "image/svg+xml",
+    });
+  });
+
+  test("does not promote a Pixi image when the current document is invalid", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+    imageStoreMocks.promoteGeneratedImagePreview.mockClear();
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: { ...saved.document, startSceneId: "missing-scene" },
+    });
+
+    expect(result).toEqual({ ok: false, error: "Invalid game document." });
+    expect(imageStoreMocks.promoteGeneratedImagePreview).not.toHaveBeenCalled();
+    expect(imageStoreMocks.removeGeneratedGameAsset).not.toHaveBeenCalled();
+  });
+
   test("accepts a promoted image when logging the accepted event fails", async () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);
@@ -455,7 +563,9 @@ describe("generateChattyImagePreviewForUser", () => {
       expect(consoleWarn).toHaveBeenCalledWith(
         "Generated image preview reject received an invalid token.",
       );
-      expect(imageStoreMocks.removeGeneratedImagePreview).not.toHaveBeenCalled();
+      expect(
+        imageStoreMocks.removeGeneratedImagePreview,
+      ).not.toHaveBeenCalled();
 
       const { data: events } = await admin
         .from("events")

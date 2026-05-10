@@ -2,6 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 
+import {
+  acceptPixiChattyImagePreviewForUser,
+  generateChattyImagePreviewForUser,
+  rejectChattyImagePreviewForUser,
+  type AcceptPixiChattyImagePreviewResult,
+  type GenerateChattyImagePreviewResult,
+  type RejectChattyImagePreviewResult,
+} from "@/lib/chatty/imagePreview";
 import { pixiAnthropicChattyModelClient } from "@/lib/chatty/pixiAnthropic";
 import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
@@ -53,6 +61,55 @@ export type SendPixiChattyMessageResult =
       responseDisposition: "accepted" | "unsupported";
     }
   | { ok: false; error: string };
+
+export async function generatePixiChattyImagePreview(
+  projectId: string,
+  prompt: string,
+  sessionId: string | null = null,
+): Promise<GenerateChattyImagePreviewResult> {
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  return generateChattyImagePreviewForUser(supabase, admin, {
+    projectId,
+    prompt,
+    assetKind: "pixi-prop",
+    sessionId,
+  });
+}
+
+export async function acceptPixiChattyImagePreview(
+  projectId: string,
+  previewToken: string,
+  document: GameDocument,
+  sessionId: string | null = null,
+): Promise<AcceptPixiChattyImagePreviewResult> {
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  const result = await acceptPixiChattyImagePreviewForUser(supabase, admin, {
+    projectId,
+    previewToken,
+    document,
+    sessionId,
+  });
+  if (result.ok) {
+    revalidatePath("/my-games");
+  }
+  return result;
+}
+
+export async function rejectPixiChattyImagePreview(
+  projectId: string,
+  previewToken: string,
+  sessionId: string | null = null,
+): Promise<RejectChattyImagePreviewResult> {
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  return rejectChattyImagePreviewForUser(supabase, admin, {
+    projectId,
+    previewToken,
+    sessionId,
+  });
+}
 
 const V1_PLAY_EVENT_TYPES = new Set(["v1_play_started", "v1_play_ended"]);
 

@@ -159,6 +159,7 @@ The current Pixi JSON editor surface shows:
 - a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported structured operations to the live document, saves the new document version, and logs the interaction under the active editor session
 - a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; Chatty can add a closed treasure chest containing a gem, Enter opens it, and reopening does not duplicate the gem in runtime inventory state
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
+- Chatty image-style prompts open the shared generated-image approval dialog; accepting promotes the private preview into public `game-assets` storage, adds a generated Pixi asset manifest entry, and places a decoration entity that references the asset by ID
 
 The V1 Chatty path is isolated from the legacy Platformer Chatty implementation.
 It requires active `ai_logging` consent before calling the Pixi model adapter,
@@ -210,6 +211,10 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   submits a V1 Chatty night-forest request, verifies the preview starts in the
   original forest scene, traverses the connected exit, and verifies the preview
   transitions into the night scene palette.
+- E2E: `npx playwright test tests/e2e/pixi-chatty-image-accept.spec.ts` -
+  submits a V1 Chatty image request, accepts the generated preview, verifies the
+  public storage URL is written as a Pixi asset manifest entry, and verifies the
+  saved scene references the generated asset by ID.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player asset reference.
 - Integration: `npx vitest run lib/game-engine/logging.test.ts` - writes a
@@ -284,7 +289,7 @@ The actions check the signed-in parent and verify the project is visible through
 - E2E: `npx playwright test tests/e2e/chatty-image-preview.spec.ts` - Chatty opens a generated image preview dialog, supports Cancel, and leaves the game config unchanged.
 - E2E: `npx playwright test tests/e2e/chatty-image-accept.spec.ts` - Chatty accepts a generated preview, promotes it to public Supabase Storage, writes `character.spriteUrl`, and preserves it after reload.
 - E2E: `npx playwright test tests/e2e/chatty-image-reject.spec.ts` - cancelling a generated preview removes the staged byte and writes a rejected `ai_interaction`.
-- Unit/integration: `npx vitest run lib/chatty/imagePreview.test.ts` - image preview generation, the rolling rate limit before OpenAI calls, rate-limited `ai_interaction` logging, OpenAI image safety rejection logging, accept/reject logging, invalid-token warning breadcrumbs, and accept-path logging failure tolerance.
+- Unit/integration: `npx vitest run lib/chatty/imagePreview.test.ts` - image preview generation, the rolling rate limit before OpenAI calls, rate-limited `ai_interaction` logging, OpenAI image safety rejection logging, Pixi asset-reference acceptance, accept/reject logging, invalid-token warning breadcrumbs, and accept-path logging failure tolerance.
 - E2E: `npx playwright test tests/e2e/editor-back-link.spec.ts` - back link from editor returns to /my-games.
 - E2E: `npx playwright test tests/e2e/new-engine-play-mode.spec.ts` - the V1 Play/Edit toggle enters and exits the play-mode pane.
 
@@ -450,7 +455,7 @@ of this baseline.
 
 Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
 
-Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects` (including `game_state` for editable Platformer config), `game_documents`, append-only `game_document_versions`, `sessions`, `events`, `image_generation_requests`, + detail tables for AI interactions and safety events. Safety trigger content is encrypted at the app layer before writing `safety_events.trigger_content_encrypted`. The private Supabase Storage bucket `image-previews` stores generated previews behind signed URLs, and the public bucket `game-assets` stores accepted generated character sprites.
+Tables in scope: `accounts`, `child_profiles`, `user_pseudonyms`, `consent_scope_catalog`, `consent_records`, `projects` (including `game_state` for editable Platformer config), `game_documents`, append-only `game_document_versions`, `sessions`, `events`, `image_generation_requests`, + detail tables for AI interactions and safety events. Safety trigger content is encrypted at the app layer before writing `safety_events.trigger_content_encrypted`. The private Supabase Storage bucket `image-previews` stores generated previews behind signed URLs, and the public bucket `game-assets` stores accepted generated Platformer character sprites and Pixi document assets.
 
 RLS is enabled on every user-scoped table. The `custom_access_token_hook` runs `SECURITY DEFINER` (fix migration `20260423000001`) and injects `pseudonym_id` + `active_child_profile_id` claims whenever `active_child_profile_id` is set in the parent's `raw_app_meta_data`.
 

@@ -3,12 +3,17 @@ import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
+import { normalizeGameDocument } from "@/lib/game-engine/document";
+import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
+import type { GameDocument } from "@/lib/game-engine/types";
 import {
   generateImagePreview,
+  type ImagePreviewAssetKind,
   OpenAiImageGenerationError,
 } from "@/lib/imageGeneration/generateImagePreview";
 import {
   promoteGeneratedImagePreview,
+  removeGeneratedGameAsset,
   removeGeneratedImagePreview,
   storeGeneratedImagePreview,
 } from "@/lib/imageGeneration/storeGeneratedImage";
@@ -34,6 +39,10 @@ export type GenerateChattyImagePreviewResult =
 
 export type AcceptChattyImagePreviewResult =
   | { ok: true; config: PlatformerConfig; reply: string }
+  | { ok: false; error: string };
+
+export type AcceptPixiChattyImagePreviewResult =
+  | { ok: true; document: GameDocument; reply: string }
   | { ok: false; error: string };
 
 export type RejectChattyImagePreviewResult =
@@ -129,9 +138,9 @@ function verifyPreviewToken({
       return null;
     }
 
-    const payload = JSON.parse(base64UrlDecode(encodedPayload)) as Partial<
-      PreviewTokenPayload
-    >;
+    const payload = JSON.parse(
+      base64UrlDecode(encodedPayload),
+    ) as Partial<PreviewTokenPayload>;
     const isValid =
       payload.version === PREVIEW_TOKEN_VERSION &&
       payload.projectId === projectId &&
@@ -195,7 +204,12 @@ async function reserveImageGenerationRequest(
 export async function generateChattyImagePreviewForUser(
   supabase: SupabaseClient,
   admin: SupabaseClient,
-  input: { projectId: string; prompt: string; sessionId?: string | null },
+  input: {
+    projectId: string;
+    prompt: string;
+    assetKind?: ImagePreviewAssetKind;
+    sessionId?: string | null;
+  },
 ): Promise<GenerateChattyImagePreviewResult> {
   const trimmedPrompt = input.prompt.trim();
   if (!trimmedPrompt) {
@@ -300,7 +314,9 @@ export async function generateChattyImagePreviewForUser(
   }
 
   try {
-    const preview = await generateImagePreview(trimmedPrompt);
+    const preview = await generateImagePreview(trimmedPrompt, {
+      assetKind: input.assetKind,
+    });
     const storedPreview = await storeGeneratedImagePreview({
       admin,
       projectId: project.id,
@@ -463,6 +479,126 @@ export async function acceptChattyImagePreviewForUser(
   };
 }
 
+export async function acceptPixiChattyImagePreviewForUser(
+  supabase: SupabaseClient,
+  admin: SupabaseClient,
+  input: {
+    projectId: string;
+    previewToken: string;
+    document: GameDocument;
+    sessionId?: string | null;
+  },
+): Promise<AcceptPixiChattyImagePreviewResult> {
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const verifiedPreview = verifyPreviewToken({
+    token: input.previewToken,
+    projectId: input.projectId,
+    activeChildId,
+  });
+  if (!verifiedPreview) {
+    return {
+      ok: false,
+      error: "Generated image preview could not be verified.",
+    };
+  }
+
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId: input.sessionId ?? verifiedPreview.sessionId,
+    pseudonymId,
+    projectId: input.projectId,
+    requireSession: Object.hasOwn(input, "sessionId"),
+  });
+  if (!activeSession.ok) {
+    return activeSession;
+  }
+
+  const appliedAsset = addGeneratedPixiPropAsset(
+    input.document,
+    "pending-generated-asset",
+  );
+  const normalized = normalizeGameDocument(appliedAsset.document);
+  if (!normalized.ok) {
+    return { ok: false, error: "Invalid game document." };
+  }
+
+  const storedImage = await promoteGeneratedImagePreview({
+    admin,
+    projectId: input.projectId,
+    storagePath: verifiedPreview.storagePath,
+    contentType: verifiedPreview.contentType,
+  });
+  if (!storedImage.ok) {
+    return storedImage;
+  }
+
+  const savedAsset = addGeneratedPixiPropAsset(
+    input.document,
+    storedImage.publicUrl,
+  );
+  const saveResult = await saveGameDocumentForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId: input.projectId,
+    document: savedAsset.document,
+  });
+  if (!saveResult.ok) {
+    const cleanup = await removeGeneratedGameAsset({
+      admin,
+      storagePath: storedImage.storagePath,
+    });
+    if (!cleanup.ok) {
+      console.error(
+        `Promoted Pixi image cleanup failed for ${storedImage.storagePath}: ${cleanup.error}`,
+      );
+    }
+    return saveResult;
+  }
+
+  try {
+    await logEvent(admin, {
+      childProfileId: activeChildId,
+      eventType: "ai_interaction",
+      sessionId: activeSession.sessionId,
+      payload: {
+        project_id: input.projectId,
+        prompt_text: verifiedPreview.prompt,
+        prompt_origin: "free_form",
+        model: "gpt-image-1",
+        response_disposition: "accepted",
+        edit_delta: {
+          pixi_asset: {
+            asset_id: savedAsset.assetId,
+            src: storedImage.publicUrl,
+          },
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Pixi preview accept logging failed", error);
+  }
+
+  return {
+    ok: true,
+    document: saveResult.document,
+    reply: "I added the image to your Pixi game.",
+  };
+}
+
 export async function rejectChattyImagePreviewForUser(
   supabase: SupabaseClient,
   admin: SupabaseClient,
@@ -530,3 +666,68 @@ export async function rejectChattyImagePreviewForUser(
 
   return { ok: true };
 }
+
+const addGeneratedPixiPropAsset = (
+  document: GameDocument,
+  publicUrl: string,
+): { document: GameDocument; assetId: string } => {
+  const assetId = nextGeneratedPixiAssetId(document);
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  );
+
+  return {
+    assetId,
+    document: {
+      ...document,
+      assets: [
+        ...document.assets,
+        {
+          id: assetId,
+          kind: "image",
+          src: publicUrl,
+          animations: [],
+        },
+      ],
+      scenes: document.scenes.map((candidate) =>
+        candidate.id === scene?.id
+          ? {
+              ...candidate,
+              entities: [
+                ...candidate.entities,
+                {
+                  id: `${assetId}-entity`,
+                  name: "Generated Prop",
+                  kind: "decoration",
+                  components: {
+                    transform: {
+                      position: { x: 352, y: 896 },
+                      size: { width: 64, height: 64 },
+                      layer: 8,
+                    },
+                    visual: {
+                      mode: "asset",
+                      assetId,
+                      opacity: 1,
+                    },
+                  },
+                },
+              ],
+            }
+          : candidate,
+      ),
+    },
+  };
+};
+
+const nextGeneratedPixiAssetId = (document: GameDocument) => {
+  const assetIds = new Set(document.assets.map((asset) => asset.id));
+  for (let index = 1; index <= 999; index += 1) {
+    const candidate = `generated-prop-${String(index).padStart(2, "0")}`;
+    if (!assetIds.has(candidate)) {
+      return candidate;
+    }
+  }
+
+  return "generated-prop-overflow";
+};
