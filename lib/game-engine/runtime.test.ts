@@ -382,6 +382,36 @@ describe("V1 game runtime state", () => {
     expect(afterGoal.completed).toBe(true);
   });
 
+  it("clears an active jump when the player completes the game", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 1802, y: 160 };
+    runtime.player.animationState = "jump";
+    runtime.player.jumpElapsedMs = 100;
+
+    const afterGoal = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+        jump: true,
+      },
+      deltaMs: 100,
+    });
+
+    expect(afterGoal.status).toBe("completed");
+    expect(afterGoal.completed).toBe(true);
+    expect(afterGoal.player.animationState).toBe("idle");
+    expect(afterGoal.player.jumpElapsedMs).toBe(0);
+  });
+
   it("opens a chest once and collects its reward", () => {
     const withContainer = applyGameDocumentOperations(createDefaultGameDocument(), {
       schemaVersion: 1,

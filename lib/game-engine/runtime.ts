@@ -158,6 +158,16 @@ export const stepRuntime = (
     playerRuntimeEntity,
     options.input.interact,
   );
+  if (nextRuntime.completed) {
+    nextRuntime.player = {
+      ...nextRuntime.player,
+      position: { ...playerRuntimeEntity.position },
+      animationState: "idle",
+      jumpElapsedMs: 0,
+    };
+    return nextRuntime;
+  }
+
   syncPlayerState(
     nextRuntime,
     playerRuntimeEntity,
