@@ -250,15 +250,16 @@ describe("GameRenderer", () => {
     await renderer.mount(document);
     pixiMocks.createdGraphics.length = 0;
 
-    window.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        code: "ArrowRight",
-        repeat: true,
-      }),
-    );
+    const event = new KeyboardEvent("keydown", {
+      code: "ArrowRight",
+      repeat: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(event);
     await Promise.resolve();
     await Promise.resolve();
 
+    expect(event.defaultPrevented).toBe(true);
     expect(pixiMocks.createdGraphics).toHaveLength(0);
 
     renderer.destroy();

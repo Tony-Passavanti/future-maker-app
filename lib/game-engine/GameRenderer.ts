@@ -142,6 +142,11 @@ export class GameRenderer {
     if (isEditableKeyboardTarget(event.target)) {
       return;
     }
+    if (!isGameInputCode(event.code)) {
+      return;
+    }
+
+    event.preventDefault();
     if (event.repeat) {
       return;
     }
@@ -151,7 +156,6 @@ export class GameRenderer {
     }
 
     this.syncInputFromPressedKeys();
-    event.preventDefault();
     this.startAnimationLoop();
   };
 
