@@ -62,13 +62,13 @@ async function alignBridgeLane(
 ) {
   for (let step = 0; step < 20; step += 1) {
     const { y } = await readPreviewState(previewHost);
-    if (y >= 648 && y <= 660) {
+    if (y >= 640 && y <= 660) {
       return;
     }
 
-    await page.keyboard.down(y < 648 ? "ArrowDown" : "ArrowUp");
+    await page.keyboard.down(y < 640 ? "ArrowDown" : "ArrowUp");
     await page.waitForTimeout(5);
-    await page.keyboard.up(y < 648 ? "ArrowDown" : "ArrowUp");
+    await page.keyboard.up(y < 640 ? "ArrowDown" : "ArrowUp");
     await page.waitForTimeout(25);
   }
 

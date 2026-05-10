@@ -113,16 +113,21 @@ const applyValidatedOperation = (
 ) => {
   switch (operation.type) {
     case "set-player-move-speed":
-      findPlayerControlEntity(
+      for (const entity of matchingPlayerEntities(
         document,
-        operation.entityId,
-      ).components.playerControl!.speed = operation.speed;
+        findPlayerControlEntity(document, operation.entityId),
+      )) {
+        entity.components.playerControl!.speed = operation.speed;
+      }
       return;
     case "set-player-jump-height":
-      findPlayerControlEntity(
+      for (const entity of matchingPlayerEntities(
         document,
-        operation.entityId,
-      ).components.playerControl!.jumpVisualHeight = operation.jumpVisualHeight;
+        findPlayerControlEntity(document, operation.entityId),
+      )) {
+        entity.components.playerControl!.jumpVisualHeight =
+          operation.jumpVisualHeight;
+      }
       return;
     case "add-inventory-item":
       document.inventory.items.push({
@@ -193,26 +198,40 @@ const applyValidatedOperation = (
       findScene(document, operation.sceneId).name = operation.name;
       return;
     case "renameEntity":
-      findEntity(document, operation.entityId).name = operation.name;
+      for (const entity of matchingPlayerEntities(
+        document,
+        findEntity(document, operation.entityId),
+      )) {
+        entity.name = operation.name;
+      }
       return;
     case "moveEntity":
       findEntity(document, operation.entityId).components.transform!.position =
         { ...operation.position };
       return;
     case "changeEntityColor":
-      changeEntityColor(
+      for (const entity of matchingPlayerEntities(
+        document,
         findEntity(document, operation.entityId),
-        operation.color,
-      );
+      )) {
+        changeEntityColor(entity, operation.color);
+      }
       return;
     case "changeEntityAsset":
-      changeEntityAsset(findEntity(document, operation.entityId), operation);
+      for (const entity of matchingPlayerEntities(
+        document,
+        findEntity(document, operation.entityId),
+      )) {
+        changeEntityAsset(entity, operation);
+      }
       return;
     case "changePlayerSpeed":
-      findPlayerControlEntity(
+      for (const entity of matchingPlayerEntities(
         document,
-        operation.entityId,
-      ).components.playerControl!.speed = operation.speed;
+        findPlayerControlEntity(document, operation.entityId),
+      )) {
+        entity.components.playerControl!.speed = operation.speed;
+      }
       return;
     case "changeWorldBackground":
       findScene(document, operation.sceneId).world.backgroundColor =
@@ -751,6 +770,19 @@ const changeEntityColor = (entity: GameEntity, color: string) => {
   }
 
   visual.color = color;
+};
+
+const matchingPlayerEntities = (
+  document: GameDocument,
+  targetEntity: GameEntity,
+): GameEntity[] => {
+  if (targetEntity.kind !== "player") {
+    return [targetEntity];
+  }
+
+  return document.scenes
+    .flatMap((scene) => scene.entities)
+    .filter((entity) => entity.kind === "player");
 };
 
 const changeEntityAsset = (
