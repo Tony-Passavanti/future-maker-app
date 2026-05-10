@@ -121,12 +121,7 @@ begin
   values (
     target_document_id,
     next_version,
-    jsonb_set(
-      p_document,
-      '{metadata,documentVersion}',
-      to_jsonb(next_version),
-      true
-    ),
+    p_document,
     p_pseudonym_id
   )
   returning id into inserted_version_id;
