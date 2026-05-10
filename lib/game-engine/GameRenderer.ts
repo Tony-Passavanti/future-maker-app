@@ -11,9 +11,22 @@ import { createRenderFrame, type RenderFrame, type RenderItem } from "./render";
 import { createRuntimeState, stepRuntime } from "./runtime";
 import type { GameDocument, GameRuntimeState, RuntimeInputState } from "./types";
 
+export type GameRuntimeView = {
+  activePrompt: string;
+  collectedItems: string[];
+  collectedItemCount: number;
+  containerStates: string[];
+  openedInteractionIds: string[];
+  playerPosition: {
+    x: number;
+    y: number;
+  };
+};
+
 export type GameRendererOptions = {
   host: HTMLElement;
   document: GameDocument;
+  onRuntimeUpdate?: (view: GameRuntimeView) => void;
 };
 
 export class GameRenderer {
@@ -22,6 +35,7 @@ export class GameRenderer {
   private scene = new Container();
   private runtime: GameRuntimeState;
   private currentDocument: GameDocument;
+  private readonly onRuntimeUpdate?: (view: GameRuntimeView) => void;
   private input: RuntimeInputState = {
     moveX: 0,
     moveY: 0,
@@ -37,6 +51,7 @@ export class GameRenderer {
     this.host = options.host;
     this.currentDocument = options.document;
     this.runtime = createRuntimeState(options.document);
+    this.onRuntimeUpdate = options.onRuntimeUpdate;
   }
 
   async mount(document: GameDocument) {
@@ -79,6 +94,7 @@ export class GameRenderer {
     this.app.renderer.resize(frame.width, frame.height);
     this.app.renderer.background.color = frame.backgroundColor;
     await this.renderFrame(frame);
+    this.syncHostRuntimeView();
   }
 
   destroy() {
@@ -270,7 +286,45 @@ export class GameRenderer {
         this.runtime.player.animationState === "jump")
     );
   }
+
+  private syncHostRuntimeView() {
+    const view = createRuntimeView(this.currentDocument, this.runtime);
+    this.host.dataset.activePrompt = view.activePrompt;
+    this.host.dataset.collectedItems = view.collectedItems.join(",");
+    this.host.dataset.collectedItemCount = view.collectedItemCount.toString();
+    this.host.dataset.containerStates = view.containerStates.join(",");
+    this.host.dataset.openedInteractions = view.openedInteractionIds.join(",");
+    this.host.dataset.playerX = Math.round(view.playerPosition.x).toString();
+    this.host.dataset.playerY = Math.round(view.playerPosition.y).toString();
+    this.onRuntimeUpdate?.(view);
+  }
 }
+
+export const createRuntimeView = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+): GameRuntimeView => {
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === runtime.sceneId,
+  );
+  const containerStates =
+    scene?.entities
+      .filter((entity) => entity.components.container)
+      .map((entity) =>
+        `${entity.id}:${runtime.openedInteractionIds.has(entity.id) ? "open" : "closed"}`,
+      ) ?? [];
+  const collectedItems = Array.from(runtime.collectedItemIds).sort();
+  const openedInteractionIds = Array.from(runtime.openedInteractionIds).sort();
+
+  return {
+    activePrompt: runtime.activePrompt ?? "",
+    collectedItems,
+    collectedItemCount: collectedItems.length,
+    containerStates,
+    openedInteractionIds,
+    playerPosition: { ...runtime.player.position },
+  };
+};
 
 const isGameInputCode = (code: string): boolean => {
   switch (code) {

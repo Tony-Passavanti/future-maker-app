@@ -157,6 +157,7 @@ The current Pixi JSON editor surface shows:
 - a **Save** button that writes a normalized V1 document version and restores it on reload
 - V1 editor event logging for manual operations, document saves, and play-mode enter/exit events with the active editor `session_id`
 - a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported structured operations to the live document, saves the new document version, and logs the interaction under the active editor session
+- a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; Chatty can add a closed treasure chest containing a gem, Enter opens it, and reopening does not duplicate the gem in runtime inventory state
 
 The V1 Chatty path is isolated from the legacy Platformer Chatty implementation.
 It requires active `ai_logging` consent before calling the Pixi model adapter,
@@ -200,6 +201,10 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   submits a V1 Chatty speed request, verifies the live preview and inspector
   update, verifies accepted interaction logging under the active session, and
   verifies the edit persists after reload.
+- E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
+  submits a V1 Chatty treasure-chest request, verifies the created chest starts
+  closed with a nearby prompt, opens it from the playable preview, and verifies
+  the gem reward is collected exactly once.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player asset reference.
 - Integration: `npx vitest run lib/game-engine/logging.test.ts` - writes a
