@@ -17,6 +17,8 @@ export type GameRuntimeView = {
   collectedItemCount: number;
   containerStates: string[];
   openedInteractionIds: string[];
+  sceneBackground: string;
+  sceneId: string;
   playerPosition: {
     x: number;
     y: number;
@@ -300,6 +302,8 @@ export class GameRenderer {
     this.host.dataset.openedInteractions = view.openedInteractionIds.join(",");
     this.host.dataset.playerX = Math.round(view.playerPosition.x).toString();
     this.host.dataset.playerY = Math.round(view.playerPosition.y).toString();
+    this.host.dataset.sceneBackground = view.sceneBackground;
+    this.host.dataset.sceneId = view.sceneId;
     this.onRuntimeUpdate?.(view);
   }
 }
@@ -326,6 +330,8 @@ export const createRuntimeView = (
     collectedItemCount: collectedItems.length,
     containerStates,
     openedInteractionIds,
+    sceneBackground: scene?.world.backgroundColor ?? "",
+    sceneId: runtime.sceneId,
     playerPosition: { ...runtime.player.position },
   };
 };

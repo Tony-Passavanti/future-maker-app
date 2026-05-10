@@ -790,7 +790,6 @@ const createSceneFromTemplate = (
           : sourceScene.world.backgroundColor,
       ...(sourceScene.world.grid ? { grid: { ...sourceScene.world.grid } } : {}),
     },
-    entities: [],
     spawns: [
       {
         id: "player-start",
@@ -799,7 +798,33 @@ const createSceneFromTemplate = (
       },
     ],
     exits: [],
+    entities: createSceneTemplateEntities(document, sourceScene, operation),
   };
+};
+
+const createSceneTemplateEntities = (
+  document: GameDocument,
+  sourceScene: GameScene,
+  operation: Extract<GameDocumentOperation, { type: "add-scene-from-template" }>,
+): GameEntity[] => {
+  const sourcePlayer = sourceScene.entities.find(
+    (entity) => entity.kind === "player",
+  );
+  if (!sourcePlayer) {
+    return [];
+  }
+
+  const player: GameEntity = {
+    ...sourcePlayer,
+    id: nextAvailableEntityId(document, `${operation.sceneId}-player`),
+    components: cloneComponents(sourcePlayer.components),
+  };
+
+  if (player.components.transform) {
+    player.components.transform.position = { ...sourceScene.spawns[0].position };
+  }
+
+  return [player];
 };
 
 const connectScenes = (
@@ -822,6 +847,24 @@ const connectScenes = (
   if (goal?.components.goal) {
     goal.components.goal.targetSceneId = operation.toSceneId;
   }
+};
+
+const nextAvailableEntityId = (document: GameDocument, baseId: string) => {
+  const entityIds = new Set(
+    document.scenes.flatMap((scene) => scene.entities.map((entity) => entity.id)),
+  );
+  if (!entityIds.has(baseId)) {
+    return baseId;
+  }
+
+  for (let index = 2; index <= 999; index += 1) {
+    const candidate = `${baseId}-${String(index).padStart(2, "0")}`;
+    if (!entityIds.has(candidate)) {
+      return candidate;
+    }
+  }
+
+  return `${baseId}-overflow`;
 };
 
 const findScene = (document: GameDocument, sceneId: string): GameScene => {

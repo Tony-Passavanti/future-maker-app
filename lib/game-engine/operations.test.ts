@@ -190,8 +190,19 @@ describe("V1 game document operations", () => {
     expect(addedScene).toMatchObject({
       name: "Night Forest",
       themeId: "night-forest",
+      world: expect.objectContaining({
+        backgroundColor: "#26335f",
+      }),
       spawns: [expect.objectContaining({ id: "player-start" })],
     });
+    expect(addedScene?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "night-forest-player",
+          kind: "player",
+        }),
+      ]),
+    );
     expect(
       startScene?.exits.find((exit) => exit.id === "northeast-exit"),
     ).toMatchObject({

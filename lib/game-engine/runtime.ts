@@ -43,14 +43,18 @@ export const createRuntimeState = (
       jumpElapsedMs: 0,
     },
     entitiesById: Object.fromEntries(
-      startScene.entities.map((entity) => [
-        entity.id,
-        createRuntimeEntityState(
-          startScene.id,
-          entity,
-          entity.id === player.id ? spawn.position : undefined,
-        ),
-      ]),
+      document.scenes.flatMap((scene) =>
+        scene.entities.map((entity) => [
+          entity.id,
+          createRuntimeEntityState(
+            scene.id,
+            entity,
+            scene.id === startScene.id && entity.id === player.id
+              ? spawn.position
+              : undefined,
+          ),
+        ]),
+      ),
     ),
     collectedEntityIds: new Set<string>(),
     collectedItemIds: new Set<string>(),
@@ -153,11 +157,19 @@ export const stepRuntime = (
   }
 
   processTriggers(
+    document,
     scene,
     nextRuntime,
     playerRuntimeEntity,
     options.input.interact,
   );
+  if (
+    nextRuntime.sceneId !== scene.id ||
+    nextRuntime.playerEntityId !== playerRuntimeEntity.id
+  ) {
+    return nextRuntime;
+  }
+
   if (nextRuntime.completed) {
     nextRuntime.player = {
       ...nextRuntime.player,
@@ -271,6 +283,7 @@ const directionFromMovement = (movement: Vector2) => {
 };
 
 const processTriggers = (
+  document: GameDocument,
   scene: GameScene,
   runtime: GameRuntimeState,
   playerRuntimeEntity: RuntimeEntityState,
@@ -297,6 +310,27 @@ const processTriggers = (
       }
     | null = null;
 
+  for (const exit of scene.exits) {
+    if (
+      exit.targetSceneId &&
+      boundsOverlap(playerBounds, {
+        left: exit.position.x,
+        top: exit.position.y,
+        right: exit.position.x + exit.size.width,
+        bottom: exit.position.y + exit.size.height,
+      }) &&
+      transitionToScene(
+        document,
+        runtime,
+        exit.targetSceneId,
+        exit.targetSpawnId,
+        exit.facingAfterTransition,
+      )
+    ) {
+      return;
+    }
+  }
+
   for (const entity of entities) {
     const runtimeEntity = runtime.entitiesById[entity.id];
 
@@ -317,6 +351,17 @@ const processTriggers = (
     }
 
     if (entity.components.goal) {
+      if (
+        entity.components.goal.targetSceneId &&
+        transitionToScene(
+          document,
+          runtime,
+          entity.components.goal.targetSceneId,
+        )
+      ) {
+        return;
+      }
+
       runtime.status = "completed";
       runtime.completed = true;
       continue;
@@ -389,6 +434,51 @@ const processTriggers = (
 
   runtime.interactionTargetId = nearestInteraction.entity.id;
   runtime.activePrompt = interaction.prompt;
+};
+
+const transitionToScene = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  targetSceneId: string,
+  targetSpawnId?: string,
+  facingAfterTransition?: GameRuntimeState["player"]["facing"],
+): boolean => {
+  const targetScene = document.scenes.find((scene) => scene.id === targetSceneId);
+  if (!targetScene) {
+    return false;
+  }
+
+  const targetPlayer = targetScene.entities.find(
+    (entity) => entity.kind === "player",
+  );
+  const targetSpawn =
+    targetScene.spawns.find((spawn) => spawn.id === targetSpawnId) ??
+    targetScene.spawns[0];
+  if (!targetPlayer || !targetSpawn) {
+    return false;
+  }
+
+  runtime.sceneId = targetScene.id;
+  runtime.playerEntityId = targetPlayer.id;
+  runtime.status = "playing";
+  runtime.completed = false;
+  runtime.interactionTargetId = null;
+  runtime.activePrompt = null;
+  runtime.player = {
+    position: { ...targetSpawn.position },
+    facing: facingAfterTransition ?? targetSpawn.facing,
+    animationState: "idle",
+    jumpElapsedMs: 0,
+  };
+  runtime.entitiesById[targetPlayer.id] =
+    runtime.entitiesById[targetPlayer.id] ??
+    createRuntimeEntityState(targetScene.id, targetPlayer);
+  runtime.entitiesById[targetPlayer.id].position = {
+    ...targetSpawn.position,
+  };
+  runtime.entitiesById[targetPlayer.id].active = true;
+
+  return true;
 };
 
 const getCenterDistanceSquared = (

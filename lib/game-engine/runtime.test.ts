@@ -610,4 +610,52 @@ describe("V1 game runtime state", () => {
     expect(nextRuntime.player.facing).toBe("up");
     expect(nextRuntime.player.animationState).toBe("idle");
   });
+
+  it("transitions through a connected exit into the target scene", () => {
+    const result = applyGameDocumentOperations(createDefaultGameDocument(), {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-scene-from-template",
+          sceneId: "night-forest",
+          name: "Night Forest",
+          themeId: "night-forest",
+          sourceSceneId: "forest-crossing",
+        },
+        {
+          type: "connect-scenes",
+          fromSceneId: "forest-crossing",
+          exitId: "northeast-exit",
+          toSceneId: "night-forest",
+          targetSpawnId: "player-start",
+        },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    const runtime = createRuntimeState(result.document);
+    runtime.entitiesById.player.position = { x: 1824, y: 160 };
+    runtime.player.position = { x: 1824, y: 160 };
+
+    const nextRuntime = stepRuntime(result.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    expect(nextRuntime.sceneId).toBe("night-forest");
+    expect(nextRuntime.playerEntityId).toBe("night-forest-player");
+    expect(nextRuntime.player.position).toEqual({ x: 96, y: 1056 });
+    expect(nextRuntime.entitiesById["night-forest-player"].position).toEqual({
+      x: 96,
+      y: 1056,
+    });
+    expect(nextRuntime.status).toBe("playing");
+    expect(nextRuntime.completed).toBe(false);
+  });
 });

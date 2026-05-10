@@ -88,6 +88,8 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
         data-opened-interactions={runtimeView.openedInteractionIds.join(",")}
         data-player-x={Math.round(runtimeView.playerPosition.x)}
         data-player-y={Math.round(runtimeView.playerPosition.y)}
+        data-scene-background={runtimeView.sceneBackground}
+        data-scene-id={runtimeView.sceneId}
         className="absolute top-0 left-1/2"
         style={hostStyle}
       />
@@ -109,5 +111,7 @@ const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
   collectedItemCount: 0,
   containerStates: [],
   openedInteractionIds: [],
+  sceneBackground: "",
+  sceneId: "",
   playerPosition: { x: 0, y: 0 },
 };
