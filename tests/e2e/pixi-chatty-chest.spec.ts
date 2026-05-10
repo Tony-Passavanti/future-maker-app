@@ -52,11 +52,11 @@ test("adds and opens a Chatty-created treasure chest", async ({ page }) => {
 
   await page.getByLabel("Playable Pixi game preview").click();
   await page.keyboard.down("ArrowRight");
-  await page.waitForTimeout(1850);
+  await page.waitForTimeout(1900);
   await page.keyboard.up("ArrowRight");
 
   await page.keyboard.down("ArrowUp");
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(150);
   await page.keyboard.up("ArrowUp");
 
   await expect(previewHost).toHaveAttribute(
