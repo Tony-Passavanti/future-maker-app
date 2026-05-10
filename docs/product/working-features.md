@@ -153,7 +153,7 @@ The current Pixi JSON editor surface shows:
 - a bundled starter asset manifest entry, `hero-sprite`, referencing
   `/game-engine-samples/hero.png` for the player visual
 - in-memory controls for the starter scene name, background color, player name, player color, player speed, and player jump height
-- a **Play** / **Edit** toggle that swaps the Pixi inspector for a V1 play-mode status pane
+- a **Play** button that opens the current Pixi JSON game in full-screen play mode, hides editor chrome while playing, and returns to the editor with Escape without losing unsaved field edits or Chatty draft text
 - a **Save** button that writes a normalized V1 document version and restores it on reload
 - V1 editor event logging for manual operations, document saves, and play-mode enter/exit events with the active editor `session_id`
 - a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported structured operations to the live document, saves the new document version, and logs the interaction under the active editor session
@@ -197,8 +197,11 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   V1 document property, saves, reloads, and verifies the saved document is
   restored.
 - E2E: `npx playwright test tests/e2e/new-engine-play-mode.spec.ts` - enters
-  and exits the V1 play-mode pane and verifies `v1_play_started` /
+  and exits the V1 full-screen play overlay and verifies `v1_play_started` /
   `v1_play_ended` events.
+- E2E: `npx playwright test tests/e2e/pixi-full-screen-play-mode.spec.ts` -
+  verifies Pixi play mode hides editor chrome, exits with Escape, preserves
+  unsaved editor state, and writes session-scoped play start/end events.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
   submits a V1 Chatty speed request, verifies the live preview and inspector
   update, verifies accepted interaction logging under the active session, and
