@@ -8,6 +8,7 @@ import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
 import type { GameDocument } from "@/lib/game-engine/types";
 import {
   generateImagePreview,
+  type ImagePreviewAssetKind,
   OpenAiImageGenerationError,
 } from "@/lib/imageGeneration/generateImagePreview";
 import {
@@ -203,7 +204,12 @@ async function reserveImageGenerationRequest(
 export async function generateChattyImagePreviewForUser(
   supabase: SupabaseClient,
   admin: SupabaseClient,
-  input: { projectId: string; prompt: string; sessionId?: string | null },
+  input: {
+    projectId: string;
+    prompt: string;
+    assetKind?: ImagePreviewAssetKind;
+    sessionId?: string | null;
+  },
 ): Promise<GenerateChattyImagePreviewResult> {
   const trimmedPrompt = input.prompt.trim();
   if (!trimmedPrompt) {
@@ -308,7 +314,9 @@ export async function generateChattyImagePreviewForUser(
   }
 
   try {
-    const preview = await generateImagePreview(trimmedPrompt);
+    const preview = await generateImagePreview(trimmedPrompt, {
+      assetKind: input.assetKind,
+    });
     const storedPreview = await storeGeneratedImagePreview({
       admin,
       projectId: project.id,

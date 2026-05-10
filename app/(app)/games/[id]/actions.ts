@@ -72,6 +72,7 @@ export async function generatePixiChattyImagePreview(
   return generateChattyImagePreviewForUser(supabase, admin, {
     projectId,
     prompt,
+    assetKind: "pixi-prop",
     sessionId,
   });
 }

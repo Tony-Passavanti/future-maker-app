@@ -5,6 +5,8 @@ export type GeneratedImagePreview = {
   revisedPrompt?: string;
 };
 
+export type ImagePreviewAssetKind = "character" | "pixi-prop";
+
 type OpenAiImageResponse = {
   data?: Array<{
     b64_json?: string;
@@ -32,14 +34,25 @@ export class OpenAiImageGenerationError extends Error {
   }
 }
 
-function buildImagePrompt(prompt: string) {
-  return [
+function buildImagePrompt(prompt: string, assetKind: ImagePreviewAssetKind) {
+  const sharedInstructions = [
     "Create a bright, friendly, non-violent 2D cartoon character sprite for a children's platform game.",
     "Use a playful, age-appropriate style with clear silhouette and simple game-ready shapes.",
     "Centered character on a fully transparent background — no scenery, ground, sky, or backdrop.",
     "No weapons, gore, horror, real people, copyrighted characters, threatening imagery, or sexual content.",
-    `Character idea: ${prompt}`,
-  ].join("\n");
+  ];
+
+  if (assetKind === "pixi-prop") {
+    return [
+      "Create a bright, friendly, non-violent 2D cartoon prop or decoration asset for a children's top-down adventure game.",
+      "Use a playful, age-appropriate style with clear silhouette and simple game-ready shapes.",
+      "Center one prop on a fully transparent background — no character, scenery, ground, sky, or backdrop.",
+      "No weapons, gore, horror, real people, copyrighted characters, threatening imagery, or sexual content.",
+      `Prop idea: ${prompt}`,
+    ].join("\n");
+  }
+
+  return [...sharedInstructions, `Character idea: ${prompt}`].join("\n");
 }
 
 async function openAiError(response: Response) {
@@ -74,7 +87,10 @@ async function openAiError(response: Response) {
   return new OpenAiImageGenerationError(message, userMessage, !!userMessage);
 }
 
-function fakePreview(prompt: string): GeneratedImagePreview {
+function fakePreview(
+  prompt: string,
+  assetKind: ImagePreviewAssetKind,
+): GeneratedImagePreview {
   const label = prompt.toLowerCase().includes("dragon") ? "DRAGON" : "SPRITE";
   const padding = "A".repeat(1_250_000);
   const svg = [
@@ -89,15 +105,20 @@ function fakePreview(prompt: string): GeneratedImagePreview {
 
   return {
     imageDataUrl: `data:image/svg+xml;base64,${bytes.toString("base64")}`,
-    revisedPrompt: `Kid-safe platformer character preview: ${prompt}`,
+    revisedPrompt:
+      assetKind === "pixi-prop"
+        ? `Kid-safe Pixi prop preview: ${prompt}`
+        : `Kid-safe platformer character preview: ${prompt}`,
   };
 }
 
 export async function generateImagePreview(
   prompt: string,
+  options: { assetKind?: ImagePreviewAssetKind } = {},
 ): Promise<GeneratedImagePreview> {
+  const assetKind = options.assetKind ?? "character";
   if (process.env.FMS_FAKE_IMAGE_GENERATION === "1") {
-    return fakePreview(prompt);
+    return fakePreview(prompt, assetKind);
   }
 
   const apiKey = process.env.OPENAI_API_KEY;
@@ -113,7 +134,7 @@ export async function generateImagePreview(
     },
     body: JSON.stringify({
       model: "gpt-image-1",
-      prompt: buildImagePrompt(prompt),
+      prompt: buildImagePrompt(prompt, assetKind),
       size: "1024x1024",
       quality: "low",
       background: "transparent",
