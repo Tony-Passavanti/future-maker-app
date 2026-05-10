@@ -94,6 +94,10 @@ export class GameRenderer {
     this.app.renderer.resize(frame.width, frame.height);
     this.app.renderer.background.color = frame.backgroundColor;
     await this.renderFrame(frame);
+    if (!this.app || this.destroyed) {
+      return;
+    }
+
     this.syncHostRuntimeView();
   }
 
