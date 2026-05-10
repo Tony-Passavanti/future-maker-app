@@ -181,4 +181,40 @@ describe("GameRenderer", () => {
     input.remove();
     renderer.destroy();
   });
+
+  it("does not step on repeated movement keydown events", async () => {
+    const document = createDefaultGameDocument();
+    const player = document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    if (!player) {
+      throw new Error("Expected default document to include a player.");
+    }
+    player.components.visual = {
+      mode: "primitive",
+      shape: "rectangle",
+      color: "#2563eb",
+      opacity: 1,
+    };
+    const renderer = new GameRenderer({
+      host: window.document.createElement("div"),
+      document,
+    });
+
+    await renderer.mount(document);
+    pixiMocks.createdGraphics.length = 0;
+
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        code: "ArrowRight",
+        repeat: true,
+      }),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(pixiMocks.createdGraphics).toHaveLength(0);
+
+    renderer.destroy();
+  });
 });

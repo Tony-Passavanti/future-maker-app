@@ -139,6 +139,9 @@ export class GameRenderer {
     if (isEditableKeyboardTarget(event.target)) {
       return;
     }
+    if (event.repeat) {
+      return;
+    }
 
     if (!this.updateInput(event, true)) {
       return;
