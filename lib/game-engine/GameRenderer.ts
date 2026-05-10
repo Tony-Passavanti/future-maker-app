@@ -123,6 +123,7 @@ export class GameRenderer {
 
     window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
+    window.addEventListener("blur", this.handleWindowBlur);
     this.listening = true;
   }
 
@@ -133,6 +134,7 @@ export class GameRenderer {
 
     window.removeEventListener("keydown", this.handleKeyDown);
     window.removeEventListener("keyup", this.handleKeyUp);
+    window.removeEventListener("blur", this.handleWindowBlur);
     this.listening = false;
   }
 
@@ -158,6 +160,16 @@ export class GameRenderer {
       this.syncInputFromPressedKeys();
       this.startAnimationLoop();
     }
+  };
+
+  private readonly handleWindowBlur = () => {
+    if (this.pressedKeys.size === 0) {
+      return;
+    }
+
+    this.pressedKeys.clear();
+    this.syncInputFromPressedKeys();
+    this.startAnimationLoop();
   };
 
   private updatePressedKey(code: string, active: boolean): boolean {
