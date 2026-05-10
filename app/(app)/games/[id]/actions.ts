@@ -245,6 +245,16 @@ export async function sendPixiChattyMessage(
     return { ok: false, error: "Chatty returned an invalid edit." };
   }
 
+  const saveResult = await saveGameDocumentForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId,
+    document: applied.document,
+  });
+  if (!saveResult.ok) {
+    return saveResult;
+  }
+
   const logResult = await logV1ChattyOperations(admin, {
     authUserId: userData.user.id,
     activeChildId,
@@ -258,16 +268,6 @@ export async function sendPixiChattyMessage(
   });
   if (!logResult.ok) {
     return logResult;
-  }
-
-  const saveResult = await saveGameDocumentForUser(admin, {
-    authUserId: userData.user.id,
-    activeChildId,
-    projectId,
-    document: applied.document,
-  });
-  if (!saveResult.ok) {
-    return saveResult;
   }
 
   revalidatePath(`/games/${projectId}`);
