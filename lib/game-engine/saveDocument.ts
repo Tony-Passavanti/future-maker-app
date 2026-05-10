@@ -102,13 +102,20 @@ export async function saveGameDocumentForUser(
     };
   }
   const savedVersion = data as SaveGameDocumentVersionRow;
+  const savedDocument = {
+    ...normalized.document,
+    metadata: {
+      ...normalized.document.metadata,
+      documentVersion: savedVersion.version,
+    },
+  };
 
   return {
     ok: true,
     gameDocumentId: savedVersion.game_document_id,
     versionId: savedVersion.version_id,
     version: savedVersion.version,
-    document: normalized.document,
+    document: savedDocument,
   };
 }
 

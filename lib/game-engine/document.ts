@@ -103,6 +103,7 @@ const normalizeMetadata = (
     return {
       createdBy: "system",
       template: "",
+      documentVersion: 1,
     };
   }
 
@@ -122,6 +123,13 @@ const normalizeMetadata = (
   return {
     createdBy,
     template: readNonEmptyString(input.template, `${path}.template`, issues),
+    documentVersion: readIntegerInRange(
+      input.documentVersion,
+      `${path}.documentVersion`,
+      1,
+      1000000,
+      issues,
+    ),
   };
 };
 
