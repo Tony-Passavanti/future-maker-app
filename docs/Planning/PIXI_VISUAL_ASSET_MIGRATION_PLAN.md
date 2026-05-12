@@ -129,6 +129,58 @@ If no compatible asset exists, Chatty should say that the current asset library
 does not include one yet and offer generation through the existing
 approve/retry flow instead of fabricating an asset reference.
 
+## Long-Term Asset Storage Architecture
+
+The first migration can copy curated sample assets into `public/` so the Pixi
+starter works locally and in previews without introducing a storage dependency
+inside the same slice. That should be treated as bootstrap infrastructure, not
+the long-term warehouse design.
+
+As the asset volume grows, the app should use shared object storage for binary
+files and a database-backed catalog for searchable metadata:
+
+- **Object storage owns binaries.** PNGs, spritesheets, audio, and generated
+  approved assets should live in a shared bucket such as Supabase Storage, S3,
+  Cloudflare R2, or GCS. A CDN can sit in front of the bucket for low-latency
+  delivery.
+- **Postgres owns metadata.** Asset IDs, roles, tags, aliases, style, source
+  location, dimensions, animation contracts, compatibility groups, moderation
+  state, version, checksum, and visibility scope belong in database rows.
+- **The app remains stateless for warehouse files.** Containerized or
+  geo-distributed app instances should not need the full asset library copied
+  into each image or region. They should resolve asset metadata from the shared
+  catalog and load binary URLs from shared storage/CDN.
+- **Game documents reference stable IDs.** Saved JSON documents should reference
+  asset IDs or asset-version IDs. They should not rely on app-local filesystem
+  paths except for bootstrap bundled assets.
+- **The renderer loads resolved sources.** Pixi receives a validated document
+  manifest with source URLs or bundled paths and renders that manifest. It does
+  not query broad warehouse search state directly.
+- **The model selects from server-provided candidates.** Chatty should ask the
+  server for compatible catalog candidates, then choose from returned IDs. It
+  must not invent storage URLs, object keys, or asset IDs.
+
+This split keeps the future warehouse shareable across Docker containers,
+serverless instances, and geo-distributed deployments. New assets can be added
+to storage and catalog metadata without rebuilding every application instance.
+App instances may cache metadata and images, but the source of truth remains the
+shared catalog plus object storage.
+
+Recommended rollout:
+
+1. **Bootstrap:** keep the migrated sample assets in `public/` and catalog them
+   in code so early Pixi JSON slices stay small and deterministic.
+2. **Shared catalog:** add database tables for curated asset metadata and a
+   storage bucket for warehouse binaries. Seed copied assets into the shared
+   catalog while preserving stable IDs.
+3. **Resolver layer:** add a server-side asset resolver that can return allowed
+   candidates for an operation and copy selected catalog entries into
+   `GameDocument.assets`.
+4. **CDN/versioning:** serve immutable asset versions through CDN-backed URLs,
+   track checksums, and make old versions available for existing saved games.
+5. **Generated promotion:** route approved generated assets into the same
+   storage/catalog path with moderation and safety metadata attached.
+
 ## Current State
 
 The app currently includes only a small bundled sample set:
@@ -168,6 +220,8 @@ the starter map is not yet using the full original tile and prop image set.
 - Do not copy `dist/**` hashed build output from the sample project.
 - Do not change generated-image storage; approved generated assets still belong
   in Supabase Storage bucket `game-assets`.
+- Do not introduce shared warehouse database tables or cloud storage migration
+  in the first local asset-copy slice.
 - Do not weaken document validation, ownership, privacy, consent, safety
   logging, or pseudonymization boundaries.
 - Do not merge `feat/new-engine-v1` into `main`.
@@ -193,6 +247,10 @@ public/game-engine-assets/ui/messages/
 Preserve meaningful subfolders from `first-pixi/assets/game/**` so source paths
 remain easy to compare. Use `characters/` for future alternate player or NPC
 sets that do not come from the original sample's `player/` folder.
+
+This target location is for the bootstrap bundled copy. Long term, the same
+logical asset IDs should resolve through the shared warehouse catalog to
+object-storage URLs, with bundled paths retained as fallback or seed data.
 
 ## Slice 1: Copy Curated Runtime Assets
 
@@ -307,7 +365,57 @@ Acceptance criteria:
   code.
 - A selected bundled catalog asset can be copied into a document manifest
   without copying unrelated warehouse assets into that document.
+- Catalog metadata is shaped so the same API can later read from database-backed
+  warehouse rows instead of code-only bundled entries.
 - Document validation still rejects missing asset references.
+
+## Future Slice: Add Shared Warehouse Backend
+
+Behavior:
+
+- Store curated warehouse metadata in the database and binary assets in shared
+  object storage.
+
+Likely files:
+
+- Supabase migration files for asset catalog tables.
+- `types/database.types.ts`
+- `lib/game-engine/assetCatalog.ts`
+- `lib/game-engine/assetResolver.ts`
+- Storage seed/import scripts if needed.
+- Catalog integration tests.
+
+Implementation direction:
+
+- Keep binary files out of Postgres; store object keys, public/CDN URLs, content
+  type, byte size, checksum, dimensions, and moderation state in metadata rows.
+- Preserve stable logical asset IDs and add immutable version IDs or checksums
+  so existing saved games keep rendering after an asset is updated.
+- Scope catalog visibility explicitly, for example `system`, `template`,
+  `user-approved`, or `private-preview`.
+- Make the resolver enforce visibility, moderation state, and generated-preview
+  approval before returning candidates or document manifest entries.
+- Keep bundled assets as seed/fallback entries so local development and tests do
+  not depend on production storage.
+
+Validation:
+
+```powershell
+supabase db reset
+npm test -- lib/game-engine/assetCatalog.test.ts lib/game-engine/assetResolver.test.ts
+npm run lint
+npx tsc --noEmit
+```
+
+Acceptance criteria:
+
+- A catalog search can return compatible assets from database metadata.
+- A selected shared-storage asset can be added to `GameDocument.assets` by ID.
+- Existing bundled asset documents still validate.
+- Generated preview assets cannot enter saved documents until approved and
+  promoted.
+- App instances do not need local copies of the warehouse binaries to resolve
+  shared catalog assets.
 
 ## Slice 3: Add Asset Selection Operations
 
