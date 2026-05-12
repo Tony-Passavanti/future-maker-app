@@ -10,6 +10,7 @@ import { EditorSessionProvider } from "@/components/sessions/EditorSessionProvid
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { loadGameDocumentForUser } from "@/lib/game-engine/saveDocument";
 import { resolvePlatformerConfig } from "@/lib/platformer/config";
+import { loadEditorProjectForUser } from "@/lib/projects/loadEditorProject";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -73,21 +74,7 @@ export default async function EditorPage({
     notFound();
   }
 
-  // RLS scopes the read to the active child's projects (slice E3a). A
-  // non-owner request returns no row, which we surface as 404.
   const supabase = await createClient();
-  const { data: project, error } = await supabase
-    .from("projects")
-    .select("id, name, genre, template_id, game_state")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) {
-    throw new Error(`Failed to load project: ${error.message}`);
-  }
-  if (!project) {
-    notFound();
-  }
-
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) {
     notFound();
@@ -101,6 +88,19 @@ export default async function EditorPage({
   }
 
   const admin = createAdminClient();
+  const loadedProject = await loadEditorProjectForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId: id,
+  });
+  if (!loadedProject.ok) {
+    if (loadedProject.error === "Project not found.") {
+      notFound();
+    }
+    throw new Error(loadedProject.error);
+  }
+
+  const project = loadedProject.project;
   const initialSessionId = await findActiveSessionId(project.id);
   const engineKind = resolveProjectEngineKind(project);
   let editor: ReactNode;
