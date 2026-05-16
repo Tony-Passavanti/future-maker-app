@@ -51,6 +51,12 @@ initiative, the ExecPlan is the higher-level source that describes what all
 slices need to include; each slice then gets its own focused TDD plan before
 code is written.
 
+For multi-agent initiatives, the ExecPlan must also identify which slices can
+run in parallel, which slices must run in order, which files or directories each
+slice owns, and which shared-risk files are locked to one serialized slice.
+Parallel implementation agents must work in separate Git worktrees and separate
+branches.
+
 ## Workflow: Plan -> Implement -> Review
 
 Every coding task runs through three stages. Do not skip stages.
@@ -161,9 +167,12 @@ State:
 - Next slice, or "done".
 
 Before opening the PR, update `docs/product/working-features.md` so it reflects
-the post-merge state. See `docs/development/workflow.md` -> "Last step of every
-slice". The only exceptions are pure refactor/tooling/docs slices with zero
-user-visible behavior; call that out in the PR description.
+the post-merge state when the slice changes documented user-visible behavior.
+See `docs/development/workflow.md` -> "Last step of every slice". The exceptions
+are pure refactor/tooling/docs slices with zero user-visible behavior and slices
+inside an accepted parallel ExecPlan where that file is explicitly assigned to a
+later serialized integration or documentation slice. Call the exception out in
+the PR description.
 
 ## Locked Decisions
 
@@ -184,6 +193,11 @@ See `docs/development/workflow.md` for the canonical details. Current decisions:
 - Feature branches use `<type>/<short-slug>`.
 - Long-running integration branches are allowed when Tony or a planning doc
   explicitly names one.
+- Parallel implementation agents use separate worktrees, separate branches, and
+  disjoint file ownership.
+- ExecPlans for multi-agent initiatives identify dependency ordering,
+  parallel-eligible slices, file ownership, and shared-risk locks before
+  parallel work starts.
 - Use Conventional Commits.
 - One slice per PR.
 - Squash-merge to the PR base branch, not necessarily `main`.
