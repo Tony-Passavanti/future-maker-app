@@ -168,6 +168,8 @@ The current Pixi JSON editor surface shows:
 - starter collectibles render from the `gem-01` asset, the guide NPC renders
   from a tinted document asset, and the northeast exit is non-rendered gameplay
   geometry visible through terrain/path art
+- player render frames select idle, walk, and jump image frames from the active
+  `hero-sprite` animation manifest, including diagonal facing frames
 - terrain walkability rules that block player movement through forest boundary
   and water tiles without rendering separate primitive creek or boundary
   rectangles
@@ -246,7 +248,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   default document and preserves the bundled player and terrain asset
   references.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
-  frame emits manifest-backed terrain and starter prop asset items.
+  frame emits manifest-backed terrain/starter entity asset items and resolves
+  player animation frames from the active document asset manifest.
 - Unit: `npx vitest run lib/game-engine/defaultDocument.test.ts` - verifies the
   default starter scene has no primitive entity visuals.
 - Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain

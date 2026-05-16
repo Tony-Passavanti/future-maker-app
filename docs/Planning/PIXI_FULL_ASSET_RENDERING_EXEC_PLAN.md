@@ -115,7 +115,7 @@ Out of scope:
 - [x] Slice B: terrain collision and non-rendered gameplay geometry.
 - [x] Slice C: asset-backed starter props and interactables.
 - [x] Slice D: asset-backed collectibles, NPC, and exits.
-- [ ] Slice E: document-driven player animation frame selection.
+- [x] Slice E: document-driven player animation frame selection.
 - [ ] Slice F: asset-backed prompt panel presentation.
 - [ ] Slice G: remove normal primitive render path and add visual smoke.
 
@@ -574,3 +574,7 @@ container assets.
 2026-05-16: Completed Slice D by converting starter collectibles and the guide
 NPC to asset visuals, removing redundant primitive path decorations, and making
 the northeast exit a non-rendered gameplay trigger.
+
+2026-05-16: Completed Slice E by resolving player idle, walk, and jump render
+frames from the active document asset manifest using runtime animation state,
+elapsed time, and eight-direction facing.

@@ -1596,7 +1596,11 @@ const readDirection = (
     input === "up" ||
     input === "down" ||
     input === "left" ||
-    input === "right"
+    input === "right" ||
+    input === "up-left" ||
+    input === "up-right" ||
+    input === "down-left" ||
+    input === "down-right"
   ) {
     return input;
   }

@@ -51,21 +51,91 @@ describe("V1 game render frame", () => {
           id: "player",
           type: "asset",
           assetId: "hero-sprite",
-          src: "/game-engine-assets/player/idle/down.png",
-          animation: "idle-down",
+          src: "/game-engine-assets/player/idle/right.png",
+          animation: "idle-right",
           opacity: 1,
         }),
       ]),
     );
     expect(
       readPngStats(
-        join(process.cwd(), "public/game-engine-assets/player/idle/down.png"),
+        join(process.cwd(), "public/game-engine-assets/player/idle/right.png"),
       ),
     ).toEqual({
       width: 379,
       height: 722,
       hasNonTransparentPixel: true,
     });
+  });
+
+  it("selects the player animation frame from runtime state and document assets", () => {
+    const document = createDefaultGameDocument();
+    const playerAsset = document.assets.find(
+      (asset) => asset.id === "hero-sprite",
+    );
+    const walkAnimation = playerAsset?.animations.find(
+      (animation) => animation.name === "walk-down-right",
+    );
+    if (!walkAnimation) {
+      throw new Error("Expected hero-sprite to include walk-down-right.");
+    }
+    walkAnimation.frames = [
+      "/custom-player/walk-down-right-1.png",
+      "/custom-player/walk-down-right-2.png",
+      "/custom-player/walk-down-right-3.png",
+    ];
+    walkAnimation.frameDurationMs = 120;
+
+    const runtime = createRuntimeState(document);
+    runtime.player.animationState = "walk";
+    runtime.player.facing = "down-right" as typeof runtime.player.facing;
+    (
+      runtime.player as typeof runtime.player & { animationElapsedMs: number }
+    ).animationElapsedMs = 130;
+
+    const frame = createRenderFrame(document, runtime);
+    const playerItem = frame.items.find((item) => item.id === "player");
+
+    expect(playerItem).toEqual(
+      expect.objectContaining({
+        id: "player",
+        type: "asset",
+        assetId: "hero-sprite",
+        animation: "walk-down-right",
+        src: "/custom-player/walk-down-right-2.png",
+      }),
+    );
+  });
+
+  it("falls back to the asset source when the selected animation has no usable frame", () => {
+    const document = createDefaultGameDocument();
+    const playerAsset = document.assets.find(
+      (asset) => asset.id === "hero-sprite",
+    );
+    const walkAnimation = playerAsset?.animations.find(
+      (animation) => animation.name === "walk-down",
+    );
+    if (!playerAsset || !walkAnimation) {
+      throw new Error("Expected hero-sprite to include walk-down.");
+    }
+    walkAnimation.frames = [];
+
+    const runtime = createRuntimeState(document);
+    runtime.player.animationState = "walk";
+    runtime.player.facing = "down";
+
+    const frame = createRenderFrame(document, runtime);
+    const playerItem = frame.items.find((item) => item.id === "player");
+
+    expect(playerItem).toEqual(
+      expect.objectContaining({
+        id: "player",
+        type: "asset",
+        assetId: "hero-sprite",
+        animation: "walk-down",
+        src: playerAsset.src,
+      }),
+    );
   });
 
   it("renders starter terrain tiles from document asset references", () => {
