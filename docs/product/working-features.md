@@ -155,6 +155,9 @@ The current Pixi JSON editor surface shows:
 
 - the default Forest Crossing starter document, `Forest Crossing Adventure`
 - a Pixi preview pane mounted through `components/game-engine/GameCanvas.tsx`
+- a quarter-map Pixi camera viewport that follows the player, so only one
+  half-width by half-height section of the map is visible at a time and game
+  assets render larger in the preview
 - a Pixi inspector pane for starter scene and player properties
 - a bundled V1 asset catalog seeded from copied Pixi runtime assets under
   `/game-engine-assets`, with the starter `hero-sprite` manifest entry
@@ -251,8 +254,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   public storage URL is written as a Pixi asset manifest entry, and verifies the
   saved scene references the generated asset by ID.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
-  the starter Pixi canvas mounts with the bundled visual assets and no Pixi
-  asset texture-load warnings.
+  the starter Pixi canvas mounts with the bundled visual assets, uses the
+  quarter-map camera viewport, follows player movement, and has no Pixi asset
+  texture-load warnings.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
   references.

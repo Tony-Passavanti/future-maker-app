@@ -7,6 +7,7 @@ import {
   GameRenderer,
   type GameRuntimeView,
 } from "@/lib/game-engine/GameRenderer";
+import { getCameraViewportSize } from "@/lib/game-engine/render";
 import type { GameDocument } from "@/lib/game-engine/types";
 
 type GameCanvasProps = {
@@ -21,22 +22,31 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
   const [runtimeView, setRuntimeView] =
     useState<GameRuntimeView>(EMPTY_RUNTIME_VIEW);
   const [playViewport, setPlayViewport] = useState({ width: 0, height: 0 });
-  const scene = document.scenes.find(
-    (candidate) => candidate.id === document.startSceneId,
-  );
+  const activeSceneId = runtimeView.sceneId || document.startSceneId;
+  const scene =
+    document.scenes.find((candidate) => candidate.id === activeSceneId) ??
+    document.scenes.find((candidate) => candidate.id === document.startSceneId);
   const previewHeight = mode === "play" ? 640 : 360;
-  const worldScale = getWorldScale({ mode, scene, playViewport, previewHeight });
+  const cameraViewport = scene
+    ? getCameraViewportSize(scene.world.size)
+    : undefined;
+  const viewportScale = getViewportScale({
+    mode,
+    viewport: cameraViewport,
+    playViewport,
+    previewHeight,
+  });
   const playerControl = scene?.entities.find(
     (entity) => entity.kind === "player",
   )?.components.playerControl;
-  const hostStyle = scene
+  const hostStyle = cameraViewport
     ? {
-        width: `${scene.world.size.width}px`,
-        height: `${scene.world.size.height}px`,
+        width: `${cameraViewport.width}px`,
+        height: `${cameraViewport.height}px`,
         transform:
           mode === "play"
-            ? `translate(-50%, -50%) scale(${worldScale})`
-            : `translateX(-50%) scale(${worldScale})`,
+            ? `translate(-50%, -50%) scale(${viewportScale})`
+            : `translateX(-50%) scale(${viewportScale})`,
         transformOrigin: mode === "play" ? "center center" : "top center",
       }
     : undefined;
@@ -124,6 +134,10 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
         data-opened-interactions={runtimeView.openedInteractionIds.join(",")}
         data-player-x={Math.round(runtimeView.playerPosition.x)}
         data-player-y={Math.round(runtimeView.playerPosition.y)}
+        data-camera-x={Math.round(runtimeView.camera.x)}
+        data-camera-y={Math.round(runtimeView.camera.y)}
+        data-viewport-width={Math.round(runtimeView.camera.width)}
+        data-viewport-height={Math.round(runtimeView.camera.height)}
         data-scene-background={runtimeView.sceneBackground}
         data-scene-id={runtimeView.sceneId}
         className={
@@ -146,30 +160,30 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
   );
 }
 
-const getWorldScale = ({
+const getViewportScale = ({
   mode,
-  scene,
+  viewport,
   playViewport,
   previewHeight,
 }: {
   mode: "edit" | "play";
-  scene: GameDocument["scenes"][number] | undefined;
+  viewport: { width: number; height: number } | undefined;
   playViewport: { width: number; height: number };
   previewHeight: number;
 }): number => {
-  if (!scene) {
+  if (!viewport) {
     return 1;
   }
 
   if (mode === "play" && playViewport.width > 0 && playViewport.height > 0) {
     return Math.min(
       1,
-      playViewport.width / scene.world.size.width,
-      playViewport.height / scene.world.size.height,
+      playViewport.width / viewport.width,
+      playViewport.height / viewport.height,
     );
   }
 
-  return Math.min(1, previewHeight / scene.world.size.height);
+  return Math.min(1, previewHeight / viewport.height);
 };
 
 const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
@@ -181,4 +195,5 @@ const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
   sceneBackground: "",
   sceneId: "",
   playerPosition: { x: 0, y: 0 },
+  camera: { x: 0, y: 0, width: 0, height: 0 },
 };

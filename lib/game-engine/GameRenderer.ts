@@ -8,7 +8,13 @@ import {
   Texture,
 } from "pixi.js";
 
-import { createRenderFrame, type RenderFrame, type RenderItem } from "./render";
+import {
+  createCameraViewport,
+  createRenderFrame,
+  type RenderCamera,
+  type RenderFrame,
+  type RenderItem,
+} from "./render";
 import { createRuntimeState, stepRuntime } from "./runtime";
 import type {
   GameDocument,
@@ -28,6 +34,7 @@ export type GameRuntimeView = {
     x: number;
     y: number;
   };
+  camera: RenderCamera;
 };
 
 export type GameRendererOptions = {
@@ -129,6 +136,9 @@ export class GameRenderer {
     if (this.destroyed) {
       return;
     }
+
+    this.scene.x = -frame.camera.x;
+    this.scene.y = -frame.camera.y;
 
     const previousDisplayObjects = this.displayObjects;
     const nextDisplayObjects = new Map<string, RenderDisplayObjectRecord>();
@@ -341,6 +351,12 @@ export class GameRenderer {
     this.host.dataset.openedInteractions = view.openedInteractionIds.join(",");
     this.host.dataset.playerX = Math.round(view.playerPosition.x).toString();
     this.host.dataset.playerY = Math.round(view.playerPosition.y).toString();
+    this.host.dataset.cameraX = Math.round(view.camera.x).toString();
+    this.host.dataset.cameraY = Math.round(view.camera.y).toString();
+    this.host.dataset.viewportWidth = Math.round(view.camera.width).toString();
+    this.host.dataset.viewportHeight = Math.round(
+      view.camera.height,
+    ).toString();
     this.host.dataset.sceneBackground = view.sceneBackground;
     this.host.dataset.sceneId = view.sceneId;
     this.onRuntimeUpdate?.(view);
@@ -363,6 +379,9 @@ export const createRuntimeView = (
       ) ?? [];
   const collectedItems = Array.from(runtime.collectedItemIds).sort();
   const openedInteractionIds = Array.from(runtime.openedInteractionIds).sort();
+  const camera = scene
+    ? createCameraViewport(scene, runtime)
+    : { x: 0, y: 0, width: 0, height: 0 };
 
   return {
     activePrompt: runtime.activePrompt ?? "",
@@ -373,6 +392,7 @@ export const createRuntimeView = (
     sceneBackground: scene?.world.backgroundColor ?? "",
     sceneId: runtime.sceneId,
     playerPosition: { ...runtime.player.position },
+    camera,
   };
 };
 

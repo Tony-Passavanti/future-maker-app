@@ -25,7 +25,9 @@ describe("V1 game render frame", () => {
         layer: -100,
       }),
     );
-    expect(frame.items.find((item) => item.id === "bridge-crossing-01")).toEqual(
+    expect(
+      frame.items.find((item) => item.id === "bridge-crossing-01"),
+    ).toEqual(
       expect.objectContaining({
         type: "asset",
         assetId: "bridge-crossing-01",
@@ -65,6 +67,25 @@ describe("V1 game render frame", () => {
       width: 379,
       height: 722,
       hasNonTransparentPixel: true,
+    });
+  });
+
+  it("uses a quarter-map camera viewport centered on the player", () => {
+    const document = createDefaultGameDocument();
+    const runtime = createRuntimeState(document);
+    const playerEntity = runtime.entitiesById[runtime.playerEntityId];
+    playerEntity.position = { x: 939, y: 619 };
+    runtime.player.position = { ...playerEntity.position };
+
+    const frame = createRenderFrame(document, runtime);
+
+    expect(frame.width).toBe(960);
+    expect(frame.height).toBe(640);
+    expect(frame.camera).toEqual({
+      x: 480,
+      y: 320,
+      width: 960,
+      height: 640,
     });
   });
 
