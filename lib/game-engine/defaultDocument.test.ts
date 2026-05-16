@@ -115,4 +115,19 @@ describe("V1 default game document", () => {
       rewardItemIds: ["gem-01"],
     });
   });
+
+  it("has no primitive visuals in the default starter scene", () => {
+    const result = normalizeGameDocument(createDefaultGameDocument());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const primitiveVisualEntityIds = result.document.scenes[0].entities
+      .filter((entity) => entity.components.visual?.mode === "primitive")
+      .map((entity) => entity.id);
+
+    expect(primitiveVisualEntityIds).toEqual([]);
+  });
 });

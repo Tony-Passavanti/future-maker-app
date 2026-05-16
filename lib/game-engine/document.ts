@@ -28,7 +28,7 @@ const COMPONENTS_BY_KIND: Record<
   player: ["transform", "visual", "collider", "playerControl"],
   solid: ["transform", "visual", "collider", "solid"],
   collectible: ["transform", "visual", "collider", "collectible"],
-  goal: ["transform", "visual", "collider", "goal"],
+  goal: ["transform", "collider", "goal"],
   hazard: ["transform", "visual", "collider", "hazard"],
   container: ["transform", "visual", "collider", "interaction", "container"],
   item: ["transform", "visual", "collider", "interaction"],
