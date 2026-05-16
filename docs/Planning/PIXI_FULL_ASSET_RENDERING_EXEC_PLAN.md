@@ -129,6 +129,48 @@ Out of scope:
 - Current `solid` and `goal` validation requires visible visuals, so allowing
   non-rendered gameplay geometry will require a narrow document schema change.
 
+## Starter Terrain Rows
+
+Slice A must embed this terrain source in the document. These rows come from the
+original Pixi starter `forestSliceMap.layers.terrain`; keeping them here makes
+the autonomous implementation reproducible from this repository and plan.
+
+Symbols:
+
+- `G`: grass, walkable.
+- `P`: path, walkable.
+- `S`: path spawn marker, walkable.
+- `E`: path exit marker, walkable.
+- `F`: forest floor, walkable.
+- `W`: water, blocked.
+- `B`: bridge, walkable.
+- `X`: forest boundary, blocked.
+
+Rows:
+
+```text
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XGGGGGGGGGGGGGGWWGGGGGGGGGGGGX
+XGGGGGGGGGGGGGGWWGGGGGGGGPPPEX
+XGGGFFFFGGGGGGGWWGGGGGGGPPGGGX
+XGGGFFFFGGGGGGGWWGGGGGGPPGGGGX
+XGGGGGGGGGGGGGGWWGGGGGPPGGGGGX
+XGGGGGGGGGGGGGGWWGGGGPPGGGGGGX
+XGGGGGPPPPGGGGGWWGGGPPGGGGGGGX
+XGGGGPPGGPPGGGGWWGGPPGGGGGGGGX
+XGGGPPGGGGPPGGGWWGPPGGGGGGGGGX
+XGGPPGGGGGGPPGGBBGPGGGGGGGGGGX
+XGPPGGGGGGGGPPGWWGPGGGGGGGGGGX
+XGPPGGGGGGGGGGPGWWGGGGGGGGGGGX
+XGPPGGGGGGGGGGGWWGGGGGGGGGGGGX
+XGPPGGGGGFFFFGGGWWGGGGGGGGGGGX
+XGPPGGGGGFFFFGGGWWGGGGGGGGGGGX
+XSPPGGGGGGGGGGGGWWGGGGGGGGGGGX
+XGGPGGGGGGGGGGGGWWGGGGGGGGGGGX
+XGGGGGGGGGGGGGGWWGGGGGGGGGGGGX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+```
+
 ## Implementation Slices
 
 Each implementation slice gets its own branch, PR, red/green/refactor loop,
@@ -451,14 +493,22 @@ npm run lint
 npx tsc --noEmit
 ```
 
+Every Zone 3 implementation slice must also run its targeted Playwright command,
+for example:
+
+```
+npx playwright test tests/e2e/pixi-starter-assets.spec.ts
+```
+
 Every non-doc implementation slice must also run local pre-commit Codex review
 before commit.
 
 Before each PR:
 
 - Fill `.github/pull_request_template.md` with real red/green output.
-- Include whether `docs/product/working-features.md` changed. If not, state
-  that no user-visible behavior changed.
+- Update `docs/product/working-features.md` for every user-visible slice. Only
+  pure refactor/tooling/docs slices with zero user-visible behavior may skip
+  that file, and the PR description must say no user-visible behavior changed.
 - Push the branch and open the PR against `feat/new-engine-v1`.
 - Poll checks, review comments, inline comments, requested changes, and PR
   reactions.
@@ -506,3 +556,7 @@ Not yet started. Fill this section after Slice G merges with:
 2026-05-16: Created this ExecPlan to turn the stricter full asset-backed
 rendering goal into the repository's large-work workflow before production code
 changes begin.
+
+2026-05-16: Added the starter terrain rows, explicit Zone 3 Playwright gate,
+and mandatory working-features update rule after PR review found those planning
+gaps.
