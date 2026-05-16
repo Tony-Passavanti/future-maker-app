@@ -54,9 +54,21 @@ test("renders the starter forest with bundled visual assets", async ({
       })),
     )
     .toEqual({
-      height: 1280,
-      width: 1920,
+      height: 640,
+      width: 960,
     });
+  await expect(previewHost).toHaveAttribute("data-viewport-width", "960");
+  await expect(previewHost).toHaveAttribute("data-viewport-height", "640");
+  await expect(previewHost).toHaveAttribute("data-camera-x", "0");
+
+  await page.getByLabel("Playable Pixi game preview").click();
+  await page.keyboard.down("ArrowRight");
+  await page.waitForTimeout(2300);
+  await page.keyboard.up("ArrowRight");
+
+  await expect
+    .poll(async () => Number(await previewHost.getAttribute("data-camera-x")))
+    .toBeGreaterThan(0);
 
   await page.waitForTimeout(500);
   expect(assetWarnings).toEqual([]);

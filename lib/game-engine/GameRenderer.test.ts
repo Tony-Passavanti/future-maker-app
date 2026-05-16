@@ -21,6 +21,11 @@ const pixiMocks = vi.hoisted(() => ({
     alpha: number;
     tint: number | string | undefined;
   }>,
+  createdContainers: [] as Array<{
+    x: number;
+    y: number;
+    children: unknown[];
+  }>,
   createdTexts: [] as Array<{
     destroy: ReturnType<typeof vi.fn>;
     text: string;
@@ -45,7 +50,13 @@ vi.mock("pixi.js", () => {
   }
 
   class MockContainer {
+    x = 0;
+    y = 0;
     children: unknown[] = [];
+
+    constructor() {
+      pixiMocks.createdContainers.push(this);
+    }
 
     addChild(child: unknown) {
       this.children.push(child);
@@ -220,6 +231,38 @@ describe("GameRenderer", () => {
     renderer.destroy();
   });
 
+  it("offsets the Pixi scene by the active camera viewport", async () => {
+    pixiMocks.createdContainers.length = 0;
+    const document = createDefaultGameDocument();
+    document.scenes = document.scenes.map((scene) => ({
+      ...scene,
+      spawns: scene.spawns.map((spawn, index) =>
+        index === 0 ? { ...spawn, position: { x: 939, y: 619 } } : spawn,
+      ),
+      terrain: undefined,
+      entities: scene.entities.filter((entity) => entity.id === "player"),
+    }));
+    const host = window.document.createElement("div");
+    const renderer = new GameRenderer({
+      host,
+      document,
+    });
+    const sceneContainer = pixiMocks.createdContainers.at(-1);
+
+    await renderer.mount(document);
+
+    expect(sceneContainer).toEqual(
+      expect.objectContaining({
+        x: -480,
+        y: -320,
+      }),
+    );
+    expect(host.dataset.cameraX).toBe("480");
+    expect(host.dataset.cameraY).toBe("320");
+
+    renderer.destroy();
+  });
+
   it("steps and renders a jump frame when Space is pressed", async () => {
     const frames: FrameRequestCallback[] = [];
     const originalRequestAnimationFrame = window.requestAnimationFrame;
@@ -370,7 +413,9 @@ describe("GameRenderer", () => {
         ...scene,
         terrain: undefined,
         entities: scene.entities
-          .filter((entity) => entity.id === "player" || entity.id === "signpost-01")
+          .filter(
+            (entity) => entity.id === "player" || entity.id === "signpost-01",
+          )
           .map((entity) =>
             entity.id === "signpost-01"
               ? {

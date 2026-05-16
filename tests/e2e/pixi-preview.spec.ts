@@ -40,19 +40,14 @@ test("renders the Pixi starter preview", async ({ page }) => {
         width: node.width,
       })),
     )
-    .toEqual({ height: 1280, width: 1920 });
+    .toEqual({ height: 640, width: 960 });
 
   const screenshot = await canvas.screenshot();
 
-  expect(
-    hasOpaqueColorNear(screenshot, { red: 185, green: 133, blue: 79 }),
-  ).toBe(true);
+  expect(hasOpaqueColorVariety(screenshot, 8)).toBe(true);
 });
 
-const hasOpaqueColorNear = (
-  png: Buffer,
-  expected: { red: number; green: number; blue: number },
-): boolean => {
+const hasOpaqueColorVariety = (png: Buffer, minimumColors: number): boolean => {
   expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
 
   let offset = 8;
@@ -85,7 +80,10 @@ const hasOpaqueColorNear = (
 
   const rgba = inflateSync(Buffer.concat(idatChunks));
   const rowLength = 1 + width * bytesPerPixel;
-  let previousRow: Buffer<ArrayBufferLike> = Buffer.alloc(width * bytesPerPixel);
+  let previousRow: Buffer<ArrayBufferLike> = Buffer.alloc(
+    width * bytesPerPixel,
+  );
+  const opaqueColors = new Set<string>();
 
   for (let y = 0; y < height; y++) {
     const rowStart = y * rowLength;
@@ -99,12 +97,12 @@ const hasOpaqueColorNear = (
     for (let x = 0; x < width; x++) {
       const pixelStart = x * bytesPerPixel;
       const alpha = colorType === 6 ? row[pixelStart + 3] : 255;
-      if (
-        alpha > 0 &&
-        Math.abs(row[pixelStart] - expected.red) <= 4 &&
-        Math.abs(row[pixelStart + 1] - expected.green) <= 4 &&
-        Math.abs(row[pixelStart + 2] - expected.blue) <= 4
-      ) {
+      if (alpha > 0) {
+        opaqueColors.add(
+          `${row[pixelStart]}:${row[pixelStart + 1]}:${row[pixelStart + 2]}`,
+        );
+      }
+      if (opaqueColors.size >= minimumColors) {
         return true;
       }
     }

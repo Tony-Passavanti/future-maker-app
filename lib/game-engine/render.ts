@@ -14,8 +14,16 @@ import type {
 export type RenderFrame = {
   width: number;
   height: number;
+  camera: RenderCamera;
   backgroundColor: string;
   items: RenderItem[];
+};
+
+export type RenderCamera = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 };
 
 export type RenderItem =
@@ -67,11 +75,12 @@ export const createRenderFrame = (
   const sceneOrder = new Map(
     scene.entities.map((entity, index) => [entity.id, index]),
   );
+  const camera = createCameraViewport(scene, runtime);
   const terrainItems = createTerrainRenderItems(document, scene);
   const entityItems = scene.entities
     .map((entity) => createRenderItem(document, runtime, entity))
     .filter((item): item is RenderItem => Boolean(item));
-  const promptItems = createPromptRenderItems(document, scene, runtime);
+  const promptItems = createPromptRenderItems(document, runtime, camera);
   const renderItems = [...terrainItems, ...entityItems, ...promptItems];
   const renderOrder = new Map(
     renderItems.map((item, index) => [
@@ -81,8 +90,9 @@ export const createRenderFrame = (
   );
 
   return {
-    width: scene.world.size.width,
-    height: scene.world.size.height,
+    width: camera.width,
+    height: camera.height,
+    camera,
     backgroundColor: scene.world.backgroundColor,
     items: renderItems.sort((first, second) => {
       if (first.layer !== second.layer) {
@@ -94,24 +104,66 @@ export const createRenderFrame = (
   };
 };
 
-const createPromptRenderItems = (
-  document: GameDocument,
+export const getCameraViewportSize = (worldSize: Size2): Size2 => ({
+  width: Math.min(
+    worldSize.width,
+    Math.max(1, Math.floor(worldSize.width / 2)),
+  ),
+  height: Math.min(
+    worldSize.height,
+    Math.max(1, Math.floor(worldSize.height / 2)),
+  ),
+});
+
+export const createCameraViewport = (
   scene: GameScene,
   runtime: GameRuntimeState,
+): RenderCamera => {
+  const viewport = getCameraViewportSize(scene.world.size);
+  const playerEntity = runtime.entitiesById[runtime.playerEntityId];
+  const playerCenter = playerEntity
+    ? {
+        x: playerEntity.position.x + playerEntity.size.width / 2,
+        y: playerEntity.position.y + playerEntity.size.height / 2,
+      }
+    : { ...runtime.player.position };
+
+  return {
+    x: clamp(
+      playerCenter.x - viewport.width / 2,
+      0,
+      Math.max(0, scene.world.size.width - viewport.width),
+    ),
+    y: clamp(
+      playerCenter.y - viewport.height / 2,
+      0,
+      Math.max(0, scene.world.size.height - viewport.height),
+    ),
+    width: viewport.width,
+    height: viewport.height,
+  };
+};
+
+const createPromptRenderItems = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  camera: RenderCamera,
 ): RenderItem[] => {
   if (!runtime.activePrompt) {
     return [];
   }
 
-  const panelAsset = document.assets.find((asset) => asset.id === "message-panel");
+  const panelAsset = document.assets.find(
+    (asset) => asset.id === "message-panel",
+  );
   if (!panelAsset) {
     return [];
   }
 
   const panelSize = { width: 320, height: 96 };
   const panelPosition = {
-    x: scene.world.size.width / 2 - panelSize.width / 2,
-    y: scene.world.size.height - panelSize.height - 32,
+    x: camera.x + camera.width / 2 - panelSize.width / 2,
+    y: camera.y + camera.height - panelSize.height - 32,
   };
 
   return [
@@ -308,6 +360,9 @@ const selectTileAssetId = (
 const getTileHash = (tileX: number, tileY: number): number =>
   Math.abs(tileX * 73_856_093 + tileY * 19_349_663);
 
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value));
+
 const createRenderItem = (
   document: GameDocument,
   runtime: GameRuntimeState,
@@ -330,9 +385,7 @@ const createRenderItem = (
         ? container.openAssetId
         : container.closedAssetId;
     }
-    const asset = document.assets.find(
-      (candidate) => candidate.id === assetId,
-    );
+    const asset = document.assets.find((candidate) => candidate.id === assetId);
     if (!asset) {
       return undefined;
     }
