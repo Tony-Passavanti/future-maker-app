@@ -266,7 +266,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
             visual: {
               mode: "asset",
               assetId: "hero-sprite",
-              animation: "idle",
+              animation: "idle-down",
               opacity: 1,
             },
             collider: {
