@@ -1,6 +1,50 @@
 # FMS Development Workflow
 
-Operating rules for day-to-day work. Pairs with `CLAUDE.md` (Plan → Implement → Review) and `docs/development/tdd-rules.md` (which test level per zone).
+Operating rules for day-to-day work. Pairs with `AGENTS.md` (the definitive
+agent entry point), `docs/development/tdd-rules.md` (which test level per zone),
+and `docs/development/PLANS.md` (how to write living execution plans for large
+or autonomous work).
+
+---
+
+## Planning
+
+Use the planning level that matches the work:
+
+- **ExecPlan:** For multi-slice, complex, risky, ambiguous, or autonomous work,
+  create or update a living ExecPlan following `docs/development/PLANS.md`
+  before writing code. The ExecPlan should outline the complete goal, slice or
+  milestone sequence, validation, decision log, progress, discoveries, and
+  recovery notes. Keep it self-contained enough that a future stateless agent
+  can resume from the plan alone.
+- **Slice plan:** For every implementation PR, including slices inside an
+  ExecPlan, state the concise `AGENTS.md` TDD plan before code changes:
+  behavior, zone, test level, first failing test, why it fails, out of scope,
+  and files likely to change.
+
+Do not write a full ExecPlan for every tiny single-slice task. Use the inline
+slice plan for narrow work. For a multi-slice initiative, the ExecPlan is the
+higher-level document that defines what all slices need to include; the slice
+plan is the immediate red/green/refactor contract for the next PR.
+
+### Plan readiness and autonomy
+
+Executing a ready accepted plan is autonomous by default. A plan is ready when:
+
+- Tony has accepted it in chat, or it is checked in as the active plan for the
+  initiative.
+- It names the implementation scope and target base branch.
+- It defines validation gates, including targeted tests and required full-suite
+  checks when applicable.
+- It has no unresolved product, safety, privacy, or architecture decisions that
+  block the first implementation slice.
+- Its stop conditions fit the hard-stop rules in `AGENTS.md` and this workflow.
+
+When those conditions are met, proceed through branch creation, TDD,
+verification, local review, commit, push, PR creation or update, GitHub reviewer
+polling, review fixes, and allowed squash-merge without asking for routine
+confirmation. If a plan is not ready, ask only for the specific missing decision
+that blocks implementation.
 
 ---
 
@@ -9,13 +53,18 @@ Operating rules for day-to-day work. Pairs with `CLAUDE.md` (Plan → Implement 
 ### Branches
 
 - `main` is protected and deployable. Never commit directly.
-- Feature branches off `main`:
+- Default feature branches start from `main`:
   - `feat/<short-slug>` — new behavior
   - `fix/<short-slug>` — bug fix
   - `chore/<short-slug>` — tooling, deps, config
   - `docs/<short-slug>` — docs only
   - `refactor/<short-slug>` — no behavior change
   - `test/<short-slug>` — tests only
+- Long-running integration branches are allowed when Tony or a planning doc
+  explicitly names one. In that case, create slice branches from the integration
+  branch and target PRs back to that branch. Example: `feat/new-engine-v1` is
+  the Pixi/new-engine integration branch, so its slice branches start from and
+  target `feat/new-engine-v1`, not `main`.
 
 ### Commits — Conventional Commits
 
@@ -27,9 +76,14 @@ Format: `<type>: <subject>`
 
 ### PRs
 
-- **One slice per PR.** Matches the TDD slice rule in `CLAUDE.md`.
-- **Squash-merge to `main`.** The squash commit message becomes the canonical history entry, so write it carefully.
-- **Self-review counts as review** while this is a solo project. Walk the `CLAUDE.md` reviewer checklist before merging.
+- **One slice per PR.** Matches the TDD slice rule in `AGENTS.md`.
+- **Squash-merge to the PR base branch.** The base is usually `main`, but can be
+  a named integration branch such as `feat/new-engine-v1`. Never merge an
+  integration branch into `main` without Tony's explicit approval.
+- **Write the squash commit carefully.** It becomes the canonical history entry
+  on the base branch.
+- **Self-review counts as review** while this is a solo project. Walk the
+  `AGENTS.md` reviewer checklist before merging.
 - Delete the branch after merge.
 
 ### Last step of every slice: update `docs/product/working-features.md`
@@ -68,7 +122,11 @@ Rules:
   - **Decide** - wait for Tony only when the comment changes product scope,
     weakens safety/privacy boundaries, requires production access, or affects a
     merge to `main`.
-- After pushing fixes, restart the reviewer wait window from that latest push.
+- If a blocking-correct comment is fixed, rerun the affected targeted test plus
+  the required verification commands before pushing the follow-up commit.
+- After pushing any follow-up commit, restart the reviewer wait window from that
+  latest push. A thumbs-up or comments from before the latest push do not count
+  for the new push.
 - Do not merge while required checks are failing or blocking reviewer comments
   remain unresolved.
 - If the reviewer bot gives a thumbs-up, or if 15 minutes pass after the latest
@@ -107,18 +165,19 @@ review.
    ```
 
    `HEAD` is intentional: it includes staged and unstaged changes. If the branch
-   already has commits that are not on `main`, include those commits in the
-   review too, in addition to the `HEAD` diff above:
+   already has commits that are not on the PR base branch, include those commits
+   in the review too, in addition to the `HEAD` diff above. Use the actual PR
+   base branch, usually `main` or a named integration branch:
 
    ```powershell
-   git diff main...HEAD --stat
-   git diff main...HEAD
+   git diff <base-branch>...HEAD --stat
+   git diff <base-branch>...HEAD
    ```
 
 2. **Spawn the review subagent before staging or committing.**
 
    Ask the subagent to review the complete local diff against `AGENTS.md`,
-   `CLAUDE.md`, `docs/development/tdd-rules.md`, this file, and
+   `CLAUDE.md` when present, `docs/development/tdd-rules.md`, this file, and
    `.github/pull_request_template.md`. The subagent should return concise
    findings ordered by severity, or `No findings.` with residual risks.
 
@@ -127,16 +186,23 @@ review.
    summary of it, into the PR description under `Codex review` so the durable PR
    record still shows that pre-commit review happened.
 
-4. **Triage every finding against the repo's rules:** `docs/development/tdd-rules.md`, this file, `AGENTS.md`, `CLAUDE.md`. A finding that contradicts one of those docs needs a reason, not a shrug; a finding that restates one of those docs needs action.
+4. **Triage every finding against the repo's rules:** `AGENTS.md`,
+   `docs/development/tdd-rules.md`, and this file. `CLAUDE.md` is a compatibility
+   pointer back to `AGENTS.md`; do not add separate workflow rules there. A
+   finding that contradicts one of those docs needs a reason, not a shrug; a
+   finding that restates one of those docs needs action.
 
 5. **Propose a written response before touching code.** For each finding, state one of:
    - **Agree** — name the specific fix (file + change) and the slice it belongs in (this PR or a follow-up).
    - **Disagree** — give the reason, grounded in the repo rules above, not in general habit.
    - **Decide** — when the tradeoff is genuinely the human author's, surface it and wait.
 
-6. **Only after the author approves the response** do you make code changes or
-   stage, commit, or push. Silent "fix it and push" is not the loop - the loop is
-   review -> plan -> approval -> action.
+6. **Only after the review response is settled** do you make code changes or
+   stage, commit, or push. In a ready accepted plan, apply blocking-correct
+   fixes without a separate approval unless the finding hits a documented stop
+   condition such as product scope, safety/privacy boundaries, production
+   access, or a merge to `main`. In a non-plan ad hoc run, wait for the author
+   to approve the response before changing code.
 
 Scope: applies before every commit that contains non-documentation changes. If a
 follow-up edit changes code after review, run another subagent review before
@@ -172,13 +238,16 @@ Rules:
 - `supabase db reset`, applying migrations, `supabase gen types` against the _local_ stack
 - Running scripts that only touch local state
 
-**Claude asks first:**
+**Claude asks first for ad hoc work, but proceeds automatically when executing a
+ready accepted plan:**
 
 - Starting the long-running dev server (`npm run dev`)
 - Starting Docker / `supabase start` / `supabase stop`
-- `git push`, creating GitHub repos, creating/merging PRs
-- Installing new dependencies (`npm install <pkg>`)
-- Destructive git ops (`reset --hard`, `push --force`, branch deletion, discarding uncommitted work)
+- `git push`, creating PRs, updating PRs, and merging PRs into the authorized
+  base branch
+- Installing new dependencies (`npm install <pkg>`) that are named by the active
+  plan or documented in the dependency decision log
+- Deleting merged slice branches created during the active autonomous run
 - Adding shadcn components (they modify `components.json` and drop code)
 
 **Claude reports and waits (never does unprompted):**
@@ -186,8 +255,19 @@ Rules:
 - Anything touching the prod Vercel project
 - Anything touching the prod Supabase project
 - External accounts (GitHub Actions secrets, Vercel env vars, domain config)
+- Creating new GitHub repositories unless Tony explicitly requested that exact
+  action
+- Pushing directly to `main` or merging into `main` unless Tony explicitly
+  requested that exact action
+- Destructive git ops (`reset --hard`, `push --force`, deleting branches not
+  created by the active run, discarding uncommitted work) unless Tony gives a
+  fresh explicit instruction
+- Product scope decisions, or changes that would weaken privacy, consent,
+  pseudonymization, safety logging, or encryption boundaries
 
-For Zone 3 (UI) work, Claude writes the Playwright E2E test and asks before starting the dev server to run it.
+For Zone 3 (UI) work, Claude writes the Playwright E2E test. When executing a
+ready accepted plan, start the dev server needed to run it; otherwise ask before
+starting the dev server.
 
 ---
 
@@ -221,14 +301,19 @@ Blank line between groups.
 
 For JSON-only files that don't allow comments (`components.json`, `package.json`), document intent in a sibling `.md` or in `workflow.md` rather than stripping the explanation.
 
-**Application code follows the default no-comments rule** (see `CLAUDE.md` → "Doing tasks"). Prefer well-named functions, typed signatures, and descriptive test names over prose comments. Only add a comment when the _why_ is non-obvious and can't be expressed in code — a subtle invariant, a workaround for a specific bug, a constraint a future reader wouldn't infer.
+**Application code follows the default no-comments rule.** Prefer well-named
+functions, typed signatures, and descriptive test names over prose comments.
+Only add a comment when the _why_ is non-obvious and cannot be expressed in
+code: a subtle invariant, a workaround for a specific bug, or a constraint a
+future reader would not infer.
 
 ### Formatting
 
 - Prettier with defaults + Tailwind plugin.
 - Format-on-save in the editor is the primary mechanism.
 - `npm run format` available as an escape hatch.
-- **No pre-commit hooks** (husky/lint-staged). The `CLAUDE.md` per-slice verification (test + lint + typecheck) covers the same ground.
+- **No pre-commit hooks** (husky/lint-staged). The `AGENTS.md` per-slice
+  verification (test + lint + typecheck) covers the same ground.
 
 ---
 

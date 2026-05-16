@@ -29,6 +29,12 @@
 - [ ] `npm run lint` passes
 - [ ] `npx tsc --noEmit` passes
 
+## Plan readiness
+
+- [ ] This PR executes a ready accepted plan, or the Notes section explains why
+      no plan was needed
+- [ ] No unresolved product, safety, privacy, or architecture decision blocks this PR
+
 ## Codex review
 
 <!-- Paste the pre-commit subagent result, or say documentation-only self-review. -->

@@ -1995,8 +1995,11 @@ After opening the PR:
 Stop and ask Tony before continuing if:
 
 - A slice would require merging `feat/new-engine-v1` into `main`.
-- The current worktree has unrelated dirty files.
-- A test fails for a reason outside the current slice.
+- The current worktree has unrelated dirty files that overlap the slice files or
+  make branch/PR operations unsafe. Preserve unrelated user changes and continue
+  when they do not affect the slice.
+- A test fails for a reason outside the current slice after one rerun and a
+  brief investigation cannot isolate it from the slice.
 - A proposed operation requires AI to write code.
 - A model output cannot be represented as a validated document operation.
 - A dependency besides `pixi.js` seems necessary but lacks a clear decision log.

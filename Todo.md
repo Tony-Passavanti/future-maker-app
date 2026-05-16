@@ -18,7 +18,11 @@ Ordered by priority. Review this file at the start of each session before pickin
 
 ## ✅ 0. Claude / dev workflow
 
-**Done.** Conventions live in `docs/development/workflow.md` (git, PR rules, pre-commit Codex review loop, env, file naming, dev-server policy, Node version pin, formatter / linter setup) and in `docs/development/tdd-rules.md` (per-zone test approach). `CLAUDE.md` references both.
+**Done.** `AGENTS.md` is the definitive entry point. Conventions live in
+`docs/development/workflow.md` (git, PR rules, pre-commit Codex review loop,
+env, file naming, dev-server policy, Node version pin, formatter / linter setup)
+and in `docs/development/tdd-rules.md` (per-zone test approach). `CLAUDE.md`
+only points agents back to `AGENTS.md`.
 
 ---
 
