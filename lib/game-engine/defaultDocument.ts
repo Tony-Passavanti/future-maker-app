@@ -1,11 +1,131 @@
 import { createBundledStarterAssets } from "./assets";
-import type { GameDocument, GameEntity, Size2, Vector2 } from "./types";
+import type {
+  GameDocument,
+  GameEntity,
+  GameSceneTerrain,
+  Size2,
+  Vector2,
+} from "./types";
 
 const TILE_SIZE = 64;
 const WORLD_SIZE = {
   width: 30 * TILE_SIZE,
   height: 20 * TILE_SIZE,
 } as const;
+const STARTER_TERRAIN_ROWS = [
+  "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+  "XGGGGGGGGGGGGGGWWGGGGGGGGGGGGX",
+  "XGGGGGGGGGGGGGGWWGGGGGGGGPPPEX",
+  "XGGGFFFFGGGGGGGWWGGGGGGGPPGGGX",
+  "XGGGFFFFGGGGGGGWWGGGGGGPPGGGGX",
+  "XGGGGGGGGGGGGGGWWGGGGGPPGGGGGX",
+  "XGGGGGGGGGGGGGGWWGGGGPPGGGGGGX",
+  "XGGGGGPPPPGGGGGWWGGGPPGGGGGGGX",
+  "XGGGGPPGGPPGGGGWWGGPPGGGGGGGGX",
+  "XGGGPPGGGGPPGGGWWGPPGGGGGGGGGX",
+  "XGGPPGGGGGGPPGGBBGPGGGGGGGGGGX",
+  "XGPPGGGGGGGGPPGWWGPGGGGGGGGGGX",
+  "XGPPGGGGGGGGGGPGWWGGGGGGGGGGGX",
+  "XGPPGGGGGGGGGGGWWGGGGGGGGGGGGX",
+  "XGPPGGGGGFFFFGGGWWGGGGGGGGGGGX",
+  "XGPPGGGGGFFFFGGGWWGGGGGGGGGGGX",
+  "XSPPGGGGGGGGGGGGWWGGGGGGGGGGGX",
+  "XGGPGGGGGGGGGGGGWWGGGGGGGGGGGX",
+  "XGGGGGGGGGGGGGGWWGGGGGGGGGGGGX",
+  "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+] as const;
+const GRASS_TILE_ASSET_IDS = [
+  "grass-01",
+  "grass-02",
+  "grass-03",
+  "grass-04",
+] as const;
+const DIRT_CONNECTION_ASSET_IDS = createNumberedAssetIds("dirt-connect", 16);
+const WATER_CONNECTION_ASSET_IDS = createNumberedAssetIds("water-connect", 16);
+const STARTER_TERRAIN: GameSceneTerrain = {
+  tileSize: TILE_SIZE,
+  layer: -100,
+  rows: [...STARTER_TERRAIN_ROWS],
+  palette: {
+    G: {
+      terrain: "grass",
+      walkable: true,
+      baseAssetIds: [...GRASS_TILE_ASSET_IDS],
+    },
+    P: {
+      terrain: "path",
+      walkable: true,
+      baseAssetIds: [...GRASS_TILE_ASSET_IDS],
+      overlayAssetIds: DIRT_CONNECTION_ASSET_IDS,
+      connectsTo: ["path", "bridge"],
+    },
+    S: {
+      terrain: "path",
+      walkable: true,
+      baseAssetIds: [...GRASS_TILE_ASSET_IDS],
+      overlayAssetIds: DIRT_CONNECTION_ASSET_IDS,
+      connectsTo: ["path", "bridge"],
+    },
+    E: {
+      terrain: "path",
+      walkable: true,
+      baseAssetIds: [...GRASS_TILE_ASSET_IDS],
+      overlayAssetIds: DIRT_CONNECTION_ASSET_IDS,
+      connectsTo: ["path", "bridge"],
+    },
+    F: {
+      terrain: "forestFloor",
+      walkable: true,
+      baseAssetIds: ["forest-ground-tile", "forest-floor-02", "forest-floor-03"],
+    },
+    W: {
+      terrain: "water",
+      walkable: false,
+      baseAssetIds: [...GRASS_TILE_ASSET_IDS],
+      overlayAssetIds: WATER_CONNECTION_ASSET_IDS,
+      connectsTo: ["water", "bridge"],
+    },
+    B: {
+      terrain: "bridge",
+      walkable: true,
+      baseAssetIds: [...GRASS_TILE_ASSET_IDS],
+      overlayAssetIds: WATER_CONNECTION_ASSET_IDS,
+      connectsTo: ["water", "bridge"],
+    },
+    X: {
+      terrain: "blocked",
+      walkable: false,
+      baseAssetIds: ["forest-boundary-01"],
+    },
+  },
+};
+
+function createStarterTerrain(): GameSceneTerrain {
+  return {
+    ...STARTER_TERRAIN,
+    rows: [...STARTER_TERRAIN.rows],
+    palette: Object.fromEntries(
+      Object.entries(STARTER_TERRAIN.palette).map(([symbol, entry]) => [
+        symbol,
+        {
+          ...entry,
+          baseAssetIds: [...entry.baseAssetIds],
+          ...(entry.overlayAssetIds
+            ? { overlayAssetIds: [...entry.overlayAssetIds] }
+            : {}),
+          ...(entry.connectsTo ? { connectsTo: [...entry.connectsTo] } : {}),
+        },
+      ]),
+    ),
+  };
+}
+
+function createNumberedAssetIds(prefix: string, count: number): string[] {
+  return Array.from(
+    { length: count },
+    (_, index) => `${prefix}-${index.toString().padStart(2, "0")}`,
+  );
+}
 
 const primitiveVisual = (
   shape: "rectangle" | "circle",
@@ -238,6 +358,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
           visible: false,
         },
       },
+      terrain: createStarterTerrain(),
       spawns: [
         {
           id: "player-start",

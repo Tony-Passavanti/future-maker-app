@@ -110,8 +110,8 @@ Out of scope:
 - [x] Runtime assets copied to `public/game-engine-assets/`.
 - [x] Bundled asset warehouse catalog expanded and merged into
   `feat/new-engine-v1`.
-- [ ] This ExecPlan added, reviewed, and merged into `feat/new-engine-v1`.
-- [ ] Slice A: terrain/tile IR and render-frame support.
+- [x] This ExecPlan added, reviewed, and merged into `feat/new-engine-v1`.
+- [x] Slice A: terrain/tile IR and render-frame support.
 - [ ] Slice B: terrain collision and non-rendered gameplay geometry.
 - [ ] Slice C: asset-backed starter props and interactables.
 - [ ] Slice D: asset-backed collectibles, NPC, and exits.
@@ -560,3 +560,6 @@ changes begin.
 2026-05-16: Added the starter terrain rows, explicit Zone 3 Playwright gate,
 and mandatory working-features update rule after PR review found those planning
 gaps.
+
+2026-05-16: Completed Slice A by adding document terrain IR, starter terrain
+palette seeding, and terrain asset render-frame items.

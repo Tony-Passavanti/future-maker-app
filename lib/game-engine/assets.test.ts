@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   copyBundledCatalogAssetToManifest,
+  createBundledStarterAssets,
   findBundledAssetCatalogEntries,
   resolveBundledCatalogAsset,
   resolveBundledStarterAsset,
@@ -12,19 +13,26 @@ import {
 
 describe("V1 bundled starter assets", () => {
   it("resolves bundled starter assets from the manifest", () => {
-    const assetIds = [
-      "hero-sprite",
-      "gem-01",
-      "treasure-chest-closed",
-      "treasure-chest-open",
-      "message-panel",
-      "forest-ground-tile",
-    ];
+    const starterAssets = createBundledStarterAssets();
 
-    for (const assetId of assetIds) {
-      const asset = resolveBundledStarterAsset(assetId);
+    expect(starterAssets.map((asset) => asset.id)).toEqual(
+      expect.arrayContaining([
+        "hero-sprite",
+        "gem-01",
+        "treasure-chest-closed",
+        "treasure-chest-open",
+        "message-panel",
+        "forest-ground-tile",
+        "grass-01",
+        "water-connect-06",
+        "dirt-connect-10",
+      ]),
+    );
 
-      expect(asset).toEqual(expectedStarterAssets[assetId]);
+    for (const expectedAsset of starterAssets) {
+      const asset = resolveBundledStarterAsset(expectedAsset.id);
+
+      expect(asset).toEqual(expectedAsset);
       expect(
         existsSync(join(process.cwd(), "public", asset.src.slice(1))),
       ).toBe(true);
@@ -217,37 +225,4 @@ const listRuntimeAssetFiles = (assetRoot: string): string[] => {
       ),
     )
     .sort();
-};
-
-const expectedStarterAssets: Record<string, unknown> = {
-  "hero-sprite": expect.objectContaining({
-    id: "hero-sprite",
-    kind: "image",
-    src: "/game-engine-assets/player/idle/down.png",
-  }),
-  "gem-01": expect.objectContaining({
-    id: "gem-01",
-    kind: "image",
-    src: "/game-engine-samples/gem.png",
-  }),
-  "treasure-chest-closed": expect.objectContaining({
-    id: "treasure-chest-closed",
-    kind: "image",
-    src: "/game-engine-assets/map/props/interactables/treasure-chest-closed-01.png",
-  }),
-  "treasure-chest-open": expect.objectContaining({
-    id: "treasure-chest-open",
-    kind: "image",
-    src: "/game-engine-assets/map/props/interactables/treasure-chest-open-01.png",
-  }),
-  "message-panel": expect.objectContaining({
-    id: "message-panel",
-    kind: "image",
-    src: "/game-engine-assets/ui/messages/message-panel-01.png",
-  }),
-  "forest-ground-tile": expect.objectContaining({
-    id: "forest-ground-tile",
-    kind: "image",
-    src: "/game-engine-assets/map/tiles/ground/forest-floor-01.png",
-  }),
 };

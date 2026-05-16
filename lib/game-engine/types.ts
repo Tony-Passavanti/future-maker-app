@@ -54,9 +54,33 @@ export type GameScene = {
       visible: boolean;
     };
   };
+  terrain?: GameSceneTerrain;
   entities: GameEntity[];
   spawns: SpawnPoint[];
   exits: ExitTrigger[];
+};
+
+export type TerrainKind =
+  | "grass"
+  | "path"
+  | "forestFloor"
+  | "water"
+  | "bridge"
+  | "blocked";
+
+export type GameSceneTerrain = {
+  tileSize: number;
+  layer: number;
+  rows: string[];
+  palette: Record<string, TerrainPaletteEntry>;
+};
+
+export type TerrainPaletteEntry = {
+  terrain: TerrainKind;
+  walkable: boolean;
+  baseAssetIds: string[];
+  overlayAssetIds?: string[];
+  connectsTo?: TerrainKind[];
 };
 
 export type GameEntityKind =

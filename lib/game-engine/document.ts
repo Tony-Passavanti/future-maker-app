@@ -9,6 +9,8 @@ import type {
   GameEntity,
   GameEntityKind,
   GameScene,
+  GameSceneTerrain,
+  TerrainKind,
   Direction,
   PrimitiveVisualComponent,
   Size2,
@@ -331,6 +333,15 @@ const normalizeScenes = (
           ? "day-forest"
           : readId(sceneInput.themeId, `${scenePath}.themeId`, issues),
       world: normalizeWorld(sceneInput.world, `${scenePath}.world`, issues),
+      ...(sceneInput.terrain === undefined
+        ? {}
+        : {
+            terrain: normalizeTerrain(
+              sceneInput.terrain,
+              `${scenePath}.terrain`,
+              issues,
+            ),
+          }),
       entities,
       spawns:
         sceneInput.spawns === undefined
@@ -501,6 +512,158 @@ const normalizeGrid = (
   return {
     cellSize: readPositiveNumber(input.cellSize, `${path}.cellSize`, issues),
     visible: readBoolean(input.visible, `${path}.visible`, issues),
+  };
+};
+
+const normalizeTerrain = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameSceneTerrain => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Scene terrain must be an object.");
+    return {
+      tileSize: 0,
+      layer: 0,
+      rows: [],
+      palette: {},
+    };
+  }
+
+  const rows = readStringArray(input.rows, `${path}.rows`, issues);
+  if (rows.length === 0) {
+    addIssue(
+      issues,
+      `${path}.rows`,
+      "invalid_type",
+      "Terrain rows must be a non-empty array.",
+    );
+  }
+
+  const expectedRowLength = rows[0]?.length ?? 0;
+  rows.forEach((row, index) => {
+    if (row.length === 0) {
+      addIssue(
+        issues,
+        `${path}.rows[${index}]`,
+        "empty_string",
+        "Terrain rows must not be empty.",
+      );
+    }
+    if (expectedRowLength > 0 && row.length !== expectedRowLength) {
+      addIssue(
+        issues,
+        `${path}.rows[${index}]`,
+        "invalid_size",
+        "Terrain rows must all have the same width.",
+      );
+    }
+  });
+
+  return {
+    tileSize: readPositiveNumber(input.tileSize, `${path}.tileSize`, issues),
+    layer:
+      input.layer === undefined
+        ? -100
+        : readIntegerInRange(input.layer, `${path}.layer`, -1000, 1000, issues),
+    rows,
+    palette: normalizeTerrainPalette(input.palette, `${path}.palette`, issues),
+  };
+};
+
+const normalizeTerrainPalette = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameSceneTerrain["palette"] => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Terrain palette must be an object.",
+    );
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(input).map(([symbol, paletteInput]) => {
+      if (symbol.length !== 1) {
+        addIssue(
+          issues,
+          `${path}.${symbol}`,
+          "invalid_id",
+          "Terrain palette symbols must be a single character.",
+        );
+      }
+
+      return [
+        symbol,
+        normalizeTerrainPaletteEntry(
+          paletteInput,
+          `${path}.${symbol}`,
+          issues,
+        ),
+      ];
+    }),
+  );
+};
+
+const normalizeTerrainPaletteEntry = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameSceneTerrain["palette"][string] => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Terrain palette entries must be objects.",
+    );
+    return {
+      terrain: "blocked",
+      walkable: false,
+      baseAssetIds: [],
+    };
+  }
+
+  const baseAssetIds = readIdArray(
+    input.baseAssetIds,
+    `${path}.baseAssetIds`,
+    issues,
+  );
+  if (baseAssetIds.length === 0) {
+    addIssue(
+      issues,
+      `${path}.baseAssetIds`,
+      "invalid_type",
+      "Terrain palette entries must include at least one base asset.",
+    );
+  }
+
+  return {
+    terrain: readTerrainKind(input.terrain, `${path}.terrain`, issues),
+    walkable: readBoolean(input.walkable, `${path}.walkable`, issues),
+    baseAssetIds,
+    ...(input.overlayAssetIds === undefined
+      ? {}
+      : {
+          overlayAssetIds: readIdArray(
+            input.overlayAssetIds,
+            `${path}.overlayAssetIds`,
+            issues,
+          ),
+        }),
+    ...(input.connectsTo === undefined
+      ? {}
+      : {
+          connectsTo: readTerrainKindArray(
+            input.connectsTo,
+            `${path}.connectsTo`,
+            issues,
+          ),
+        }),
   };
 };
 
@@ -1086,6 +1249,8 @@ const validateDocumentReferences = (
   const seenEntityIds = new Set<string>();
 
   document.scenes.forEach((scene, sceneIndex) => {
+    validateTerrainReferences(scene, sceneIndex, assetIds, issues);
+
     scene.exits.forEach((exit, exitIndex) => {
       const exitPath = `scenes[${sceneIndex}].exits[${exitIndex}]`;
       if (exit.targetSceneId && !sceneIds.has(exit.targetSceneId)) {
@@ -1136,6 +1301,56 @@ const validateDocumentReferences = (
         "Inventory item assetId must reference an asset in the manifest.",
       );
     }
+  });
+};
+
+const validateTerrainReferences = (
+  scene: GameScene,
+  sceneIndex: number,
+  assetIds: Set<string>,
+  issues: GameDocumentIssue[],
+) => {
+  if (!scene.terrain) {
+    return;
+  }
+
+  const terrainPath = `scenes[${sceneIndex}].terrain`;
+  scene.terrain.rows.forEach((row, rowIndex) => {
+    for (const symbol of Array.from(row)) {
+      if (!scene.terrain!.palette[symbol]) {
+        addIssue(
+          issues,
+          `${terrainPath}.rows[${rowIndex}]`,
+          "missing_reference",
+          "Terrain row symbols must reference a palette entry.",
+        );
+      }
+    }
+  });
+
+  Object.entries(scene.terrain.palette).forEach(([symbol, paletteEntry]) => {
+    const palettePath = `${terrainPath}.palette.${symbol}`;
+    paletteEntry.baseAssetIds.forEach((assetId, assetIndex) => {
+      if (!assetIds.has(assetId)) {
+        addIssue(
+          issues,
+          `${palettePath}.baseAssetIds[${assetIndex}]`,
+          "missing_reference",
+          "Terrain baseAssetIds must reference assets in the manifest.",
+        );
+      }
+    });
+
+    paletteEntry.overlayAssetIds?.forEach((assetId, assetIndex) => {
+      if (!assetIds.has(assetId)) {
+        addIssue(
+          issues,
+          `${palettePath}.overlayAssetIds[${assetIndex}]`,
+          "missing_reference",
+          "Terrain overlayAssetIds must reference assets in the manifest.",
+        );
+      }
+    });
   });
 };
 
@@ -1388,6 +1603,46 @@ const readDirection = (
 
   addIssue(issues, path, "invalid_value", "Direction is not supported.");
   return "down";
+};
+
+const readTerrainKind = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): TerrainKind => {
+  if (
+    input === "grass" ||
+    input === "path" ||
+    input === "forestFloor" ||
+    input === "water" ||
+    input === "bridge" ||
+    input === "blocked"
+  ) {
+    return input;
+  }
+
+  addIssue(issues, path, "invalid_value", "Terrain kind is not supported.");
+  return "blocked";
+};
+
+const readTerrainKindArray = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): TerrainKind[] => {
+  if (!Array.isArray(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Value must be an array of terrain kinds.",
+    );
+    return [];
+  }
+
+  return input.map((value, index) =>
+    readTerrainKind(value, `${path}[${index}]`, issues),
+  );
 };
 
 const readInteractionAction = (

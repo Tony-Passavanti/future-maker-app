@@ -822,6 +822,7 @@ const createSceneFromTemplate = (
           : sourceScene.world.backgroundColor,
       ...(sourceScene.world.grid ? { grid: { ...sourceScene.world.grid } } : {}),
     },
+    ...(sourceScene.terrain ? { terrain: cloneTerrain(sourceScene.terrain) } : {}),
     spawns: [
       {
         id: "player-start",
@@ -1014,6 +1015,7 @@ const cloneGameDocument = (document: GameDocument): GameDocument => ({
       size: { ...scene.world.size },
       ...(scene.world.grid ? { grid: { ...scene.world.grid } } : {}),
     },
+    ...(scene.terrain ? { terrain: cloneTerrain(scene.terrain) } : {}),
     spawns: scene.spawns.map((spawn) => ({
       ...spawn,
       position: { ...spawn.position },
@@ -1091,3 +1093,23 @@ const cloneComponents = (
 const cloneVisual = (
   visual: PrimitiveVisualComponent | AssetVisualComponent,
 ): PrimitiveVisualComponent | AssetVisualComponent => ({ ...visual });
+
+const cloneTerrain = (
+  terrain: NonNullable<GameScene["terrain"]>,
+): NonNullable<GameScene["terrain"]> => ({
+  ...terrain,
+  rows: [...terrain.rows],
+  palette: Object.fromEntries(
+    Object.entries(terrain.palette).map(([symbol, entry]) => [
+      symbol,
+      {
+        ...entry,
+        baseAssetIds: [...entry.baseAssetIds],
+        ...(entry.overlayAssetIds
+          ? { overlayAssetIds: [...entry.overlayAssetIds] }
+          : {}),
+        ...(entry.connectsTo ? { connectsTo: [...entry.connectsTo] } : {}),
+      },
+    ]),
+  ),
+});

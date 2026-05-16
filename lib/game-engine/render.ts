@@ -2,6 +2,8 @@ import { PLAYER_JUMP_DURATION_MS } from "./runtime";
 import type {
   GameDocument,
   GameEntity,
+  GameScene,
+  GameSceneTerrain,
   GameRuntimeState,
   PrimitiveVisualComponent,
   Size2,
@@ -53,23 +55,197 @@ export const createRenderFrame = (
   const sceneOrder = new Map(
     scene.entities.map((entity, index) => [entity.id, index]),
   );
+  const terrainItems = createTerrainRenderItems(document, scene);
+  const entityItems = scene.entities
+    .map((entity) => createRenderItem(document, runtime, entity))
+    .filter((item): item is RenderItem => Boolean(item));
+  const renderItems = [...terrainItems, ...entityItems];
+  const renderOrder = new Map(
+    renderItems.map((item, index) => [
+      item.id,
+      sceneOrder.get(item.id) ?? index - terrainItems.length,
+    ]),
+  );
 
   return {
     width: scene.world.size.width,
     height: scene.world.size.height,
     backgroundColor: scene.world.backgroundColor,
-    items: scene.entities
-      .map((entity) => createRenderItem(document, runtime, entity))
-      .filter((item): item is RenderItem => Boolean(item))
-      .sort((first, second) => {
-        if (first.layer !== second.layer) {
-          return first.layer - second.layer;
-        }
+    items: renderItems.sort((first, second) => {
+      if (first.layer !== second.layer) {
+        return first.layer - second.layer;
+      }
 
-        return sceneOrder.get(first.id)! - sceneOrder.get(second.id)!;
-      }),
+      return renderOrder.get(first.id)! - renderOrder.get(second.id)!;
+    }),
   };
 };
+
+const createTerrainRenderItems = (
+  document: GameDocument,
+  scene: GameScene,
+): RenderItem[] => {
+  const terrain = scene.terrain;
+  if (!terrain) {
+    return [];
+  }
+
+  return terrain.rows.flatMap((row, tileY) =>
+    Array.from(row).flatMap((symbol, tileX) =>
+      createTerrainTileRenderItems(
+        document,
+        scene,
+        terrain,
+        symbol,
+        tileX,
+        tileY,
+      ),
+    ),
+  );
+};
+
+const createTerrainTileRenderItems = (
+  document: GameDocument,
+  scene: GameScene,
+  terrain: GameSceneTerrain,
+  symbol: string,
+  tileX: number,
+  tileY: number,
+): RenderItem[] => {
+  const paletteEntry = terrain.palette[symbol];
+  if (!paletteEntry) {
+    return [];
+  }
+
+  const baseAssetId = selectTileAssetId(
+    paletteEntry.baseAssetIds,
+    tileX,
+    tileY,
+  );
+  const baseItem = createTerrainAssetRenderItem(
+    document,
+    scene.id,
+    terrain,
+    tileX,
+    tileY,
+    "base",
+    terrain.layer,
+    baseAssetId,
+  );
+  const overlayAssetId = selectOverlayTileAssetId(
+    terrain,
+    tileX,
+    tileY,
+    paletteEntry.overlayAssetIds,
+    paletteEntry.connectsTo,
+  );
+  const overlayItem = overlayAssetId
+    ? createTerrainAssetRenderItem(
+        document,
+        scene.id,
+        terrain,
+        tileX,
+        tileY,
+        "overlay",
+        terrain.layer + 1,
+        overlayAssetId,
+      )
+    : undefined;
+
+  return [baseItem, overlayItem].filter((item): item is RenderItem =>
+    Boolean(item),
+  );
+};
+
+const createTerrainAssetRenderItem = (
+  document: GameDocument,
+  sceneId: string,
+  terrain: GameSceneTerrain,
+  tileX: number,
+  tileY: number,
+  part: "base" | "overlay",
+  layer: number,
+  assetId: string | undefined,
+): RenderItem | undefined => {
+  if (!assetId) {
+    return undefined;
+  }
+
+  const asset = document.assets.find((candidate) => candidate.id === assetId);
+  if (!asset) {
+    return undefined;
+  }
+
+  return {
+    type: "asset",
+    id: `terrain-${sceneId}-${tileX}-${tileY}-${part}`,
+    layer,
+    position: {
+      x: tileX * terrain.tileSize,
+      y: tileY * terrain.tileSize,
+    },
+    size: { width: terrain.tileSize, height: terrain.tileSize },
+    assetId: asset.id,
+    src: asset.src,
+    opacity: 1,
+  };
+};
+
+const selectOverlayTileAssetId = (
+  terrain: GameSceneTerrain,
+  tileX: number,
+  tileY: number,
+  overlayAssetIds: string[] | undefined,
+  connectsTo: GameSceneTerrain["palette"][string]["connectsTo"],
+): string | undefined => {
+  if (!overlayAssetIds || overlayAssetIds.length === 0) {
+    return undefined;
+  }
+
+  if (overlayAssetIds.length === 16 && connectsTo && connectsTo.length > 0) {
+    return overlayAssetIds[
+      getTerrainConnectionMask(terrain, tileX, tileY, connectsTo)
+    ];
+  }
+
+  return selectTileAssetId(overlayAssetIds, tileX, tileY);
+};
+
+const getTerrainConnectionMask = (
+  terrain: GameSceneTerrain,
+  tileX: number,
+  tileY: number,
+  connectsTo: NonNullable<GameSceneTerrain["palette"][string]["connectsTo"]>,
+) =>
+  (isTerrainConnected(terrain, tileX, tileY - 1, connectsTo) ? 1 : 0) |
+  (isTerrainConnected(terrain, tileX + 1, tileY, connectsTo) ? 2 : 0) |
+  (isTerrainConnected(terrain, tileX, tileY + 1, connectsTo) ? 4 : 0) |
+  (isTerrainConnected(terrain, tileX - 1, tileY, connectsTo) ? 8 : 0);
+
+const isTerrainConnected = (
+  terrain: GameSceneTerrain,
+  tileX: number,
+  tileY: number,
+  connectsTo: NonNullable<GameSceneTerrain["palette"][string]["connectsTo"]>,
+): boolean => {
+  const row = terrain.rows[tileY];
+  const symbol = row?.[tileX];
+  if (!symbol) {
+    return false;
+  }
+
+  const neighbor = terrain.palette[symbol];
+  return neighbor ? connectsTo.includes(neighbor.terrain) : false;
+};
+
+const selectTileAssetId = (
+  assetIds: string[],
+  tileX: number,
+  tileY: number,
+): string | undefined => assetIds[getTileHash(tileX, tileY) % assetIds.length];
+
+const getTileHash = (tileX: number, tileY: number): number =>
+  Math.abs(tileX * 73_856_093 + tileY * 19_349_663);
 
 const createRenderItem = (
   document: GameDocument,

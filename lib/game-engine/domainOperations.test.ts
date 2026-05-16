@@ -92,8 +92,9 @@ describe("V1 domain operation helpers", () => {
 
   it("falls back to existing assets when generated chest assets are absent", () => {
     const document = createDefaultGameDocument();
-    document.assets = document.assets.filter((asset) =>
-      ["hero-sprite", "gem-01"].includes(asset.id),
+    document.assets = document.assets.filter(
+      (asset) =>
+        !["treasure-chest-closed", "treasure-chest-open"].includes(asset.id),
     );
 
     const result = convertDomainOperationsToDocumentOperations(document, {

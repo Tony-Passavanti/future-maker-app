@@ -10,6 +10,15 @@ const pixiMocks = vi.hoisted(() => ({
     destroy: ReturnType<typeof vi.fn>;
     rects: Array<{ x: number; y: number; width: number; height: number }>;
   }>,
+  createdSprites: [] as Array<{
+    destroy: ReturnType<typeof vi.fn>;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    alpha: number;
+    tint: number | string | undefined;
+  }>,
 }));
 
 vi.mock("pixi.js", () => {
@@ -67,8 +76,12 @@ vi.mock("pixi.js", () => {
     width = 0;
     height = 0;
     alpha = 1;
-    tint: number | undefined;
+    tint: number | string | undefined;
     destroy = vi.fn();
+
+    constructor() {
+      pixiMocks.createdSprites.push(this);
+    }
   }
 
   return {
@@ -91,6 +104,7 @@ describe("GameRenderer", () => {
     const document = createDefaultGameDocument();
     document.scenes = document.scenes.map((scene) => ({
       ...scene,
+      terrain: undefined,
       entities: scene.entities.filter((entity) => entity.id === "player"),
     }));
     const host = window.document.createElement("div");
@@ -115,7 +129,13 @@ describe("GameRenderer", () => {
   });
 
   it("destroys display objects removed before a later render", async () => {
+    pixiMocks.createdGraphics.length = 0;
     const document = createDefaultGameDocument();
+    document.scenes = document.scenes.map((scene) => ({
+      ...scene,
+      terrain: undefined,
+      entities: scene.entities.filter((entity) => entity.id === "player"),
+    }));
     const player = document.scenes[0].entities.find(
       (entity) => entity.id === "player",
     );
@@ -136,8 +156,15 @@ describe("GameRenderer", () => {
 
     await renderer.mount(document);
     const firstRenderObjects = [...pixiMocks.createdGraphics];
+    const documentWithoutPlayer = {
+      ...document,
+      scenes: document.scenes.map((scene) => ({
+        ...scene,
+        entities: [],
+      })),
+    };
 
-    await renderer.render(document);
+    await renderer.render(documentWithoutPlayer);
 
     expect(firstRenderObjects.length).toBeGreaterThan(0);
     expect(
@@ -163,6 +190,7 @@ describe("GameRenderer", () => {
       const document = createDefaultGameDocument();
       document.scenes = document.scenes.map((scene) => ({
         ...scene,
+        terrain: undefined,
         entities: scene.entities
           .filter((entity) => entity.id === "player")
           .map((entity) => ({
@@ -182,8 +210,9 @@ describe("GameRenderer", () => {
             },
           })),
       }));
+      const host = window.document.createElement("div");
       const renderer = new GameRenderer({
-        host: window.document.createElement("div"),
+        host,
         document,
       });
 
@@ -233,6 +262,54 @@ describe("GameRenderer", () => {
     expect(pixiMocks.createdGraphics).toHaveLength(0);
 
     renderer.destroy();
+  });
+
+  it("reuses terrain sprites across runtime ticks", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      pixiMocks.createdSprites.length = 0;
+      const document = createDefaultGameDocument();
+      const host = window.document.createElement("div");
+      const renderer = new GameRenderer({
+        host,
+        document,
+      });
+
+      await renderer.mount(document);
+      const spritesAfterMount = pixiMocks.createdSprites.length;
+      const terrainSpriteCount = document.scenes[0].terrain!.rows.reduce(
+        (count, row) => count + row.length,
+        0,
+      );
+      expect(spritesAfterMount).toBeGreaterThanOrEqual(terrainSpriteCount);
+
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+      frames.shift()?.(100);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(pixiMocks.createdSprites).toHaveLength(spritesAfterMount);
+      expect(
+        pixiMocks.createdSprites.every(
+          (sprite) => sprite.destroy.mock.calls.length === 0,
+        ),
+      ).toBe(true);
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
   });
 
   it("does not capture keyboard input from editor controls", async () => {
@@ -322,6 +399,7 @@ describe("GameRenderer", () => {
       const document = createDefaultGameDocument();
       document.scenes = document.scenes.map((scene) => ({
         ...scene,
+        terrain: undefined,
         entities: scene.entities
           .filter((entity) => entity.id === "player")
           .map((entity) => ({
@@ -337,8 +415,9 @@ describe("GameRenderer", () => {
             },
           })),
       }));
+      const host = window.document.createElement("div");
       const renderer = new GameRenderer({
-        host: window.document.createElement("div"),
+        host,
         document,
       });
 
@@ -377,6 +456,7 @@ describe("GameRenderer", () => {
       const document = createDefaultGameDocument();
       document.scenes = document.scenes.map((scene) => ({
         ...scene,
+        terrain: undefined,
         entities: scene.entities
           .filter((entity) => entity.id === "player")
           .map((entity) => ({
@@ -392,11 +472,12 @@ describe("GameRenderer", () => {
             },
           })),
       }));
+      const input = window.document.createElement("input");
+      const host = window.document.createElement("div");
       const renderer = new GameRenderer({
-        host: window.document.createElement("div"),
+        host,
         document,
       });
-      const input = window.document.createElement("input");
       window.document.body.append(input);
 
       await renderer.mount(document);
@@ -412,7 +493,7 @@ describe("GameRenderer", () => {
       await Promise.resolve();
       await Promise.resolve();
 
-      expect(pixiMocks.createdGraphics.at(-1)?.rects[0].x).toBe(96);
+      expect(host.dataset.playerX).toBe("96");
 
       input.remove();
       renderer.destroy();
@@ -436,6 +517,7 @@ describe("GameRenderer", () => {
       const document = createDefaultGameDocument();
       document.scenes = document.scenes.map((scene) => ({
         ...scene,
+        terrain: undefined,
         entities: scene.entities
           .filter((entity) => entity.id === "player")
           .map((entity) => ({
@@ -451,8 +533,9 @@ describe("GameRenderer", () => {
             },
           })),
       }));
+      const host = window.document.createElement("div");
       const renderer = new GameRenderer({
-        host: window.document.createElement("div"),
+        host,
         document,
       });
 
@@ -467,7 +550,7 @@ describe("GameRenderer", () => {
       await Promise.resolve();
       await Promise.resolve();
 
-      expect(pixiMocks.createdGraphics.at(-1)?.rects[0].x).toBe(96);
+      expect(host.dataset.playerX).toBe("96");
 
       renderer.destroy();
     } finally {

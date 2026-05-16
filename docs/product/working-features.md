@@ -159,6 +159,10 @@ The current Pixi JSON editor surface shows:
 - a bundled V1 asset catalog seeded from copied Pixi runtime assets under
   `/game-engine-assets`, with the starter `hero-sprite` manifest entry
   resolving to `/game-engine-assets/player/idle/down.png`
+- document-owned starter terrain rows and palette entries that render forest
+  boundary, grass, path, water, and forest-floor tiles from
+  `GameDocument.assets` instead of renderer hardcoding; bridge prop art is
+  still handled by a later asset-conversion slice
 - in-memory controls for the starter scene name, background color, player name, player color, player speed, and player jump height
 - a **Play** button that opens the current Pixi JSON game in full-screen play mode, hides editor chrome while playing, and returns to the editor with Escape without losing unsaved field edits or Chatty draft text
 - a **Save** button that writes a normalized V1 document version and restores it on reload
@@ -231,7 +235,10 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   public storage URL is written as a Pixi asset manifest entry, and verifies the
   saved scene references the generated asset by ID.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
-  default document and preserves the bundled player asset reference.
+  default document and preserves the bundled player and terrain asset
+  references.
+- Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
+  frame emits manifest-backed terrain asset items for the starter map.
 - Unit: `npx vitest run lib/game-engine/assets.test.ts` - verifies the bundled
   asset catalog can search compatible assets by role/tags and copy selected
   catalog entries into a document manifest.
