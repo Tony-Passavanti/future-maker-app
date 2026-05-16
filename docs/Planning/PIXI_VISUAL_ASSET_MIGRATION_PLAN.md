@@ -252,12 +252,89 @@ This target location is for the bootstrap bundled copy. Long term, the same
 logical asset IDs should resolve through the shared warehouse catalog to
 object-storage URLs, with bundled paths retained as fallback or seed data.
 
+## Autonomous Execution Scope For The First Two Slices
+
+The first autonomous implementation run should land only these two PRs before
+continuing to rendering work:
+
+1. **Slice 1:** copy curated runtime assets and prove the copied files exist.
+2. **Slice 2:** register those copied assets in a searchable bundled catalog and
+   seed starter documents from catalog entries.
+
+Both PRs target `feat/new-engine-v1`. Do not target `main`.
+
+Recommended branches:
+
+- Slice 1: `feat/pixi-copy-visual-assets`
+- Slice 2: `feat/pixi-asset-warehouse-catalog`
+
+Both slices are non-documentation changes, so follow the full repository TDD
+and review process:
+
+- State the CLAUDE.md plan before editing code.
+- Write the first failing test and capture red output.
+- Implement the minimum green change.
+- Run the targeted test and capture green output.
+- Run `npm test`, `npm run lint`, and `npx tsc --noEmit` before opening the PR.
+- Run local pre-commit Codex review before committing.
+- Fill `.github/pull_request_template.md` with real red/green and verification
+  output.
+- Push the branch, open a PR against `feat/new-engine-v1`, wait for checks and
+  reviewer feedback, and only merge when the configured gates pass.
+
+`docs/product/working-features.md` does not need to change in Slice 1 because
+copying files alone is not user-visible. Slice 2 should update it only if the
+default document or user-visible available asset library changes what a user
+can observe today; otherwise the PR notes should say no user-visible behavior
+changed.
+
+Current source inventory under `first-pixi/assets/game/**`:
+
+| Source folder | Runtime files |
+| --- | ---: |
+| `map/props/interactables` | 3 |
+| `map/props/plants` | 2 |
+| `map/props/rocks` | 2 |
+| `map/props/structures` | 1 |
+| `map/props/trees` | 3 |
+| `map/tiles/edges` | 1 |
+| `map/tiles/ground` | 8 |
+| `map/tiles/paths` | 28 |
+| `map/tiles/water` | 27 |
+| `player/crouch` | 8 |
+| `player/idle` | 8 |
+| `player/jump/**` | 24 |
+| `player/walk/**` | 24 |
+| `ui/messages` | 1 |
+| **Total** | **140** |
+
+If the source count changes, inspect the difference and update the test or plan
+instead of blindly copying unexpected folders.
+
 ## Slice 1: Copy Curated Runtime Assets
 
 Behavior:
 
 - Copy the runtime-safe `first-pixi/assets/game/**` subset into
   `public/game-engine-assets/`.
+
+Zone:
+
+- Zone 1 local filesystem/catalog logic. Use a filesystem unit test because the
+  behavior is local file presence and exclusion, not UI or DB behavior.
+
+Test level:
+
+- Unit test with Vitest.
+
+First failing test:
+
+- File: `lib/game-engine/assets.test.ts`
+- Name: `copies the curated first-pixi runtime asset files`
+
+Why it fails now:
+
+- `public/game-engine-assets/**` does not exist yet.
 
 Include:
 
@@ -279,10 +356,50 @@ Likely files:
 - `public/game-engine-assets/**`
 - `lib/game-engine/assets.test.ts`
 
+Out of scope:
+
+- Catalog metadata.
+- Document manifest changes.
+- Renderer changes.
+- Default document visual changes.
+- Shared storage or database-backed asset tables.
+
+Implementation notes:
+
+- Copy from:
+
+  ```text
+  C:\Users\Tony Passavanti\code\pixijs\first-pixi\assets\game
+  ```
+
+- Copy into:
+
+  ```text
+  public/game-engine-assets/
+  ```
+
+- Preserve paths below `assets/game`, for example:
+
+  ```text
+  assets/game/map/props/trees/tree-small-01.png
+  -> public/game-engine-assets/map/props/trees/tree-small-01.png
+  ```
+
+- Do not create an extra `assets/game` nesting under
+  `public/game-engine-assets`.
+- Keep existing `public/game-engine-samples/**` files in place for backward
+  compatibility.
+- The first test should check representative must-have files from every
+  included group, the expected total file count when stable, and excluded roots
+  such as `public/game-engine-assets/source` and
+  `public/game-engine-assets/dist`.
+- Do not register the new files in `GameDocument.assets` in this slice.
+
 Validation:
 
 ```powershell
 npm test -- lib/game-engine/assets.test.ts
+npm test
 npm run lint
 npx tsc --noEmit
 ```
@@ -290,15 +407,47 @@ npx tsc --noEmit
 Acceptance criteria:
 
 - Required runtime files exist in `public/game-engine-assets/`.
+- The copied runtime file count matches the curated source inventory, or the PR
+  explains an intentional source inventory difference.
 - No source-only or hashed build-output assets are copied.
 - Existing bundled asset tests still pass.
+- No JSON document, renderer, or editor behavior changes in this slice.
 
 ## Slice 2: Expand The Asset Warehouse Catalog
 
 Behavior:
 
-- Register the copied `first-pixi` assets in the V1 bundled asset catalog and
-  seed starter entries into new Pixi JSON game documents.
+- Make copied `first-pixi` assets available through the V1 bundled asset
+  catalog.
+
+Zone:
+
+- Zone 1 pure logic.
+
+Test level:
+
+- Unit tests with Vitest.
+
+First failing test:
+
+- File: `lib/game-engine/assets.test.ts`
+- Name: `finds compatible bundled assets by role and tags`
+
+Why it fails now:
+
+- The app only has `resolveBundledStarterAsset`; it does not have a searchable
+  asset warehouse catalog with roles, tags, aliases, compatibility metadata, or
+  helpers that copy selected catalog entries into `GameDocument.assets`.
+
+Second expected failing test:
+
+- File: `lib/game-engine/document.test.ts`
+- Name: `seeds starter documents from copied first-pixi asset entries`
+
+Why it fails now:
+
+- The default document still seeds the small `/game-engine-samples/**` asset
+  set instead of catalog entries sourced from `public/game-engine-assets/**`.
 
 Likely files:
 
@@ -308,6 +457,15 @@ Likely files:
 - `lib/game-engine/assets.test.ts`
 - `lib/game-engine/types.ts` only if the existing asset type cannot express the
   needed animation or catalog metadata.
+
+Out of scope:
+
+- Copying additional source assets beyond Slice 1's curated files.
+- Pixi renderer changes.
+- Terrain tile rendering.
+- Prop conversion in `defaultDocument.ts` beyond manifest source seeding.
+- Chatty model schema changes.
+- Shared storage or database-backed asset tables.
 
 Asset groups to register:
 
@@ -325,6 +483,34 @@ Asset groups to register:
 - message panel
 - player idle/walk/jump/crouch directional frames
 
+Minimum catalog ID guidance:
+
+- Keep these existing public document IDs valid:
+  - `hero-sprite`
+  - `gem-01`
+  - `treasure-chest-closed`
+  - `treasure-chest-open`
+  - `message-panel`
+  - `forest-ground-tile`
+- Use source filename stems for simple prop/tile asset IDs when possible:
+  - `tree-small-01`
+  - `tree-large-base-01`
+  - `tree-large-canopy-01`
+  - `rock-large-01`
+  - `rock-small-01`
+  - `bush-01`
+  - `mushroom-cluster-01`
+  - `signpost-01`
+  - `bridge-crossing-01`
+  - `forest-floor-01`
+  - `grass-01`
+  - `water-01`
+  - `dirt-center-01`
+  - `bridge-horizontal`
+- Treat the player as one player-character asset set, not 64 unrelated image
+  assets. Preserve `hero-sprite` as the starter document asset ID unless a
+  dedicated rename/migration slice is planned.
+
 Warehouse metadata to capture:
 
 - role compatibility for each asset or asset set
@@ -336,6 +522,27 @@ Warehouse metadata to capture:
 The original sample currently provides one player-character animation set. The
 catalog should still use the same player-character metadata shape that future
 alternate characters, such as a girl character, will use.
+
+Player animation contract:
+
+- Direction names should cover `up`, `down`, `left`, `right`, `up-left`,
+  `up-right`, `down-left`, and `down-right` where source frames exist.
+- State names should cover `idle`, `walk`, `jump`, and `crouch`.
+- Stable animation names should combine state and direction, for example
+  `idle-down`, `walk-left`, and `jump-up-right`.
+- Walk and jump animations should include all numbered frames from the source
+  folder in numeric order.
+- Crouch/idle single-frame source files should still be represented as
+  animations with one frame.
+
+Catalog helper expectations:
+
+- Search by role and tags, for example `role=player-character` plus
+  `tags=["hero"]`.
+- Return only compatible assets for the requested role.
+- Resolve a catalog asset or asset set into one or more `GameAsset` entries.
+- Copy only selected entries into a document manifest.
+- Keep the renderer unaware of catalog search metadata.
 
 Compatibility rule:
 
@@ -351,6 +558,7 @@ Validation:
 
 ```powershell
 npm test -- lib/game-engine/assets.test.ts lib/game-engine/document.test.ts
+npm test
 npm run lint
 npx tsc --noEmit
 ```
@@ -360,6 +568,8 @@ Acceptance criteria:
 - Every bundled catalog `src` points to an existing file.
 - New starter documents include the needed asset entries in
   `GameDocument.assets`.
+- Starter document asset entries use `/game-engine-assets/**` sources for the
+  migrated assets introduced in this slice.
 - Player animation manifest entries cover the expected directions/states.
 - A catalog query can find assets by role and tags without reading renderer
   code.
@@ -368,6 +578,8 @@ Acceptance criteria:
 - Catalog metadata is shaped so the same API can later read from database-backed
   warehouse rows instead of code-only bundled entries.
 - Document validation still rejects missing asset references.
+- Existing default document normalization and runtime tests remain green.
+- No Pixi renderer or Chatty model schema changes in this slice.
 
 ## Future Slice: Add Shared Warehouse Backend
 
