@@ -173,6 +173,9 @@ The current Pixi JSON editor surface shows:
 - active interaction prompts render inside the Pixi scene using the
   `message-panel` asset from `GameDocument.assets`; the React prompt node is
   screen-reader/test-only instead of visible panel chrome
+- the default starter render frame contains no primitive rectangle/circle
+  items, and primitive document visuals are ignored by normal Pixi game-world
+  rendering
 - terrain walkability rules that block player movement through forest boundary
   and water tiles without rendering separate primitive creek or boundary
   rectangles
@@ -247,12 +250,18 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   submits a V1 Chatty image request, accepts the generated preview, verifies the
   public storage URL is written as a Pixi asset manifest entry, and verifies the
   saved scene references the generated asset by ID.
+- E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
+  the starter Pixi canvas mounts with the bundled visual assets and no Pixi
+  asset texture-load warnings.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
   references.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
   frame emits manifest-backed terrain/starter entity asset items and resolves
   player animation frames from the active document asset manifest.
+- Unit: `npx vitest run lib/game-engine/GameRenderer.test.ts` - verifies Pixi
+  prompt-panel rendering and that primitive game-world visuals do not create
+  Pixi `Graphics` shapes.
 - Unit: `npx vitest run lib/game-engine/defaultDocument.test.ts` - verifies the
   default starter scene has no primitive entity visuals.
 - Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain

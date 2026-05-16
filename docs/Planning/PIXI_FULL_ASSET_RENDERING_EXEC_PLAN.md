@@ -117,7 +117,7 @@ Out of scope:
 - [x] Slice D: asset-backed collectibles, NPC, and exits.
 - [x] Slice E: document-driven player animation frame selection.
 - [x] Slice F: asset-backed prompt panel presentation.
-- [ ] Slice G: remove normal primitive render path and add visual smoke.
+- [x] Slice G: remove normal primitive render path and add visual smoke.
 
 ## Surprises And Discoveries
 
@@ -544,12 +544,40 @@ boundary and reason.
 
 ## Outcomes And Retrospective
 
-Not yet started. Fill this section after Slice G merges with:
+Final PRs:
 
-- Final PR numbers.
-- Any deviations from this plan.
-- Final verification output.
-- Remaining gaps, if any.
+- #125: planning ExecPlan.
+- #126: Slice A terrain IR.
+- #127: Slice B terrain collision and non-rendered terrain blockers.
+- #128: Slice C starter props and interactables.
+- #129: Slice D collectibles, NPC, exits, and remaining starter primitives.
+- #130: Slice E player animation frames.
+- #131: Slice F message-panel prompt presentation.
+- #132: Slice G primitive render hardening and starter visual smoke.
+
+Deviations:
+
+- Slice D also removed redundant primitive path decorations because terrain
+  rows already render those paths.
+- Slice G leaves legacy primitive document parsing in place, but normal render
+  frames omit primitive visual components.
+
+Final verification:
+
+- `npm test -- lib/game-engine/GameRenderer.test.ts lib/game-engine/render.test.ts`
+  passed with 2 files and 23 tests.
+- `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` passed with 1
+  Chromium test.
+- `npm test` passed with 43 files and 228 tests.
+- `npm run lint` passed.
+- `npx tsc --noEmit` passed.
+
+Remaining gaps:
+
+- No known primitive shape rendering remains in the default Pixi starter game
+  path.
+- The final Playwright smoke checks mount and texture-load warnings, not
+  pixel-perfect visual fidelity.
 
 ## Update Note
 
@@ -582,3 +610,7 @@ elapsed time, and eight-direction facing.
 2026-05-16: Completed Slice F by adding Pixi prompt panel/text render items
 that use the `message-panel` manifest asset and making the prior React prompt
 node screen-reader/test-only.
+
+2026-05-16: Completed Slice G by omitting primitive visual components from
+normal render frames, proving the renderer does not create Pixi `Graphics` for
+primitive game-world visuals, and adding a starter-asset Playwright smoke.
