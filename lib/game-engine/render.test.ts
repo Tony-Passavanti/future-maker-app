@@ -20,7 +20,7 @@ describe("V1 game render frame", () => {
     expect(frame.backgroundColor).toBe("#8fcf7a");
     expect(frame.items[0]).toEqual(
       expect.objectContaining({
-        id: "terrain-forest-crossing-0-0-base",
+        id: "terrain:forest-crossing:0:0:base",
         type: "asset",
         layer: -100,
       }),
@@ -86,7 +86,7 @@ describe("V1 game render frame", () => {
     expect(frame.items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          id: "terrain-forest-crossing-0-0-base",
+          id: "terrain:forest-crossing:0:0:base",
           type: "asset",
           assetId: "forest-boundary-01",
           src: boundaryAsset?.src,
@@ -95,7 +95,7 @@ describe("V1 game render frame", () => {
           layer: -100,
         }),
         expect.objectContaining({
-          id: "terrain-forest-crossing-15-1-overlay",
+          id: "terrain:forest-crossing:15:1:overlay",
           type: "asset",
           assetId: "water-connect-06",
           src: waterAsset?.src,
@@ -104,7 +104,7 @@ describe("V1 game render frame", () => {
           layer: -99,
         }),
         expect.objectContaining({
-          id: "terrain-forest-crossing-27-2-overlay",
+          id: "terrain:forest-crossing:27:2:overlay",
           type: "asset",
           assetId: "dirt-connect-10",
           src: pathAsset?.src,
@@ -112,6 +112,37 @@ describe("V1 game render frame", () => {
           size: { width: 64, height: 64 },
           layer: -99,
         }),
+      ]),
+    );
+  });
+
+  it("keeps generated terrain ids outside the entity id namespace", () => {
+    const document = createDefaultGameDocument();
+    document.scenes[0].entities.push({
+      id: "terrain-forest-crossing-0-0-base",
+      name: "Terrain Named Decoration",
+      kind: "decoration",
+      components: {
+        transform: {
+          position: { x: 64, y: 64 },
+          size: { width: 16, height: 16 },
+          layer: 1,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#ffffff",
+          opacity: 1,
+        },
+      },
+    });
+
+    const frame = createRenderFrame(document, createRuntimeState(document));
+
+    expect(frame.items.map((item) => item.id)).toEqual(
+      expect.arrayContaining([
+        "terrain:forest-crossing:0:0:base",
+        "terrain-forest-crossing-0-0-base",
       ]),
     );
   });

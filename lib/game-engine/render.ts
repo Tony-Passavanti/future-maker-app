@@ -178,7 +178,7 @@ const createTerrainAssetRenderItem = (
 
   return {
     type: "asset",
-    id: `terrain-${sceneId}-${tileX}-${tileY}-${part}`,
+    id: `terrain:${sceneId}:${tileX}:${tileY}:${part}`,
     layer,
     position: {
       x: tileX * terrain.tileSize,
