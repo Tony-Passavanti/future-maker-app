@@ -139,43 +139,16 @@ const primitiveVisual = (
     opacity,
   }) as const;
 
+const assetVisual = (assetId: string, opacity = 1) =>
+  ({
+    mode: "asset",
+    assetId,
+    opacity,
+  }) as const;
+
 const tileTopLeft = (tileX: number, tileY: number, size: Size2): Vector2 => ({
   x: tileX * TILE_SIZE + TILE_SIZE * 0.5 - size.width * 0.5,
   y: tileY * TILE_SIZE + TILE_SIZE * 0.5 - size.height * 0.5,
-});
-
-const makeSolid = (
-  id: string,
-  name: string,
-  position: Vector2,
-  size: Size2,
-  color: string,
-  layer = 5,
-  colliderSize: Size2 = size,
-): GameEntity => ({
-  id,
-  name,
-  kind: "solid",
-  components: {
-    transform: {
-      position,
-      size,
-      layer,
-    },
-    visual: primitiveVisual("rectangle", color),
-    collider: {
-      shape: "rectangle",
-      size: colliderSize,
-      offset: {
-        x: (size.width - colliderSize.width) / 2,
-        y: size.height - colliderSize.height,
-      },
-      isTrigger: false,
-    },
-    solid: {
-      blocksMovement: true,
-    },
-  },
 });
 
 const makeSolidProp = (
@@ -184,20 +157,36 @@ const makeSolidProp = (
   tileX: number,
   tileY: number,
   size: Size2,
-  color: string,
+  assetId: string,
 ): GameEntity =>
-  makeSolid(
+  ({
     id,
     name,
-    tileTopLeft(tileX, tileY, size),
-    size,
-    color,
-    9,
-    {
-      width: Math.max(24, Math.round(size.width * 0.65)),
-      height: Math.min(32, Math.round(size.height * 0.45)),
+    kind: "solid",
+    components: {
+      transform: {
+        position: tileTopLeft(tileX, tileY, size),
+        size,
+        layer: 9,
+      },
+      visual: assetVisual(assetId),
+      collider: {
+        shape: "rectangle",
+        size: {
+          width: Math.max(24, Math.round(size.width * 0.65)),
+          height: Math.min(32, Math.round(size.height * 0.45)),
+        },
+        offset: {
+          x: (size.width - Math.max(24, Math.round(size.width * 0.65))) / 2,
+          y: size.height - Math.min(32, Math.round(size.height * 0.45)),
+        },
+        isTrigger: false,
+      },
+      solid: {
+        blocksMovement: true,
+      },
     },
-  );
+  }) as GameEntity;
 
 const makeDecoration = (
   id: string,
@@ -231,6 +220,45 @@ const makeDecorationAtTile = (
 ): GameEntity =>
   makeDecoration(id, name, tileTopLeft(tileX, tileY, size), size, color, layer);
 
+const makeAssetDecoration = (
+  id: string,
+  name: string,
+  position: Vector2,
+  size: Size2,
+  assetId: string,
+  layer = 0,
+): GameEntity => ({
+  id,
+  name,
+  kind: "decoration",
+  components: {
+    transform: {
+      position,
+      size,
+      layer,
+    },
+    visual: assetVisual(assetId),
+  },
+});
+
+const makeAssetDecorationAtTile = (
+  id: string,
+  name: string,
+  tileX: number,
+  tileY: number,
+  size: Size2,
+  assetId: string,
+  layer = 0,
+): GameEntity =>
+  makeAssetDecoration(
+    id,
+    name,
+    tileTopLeft(tileX, tileY, size),
+    size,
+    assetId,
+    layer,
+  );
+
 const makeCollectible = (
   id: string,
   name: string,
@@ -257,12 +285,12 @@ const makeCollectible = (
   },
 });
 
-const makeInteractableItem = (
+const makeInteractableAssetItem = (
   id: string,
   name: string,
   position: Vector2,
   size: Size2,
-  color: string,
+  assetId: string,
   prompt: string,
   dialogue: string,
 ): GameEntity => ({
@@ -275,7 +303,7 @@ const makeInteractableItem = (
       size,
       layer: 10,
     },
-    visual: primitiveVisual("rectangle", color),
+    visual: assetVisual(assetId),
     collider: {
       shape: "rectangle",
       offset: { x: 0, y: 0 },
@@ -287,6 +315,38 @@ const makeInteractableItem = (
     },
     dialogue: {
       lines: [dialogue],
+    },
+  },
+});
+
+const makeTreasureChest = (
+  id: string,
+  name: string,
+  position: Vector2,
+): GameEntity => ({
+  id,
+  name,
+  kind: "container",
+  components: {
+    transform: {
+      position,
+      size: { width: 56, height: 34 },
+      layer: 10,
+    },
+    visual: assetVisual("treasure-chest-closed"),
+    collider: {
+      shape: "rectangle",
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    },
+    interaction: {
+      prompt: "Press Enter to Open",
+      action: "openContainer",
+    },
+    container: {
+      closedAssetId: "treasure-chest-closed",
+      openAssetId: "treasure-chest-open",
+      rewardItemIds: ["gem-01"],
     },
   },
 });
@@ -400,12 +460,12 @@ export const createDefaultGameDocument = (): GameDocument => ({
             },
           },
         },
-        makeDecoration(
+        makeAssetDecoration(
           "bridge-crossing-01",
           "Bridge Crossing",
           { x: 15 * TILE_SIZE, y: 10 * TILE_SIZE },
           { width: 2 * TILE_SIZE, height: TILE_SIZE },
-          "#b9854f",
+          "bridge-crossing-01",
         ),
         makeDecorationAtTile(
           "path-southwest",
@@ -429,15 +489,15 @@ export const createDefaultGameDocument = (): GameDocument => ({
           5,
           4,
           { width: 72, height: 96 },
-          "#4d7c0f",
+          "tree-large-base-01",
         ),
-        makeDecorationAtTile(
+        makeAssetDecorationAtTile(
           "tree-large-01-canopy",
           "Large Tree Canopy",
           5,
           4,
           { width: 160, height: 144 },
-          "#166534",
+          "tree-large-canopy-01",
           20,
         ),
         makeSolidProp(
@@ -446,15 +506,15 @@ export const createDefaultGameDocument = (): GameDocument => ({
           10,
           15,
           { width: 72, height: 96 },
-          "#4d7c0f",
+          "tree-large-base-01",
         ),
-        makeDecorationAtTile(
+        makeAssetDecorationAtTile(
           "tree-large-02-canopy",
           "Large Tree Canopy",
           10,
           15,
           { width: 160, height: 144 },
-          "#166534",
+          "tree-large-canopy-01",
           20,
         ),
         makeSolidProp(
@@ -463,7 +523,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
           4,
           3,
           { width: 54, height: 92 },
-          "#3f6212",
+          "tree-small-01",
         ),
         makeSolidProp(
           "tree-small-02",
@@ -471,7 +531,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
           6,
           3,
           { width: 54, height: 92 },
-          "#3f6212",
+          "tree-small-01",
         ),
         makeSolidProp(
           "tree-small-03",
@@ -479,7 +539,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
           11,
           14,
           { width: 54, height: 92 },
-          "#3f6212",
+          "tree-small-01",
         ),
         makeSolidProp(
           "tree-small-04",
@@ -487,7 +547,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
           13,
           15,
           { width: 54, height: 92 },
-          "#3f6212",
+          "tree-small-01",
         ),
         makeSolidProp(
           "rock-large-01",
@@ -495,7 +555,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
           23,
           7,
           { width: 96, height: 72 },
-          "#64748b",
+          "rock-large-01",
         ),
         makeSolidProp(
           "rock-small-01",
@@ -503,7 +563,7 @@ export const createDefaultGameDocument = (): GameDocument => ({
           8,
           9,
           { width: 64, height: 44 },
-          "#94a3b8",
+          "rock-small-01",
         ),
         makeSolidProp(
           "rock-small-02",
@@ -511,58 +571,54 @@ export const createDefaultGameDocument = (): GameDocument => ({
           24,
           12,
           { width: 64, height: 44 },
-          "#94a3b8",
+          "rock-small-01",
         ),
-        makeDecorationAtTile(
+        makeAssetDecorationAtTile(
           "bush-01",
           "Bush",
           3,
           13,
           { width: 64, height: 48 },
-          "#22c55e",
+          "bush-01",
         ),
-        makeDecorationAtTile(
+        makeAssetDecorationAtTile(
           "bush-02",
           "Bush",
           21,
           5,
           { width: 64, height: 48 },
-          "#22c55e",
+          "bush-01",
         ),
-        makeDecorationAtTile(
+        makeAssetDecorationAtTile(
           "bush-03",
           "Bush",
           26,
           9,
           { width: 64, height: 48 },
-          "#22c55e",
+          "bush-01",
         ),
-        makeDecorationAtTile(
+        makeAssetDecorationAtTile(
           "mushroom-01",
           "Mushroom Cluster",
           7,
           16,
           { width: 48, height: 40 },
-          "#ef4444",
+          "mushroom-cluster-01",
         ),
         makeCollectible("sun-crystal", "Sun Crystal", { x: 300, y: 960 }),
         makeCollectible("moon-crystal", "Moon Crystal", { x: 720, y: 760 }),
         makeCollectible("star-crystal", "Star Crystal", { x: 1320, y: 360 }),
-        makeInteractableItem(
+        makeTreasureChest(
           "treasure-chest-01",
           "Treasure Chest",
           tileTopLeft(6, 15, { width: 56, height: 34 }),
-          { width: 56, height: 34 },
-          "#a16207",
-          "Press Enter to Open",
-          "Inside the chest is a bright gem.",
         ),
-        makeInteractableItem(
+        makeInteractableAssetItem(
           "signpost-01",
           "Signpost",
           tileTopLeft(20, 10, { width: 40, height: 64 }),
           { width: 40, height: 64 },
-          "#92400e",
+          "signpost-01",
           "Read Sign",
           "The bridge leads toward the northeast exit.",
         ),

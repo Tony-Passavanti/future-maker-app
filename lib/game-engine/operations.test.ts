@@ -123,6 +123,9 @@ describe("V1 game document operations", () => {
       inventory: undefined,
       scenes: source.scenes.map((scene) => ({
         ...scene,
+        entities: scene.entities.filter(
+          (entity) => entity.id !== "treasure-chest-01",
+        ),
         spawns: undefined,
         exits: undefined,
       })),
