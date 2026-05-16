@@ -127,23 +127,20 @@ function createNumberedAssetIds(prefix: string, count: number): string[] {
   );
 }
 
-const primitiveVisual = (
-  shape: "rectangle" | "circle",
-  color: string,
-  opacity = 1,
+const assetVisual = (
+  assetId: string,
+  options: {
+    animation?: string;
+    opacity?: number;
+    tint?: string;
+  } = {},
 ) =>
-  ({
-    mode: "primitive",
-    shape,
-    color,
-    opacity,
-  }) as const;
-
-const assetVisual = (assetId: string, opacity = 1) =>
   ({
     mode: "asset",
     assetId,
-    opacity,
+    ...(options.animation ? { animation: options.animation } : {}),
+    ...(options.tint ? { tint: options.tint } : {}),
+    opacity: options.opacity ?? 1,
   }) as const;
 
 const tileTopLeft = (tileX: number, tileY: number, size: Size2): Vector2 => ({
@@ -188,38 +185,6 @@ const makeSolidProp = (
     },
   }) as GameEntity;
 
-const makeDecoration = (
-  id: string,
-  name: string,
-  position: Vector2,
-  size: Size2,
-  color: string,
-  layer = 0,
-): GameEntity => ({
-  id,
-  name,
-  kind: "decoration",
-  components: {
-    transform: {
-      position,
-      size,
-      layer,
-    },
-    visual: primitiveVisual("rectangle", color),
-  },
-});
-
-const makeDecorationAtTile = (
-  id: string,
-  name: string,
-  tileX: number,
-  tileY: number,
-  size: Size2,
-  color: string,
-  layer = 0,
-): GameEntity =>
-  makeDecoration(id, name, tileTopLeft(tileX, tileY, size), size, color, layer);
-
 const makeAssetDecoration = (
   id: string,
   name: string,
@@ -263,6 +228,7 @@ const makeCollectible = (
   id: string,
   name: string,
   position: Vector2,
+  tint: string,
 ): GameEntity => ({
   id,
   name,
@@ -273,7 +239,7 @@ const makeCollectible = (
       size: { width: 28, height: 28 },
       layer: 8,
     },
-    visual: primitiveVisual("circle", "#f7c948"),
+    visual: assetVisual("gem-01", { tint }),
     collider: {
       shape: "circle",
       offset: { x: 0, y: 0 },
@@ -366,7 +332,6 @@ const makeGoal = (
       size,
       layer: 8,
     },
-    visual: primitiveVisual("rectangle", "#28a745", 0.85),
     collider: {
       shape: "rectangle",
       offset: { x: 0, y: 0 },
@@ -466,22 +431,6 @@ export const createDefaultGameDocument = (): GameDocument => ({
           { x: 15 * TILE_SIZE, y: 10 * TILE_SIZE },
           { width: 2 * TILE_SIZE, height: TILE_SIZE },
           "bridge-crossing-01",
-        ),
-        makeDecorationAtTile(
-          "path-southwest",
-          "Southwest Path",
-          2,
-          16,
-          { width: 180, height: 72 },
-          "#c59a62",
-        ),
-        makeDecorationAtTile(
-          "path-northeast",
-          "Northeast Path",
-          27,
-          2,
-          { width: 180, height: 72 },
-          "#c59a62",
         ),
         makeSolidProp(
           "tree-large-01-base",
@@ -605,9 +554,24 @@ export const createDefaultGameDocument = (): GameDocument => ({
           { width: 48, height: 40 },
           "mushroom-cluster-01",
         ),
-        makeCollectible("sun-crystal", "Sun Crystal", { x: 300, y: 960 }),
-        makeCollectible("moon-crystal", "Moon Crystal", { x: 720, y: 760 }),
-        makeCollectible("star-crystal", "Star Crystal", { x: 1320, y: 360 }),
+        makeCollectible(
+          "sun-crystal",
+          "Sun Crystal",
+          { x: 300, y: 960 },
+          "#facc15",
+        ),
+        makeCollectible(
+          "moon-crystal",
+          "Moon Crystal",
+          { x: 720, y: 760 },
+          "#a78bfa",
+        ),
+        makeCollectible(
+          "star-crystal",
+          "Star Crystal",
+          { x: 1320, y: 360 },
+          "#f8fafc",
+        ),
         makeTreasureChest(
           "treasure-chest-01",
           "Treasure Chest",
@@ -632,7 +596,10 @@ export const createDefaultGameDocument = (): GameDocument => ({
               size: { width: 44, height: 52 },
               layer: 10,
             },
-            visual: primitiveVisual("circle", "#8b6ad9"),
+            visual: assetVisual("hero-sprite", {
+              animation: "idle-down",
+              tint: "#8b6ad9",
+            }),
             collider: {
               shape: "circle",
               offset: { x: 0, y: 0 },

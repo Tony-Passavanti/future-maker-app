@@ -165,6 +165,9 @@ The current Pixi JSON editor surface shows:
 - starter trees, rocks, bushes, the bridge, mushrooms, the signpost, and the
   default treasure chest render from `GameDocument.assets` rather than
   primitive shape visuals
+- starter collectibles render from the `gem-01` asset, the guide NPC renders
+  from a tinted document asset, and the northeast exit is non-rendered gameplay
+  geometry visible through terrain/path art
 - terrain walkability rules that block player movement through forest boundary
   and water tiles without rendering separate primitive creek or boundary
   rectangles
@@ -244,6 +247,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   references.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
   frame emits manifest-backed terrain and starter prop asset items.
+- Unit: `npx vitest run lib/game-engine/defaultDocument.test.ts` - verifies the
+  default starter scene has no primitive entity visuals.
 - Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
   walkability blocks boundary and water movement without terrain blocker
   entities.

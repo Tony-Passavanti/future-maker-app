@@ -114,7 +114,7 @@ Out of scope:
 - [x] Slice A: terrain/tile IR and render-frame support.
 - [x] Slice B: terrain collision and non-rendered gameplay geometry.
 - [x] Slice C: asset-backed starter props and interactables.
-- [ ] Slice D: asset-backed collectibles, NPC, and exits.
+- [x] Slice D: asset-backed collectibles, NPC, and exits.
 - [ ] Slice E: document-driven player animation frame selection.
 - [ ] Slice F: asset-backed prompt panel presentation.
 - [ ] Slice G: remove normal primitive render path and add visual smoke.
@@ -570,3 +570,7 @@ movement and removing the starter's visible primitive creek/boundary blockers.
 2026-05-16: Completed Slice C by converting starter props and interactables
 to manifest-backed asset visuals, including the default chest's closed/open
 container assets.
+
+2026-05-16: Completed Slice D by converting starter collectibles and the guide
+NPC to asset visuals, removing redundant primitive path decorations, and making
+the northeast exit a non-rendered gameplay trigger.
