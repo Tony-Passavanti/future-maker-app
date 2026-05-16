@@ -187,6 +187,13 @@ describe("V1 game render frame", () => {
     );
   });
 
+  it("renders the default starter without primitive items", () => {
+    const document = createDefaultGameDocument();
+    const frame = createRenderFrame(document, createRuntimeState(document));
+
+    expect(frame.items.some((item) => item.type === "primitive")).toBe(false);
+  });
+
   it("keeps generated terrain ids outside the entity id namespace", () => {
     const document = createDefaultGameDocument();
     document.scenes[0].entities.push({
@@ -200,9 +207,8 @@ describe("V1 game render frame", () => {
           layer: 1,
         },
         visual: {
-          mode: "primitive",
-          shape: "rectangle",
-          color: "#ffffff",
+          mode: "asset",
+          assetId: "gem-01",
           opacity: 1,
         },
       },

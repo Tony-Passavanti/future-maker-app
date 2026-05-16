@@ -117,7 +117,7 @@ Out of scope:
 - [x] Slice D: asset-backed collectibles, NPC, and exits.
 - [x] Slice E: document-driven player animation frame selection.
 - [x] Slice F: asset-backed prompt panel presentation.
-- [ ] Slice G: remove normal primitive render path and add visual smoke.
+- [x] Slice G: remove normal primitive render path and add visual smoke.
 
 ## Surprises And Discoveries
 
@@ -582,3 +582,7 @@ elapsed time, and eight-direction facing.
 2026-05-16: Completed Slice F by adding Pixi prompt panel/text render items
 that use the `message-panel` manifest asset and making the prior React prompt
 node screen-reader/test-only.
+
+2026-05-16: Completed Slice G by omitting primitive visual components from
+normal render frames, proving the renderer does not create Pixi `Graphics` for
+primitive game-world visuals, and adding a starter-asset Playwright smoke.
