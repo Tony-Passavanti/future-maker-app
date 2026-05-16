@@ -1,6 +1,9 @@
 # Working Features
 
-Single source of truth for what actually works in the app today and how to prove it. **Every slice updates this file before opening its PR** — see `docs/development/workflow.md` → "Last step of every slice."
+High-level source of truth for what actually works in the app today and how to
+prove it. User-visible slices update this file before opening their PR unless
+an accepted parallel ExecPlan assigns the update to a later serialized slice;
+see `docs/development/workflow.md` -> "Last step of every slice."
 
 Reflects: new-engine V1 project creation on `feat/new-engine-v1`.
 
