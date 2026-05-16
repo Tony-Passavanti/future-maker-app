@@ -233,7 +233,7 @@ describe("V1 game document normalization", () => {
         expect.objectContaining({
           id: "hero-sprite",
           kind: "image",
-          src: "/game-engine-samples/hero.png",
+          src: "/game-engine-assets/player/idle/down.png",
         }),
       ]),
     );
@@ -241,8 +241,52 @@ describe("V1 game document normalization", () => {
       expect.objectContaining({
         mode: "asset",
         assetId: "hero-sprite",
-        animation: "idle",
+        animation: "idle-down",
       }),
+    );
+  });
+
+  it("seeds starter documents from copied first-pixi asset entries", () => {
+    const result = normalizeGameDocument(createDefaultGameDocument());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.document.assets).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "hero-sprite",
+          src: "/game-engine-assets/player/idle/down.png",
+          animations: expect.arrayContaining([
+            expect.objectContaining({
+              name: "walk-down",
+              frames: [
+                "/game-engine-assets/player/walk/down/1.png",
+                "/game-engine-assets/player/walk/down/2.png",
+                "/game-engine-assets/player/walk/down/3.png",
+              ],
+            }),
+          ]),
+        }),
+        expect.objectContaining({
+          id: "treasure-chest-closed",
+          src: "/game-engine-assets/map/props/interactables/treasure-chest-closed-01.png",
+        }),
+        expect.objectContaining({
+          id: "treasure-chest-open",
+          src: "/game-engine-assets/map/props/interactables/treasure-chest-open-01.png",
+        }),
+        expect.objectContaining({
+          id: "message-panel",
+          src: "/game-engine-assets/ui/messages/message-panel-01.png",
+        }),
+        expect.objectContaining({
+          id: "forest-ground-tile",
+          src: "/game-engine-assets/map/tiles/ground/forest-floor-01.png",
+        }),
+      ]),
     );
   });
 

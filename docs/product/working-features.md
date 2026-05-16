@@ -156,8 +156,9 @@ The current Pixi JSON editor surface shows:
 - the default Forest Crossing starter document, `Forest Crossing Adventure`
 - a Pixi preview pane mounted through `components/game-engine/GameCanvas.tsx`
 - a Pixi inspector pane for starter scene and player properties
-- a bundled starter asset manifest entry, `hero-sprite`, referencing
-  `/game-engine-samples/hero.png` for the player visual
+- a bundled V1 asset catalog seeded from copied Pixi runtime assets under
+  `/game-engine-assets`, with the starter `hero-sprite` manifest entry
+  resolving to `/game-engine-assets/player/idle/down.png`
 - in-memory controls for the starter scene name, background color, player name, player color, player speed, and player jump height
 - a **Play** button that opens the current Pixi JSON game in full-screen play mode, hides editor chrome while playing, and returns to the editor with Escape without losing unsaved field edits or Chatty draft text
 - a **Save** button that writes a normalized V1 document version and restores it on reload
@@ -231,6 +232,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   saved scene references the generated asset by ID.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player asset reference.
+- Unit: `npx vitest run lib/game-engine/assets.test.ts` - verifies the bundled
+  asset catalog can search compatible assets by role/tags and copy selected
+  catalog entries into a document manifest.
 - Integration: `npx vitest run lib/game-engine/logging.test.ts` - writes a
   `v1_game_saved` event with project, document version, and session context.
 - Unit: `npx vitest run lib/game-engine/chattyOperations.test.ts` - converts

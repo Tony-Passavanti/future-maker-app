@@ -3,7 +3,12 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { resolveBundledStarterAsset } from "./assets";
+import {
+  copyBundledCatalogAssetToManifest,
+  findBundledAssetCatalogEntries,
+  resolveBundledCatalogAsset,
+  resolveBundledStarterAsset,
+} from "./assets";
 
 describe("V1 bundled starter assets", () => {
   it("resolves bundled starter assets from the manifest", () => {
@@ -19,16 +24,153 @@ describe("V1 bundled starter assets", () => {
     for (const assetId of assetIds) {
       const asset = resolveBundledStarterAsset(assetId);
 
-      expect(asset).toEqual(
-        expect.objectContaining({
-          id: assetId,
-          kind: "image",
-          src: expect.stringMatching(/^\/game-engine-samples\/.+\.png$/),
-        }),
-      );
+      expect(asset).toEqual(expectedStarterAssets[assetId]);
       expect(
         existsSync(join(process.cwd(), "public", asset.src.slice(1))),
       ).toBe(true);
+    }
+  });
+
+  it("finds compatible bundled assets by role and tags", () => {
+    const playerMatches = findBundledAssetCatalogEntries({
+      role: "player-character",
+      tags: ["hero"],
+    });
+    const treeMatches = findBundledAssetCatalogEntries({
+      role: "prop",
+      tags: ["tree"],
+    });
+
+    expect(playerMatches).toEqual([
+      expect.objectContaining({
+        id: "hero-sprite",
+        assetIds: ["hero-sprite"],
+        roles: expect.arrayContaining(["player-character"]),
+        tags: expect.arrayContaining(["hero", "top-down"]),
+        aliases: expect.arrayContaining(["character", "avatar", "kid"]),
+        defaultSize: { width: 42, height: 42 },
+        defaultAnchor: { x: 0.5, y: 1 },
+        animationContract: expect.objectContaining({
+          states: ["idle", "walk", "jump", "crouch"],
+          directions: [
+            "up",
+            "down",
+            "left",
+            "right",
+            "up-left",
+            "up-right",
+            "down-left",
+            "down-right",
+          ],
+        }),
+      }),
+    ]);
+    expect(treeMatches.map((entry) => entry.id)).toEqual(
+      expect.arrayContaining(["tree-large-01", "tree-small-01"]),
+    );
+    expect(
+      findBundledAssetCatalogEntries({
+        role: "prop",
+        tags: ["tree", "large"],
+      }).map((entry) => entry.id),
+    ).toEqual(["tree-large-01"]);
+    expect(
+      findBundledAssetCatalogEntries({
+        role: "container",
+        tags: ["chest"],
+      }).map((entry) => entry.id),
+    ).toEqual(["treasure-chest"]);
+    expect(
+      findBundledAssetCatalogEntries({
+        role: "prop",
+        tags: ["chest"],
+      }).map((entry) => entry.id),
+    ).toEqual([]);
+    expect(
+      findBundledAssetCatalogEntries({
+        role: "player-character",
+        tags: ["tree"],
+      }),
+    ).toEqual([]);
+  });
+
+  it("resolves selected bundled catalog entries into manifest assets", () => {
+    const chestAssets = resolveBundledCatalogAsset("treasure-chest");
+    const manifest = copyBundledCatalogAssetToManifest(
+      [resolveBundledStarterAsset("gem-01")],
+      "treasure-chest",
+    );
+
+    expect(chestAssets.map((asset) => asset.id)).toEqual([
+      "treasure-chest-closed",
+      "treasure-chest-open",
+    ]);
+    expect(manifest.map((asset) => asset.id)).toEqual([
+      "gem-01",
+      "treasure-chest-closed",
+      "treasure-chest-open",
+    ]);
+    expect(manifest.map((asset) => asset.id)).not.toContain("hero-sprite");
+
+    for (const asset of chestAssets) {
+      expect(asset.src).toMatch(/^\/game-engine-assets\/.+\.png$/);
+      expect(
+        existsSync(join(process.cwd(), "public", asset.src.slice(1))),
+      ).toBe(true);
+    }
+  });
+
+  it("describes the migrated player animation frames in numeric order", () => {
+    const [playerAsset] = resolveBundledCatalogAsset("hero-sprite");
+    const animationNames = playerAsset.animations.map(
+      (animation) => animation.name,
+    );
+
+    expect(animationNames).toEqual(
+      expect.arrayContaining([
+        "idle-down",
+        "walk-left",
+        "jump-up-right",
+        "crouch-up",
+      ]),
+    );
+    expect(
+      playerAsset.animations.find((animation) => animation.name === "walk-down")
+        ?.frames,
+    ).toEqual([
+      "/game-engine-assets/player/walk/down/1.png",
+      "/game-engine-assets/player/walk/down/2.png",
+      "/game-engine-assets/player/walk/down/3.png",
+    ]);
+    expect(
+      playerAsset.animations.find((animation) => animation.name === "idle-down")
+        ?.frames,
+    ).toEqual(["/game-engine-assets/player/idle/down.png"]);
+  });
+
+  it("points bundled catalog asset sources at existing files", () => {
+    const entries = findBundledAssetCatalogEntries({});
+    const seenAssetIds = new Set<string>();
+
+    for (const entry of entries) {
+      for (const asset of resolveBundledCatalogAsset(entry.id)) {
+        if (seenAssetIds.has(asset.id)) {
+          continue;
+        }
+        seenAssetIds.add(asset.id);
+
+        expect(
+          existsSync(join(process.cwd(), "public", asset.src.slice(1))),
+        ).toBe(true);
+
+        for (const animation of asset.animations) {
+          for (const frame of animation.frames) {
+            expect(
+              existsSync(join(process.cwd(), "public", frame.slice(1))),
+            ).toBe(true);
+          }
+        }
+      }
     }
   });
 
@@ -75,4 +217,37 @@ const listRuntimeAssetFiles = (assetRoot: string): string[] => {
       ),
     )
     .sort();
+};
+
+const expectedStarterAssets: Record<string, unknown> = {
+  "hero-sprite": expect.objectContaining({
+    id: "hero-sprite",
+    kind: "image",
+    src: "/game-engine-assets/player/idle/down.png",
+  }),
+  "gem-01": expect.objectContaining({
+    id: "gem-01",
+    kind: "image",
+    src: "/game-engine-samples/gem.png",
+  }),
+  "treasure-chest-closed": expect.objectContaining({
+    id: "treasure-chest-closed",
+    kind: "image",
+    src: "/game-engine-assets/map/props/interactables/treasure-chest-closed-01.png",
+  }),
+  "treasure-chest-open": expect.objectContaining({
+    id: "treasure-chest-open",
+    kind: "image",
+    src: "/game-engine-assets/map/props/interactables/treasure-chest-open-01.png",
+  }),
+  "message-panel": expect.objectContaining({
+    id: "message-panel",
+    kind: "image",
+    src: "/game-engine-assets/ui/messages/message-panel-01.png",
+  }),
+  "forest-ground-tile": expect.objectContaining({
+    id: "forest-ground-tile",
+    kind: "image",
+    src: "/game-engine-assets/map/tiles/ground/forest-floor-01.png",
+  }),
 };

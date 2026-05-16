@@ -44,17 +44,19 @@ describe("V1 game render frame", () => {
           id: "player",
           type: "asset",
           assetId: "hero-sprite",
-          src: "/game-engine-samples/hero.png",
-          animation: "idle",
+          src: "/game-engine-assets/player/idle/down.png",
+          animation: "idle-down",
           opacity: 1,
         }),
       ]),
     );
     expect(
-      readPngStats(join(process.cwd(), "public/game-engine-samples/hero.png")),
+      readPngStats(
+        join(process.cwd(), "public/game-engine-assets/player/idle/down.png"),
+      ),
     ).toEqual({
-      width: 16,
-      height: 16,
+      width: 379,
+      height: 722,
       hasNonTransparentPixel: true,
     });
   });
