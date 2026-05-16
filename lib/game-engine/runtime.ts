@@ -1,4 +1,4 @@
-import { boundsOverlap, getEntityBounds } from "./collision";
+import { boundsOverlap, getEntityBounds, type Bounds } from "./collision";
 import type {
   GameDocument,
   GameEntity,
@@ -134,7 +134,7 @@ export const stepRuntime = (
       y: playerRuntimeEntity.position.y,
     };
     if (
-      !collidesWithSolid(scene.entities, nextRuntime, {
+      !collidesWithSolid(scene, nextRuntime, {
         ...playerRuntimeEntity,
         position: targetXPosition,
       })
@@ -147,7 +147,7 @@ export const stepRuntime = (
       y: playerRuntimeEntity.position.y + stepDelta.y,
     };
     if (
-      !collidesWithSolid(scene.entities, nextRuntime, {
+      !collidesWithSolid(scene, nextRuntime, {
         ...playerRuntimeEntity,
         position: targetYPosition,
       })
@@ -192,10 +192,11 @@ export const stepRuntime = (
 };
 
 const collidesWithSolid = (
-  entities: GameEntity[],
+  scene: GameScene,
   runtime: GameRuntimeState,
   candidatePlayer: RuntimeEntityState,
 ): boolean => {
+  const entities = scene.entities;
   const playerDocumentEntity = entities.find(
     (entity) => entity.id === candidatePlayer.id,
   );
@@ -205,6 +206,9 @@ const collidesWithSolid = (
   }
 
   const playerBounds = getEntityBounds(candidatePlayer, playerDocumentEntity);
+  if (collidesWithBlockedTerrain(scene, playerBounds)) {
+    return true;
+  }
 
   return entities.some((entity) => {
     const runtimeEntity = runtime.entitiesById[entity.id];
@@ -221,6 +225,33 @@ const collidesWithSolid = (
 
     return boundsOverlap(playerBounds, getEntityBounds(runtimeEntity, entity));
   });
+};
+
+const collidesWithBlockedTerrain = (
+  scene: GameScene,
+  playerBounds: Bounds,
+): boolean => {
+  const terrain = scene.terrain;
+  if (!terrain || terrain.rows.length === 0) {
+    return false;
+  }
+
+  const minTileX = Math.floor(playerBounds.left / terrain.tileSize);
+  const maxTileX = Math.floor((playerBounds.right - 0.001) / terrain.tileSize);
+  const minTileY = Math.floor(playerBounds.top / terrain.tileSize);
+  const maxTileY = Math.floor((playerBounds.bottom - 0.001) / terrain.tileSize);
+
+  for (let tileY = minTileY; tileY <= maxTileY; tileY += 1) {
+    for (let tileX = minTileX; tileX <= maxTileX; tileX += 1) {
+      const symbol = terrain.rows[tileY]?.[tileX];
+      const paletteEntry = symbol ? terrain.palette[symbol] : undefined;
+      if (!paletteEntry?.walkable) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 };
 
 const normalizeMovement = (x: number, y: number): Vector2 => {

@@ -112,7 +112,7 @@ Out of scope:
   `feat/new-engine-v1`.
 - [x] This ExecPlan added, reviewed, and merged into `feat/new-engine-v1`.
 - [x] Slice A: terrain/tile IR and render-frame support.
-- [ ] Slice B: terrain collision and non-rendered gameplay geometry.
+- [x] Slice B: terrain collision and non-rendered gameplay geometry.
 - [ ] Slice C: asset-backed starter props and interactables.
 - [ ] Slice D: asset-backed collectibles, NPC, and exits.
 - [ ] Slice E: document-driven player animation frame selection.
@@ -563,3 +563,6 @@ gaps.
 
 2026-05-16: Completed Slice A by adding document terrain IR, starter terrain
 palette seeding, and terrain asset render-frame items.
+
+2026-05-16: Completed Slice B by making terrain walkability block runtime
+movement and removing the starter's visible primitive creek/boundary blockers.

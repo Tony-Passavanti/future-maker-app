@@ -163,6 +163,9 @@ The current Pixi JSON editor surface shows:
   boundary, grass, path, water, and forest-floor tiles from
   `GameDocument.assets` instead of renderer hardcoding; bridge prop art is
   still handled by a later asset-conversion slice
+- terrain walkability rules that block player movement through forest boundary
+  and water tiles without rendering separate primitive creek or boundary
+  rectangles
 - in-memory controls for the starter scene name, background color, player name, player color, player speed, and player jump height
 - a **Play** button that opens the current Pixi JSON game in full-screen play mode, hides editor chrome while playing, and returns to the editor with Escape without losing unsaved field edits or Chatty draft text
 - a **Save** button that writes a normalized V1 document version and restores it on reload
@@ -239,6 +242,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   references.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
   frame emits manifest-backed terrain asset items for the starter map.
+- Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
+  walkability blocks boundary and water movement without terrain blocker
+  entities.
 - Unit: `npx vitest run lib/game-engine/assets.test.ts` - verifies the bundled
   asset catalog can search compatible assets by role/tags and copy selected
   catalog entries into a document manifest.

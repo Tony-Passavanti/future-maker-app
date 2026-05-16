@@ -45,8 +45,6 @@ describe("V1 default game document", () => {
     });
     expect(entityIds).toEqual(
       expect.arrayContaining([
-        "blocked-boundary-north",
-        "creek-north",
         "bridge-crossing-01",
         "tree-large-01-base",
         "tree-small-01",
@@ -57,6 +55,9 @@ describe("V1 default game document", () => {
         "treasure-chest-01",
         "northeast-exit",
       ]),
+    );
+    expect(entityIds).not.toEqual(
+      expect.arrayContaining(["blocked-boundary-north", "creek-north"]),
     );
     expect(chest?.components.interaction).toEqual(
       expect.objectContaining({
