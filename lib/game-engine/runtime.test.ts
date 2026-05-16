@@ -188,7 +188,7 @@ describe("V1 game runtime state", () => {
     });
   });
 
-  it("does not move the player through solid forest bounds", () => {
+  it("does not move the player through blocked terrain bounds", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);
     if (!normalized.ok) {
@@ -231,7 +231,42 @@ describe("V1 game runtime state", () => {
     }
   });
 
-  it("slides along the open axis when diagonal movement hits a solid", () => {
+  it("blocks movement using scene terrain rules", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const document = {
+      ...normalized.document,
+      scenes: normalized.document.scenes.map((scene) => ({
+        ...scene,
+        entities: scene.entities.filter(
+          (entity) =>
+            !entity.id.startsWith("blocked-boundary") &&
+            !entity.id.startsWith("creek"),
+        ),
+      })),
+    };
+    const runtime = createRuntimeState(document);
+    runtime.entitiesById.player.position = { x: 918, y: 96 };
+
+    const nextRuntime = stepRuntime(document, runtime, {
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(nextRuntime.entitiesById.player.position.x).toBe(918);
+  });
+
+  it("slides along the open axis when diagonal movement hits blocked terrain", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);
     if (!normalized.ok) {

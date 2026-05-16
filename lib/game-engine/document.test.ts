@@ -56,7 +56,7 @@ describe("V1 game document normalization", () => {
     expect(startScene).toBeDefined();
     expect(
       startScene?.entities.filter((entity) => entity.kind === "solid"),
-    ).toHaveLength(15);
+    ).toHaveLength(9);
     expect(
       startScene?.entities.filter((entity) => entity.kind === "collectible"),
     ).toHaveLength(3);
