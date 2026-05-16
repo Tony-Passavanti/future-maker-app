@@ -9,13 +9,18 @@ Operating rules for day-to-day work. Pairs with `CLAUDE.md` (Plan → Implement 
 ### Branches
 
 - `main` is protected and deployable. Never commit directly.
-- Feature branches off `main`:
+- Default feature branches start from `main`:
   - `feat/<short-slug>` — new behavior
   - `fix/<short-slug>` — bug fix
   - `chore/<short-slug>` — tooling, deps, config
   - `docs/<short-slug>` — docs only
   - `refactor/<short-slug>` — no behavior change
   - `test/<short-slug>` — tests only
+- Long-running integration branches are allowed when Tony or a planning doc
+  explicitly names one. In that case, create slice branches from the integration
+  branch and target PRs back to that branch. Example: `feat/new-engine-v1` is
+  the Pixi/new-engine integration branch, so its slice branches start from and
+  target `feat/new-engine-v1`, not `main`.
 
 ### Commits — Conventional Commits
 
@@ -28,7 +33,11 @@ Format: `<type>: <subject>`
 ### PRs
 
 - **One slice per PR.** Matches the TDD slice rule in `CLAUDE.md`.
-- **Squash-merge to `main`.** The squash commit message becomes the canonical history entry, so write it carefully.
+- **Squash-merge to the PR base branch.** The base is usually `main`, but can be
+  a named integration branch such as `feat/new-engine-v1`. Never merge an
+  integration branch into `main` without Tony's explicit approval.
+- **Write the squash commit carefully.** It becomes the canonical history entry
+  on the base branch.
 - **Self-review counts as review** while this is a solo project. Walk the `CLAUDE.md` reviewer checklist before merging.
 - Delete the branch after merge.
 
@@ -68,7 +77,11 @@ Rules:
   - **Decide** - wait for Tony only when the comment changes product scope,
     weakens safety/privacy boundaries, requires production access, or affects a
     merge to `main`.
-- After pushing fixes, restart the reviewer wait window from that latest push.
+- If a blocking-correct comment is fixed, rerun the affected targeted test plus
+  the required verification commands before pushing the follow-up commit.
+- After pushing any follow-up commit, restart the reviewer wait window from that
+  latest push. A thumbs-up or comments from before the latest push do not count
+  for the new push.
 - Do not merge while required checks are failing or blocking reviewer comments
   remain unresolved.
 - If the reviewer bot gives a thumbs-up, or if 15 minutes pass after the latest
@@ -107,12 +120,13 @@ review.
    ```
 
    `HEAD` is intentional: it includes staged and unstaged changes. If the branch
-   already has commits that are not on `main`, include those commits in the
-   review too, in addition to the `HEAD` diff above:
+   already has commits that are not on the PR base branch, include those commits
+   in the review too, in addition to the `HEAD` diff above. Use the actual PR
+   base branch, usually `main` or a named integration branch:
 
    ```powershell
-   git diff main...HEAD --stat
-   git diff main...HEAD
+   git diff <base-branch>...HEAD --stat
+   git diff <base-branch>...HEAD
    ```
 
 2. **Spawn the review subagent before staging or committing.**
@@ -134,9 +148,12 @@ review.
    - **Disagree** — give the reason, grounded in the repo rules above, not in general habit.
    - **Decide** — when the tradeoff is genuinely the human author's, surface it and wait.
 
-6. **Only after the author approves the response** do you make code changes or
-   stage, commit, or push. Silent "fix it and push" is not the loop - the loop is
-   review -> plan -> approval -> action.
+6. **Only after the review response is settled** do you make code changes or
+   stage, commit, or push. In a normal human-directed run, wait for the author to
+   approve the response. In a pre-authorized autonomous run, apply
+   blocking-correct fixes without a separate approval unless the finding hits a
+   documented stop condition such as product scope, safety/privacy boundaries,
+   production access, or a merge to `main`.
 
 Scope: applies before every commit that contains non-documentation changes. If a
 follow-up edit changes code after review, run another subagent review before
@@ -172,7 +189,8 @@ Rules:
 - `supabase db reset`, applying migrations, `supabase gen types` against the _local_ stack
 - Running scripts that only touch local state
 
-**Claude asks first:**
+**Claude asks first unless the active task or planning doc explicitly
+pre-authorizes an autonomous run:**
 
 - Starting the long-running dev server (`npm run dev`)
 - Starting Docker / `supabase start` / `supabase stop`

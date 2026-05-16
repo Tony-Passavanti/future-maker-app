@@ -39,6 +39,13 @@ created. For documentation-only changes, as defined in
 `docs/development/workflow.md`, self-review against the checklist below is
 enough.
 
+After a PR is pushed, the GitHub PR code reviewer is a second review layer. Wait
+for required checks and reviewer automation, poll PR comments and reactions, and
+treat a `+1` reaction from `chatgpt-codex-connector[bot]` after the latest push
+as reviewer completion with no findings for that push. If no reviewer signal
+appears, wait at least 15 minutes after the latest push before merging. Every
+follow-up push restarts that reviewer wait window.
+
 **Reviewer checklist:**
 
 - Was a failing test written first, with real failure output shown?
@@ -77,8 +84,8 @@ See `Todo.md` § "Decisions locked" — parent-only auth, pseudonymization, COPP
 
 Workflow decisions (see `docs/development/workflow.md`):
 
-- Git: `main` protected, feature branches `<type>/<slug>`, Conventional Commits, squash-merge, one slice per PR, self-review while solo.
-- Review: Codex code review happens locally with a pre-commit subagent, not by pushing to GitHub and running `scripts/codex-pr-comment.ps1`.
+- Git: `main` protected, feature branches `<type>/<slug>`, optional named integration branches for long-running work, Conventional Commits, squash-merge to the PR base branch, one slice per PR, self-review while solo.
+- Review: Codex code review happens locally with a pre-commit subagent, not by pushing to GitHub and running `scripts/codex-pr-comment.ps1`; GitHub PR code review then runs after every PR push and must be polled before merge.
 - No pre-commit hooks (husky/lint-staged). Per-slice verification covers it.
 - Node pinned to `25.0.0` via `.nvmrc`.
 - Prettier + format-on-save; `eslint-plugin-import` for import order.
