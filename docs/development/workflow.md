@@ -1,6 +1,31 @@
 # FMS Development Workflow
 
-Operating rules for day-to-day work. Pairs with `CLAUDE.md` (Plan → Implement → Review) and `docs/development/tdd-rules.md` (which test level per zone).
+Operating rules for day-to-day work. Pairs with `AGENTS.md` (the definitive
+agent entry point), `docs/development/tdd-rules.md` (which test level per zone),
+and `docs/development/PLANS.md` (how to write living execution plans for large
+or autonomous work).
+
+---
+
+## Planning
+
+Use the planning level that matches the work:
+
+- **ExecPlan:** For multi-slice, complex, risky, ambiguous, or autonomous work,
+  create or update a living ExecPlan following `docs/development/PLANS.md`
+  before writing code. The ExecPlan should outline the complete goal, slice or
+  milestone sequence, validation, decision log, progress, discoveries, and
+  recovery notes. Keep it self-contained enough that a future stateless agent
+  can resume from the plan alone.
+- **Slice plan:** For every implementation PR, including slices inside an
+  ExecPlan, state the concise `AGENTS.md` TDD plan before code changes:
+  behavior, zone, test level, first failing test, why it fails, out of scope,
+  and files likely to change.
+
+Do not write a full ExecPlan for every tiny single-slice task. Use the inline
+slice plan for narrow work. For a multi-slice initiative, the ExecPlan is the
+higher-level document that defines what all slices need to include; the slice
+plan is the immediate red/green/refactor contract for the next PR.
 
 ---
 
@@ -32,13 +57,14 @@ Format: `<type>: <subject>`
 
 ### PRs
 
-- **One slice per PR.** Matches the TDD slice rule in `CLAUDE.md`.
+- **One slice per PR.** Matches the TDD slice rule in `AGENTS.md`.
 - **Squash-merge to the PR base branch.** The base is usually `main`, but can be
   a named integration branch such as `feat/new-engine-v1`. Never merge an
   integration branch into `main` without Tony's explicit approval.
 - **Write the squash commit carefully.** It becomes the canonical history entry
   on the base branch.
-- **Self-review counts as review** while this is a solo project. Walk the `CLAUDE.md` reviewer checklist before merging.
+- **Self-review counts as review** while this is a solo project. Walk the
+  `AGENTS.md` reviewer checklist before merging.
 - Delete the branch after merge.
 
 ### Last step of every slice: update `docs/product/working-features.md`
@@ -132,7 +158,7 @@ review.
 2. **Spawn the review subagent before staging or committing.**
 
    Ask the subagent to review the complete local diff against `AGENTS.md`,
-   `CLAUDE.md`, `docs/development/tdd-rules.md`, this file, and
+   `CLAUDE.md` when present, `docs/development/tdd-rules.md`, this file, and
    `.github/pull_request_template.md`. The subagent should return concise
    findings ordered by severity, or `No findings.` with residual risks.
 
@@ -141,7 +167,11 @@ review.
    summary of it, into the PR description under `Codex review` so the durable PR
    record still shows that pre-commit review happened.
 
-4. **Triage every finding against the repo's rules:** `docs/development/tdd-rules.md`, this file, `AGENTS.md`, `CLAUDE.md`. A finding that contradicts one of those docs needs a reason, not a shrug; a finding that restates one of those docs needs action.
+4. **Triage every finding against the repo's rules:** `AGENTS.md`,
+   `docs/development/tdd-rules.md`, and this file. `CLAUDE.md` is a compatibility
+   pointer back to `AGENTS.md`; do not add separate workflow rules there. A
+   finding that contradicts one of those docs needs a reason, not a shrug; a
+   finding that restates one of those docs needs action.
 
 5. **Propose a written response before touching code.** For each finding, state one of:
    - **Agree** — name the specific fix (file + change) and the slice it belongs in (this PR or a follow-up).
@@ -239,14 +269,19 @@ Blank line between groups.
 
 For JSON-only files that don't allow comments (`components.json`, `package.json`), document intent in a sibling `.md` or in `workflow.md` rather than stripping the explanation.
 
-**Application code follows the default no-comments rule** (see `CLAUDE.md` → "Doing tasks"). Prefer well-named functions, typed signatures, and descriptive test names over prose comments. Only add a comment when the _why_ is non-obvious and can't be expressed in code — a subtle invariant, a workaround for a specific bug, a constraint a future reader wouldn't infer.
+**Application code follows the default no-comments rule.** Prefer well-named
+functions, typed signatures, and descriptive test names over prose comments.
+Only add a comment when the _why_ is non-obvious and cannot be expressed in
+code: a subtle invariant, a workaround for a specific bug, or a constraint a
+future reader would not infer.
 
 ### Formatting
 
 - Prettier with defaults + Tailwind plugin.
 - Format-on-save in the editor is the primary mechanism.
 - `npm run format` available as an escape hatch.
-- **No pre-commit hooks** (husky/lint-staged). The `CLAUDE.md` per-slice verification (test + lint + typecheck) covers the same ground.
+- **No pre-commit hooks** (husky/lint-staged). The `AGENTS.md` per-slice
+  verification (test + lint + typecheck) covers the same ground.
 
 ---
 
