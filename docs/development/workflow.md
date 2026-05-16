@@ -219,14 +219,16 @@ Rules:
 - `supabase db reset`, applying migrations, `supabase gen types` against the _local_ stack
 - Running scripts that only touch local state
 
-**Claude asks first unless the active task or planning doc explicitly
-pre-authorizes an autonomous run:**
+**Claude asks first by default, but may proceed when the active task or planning
+doc explicitly pre-authorizes an autonomous run:**
 
 - Starting the long-running dev server (`npm run dev`)
 - Starting Docker / `supabase start` / `supabase stop`
-- `git push`, creating GitHub repos, creating/merging PRs
-- Installing new dependencies (`npm install <pkg>`)
-- Destructive git ops (`reset --hard`, `push --force`, branch deletion, discarding uncommitted work)
+- `git push`, creating PRs, updating PRs, and merging PRs into the authorized
+  base branch
+- Installing new dependencies (`npm install <pkg>`) that are named by the active
+  plan or documented in the dependency decision log
+- Deleting merged slice branches created during the active autonomous run
 - Adding shadcn components (they modify `components.json` and drop code)
 
 **Claude reports and waits (never does unprompted):**
@@ -234,8 +236,19 @@ pre-authorizes an autonomous run:**
 - Anything touching the prod Vercel project
 - Anything touching the prod Supabase project
 - External accounts (GitHub Actions secrets, Vercel env vars, domain config)
+- Creating new GitHub repositories unless Tony explicitly requested that exact
+  action
+- Anything that targets `main` unless Tony explicitly requested that exact
+  action
+- Destructive git ops (`reset --hard`, `push --force`, deleting branches not
+  created by the active run, discarding uncommitted work) unless Tony gives a
+  fresh explicit instruction
+- Product scope decisions, or changes that would weaken privacy, consent,
+  pseudonymization, safety logging, or encryption boundaries
 
-For Zone 3 (UI) work, Claude writes the Playwright E2E test and asks before starting the dev server to run it.
+For Zone 3 (UI) work, Claude writes the Playwright E2E test. In a
+pre-authorized autonomous run, start the dev server needed to run it; otherwise
+ask before starting the dev server.
 
 ---
 

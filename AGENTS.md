@@ -124,6 +124,28 @@ Reviewer checklist:
 - Merging a long-running integration branch into `main` without Tony's explicit
   approval.
 
+## Approval And Autonomous Scope
+
+By default, follow the ask-first rules in `docs/development/workflow.md`.
+However, when the active task or planning doc explicitly pre-authorizes an
+autonomous run, that authorization controls for the named scope. Within that
+scope, agents may continue without separate confirmation for routine local
+execution, branch creation, GitHub PR creation and updates, reviewer polling,
+review-comment responses, follow-up commits, allowed package installs, and
+squash-merges into the authorized PR base branch.
+
+Autonomous authorization never permits:
+
+- Touching production Vercel, production Supabase, external account settings,
+  production secrets, or GitHub Actions secrets.
+- Pushing directly to `main`, opening PRs that target `main`, or merging any
+  integration branch into `main` without Tony's explicit approval.
+- Running destructive git operations such as `git reset --hard`, `push --force`,
+  or discarding uncommitted work unless Tony gives a fresh explicit instruction.
+- Weakening privacy, consent, pseudonymization, safety logging, or encryption
+  boundaries.
+- Deciding product scope changes that the active plan does not already settle.
+
 ## Required After Each Slice
 
 State:
