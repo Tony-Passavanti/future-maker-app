@@ -65,4 +65,54 @@ describe("V1 default game document", () => {
       }),
     );
   });
+
+  it("uses asset visuals for starter props and interactables", () => {
+    const result = normalizeGameDocument(createDefaultGameDocument());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const document = result.document;
+    const scene = document.scenes[0];
+    const expectedAssetVisuals = {
+      "bridge-crossing-01": "bridge-crossing-01",
+      "tree-large-01-base": "tree-large-base-01",
+      "tree-large-01-canopy": "tree-large-canopy-01",
+      "tree-small-01": "tree-small-01",
+      "rock-large-01": "rock-large-01",
+      "rock-small-01": "rock-small-01",
+      "bush-01": "bush-01",
+      "mushroom-01": "mushroom-cluster-01",
+      "signpost-01": "signpost-01",
+      "treasure-chest-01": "treasure-chest-closed",
+    } as const;
+
+    for (const [entityId, assetId] of Object.entries(expectedAssetVisuals)) {
+      const entity = scene.entities.find((candidate) => candidate.id === entityId);
+
+      expect(entity?.components.visual).toEqual(
+        expect.objectContaining({
+          mode: "asset",
+          assetId,
+        }),
+      );
+      expect(document.assets.some((asset) => asset.id === assetId)).toBe(true);
+    }
+
+    const chest = scene.entities.find(
+      (entity) => entity.id === "treasure-chest-01",
+    );
+    expect(chest?.kind).toBe("container");
+    expect(chest?.components.interaction).toEqual({
+      prompt: "Press Enter to Open",
+      action: "openContainer",
+    });
+    expect(chest?.components.container).toEqual({
+      closedAssetId: "treasure-chest-closed",
+      openAssetId: "treasure-chest-open",
+      rewardItemIds: ["gem-01"],
+    });
+  });
 });

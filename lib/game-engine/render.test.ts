@@ -27,7 +27,8 @@ describe("V1 game render frame", () => {
     );
     expect(frame.items.find((item) => item.id === "bridge-crossing-01")).toEqual(
       expect.objectContaining({
-        type: "primitive",
+        type: "asset",
+        assetId: "bridge-crossing-01",
         layer: 0,
       }),
     );

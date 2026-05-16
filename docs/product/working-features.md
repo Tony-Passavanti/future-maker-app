@@ -161,8 +161,10 @@ The current Pixi JSON editor surface shows:
   resolving to `/game-engine-assets/player/idle/down.png`
 - document-owned starter terrain rows and palette entries that render forest
   boundary, grass, path, water, and forest-floor tiles from
-  `GameDocument.assets` instead of renderer hardcoding; bridge prop art is
-  still handled by a later asset-conversion slice
+  `GameDocument.assets` instead of renderer hardcoding
+- starter trees, rocks, bushes, the bridge, mushrooms, the signpost, and the
+  default treasure chest render from `GameDocument.assets` rather than
+  primitive shape visuals
 - terrain walkability rules that block player movement through forest boundary
   and water tiles without rendering separate primitive creek or boundary
   rectangles
@@ -171,7 +173,7 @@ The current Pixi JSON editor surface shows:
 - a **Save** button that writes a normalized V1 document version and restores it on reload
 - V1 editor event logging for manual operations, document saves, and play-mode enter/exit events with the active editor `session_id`
 - a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported structured operations to the live document, saves the new document version, and logs the interaction under the active editor session
-- a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; Chatty can add a closed treasure chest containing a gem, Enter opens it, and reopening does not duplicate the gem in runtime inventory state
+- a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - Chatty image-style prompts open the shared generated-image approval dialog; accepting promotes the private preview into public `game-assets` storage, adds a generated Pixi asset manifest entry, and places a decoration entity that references the asset by ID
 
@@ -241,7 +243,7 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   default document and preserves the bundled player and terrain asset
   references.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
-  frame emits manifest-backed terrain asset items for the starter map.
+  frame emits manifest-backed terrain and starter prop asset items.
 - Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
   walkability blocks boundary and water movement without terrain blocker
   entities.
