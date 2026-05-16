@@ -170,6 +170,9 @@ The current Pixi JSON editor surface shows:
   geometry visible through terrain/path art
 - player render frames select idle, walk, and jump image frames from the active
   `hero-sprite` animation manifest, including diagonal facing frames
+- active interaction prompts render inside the Pixi scene using the
+  `message-panel` asset from `GameDocument.assets`; the React prompt node is
+  screen-reader/test-only instead of visible panel chrome
 - terrain walkability rules that block player movement through forest boundary
   and water tiles without rendering separate primitive creek or boundary
   rectangles
@@ -234,8 +237,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   verifies the edit persists after reload.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
   submits a V1 Chatty treasure-chest request, verifies the created chest starts
-  closed with a nearby prompt, opens it from the playable preview, and verifies
-  the gem reward is collected exactly once.
+  closed with a nearby Pixi prompt, opens it from the playable preview, and
+  verifies the gem reward is collected exactly once.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-night-forest.spec.ts` -
   submits a V1 Chatty night-forest request, verifies the preview starts in the
   original forest scene, traverses the connected exit, and verifies the preview

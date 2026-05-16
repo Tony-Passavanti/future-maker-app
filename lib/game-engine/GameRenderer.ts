@@ -4,6 +4,7 @@ import {
   Container,
   Graphics,
   Sprite,
+  Text,
   Texture,
 } from "pixi.js";
 
@@ -394,7 +395,7 @@ const isGameInputCode = (code: string): boolean => {
   }
 };
 
-type RenderDisplayObject = Sprite | Graphics;
+type RenderDisplayObject = Sprite | Graphics | Text;
 
 type RenderDisplayObjectRecord = {
   displayObject: RenderDisplayObject;
@@ -410,6 +411,23 @@ const createDisplayObject = async (
     updateAssetSprite(sprite, item);
 
     return sprite;
+  }
+
+  if (item.type === "text") {
+    const text = new Text({
+      text: item.text,
+      style: {
+        fill: item.color,
+        fontFamily: "Arial, sans-serif",
+        fontSize: item.fontSize,
+        fontWeight: "600",
+        wordWrap: true,
+        wordWrapWidth: item.maxWidth,
+      },
+    });
+    updateTextDisplayObject(text, item);
+
+    return text;
   }
 
   const graphics = new Graphics();
@@ -440,6 +458,9 @@ const updateDisplayObject = (
   if (item.type === "asset" && displayObject instanceof Sprite) {
     updateAssetSprite(displayObject, item);
   }
+  if (item.type === "text" && displayObject instanceof Text) {
+    updateTextDisplayObject(displayObject, item);
+  }
 };
 
 const updateAssetSprite = (
@@ -454,9 +475,23 @@ const updateAssetSprite = (
   sprite.tint = item.tint ?? 0xffffff;
 };
 
+const updateTextDisplayObject = (
+  text: Text,
+  item: Extract<RenderItem, { type: "text" }>,
+) => {
+  text.text = item.text;
+  text.x = item.position.x;
+  text.y = item.position.y;
+  text.alpha = item.opacity;
+};
+
 const getDisplayObjectSignature = (item: RenderItem): string => {
   if (item.type === "asset") {
     return `asset:${item.src}`;
+  }
+
+  if (item.type === "text") {
+    return "text";
   }
 
   return [

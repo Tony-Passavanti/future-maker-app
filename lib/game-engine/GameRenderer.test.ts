@@ -21,6 +21,13 @@ const pixiMocks = vi.hoisted(() => ({
     alpha: number;
     tint: number | string | undefined;
   }>,
+  createdTexts: [] as Array<{
+    destroy: ReturnType<typeof vi.fn>;
+    text: string;
+    x: number;
+    y: number;
+    alpha: number;
+  }>,
 }));
 
 vi.mock("pixi.js", () => {
@@ -86,12 +93,26 @@ vi.mock("pixi.js", () => {
     }
   }
 
+  class MockText {
+    text = "";
+    x = 0;
+    y = 0;
+    alpha = 1;
+    destroy = vi.fn();
+
+    constructor(options: { text?: string }) {
+      this.text = options.text ?? "";
+      pixiMocks.createdTexts.push(this);
+    }
+  }
+
   return {
     Application: MockApplication,
     Assets: { load: vi.fn() },
     Container: MockContainer,
     Graphics: MockGraphics,
     Sprite: MockSprite,
+    Text: MockText,
     Texture: { WHITE: {} },
   };
 });
@@ -309,6 +330,74 @@ describe("GameRenderer", () => {
           (sprite) => sprite.destroy.mock.calls.length === 0,
         ),
       ).toBe(true);
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
+  it("renders the active prompt with the message panel asset", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      pixiMocks.createdTexts.length = 0;
+      const document = createDefaultGameDocument();
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        terrain: undefined,
+        entities: scene.entities
+          .filter((entity) => entity.id === "player" || entity.id === "signpost-01")
+          .map((entity) =>
+            entity.id === "signpost-01"
+              ? {
+                  ...entity,
+                  components: {
+                    ...entity.components,
+                    transform: {
+                      ...entity.components.transform!,
+                      position: { x: 96, y: 1056 },
+                    },
+                  },
+                }
+              : entity,
+          ),
+      }));
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+      });
+
+      await renderer.mount(document);
+      vi.mocked(Assets.load).mockClear();
+
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+      frames.shift()?.(100);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      await vi.waitFor(() => {
+        expect(Assets.load).toHaveBeenCalledWith(
+          "/game-engine-assets/ui/messages/message-panel-01.png",
+        );
+      });
+      expect(pixiMocks.createdTexts).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            text: "Read Sign",
+          }),
+        ]),
+      );
 
       renderer.destroy();
     } finally {

@@ -116,7 +116,7 @@ Out of scope:
 - [x] Slice C: asset-backed starter props and interactables.
 - [x] Slice D: asset-backed collectibles, NPC, and exits.
 - [x] Slice E: document-driven player animation frame selection.
-- [ ] Slice F: asset-backed prompt panel presentation.
+- [x] Slice F: asset-backed prompt panel presentation.
 - [ ] Slice G: remove normal primitive render path and add visual smoke.
 
 ## Surprises And Discoveries
@@ -578,3 +578,7 @@ the northeast exit a non-rendered gameplay trigger.
 2026-05-16: Completed Slice E by resolving player idle, walk, and jump render
 frames from the active document asset manifest using runtime animation state,
 elapsed time, and eight-direction facing.
+
+2026-05-16: Completed Slice F by adding Pixi prompt panel/text render items
+that use the `message-panel` manifest asset and making the prior React prompt
+node screen-reader/test-only.

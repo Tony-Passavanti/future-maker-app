@@ -40,6 +40,17 @@ export type RenderItem =
       animation?: string;
       tint?: string;
       opacity: number;
+    }
+  | {
+      type: "text";
+      id: string;
+      layer: number;
+      position: Vector2;
+      text: string;
+      color: string;
+      fontSize: number;
+      maxWidth: number;
+      opacity: number;
     };
 
 export const createRenderFrame = (
@@ -60,7 +71,8 @@ export const createRenderFrame = (
   const entityItems = scene.entities
     .map((entity) => createRenderItem(document, runtime, entity))
     .filter((item): item is RenderItem => Boolean(item));
-  const renderItems = [...terrainItems, ...entityItems];
+  const promptItems = createPromptRenderItems(document, scene, runtime);
+  const renderItems = [...terrainItems, ...entityItems, ...promptItems];
   const renderOrder = new Map(
     renderItems.map((item, index) => [
       item.id,
@@ -80,6 +92,54 @@ export const createRenderFrame = (
       return renderOrder.get(first.id)! - renderOrder.get(second.id)!;
     }),
   };
+};
+
+const createPromptRenderItems = (
+  document: GameDocument,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+): RenderItem[] => {
+  if (!runtime.activePrompt) {
+    return [];
+  }
+
+  const panelAsset = document.assets.find((asset) => asset.id === "message-panel");
+  if (!panelAsset) {
+    return [];
+  }
+
+  const panelSize = { width: 320, height: 96 };
+  const panelPosition = {
+    x: scene.world.size.width / 2 - panelSize.width / 2,
+    y: scene.world.size.height - panelSize.height - 32,
+  };
+
+  return [
+    {
+      type: "asset",
+      id: "ui:active-prompt:panel",
+      layer: 1000,
+      position: panelPosition,
+      size: panelSize,
+      assetId: panelAsset.id,
+      src: panelAsset.src,
+      opacity: 1,
+    },
+    {
+      type: "text",
+      id: "ui:active-prompt:text",
+      layer: 1001,
+      position: {
+        x: panelPosition.x + 32,
+        y: panelPosition.y + 30,
+      },
+      text: runtime.activePrompt,
+      color: "#1f2937",
+      fontSize: 20,
+      maxWidth: panelSize.width - 64,
+      opacity: 1,
+    },
+  ];
 };
 
 const createTerrainRenderItems = (
