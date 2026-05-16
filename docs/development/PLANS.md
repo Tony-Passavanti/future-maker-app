@@ -8,6 +8,15 @@ In Future Maker Studio, use an ExecPlan for multi-slice, complex, risky, ambiguo
 
 For multi-slice work, the ExecPlan is the higher-level living document that explains the user goal, context, slice sequence, validation strategy, decisions, discoveries, and recovery notes. Each slice inside that initiative still needs its own `AGENTS.md` TDD plan before code is written, including behavior, zone, test level, first failing test, why it fails now, out of scope, and likely files.
 
+An accepted ExecPlan is autonomous by default once it is ready. Ready means it
+names the target base branch and merge policy, defines the first slice or
+milestone, names the validation commands, records any dependency decisions
+needed to start, and has no unresolved product, safety, privacy, or architecture
+decisions blocking implementation. If those conditions are true, the agent
+should execute the next slice without asking for routine confirmation. If any
+condition is missing, the agent should ask only for the missing decision and
+then continue once it is resolved.
+
 When this document says to commit frequently, apply that within the repository workflow in `docs/development/workflow.md`: keep commits coherent, preserve one slice per PR, run the required local review and verification before committing non-documentation changes, and use the GitHub PR reviewer loop before merging.
 
 ## How to use ExecPlans and PLANS.md

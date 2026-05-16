@@ -126,20 +126,24 @@ Reviewer checklist:
 
 ## Approval And Autonomous Scope
 
-By default, follow the ask-first rules in `docs/development/workflow.md`.
-However, when the active task or planning doc explicitly pre-authorizes an
-autonomous run, that authorization controls for the named scope. Within that
-scope, agents may continue without separate confirmation for routine local
-execution, branch creation, GitHub PR creation and updates, reviewer polling,
-review-comment responses, follow-up commits, allowed package installs, and
-squash-merges into the authorized PR base branch.
+Autonomy is the default when executing a ready accepted plan. A plan is ready
+when it has been accepted by Tony or is already checked into the repository as
+the active plan, names the implementation scope and target base branch, defines
+the validation gates, and has no unresolved product, safety, privacy, or
+architecture decisions blocking the first slice.
 
-Autonomous authorization never permits:
+For a ready accepted plan, agents continue without separate confirmation for
+routine local execution, branch creation, GitHub PR creation and updates,
+reviewer polling, review-comment responses, follow-up commits, allowed package
+installs, and squash-merges into the authorized PR base branch. If the plan is
+not ready, ask only for the missing decision needed to make it ready.
+
+Autonomous execution never permits:
 
 - Touching production Vercel, production Supabase, external account settings,
   production secrets, or GitHub Actions secrets.
-- Pushing directly to `main`, opening PRs that target `main`, or merging any
-  integration branch into `main` without Tony's explicit approval.
+- Pushing directly to `main`, merging into `main`, or merging any integration
+  branch into `main` without Tony's explicit approval.
 - Running destructive git operations such as `git reset --hard`, `push --force`,
   or discarding uncommitted work unless Tony gives a fresh explicit instruction.
 - Weakening privacy, consent, pseudonymization, safety logging, or encryption

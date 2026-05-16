@@ -27,6 +27,25 @@ slice plan for narrow work. For a multi-slice initiative, the ExecPlan is the
 higher-level document that defines what all slices need to include; the slice
 plan is the immediate red/green/refactor contract for the next PR.
 
+### Plan readiness and autonomy
+
+Executing a ready accepted plan is autonomous by default. A plan is ready when:
+
+- Tony has accepted it in chat, or it is checked in as the active plan for the
+  initiative.
+- It names the implementation scope and target base branch.
+- It defines validation gates, including targeted tests and required full-suite
+  checks when applicable.
+- It has no unresolved product, safety, privacy, or architecture decisions that
+  block the first implementation slice.
+- Its stop conditions fit the hard-stop rules in `AGENTS.md` and this workflow.
+
+When those conditions are met, proceed through branch creation, TDD,
+verification, local review, commit, push, PR creation or update, GitHub reviewer
+polling, review fixes, and allowed squash-merge without asking for routine
+confirmation. If a plan is not ready, ask only for the specific missing decision
+that blocks implementation.
+
 ---
 
 ## Git
@@ -179,11 +198,11 @@ review.
    - **Decide** — when the tradeoff is genuinely the human author's, surface it and wait.
 
 6. **Only after the review response is settled** do you make code changes or
-   stage, commit, or push. In a normal human-directed run, wait for the author to
-   approve the response. In a pre-authorized autonomous run, apply
-   blocking-correct fixes without a separate approval unless the finding hits a
-   documented stop condition such as product scope, safety/privacy boundaries,
-   production access, or a merge to `main`.
+   stage, commit, or push. In a ready accepted plan, apply blocking-correct
+   fixes without a separate approval unless the finding hits a documented stop
+   condition such as product scope, safety/privacy boundaries, production
+   access, or a merge to `main`. In a non-plan ad hoc run, wait for the author
+   to approve the response before changing code.
 
 Scope: applies before every commit that contains non-documentation changes. If a
 follow-up edit changes code after review, run another subagent review before
@@ -219,8 +238,8 @@ Rules:
 - `supabase db reset`, applying migrations, `supabase gen types` against the _local_ stack
 - Running scripts that only touch local state
 
-**Claude asks first by default, but may proceed when the active task or planning
-doc explicitly pre-authorizes an autonomous run:**
+**Claude asks first for ad hoc work, but proceeds automatically when executing a
+ready accepted plan:**
 
 - Starting the long-running dev server (`npm run dev`)
 - Starting Docker / `supabase start` / `supabase stop`
@@ -238,17 +257,17 @@ doc explicitly pre-authorizes an autonomous run:**
 - External accounts (GitHub Actions secrets, Vercel env vars, domain config)
 - Creating new GitHub repositories unless Tony explicitly requested that exact
   action
-- Anything that targets `main` unless Tony explicitly requested that exact
-  action
+- Pushing directly to `main` or merging into `main` unless Tony explicitly
+  requested that exact action
 - Destructive git ops (`reset --hard`, `push --force`, deleting branches not
   created by the active run, discarding uncommitted work) unless Tony gives a
   fresh explicit instruction
 - Product scope decisions, or changes that would weaken privacy, consent,
   pseudonymization, safety logging, or encryption boundaries
 
-For Zone 3 (UI) work, Claude writes the Playwright E2E test. In a
-pre-authorized autonomous run, start the dev server needed to run it; otherwise
-ask before starting the dev server.
+For Zone 3 (UI) work, Claude writes the Playwright E2E test. When executing a
+ready accepted plan, start the dev server needed to run it; otherwise ask before
+starting the dev server.
 
 ---
 
