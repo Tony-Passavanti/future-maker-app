@@ -271,7 +271,7 @@ Recommended branches:
 Both slices are non-documentation changes, so follow the full repository TDD
 and review process:
 
-- State the CLAUDE.md plan before editing code.
+- State the AGENTS.md slice plan before editing code.
 - Write the first failing test and capture red output.
 - Implement the minimum green change.
 - Run the targeted test and capture green output.
