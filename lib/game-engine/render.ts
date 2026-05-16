@@ -1,5 +1,6 @@
 import { PLAYER_JUMP_DURATION_MS } from "./runtime";
 import type {
+  GameAssetAnimation,
   GameDocument,
   GameEntity,
   GameScene,
@@ -275,6 +276,14 @@ const createRenderItem = (
     if (!asset) {
       return undefined;
     }
+    const animation = selectAssetAnimation(
+      asset.animations,
+      selectAnimationName(entity, runtime, visual.animation),
+    );
+    const src =
+      (animation
+        ? selectAnimationFrame(animation, runtime.player.animationElapsedMs)
+        : undefined) ?? asset.src;
 
     return {
       type: "asset",
@@ -283,8 +292,8 @@ const createRenderItem = (
       position,
       size: { ...runtimeEntity.size },
       assetId: asset.id,
-      src: asset.src,
-      ...(visual.animation ? { animation: visual.animation } : {}),
+      src,
+      ...(animation ? { animation: animation.name } : {}),
       ...(visual.tint ? { tint: visual.tint } : {}),
       opacity: visual.opacity,
     };
@@ -300,6 +309,45 @@ const createRenderItem = (
     color: visual.color,
     opacity: visual.opacity,
   };
+};
+
+const selectAnimationName = (
+  entity: GameEntity,
+  runtime: GameRuntimeState,
+  visualAnimation: string | undefined,
+): string | undefined => {
+  if (entity.id !== runtime.playerEntityId) {
+    return visualAnimation;
+  }
+
+  return `${runtime.player.animationState}-${runtime.player.facing}`;
+};
+
+const selectAssetAnimation = (
+  animations: GameAssetAnimation[],
+  animationName: string | undefined,
+): GameAssetAnimation | undefined => {
+  if (!animationName) {
+    return undefined;
+  }
+
+  return animations.find((animation) => animation.name === animationName);
+};
+
+const selectAnimationFrame = (
+  animation: GameAssetAnimation,
+  elapsedMs: number,
+): string | undefined => {
+  const frames = animation.frames.filter((frame) => frame.trim() !== "");
+  if (frames.length === 0) {
+    return undefined;
+  }
+
+  const frameDurationMs = Math.max(1, animation.frameDurationMs);
+  const frameIndex =
+    Math.floor(Math.max(0, elapsedMs) / frameDurationMs) % frames.length;
+
+  return frames[frameIndex];
 };
 
 const getRenderPosition = (

@@ -53,6 +53,7 @@ describe("V1 game runtime state", () => {
       position: { x: 320, y: 352 },
       facing: "left",
       animationState: "idle",
+      animationElapsedMs: 0,
       jumpElapsedMs: 0,
     });
     expect(runtime.entitiesById.player.position).toEqual({ x: 320, y: 352 });
@@ -133,6 +134,41 @@ describe("V1 game runtime state", () => {
 
     expect(nextRuntime.player.animationState).toBe("jump");
     expect(nextRuntime.player.jumpElapsedMs).toBe(100);
+  });
+
+  it("tracks diagonal facing and elapsed animation time while walking", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    const firstStep = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 1,
+        moveY: 1,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+    const secondStep = stepRuntime(normalized.document, firstStep, {
+      input: {
+        moveX: 1,
+        moveY: 1,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(firstStep.player.facing).toBe("down-right");
+    expect(firstStep.player.animationState).toBe("walk");
+    expect(firstStep.player.animationElapsedMs).toBe(0);
+    expect(secondStep.player.facing).toBe("down-right");
+    expect(secondStep.player.animationState).toBe("walk");
+    expect(secondStep.player.animationElapsedMs).toBe(100);
   });
 
   it("transitions from ready to playing after a valid step", () => {

@@ -4,6 +4,7 @@ import type {
   GameEntity,
   GameRuntimeState,
   GameScene,
+  Direction,
   RuntimeStepOptions,
   RuntimeEntityState,
   Vector2,
@@ -40,6 +41,7 @@ export const createRuntimeState = (
       position: { ...spawn.position },
       facing: spawn.facing,
       animationState: "idle",
+      animationElapsedMs: 0,
       jumpElapsedMs: 0,
     },
     entitiesById: Object.fromEntries(
@@ -175,6 +177,7 @@ export const stepRuntime = (
       ...nextRuntime.player,
       position: { ...playerRuntimeEntity.position },
       animationState: "idle",
+      animationElapsedMs: 0,
       jumpElapsedMs: 0,
     };
     return nextRuntime;
@@ -286,27 +289,42 @@ const syncPlayerState = (
     (wasJumping || jump) &&
     nextJumpElapsedMs < PLAYER_JUMP_DURATION_MS;
 
+  const nextFacing = isReadyReset
+    ? runtime.player.facing
+    : directionFromMovement(movement) ?? runtime.player.facing;
+  const nextAnimationState = isJumping
+    ? "jump"
+    : isReadyReset || (movement.x === 0 && movement.y === 0)
+      ? "idle"
+      : "walk";
+  const animationContinues =
+    runtime.player.facing === nextFacing &&
+    runtime.player.animationState === nextAnimationState;
+
   runtime.player = {
     ...runtime.player,
     position: { ...playerRuntimeEntity.position },
-    facing: isReadyReset
-      ? runtime.player.facing
-      : directionFromMovement(movement) ?? runtime.player.facing,
-    animationState: isJumping
-      ? "jump"
-      : isReadyReset || (movement.x === 0 && movement.y === 0)
-        ? "idle"
-        : "walk",
+    facing: nextFacing,
+    animationState: nextAnimationState,
+    animationElapsedMs: animationContinues
+      ? runtime.player.animationElapsedMs + deltaMs
+      : 0,
     jumpElapsedMs: isJumping ? nextJumpElapsedMs : 0,
   };
 };
 
-const directionFromMovement = (movement: Vector2) => {
+const directionFromMovement = (movement: Vector2): Direction | null => {
   if (movement.x === 0 && movement.y === 0) {
     return null;
   }
 
-  if (Math.abs(movement.x) > Math.abs(movement.y)) {
+  if (movement.x !== 0 && movement.y !== 0) {
+    const vertical = movement.y > 0 ? "down" : "up";
+    const horizontal = movement.x > 0 ? "right" : "left";
+    return `${vertical}-${horizontal}`;
+  }
+
+  if (movement.x !== 0) {
     return movement.x > 0 ? "right" : "left";
   }
 
@@ -411,6 +429,7 @@ const processTriggers = (
         position: { ...spawn.position },
         facing: spawn.facing,
         animationState: "idle",
+        animationElapsedMs: 0,
         jumpElapsedMs: 0,
       };
       runtime.status = "ready";
@@ -500,6 +519,7 @@ const transitionToScene = (
     position: { ...targetSpawn.position },
     facing: facingAfterTransition ?? targetSpawn.facing,
     animationState: "idle",
+    animationElapsedMs: 0,
     jumpElapsedMs: 0,
   };
   runtime.entitiesById[targetPlayer.id] =

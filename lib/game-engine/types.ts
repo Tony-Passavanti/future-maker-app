@@ -201,7 +201,15 @@ export type InventoryItemDefinition = {
   description?: string;
 };
 
-export type Direction = "up" | "down" | "left" | "right";
+export type Direction =
+  | "up"
+  | "down"
+  | "left"
+  | "right"
+  | "up-left"
+  | "up-right"
+  | "down-left"
+  | "down-right";
 
 export type SpawnPoint = {
   id: string;
@@ -370,6 +378,7 @@ export type RuntimePlayerState = {
   position: Vector2;
   facing: Direction;
   animationState: "idle" | "walk" | "crouch" | "jump";
+  animationElapsedMs: number;
   jumpElapsedMs: number;
 };
 

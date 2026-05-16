@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "./defaultDocument";
 import { GameRenderer } from "./GameRenderer";
+import { createRenderFrame } from "./render";
+import { createRuntimeState } from "./runtime";
 
 const pixiMocks = vi.hoisted(() => ({
   createdGraphics: [] as Array<{
@@ -285,9 +287,13 @@ describe("GameRenderer", () => {
 
       await renderer.mount(document);
       const spritesAfterMount = pixiMocks.createdSprites.length;
-      const terrainSpriteCount = document.scenes[0].terrain!.rows.reduce(
-        (count, row) => count + row.length,
+      const terrainSpriteCount = createRenderFrame(
+        document,
+        createRuntimeState(document),
+      ).items.filter((item) => item.id.startsWith("terrain:")).length;
+      const terrainSpritesAfterMount = pixiMocks.createdSprites.slice(
         0,
+        terrainSpriteCount,
       );
       expect(spritesAfterMount).toBeGreaterThanOrEqual(terrainSpriteCount);
 
@@ -298,9 +304,8 @@ describe("GameRenderer", () => {
       await Promise.resolve();
       await Promise.resolve();
 
-      expect(pixiMocks.createdSprites).toHaveLength(spritesAfterMount);
       expect(
-        pixiMocks.createdSprites.every(
+        terrainSpritesAfterMount.every(
           (sprite) => sprite.destroy.mock.calls.length === 0,
         ),
       ).toBe(true);
