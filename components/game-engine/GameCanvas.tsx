@@ -135,8 +135,9 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
       />
       {runtimeView.activePrompt ? (
         <div
+          aria-live="polite"
           data-testid="game-engine-active-prompt"
-          className="bg-background/95 text-foreground border-border absolute bottom-4 left-1/2 -translate-x-1/2 rounded-md border px-3 py-2 text-sm font-medium shadow-sm"
+          className="sr-only"
         >
           {runtimeView.activePrompt}
         </div>
