@@ -11,7 +11,7 @@ import { createRenderFrame } from "./render";
 import { createRuntimeState } from "./runtime";
 
 describe("V1 game render frame", () => {
-  it("sorts primitives by layer and scene order", () => {
+  it("sorts render items by layer and scene order", () => {
     const document = createDefaultGameDocument();
     const runtime = createRuntimeState(document);
 
@@ -20,7 +20,13 @@ describe("V1 game render frame", () => {
     expect(frame.backgroundColor).toBe("#8fcf7a");
     expect(frame.items[0]).toEqual(
       expect.objectContaining({
-        id: "bridge-crossing-01",
+        id: "terrain:forest-crossing:0:0:base",
+        type: "asset",
+        layer: -100,
+      }),
+    );
+    expect(frame.items.find((item) => item.id === "bridge-crossing-01")).toEqual(
+      expect.objectContaining({
         type: "primitive",
         layer: 0,
       }),
@@ -59,6 +65,86 @@ describe("V1 game render frame", () => {
       height: 722,
       hasNonTransparentPixel: true,
     });
+  });
+
+  it("renders starter terrain tiles from document asset references", () => {
+    const document = createDefaultGameDocument();
+    const frame = createRenderFrame(document, createRuntimeState(document));
+    const boundaryAsset = document.assets.find(
+      (asset) => asset.id === "forest-boundary-01",
+    );
+    const waterAsset = document.assets.find(
+      (asset) => asset.id === "water-connect-06",
+    );
+    const pathAsset = document.assets.find(
+      (asset) => asset.id === "dirt-connect-10",
+    );
+
+    expect(boundaryAsset).toBeDefined();
+    expect(waterAsset).toBeDefined();
+    expect(pathAsset).toBeDefined();
+    expect(frame.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "terrain:forest-crossing:0:0:base",
+          type: "asset",
+          assetId: "forest-boundary-01",
+          src: boundaryAsset?.src,
+          position: { x: 0, y: 0 },
+          size: { width: 64, height: 64 },
+          layer: -100,
+        }),
+        expect.objectContaining({
+          id: "terrain:forest-crossing:15:1:overlay",
+          type: "asset",
+          assetId: "water-connect-06",
+          src: waterAsset?.src,
+          position: { x: 960, y: 64 },
+          size: { width: 64, height: 64 },
+          layer: -99,
+        }),
+        expect.objectContaining({
+          id: "terrain:forest-crossing:27:2:overlay",
+          type: "asset",
+          assetId: "dirt-connect-10",
+          src: pathAsset?.src,
+          position: { x: 1728, y: 128 },
+          size: { width: 64, height: 64 },
+          layer: -99,
+        }),
+      ]),
+    );
+  });
+
+  it("keeps generated terrain ids outside the entity id namespace", () => {
+    const document = createDefaultGameDocument();
+    document.scenes[0].entities.push({
+      id: "terrain-forest-crossing-0-0-base",
+      name: "Terrain Named Decoration",
+      kind: "decoration",
+      components: {
+        transform: {
+          position: { x: 64, y: 64 },
+          size: { width: 16, height: 16 },
+          layer: 1,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#ffffff",
+          opacity: 1,
+        },
+      },
+    });
+
+    const frame = createRenderFrame(document, createRuntimeState(document));
+
+    expect(frame.items.map((item) => item.id)).toEqual(
+      expect.arrayContaining([
+        "terrain:forest-crossing:0:0:base",
+        "terrain-forest-crossing-0-0-base",
+      ]),
+    );
   });
 
   it("uses player jump height while rendering a jump frame", () => {

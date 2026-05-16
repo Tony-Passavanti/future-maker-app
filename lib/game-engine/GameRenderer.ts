@@ -41,6 +41,7 @@ export class GameRenderer {
   private scene = new Container();
   private runtime: GameRuntimeState;
   private currentDocument: GameDocument;
+  private displayObjects = new Map<string, RenderDisplayObjectRecord>();
   private readonly onRuntimeUpdate?: (view: GameRuntimeView) => void;
   private input: RuntimeInputState = {
     moveX: 0,
@@ -111,7 +112,7 @@ export class GameRenderer {
     this.destroyed = true;
     this.unbindInput();
     this.stopAnimationLoop();
-    destroyRemovedChildren(this.scene);
+    this.destroyCachedDisplayObjects();
     if (typeof this.app?.stop === "function") {
       this.app.stop();
     }
@@ -128,21 +129,51 @@ export class GameRenderer {
       return;
     }
 
-    destroyRemovedChildren(this.scene);
+    const previousDisplayObjects = this.displayObjects;
+    const nextDisplayObjects = new Map<string, RenderDisplayObjectRecord>();
+    this.displayObjects = nextDisplayObjects;
+    this.scene.removeChildren();
 
     for (const item of frame.items) {
-      const displayObject = await createDisplayObject(item);
+      const signature = getDisplayObjectSignature(item);
+      const previousRecord = previousDisplayObjects.get(item.id);
+      previousDisplayObjects.delete(item.id);
+      let displayObject = previousRecord?.displayObject;
+      if (!displayObject || previousRecord?.signature !== signature) {
+        if (displayObject) {
+          destroyDisplayObject(displayObject);
+        }
+        displayObject = await createDisplayObject(item);
+      } else {
+        updateDisplayObject(displayObject, item);
+      }
+
       if (this.destroyed) {
-        displayObject.destroy({
-          children: true,
-          texture: false,
-          textureSource: false,
-        });
+        destroyDisplayObject(displayObject);
+        for (const previousRecord of previousDisplayObjects.values()) {
+          destroyDisplayObject(previousRecord.displayObject);
+        }
         return;
       }
 
+      nextDisplayObjects.set(item.id, {
+        displayObject,
+        signature,
+      });
       this.scene.addChild(displayObject);
     }
+
+    for (const previousRecord of previousDisplayObjects.values()) {
+      destroyDisplayObject(previousRecord.displayObject);
+    }
+  }
+
+  private destroyCachedDisplayObjects() {
+    for (const record of this.displayObjects.values()) {
+      destroyDisplayObject(record.displayObject);
+    }
+    this.displayObjects.clear();
+    this.scene.removeChildren();
   }
 
   private bindInput() {
@@ -363,18 +394,20 @@ const isGameInputCode = (code: string): boolean => {
   }
 };
 
-const createDisplayObject = async (item: RenderItem) => {
+type RenderDisplayObject = Sprite | Graphics;
+
+type RenderDisplayObjectRecord = {
+  displayObject: RenderDisplayObject;
+  signature: string;
+};
+
+const createDisplayObject = async (
+  item: RenderItem,
+): Promise<RenderDisplayObject> => {
   if (item.type === "asset") {
     const texture = await loadTexture(item.src);
     const sprite = new Sprite(texture);
-    sprite.x = item.position.x;
-    sprite.y = item.position.y;
-    sprite.width = item.size.width;
-    sprite.height = item.size.height;
-    sprite.alpha = item.opacity;
-    if (item.tint) {
-      sprite.tint = item.tint;
-    }
+    updateAssetSprite(sprite, item);
 
     return sprite;
   }
@@ -400,14 +433,50 @@ const createDisplayObject = async (item: RenderItem) => {
   return graphics;
 };
 
-const destroyRemovedChildren = (container: Container) => {
-  for (const child of container.removeChildren()) {
-    child.destroy({
-      children: true,
-      texture: false,
-      textureSource: false,
-    });
+const updateDisplayObject = (
+  displayObject: RenderDisplayObject,
+  item: RenderItem,
+) => {
+  if (item.type === "asset" && displayObject instanceof Sprite) {
+    updateAssetSprite(displayObject, item);
   }
+};
+
+const updateAssetSprite = (
+  sprite: Sprite,
+  item: Extract<RenderItem, { type: "asset" }>,
+) => {
+  sprite.x = item.position.x;
+  sprite.y = item.position.y;
+  sprite.width = item.size.width;
+  sprite.height = item.size.height;
+  sprite.alpha = item.opacity;
+  sprite.tint = item.tint ?? 0xffffff;
+};
+
+const getDisplayObjectSignature = (item: RenderItem): string => {
+  if (item.type === "asset") {
+    return `asset:${item.src}`;
+  }
+
+  return [
+    "primitive",
+    item.shape,
+    item.color,
+    item.opacity,
+    item.position.x,
+    item.position.y,
+    item.size.width,
+    item.size.height,
+  ].join(":");
+};
+
+const destroyDisplayObject = (displayObject: RenderDisplayObject) => {
+  displayObject.destroy({
+    children: true,
+    texture: false,
+    textureSource: false,
+  });
 };
 
 const loadTexture = async (src: string): Promise<Texture> => {

@@ -15,17 +15,6 @@ const playerAnimationDirections = [
   "down-right",
 ] as const;
 
-export const bundledStarterAssetIds = [
-  "hero-sprite",
-  "gem-01",
-  "treasure-chest-closed",
-  "treasure-chest-open",
-  "message-panel",
-  "forest-ground-tile",
-] as const;
-
-export type BundledStarterAssetId = (typeof bundledStarterAssetIds)[number];
-
 export type BundledAssetRole =
   | "player-character"
   | "npc"
@@ -80,7 +69,7 @@ const forestGroundTiles = [
   "grass-02",
   "grass-03",
   "grass-04",
-];
+] as const;
 
 const dirtPathTiles = [
   "dirt-center-01",
@@ -111,7 +100,7 @@ const dirtPathTiles = [
   "dirt-edge-n",
   "dirt-edge-s",
   "dirt-edge-w",
-];
+] as const;
 
 const waterTiles = [
   "water-01",
@@ -141,7 +130,22 @@ const waterTiles = [
   "water-corner-nw",
   "water-corner-se",
   "water-corner-sw",
-];
+] as const;
+
+export const bundledStarterAssetIds = [
+  "hero-sprite",
+  "gem-01",
+  "treasure-chest-closed",
+  "treasure-chest-open",
+  "message-panel",
+  "forest-ground-tile",
+  ...forestGroundTiles,
+  ...dirtPathTiles,
+  ...waterTiles,
+  "bridge-horizontal",
+] as const;
+
+export type BundledStarterAssetId = (typeof bundledStarterAssetIds)[number];
 
 const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
   {
@@ -349,8 +353,8 @@ const bundledAssetCatalogEntries: BundledAssetCatalogEntry[] = [
     setMembers: {
       grass: forestGroundTiles.filter((id) => id.startsWith("grass")),
       forestFloor: ["forest-ground-tile", "forest-floor-01"],
-      path: dirtPathTiles,
-      water: waterTiles,
+      path: [...dirtPathTiles],
+      water: [...waterTiles],
       bridge: "bridge-horizontal",
     },
   },
@@ -418,7 +422,7 @@ export const createBundledStarterAssets = (): GameAsset[] =>
     "gem-01",
     "treasure-chest",
     "message-panel",
-    "forest-ground-tile",
+    "forest-terrain-palette",
   ]);
 
 const createBundledAssetManifest = (entryIds: string[]): GameAsset[] =>

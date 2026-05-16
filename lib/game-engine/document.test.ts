@@ -290,6 +290,59 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("preserves starter terrain rows and manifest-backed terrain palette assets", () => {
+    const result = normalizeGameDocument(createDefaultGameDocument());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const terrain = result.document.scenes[0].terrain;
+    expect(terrain).toEqual(
+      expect.objectContaining({
+        tileSize: 64,
+        layer: -100,
+        rows: expect.arrayContaining([
+          "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+          "XGGGGGGGGGGGGGGWWGGGGGGGGPPPEX",
+          "XSPPGGGGGGGGGGGGWWGGGGGGGGGGGX",
+        ]),
+      }),
+    );
+    expect(terrain?.rows).toHaveLength(20);
+    expect(terrain?.palette.W).toEqual(
+      expect.objectContaining({
+        terrain: "water",
+        walkable: false,
+        baseAssetIds: expect.arrayContaining(["grass-01"]),
+        overlayAssetIds: expect.arrayContaining(["water-connect-06"]),
+        connectsTo: ["water", "bridge"],
+      }),
+    );
+  });
+
+  it("rejects terrain palette assets that reference missing manifest items", () => {
+    const document = createDefaultGameDocument();
+    document.scenes[0].terrain!.palette.G.baseAssetIds = ["missing-tile"];
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected missing terrain asset references to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_reference",
+          path: "scenes[0].terrain.palette.G.baseAssetIds[0]",
+        }),
+      ]),
+    );
+  });
+
   it("rejects duplicate entity ids without falling back to the default document", () => {
     const duplicate = createDefaultGameDocument();
     duplicate.scenes[0].entities[1].id = duplicate.scenes[0].entities[0].id;
