@@ -1,5 +1,6 @@
-import Image from "next/image";
+import { ShieldCheck } from "lucide-react";
 
+import { AuthEntryLayout } from "@/components/brand/AuthEntryLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,16 +18,19 @@ const BIRTH_YEAR_OPTIONS = Array.from(
 
 export default function OnboardingPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-8 p-6">
-      {/* Logo — see docs/development/brand.md. */}
-      <Image
-        src="/LOGO_ANIMATED_ROCKET.svg"
-        alt="Future Maker Studio"
-        width={192}
-        height={192}
-        priority
-      />
-      <Card className="w-full max-w-lg">
+    <AuthEntryLayout
+      title="Set up a child profile"
+      supportingCopy="Create the profile and consent settings that keep game building parent-guided."
+      eyebrow="Parent setup"
+      showWordmark={false}
+      footer={
+        <span className="inline-flex items-center gap-1.5">
+          <ShieldCheck className="size-4" aria-hidden="true" />
+          Required consent choices stay visible before you continue.
+        </span>
+      }
+    >
+      <Card className="border-border/70 w-full rounded-lg border shadow-sm">
         <CardHeader>
           <CardTitle className="text-2xl">
             Set up your child&rsquo;s profile
@@ -34,39 +38,41 @@ export default function OnboardingPage() {
         </CardHeader>
         <CardContent>
           <form action={completeOnboarding} className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="displayName">Child&rsquo;s display name</Label>
-              <Input
-                id="displayName"
-                name="displayName"
-                type="text"
-                required
-                maxLength={50}
-              />
-            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="displayName">Child&rsquo;s display name</Label>
+                <Input
+                  id="displayName"
+                  name="displayName"
+                  type="text"
+                  required
+                  maxLength={50}
+                />
+              </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="birthYear">Birth year</Label>
-              <select
-                id="birthYear"
-                name="birthYear"
-                required
-                defaultValue=""
-                className="border-input bg-background h-9 rounded-md border px-3 text-sm shadow-sm"
-              >
-                <option value="" disabled>
-                  Select year
-                </option>
-                {BIRTH_YEAR_OPTIONS.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="birthYear">Birth year</Label>
+                <select
+                  id="birthYear"
+                  name="birthYear"
+                  required
+                  defaultValue=""
+                  className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-lg border px-3 text-sm shadow-sm outline-none focus-visible:ring-3"
+                >
+                  <option value="" disabled>
+                    Select year
                   </option>
-                ))}
-              </select>
+                  {BIRTH_YEAR_OPTIONS.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            <fieldset className="flex flex-col gap-4">
-              <legend className="text-sm font-medium">
+            <fieldset className="border-border/70 bg-muted/20 flex flex-col gap-4 rounded-lg border p-4">
+              <legend className="bg-card px-2 text-sm font-medium">
                 Data &amp; research permissions
               </legend>
               {CONSENT_SCOPES.map((scope) => (
@@ -97,6 +103,6 @@ export default function OnboardingPage() {
           </form>
         </CardContent>
       </Card>
-    </main>
+    </AuthEntryLayout>
   );
 }
