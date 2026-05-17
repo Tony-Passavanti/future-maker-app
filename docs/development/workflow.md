@@ -46,6 +46,20 @@ polling, review fixes, and allowed squash-merge without asking for routine
 confirmation. If a plan is not ready, ask only for the specific missing decision
 that blocks implementation.
 
+### Parallel planning
+
+For a multi-agent initiative, the accepted ExecPlan is the coordinator contract.
+It must contain a `Parallelization Plan` before parallel work starts. That
+section identifies the slice dependency order, which slices may run at the same
+time, which files or directories each slice owns, which files each slice must
+avoid, the target base branch, and any shared-risk files that are locked to one
+serialized slice.
+
+Agents may start all currently eligible parallel slices without asking Tony for
+routine confirmation when the ExecPlan is ready and explicitly marks those
+slices as parallel-eligible. Do not infer parallel eligibility from vague prose:
+if the plan does not name a slice as parallel-eligible, run it in order.
+
 ---
 
 ## Git
@@ -65,6 +79,65 @@ that blocks implementation.
   branch and target PRs back to that branch. Example: `feat/new-engine-v1` is
   the Pixi/new-engine integration branch, so its slice branches start from and
   target `feat/new-engine-v1`, not `main`.
+
+### Parallel agents and worktrees
+
+Use Git worktrees for parallel implementation. One implementation agent means
+one worktree, one branch, and one slice PR. This keeps uncommitted files,
+generated artifacts, local test output, and branch state isolated from other
+agents.
+
+Create parallel worktrees from the authorized base branch named by the
+ExecPlan. For independent single-slice work the base is usually `main`. For an
+initiative with a named integration branch, the base is that integration branch.
+
+Example:
+
+```powershell
+cd C:\Users\Tony Passavanti\code\future-maker-studio
+git -C future-maker-app fetch origin
+git -C future-maker-app worktree add -b feat/example-slice-a .\future-maker-app-slice-a origin/feat/example-integration
+git -C future-maker-app worktree add -b feat/example-slice-b .\future-maker-app-slice-b origin/feat/example-integration
+```
+
+If using a local base branch name instead of `origin/<branch>`, first
+fast-forward that local branch to the fetched remote so new worktrees do not
+start from stale code.
+
+Each slice brief must state:
+
+- behavior, zone, test level, first failing test, why it fails now, out of
+  scope, and likely files, as required by `AGENTS.md`
+- target base branch and PR base
+- owned files or directories
+- files or directories to avoid
+- whether the slice may run in parallel and which dependencies must land first
+- local dev-server port if the slice needs a running Next.js server
+
+Do not run two implementation agents in the same worktree. Do not let two active
+parallel slices edit the same owned file unless the ExecPlan has been updated to
+serialize or reassign that file.
+
+Shared-risk files are serialized by default. Only one active slice owns them at
+a time unless Tony or the accepted ExecPlan explicitly assigns otherwise:
+
+- `package.json`, `package-lock.json`, and dependency install decisions
+- `supabase/migrations/**`, `supabase/seed.sql`, and generated DB types
+- `docs/product/working-features.md`
+- global app shell, routing, theme, and layout files
+- auth, consent, pseudonymization, safety logging, and encryption boundaries
+- broad refactors, file moves, or naming changes that affect many slices
+
+If a parallel agent discovers it must touch a shared-risk file it does not own,
+it stops and reports the blocker instead of editing around the plan. The
+coordinator then updates the ExecPlan, serializes the work, or reassigns file
+ownership.
+
+Worktrees isolate files, not ports or shared services. Use distinct dev-server
+ports for UI work, for example `npm run dev -- -p 3001` and
+`npm run dev -- -p 3002`. Treat the local Supabase stack as shared local
+infrastructure: do not run `supabase db reset`, add migrations, or regenerate DB
+types concurrently from multiple worktrees.
 
 ### Commits — Conventional Commits
 
@@ -88,9 +161,20 @@ Format: `<type>: <subject>`
 
 ### Last step of every slice: update `docs/product/working-features.md`
 
-Before opening the PR, update `docs/product/working-features.md` so it reflects what will be true once this slice merges. This is non-negotiable — the file is the single source of truth for "what actually works right now and how to prove it." Include the change in the same commit (or a final commit on the branch), not a follow-up PR.
+Before opening the PR, update `docs/product/working-features.md` so it reflects
+what will be true once this slice merges when the slice changes documented
+user-visible behavior. The file is the high-level source of truth for "what
+actually works right now and how to prove it." Include the change in the same
+commit or a final commit on the branch, not a follow-up PR.
 
 Update means: new behavior gets a bullet under the relevant feature, broken/changed things get their entries corrected, and the "how to test" section gets whatever new command or manual step the slice introduced. If the slice adds zero user-visible behavior (pure refactor, tooling), say so explicitly in the PR description and leave the file untouched.
+
+For an accepted parallel ExecPlan, `docs/product/working-features.md` may be
+assigned to one serialized integration or documentation slice to avoid repeated
+merge conflicts. Parallel slice PRs that defer the update must say so in the PR
+description, for example: `Working features update: deferred to S4 integration
+slice per ExecPlan.` The initiative is not complete until the assigned slice
+updates the file to reflect the combined post-merge behavior.
 
 ### PR description
 

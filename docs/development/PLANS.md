@@ -8,13 +8,23 @@ In Future Maker Studio, use an ExecPlan for multi-slice, complex, risky, ambiguo
 
 For multi-slice work, the ExecPlan is the higher-level living document that explains the user goal, context, slice sequence, validation strategy, decisions, discoveries, and recovery notes. Each slice inside that initiative still needs its own `AGENTS.md` TDD plan before code is written, including behavior, zone, test level, first failing test, why it fails now, out of scope, and likely files.
 
+For multi-agent work, the ExecPlan must also include a `Parallelization Plan`.
+That section is the coordination source for which slices may run at the same
+time, which slices must run in order, which files each slice owns, which files
+are locked to one serialized slice, and which Git base branch all slice
+branches target. Parallel implementation work must use separate Git worktrees as
+described in `docs/development/workflow.md`.
+
 An accepted ExecPlan is autonomous by default once it is ready. Ready means it
 names the target base branch and merge policy, defines the first slice or
 milestone, names the validation commands, records any dependency decisions
 needed to start, and has no unresolved product, safety, privacy, or architecture
-decisions blocking implementation. If those conditions are true, the agent
-should execute the next slice without asking for routine confirmation. If any
-condition is missing, the agent should ask only for the missing decision and
+decisions blocking implementation. For parallel execution, ready also means the
+plan identifies the parallel-eligible slices, their dependencies, their file
+ownership, and any shared-risk files that must be serialized. If those
+conditions are true, the agent should execute the next slice, or the next set of
+currently eligible parallel slices, without asking for routine confirmation. If
+any condition is missing, the agent should ask only for the missing decision and
 then continue once it is resolved.
 
 When this document says to commit frequently, apply that within the repository workflow in `docs/development/workflow.md`: keep commits coherent, preserve one slice per PR, run the required local review and verification before committing non-documentation changes, and use the GitHub PR reviewer loop before merging.
@@ -73,6 +83,91 @@ Milestones are narrative, not bureaucracy. If you break the work into milestones
 
 Each milestone must be independently verifiable and incrementally implement the overall goal of the execution plan.
 
+## Parallelization Plan
+
+Every ExecPlan for a multi-agent initiative must contain a `Parallelization
+Plan`. This section describes the execution order in plain language and gives a
+coordinator enough information to start independent slices in separate worktrees
+without asking for another decision. If the initiative is intentionally serial,
+the section must say that and explain why.
+
+Use a slice graph. In this document, a slice graph is a list of slices where
+each slice names the earlier slices it depends on. A slice may run in parallel
+only when all of its dependencies are complete and its write ownership does not
+overlap any other active slice.
+
+For each slice, state:
+
+- the slice ID and short behavior
+- whether it is serial or parallel-eligible
+- which earlier slices it depends on
+- which other slices it may run beside
+- the target base branch and PR base branch
+- the files or directories it owns
+- the files or directories it must avoid
+- any shared-risk files it locks
+- the local dev-server port if UI work needs a running server
+- the validation commands required before review
+- whether it updates `docs/product/working-features.md` or defers that update
+  to a named serialized slice
+
+Shared-risk files are files where small edits can affect many slices or create
+merge conflicts even when the code compiles. They are serialized by default.
+Examples in this repository include dependency files, Supabase migrations,
+generated DB types, `docs/product/working-features.md`, global layout or theme
+files, and auth, consent, pseudonymization, safety logging, or encryption
+boundaries.
+
+An accepted ExecPlan may authorize automatic parallel work by saying which
+slices are parallel-eligible. When that is present, a coordinator may start every
+currently eligible slice in its own worktree and branch. If the plan does not
+explicitly name a slice as parallel-eligible, run it in order.
+
+Example structure:
+
+    ## Parallelization Plan
+
+    This initiative can run S2 and S3 in parallel after S1 lands. S4 is
+    serial because it validates the combined behavior and updates
+    docs/product/working-features.md.
+
+    - Slice S1: Add data model
+      Status: serial
+      Depends on: none
+      Parallel with: none
+      Target base: feat/example-initiative
+      Owns: supabase/migrations/**, types/database.types.ts
+      Avoids: app/**, components/**
+      Shared-risk locks: Supabase migrations, generated DB types
+      Working features update: deferred to S4
+
+    - Slice S2: Add editor UI
+      Status: parallel-eligible after S1
+      Depends on: S1
+      Parallel with: S3
+      Target base: feat/example-initiative
+      Owns: components/editor/**, tests/e2e/editor-example.spec.ts
+      Avoids: supabase/**, package.json, docs/product/working-features.md
+      Working features update: deferred to S4
+
+    - Slice S3: Add admin read view
+      Status: parallel-eligible after S1
+      Depends on: S1
+      Parallel with: S2
+      Target base: feat/example-initiative
+      Owns: app/admin/**, lib/admin/**
+      Avoids: components/editor/**, supabase/**
+      Working features update: deferred to S4
+
+    - Slice S4: Integration and product docs
+      Status: serial
+      Depends on: S2, S3
+      Parallel with: none
+      Target base: feat/example-initiative
+      Owns: docs/product/working-features.md and integration fixes discovered
+        while validating the combined behavior
+      Working features update: owns the combined update
+
 ## Living plans and design decisions
 
 - ExecPlans are living documents. As you make key design decisions, update the plan to record both the decision and the thinking behind it. Record all decisions in the `Decision Log` section.
@@ -108,6 +203,14 @@ Prefer additive code changes followed by subtractions that keep tests passing. P
     - [ ] Example partially completed step (completed: X; remaining: Y).
 
     Use timestamps to measure rates of progress.
+
+    ## Parallelization Plan
+
+    State whether this plan is serial or may use parallel agents. If parallel,
+    list each slice with its dependencies, parallel eligibility, target base
+    branch, owned files, avoided files, shared-risk locks, dev-server port if
+    needed, validation commands, and whether it owns or defers the
+    docs/product/working-features.md update.
 
     ## Surprises & Discoveries
 
