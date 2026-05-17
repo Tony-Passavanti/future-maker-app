@@ -1,0 +1,318 @@
+# Chat-only editor and application polish
+
+This ExecPlan is a living document. The sections `Progress`, `Surprises & Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to date as work proceeds.
+
+This plan follows `docs/development/PLANS.md`. Every implementation slice inside this plan must still start with the concise TDD plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
+
+## Purpose / Big Picture
+
+Future Maker Studio should feel like a kid directs an AI assistant to shape a game, not like a conventional property inspector with chat bolted on. After this work, the editor will keep preview, play mode, project rename, and Chatty, but it will remove direct game-authoring controls such as scene name, player speed, jump height, color inputs, manual save buttons, and legacy Platformer tuning controls. The only user-visible path for changing game content will be Chatty, including the existing generated-image approve/retry/cancel flow.
+
+The second half of the work is a visual and UX polish pass across the application. The result should look modern, professional, and cohesive with the existing Future Maker Studio brand: restrained app chrome, readable layouts, polished empty/loading/error states, a stronger chat-first editor, and responsive pages that do not overlap or feel like a quick demo.
+
+## Progress
+
+- [x] (2026-05-17 16:55-04:00) Read `AGENTS.md`, `Todo.md`, `docs/development/tdd-rules.md`, `docs/development/workflow.md`, `docs/development/PLANS.md`, and `docs/development/brand.md`.
+- [x] (2026-05-17 16:55-04:00) Created the long-running integration branch `feat/chat-only-editor-polish` from `main`.
+- [x] (2026-05-17 16:55-04:00) Read relevant Pixi/new-engine planning docs: `docs/Planning/NEW_ENGINE_V1_BUILD_PLAN.md`, `docs/Planning/NEW_ENGINE_IMPLEMENTATION_SLICES.md`, `docs/Planning/PIXI_JSON_GAME_DOCUMENT_CONTRACT.md`, `docs/Planning/PIXI_JSON_GAME_CUSTOMIZATION_EXECUTION_GUIDE.md`, and `docs/Planning/V1_EDITOR_DEMO_ENHANCEMENTS.md`.
+- [x] (2026-05-17 16:55-04:00) Audited the current editor code and found direct mutation controls in `components/game-engine/GameEditor.tsx` and `components/platformer/PlatformerEditor.tsx`.
+- [x] (2026-05-17 16:55-04:00) Wrote this ExecPlan as the active plan for the initiative.
+- [ ] Slice S1 removes visible Pixi V1 manual game controls.
+- [ ] Slice S2 removes visible legacy Platformer manual game controls.
+- [ ] Slice S3 polishes the chat-first editor and Chatty UX.
+- [ ] Slice S4 polishes the app shell, account hub, and game library.
+- [ ] Slice S5 polishes auth and onboarding surfaces.
+- [ ] Slice S6 polishes admin review surfaces.
+- [ ] Slice S7 validates the combined experience and updates product docs.
+
+## Parallelization Plan
+
+All slice branches target the integration branch `feat/chat-only-editor-polish`. No slice targets `main`. The integration branch must not be merged into `main` without Tony's explicit approval.
+
+S1 and S2 are serialized first because they define the new product contract: game changes happen through Chatty. The design slices may run in parallel only after S1 and S2 have landed, and only in separate Git worktrees with the file ownership below. `docs/product/working-features.md` is locked to S7 to avoid repeated merge conflicts; earlier user-visible slice PRs must say `Working features update: deferred to S7 integration slice per ExecPlan.`
+
+- Slice S0: Land the ExecPlan and integration branch
+  Status: serial
+  Depends on: none
+  Parallel with: none
+  Target base: `feat/chat-only-editor-polish`
+  Owns: `docs/Planning/CHAT_ONLY_EDITOR_POLISH_EXEC_PLAN.md`
+  Avoids: application code
+  Shared-risk locks: planning docs for this initiative
+  Dev-server port: none
+  Validation: `git diff --check`
+  Working features update: none; documentation-only planning
+
+- Slice S1: Pixi V1 editor exposes Chatty as the only game-authoring interface
+  Status: serial
+  Depends on: S0
+  Parallel with: none
+  Target base and PR base: `feat/chat-only-editor-polish`
+  Owns: `components/game-engine/GameEditor.tsx`, `components/game-engine/GameEditor.test.tsx`, Pixi editor E2E tests under `tests/e2e/pixi-*.spec.ts` and `tests/e2e/new-engine-*.spec.ts` that currently assert manual controls
+  Avoids: `components/platformer/**`, auth pages, admin pages, global theme files, Supabase migrations
+  Shared-risk locks: active Pixi editor layout and Pixi editor tests
+  Dev-server port: 3001
+  Validation: targeted Vitest for `components/game-engine`, targeted Playwright for Pixi editor/chat/play/image specs affected by removed controls, then `npm test`, `npm run lint`, and `npx tsc --noEmit`
+  Working features update: deferred to S7
+
+- Slice S2: Legacy Platformer editor exposes Chatty as the only game-authoring interface
+  Status: serial
+  Depends on: S1
+  Parallel with: none
+  Target base and PR base: `feat/chat-only-editor-polish`
+  Owns: `components/platformer/PlatformerEditor.tsx`, `components/platformer/PlatformerEditor.test.tsx`, `components/Chatty.tsx` only if needed for legacy-only disabled-state cleanup, and legacy Platformer E2E tests that currently assert manual tuning
+  Avoids: `components/game-engine/**`, Pixi Chatty tests, auth pages, admin pages, Supabase migrations
+  Shared-risk locks: legacy Platformer editor surface
+  Dev-server port: 3002
+  Validation: targeted Vitest for `components/platformer/PlatformerEditor.test.tsx` and `components/Chatty.test.tsx`, targeted Playwright for legacy Platformer editor/chat specs affected by removed controls, then `npm test`, `npm run lint`, and `npx tsc --noEmit`
+  Working features update: deferred to S7
+
+- Slice S3: Chat-first editor and Chatty UX polish
+  Status: parallel-eligible after S1 and S2
+  Depends on: S1, S2
+  Parallel with: S4, S5, S6
+  Target base and PR base: `feat/chat-only-editor-polish`
+  Owns: `components/game-engine/GameEditor.tsx`, `components/game-engine/PixiChattyPanel.tsx`, `components/Chatty.tsx`, editor-specific tests
+  Avoids: `app/signup/**`, `app/login/**`, `app/onboarding/**`, `app/(app)/my-account/**`, `app/(app)/my-games/**`, `app/admin/**`, `docs/product/working-features.md`
+  Shared-risk locks: editor and chat UI files
+  Dev-server port: 3003
+  Validation: targeted component tests for editor and Chatty, targeted Playwright for Pixi Chatty structured edit, image preview/accept/reject, full-screen play mode, then `npm test`, `npm run lint`, and `npx tsc --noEmit`
+  Working features update: deferred to S7
+
+- Slice S4: Protected app shell, account hub, and game library polish
+  Status: parallel-eligible after S1 and S2
+  Depends on: S1, S2
+  Parallel with: S3, S5, S6
+  Target base and PR base: `feat/chat-only-editor-polish`
+  Owns: `components/AppShellHeader.tsx`, `components/UserMenu.tsx`, `components/AppRouteSkeletons.tsx`, `app/(app)/my-account/page.tsx`, `app/(app)/my-games/page.tsx`, `app/(app)/my-games/loading.tsx`, route tests for app shell, my-account, and my-games
+  Avoids: editor components, auth pages, admin pages, `app/globals.css` unless the ExecPlan is updated to serialize token changes
+  Shared-risk locks: protected shell and project-list surfaces
+  Dev-server port: 3004
+  Validation: targeted Playwright for app-shell, my-account, my-games, new-game, and skeleton tests, then `npm test`, `npm run lint`, and `npx tsc --noEmit`
+  Working features update: deferred to S7
+
+- Slice S5: Auth and onboarding polish
+  Status: parallel-eligible after S1 and S2
+  Depends on: S1, S2
+  Parallel with: S3, S4, S6
+  Target base and PR base: `feat/chat-only-editor-polish`
+  Owns: `app/signup/**`, `app/login/**`, `app/onboarding/**`, `components/brand/**` only if needed, auth/onboarding tests
+  Avoids: protected shell, editor components, admin pages, `docs/product/working-features.md`
+  Shared-risk locks: public entry surfaces
+  Dev-server port: 3005
+  Validation: targeted Playwright for signup, login, onboarding, auth-pages-accessible, and wordmark regressions, then `npm test`, `npm run lint`, and `npx tsc --noEmit`
+  Working features update: deferred to S7
+
+- Slice S6: Admin review polish
+  Status: parallel-eligible after S1 and S2
+  Depends on: S1, S2
+  Parallel with: S3, S4, S5
+  Target base and PR base: `feat/chat-only-editor-polish`
+  Owns: `app/admin/page.tsx`, `app/admin/sessions/[id]/page.tsx`, admin route tests, admin helper tests only if display shape needs new derived fields
+  Avoids: editor components, auth pages, protected user app pages, Supabase migrations
+  Shared-risk locks: admin surfaces
+  Dev-server port: 3006
+  Validation: targeted Vitest for `lib/admin/*.test.ts` if helpers change, targeted Playwright for `tests/e2e/admin-sessions.spec.ts`, then `npm test`, `npm run lint`, and `npx tsc --noEmit`
+  Working features update: deferred to S7
+
+- Slice S7: Combined visual QA, product docs, and integration fixes
+  Status: serial
+  Depends on: S3, S4, S5, S6
+  Parallel with: none
+  Target base and PR base: `feat/chat-only-editor-polish`
+  Owns: `docs/product/working-features.md`, this ExecPlan, and small integration fixes discovered while validating the combined branch
+  Avoids: broad redesigns not required to make the combined slices coherent
+  Shared-risk locks: product docs and cross-surface integration fixes
+  Dev-server port: 3007
+  Validation: `npm test`, `npm run lint`, `npx tsc --noEmit`, relevant Playwright editor/auth/app/admin specs, and Browser visual QA at desktop and mobile widths for signup, login, onboarding, my-account, my-games, editor, image dialog, and admin session pages
+  Working features update: owns the combined update
+
+## Surprises & Discoveries
+
+- Observation: The active V1 Pixi editor still has direct manual controls for scene name, background, player name, player color, player speed, and player jump height, plus a Save button.
+  Evidence: `components/game-engine/GameEditor.tsx` renders the `Scene inspector` aside and calls `applyGameDocumentOperation` from input `onChange` handlers.
+
+- Observation: The legacy Platformer editor still has direct manual controls for Level 1 name and character color, plus a Save button.
+  Evidence: `components/platformer/PlatformerEditor.tsx` renders the `Manual tuning` section and calls `savePlatformerConfig`.
+
+- Observation: Several current Pixi E2E tests rely on manual controls as test fixtures rather than product-critical behavior.
+  Evidence: `tests/e2e/pixi-chatty-structured-edit.spec.ts`, `tests/e2e/pixi-full-screen-play-mode.spec.ts`, `tests/e2e/pixi-chatty-image-accept.spec.ts`, and `tests/e2e/pixi-chatty-night-forest.spec.ts` query labels such as `Player speed`.
+
+## Decision Log
+
+- Decision: Use `feat/chat-only-editor-polish` as the integration branch for this initiative.
+  Rationale: Tony requested a large scope of work whose slices merge into a new feature branch instead of `main`. The repository workflow permits long-running integration branches when Tony or a planning doc names one.
+  Date/Author: 2026-05-17 / Codex
+
+- Decision: Treat Chatty as the only game-content authoring path, including the generated-image approval dialog that starts from a Chatty prompt.
+  Rationale: This directly implements Tony's request while preserving the existing child-safety posture: prompts still go through consent checks, safety filtering, bounded operation schemas, document validation, and logging.
+  Date/Author: 2026-05-17 / Codex
+
+- Decision: Keep project rename outside the chat-only restriction.
+  Rationale: Renaming a project changes project metadata in `projects.name`; it is not a game document/config edit. The rename path is already RLS-scoped and does not bypass game-content safety boundaries.
+  Date/Author: 2026-05-17 / Codex
+
+- Decision: Keep play mode and in-game interactions outside the chat-only restriction.
+  Rationale: Playing, moving the character, and opening chests mutate runtime state or log play events; they do not author the saved game document. They are required for kids to test what Chatty created.
+  Date/Author: 2026-05-17 / Codex
+
+- Decision: Supersede earlier V1 planning language that allowed narrow manual controls for the active editor.
+  Rationale: `docs/Planning/NEW_ENGINE_V1_BUILD_PLAN.md` and the Pixi execution guide allowed limited manual controls during V1. Tony's new product direction is more specific and current: visible game-content changes should be Chatty-only.
+  Date/Author: 2026-05-17 / Codex
+
+- Decision: Defer `docs/product/working-features.md` updates to S7.
+  Rationale: This initiative may run parallel design slices after the chat-only foundation lands. Deferring the product-doc update avoids conflicts and lets the final slice describe the combined post-merge behavior accurately.
+  Date/Author: 2026-05-17 / Codex
+
+## Outcomes & Retrospective
+
+No implementation slice has landed yet. The expected outcome is an integration branch where the editor no longer presents direct manual game-editing controls and the app has a visibly more polished, chat-first user experience.
+
+## Context and Orientation
+
+This repository is a Next.js App Router application using React, TypeScript, Tailwind v4, shadcn-style UI components, Supabase, Vitest, and Playwright. Node is pinned to `25.0.0`.
+
+The protected app route group lives under `app/(app)`. The shared protected header is `components/AppShellHeader.tsx`. The account hub is `app/(app)/my-account/page.tsx`; the game library is `app/(app)/my-games/page.tsx`; the editor route is `app/(app)/games/[id]/page.tsx`.
+
+The editor route loads an owned project, determines whether it is a Pixi V1 project or a legacy Platformer project, opens an editor session through `EditorSessionProvider`, and renders one of two editor components. New projects currently use the Pixi V1 path. Legacy Platformer code remains for existing or seeded Platformer rows.
+
+The Pixi V1 editor is `components/game-engine/GameEditor.tsx`. It renders a Pixi preview through `components/game-engine/GameCanvas.tsx`, a Chatty panel through `components/game-engine/PixiChattyPanel.tsx`, and currently a manual `Scene inspector` with inputs. Pixi game documents are saved through versioned `game_documents` / `game_document_versions`; Chatty sends prompts to `sendPixiChattyMessage` in `app/(app)/games/[id]/actions.ts`, which uses structured operations and saves accepted document versions.
+
+The legacy Platformer editor is `components/platformer/PlatformerEditor.tsx`. It renders a preview through `components/platformer/PlatformerPreview.tsx`, Chatty through `components/Chatty.tsx`, and currently a `Manual tuning` section. Platformer Chatty and image paths live in `app/(app)/games/[id]/legacyPlatformerActions.ts`.
+
+Chatty means the in-app AI assistant. It must remain bounded: prompts pass through consent and safety checks, model outputs become structured operations, operations are validated, and accepted changes are persisted through existing server-side paths. Chatty must not write code, patch Pixi runtime files, bypass validation, or bypass logging.
+
+Manual game controls means visible form controls or buttons that directly edit saved game content or editable document/config state. Examples currently in scope for removal are `Scene name`, `World background`, `Player`, `Player color`, `Player speed`, `Player jump height`, `Level 1 name`, `Character color`, and manual game `Save` buttons. The project title rename control is not a manual game control under this plan.
+
+## Plan of Work
+
+Slice S1 starts with the Pixi V1 editor because it is the active path for newly created projects. Write a failing component or Playwright test asserting that the Pixi editor does not expose direct game-edit labels and still exposes Chatty and Play. Then remove the inspector input controls, direct `applyGameDocumentOperation` calls from visible inputs, manual-operation logging from the component, and the manual Save UI. Keep the preview, Play button, session gating, Chatty panel, and Chatty document-change callback. Update affected Pixi E2E tests so they verify Chatty changes via preview host attributes or persisted document state, not manual input values.
+
+Slice S2 applies the same product contract to the legacy Platformer editor. Write a failing component or Playwright test asserting no `Manual tuning`, `Level 1 name`, `Character color`, or manual game `Save` controls are visible. Remove those controls and their local dirty-state behavior while keeping preview, play mode, Chatty, image approval, and session logging. Update affected legacy tests so they use Chatty-driven changes or negative assertions.
+
+Slice S3 makes the editor feel intentionally chat-first rather than merely missing a side panel. Refine the editor layout, Chatty transcript, prompt entry, suggestion chips, image preview dialog, pending states, and empty states. Use lucide icons where commands benefit from icons. Keep the surface dense and useful, not marketing-like. Do not put cards inside cards, do not use decorative orbs/blobs, and keep text from overlapping at mobile and desktop widths.
+
+Slice S4 improves protected app chrome and project navigation. Polish the header, account hub, my-games list, cards, empty states, and loading skeletons. Keep the design utilitarian and scannable. This slice should make repeated app use feel cleaner without changing auth, project ownership, or creation semantics.
+
+Slice S5 improves public entry surfaces. Polish signup, login, and onboarding while honoring `docs/development/brand.md`: rocket logo sizing, wordmark use, DM Sans and Bricolage Grotesque, brand color contrast, and restrained page layouts. Preserve all auth and consent behavior.
+
+Slice S6 improves admin review surfaces. Make `/admin` and `/admin/sessions/[id]` easier to scan with better hierarchy, status treatment, responsive table handling, and empty/error states. Preserve the admin allowlist, service-role server-only boundary, and read-only behavior.
+
+Slice S7 validates the combined branch, updates `docs/product/working-features.md`, updates this ExecPlan with outcomes, and fixes small integration issues discovered during full visual QA. This slice should include Browser visual checks at desktop and mobile widths for the core surfaces.
+
+Before changing any Next.js route, API, convention, or file structure, the implementing agent must read the relevant guide under `node_modules/next/dist/docs/` as required by `AGENTS.md`. The current plan does not require route restructuring, but route page components are still App Router code and should be handled conservatively.
+
+## Concrete Steps
+
+Work from `C:\Users\Tony Passavanti\code\future-maker-studio\future-maker-app`.
+
+For each implementation slice:
+
+1. Ensure the integration branch is current:
+
+       git switch feat/chat-only-editor-polish
+       git fetch origin
+       git status --short --branch
+
+2. Create a slice branch from the integration branch:
+
+       git switch -c feat/<slice-slug>
+
+3. State the slice TDD plan in chat before code changes. Use the fields from `AGENTS.md`.
+
+4. Write the first failing test, run the targeted command, and capture the red output.
+
+5. Implement the minimum code for green, run the targeted command again, and capture the green output.
+
+6. Run required verification for the slice:
+
+       npm test
+       npm run lint
+       npx tsc --noEmit
+
+7. For slices with Playwright coverage, run the named specs. Playwright may start the dev server through the existing config, or the agent may start `npm run dev -- -p <slice-port>` when needed.
+
+8. For non-documentation slices, run the local Codex review loop before staging or committing:
+
+       git diff HEAD --stat
+       git diff HEAD --check
+       git diff HEAD
+       git diff feat/chat-only-editor-polish...HEAD --stat
+       git diff feat/chat-only-editor-polish...HEAD
+
+9. Triage every review finding, fix blocking-correct findings, rerun affected tests, and repeat review if code changes after review.
+
+10. Commit using Conventional Commits, push the slice branch, open a PR targeting `feat/chat-only-editor-polish`, wait for checks and GitHub reviewer automation, address comments, then squash-merge into `feat/chat-only-editor-polish` when gates pass.
+
+11. After the slice PR merges, update local `feat/chat-only-editor-polish` and update this ExecPlan's `Progress`, `Surprises & Discoveries`, `Decision Log`, and `Outcomes & Retrospective` sections as needed.
+
+## Validation and Acceptance
+
+The initiative is accepted when all of the following are true on `feat/chat-only-editor-polish`:
+
+- New Pixi projects open an editor that shows preview, play mode, and Chatty, but no direct game-content controls such as scene/player inputs or manual game Save.
+- Legacy Platformer projects, if reachable, show preview, play mode, and Chatty, but no direct Platformer tuning controls or manual game Save.
+- Chatty can still make supported Pixi changes such as "Make the character faster", "Make the character jump higher", "Add a treasure chest with a gem", "Add a night forest", and approved generated image additions.
+- Chatty-driven edits still persist and reload through the versioned document path.
+- Safety, consent, pseudonymization, session, and encrypted safety logging behavior is unchanged or strengthened.
+- Project rename still works as project metadata.
+- Full-screen play mode still hides editor chrome, returns to edit mode, preserves Chatty draft text, and logs play start/end events.
+- Signup, login, onboarding, my-account, my-games, editor, image dialog, and admin pages look polished at desktop and mobile widths, with no incoherent text overlap.
+- `docs/product/working-features.md` describes the post-merge chat-only editor and polished app surfaces.
+- Required verification passes:
+
+       npm test
+       npm run lint
+       npx tsc --noEmit
+       npx playwright test <affected specs>
+
+Use the lowest meaningful test level per `docs/development/tdd-rules.md`. Most visible editor and design changes are Zone 3 UI work and should use Playwright E2E for golden paths plus targeted component tests for regressions. Pure helper changes remain Zone 1 Vitest. Do not weaken assertions to make the chat-only requirement easier to pass.
+
+## Idempotence and Recovery
+
+The plan is safe to resume from the integration branch. If a slice branch becomes stale, update `feat/chat-only-editor-polish` from its remote, then recreate or rebase the slice branch only with non-destructive Git commands. Do not run `git reset --hard`, force-push, discard uncommitted work, push to `main`, or merge the integration branch into `main` without Tony's fresh explicit approval.
+
+If unrelated dirty files appear, do not revert them. If they do not overlap the slice ownership, leave them alone. If they overlap and make authorship unclear, stop and report the exact files.
+
+If a Playwright or Supabase-backed test fails for a reason unrelated to the slice, rerun once and inspect enough to classify the failure. If it still appears unrelated and cannot be isolated without changing scope, stop and document the blocker in this plan.
+
+## Artifacts and Notes
+
+Initial audit commands and findings:
+
+    rg -n "saveGameDocument\(|logV1ManualOperationEvent|savePlatformerConfig\(|Manual tuning|Scene inspector|Player speed|Player jump height|pixi-editor-controls" app components lib tests
+
+Relevant current files:
+
+    components/game-engine/GameEditor.tsx
+    components/game-engine/PixiChattyPanel.tsx
+    components/platformer/PlatformerEditor.tsx
+    components/Chatty.tsx
+    app/(app)/games/[id]/page.tsx
+    app/(app)/games/[id]/actions.ts
+    app/(app)/games/[id]/legacyPlatformerActions.ts
+    docs/product/working-features.md
+
+Tests known to need updates because they currently depend on manual controls:
+
+    components/game-engine/GameEditor.test.tsx
+    components/platformer/PlatformerEditor.test.tsx
+    tests/e2e/pixi-editor-controls.spec.ts
+    tests/e2e/pixi-editor-save.spec.ts
+    tests/e2e/pixi-chatty-structured-edit.spec.ts
+    tests/e2e/pixi-full-screen-play-mode.spec.ts
+    tests/e2e/pixi-chatty-image-accept.spec.ts
+    tests/e2e/pixi-chatty-night-forest.spec.ts
+    tests/e2e/editor-config.spec.ts
+    tests/e2e/g6-polish.spec.ts
+    tests/e2e/chatty-pending-state.spec.ts
+
+## Interfaces and Dependencies
+
+No new runtime dependency is approved by this plan. Use existing React, Next.js, Tailwind, shadcn-style components, lucide-react icons, Sonner, Pixi, Vitest, and Playwright. If an implementation slice discovers that a new package is required, update this plan's Decision Log before installing and follow the dependency documentation expectations in the repository workflow.
+
+The Chatty interfaces must remain structured and bounded. Pixi Chatty calls go through `sendPixiChattyMessage`, `generatePixiChattyImagePreview`, `acceptPixiChattyImagePreview`, and `rejectPixiChattyImagePreview` in `app/(app)/games/[id]/actions.ts`. Legacy Platformer Chatty calls go through `sendChattyMessage`, `generateChattyImagePreview`, `acceptChattyImagePreview`, and `rejectChattyImagePreview` in `app/(app)/games/[id]/legacyPlatformerActions.ts`.
+
+The editor components may keep local React state for displaying the latest document/config returned by Chatty, but visible user controls must not directly author game content. Chatty callbacks such as `onDocumentChange` and `onConfigChange` are the intended state-update path for game changes.
+
+Revision note, 2026-05-17 / Codex: Initial plan created from Tony's request to remove the manual game editor pane, make Chatty the only game-change interface, improve visual design and UX polish, and merge all slices into a new feature branch instead of `main`.
