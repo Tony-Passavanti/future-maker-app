@@ -1,6 +1,14 @@
 "use client";
 
-import { Minimize2, Play } from "lucide-react";
+import {
+  Boxes,
+  Gamepad2,
+  Gem,
+  MessageCircle,
+  Minimize2,
+  Play,
+  Sparkles,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { logV1PlayModeEvent } from "@/app/(app)/games/[id]/actions";
@@ -44,6 +52,9 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
   const interactables =
     startScene?.entities.filter((entity) => entity.components.interaction) ??
     [];
+  const solids =
+    startScene?.entities.filter((entity) => entity.kind === "solid").length ??
+    0;
   const canPlay =
     (projectId === undefined || activeSessionId !== null) && !isChattyPending;
 
@@ -131,40 +142,57 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
         className={
           mode === "play"
             ? "hidden"
-            : "grid min-h-[640px] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
+            : "grid min-h-[680px] gap-5 xl:grid-cols-[minmax(0,1fr)_400px]"
         }
       >
-        <div className="flex min-w-0 flex-col gap-3">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-                Pixi JSON
-              </p>
-              <h1 className="font-heading text-2xl font-semibold tracking-normal">
-                {document.title}
-              </h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="text-muted-foreground flex gap-3 text-sm">
-                <span>{startScene?.entities.length ?? 0} objects</span>
-                <span>{collectibles.length} crystals</span>
-                <span>{interactables.length} interactions</span>
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="border-border/70 bg-card rounded-lg border p-4 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                    Pixi JSON
+                  </p>
+                  <span className="border-primary/25 bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium">
+                    <Sparkles className="size-3" aria-hidden="true" />
+                    Chat-only editing
+                  </span>
+                </div>
+                <h1 className="font-heading truncate text-2xl font-semibold tracking-normal">
+                  {document.title}
+                </h1>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={enterPlayMode}
-                disabled={!canPlay}
-              >
-                <Play className="size-4" aria-hidden="true" />
-                Play
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="text-muted-foreground flex flex-wrap gap-3 text-sm">
+                  <span className="inline-flex items-center gap-1">
+                    <Boxes className="size-4" aria-hidden="true" />
+                    {startScene?.entities.length ?? 0} objects
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Gem className="size-4" aria-hidden="true" />
+                    {collectibles.length} crystals
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MessageCircle className="size-4" aria-hidden="true" />
+                    {interactables.length} interactions
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={enterPlayMode}
+                  disabled={!canPlay}
+                >
+                  <Play className="size-4" aria-hidden="true" />
+                  Play
+                </Button>
+              </div>
             </div>
           </div>
 
           <section
             aria-label="Pixi game preview"
-            className="min-w-0"
+            className="border-border/70 bg-card min-w-0 rounded-lg border p-3 shadow-sm"
             data-testid="pixi-preview-pane"
           >
             {mode === "edit" ? (
@@ -175,15 +203,20 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
 
         <aside
           aria-label="Pixi game changes"
-          className="border-border/70 bg-background flex flex-col gap-5 rounded-lg border p-4"
+          className="border-border/70 bg-card flex min-h-[640px] flex-col gap-5 rounded-lg border p-4 shadow-sm"
         >
-          <div>
-            <h2 className="font-heading text-lg font-semibold tracking-normal">
-              Change with Chatty
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Ask for safe game changes and review them in the live preview.
-            </p>
+          <div className="flex items-start gap-3">
+            <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
+              <Gamepad2 className="size-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-heading text-lg font-semibold tracking-normal">
+                Change with Chatty
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                Ask for safe game changes and review them in the live preview.
+              </p>
+            </div>
           </div>
 
           {projectId ? (
@@ -204,10 +237,7 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
           <SceneContents
             collectibles={collectibles.length}
             interactables={interactables.length}
-            solids={
-              startScene?.entities.filter((entity) => entity.kind === "solid")
-                .length ?? 0
-            }
+            solids={solids}
           />
         </aside>
       </section>
@@ -258,12 +288,21 @@ const SceneContents = ({
   interactables: number;
   solids: number;
 }) => (
-  <div className="border-border/70 rounded-lg border p-3">
+  <div className="border-border/70 border-t pt-4">
     <h3 className="font-heading text-sm font-semibold">Scene contents</h3>
-    <ul className="text-muted-foreground mt-2 space-y-1 text-sm">
-      <li>{collectibles} collectibles</li>
-      <li>{interactables} interactable objects</li>
-      <li>{solids} solid bounds</li>
-    </ul>
+    <dl className="mt-3 grid grid-cols-3 gap-2">
+      <div className="bg-muted/40 rounded-md px-2 py-2">
+        <dt className="text-muted-foreground text-xs">Crystals</dt>
+        <dd className="font-heading text-lg font-semibold">{collectibles}</dd>
+      </div>
+      <div className="bg-muted/40 rounded-md px-2 py-2">
+        <dt className="text-muted-foreground text-xs">Actions</dt>
+        <dd className="font-heading text-lg font-semibold">{interactables}</dd>
+      </div>
+      <div className="bg-muted/40 rounded-md px-2 py-2">
+        <dt className="text-muted-foreground text-xs">Bounds</dt>
+        <dd className="font-heading text-lg font-semibold">{solids}</dd>
+      </div>
+    </dl>
   </div>
 );

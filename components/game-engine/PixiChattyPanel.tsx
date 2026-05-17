@@ -1,6 +1,24 @@
 "use client";
 
-import { type FormEvent, useState, useTransition } from "react";
+import {
+  Bot,
+  Check,
+  Image as ImageIcon,
+  RefreshCcw,
+  Send,
+  Sparkles,
+  User,
+  X,
+} from "lucide-react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import { createPortal } from "react-dom";
 
 import {
   acceptPixiChattyImagePreview,
@@ -55,6 +73,102 @@ export function PixiChattyPanel({
   const [error, setError] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<ImagePreview | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [dialogPortalElement] = useState<HTMLDivElement | null>(() => {
+    if (typeof globalThis.document === "undefined") {
+      return null;
+    }
+
+    const portalElement = globalThis.document.createElement("div");
+    portalElement.setAttribute("data-pixi-chatty-image-dialog-root", "");
+    return portalElement;
+  });
+  const panelContentRef = useRef<HTMLDivElement | null>(null);
+  const imageDialogRef = useRef<HTMLDivElement | null>(null);
+  const useImageButtonRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const shouldRestoreFocusRef = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!imagePreview) {
+      return;
+    }
+
+    if (!previousFocusRef.current) {
+      const activeElement =
+        globalThis.document.activeElement instanceof HTMLElement
+          ? globalThis.document.activeElement
+          : null;
+      const messageField = globalThis.document.getElementById(
+        "pixi-chatty-message",
+      );
+      previousFocusRef.current =
+        messageField ??
+        (activeElement && activeElement !== globalThis.document.body
+          ? activeElement
+          : null);
+    }
+
+    if (!dialogPortalElement) {
+      return;
+    }
+
+    globalThis.document.body.append(dialogPortalElement);
+
+    const hiddenSiblings = Array.from(globalThis.document.body.children)
+      .filter((element) => element !== dialogPortalElement)
+      .map((element) => ({
+        element: element as HTMLElement & { inert?: boolean },
+        ariaHidden: element.getAttribute("aria-hidden"),
+        inert: Boolean((element as HTMLElement & { inert?: boolean }).inert),
+      }));
+
+    for (const { element } of hiddenSiblings) {
+      element.setAttribute("aria-hidden", "true");
+      element.setAttribute("inert", "");
+      element.inert = true;
+    }
+
+    queueMicrotask(() => {
+      (useImageButtonRef.current ?? imageDialogRef.current)?.focus();
+    });
+
+    return () => {
+      for (const { element, ariaHidden, inert } of hiddenSiblings) {
+        if (ariaHidden === null) {
+          element.removeAttribute("aria-hidden");
+        } else {
+          element.setAttribute("aria-hidden", ariaHidden);
+        }
+        if (inert) {
+          element.setAttribute("inert", "");
+        } else {
+          element.removeAttribute("inert");
+        }
+        element.inert = inert;
+      }
+      if (dialogPortalElement.parentElement) {
+        dialogPortalElement.remove();
+      }
+    };
+  }, [dialogPortalElement, imagePreview]);
+
+  useLayoutEffect(() => {
+    if (imagePreview || isPending || !shouldRestoreFocusRef.current) {
+      return;
+    }
+
+    const focusTarget =
+      previousFocusRef.current &&
+      previousFocusRef.current !== globalThis.document.body
+        ? previousFocusRef.current
+        : globalThis.document.getElementById("pixi-chatty-message");
+
+    shouldRestoreFocusRef.current = false;
+    if (focusTarget && globalThis.document.contains(focusTarget)) {
+      focusTarget.focus();
+    }
+    previousFocusRef.current = null;
+  }, [imagePreview, isPending]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -144,6 +258,7 @@ export function PixiChattyPanel({
           { id: crypto.randomUUID(), role: "user", text: current.prompt },
           { id: crypto.randomUUID(), role: "chatty", text: result.reply },
         ]);
+        requestFocusRestoreAfterImagePreviewCloses();
         setImagePreview(null);
         setPrompt("");
         onDocumentChange(result.document);
@@ -192,6 +307,7 @@ export function PixiChattyPanel({
           sessionId,
         );
         if (!result.ok) {
+          requestFocusRestoreAfterImagePreviewCloses();
           setImagePreview(null);
           setError(result.error);
           return;
@@ -225,6 +341,7 @@ export function PixiChattyPanel({
           return;
         }
 
+        requestFocusRestoreAfterImagePreviewCloses();
         setImagePreview(null);
       } finally {
         onPendingChange?.(false);
@@ -232,131 +349,301 @@ export function PixiChattyPanel({
     });
   }
 
+  function requestFocusRestoreAfterImagePreviewCloses(): void {
+    shouldRestoreFocusRef.current = true;
+  }
+
+  function handleImagePreviewKeyDown(
+    event: KeyboardEvent<HTMLDivElement>,
+  ): void {
+    if (event.key === "Escape" && !isPending) {
+      event.preventDefault();
+      handleRejectImagePreview();
+      return;
+    }
+
+    if (event.key !== "Tab") {
+      return;
+    }
+
+    const focusableElements = getFocusableDialogElements(
+      imageDialogRef.current,
+    );
+    if (focusableElements.length === 0) {
+      event.preventDefault();
+      imageDialogRef.current?.focus();
+      return;
+    }
+
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements.at(-1);
+    if (!lastElement) {
+      return;
+    }
+
+    if (event.shiftKey && globalThis.document.activeElement === firstElement) {
+      event.preventDefault();
+      lastElement.focus();
+      return;
+    }
+
+    if (!event.shiftKey && globalThis.document.activeElement === lastElement) {
+      event.preventDefault();
+      firstElement.focus();
+    }
+  }
+
   const isDisabled = isPending || disabledReason !== null;
   const showSuggestedPrompts = prompt.length === 0 && !isDisabled;
+  const hasMessages = messages.length > 0;
 
   return (
     <section
       aria-label="Chatty"
       data-testid="editor-chatty-pane"
-      className="flex flex-col gap-3"
+      className="flex min-h-0 flex-1 flex-col gap-4"
     >
-      <h2 className="font-heading text-lg font-semibold tracking-normal">
-        Chatty
-      </h2>
-      {disabledReason ? (
-        <p className="text-destructive text-sm font-medium">{disabledReason}</p>
-      ) : null}
-
       <div
-        aria-label="Chatty transcript"
-        className="border-border/70 bg-muted/20 flex min-h-32 flex-col gap-2 rounded-lg border p-3"
+        ref={panelContentRef}
+        data-testid="pixi-chatty-panel-content"
+        className="contents"
       >
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={
-              message.role === "user"
-                ? "border-border/70 bg-background ml-6 rounded-md border px-3 py-2 text-sm"
-                : "bg-primary text-primary-foreground mr-6 rounded-md px-3 py-2 text-sm"
-            }
-          >
-            {message.text}
+        <div className="flex items-start gap-3">
+          <div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+            <Sparkles className="size-4" aria-hidden="true" />
           </div>
-        ))}
-        {showSuggestedPrompts ? (
-          <div className="flex flex-wrap gap-2">
-            {SUGGESTED_PROMPTS.map((suggestedPrompt) => (
-              <Button
-                key={suggestedPrompt}
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isDisabled}
-                className="rounded-full"
-                onClick={() => setPrompt(suggestedPrompt)}
-              >
-                {suggestedPrompt}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-
-      <form className="space-y-3" onSubmit={handleSubmit}>
-        <div className="space-y-2">
-          <Label htmlFor="pixi-chatty-message">Message Chatty</Label>
-          <Textarea
-            id="pixi-chatty-message"
-            value={prompt}
-            disabled={isDisabled}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder="Ask Chatty to change the game"
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={isDisabled}>
-            {isPending ? "Sending" : "Send"}
-          </Button>
-          {error ? (
-            <p className="text-destructive text-sm font-medium">{error}</p>
-          ) : null}
-        </div>
-      </form>
-      {imagePreview ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pixi-chatty-image-preview-title"
-          className="bg-background border-border fixed inset-6 z-50 flex flex-col gap-4 rounded-lg border p-4 shadow-lg md:inset-auto md:right-8 md:bottom-8 md:w-96"
-        >
-          <div>
-            <h3
-              id="pixi-chatty-image-preview-title"
-              className="font-heading text-lg font-semibold tracking-normal"
-            >
-              Generated image preview
-            </h3>
+          <div className="min-w-0">
+            <h2 className="font-heading text-lg font-semibold tracking-normal">
+              Chatty
+            </h2>
             <p className="text-muted-foreground text-sm">
-              {imagePreview.revisedPrompt ?? imagePreview.prompt}
+              Describe one change, then check the live game preview.
             </p>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={imagePreview.imageUrl}
-            alt="Generated image preview"
-            className="bg-muted h-48 w-full rounded-md object-contain"
-          />
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending}
-              onClick={handleRetryImagePreview}
-            >
-              {isPending ? "Drawing" : "Try again"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending}
-              onClick={handleRejectImagePreview}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={isPending}
-              onClick={handleAcceptImagePreview}
-            >
-              {isPending ? "Saving" : "Use this"}
-            </Button>
-          </div>
         </div>
-      ) : null}
+
+        {disabledReason ? (
+          <p
+            role="status"
+            className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border px-3 py-2 text-sm font-medium"
+          >
+            {disabledReason}
+          </p>
+        ) : null}
+
+        <div
+          role="log"
+          aria-label="Chatty conversation"
+          aria-live="polite"
+          className="border-border/70 bg-muted/20 flex min-h-48 flex-col justify-end gap-3 rounded-lg border p-3"
+        >
+          {hasMessages ? (
+            messages.map((message) => (
+              <div
+                key={message.id}
+                className={
+                  message.role === "user"
+                    ? "ml-8 flex min-w-0 items-start gap-2 self-end"
+                    : "mr-8 flex min-w-0 items-start gap-2 self-start"
+                }
+              >
+                {message.role === "chatty" ? (
+                  <span className="bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
+                    <Bot className="size-3.5" aria-hidden="true" />
+                  </span>
+                ) : null}
+                <span className="sr-only">
+                  {message.role === "user" ? "You:" : "Chatty:"}
+                </span>
+                <p
+                  className={
+                    message.role === "user"
+                      ? "border-border/70 bg-background min-w-0 rounded-lg border px-3 py-2 text-sm [overflow-wrap:anywhere] break-words shadow-sm"
+                      : "bg-primary text-primary-foreground min-w-0 rounded-lg px-3 py-2 text-sm [overflow-wrap:anywhere] break-words shadow-sm"
+                  }
+                >
+                  {message.text}
+                </p>
+                {message.role === "user" ? (
+                  <span className="border-border/70 bg-background flex size-7 shrink-0 items-center justify-center rounded-full border">
+                    <User className="size-3.5" aria-hidden="true" />
+                  </span>
+                ) : null}
+              </div>
+            ))
+          ) : (
+            <div className="text-muted-foreground flex min-h-32 flex-col items-center justify-center gap-2 text-center">
+              <span className="border-border/70 bg-background flex size-10 items-center justify-center rounded-full border">
+                <Bot className="text-primary size-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-foreground text-sm font-medium">
+                  Ask Chatty for one change at a time.
+                </p>
+                <p className="text-sm">
+                  Try movement, jumps, treasure, scenes, or generated art.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {showSuggestedPrompts ? (
+          <section aria-label="Example Chatty prompts" className="space-y-2">
+            <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+              Examples
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {SUGGESTED_PROMPTS.map((suggestedPrompt) => (
+                <Button
+                  key={suggestedPrompt}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isDisabled}
+                  className="h-auto min-h-8 rounded-full px-3 py-1.5 text-left whitespace-normal"
+                  onClick={() => {
+                    setError(null);
+                    setPrompt(suggestedPrompt);
+                  }}
+                >
+                  <Sparkles data-icon="inline-start" />
+                  {suggestedPrompt}
+                </Button>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <form className="mt-auto space-y-3" onSubmit={handleSubmit}>
+          <div className="space-y-2">
+            <Label htmlFor="pixi-chatty-message">Message Chatty</Label>
+            <Textarea
+              id="pixi-chatty-message"
+              value={prompt}
+              disabled={isDisabled}
+              onChange={(event) => setPrompt(event.target.value)}
+              placeholder="Ask Chatty to change the game"
+              className="min-h-24 resize-none"
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button type="submit" disabled={isDisabled}>
+              <Send data-icon="inline-start" />
+              {isPending ? "Sending" : "Send"}
+            </Button>
+            {error ? (
+              <p role="alert" className="text-destructive text-sm font-medium">
+                {error}
+              </p>
+            ) : null}
+          </div>
+        </form>
+      </div>
+      {imagePreview && dialogPortalElement
+        ? createPortal(
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4">
+              <div
+                ref={imageDialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="pixi-chatty-image-preview-title"
+                tabIndex={-1}
+                onKeyDown={handleImagePreviewKeyDown}
+                className="border-border/70 bg-background flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col gap-4 overflow-auto rounded-lg border p-4 shadow-xl"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+                    <ImageIcon className="size-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3
+                      id="pixi-chatty-image-preview-title"
+                      className="font-heading text-lg font-semibold tracking-normal"
+                    >
+                      Generated image preview
+                    </h3>
+                    <p className="text-muted-foreground min-w-0 text-sm [overflow-wrap:anywhere] break-words">
+                      {imagePreview.revisedPrompt ?? imagePreview.prompt}
+                    </p>
+                  </div>
+                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={imagePreview.imageUrl}
+                  alt="Generated image preview"
+                  className="bg-muted h-56 w-full rounded-lg object-contain"
+                />
+                {error ? (
+                  <p
+                    role="alert"
+                    className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border px-3 py-2 text-sm font-medium"
+                  >
+                    {error}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isPending}
+                    onClick={handleRetryImagePreview}
+                  >
+                    <RefreshCcw data-icon="inline-start" />
+                    {isPending ? "Drawing" : "Try again"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isPending}
+                    onClick={handleRejectImagePreview}
+                  >
+                    <X data-icon="inline-start" />
+                    Cancel
+                  </Button>
+                  <Button
+                    ref={useImageButtonRef}
+                    type="button"
+                    disabled={isPending}
+                    onClick={handleAcceptImagePreview}
+                  >
+                    <Check data-icon="inline-start" />
+                    {isPending ? "Saving" : "Use this"}
+                  </Button>
+                </div>
+              </div>
+            </div>,
+            dialogPortalElement,
+          )
+        : null}
     </section>
   );
 }
 
 const isImagePrompt = (prompt: string): boolean =>
   /\b(draw|image|picture|sprite|prop|asset)\b/i.test(prompt);
+
+const FOCUSABLE_DIALOG_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
+
+const getFocusableDialogElements = (
+  dialog: HTMLDivElement | null,
+): HTMLElement[] => {
+  if (!dialog) {
+    return [];
+  }
+
+  return Array.from(
+    dialog.querySelectorAll<HTMLElement>(FOCUSABLE_DIALOG_SELECTOR),
+  ).filter(
+    (element) =>
+      !element.hasAttribute("disabled") &&
+      element.getAttribute("aria-hidden") !== "true",
+  );
+};
