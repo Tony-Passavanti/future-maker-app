@@ -9,9 +9,7 @@ import type { GameDocument } from "@/lib/game-engine/types";
 import { GameEditor } from "./GameEditor";
 
 vi.mock("@/app/(app)/games/[id]/actions", () => ({
-  logV1ManualOperationEvent: vi.fn(async () => ({ ok: true })),
   logV1PlayModeEvent: vi.fn(async () => ({ ok: true })),
-  saveGameDocument: vi.fn(async () => ({ ok: true })),
 }));
 
 let mockedSessionId: string | null = "session-1";
@@ -43,6 +41,47 @@ vi.mock("./GameCanvas", () => ({
   },
 }));
 
+vi.mock("./PixiChattyPanel", () => ({
+  PixiChattyPanel: ({
+    document,
+    onDocumentChange,
+  }: {
+    document: GameDocument;
+    onDocumentChange: (document: GameDocument) => void;
+  }) => {
+    function applyChattyEdit() {
+      const nextDocument = structuredClone(document) as GameDocument;
+      const player = nextDocument.scenes
+        .flatMap((scene) => scene.entities)
+        .find((entity) => entity.kind === "player");
+
+      if (player) {
+        player.components.visual = {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#2563eb",
+          opacity: 1,
+        };
+        player.components.playerControl = {
+          ...(player.components.playerControl ?? { speed: 220 }),
+          speed: 320,
+          jumpVisualHeight: 96,
+        };
+      }
+
+      onDocumentChange(nextDocument);
+    }
+
+    return (
+      <section data-testid="editor-chatty-pane">
+        <button type="button" onClick={applyChattyEdit}>
+          Apply Chatty edit
+        </button>
+      </section>
+    );
+  },
+}));
+
 describe("GameEditor", () => {
   afterEach(() => {
     mockedSessionId = "session-1";
@@ -50,58 +89,64 @@ describe("GameEditor", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the V1 editor preview and properties panel", () => {
-    render(<GameEditor initialDocument={createDefaultGameDocument()} />);
+  it("shows the V1 editor preview and Chatty change panel", () => {
+    render(
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+      />,
+    );
 
     expect(screen.getByTestId("v1-game-canvas")).toBeTruthy();
+    expect(screen.getByTestId("editor-chatty-pane")).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "Forest Crossing Adventure" }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("complementary", { name: "Pixi inspector" }),
+      screen.getByRole("complementary", { name: "Pixi game changes" }),
     ).toBeTruthy();
     expect(
       screen.getByRole("region", { name: "Pixi game preview" }),
     ).toBeTruthy();
-    expect(
-      (screen.getByLabelText("Scene name") as HTMLInputElement).value,
-    ).toBe("Forest Crossing");
-    expect(
-      (screen.getByLabelText("Player speed") as HTMLInputElement).value,
-    ).toBe("220");
-    expect(
-      (screen.getByLabelText("Player jump height") as HTMLInputElement).value,
-    ).toBe("64");
   });
 
-  it("updates the preview when the player color changes", () => {
-    render(<GameEditor initialDocument={createDefaultGameDocument()} />);
+  it("updates the preview when Chatty returns a changed document", () => {
+    render(
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+      />,
+    );
 
-    fireEvent.change(screen.getByLabelText("Player color"), {
-      target: { value: "#2563eb" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply Chatty edit" }));
 
     expect(screen.getByTestId("v1-game-canvas").dataset.playerColor).toBe(
       "#2563eb",
     );
-  });
-
-  it("updates the preview when player feel controls change", () => {
-    render(<GameEditor initialDocument={createDefaultGameDocument()} />);
-
-    fireEvent.change(screen.getByLabelText("Player speed"), {
-      target: { value: "320" },
-    });
-    fireEvent.change(screen.getByLabelText("Player jump height"), {
-      target: { value: "96" },
-    });
-
     expect(screen.getByTestId("v1-game-canvas").dataset.playerSpeed).toBe(
       "320",
     );
     expect(screen.getByTestId("v1-game-canvas").dataset.playerJumpHeight).toBe(
       "96",
     );
+  });
+
+  it("does not expose direct Pixi game editing controls", () => {
+    render(
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+      />,
+    );
+
+    expect(screen.getByTestId("editor-chatty-pane")).toBeTruthy();
+    expect(screen.queryByLabelText("Scene name")).toBeNull();
+    expect(screen.queryByLabelText("World background")).toBeNull();
+    expect(screen.queryByLabelText("Player")).toBeNull();
+    expect(screen.queryByLabelText("Player color")).toBeNull();
+    expect(screen.queryByLabelText("Player speed")).toBeNull();
+    expect(screen.queryByLabelText("Player jump height")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
   it("shows an in-app exit control during full-screen play mode", () => {
@@ -153,11 +198,12 @@ describe("GameEditor", () => {
     };
 
     const { rerender } = render(
-      <GameEditor initialDocument={createDefaultGameDocument()} />,
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+      />,
     );
-    fireEvent.change(screen.getByLabelText("Player color"), {
-      target: { value: "#2563eb" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply Chatty edit" }));
 
     rerender(<GameEditor initialDocument={nextDocument} />);
 

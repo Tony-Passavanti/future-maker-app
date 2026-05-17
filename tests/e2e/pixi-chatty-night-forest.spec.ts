@@ -23,11 +23,7 @@ async function moveUntil(
   page: import("@playwright/test").Page,
   previewHost: import("@playwright/test").Locator,
   key: "ArrowDown" | "ArrowRight" | "ArrowUp",
-  predicate: (state: {
-    x: number;
-    y: number;
-    sceneId: string;
-  }) => boolean,
+  predicate: (state: { x: number; y: number; sceneId: string }) => boolean,
   holdMs = 50,
 ) {
   for (let step = 0; step < 80; step += 1) {
@@ -44,6 +40,30 @@ async function moveUntil(
 
   const state = await readPreviewState(previewHost);
   throw new Error(`Timed out moving ${key}: ${JSON.stringify(state)}.`);
+}
+
+async function moveUpRightUntil(
+  page: import("@playwright/test").Page,
+  previewHost: import("@playwright/test").Locator,
+  predicate: (state: { x: number; y: number; sceneId: string }) => boolean,
+  holdMs = 50,
+) {
+  for (let step = 0; step < 160; step += 1) {
+    const state = await readPreviewState(previewHost);
+    if (predicate(state)) {
+      return;
+    }
+
+    await page.keyboard.down("ArrowRight");
+    await page.keyboard.down("ArrowUp");
+    await page.waitForTimeout(holdMs);
+    await page.keyboard.up("ArrowUp");
+    await page.keyboard.up("ArrowRight");
+    await page.waitForTimeout(25);
+  }
+
+  const state = await readPreviewState(previewHost);
+  throw new Error(`Timed out moving up-right: ${JSON.stringify(state)}.`);
 }
 
 async function readPreviewState(
@@ -99,27 +119,32 @@ test("adds a night forest scene and transitions into it", async ({ page }) => {
     chatty.getByText("I added a night forest level.", { exact: true }),
   ).toBeVisible();
   await expect(previewHost).toHaveAttribute("data-scene-id", "forest-crossing");
-  await expect(previewHost).toHaveAttribute(
-    "data-scene-background",
-    "#8fcf7a",
-  );
-  await page.getByLabel("Player speed").fill("100");
-  await expect(previewHost).toHaveAttribute("data-player-speed", "100");
+  await expect(previewHost).toHaveAttribute("data-scene-background", "#8fcf7a");
 
-  await page.getByLabel("Playable Pixi game preview").click();
-  await moveUntil(page, previewHost, "ArrowUp", ({ y }) => y <= 655, 15);
-  await alignBridgeLane(page, previewHost);
-  await moveUntil(page, previewHost, "ArrowRight", ({ x }) => x >= 1080);
-  await moveUntil(page, previewHost, "ArrowUp", ({ y }) => y <= 180);
-  await moveUntil(
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  const playMode = page.getByTestId("pixi-full-screen-play-mode");
+  await expect(playMode).toBeVisible();
+  const playPreviewHost = playMode.getByTestId("game-engine-canvas-host");
+  await expect(playPreviewHost).toHaveAttribute(
+    "data-scene-id",
+    "forest-crossing",
+  );
+
+  await playMode.getByLabel("Playable Pixi game preview").click();
+  await moveUntil(page, playPreviewHost, "ArrowUp", ({ y }) => y <= 655, 15);
+  await alignBridgeLane(page, playPreviewHost);
+  await moveUntil(page, playPreviewHost, "ArrowRight", ({ x }) => x >= 1180);
+  await moveUpRightUntil(
     page,
-    previewHost,
-    "ArrowRight",
-    ({ sceneId, x }) => sceneId === "night-forest-01" || x >= 1810,
+    playPreviewHost,
+    ({ sceneId }) => sceneId === "night-forest-01",
   );
 
-  await expect(previewHost).toHaveAttribute("data-scene-id", "night-forest-01");
-  await expect(previewHost).toHaveAttribute(
+  await expect(playPreviewHost).toHaveAttribute(
+    "data-scene-id",
+    "night-forest-01",
+  );
+  await expect(playPreviewHost).toHaveAttribute(
     "data-scene-background",
     "#26335f",
   );

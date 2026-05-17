@@ -63,7 +63,6 @@ test("enters and exits Pixi play mode", async ({ page }) => {
 
   const chatty = page.getByTestId("editor-chatty-pane");
   await chatty.getByLabel("Message Chatty").fill("keep this draft");
-  await page.getByLabel("Player speed").fill("199");
 
   await page.getByRole("button", { name: "Play", exact: true }).click();
 
@@ -90,13 +89,15 @@ test("enters and exits Pixi play mode", async ({ page }) => {
     canvasBox!.y + canvasBox!.height + 1,
   );
 
-  await expect.poll(() => v1PlayEventsForSession(sessionId)).toEqual([
-    {
-      event_type: "v1_play_started",
-      session_id: sessionId,
-      payload: expect.objectContaining({ engine: "new-engine-v1" }),
-    },
-  ]);
+  await expect
+    .poll(() => v1PlayEventsForSession(sessionId))
+    .toEqual([
+      {
+        event_type: "v1_play_started",
+        session_id: sessionId,
+        payload: expect.objectContaining({ engine: "new-engine-v1" }),
+      },
+    ]);
 
   await page.keyboard.press("Escape");
 
@@ -105,23 +106,24 @@ test("enters and exits Pixi play mode", async ({ page }) => {
   await expect(chatty.getByLabel("Message Chatty")).toHaveValue(
     "keep this draft",
   );
-  await expect(page.getByLabel("Player speed")).toHaveValue("199");
   await expect(
     page
       .getByTestId("pixi-preview-pane")
       .getByLabel("Playable Pixi game preview"),
   ).toHaveAttribute("data-mode", "edit");
 
-  await expect.poll(() => v1PlayEventsForSession(sessionId)).toEqual([
-    {
-      event_type: "v1_play_started",
-      session_id: sessionId,
-      payload: expect.objectContaining({ engine: "new-engine-v1" }),
-    },
-    {
-      event_type: "v1_play_ended",
-      session_id: sessionId,
-      payload: expect.objectContaining({ engine: "new-engine-v1" }),
-    },
-  ]);
+  await expect
+    .poll(() => v1PlayEventsForSession(sessionId))
+    .toEqual([
+      {
+        event_type: "v1_play_started",
+        session_id: sessionId,
+        payload: expect.objectContaining({ engine: "new-engine-v1" }),
+      },
+      {
+        event_type: "v1_play_ended",
+        session_id: sessionId,
+        payload: expect.objectContaining({ engine: "new-engine-v1" }),
+      },
+    ]);
 });

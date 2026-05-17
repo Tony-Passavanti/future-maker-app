@@ -85,9 +85,6 @@ test("accepts a generated Pixi prop asset and applies it to the document", async
   );
   const projectId = page.url().split("/").at(-1)!;
 
-  await page.getByLabel("Player speed").fill("199");
-  await expect(page.getByLabel("Player speed")).toHaveValue("199");
-
   const chatty = page.getByTestId("editor-chatty-pane");
   await chatty
     .getByLabel("Message Chatty")
@@ -118,7 +115,7 @@ test("accepts a generated Pixi prop asset and applies it to the document", async
   expect(generatedAsset?.src).toMatch(
     /\/storage\/v1\/object\/public\/game-assets\//,
   );
-  expect(player?.components?.playerControl?.speed).toBe(199);
+  expect(player?.components?.playerControl?.speed).toBe(220);
   expect(generatedAsset?.src).not.toContain("/image-previews/");
   expect(
     document.scenes[0].entities.some(
