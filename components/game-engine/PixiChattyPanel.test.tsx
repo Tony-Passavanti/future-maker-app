@@ -1,0 +1,242 @@
+// @vitest-environment jsdom
+
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+import {
+  acceptPixiChattyImagePreview,
+  generatePixiChattyImagePreview,
+  rejectPixiChattyImagePreview,
+  sendPixiChattyMessage,
+} from "@/app/(app)/games/[id]/actions";
+import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
+
+import { PixiChattyPanel } from "./PixiChattyPanel";
+
+vi.mock("@/app/(app)/games/[id]/actions", () => ({
+  acceptPixiChattyImagePreview: vi.fn(),
+  generatePixiChattyImagePreview: vi.fn(),
+  rejectPixiChattyImagePreview: vi.fn(),
+  sendPixiChattyMessage: vi.fn(),
+}));
+
+describe("PixiChattyPanel", () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  test("presents example prompts outside the conversation log", () => {
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={createDefaultGameDocument()}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const conversation = screen.getByRole("log", {
+      name: "Chatty conversation",
+    });
+    const examples = screen.getByRole("region", {
+      name: "Example Chatty prompts",
+    });
+
+    expect(
+      within(conversation).getByText("Ask Chatty for one change at a time."),
+    ).toBeTruthy();
+    expect(within(conversation).queryAllByRole("button")).toHaveLength(0);
+    expect(within(examples).getAllByRole("button")).toHaveLength(4);
+
+    fireEvent.click(
+      within(examples).getByRole("button", {
+        name: "Make the character move faster",
+      }),
+    );
+
+    expect(
+      (screen.getByLabelText("Message Chatty") as HTMLTextAreaElement).value,
+    ).toBe("Make the character move faster");
+    expect(
+      screen.queryByRole("region", { name: "Example Chatty prompts" }),
+    ).toBeNull();
+  });
+
+  test("labels transcript messages for assistive tech and wraps long text", async () => {
+    const longPrompt = `Make-${"speed".repeat(32)}`;
+    const longReply = `Done-${"reply".repeat(32)}`;
+    vi.mocked(sendPixiChattyMessage).mockResolvedValueOnce({
+      ok: true,
+      reply: longReply,
+      document: createDefaultGameDocument(),
+      responseDisposition: "accepted",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={createDefaultGameDocument()}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: longPrompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const conversation = screen.getByRole("log", {
+      name: "Chatty conversation",
+    });
+    const userBubble = await within(conversation).findByText(
+      (_, element) =>
+        element?.tagName.toLowerCase() === "p" &&
+        element.textContent === longPrompt,
+    );
+    const chattyBubble = await within(conversation).findByText(
+      (_, element) =>
+        element?.tagName.toLowerCase() === "p" &&
+        element.textContent === longReply,
+    );
+
+    expect(within(conversation).getByText("You:")).toBeTruthy();
+    expect(within(conversation).getByText("Chatty:")).toBeTruthy();
+    expect(userBubble.className).toContain("[overflow-wrap:anywhere]");
+    expect(chattyBubble.className).toContain("[overflow-wrap:anywhere]");
+  });
+
+  test("moves focus into the image preview dialog and traps tab focus", async () => {
+    vi.mocked(generatePixiChattyImagePreview)
+      .mockResolvedValueOnce({
+        ok: true,
+        reply: "Review this image before I add it.",
+        imageUrl: "data:image/png;base64,abc",
+        previewToken: "preview-1",
+        revisedPrompt: `A friendly ${"tree".repeat(24)}`,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        reply: "Review this image before I add it.",
+        imageUrl: "data:image/png;base64,def",
+        previewToken: "preview-2",
+        revisedPrompt: "A second friendly tree",
+      });
+    vi.mocked(rejectPixiChattyImagePreview).mockResolvedValue({
+      ok: true,
+    });
+
+    const { container } = render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={createDefaultGameDocument()}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const messageField = screen.getByLabelText("Message Chatty");
+    messageField.focus();
+    fireEvent.change(messageField, {
+      target: { value: "Draw a friendly tree prop" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Generated image preview",
+    });
+    const useThisButton = await within(dialog).findByRole("button", {
+      name: "Use this",
+    });
+    const tryAgainButton = await within(dialog).findByRole("button", {
+      name: "Try again",
+    });
+    const panelContent = screen.getByTestId("pixi-chatty-panel-content");
+
+    await waitFor(() => {
+      expect(globalThis.document.activeElement).toBe(useThisButton);
+    });
+    expect(container.getAttribute("aria-hidden")).toBe("true");
+    expect((container as HTMLDivElement & { inert?: boolean }).inert).toBe(
+      true,
+    );
+
+    fireEvent.keyDown(dialog, { key: "Tab" });
+    expect(globalThis.document.activeElement).toBe(tryAgainButton);
+
+    fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
+    expect(globalThis.document.activeElement).toBe(useThisButton);
+
+    fireEvent.click(tryAgainButton);
+    await waitFor(() => {
+      expect(generatePixiChattyImagePreview).toHaveBeenCalledTimes(2);
+    });
+
+    const retriedDialog = await screen.findByRole("dialog", {
+      name: "Generated image preview",
+    });
+    await within(retriedDialog).findByText("A second friendly tree");
+    const retriedUseThisButton = await within(retriedDialog).findByRole(
+      "button",
+      { name: "Use this" },
+    );
+    await waitFor(() => {
+      expect(globalThis.document.activeElement).toBe(retriedUseThisButton);
+    });
+
+    fireEvent.keyDown(retriedDialog, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    await waitFor(() => {
+      expect(globalThis.document.activeElement).toBe(messageField);
+    });
+    expect(container.hasAttribute("inert")).toBe(false);
+    expect(container.hasAttribute("aria-hidden")).toBe(false);
+    expect(panelContent.hasAttribute("inert")).toBe(false);
+    expect(panelContent.hasAttribute("aria-hidden")).toBe(false);
+  });
+
+  test("shows image preview action failures inside the dialog", async () => {
+    vi.mocked(generatePixiChattyImagePreview).mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A friendly tree",
+    });
+    vi.mocked(acceptPixiChattyImagePreview).mockResolvedValueOnce({
+      ok: false,
+      error: "Could not save the generated image.",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={createDefaultGameDocument()}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: "Draw a friendly tree prop" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Generated image preview",
+    });
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: "Use this" }),
+    );
+
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      "Could not save the generated image.",
+    );
+  });
+});

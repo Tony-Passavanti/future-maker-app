@@ -18,8 +18,8 @@ The second half of the work is a visual and UX polish pass across the applicatio
 - [x] (2026-05-17 16:55-04:00) Audited the current editor code and found direct mutation controls in `components/game-engine/GameEditor.tsx` and `components/platformer/PlatformerEditor.tsx`.
 - [x] (2026-05-17 16:55-04:00) Wrote this ExecPlan as the active plan for the initiative.
 - [x] (2026-05-17 17:34-04:00) Slice S1 removed visible Pixi V1 manual game controls, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #135 into `feat/chat-only-editor-polish`.
-- [ ] Slice S2 removes visible legacy Platformer manual game controls. Local red/green implementation, targeted verification, full `npm test`, lint, typecheck, diff-check, and local code review are complete on `feat/platformer-chat-only-editor`; PR and merge are still pending.
-- [ ] Slice S3 polishes the chat-first editor and Chatty UX.
+- [x] (2026-05-17 17:50-04:00) Slice S2 removed visible legacy Platformer manual game controls, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #136 into `feat/chat-only-editor-polish`.
+- [ ] Slice S3 polishes the chat-first editor and Chatty UX. Local red/green implementation, targeted verification, full `npm test`, lint, typecheck, diff-check, Browser visual QA, review fixes, and final local review are complete on `feat/chat-first-editor-polish`; PR and merge are still pending.
 - [ ] Slice S4 polishes the app shell, account hub, and game library.
 - [ ] Slice S5 polishes auth and onboarding surfaces.
 - [ ] Slice S6 polishes admin review surfaces.
@@ -153,6 +153,18 @@ S1 and S2 are serialized first because they define the new product contract: gam
 - Observation: S2 does not add an active legacy Platformer E2E that proves Chatty edits still persist after manual controls were removed.
   Evidence: The removed UI code was local manual tuning state/save behavior. The unchanged Chatty component and legacy server actions remain covered by existing unit tests, while active browser coverage now confirms legacy routes expose the Chatty pane and not manual controls.
 
+- Observation: The Pixi Chatty panel read as a generic form after the manual editor was removed.
+  Evidence: Before S3, `components/game-engine/PixiChattyPanel.tsx` rendered suggested prompt chips inside the transcript container and the transcript did not expose a named conversation log or empty state.
+
+- Observation: The in-app browser visual QA at mobile width shows the polished Pixi editor stacks cleanly, but its own browser navigation overlay appears in screenshots.
+  Evidence: Browser DOM snapshots at a 390px viewport showed only app content under `Pixi JSON game editor`, `Chatty conversation`, and `Example Chatty prompts`; the round overlay visible in screenshots was not present in the DOM.
+
+- Observation: An ad hoc Browser prompt send after viewport reload returned `Active session not found`, while formal Pixi Chatty Playwright specs passed.
+  Evidence: Browser QA used a manually created session on port 3008 and reloaded during viewport changes. The active E2E suite run for S3 passed `pixi-chatty-structured-edit.spec.ts` and `pixi-chatty-image-accept.spec.ts` against the configured test server.
+
+- Observation: The local S3 reviewer found actionable accessibility issues in the first polish pass.
+  Evidence: `components/game-engine/PixiChattyPanel.tsx` now makes the image preview dialog move focus inside the modal, trap Tab focus, restore focus when it closes after pending work finishes, and portal the dialog while marking every non-dialog body sibling inert/hidden. Chatty transcript messages now include screen-reader sender labels without changing visible reply text, long prompts/replies use explicit wrapping, and image-preview action failures render inside the active modal alert region instead of only in the hidden background form.
+
 ## Decision Log
 
 - Decision: Use `feat/chat-only-editor-polish` as the integration branch for this initiative.
@@ -181,7 +193,7 @@ S1 and S2 are serialized first because they define the new product contract: gam
 
 ## Outcomes & Retrospective
 
-S1 has landed on the integration branch, so the active Pixi V1 editor no longer presents direct game-editing controls. S2 is in progress to apply the same chat-only contract to the legacy Platformer editor. The remaining expected outcome is an integration branch where both editor paths are chat-only and the app has a visibly more polished, chat-first user experience.
+S1 and S2 have landed on the integration branch, so the active Pixi V1 editor and legacy Platformer editor no longer present direct game-editing controls. S3 is in progress to make the active editor feel intentionally chat-first, with a clearer workspace, named example prompts, a conversation log empty state, and browser-checked responsive layout. The remaining expected outcome is an integration branch where both editor paths are chat-only and the app has a visibly more polished, chat-first user experience.
 
 ## Context and Orientation
 
