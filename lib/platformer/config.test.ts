@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { isPlatformerConfig, normalizePlatformerConfig } from "./config";
 import { DEFAULT_PLATFORMER_CONFIG } from "./defaultConfig";
-import type { PlatformerConfig, PlatformerLevel, PlatformerRect } from "./types";
+import type {
+  PlatformerConfig,
+  PlatformerLevel,
+  PlatformerRect,
+} from "./types";
 
 function configWith(
   patch: (config: PlatformerConfig) => PlatformerConfig,
@@ -30,13 +34,14 @@ describe("isPlatformerConfig", () => {
   });
 
   test("normalizes valid config by stripping unknown keys", () => {
-    const config = structuredClone(DEFAULT_PLATFORMER_CONFIG) as PlatformerConfig & {
+    const config = structuredClone(
+      DEFAULT_PLATFORMER_CONFIG,
+    ) as PlatformerConfig & {
       extra?: unknown;
     };
     config.extra = { giant: "x".repeat(100_000) };
-    (
-      config.levels[0] as PlatformerLevel & { extra?: unknown }
-    ).extra = "ignored";
+    (config.levels[0] as PlatformerLevel & { extra?: unknown }).extra =
+      "ignored";
     (
       config.levels[0].platforms[0] as PlatformerRect & { extra?: unknown }
     ).extra = "ignored";
@@ -59,6 +64,15 @@ describe("isPlatformerConfig", () => {
     expect(normalizePlatformerConfig(config)?.character.spriteUrl).toContain(
       "/storage/v1/object/public/game-assets/",
     );
+  });
+
+  test("accepts bounded starting lives", () => {
+    const config = configWith((current) => ({
+      ...current,
+      rules: { startingLives: 5 },
+    }));
+
+    expect(normalizePlatformerConfig(config)?.rules.startingLives).toBe(5);
   });
 
   test.each([
@@ -124,6 +138,20 @@ describe("isPlatformerConfig", () => {
           spriteUrl:
             "https://example.com/storage/v1/object/public/game-assets/project/sprite.png",
         },
+      })),
+    ],
+    [
+      "zero starting lives",
+      configWith((config) => ({
+        ...config,
+        rules: { startingLives: 0 },
+      })),
+    ],
+    [
+      "too many starting lives",
+      configWith((config) => ({
+        ...config,
+        rules: { startingLives: 10 },
       })),
     ],
   ])("rejects %s", (_name, config) => {

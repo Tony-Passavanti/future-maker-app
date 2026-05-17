@@ -1,5 +1,5 @@
 export const CHATTY_SAFETY_REFUSAL =
-  "I can't help add unsafe content, but I can help with colors, names, speed, jumps, and level names.";
+  "I can't help add unsafe content, but I can help with colors, names, speed, jumps, level names, coins, platforms, doors, and levels.";
 
 const DISALLOWED_PATTERNS = [
   /\bgun(s)?\b/i,

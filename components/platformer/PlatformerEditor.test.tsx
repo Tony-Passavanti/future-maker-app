@@ -125,6 +125,27 @@ describe("PlatformerEditor", () => {
     });
   });
 
+  test("shows Chatty customization help on focus", () => {
+    render(
+      <PlatformerEditor
+        projectId="project-1"
+        initialConfig={DEFAULT_PLATFORMER_CONFIG}
+      />,
+    );
+
+    expect(screen.queryByText("Starting lives")).toBeNull();
+
+    fireEvent.focus(
+      screen.getByRole("button", {
+        name: "Show Chatty customization options",
+      }),
+    );
+
+    expect(screen.getByText("Starting lives")).toBeTruthy();
+    expect(screen.getByText("Coin count")).toBeTruthy();
+    expect(screen.getByText("Door position")).toBeTruthy();
+  });
+
   test("defers embedded preview play_started logging until the session is ready", async () => {
     mockedSessionId = null;
 

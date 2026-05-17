@@ -374,7 +374,7 @@ describe("sendChattyMessageForUser", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, and level names.",
+        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, level names, coins, platforms, doors, and levels.",
     });
     expect(modelCalls).toBe(0);
     expect(project?.game_state).toMatchObject({
@@ -388,7 +388,7 @@ describe("sendChattyMessageForUser", () => {
       layer: "chatty_prompt",
       severity: "block",
       system_response:
-        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, and level names.",
+        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, level names, coins, platforms, doors, and levels.",
     });
     expect(
       decryptSafetyContent(safetyEvent?.trigger_content_encrypted ?? ""),

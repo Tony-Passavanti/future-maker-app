@@ -30,6 +30,9 @@ export type PlatformerConfig = {
     gravity: number;
     backgroundColor: string;
   };
+  rules: {
+    startingLives: number;
+  };
   character: {
     name: string;
     color: string;
@@ -53,7 +56,8 @@ export type PlatformerStatus =
   | "playing"
   | "dead"
   | "levelComplete"
-  | "gameComplete";
+  | "gameComplete"
+  | "gameOver";
 
 export type PlatformerState = {
   levelIndex: number;
@@ -65,6 +69,7 @@ export type PlatformerState = {
     vy: number;
     onGround: boolean;
   };
+  remainingLives: number;
   collectedIds: string[];
   levelCompleteElapsedMs: number;
 };

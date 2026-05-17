@@ -12,6 +12,7 @@ const LIMITS = {
   worldWidth: { min: 320, max: 1_920 },
   worldHeight: { min: 240, max: 1_080 },
   gravity: { min: 100, max: 4_000 },
+  startingLives: { min: 1, max: 9 },
   characterNameLength: { min: 1, max: 40 },
   characterSpriteUrlLength: { min: 1, max: 2_048 },
   characterWidth: { min: 8, max: 128 },
@@ -187,7 +188,14 @@ function normalizeLevel(value: unknown): PlatformerLevel | null {
 export function normalizePlatformerConfig(
   value: unknown,
 ): PlatformerConfig | null {
-  if (!isRecord(value) || !isRecord(value.world) || !isRecord(value.character)) {
+  if (
+    !isRecord(value) ||
+    !isRecord(value.world) ||
+    !isRecord(value.character)
+  ) {
+    return null;
+  }
+  if (value.rules !== undefined && !isRecord(value.rules)) {
     return null;
   }
 
@@ -197,6 +205,10 @@ export function normalizePlatformerConfig(
     gravity,
     backgroundColor,
   } = value.world;
+  const startingLives =
+    value.rules === undefined
+      ? DEFAULT_PLATFORMER_CONFIG.rules.startingLives
+      : value.rules.startingLives;
   const {
     name,
     color,
@@ -211,6 +223,7 @@ export function normalizePlatformerConfig(
     !isIntegerInRange(worldWidth, LIMITS.worldWidth) ||
     !isIntegerInRange(worldHeight, LIMITS.worldHeight) ||
     !isNumberInRange(gravity, LIMITS.gravity) ||
+    !isIntegerInRange(startingLives, LIMITS.startingLives) ||
     !isHexColor(backgroundColor) ||
     !isStringInRange(name, LIMITS.characterNameLength) ||
     !isHexColor(color) ||
@@ -237,6 +250,9 @@ export function normalizePlatformerConfig(
       height: worldHeight,
       gravity,
       backgroundColor,
+    },
+    rules: {
+      startingLives,
     },
     character: {
       name,

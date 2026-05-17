@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize2 } from "lucide-react";
+import { HelpCircle, Maximize2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -24,6 +24,20 @@ type PlatformerEditorProps = {
 
 type SaveStatus = "idle" | "saved" | "error";
 
+const CHATTY_CUSTOMIZATION_HELP = [
+  "Character name",
+  "Character color",
+  "Character speed",
+  "Jump height",
+  "Background color",
+  "Level names",
+  "Add levels",
+  "Coin count",
+  "Platform count",
+  "Door position",
+  "Starting lives",
+];
+
 export function PlatformerEditor({
   projectId,
   initialConfig,
@@ -35,6 +49,7 @@ export function PlatformerEditor({
   const [hasUnsavedManualChanges, setHasUnsavedManualChanges] = useState(false);
   const [isChattyPending, setIsChattyPending] = useState(false);
   const [isPlayMode, setIsPlayMode] = useState(false);
+  const [isCustomizationHelpOpen, setIsCustomizationHelpOpen] = useState(false);
   const hasPendingEmbeddedPlayStartRef = useRef(false);
   const [isPending, startTransition] = useTransition();
 
@@ -180,8 +195,42 @@ export function PlatformerEditor({
         <section
           data-testid="editor-chatty-pane"
           aria-label="Chatty"
-          className="border-border/70 bg-card flex min-h-[320px] flex-col gap-6 rounded-lg border p-4 shadow-sm lg:col-span-2"
+          className="border-border/70 bg-card relative flex min-h-[320px] flex-col gap-6 rounded-lg border p-4 shadow-sm lg:col-span-2"
         >
+          <div className="absolute top-3 right-3 z-10">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Show Chatty customization options"
+              aria-expanded={isCustomizationHelpOpen}
+              aria-describedby={
+                isCustomizationHelpOpen
+                  ? "chatty-customization-help"
+                  : undefined
+              }
+              onFocus={() => setIsCustomizationHelpOpen(true)}
+              onBlur={() => setIsCustomizationHelpOpen(false)}
+              onMouseEnter={() => setIsCustomizationHelpOpen(true)}
+              onMouseLeave={() => setIsCustomizationHelpOpen(false)}
+            >
+              <HelpCircle />
+            </Button>
+            {isCustomizationHelpOpen ? (
+              <div
+                id="chatty-customization-help"
+                role="tooltip"
+                className="border-border/70 bg-popover text-popover-foreground absolute top-9 right-0 w-64 rounded-lg border p-3 text-xs shadow-lg"
+              >
+                <p className="mb-2 font-semibold">Chatty can customize:</p>
+                <ul className="grid grid-cols-1 gap-1">
+                  {CHATTY_CUSTOMIZATION_HELP.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
           <Chatty
             projectId={projectId}
             sessionId={activeSessionId}

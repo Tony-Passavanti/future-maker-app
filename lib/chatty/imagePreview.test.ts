@@ -238,7 +238,7 @@ describe("generateChattyImagePreviewForUser", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, and level names.",
+        "I can't help add unsafe content, but I can help with colors, names, speed, jumps, level names, coins, platforms, doors, and levels.",
     });
     expect(events).toEqual([
       { event_type: "safety_event", ref_table: "safety_events" },
