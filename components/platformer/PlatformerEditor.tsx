@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import {
   logPlatformerPlayModeEvent,
   savePlatformerConfig,
-} from "@/app/(app)/games/[id]/actions";
+} from "@/app/(app)/games/[id]/legacyPlatformerActions";
 import { Chatty } from "@/components/Chatty";
 import { useEditorSessionId } from "@/components/sessions/EditorSessionProvider";
 import { Button } from "@/components/ui/button";

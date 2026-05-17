@@ -12,12 +12,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   logPlatformerPlayModeEvent,
   savePlatformerConfig,
-} from "@/app/(app)/games/[id]/actions";
+} from "@/app/(app)/games/[id]/legacyPlatformerActions";
 import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
 
 import { PlatformerEditor } from "./PlatformerEditor";
 
-vi.mock("@/app/(app)/games/[id]/actions", () => ({
+vi.mock("@/app/(app)/games/[id]/legacyPlatformerActions", () => ({
   savePlatformerConfig: vi.fn(() => new Promise(() => {})),
   logPlatformerPlayModeEvent: vi.fn(),
 }));

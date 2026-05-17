@@ -12,10 +12,13 @@ import { createAdminClient } from "@/lib/test/supabaseAdmin";
 
 import { decryptSafetyContent } from "../encryption";
 import {
+  acceptPixiChattyImagePreviewForUser,
   acceptChattyImagePreviewForUser,
   generateChattyImagePreviewForUser,
   rejectChattyImagePreviewForUser,
 } from "./imagePreview";
+import { createDefaultGameDocument } from "../game-engine/defaultDocument";
+import { saveGameDocumentForUser } from "../game-engine/saveDocument";
 
 const admin = createAdminClient();
 const password = "correct-horse-battery-staple";
@@ -35,6 +38,7 @@ const imageStoreMocks = vi.hoisted(() => ({
     publicUrl: `${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
     storagePath: "projects/project-1/sprite.svg",
   })),
+  removeGeneratedGameAsset: vi.fn(async () => ({ ok: true })),
   removeGeneratedImagePreview: vi.fn(async () => ({ ok: true })),
 }));
 
@@ -61,6 +65,7 @@ vi.mock(
 vi.mock("@/lib/imageGeneration/storeGeneratedImage", () => ({
   storeGeneratedImagePreview: imageStoreMocks.storeGeneratedImagePreview,
   promoteGeneratedImagePreview: imageStoreMocks.promoteGeneratedImagePreview,
+  removeGeneratedGameAsset: imageStoreMocks.removeGeneratedGameAsset,
   removeGeneratedImagePreview: imageStoreMocks.removeGeneratedImagePreview,
 }));
 
@@ -178,6 +183,20 @@ async function grantConsent(parent: Parent, scopes: string[]) {
   });
   if (error) {
     throw new Error(`insert consent failed: ${error.message}`);
+  }
+}
+
+async function revokeConsent(parent: Parent, scopes: string[]) {
+  const { error } = await admin.from("consent_records").insert({
+    account_id: parent.accountId,
+    child_profile_id: parent.childProfileId,
+    scopes,
+    policy_version: "test",
+    mechanism: "email_verify",
+    revoked_at: new Date().toISOString(),
+  });
+  if (error) {
+    throw new Error(`insert consent revocation failed: ${error.message}`);
   }
 }
 
@@ -354,6 +373,217 @@ describe("generateChattyImagePreviewForUser", () => {
       prompt_text: "draw a friendly dragon sprite",
       response_disposition: "accepted",
       model: "gpt-image-1",
+    });
+  });
+
+  test("accepts a generated image as a Pixi document asset reference", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    const currentDocument = {
+      ...saved.document,
+      title: "Unsaved Mushroom Forest",
+    };
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: currentDocument,
+    });
+    if (!result.ok) {
+      throw new Error(`accept failed: ${result.error}`);
+    }
+
+    const generatedAsset = result.document.assets.find((asset) =>
+      asset.id.startsWith("generated-prop-"),
+    );
+    const startScene = result.document.scenes.find(
+      (scene) => scene.id === result.document.startSceneId,
+    );
+
+    expect(result.reply).toBe("I added the image to your Pixi game.");
+    expect(result.document.title).toBe("Unsaved Mushroom Forest");
+    expect(generatedAsset).toMatchObject({
+      id: "generated-prop-01",
+      kind: "image",
+      src: `${supabaseOrigin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
+      animations: [],
+    });
+    expect(generatedAsset?.src).not.toContain("/image-previews/");
+    expect(
+      startScene?.entities.some(
+        (entity) =>
+          entity.kind === "decoration" &&
+          entity.components.visual?.mode === "asset" &&
+          entity.components.visual.assetId === generatedAsset?.id,
+      ),
+    ).toBe(true);
+    expect(imageStoreMocks.promoteGeneratedImagePreview).toHaveBeenCalledWith({
+      admin,
+      projectId: parent.projectId,
+      storagePath: "previews/project-1/sprite.svg",
+      contentType: "image/svg+xml",
+    });
+  });
+
+  test("does not promote a Pixi image when the current document is invalid", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+    imageStoreMocks.promoteGeneratedImagePreview.mockClear();
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: { ...saved.document, startSceneId: "missing-scene" },
+    });
+
+    expect(result).toEqual({ ok: false, error: "Invalid game document." });
+    expect(imageStoreMocks.promoteGeneratedImagePreview).not.toHaveBeenCalled();
+    expect(imageStoreMocks.removeGeneratedGameAsset).not.toHaveBeenCalled();
+  });
+
+  test("does not accept a Pixi image after AI logging consent is revoked", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    await revokeConsent(parent, ["ai_logging"]);
+    imageStoreMocks.promoteGeneratedImagePreview.mockClear();
+    imageStoreMocks.removeGeneratedImagePreview.mockClear();
+    logEventMocks.logEvent.mockClear();
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: saved.document,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Chatty is disabled until AI logging consent is granted.",
+    });
+    expect(imageStoreMocks.removeGeneratedImagePreview).toHaveBeenCalledWith({
+      admin,
+      storagePath: "previews/project-1/sprite.svg",
+    });
+    expect(imageStoreMocks.promoteGeneratedImagePreview).not.toHaveBeenCalled();
+    expect(logEventMocks.logEvent).not.toHaveBeenCalled();
+  });
+
+  test("logs accepted Pixi image assets with V1 engine context", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+    const { data: session, error: sessionError } = await admin
+      .from("sessions")
+      .insert({
+        pseudonym_id: parent.pseudonymId,
+        project_id: parent.projectId,
+      })
+      .select("id")
+      .single();
+    if (sessionError || !session) {
+      throw new Error(`insert session failed: ${sessionError?.message}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+      assetKind: "pixi-prop",
+      sessionId: session.id,
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: saved.document,
+      sessionId: session.id,
+    });
+    if (!result.ok) {
+      throw new Error(`accept failed: ${result.error}`);
+    }
+
+    const { data: interaction, error } = await admin
+      .from("ai_interactions")
+      .select("session_id, response_disposition, edit_delta, game_context")
+      .eq("project_id", parent.projectId)
+      .single();
+
+    expect(error).toBeNull();
+    expect(interaction).toMatchObject({
+      session_id: session.id,
+      response_disposition: "accepted",
+      edit_delta: {
+        engine: "new-engine-v1",
+        pixi_asset: {
+          asset_id: "generated-prop-01",
+          src: `${supabaseOrigin}/storage/v1/object/public/game-assets/projects/project-1/sprite.svg`,
+        },
+      },
+      game_context: {
+        engine: "new-engine-v1",
+      },
     });
   });
 

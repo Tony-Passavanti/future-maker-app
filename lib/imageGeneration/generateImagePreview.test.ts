@@ -74,6 +74,33 @@ describe("generateImagePreview", () => {
     expect(body.prompt).toContain("Character idea: draw a dragon sprite");
   });
 
+  test("uses prop instructions for Pixi prop asset previews", async () => {
+    process.env.OPENAI_API_KEY = "test-key";
+    const fetchMock = vi.fn(async (...args: [string, RequestInit?]) => {
+      void args;
+      return new Response(
+        JSON.stringify({
+          data: [{ b64_json: Buffer.from("png").toString("base64") }],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await generateImagePreview("draw a glowing mushroom prop", {
+      assetKind: "pixi-prop",
+    });
+
+    const [, init] = fetchMock.mock.calls[0];
+    const body = JSON.parse(init?.body as string) as {
+      prompt: string;
+    };
+    expect(body.prompt).toContain("prop or decoration asset");
+    expect(body.prompt).toContain("no character");
+    expect(body.prompt).toContain("Prop idea: draw a glowing mushroom prop");
+    expect(body.prompt).not.toContain("Character idea:");
+  });
+
   test("requests a transparent background so the sprite drops cleanly into the canvas", async () => {
     process.env.OPENAI_API_KEY = "test-key";
     const fetchMock = vi.fn(async (...args: [string, RequestInit?]) => {
@@ -141,7 +168,7 @@ describe("generateImagePreview", () => {
     const base64 = preview.imageDataUrl.split(",")[1];
     const bytes = Buffer.from(base64, "base64");
 
-    expect(preview.imageDataUrl).toMatch(/^data:image\/png;base64,/);
+    expect(preview.imageDataUrl).toMatch(/^data:image\/svg\+xml;base64,/);
     expect(bytes.byteLength).toBeGreaterThan(1_000_000);
   });
 });

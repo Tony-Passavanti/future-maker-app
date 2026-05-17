@@ -1,0 +1,574 @@
+import { boundsOverlap, getEntityBounds, type Bounds } from "./collision";
+import type {
+  GameDocument,
+  GameEntity,
+  GameRuntimeState,
+  GameScene,
+  Direction,
+  RuntimeStepOptions,
+  RuntimeEntityState,
+  Vector2,
+} from "./types";
+
+export const PLAYER_JUMP_DURATION_MS = 400;
+
+export const createRuntimeState = (
+  document: GameDocument,
+): GameRuntimeState => {
+  const startScene = document.scenes.find(
+    (scene) => scene.id === document.startSceneId,
+  );
+
+  if (!startScene) {
+    throw new Error("Cannot create runtime state without a valid start scene.");
+  }
+
+  const player = startScene.entities.find((entity) => entity.kind === "player");
+  if (!player) {
+    throw new Error("Cannot create runtime state without a player entity.");
+  }
+
+  const spawn = startScene.spawns[0];
+  if (!spawn) {
+    throw new Error("Cannot create runtime state without a spawn point.");
+  }
+
+  return {
+    status: "ready",
+    sceneId: startScene.id,
+    playerEntityId: player.id,
+    player: {
+      position: { ...spawn.position },
+      facing: spawn.facing,
+      animationState: "idle",
+      animationElapsedMs: 0,
+      jumpElapsedMs: 0,
+    },
+    entitiesById: Object.fromEntries(
+      document.scenes.flatMap((scene) =>
+        scene.entities.map((entity) => [
+          entity.id,
+          createRuntimeEntityState(
+            scene.id,
+            entity,
+            scene.id === startScene.id && entity.id === player.id
+              ? spawn.position
+              : undefined,
+          ),
+        ]),
+      ),
+    ),
+    collectedEntityIds: new Set<string>(),
+    collectedItemIds: new Set<string>(),
+    openedInteractionIds: new Set<string>(),
+    interactionTargetId: null,
+    activePrompt: null,
+    completed: false,
+  };
+};
+
+const createRuntimeEntityState = (
+  sceneId: string,
+  entity: GameEntity,
+  initialPosition?: Vector2,
+): RuntimeEntityState => {
+  const transform = entity.components.transform;
+  if (!transform) {
+    throw new Error(`Cannot initialize entity ${entity.id} without transform.`);
+  }
+
+  return {
+    id: entity.id,
+    sceneId,
+    kind: entity.kind,
+    position: { ...(initialPosition ?? transform.position) },
+    size: { ...transform.size },
+    layer: transform.layer,
+    active: true,
+  };
+};
+
+export const stepRuntime = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  options: RuntimeStepOptions,
+): GameRuntimeState => {
+  const nextRuntime = cloneRuntimeState(runtime);
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === runtime.sceneId,
+  );
+  const playerDocumentEntity = scene?.entities.find(
+    (entity) => entity.id === runtime.playerEntityId,
+  );
+
+  if (!scene || !playerDocumentEntity?.components.playerControl) {
+    return nextRuntime;
+  }
+
+  const playerRuntimeEntity = nextRuntime.entitiesById[runtime.playerEntityId];
+  if (!playerRuntimeEntity) {
+    return nextRuntime;
+  }
+
+  if (runtime.completed || runtime.status === "completed") {
+    return nextRuntime;
+  }
+
+  nextRuntime.status = "playing";
+
+  const deltaMs = Math.max(0, Math.min(options.deltaMs, 100));
+  const deltaSeconds = deltaMs / 1000;
+  const movement = normalizeMovement(options.input.moveX, options.input.moveY);
+  const distance =
+    playerDocumentEntity.components.playerControl.speed * deltaSeconds;
+  const maxStepDistance =
+    Math.min(playerRuntimeEntity.size.width, playerRuntimeEntity.size.height) /
+    2;
+  const stepCount = Math.max(1, Math.ceil(distance / maxStepDistance));
+  const stepDelta = {
+    x: (movement.x * distance) / stepCount,
+    y: (movement.y * distance) / stepCount,
+  };
+
+  for (let stepIndex = 0; stepIndex < stepCount; stepIndex += 1) {
+    const targetXPosition = {
+      x: playerRuntimeEntity.position.x + stepDelta.x,
+      y: playerRuntimeEntity.position.y,
+    };
+    if (
+      !collidesWithSolid(scene, nextRuntime, {
+        ...playerRuntimeEntity,
+        position: targetXPosition,
+      })
+    ) {
+      playerRuntimeEntity.position = targetXPosition;
+    }
+
+    const targetYPosition = {
+      x: playerRuntimeEntity.position.x,
+      y: playerRuntimeEntity.position.y + stepDelta.y,
+    };
+    if (
+      !collidesWithSolid(scene, nextRuntime, {
+        ...playerRuntimeEntity,
+        position: targetYPosition,
+      })
+    ) {
+      playerRuntimeEntity.position = targetYPosition;
+    }
+  }
+
+  processTriggers(
+    document,
+    scene,
+    nextRuntime,
+    playerRuntimeEntity,
+    options.input.interact,
+  );
+  if (
+    nextRuntime.sceneId !== scene.id ||
+    nextRuntime.playerEntityId !== playerRuntimeEntity.id
+  ) {
+    return nextRuntime;
+  }
+
+  if (nextRuntime.completed) {
+    nextRuntime.player = {
+      ...nextRuntime.player,
+      position: { ...playerRuntimeEntity.position },
+      animationState: "idle",
+      animationElapsedMs: 0,
+      jumpElapsedMs: 0,
+    };
+    return nextRuntime;
+  }
+
+  syncPlayerState(
+    nextRuntime,
+    playerRuntimeEntity,
+    movement,
+    options.input.jump === true,
+    deltaMs,
+  );
+
+  return nextRuntime;
+};
+
+const collidesWithSolid = (
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  candidatePlayer: RuntimeEntityState,
+): boolean => {
+  const entities = scene.entities;
+  const playerDocumentEntity = entities.find(
+    (entity) => entity.id === candidatePlayer.id,
+  );
+
+  if (!playerDocumentEntity) {
+    return false;
+  }
+
+  const playerBounds = getEntityBounds(candidatePlayer, playerDocumentEntity);
+  if (collidesWithBlockedTerrain(scene, playerBounds)) {
+    return true;
+  }
+
+  return entities.some((entity) => {
+    const runtimeEntity = runtime.entitiesById[entity.id];
+
+    if (
+      !runtimeEntity ||
+      !runtimeEntity.active ||
+      entity.id === candidatePlayer.id ||
+      !entity.components.solid ||
+      entity.components.collider?.isTrigger
+    ) {
+      return false;
+    }
+
+    return boundsOverlap(playerBounds, getEntityBounds(runtimeEntity, entity));
+  });
+};
+
+const collidesWithBlockedTerrain = (
+  scene: GameScene,
+  playerBounds: Bounds,
+): boolean => {
+  const terrain = scene.terrain;
+  if (!terrain || terrain.rows.length === 0) {
+    return false;
+  }
+
+  const minTileX = Math.floor(playerBounds.left / terrain.tileSize);
+  const maxTileX = Math.floor((playerBounds.right - 0.001) / terrain.tileSize);
+  const minTileY = Math.floor(playerBounds.top / terrain.tileSize);
+  const maxTileY = Math.floor((playerBounds.bottom - 0.001) / terrain.tileSize);
+
+  for (let tileY = minTileY; tileY <= maxTileY; tileY += 1) {
+    for (let tileX = minTileX; tileX <= maxTileX; tileX += 1) {
+      const symbol = terrain.rows[tileY]?.[tileX];
+      const paletteEntry = symbol ? terrain.palette[symbol] : undefined;
+      if (!paletteEntry?.walkable) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+};
+
+const normalizeMovement = (x: number, y: number): Vector2 => {
+  const length = Math.hypot(x, y);
+  if (length === 0) {
+    return { x: 0, y: 0 };
+  }
+
+  return {
+    x: x / length,
+    y: y / length,
+  };
+};
+
+const syncPlayerState = (
+  runtime: GameRuntimeState,
+  playerRuntimeEntity: RuntimeEntityState,
+  movement: Vector2,
+  jump: boolean,
+  deltaMs: number,
+) => {
+  const isReadyReset = runtime.status === "ready";
+  const wasJumping =
+    runtime.player.animationState === "jump" &&
+    runtime.player.jumpElapsedMs < PLAYER_JUMP_DURATION_MS;
+  const nextJumpElapsedMs =
+    wasJumping || jump
+      ? Math.min(PLAYER_JUMP_DURATION_MS, runtime.player.jumpElapsedMs + deltaMs)
+      : 0;
+  const isJumping =
+    !isReadyReset &&
+    (wasJumping || jump) &&
+    nextJumpElapsedMs < PLAYER_JUMP_DURATION_MS;
+
+  const nextFacing = isReadyReset
+    ? runtime.player.facing
+    : directionFromMovement(movement) ?? runtime.player.facing;
+  const nextAnimationState = isJumping
+    ? "jump"
+    : isReadyReset || (movement.x === 0 && movement.y === 0)
+      ? "idle"
+      : "walk";
+  const animationContinues =
+    runtime.player.facing === nextFacing &&
+    runtime.player.animationState === nextAnimationState;
+
+  runtime.player = {
+    ...runtime.player,
+    position: { ...playerRuntimeEntity.position },
+    facing: nextFacing,
+    animationState: nextAnimationState,
+    animationElapsedMs: animationContinues
+      ? runtime.player.animationElapsedMs + deltaMs
+      : 0,
+    jumpElapsedMs: isJumping ? nextJumpElapsedMs : 0,
+  };
+};
+
+const directionFromMovement = (movement: Vector2): Direction | null => {
+  if (movement.x === 0 && movement.y === 0) {
+    return null;
+  }
+
+  if (movement.x !== 0 && movement.y !== 0) {
+    const vertical = movement.y > 0 ? "down" : "up";
+    const horizontal = movement.x > 0 ? "right" : "left";
+    return `${vertical}-${horizontal}`;
+  }
+
+  if (movement.x !== 0) {
+    return movement.x > 0 ? "right" : "left";
+  }
+
+  return movement.y > 0 ? "down" : "up";
+};
+
+const processTriggers = (
+  document: GameDocument,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  playerRuntimeEntity: RuntimeEntityState,
+  interact: boolean,
+) => {
+  const entities = scene.entities;
+  const playerDocumentEntity = entities.find(
+    (entity) => entity.id === playerRuntimeEntity.id,
+  );
+  if (!playerDocumentEntity) {
+    return;
+  }
+
+  const playerBounds = getEntityBounds(
+    playerRuntimeEntity,
+    playerDocumentEntity,
+  );
+  runtime.interactionTargetId = null;
+  runtime.activePrompt = null;
+  let nearestInteraction:
+    | {
+        entity: GameEntity;
+        distanceSquared: number;
+      }
+    | null = null;
+
+  for (const exit of scene.exits) {
+    if (
+      exit.targetSceneId &&
+      boundsOverlap(playerBounds, {
+        left: exit.position.x,
+        top: exit.position.y,
+        right: exit.position.x + exit.size.width,
+        bottom: exit.position.y + exit.size.height,
+      }) &&
+      transitionToScene(
+        document,
+        runtime,
+        exit.targetSceneId,
+        exit.targetSpawnId,
+        exit.facingAfterTransition,
+      )
+    ) {
+      return;
+    }
+  }
+
+  for (const entity of entities) {
+    const runtimeEntity = runtime.entitiesById[entity.id];
+
+    if (
+      !runtimeEntity ||
+      !runtimeEntity.active ||
+      entity.id === playerRuntimeEntity.id ||
+      !entity.components.collider?.isTrigger ||
+      !boundsOverlap(playerBounds, getEntityBounds(runtimeEntity, entity))
+    ) {
+      continue;
+    }
+
+    if (entity.components.collectible) {
+      runtime.collectedEntityIds.add(entity.id);
+      runtimeEntity.active = false;
+      continue;
+    }
+
+    if (entity.components.goal) {
+      if (
+        entity.components.goal.targetSceneId &&
+        transitionToScene(
+          document,
+          runtime,
+          entity.components.goal.targetSceneId,
+          entity.components.goal.targetSpawnId,
+        )
+      ) {
+        return;
+      }
+
+      runtime.status = "completed";
+      runtime.completed = true;
+      continue;
+    }
+
+    if (entity.components.hazard?.effect === "restart") {
+      const spawn = scene.spawns[0];
+      if (!spawn) {
+        return;
+      }
+
+      playerRuntimeEntity.position = { ...spawn.position };
+      runtime.player = {
+        ...runtime.player,
+        position: { ...spawn.position },
+        facing: spawn.facing,
+        animationState: "idle",
+        animationElapsedMs: 0,
+        jumpElapsedMs: 0,
+      };
+      runtime.status = "ready";
+      runtime.completed = false;
+      runtime.interactionTargetId = null;
+      runtime.activePrompt = null;
+      return;
+    }
+
+    if (entity.components.interaction) {
+      if (
+        entity.components.interaction.action === "openContainer" &&
+        entity.components.container &&
+        runtime.openedInteractionIds.has(entity.id)
+      ) {
+        continue;
+      }
+
+      const distanceSquared = getCenterDistanceSquared(
+        playerRuntimeEntity,
+        runtimeEntity,
+      );
+      if (
+        !nearestInteraction ||
+        distanceSquared < nearestInteraction.distanceSquared
+      ) {
+        nearestInteraction = { entity, distanceSquared };
+      }
+    }
+  }
+
+  if (!nearestInteraction) {
+    return;
+  }
+
+  const interaction = nearestInteraction.entity.components.interaction;
+  if (!interaction) {
+    return;
+  }
+
+  if (
+    interact &&
+    interaction.action === "openContainer" &&
+    nearestInteraction.entity.components.container
+  ) {
+    runtime.openedInteractionIds.add(nearestInteraction.entity.id);
+    for (const itemId of nearestInteraction.entity.components.container
+      .rewardItemIds) {
+      runtime.collectedItemIds.add(itemId);
+    }
+    return;
+  }
+
+  runtime.interactionTargetId = nearestInteraction.entity.id;
+  runtime.activePrompt = interaction.prompt;
+};
+
+const transitionToScene = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  targetSceneId: string,
+  targetSpawnId?: string,
+  facingAfterTransition?: GameRuntimeState["player"]["facing"],
+): boolean => {
+  const targetScene = document.scenes.find((scene) => scene.id === targetSceneId);
+  if (!targetScene) {
+    return false;
+  }
+
+  const targetPlayer = targetScene.entities.find(
+    (entity) => entity.kind === "player",
+  );
+  const targetSpawn =
+    targetScene.spawns.find((spawn) => spawn.id === targetSpawnId) ??
+    targetScene.spawns[0];
+  if (!targetPlayer || !targetSpawn) {
+    return false;
+  }
+
+  runtime.sceneId = targetScene.id;
+  runtime.playerEntityId = targetPlayer.id;
+  runtime.status = "playing";
+  runtime.completed = false;
+  runtime.interactionTargetId = null;
+  runtime.activePrompt = null;
+  runtime.player = {
+    position: { ...targetSpawn.position },
+    facing: facingAfterTransition ?? targetSpawn.facing,
+    animationState: "idle",
+    animationElapsedMs: 0,
+    jumpElapsedMs: 0,
+  };
+  runtime.entitiesById[targetPlayer.id] =
+    runtime.entitiesById[targetPlayer.id] ??
+    createRuntimeEntityState(targetScene.id, targetPlayer);
+  runtime.entitiesById[targetPlayer.id].position = {
+    ...targetSpawn.position,
+  };
+  runtime.entitiesById[targetPlayer.id].active = true;
+
+  return true;
+};
+
+const getCenterDistanceSquared = (
+  first: RuntimeEntityState,
+  second: RuntimeEntityState,
+) => {
+  const firstCenter = {
+    x: first.position.x + first.size.width / 2,
+    y: first.position.y + first.size.height / 2,
+  };
+  const secondCenter = {
+    x: second.position.x + second.size.width / 2,
+    y: second.position.y + second.size.height / 2,
+  };
+
+  return (
+    (firstCenter.x - secondCenter.x) ** 2 +
+    (firstCenter.y - secondCenter.y) ** 2
+  );
+};
+
+const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
+  ...runtime,
+  player: {
+    ...runtime.player,
+    position: { ...runtime.player.position },
+  },
+  entitiesById: Object.fromEntries(
+    Object.entries(runtime.entitiesById).map(([id, entity]) => [
+      id,
+      {
+        ...entity,
+        position: { ...entity.position },
+        size: { ...entity.size },
+      },
+    ]),
+  ),
+  collectedEntityIds: new Set(runtime.collectedEntityIds),
+  collectedItemIds: new Set(runtime.collectedItemIds),
+  openedInteractionIds: new Set(runtime.openedInteractionIds),
+});

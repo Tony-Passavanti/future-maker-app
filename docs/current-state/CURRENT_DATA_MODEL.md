@@ -19,38 +19,42 @@ Important current facts:
 - `public.accounts` links app parent accounts to `auth.users`.
 - `public.child_profiles` stores child profile rows.
 - `public.user_pseudonyms` maps child profiles to permanent pseudonym IDs.
-- `public.projects` stores project metadata and current editable game state.
+- `public.projects` stores project metadata and legacy Platformer editable game
+  state.
+- `public.game_documents` and `public.game_document_versions` store canonical
+  versioned V1 game documents.
 - `public.events` is the canonical append-only event log.
 - `public.ai_interactions` and `public.safety_events` are detail tables.
 - Supabase Storage buckets store temporary and accepted generated images.
 
 ## 2. Schema Files
 
-| File | Purpose |
-| ---- | ------- |
-| `supabase/migrations/20260418000001_identity_and_consent.sql` | Accounts, child profiles, pseudonyms, consent catalog/records, data access log, data requests, identity enums, updated_at trigger. |
-| `supabase/migrations/20260418000002_projects_and_sessions.sql` | Projects, project components, project snapshots, sessions, project/session enums. |
-| `supabase/migrations/20260418000003_events_and_detail_tables.sql` | Canonical events table, AI interaction detail table, safety event detail table, logging enums. |
-| `supabase/migrations/20260418000004_rls_policies.sql` | Enables RLS and defines initial parent-facing policies. |
-| `supabase/migrations/20260418000005_auth_jwt_hook.sql` | Defines custom access token hook for active child pseudonym claims. |
-| `supabase/migrations/20260423000001_fix_jwt_hook_ambiguous_ref.sql` | Fixes JWT hook ambiguity and makes it `SECURITY DEFINER`. |
-| `supabase/migrations/20260425000001_projects_rls_jwt_claim.sql` | Replaces project RLS policy with JWT `pseudonym_id` claim lookup. |
-| `supabase/migrations/20260426000002_add_project_game_state.sql` | Adds `projects.game_state` for current editable game config. |
-| `supabase/migrations/20260427000001_log_ai_interaction_event_rpc.sql` | Adds RPC for atomic event plus `ai_interactions` writes. |
-| `supabase/migrations/20260428000001_save_chatty_edit_event_rpc.sql` | Adds RPC for atomic Chatty project save plus AI interaction log. |
-| `supabase/migrations/20260429000001_log_safety_event_rpc.sql` | Adds RPC for atomic event plus `safety_events` writes. |
-| `supabase/migrations/20260501000001_game_assets_bucket.sql` | Creates `game-assets` and `image-previews` storage buckets. |
-| `supabase/seed.sql` | Seeds `consent_scope_catalog`. |
-| `types/database.types.ts` | Generated Supabase TypeScript types. |
+| File                                                                  | Purpose                                                                                                                            |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase/migrations/20260418000001_identity_and_consent.sql`         | Accounts, child profiles, pseudonyms, consent catalog/records, data access log, data requests, identity enums, updated_at trigger. |
+| `supabase/migrations/20260418000002_projects_and_sessions.sql`        | Projects, project components, project snapshots, sessions, project/session enums.                                                  |
+| `supabase/migrations/20260418000003_events_and_detail_tables.sql`     | Canonical events table, AI interaction detail table, safety event detail table, logging enums.                                     |
+| `supabase/migrations/20260418000004_rls_policies.sql`                 | Enables RLS and defines initial parent-facing policies.                                                                            |
+| `supabase/migrations/20260418000005_auth_jwt_hook.sql`                | Defines custom access token hook for active child pseudonym claims.                                                                |
+| `supabase/migrations/20260423000001_fix_jwt_hook_ambiguous_ref.sql`   | Fixes JWT hook ambiguity and makes it `SECURITY DEFINER`.                                                                          |
+| `supabase/migrations/20260425000001_projects_rls_jwt_claim.sql`       | Replaces project RLS policy with JWT `pseudonym_id` claim lookup.                                                                  |
+| `supabase/migrations/20260426000002_add_project_game_state.sql`       | Adds `projects.game_state` for current editable game config.                                                                       |
+| `supabase/migrations/20260427000001_log_ai_interaction_event_rpc.sql` | Adds RPC for atomic event plus `ai_interactions` writes.                                                                           |
+| `supabase/migrations/20260428000001_save_chatty_edit_event_rpc.sql`   | Adds RPC for atomic Chatty project save plus AI interaction log.                                                                   |
+| `supabase/migrations/20260429000001_log_safety_event_rpc.sql`         | Adds RPC for atomic event plus `safety_events` writes.                                                                             |
+| `supabase/migrations/20260501000001_game_assets_bucket.sql`           | Creates `game-assets` and `image-previews` storage buckets.                                                                        |
+| `supabase/migrations/20260504000004_game_documents.sql`               | Adds V1 `game_documents`, append-only `game_document_versions`, owner read RLS, and the atomic `save_game_document_version` RPC.   |
+| `supabase/seed.sql`                                                   | Seeds `consent_scope_catalog`.                                                                                                     |
+| `types/database.types.ts`                                             | Generated Supabase TypeScript types.                                                                                               |
 
 ## 3. Supabase Client Boundaries
 
-| File | Client type | Current use |
-| ---- | ----------- | ----------- |
-| `lib/supabase/server.ts` | Authenticated server client using anon key and request cookies. | Server Components and server actions that need user-scoped access through RLS. |
-| `lib/supabase/browser.ts` | Browser client using anon key. | Available for client-side Supabase use. No major current editor path depends on it directly. |
-| `lib/supabase/admin.ts` | Service-role server client. | Trusted inserts/updates, ownership-verified writes, tests, storage operations, and RPC calls that bypass RLS. |
-| `proxy.ts` | Supabase SSR client in Next proxy. | Refreshes sessions and enforces route gates by auth/active-child state. |
+| File                      | Client type                                                     | Current use                                                                                                   |
+| ------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `lib/supabase/server.ts`  | Authenticated server client using anon key and request cookies. | Server Components and server actions that need user-scoped access through RLS.                                |
+| `lib/supabase/browser.ts` | Browser client using anon key.                                  | Available for client-side Supabase use. No major current editor path depends on it directly.                  |
+| `lib/supabase/admin.ts`   | Service-role server client.                                     | Trusted inserts/updates, ownership-verified writes, tests, storage operations, and RPC calls that bypass RLS. |
+| `proxy.ts`                | Supabase SSR client in Next proxy.                              | Refreshes sessions and enforces route gates by auth/active-child state.                                       |
 
 Environment variables:
 
@@ -306,7 +310,7 @@ RLS:
 
 Purpose:
 
-- Project metadata and current editable game state.
+- Project metadata and legacy Platformer editable game state.
 
 Columns from initial migration:
 
@@ -329,7 +333,7 @@ Added later:
 
 Current writes:
 
-- `app/(app)/my-games/actions.ts` inserts new Platformer projects.
+- `app/(app)/my-games/actions.ts` inserts new V1 top-down projects.
 - `lib/platformer/saveConfig.ts` updates `game_state` and `last_edited_at`.
 - `public.save_chatty_edit_event` updates `game_state` and `last_edited_at`.
 - `lib/chatty/imagePreview.ts` accepts images by saving a config with `character.spriteUrl`.
@@ -337,15 +341,16 @@ Current writes:
 Current reads:
 
 - `app/(app)/my-games/page.tsx` reads `id`, `name`, and `last_edited_at`.
-- `app/(app)/games/[id]/page.tsx` reads `id`, `name`, and `game_state`.
+- `app/(app)/games/[id]/page.tsx` reads `id` and `name`; V1 document state
+  loads through `game_documents` / `game_document_versions`.
 - `lib/chatty/sendMessage.ts` reads `id` and `game_state`.
 - `lib/chatty/imagePreview.ts` reads `id` or `id, game_state`.
 
 Current project values:
 
-- New projects use `genre = "platformer"`.
-- New projects use `template_id = "platformer-v1"`.
-- New project names are auto-numbered as `Platformer N`.
+- New projects use `genre = "top_down"`.
+- New projects use `template_id = "new-engine-v1"`.
+- New project names are auto-numbered as `Adventure N`.
 
 RLS:
 
@@ -359,6 +364,87 @@ Current state behavior:
 - Empty/invalid `game_state` falls back to `DEFAULT_PLATFORMER_CONFIG` in app code.
 - Manual saves store normalized Platformer config JSON.
 - Chatty text edits update the row through an atomic RPC with logging.
+
+### `game_documents`
+
+Purpose:
+
+- One V1 game document root per project.
+
+Columns:
+
+- `id`
+- `project_id`
+- `schema_version`
+- `current_version_id`
+- `created_at`
+- `updated_at`
+
+Constraints/indexes:
+
+- Unique `project_id`.
+- Foreign key to `projects(id)` with cascade delete.
+- `current_version_id` references `game_document_versions(id)`.
+- Index on `project_id`.
+
+Current writes:
+
+- `lib/game-engine/saveDocument.ts` calls `save_game_document_version` through
+  service-role code after resolving active child ownership.
+
+Current reads:
+
+- `app/(app)/games/[id]/page.tsx` loads the current V1 document for owned
+  projects and falls back to the default V1 document only when no saved V1
+  document exists.
+
+RLS:
+
+- Enabled.
+- `game_documents_owner_select` allows authenticated parent reads scoped through
+  project ownership.
+- No anon/authenticated write policy is defined.
+
+### `game_document_versions`
+
+Purpose:
+
+- Append-only normalized V1 game document versions.
+
+Columns:
+
+- `id`
+- `game_document_id`
+- `version`
+- `document`
+- `saved_by_pseudonym_id`
+- `created_at`
+
+Constraints/indexes:
+
+- Unique `(game_document_id, version)`.
+- `version > 0`.
+- Index on `(game_document_id, version desc)`.
+- Index on `saved_by_pseudonym_id`.
+
+Current writes:
+
+- `public.save_game_document_version` inserts versions atomically, updates the
+  `game_documents.current_version_id` pointer, and updates
+  `projects.last_edited_at`.
+
+Current reads:
+
+- `lib/game-engine/saveDocument.ts` reads the current version and validates it
+  with `normalizeGameDocument()` before returning it to the route. Invalid saved
+  V1 documents are errors and do not silently fall back to defaults.
+
+RLS:
+
+- Enabled.
+- `game_document_versions_owner_select` allows authenticated parent reads scoped
+  through the owning project.
+- No anon/authenticated write policy is defined.
 
 ### `project_components`
 
@@ -645,6 +731,8 @@ RLS is enabled on:
 - `data_access_log`
 - `data_requests`
 - `projects`
+- `game_documents`
+- `game_document_versions`
 - `project_components`
 - `project_snapshots`
 - `sessions`
@@ -663,6 +751,8 @@ Parent-facing policies:
 - `data_requests_owner_select`
 - `data_requests_owner_insert`
 - `projects_owner_select`
+- `game_documents_owner_select`
+- `game_document_versions_owner_select`
 
 No anon/authenticated policies are defined for:
 
@@ -750,10 +840,12 @@ Tables:
 
 ### Project creation
 
-1. `createPlatformerProject()` reads auth user and active child ID.
+1. `createV1Project()` reads auth user and active child ID.
 2. It resolves active pseudonym with service role and ownership verification.
-3. It counts existing Platformer projects for the pseudonym.
+3. It counts existing V1 projects for the pseudonym.
 4. It inserts a new `projects` row.
+5. It writes the default V1 document to `game_documents` /
+   `game_document_versions`.
 
 Tables:
 
@@ -761,17 +853,46 @@ Tables:
 - `child_profiles`
 - `accounts`
 - `projects`
+- `game_documents`
+- `game_document_versions`
 
 ### Editor load
 
 1. `app/(app)/games/[id]/page.tsx` validates UUID.
-2. It selects `id`, `name`, and `game_state` from `projects`.
+2. It selects `id` and `name` from `projects`.
 3. RLS hides non-owned rows.
-4. App code resolves invalid/empty `game_state` to default Platformer config.
+4. It loads the current V1 document version from
+   `game_documents.current_version_id`.
+5. If no V1 document exists, it uses the default V1 top-down document.
+6. Invalid saved V1 documents throw instead of falling back.
 
 Tables:
 
 - `projects`
+- `game_documents`
+- `game_document_versions`
+
+### V1 game document save
+
+1. `saveGameDocument()` reads auth user and active child ID.
+2. It requires an active editor session for the project.
+3. `saveGameDocumentForUser()` validates and normalizes the V1 document.
+4. It resolves active pseudonym with ownership verification.
+5. It calls `save_game_document_version`.
+6. The RPC inserts a new `game_document_versions` row, updates
+   `game_documents.current_version_id`, and updates `projects.last_edited_at`.
+7. The server action logs `project_saved`.
+
+Tables:
+
+- `user_pseudonyms`
+- `child_profiles`
+- `accounts`
+- `projects`
+- `game_documents`
+- `game_document_versions`
+- `sessions`
+- `events`
 
 ### Manual game save
 
@@ -907,8 +1028,8 @@ Confirmed constraints:
 - Consent records are append-only.
 - Project reads are RLS-scoped by JWT pseudonym claim.
 - Project writes use service-role code with explicit ownership checks.
-- Current editable game state is in `projects.game_state`.
-- Current game state is Platformer config JSON.
+- Legacy Platformer editable game state is in `projects.game_state`.
+- V1 editable game state is in `game_documents` and `game_document_versions`.
 - AI/safety text logs are gated by `ai_logging` consent.
 - Safety trigger content is encrypted before writing.
 
@@ -916,12 +1037,13 @@ Confirmed constraints:
 
 Current-state gaps:
 
-- No app flow writes `project_snapshots`.
+- No app flow writes `project_snapshots`; V1 document versioning uses
+  `game_document_versions`.
 - No app flow writes `project_components`.
 - No app flow creates `sessions`.
 - No asset registry table exists for accepted generated assets.
-- `projects.game_state` has no explicit schema version field.
-- Current game state shape is temporary Platformer config, not a future game intermediate representation.
+- `projects.game_state` has no explicit schema version field and remains
+  Platformer-specific.
 - `data_requests` exists but no UI/action uses it.
 - `data_access_log` exists but no app caller writes audit entries.
 - Storage buckets are created, but there are no explicit storage RLS policies in the inspected migration; current access goes through service-role operations and public bucket URLs.
@@ -952,7 +1074,7 @@ Current friction points:
 - Game state has no explicit schema versioning.
 - `project_snapshots` exists but no current app flow writes to it.
 - Accepted generated assets have no first-class asset registry table.
-- New projects currently use `template_id = "platformer-v1"`.
+- New projects currently use `template_id = "new-engine-v1"`.
 - Accepted image URLs are stored directly inside Platformer config.
 
 ## 18. Forward-Looking Decisions

@@ -167,6 +167,11 @@
     display: none;
   }
 
+  body[data-pixi-play-mode="true"] [data-app-shell-header],
+  body[data-pixi-play-mode="true"] [data-platformer-editor-chrome] {
+    display: none !important;
+  }
+
   /* Future Maker wordmark — per-letter color cycle through the brand palette.
      The animation is 7s linear infinite; per-letter `animation-delay` (set
      inline on each letter span by FutureMakerWordmark.tsx) creates the wave.

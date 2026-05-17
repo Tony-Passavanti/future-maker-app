@@ -1,0 +1,200 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { normalizeGameDocument } from "@/lib/game-engine/document";
+import {
+  GameRenderer,
+  type GameRuntimeView,
+} from "@/lib/game-engine/GameRenderer";
+import { getCameraViewportSize } from "@/lib/game-engine/render";
+import type { GameDocument } from "@/lib/game-engine/types";
+
+type GameCanvasProps = {
+  document: GameDocument;
+  mode?: "edit" | "play";
+};
+
+export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const rendererRef = useRef<GameRenderer | null>(null);
+  const [runtimeView, setRuntimeView] =
+    useState<GameRuntimeView>(EMPTY_RUNTIME_VIEW);
+  const [playViewport, setPlayViewport] = useState({ width: 0, height: 0 });
+  const activeSceneId = runtimeView.sceneId || document.startSceneId;
+  const scene =
+    document.scenes.find((candidate) => candidate.id === activeSceneId) ??
+    document.scenes.find((candidate) => candidate.id === document.startSceneId);
+  const previewHeight = mode === "play" ? 640 : 360;
+  const cameraViewport = scene
+    ? getCameraViewportSize(scene.world.size)
+    : undefined;
+  const viewportScale = getViewportScale({
+    mode,
+    viewport: cameraViewport,
+    playViewport,
+    previewHeight,
+  });
+  const playerControl = scene?.entities.find(
+    (entity) => entity.kind === "player",
+  )?.components.playerControl;
+  const hostStyle = cameraViewport
+    ? {
+        width: `${cameraViewport.width}px`,
+        height: `${cameraViewport.height}px`,
+        transform:
+          mode === "play"
+            ? `translate(-50%, -50%) scale(${viewportScale})`
+            : `translateX(-50%) scale(${viewportScale})`,
+        transformOrigin: mode === "play" ? "center center" : "top center",
+      }
+    : undefined;
+
+  useEffect(() => {
+    if (mode !== "play") {
+      return;
+    }
+
+    const root = rootRef.current;
+    if (!root) {
+      return;
+    }
+
+    const updatePlayViewport = () => {
+      setPlayViewport({
+        width: root.clientWidth,
+        height: root.clientHeight,
+      });
+    };
+    updatePlayViewport();
+
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(updatePlayViewport);
+      observer.observe(root);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener("resize", updatePlayViewport);
+    return () => window.removeEventListener("resize", updatePlayViewport);
+  }, [mode]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    const normalized = normalizeGameDocument(document);
+
+    if (!host || !normalized.ok) {
+      return;
+    }
+
+    setRuntimeView(EMPTY_RUNTIME_VIEW);
+    const renderer = new GameRenderer({
+      host,
+      document: normalized.document,
+      interactive: mode === "play",
+      onRuntimeUpdate: setRuntimeView,
+    });
+    let disposed = false;
+    rendererRef.current = renderer;
+    void renderer.mount(normalized.document).catch((error: unknown) => {
+      console.error("Failed to mount Pixi game renderer:", error);
+      if (!disposed) {
+        renderer.destroy();
+        rendererRef.current = null;
+      }
+    });
+
+    return () => {
+      disposed = true;
+      renderer.destroy();
+      rendererRef.current = null;
+    };
+  }, [document, mode]);
+
+  return (
+    <div
+      ref={rootRef}
+      aria-label="Playable Pixi game preview"
+      data-mode={mode}
+      tabIndex={0}
+      className={
+        mode === "play"
+          ? "relative h-full min-h-0 w-full overflow-hidden rounded-lg bg-slate-950"
+          : "relative min-h-[360px] w-full overflow-hidden rounded-lg bg-slate-950"
+      }
+    >
+      <div
+        ref={hostRef}
+        data-testid="game-engine-canvas-host"
+        data-player-speed={playerControl?.speed}
+        data-player-jump-height={playerControl?.jumpVisualHeight ?? 64}
+        data-active-prompt={runtimeView.activePrompt}
+        data-collected-items={runtimeView.collectedItems.join(",")}
+        data-collected-item-count={runtimeView.collectedItemCount}
+        data-container-states={runtimeView.containerStates.join(",")}
+        data-opened-interactions={runtimeView.openedInteractionIds.join(",")}
+        data-player-x={Math.round(runtimeView.playerPosition.x)}
+        data-player-y={Math.round(runtimeView.playerPosition.y)}
+        data-camera-x={Math.round(runtimeView.camera.x)}
+        data-camera-y={Math.round(runtimeView.camera.y)}
+        data-viewport-width={Math.round(runtimeView.camera.width)}
+        data-viewport-height={Math.round(runtimeView.camera.height)}
+        data-scene-background={runtimeView.sceneBackground}
+        data-scene-id={runtimeView.sceneId}
+        className={
+          mode === "play"
+            ? "absolute top-1/2 left-1/2"
+            : "absolute top-0 left-1/2"
+        }
+        style={hostStyle}
+      />
+      {runtimeView.activePrompt ? (
+        <div
+          aria-live="polite"
+          data-testid="game-engine-active-prompt"
+          className="sr-only"
+        >
+          {runtimeView.activePrompt}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const getViewportScale = ({
+  mode,
+  viewport,
+  playViewport,
+  previewHeight,
+}: {
+  mode: "edit" | "play";
+  viewport: { width: number; height: number } | undefined;
+  playViewport: { width: number; height: number };
+  previewHeight: number;
+}): number => {
+  if (!viewport) {
+    return 1;
+  }
+
+  if (mode === "play" && playViewport.width > 0 && playViewport.height > 0) {
+    return Math.min(
+      1,
+      playViewport.width / viewport.width,
+      playViewport.height / viewport.height,
+    );
+  }
+
+  return Math.min(1, previewHeight / viewport.height);
+};
+
+const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
+  activePrompt: "",
+  collectedItems: [],
+  collectedItemCount: 0,
+  containerStates: [],
+  openedInteractionIds: [],
+  sceneBackground: "",
+  sceneId: "",
+  playerPosition: { x: 0, y: 0 },
+  camera: { x: 0, y: 0, width: 0, height: 0 },
+};

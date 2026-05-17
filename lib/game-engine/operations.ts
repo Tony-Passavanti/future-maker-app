@@ -1,0 +1,1115 @@
+import { normalizeGameDocument } from "./document";
+import type {
+  AssetVisualComponent,
+  GameDocument,
+  GameDocumentIssue,
+  GameDocumentOperation,
+  GameDocumentOperationEnvelope,
+  GameDocumentResult,
+  GameEntity,
+  GameScene,
+  PrimitiveVisualComponent,
+} from "./types";
+
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+export const applyGameDocumentOperation = (
+  source: GameDocument,
+  operation: GameDocumentOperation,
+): GameDocumentResult => {
+  const normalizedSource = normalizeGameDocument(source);
+  if (!normalizedSource.ok) {
+    return normalizedSource;
+  }
+
+  const issues = validateOperation(normalizedSource.document, operation);
+  if (issues.length > 0) {
+    return {
+      ok: false,
+      issues,
+    };
+  }
+
+  const document = cloneGameDocument(normalizedSource.document);
+  applyValidatedOperation(document, operation);
+  const normalized = normalizeGameDocument(document);
+
+  if (!normalized.ok) {
+    return normalized;
+  }
+
+  return {
+    ok: true,
+    document: normalized.document,
+    summary: [summarizeOperation(operation)],
+  };
+};
+
+export const applyGameDocumentOperations = (
+  source: GameDocument,
+  envelope: GameDocumentOperationEnvelope,
+): GameDocumentResult => {
+  const normalizedSource = normalizeGameDocument(source);
+  if (!normalizedSource.ok) {
+    return normalizedSource;
+  }
+
+  if (envelope.schemaVersion !== 1) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: "schemaVersion",
+          code: "invalid_value",
+          message: "Operation envelope schemaVersion must be 1.",
+        },
+      ],
+    };
+  }
+
+  let document = normalizedSource.document;
+  const summary: string[] = [];
+
+  for (const [index, operation] of envelope.operations.entries()) {
+    const issues = validateOperation(document, operation).map((issue) => ({
+      ...issue,
+      path: `operations[${index}].${issue.path}`,
+    }));
+
+    if (issues.length > 0) {
+      return {
+        ok: false,
+        issues,
+      };
+    }
+
+    const nextDocument = cloneGameDocument(document);
+    applyValidatedOperation(nextDocument, operation);
+    const normalized = normalizeGameDocument(nextDocument);
+    if (!normalized.ok) {
+      return {
+        ok: false,
+        issues: normalized.issues.map((issue) => ({
+          ...issue,
+          path: `operations[${index}].document.${issue.path}`,
+        })),
+      };
+    }
+
+    document = normalized.document;
+    summary.push(summarizeOperation(operation));
+  }
+
+  return {
+    ok: true,
+    document,
+    summary,
+  };
+};
+
+const applyValidatedOperation = (
+  document: GameDocument,
+  operation: GameDocumentOperation,
+) => {
+  switch (operation.type) {
+    case "set-player-move-speed":
+      for (const entity of matchingPlayerEntities(
+        document,
+        findPlayerControlEntity(document, operation.entityId),
+      )) {
+        entity.components.playerControl!.speed = operation.speed;
+      }
+      return;
+    case "set-player-jump-height":
+      for (const entity of matchingPlayerEntities(
+        document,
+        findPlayerControlEntity(document, operation.entityId),
+      )) {
+        entity.components.playerControl!.jumpVisualHeight =
+          operation.jumpVisualHeight;
+      }
+      return;
+    case "add-inventory-item":
+      document.inventory.items.push({
+        id: operation.itemId,
+        name: operation.name,
+        assetId: operation.assetId,
+        ...(operation.description === undefined
+          ? {}
+          : { description: operation.description }),
+      });
+      return;
+    case "add-container":
+      findScene(document, operation.sceneId).entities.push({
+        id: operation.entityId,
+        name: operation.entityId
+          .split("-")
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+          .join(" "),
+        kind: "container",
+        components: {
+          transform: {
+            position: { ...operation.position },
+            size: { width: 56, height: 40 },
+            layer: 10,
+          },
+          visual: {
+            mode: "asset",
+            assetId: operation.closedAssetId,
+            opacity: 1,
+          },
+          collider: {
+            shape: "rectangle",
+            offset: { x: 0, y: 0 },
+            isTrigger: true,
+          },
+          interaction: {
+            prompt: operation.prompt,
+            action: "openContainer",
+          },
+          container: {
+            closedAssetId: operation.closedAssetId,
+            openAssetId: operation.openAssetId,
+            rewardItemIds: [...operation.rewardItemIds],
+          },
+        },
+      });
+      return;
+    case "add-scene-from-template":
+      document.scenes.push(createSceneFromTemplate(document, operation));
+      return;
+    case "connect-scenes":
+      connectScenes(document, operation);
+      return;
+    case "set-scene-theme":
+      findScene(document, operation.sceneId).themeId = operation.themeId;
+      return;
+    case "move-entity":
+      findEntityInScene(
+        document,
+        operation.sceneId,
+        operation.entityId,
+      ).components.transform!.position = { ...operation.position };
+      return;
+    case "renameGame":
+      document.title = operation.title;
+      return;
+    case "renameScene":
+      findScene(document, operation.sceneId).name = operation.name;
+      return;
+    case "renameEntity":
+      for (const entity of matchingPlayerEntities(
+        document,
+        findEntity(document, operation.entityId),
+      )) {
+        entity.name = operation.name;
+      }
+      return;
+    case "moveEntity":
+      findEntity(document, operation.entityId).components.transform!.position =
+        { ...operation.position };
+      return;
+    case "changeEntityColor":
+      for (const entity of matchingPlayerEntities(
+        document,
+        findEntity(document, operation.entityId),
+      )) {
+        changeEntityColor(entity, operation.color);
+      }
+      return;
+    case "changeEntityAsset":
+      for (const entity of matchingPlayerEntities(
+        document,
+        findEntity(document, operation.entityId),
+      )) {
+        changeEntityAsset(entity, operation);
+      }
+      return;
+    case "changePlayerSpeed":
+      for (const entity of matchingPlayerEntities(
+        document,
+        findPlayerControlEntity(document, operation.entityId),
+      )) {
+        entity.components.playerControl!.speed = operation.speed;
+      }
+      return;
+    case "changeWorldBackground":
+      findScene(document, operation.sceneId).world.backgroundColor =
+        operation.backgroundColor;
+      return;
+  }
+};
+
+const validateOperation = (
+  document: GameDocument,
+  operation: GameDocumentOperation,
+): GameDocumentIssue[] => {
+  const normalized = normalizeGameDocument(document);
+  if (!normalized.ok) {
+    return normalized.issues;
+  }
+
+  switch (operation.type) {
+    case "set-player-move-speed":
+      return [
+        ...validatePlayerControlEntity(document, operation.entityId),
+        ...validatePositiveNumber(operation.speed, "speed"),
+      ];
+    case "set-player-jump-height":
+      return [
+        ...validatePlayerControlEntity(document, operation.entityId),
+        ...validateNumberInRange(
+          operation.jumpVisualHeight,
+          "jumpVisualHeight",
+          0,
+          160,
+        ),
+      ];
+    case "add-inventory-item":
+      return [
+        ...validateUniqueInventoryItemId(document, operation.itemId),
+        ...validateId(operation.itemId, "itemId"),
+        ...validateNonEmptyString(operation.name, "name"),
+        ...validateAssetId(document, operation.assetId, "assetId"),
+        ...(operation.description === undefined
+          ? []
+          : validateNonEmptyString(operation.description, "description")),
+      ];
+    case "add-container":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateUniqueEntityId(document, operation.entityId),
+        ...validateId(operation.entityId, "entityId"),
+        ...validateAssetId(document, operation.closedAssetId, "closedAssetId"),
+        ...validateAssetId(document, operation.openAssetId, "openAssetId"),
+        ...validatePosition(operation.position, "position"),
+        ...validateNonEmptyString(operation.prompt, "prompt"),
+        ...validateRewardItemIds(document, operation.rewardItemIds),
+      ];
+    case "add-scene-from-template":
+      return [
+        ...validateUniqueSceneId(document, operation.sceneId),
+        ...validateId(operation.sceneId, "sceneId"),
+        ...validateNonEmptyString(operation.name, "name"),
+        ...validateId(operation.themeId, "themeId"),
+        ...(operation.sourceSceneId === undefined
+          ? []
+          : validateSceneId(document, operation.sourceSceneId)),
+      ];
+    case "connect-scenes":
+      return [
+        ...validateSceneId(document, operation.fromSceneId),
+        ...validateSceneId(document, operation.toSceneId),
+        ...validateExitId(document, operation.fromSceneId, operation.exitId),
+        ...validateSpawnId(document, operation.toSceneId, operation.targetSpawnId),
+      ];
+    case "set-scene-theme":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateId(operation.themeId, "themeId"),
+      ];
+    case "move-entity":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateEntityIdInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...validatePosition(operation.position, "position"),
+      ];
+    case "renameGame":
+      return validateNonEmptyString(operation.title, "title");
+    case "renameScene":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateNonEmptyString(operation.name, "name"),
+      ];
+    case "renameEntity":
+      return [
+        ...validateEntityId(document, operation.entityId),
+        ...validateNonEmptyString(operation.name, "name"),
+      ];
+    case "moveEntity":
+      return [
+        ...validateEntityId(document, operation.entityId),
+        ...validatePosition(operation.position, "position"),
+      ];
+    case "changeEntityColor":
+      return [
+        ...validateEntityId(document, operation.entityId),
+        ...validateVisualEntity(document, operation.entityId),
+        ...validateHexColor(operation.color, "color"),
+      ];
+    case "changeEntityAsset":
+      return [
+        ...validateEntityId(document, operation.entityId),
+        ...validateVisualEntity(document, operation.entityId),
+        ...validateAssetReference(document, operation),
+        ...(operation.tint === undefined
+          ? []
+          : validateHexColor(operation.tint, "tint")),
+        ...(operation.opacity === undefined
+          ? []
+          : validateOpacity(operation.opacity, "opacity")),
+      ];
+    case "changePlayerSpeed":
+      return [
+        ...validatePlayerControlEntity(document, operation.entityId),
+        ...validatePositiveNumber(operation.speed, "speed"),
+      ];
+    case "changeWorldBackground":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateHexColor(operation.backgroundColor, "backgroundColor"),
+      ];
+    default:
+      return [
+        {
+          path: "type",
+          code: "invalid_value",
+          message: "Operation type is not supported.",
+        },
+      ];
+  }
+};
+
+const validateSceneId = (
+  document: GameDocument,
+  sceneId: string,
+): GameDocumentIssue[] =>
+  document.scenes.some((scene) => scene.id === sceneId)
+    ? []
+    : [
+        {
+          path: "sceneId",
+          code: "missing_reference",
+          message: "Operation sceneId must reference an existing scene.",
+        },
+      ];
+
+const validateUniqueSceneId = (
+  document: GameDocument,
+  sceneId: string,
+): GameDocumentIssue[] =>
+  document.scenes.some((scene) => scene.id === sceneId)
+    ? [
+        {
+          path: "sceneId",
+          code: "duplicate_id",
+          message: "Operation sceneId must be unique.",
+        },
+      ]
+    : [];
+
+const validateEntityId = (
+  document: GameDocument,
+  entityId: string,
+): GameDocumentIssue[] =>
+  document.scenes.some((scene) =>
+    scene.entities.some((entity) => entity.id === entityId),
+  )
+    ? []
+    : [
+        {
+          path: "entityId",
+          code: "missing_reference",
+          message: "Operation entityId must reference an existing entity.",
+        },
+      ];
+
+const validateEntityIdInScene = (
+  document: GameDocument,
+  sceneId: string,
+  entityId: string,
+): GameDocumentIssue[] => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  if (!scene) {
+    return [];
+  }
+
+  return scene.entities.some((entity) => entity.id === entityId)
+    ? []
+    : [
+        {
+          path: "entityId",
+          code: "missing_reference",
+          message: "Operation entityId must reference an entity in the scene.",
+        },
+      ];
+};
+
+const validateUniqueEntityId = (
+  document: GameDocument,
+  entityId: string,
+): GameDocumentIssue[] =>
+  document.scenes.some((scene) =>
+    scene.entities.some((entity) => entity.id === entityId),
+  )
+    ? [
+        {
+          path: "entityId",
+          code: "duplicate_id",
+          message: "Operation entityId must be unique.",
+        },
+      ]
+    : [];
+
+const validateVisualEntity = (
+  document: GameDocument,
+  entityId: string,
+): GameDocumentIssue[] => {
+  const entity = maybeFindEntity(document, entityId);
+
+  return entity?.components.visual
+    ? []
+    : [
+        {
+          path: "entityId",
+          code: "missing_component",
+          message: "Operation entity must include a visual component.",
+        },
+      ];
+};
+
+const validateAssetId = (
+  document: GameDocument,
+  assetId: string,
+  path: string,
+): GameDocumentIssue[] => {
+  const idIssues = validateId(assetId, path);
+  if (idIssues.length > 0) {
+    return idIssues;
+  }
+
+  return document.assets.some((asset) => asset.id === assetId)
+    ? []
+    : [
+        {
+          path,
+          code: "missing_reference",
+          message: "Operation asset id must reference an asset in the manifest.",
+        },
+      ];
+};
+
+const validateUniqueInventoryItemId = (
+  document: GameDocument,
+  itemId: string,
+): GameDocumentIssue[] =>
+  document.inventory.items.some((item) => item.id === itemId)
+    ? [
+        {
+          path: "itemId",
+          code: "duplicate_id",
+          message: "Operation itemId must be unique.",
+        },
+      ]
+    : [];
+
+const validateRewardItemIds = (
+  document: GameDocument,
+  rewardItemIds: string[],
+): GameDocumentIssue[] => {
+  if (!Array.isArray(rewardItemIds) || rewardItemIds.length === 0) {
+    return [
+      {
+        path: "rewardItemIds",
+        code: "invalid_type",
+        message: "Operation rewardItemIds must be a non-empty array.",
+      },
+    ];
+  }
+
+  const itemIds = new Set(document.inventory.items.map((item) => item.id));
+  return rewardItemIds.flatMap((itemId, index) => [
+    ...validateId(itemId, `rewardItemIds[${index}]`),
+    ...(itemIds.has(itemId)
+      ? []
+      : [
+          {
+            path: `rewardItemIds[${index}]`,
+            code: "missing_reference",
+            message: "Operation reward item must reference an inventory item.",
+          },
+        ]),
+  ]);
+};
+
+const validateExitId = (
+  document: GameDocument,
+  sceneId: string,
+  exitId: string,
+): GameDocumentIssue[] => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  if (!scene) {
+    return [];
+  }
+
+  return scene.exits.some((exit) => exit.id === exitId) ||
+    scene.entities.some((entity) => entity.id === exitId && entity.kind === "goal")
+    ? []
+    : [
+        {
+          path: "exitId",
+          code: "missing_reference",
+          message: "Operation exitId must reference an exit in the scene.",
+        },
+      ];
+};
+
+const validateSpawnId = (
+  document: GameDocument,
+  sceneId: string,
+  spawnId: string,
+): GameDocumentIssue[] => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  if (!scene) {
+    return [];
+  }
+
+  return scene.spawns.some((spawn) => spawn.id === spawnId)
+    ? []
+    : [
+        {
+          path: "targetSpawnId",
+          code: "missing_reference",
+          message: "Operation targetSpawnId must reference a target spawn.",
+        },
+      ];
+};
+
+const validatePlayerControlEntity = (
+  document: GameDocument,
+  entityId: string | undefined,
+): GameDocumentIssue[] => {
+  const entity = entityId
+    ? maybeFindEntity(document, entityId)
+    : document.scenes
+        .flatMap((scene) => scene.entities)
+        .find((candidate) => candidate.kind === "player");
+
+  if (!entity) {
+    return [
+      {
+        path: entityId ? "entityId" : "type",
+        code: "missing_reference",
+        message: "Operation must reference an existing player entity.",
+      },
+    ];
+  }
+
+  return entity.components.playerControl
+    ? []
+    : [
+        {
+          path: "entityId",
+          code: "missing_component",
+          message: "Operation entity must include a playerControl component.",
+        },
+      ];
+};
+
+const validateAssetReference = (
+  document: GameDocument,
+  operation: Extract<GameDocumentOperation, { type: "changeEntityAsset" }>,
+): GameDocumentIssue[] => {
+  const asset = document.assets.find(
+    (candidate) => candidate.id === operation.assetId,
+  );
+
+  if (!asset) {
+    return [
+      {
+        path: "assetId",
+        code: "missing_reference",
+        message: "Operation assetId must reference an asset in the manifest.",
+      },
+    ];
+  }
+
+  if (
+    operation.animation &&
+    !asset.animations.some(
+      (animation) => animation.name === operation.animation,
+    )
+  ) {
+    return [
+      {
+        path: "animation",
+        code: "missing_reference",
+        message: "Operation animation must exist on the referenced asset.",
+      },
+    ];
+  }
+
+  return [];
+};
+
+const validateNonEmptyString = (
+  value: string,
+  path: string,
+): GameDocumentIssue[] =>
+  typeof value === "string" && value.trim() !== ""
+    ? []
+    : [
+        {
+          path,
+          code: "empty_string",
+          message: "Operation value must be a non-empty string.",
+        },
+      ];
+
+const validateId = (value: string, path: string): GameDocumentIssue[] => {
+  const issues = validateNonEmptyString(value, path);
+  if (issues.length > 0) {
+    return issues;
+  }
+
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_id",
+          message: "Operation id must use kebab-case.",
+        },
+      ];
+};
+
+const validatePosition = (
+  value: unknown,
+  path: string,
+): GameDocumentIssue[] => {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "x" in value &&
+    "y" in value &&
+    typeof value.x === "number" &&
+    Number.isFinite(value.x) &&
+    typeof value.y === "number" &&
+    Number.isFinite(value.y)
+  ) {
+    return [];
+  }
+
+  return [
+    {
+      path,
+      code: "invalid_type",
+      message: "Operation position must include finite x and y numbers.",
+    },
+  ];
+};
+
+const validateHexColor = (value: string, path: string): GameDocumentIssue[] =>
+  HEX_COLOR_PATTERN.test(value)
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_color",
+          message: "Operation color must be a #RRGGBB hex value.",
+        },
+      ];
+
+const validateOpacity = (value: number, path: string): GameDocumentIssue[] =>
+  typeof value === "number" &&
+  Number.isFinite(value) &&
+  value >= 0 &&
+  value <= 1
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_range",
+          message: "Operation opacity must be between 0 and 1.",
+        },
+      ];
+
+const validateNumberInRange = (
+  value: number,
+  path: string,
+  min: number,
+  max: number,
+): GameDocumentIssue[] =>
+  typeof value === "number" &&
+  Number.isFinite(value) &&
+  value >= min &&
+  value <= max
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_range",
+          message: `Operation value must be between ${min} and ${max}.`,
+        },
+      ];
+
+const validatePositiveNumber = (
+  value: number,
+  path: string,
+): GameDocumentIssue[] =>
+  typeof value === "number" && Number.isFinite(value) && value > 0
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_range",
+          message: "Operation value must be greater than zero.",
+        },
+      ];
+
+const changeEntityColor = (entity: GameEntity, color: string) => {
+  const visual = entity.components.visual!;
+
+  if (visual.mode === "asset") {
+    visual.tint = color;
+    return;
+  }
+
+  visual.color = color;
+};
+
+const matchingPlayerEntities = (
+  document: GameDocument,
+  targetEntity: GameEntity,
+): GameEntity[] => {
+  if (targetEntity.kind !== "player") {
+    return [targetEntity];
+  }
+
+  return document.scenes
+    .flatMap((scene) => scene.entities)
+    .filter((entity) => entity.kind === "player");
+};
+
+const changeEntityAsset = (
+  entity: GameEntity,
+  operation: Extract<GameDocumentOperation, { type: "changeEntityAsset" }>,
+) => {
+  const visual: AssetVisualComponent = {
+    mode: "asset",
+    assetId: operation.assetId,
+    ...(operation.animation === undefined
+      ? {}
+      : { animation: operation.animation }),
+    ...(operation.tint === undefined ? {} : { tint: operation.tint }),
+    opacity: operation.opacity ?? entity.components.visual?.opacity ?? 1,
+  };
+
+  entity.components.visual = visual;
+};
+
+const createSceneFromTemplate = (
+  document: GameDocument,
+  operation: Extract<GameDocumentOperation, { type: "add-scene-from-template" }>,
+): GameScene => {
+  const sourceScene = operation.sourceSceneId
+    ? findScene(document, operation.sourceSceneId)
+    : findScene(document, document.startSceneId);
+
+  return {
+    id: operation.sceneId,
+    name: operation.name,
+    themeId: operation.themeId,
+    world: {
+      size: { ...sourceScene.world.size },
+      backgroundColor:
+        operation.themeId === "night-forest"
+          ? "#26335f"
+          : sourceScene.world.backgroundColor,
+      ...(sourceScene.world.grid ? { grid: { ...sourceScene.world.grid } } : {}),
+    },
+    ...(sourceScene.terrain ? { terrain: cloneTerrain(sourceScene.terrain) } : {}),
+    spawns: [
+      {
+        id: "player-start",
+        position: { ...sourceScene.spawns[0].position },
+        facing: sourceScene.spawns[0].facing,
+      },
+    ],
+    exits: [],
+    entities: createSceneTemplateEntities(document, sourceScene, operation),
+  };
+};
+
+const createSceneTemplateEntities = (
+  document: GameDocument,
+  sourceScene: GameScene,
+  operation: Extract<GameDocumentOperation, { type: "add-scene-from-template" }>,
+): GameEntity[] => {
+  const sourcePlayer = sourceScene.entities.find(
+    (entity) => entity.kind === "player",
+  );
+  if (!sourcePlayer) {
+    return [];
+  }
+
+  const player: GameEntity = {
+    ...sourcePlayer,
+    id: nextAvailableEntityId(document, `${operation.sceneId}-player`),
+    components: cloneComponents(sourcePlayer.components),
+  };
+
+  if (player.components.transform) {
+    player.components.transform.position = { ...sourceScene.spawns[0].position };
+  }
+
+  return [player];
+};
+
+const connectScenes = (
+  document: GameDocument,
+  operation: Extract<GameDocumentOperation, { type: "connect-scenes" }>,
+) => {
+  const fromScene = findScene(document, operation.fromSceneId);
+  const exit = fromScene.exits.find(
+    (candidate) => candidate.id === operation.exitId,
+  );
+
+  if (exit) {
+    exit.targetSceneId = operation.toSceneId;
+    exit.targetSpawnId = operation.targetSpawnId;
+  }
+
+  const goal = fromScene.entities.find(
+    (entity) => entity.id === operation.exitId && entity.kind === "goal",
+  );
+  if (goal?.components.goal) {
+    goal.components.goal.targetSceneId = operation.toSceneId;
+    goal.components.goal.targetSpawnId = operation.targetSpawnId;
+  }
+};
+
+const nextAvailableEntityId = (document: GameDocument, baseId: string) => {
+  const entityIds = new Set(
+    document.scenes.flatMap((scene) => scene.entities.map((entity) => entity.id)),
+  );
+  if (!entityIds.has(baseId)) {
+    return baseId;
+  }
+
+  for (let index = 2; index <= 999; index += 1) {
+    const candidate = `${baseId}-${String(index).padStart(2, "0")}`;
+    if (!entityIds.has(candidate)) {
+      return candidate;
+    }
+  }
+
+  return `${baseId}-overflow`;
+};
+
+const findScene = (document: GameDocument, sceneId: string): GameScene => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  if (!scene) {
+    throw new Error(`Scene ${sceneId} was validated but not found.`);
+  }
+
+  return scene;
+};
+
+const findEntity = (document: GameDocument, entityId: string): GameEntity => {
+  const entity = maybeFindEntity(document, entityId);
+  if (!entity) {
+    throw new Error(`Entity ${entityId} was validated but not found.`);
+  }
+
+  return entity;
+};
+
+const findEntityInScene = (
+  document: GameDocument,
+  sceneId: string,
+  entityId: string,
+): GameEntity => {
+  const scene = findScene(document, sceneId);
+  const entity = scene.entities.find((candidate) => candidate.id === entityId);
+  if (!entity) {
+    throw new Error(
+      `Entity ${entityId} in scene ${sceneId} was validated but not found.`,
+    );
+  }
+
+  return entity;
+};
+
+const findPlayerControlEntity = (
+  document: GameDocument,
+  entityId: string | undefined,
+): GameEntity => {
+  const entity = entityId
+    ? maybeFindEntity(document, entityId)
+    : document.scenes
+        .flatMap((scene) => scene.entities)
+        .find((candidate) => candidate.kind === "player");
+
+  if (!entity) {
+    throw new Error("Player entity was validated but not found.");
+  }
+
+  return entity;
+};
+
+const maybeFindEntity = (
+  document: GameDocument,
+  entityId: string,
+): GameEntity | undefined =>
+  document.scenes
+    .flatMap((scene) => scene.entities)
+    .find((entity) => entity.id === entityId);
+
+const summarizeOperation = (operation: GameDocumentOperation): string => {
+  switch (operation.type) {
+    case "set-player-move-speed":
+      return `Set player move speed to ${operation.speed}.`;
+    case "set-player-jump-height":
+      return `Set player jump height to ${operation.jumpVisualHeight}.`;
+    case "add-inventory-item":
+      return `Added inventory item ${operation.itemId}.`;
+    case "add-container":
+      return `Added container ${operation.entityId}.`;
+    case "add-scene-from-template":
+      return `Added scene ${operation.sceneId}.`;
+    case "connect-scenes":
+      return `Connected ${operation.fromSceneId} to ${operation.toSceneId}.`;
+    case "set-scene-theme":
+      return `Set scene ${operation.sceneId} theme to ${operation.themeId}.`;
+    case "move-entity":
+      return `Moved entity ${operation.entityId}.`;
+    case "renameGame":
+      return "Renamed game.";
+    case "renameScene":
+      return `Renamed scene ${operation.sceneId}.`;
+    case "renameEntity":
+      return `Renamed entity ${operation.entityId}.`;
+    case "moveEntity":
+      return `Moved entity ${operation.entityId}.`;
+    case "changeEntityColor":
+      return `Changed entity ${operation.entityId} color.`;
+    case "changeEntityAsset":
+      return `Changed entity ${operation.entityId} asset.`;
+    case "changePlayerSpeed":
+      return "Changed player speed.";
+    case "changeWorldBackground":
+      return `Changed scene ${operation.sceneId} background.`;
+  }
+};
+
+const cloneGameDocument = (document: GameDocument): GameDocument => ({
+  ...document,
+  metadata: { ...document.metadata },
+  assets: document.assets.map((asset) => ({
+    ...asset,
+    animations: asset.animations.map((animation) => ({
+      ...animation,
+      frames: [...animation.frames],
+    })),
+  })),
+  systems: document.systems.map((system) => ({ ...system })),
+  scenes: document.scenes.map((scene) => ({
+    ...scene,
+    world: {
+      ...scene.world,
+      size: { ...scene.world.size },
+      ...(scene.world.grid ? { grid: { ...scene.world.grid } } : {}),
+    },
+    ...(scene.terrain ? { terrain: cloneTerrain(scene.terrain) } : {}),
+    spawns: scene.spawns.map((spawn) => ({
+      ...spawn,
+      position: { ...spawn.position },
+    })),
+    exits: scene.exits.map((exit) => ({
+      ...exit,
+      position: { ...exit.position },
+      size: { ...exit.size },
+    })),
+    entities: scene.entities.map((entity) => ({
+      ...entity,
+      components: cloneComponents(entity.components),
+    })),
+  })),
+  inventory: {
+    items: document.inventory.items.map((item) => ({ ...item })),
+  },
+});
+
+const cloneComponents = (
+  components: GameEntity["components"],
+): GameEntity["components"] => ({
+  ...(components.transform
+    ? {
+        transform: {
+          ...components.transform,
+          position: { ...components.transform.position },
+          size: { ...components.transform.size },
+        },
+      }
+    : {}),
+  ...(components.visual ? { visual: cloneVisual(components.visual) } : {}),
+  ...(components.collider
+    ? {
+        collider:
+          components.collider.shape === "rectangle"
+            ? {
+                ...components.collider,
+                offset: { ...components.collider.offset },
+                ...(components.collider.size
+                  ? { size: { ...components.collider.size } }
+                  : {}),
+              }
+            : {
+                ...components.collider,
+                offset: { ...components.collider.offset },
+              },
+      }
+    : {}),
+  ...(components.playerControl
+    ? { playerControl: { ...components.playerControl } }
+    : {}),
+  ...(components.solid ? { solid: { ...components.solid } } : {}),
+  ...(components.collectible
+    ? { collectible: { ...components.collectible } }
+    : {}),
+  ...(components.goal ? { goal: { ...components.goal } } : {}),
+  ...(components.hazard ? { hazard: { ...components.hazard } } : {}),
+  ...(components.interaction
+    ? { interaction: { ...components.interaction } }
+    : {}),
+  ...(components.container
+    ? {
+        container: {
+          ...components.container,
+          rewardItemIds: [...components.container.rewardItemIds],
+        },
+      }
+    : {}),
+  ...(components.dialogue
+    ? { dialogue: { lines: [...components.dialogue.lines] } }
+    : {}),
+});
+
+const cloneVisual = (
+  visual: PrimitiveVisualComponent | AssetVisualComponent,
+): PrimitiveVisualComponent | AssetVisualComponent => ({ ...visual });
+
+const cloneTerrain = (
+  terrain: NonNullable<GameScene["terrain"]>,
+): NonNullable<GameScene["terrain"]> => ({
+  ...terrain,
+  rows: [...terrain.rows],
+  palette: Object.fromEntries(
+    Object.entries(terrain.palette).map(([symbol, entry]) => [
+      symbol,
+      {
+        ...entry,
+        baseAssetIds: [...entry.baseAssetIds],
+        ...(entry.overlayAssetIds
+          ? { overlayAssetIds: [...entry.overlayAssetIds] }
+          : {}),
+        ...(entry.connectsTo ? { connectsTo: [...entry.connectsTo] } : {}),
+      },
+    ]),
+  ),
+});

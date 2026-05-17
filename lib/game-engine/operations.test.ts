@@ -1,0 +1,448 @@
+import { describe, expect, it } from "vitest";
+
+import { createDefaultGameDocument } from "./defaultDocument";
+import {
+  applyGameDocumentOperation,
+  applyGameDocumentOperations,
+} from "./operations";
+
+describe("V1 game document operations", () => {
+  it("updates player move speed without mutating the original document", () => {
+    const source = createDefaultGameDocument();
+
+    const result = applyGameDocumentOperation(source, {
+      type: "set-player-move-speed",
+      speed: 12,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const originalPlayer = source.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    const updatedPlayer = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+
+    expect(originalPlayer?.components.playerControl?.speed).toBe(220);
+    expect(updatedPlayer?.components.playerControl?.speed).toBe(12);
+    expect(result.document).not.toBe(source);
+  });
+
+  it("applies container reward operations atomically", () => {
+    const source = createDefaultGameDocument();
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-inventory-item",
+          itemId: "moon-key",
+          name: "Moon Key",
+          assetId: "gem-01",
+        },
+        {
+          type: "add-container",
+          sceneId: "forest-crossing",
+          entityId: "moon-chest",
+          closedAssetId: "hero-sprite",
+          openAssetId: "hero-sprite",
+          position: { x: 480, y: 960 },
+          prompt: "Press Enter to Open",
+          rewardItemIds: ["moon-key"],
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const scene = result.document.scenes.find(
+      (candidate) => candidate.id === "forest-crossing",
+    );
+    const chest = scene?.entities.find((entity) => entity.id === "moon-chest");
+
+    expect(source.inventory.items).not.toContainEqual(
+      expect.objectContaining({ id: "moon-key" }),
+    );
+    expect(result.document.inventory.items).toContainEqual(
+      expect.objectContaining({ id: "moon-key", assetId: "gem-01" }),
+    );
+    expect(chest).toMatchObject({
+      kind: "container",
+      components: {
+        interaction: {
+          prompt: "Press Enter to Open",
+          action: "openContainer",
+        },
+        container: {
+          closedAssetId: "hero-sprite",
+          openAssetId: "hero-sprite",
+          rewardItemIds: ["moon-key"],
+        },
+      },
+    });
+  });
+
+  it("leaves the source document unchanged when an operation envelope fails", () => {
+    const source = createDefaultGameDocument();
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-inventory-item",
+          itemId: "ghost-key",
+          name: "Ghost Key",
+          assetId: "missing-asset",
+        },
+        {
+          type: "set-scene-theme",
+          sceneId: "forest-crossing",
+          themeId: "night-forest",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(false);
+    expect(source.inventory.items).not.toContainEqual(
+      expect.objectContaining({ id: "ghost-key" }),
+    );
+    expect(source.scenes[0].themeId).toBe("day-forest");
+  });
+
+  it("applies operations after normalizing older documents with missing new fields", () => {
+    const source = createDefaultGameDocument();
+    const legacyDocument = {
+      ...source,
+      inventory: undefined,
+      scenes: source.scenes.map((scene) => ({
+        ...scene,
+        entities: scene.entities.filter(
+          (entity) => entity.id !== "treasure-chest-01",
+        ),
+        spawns: undefined,
+        exits: undefined,
+      })),
+    };
+
+    const result = applyGameDocumentOperation(
+      legacyDocument as unknown as Parameters<typeof applyGameDocumentOperation>[0],
+      {
+        type: "add-inventory-item",
+        itemId: "legacy-gem",
+        name: "Legacy Gem",
+        assetId: "hero-sprite",
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(legacyDocument.inventory).toBeUndefined();
+    expect(result.document.inventory.items).toContainEqual(
+      expect.objectContaining({ id: "legacy-gem" }),
+    );
+    expect(result.document.scenes[0].spawns).toEqual([
+      expect.objectContaining({ id: "player-start" }),
+    ]);
+  });
+
+  it("adds and connects a scene from a template", () => {
+    const source = createDefaultGameDocument();
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-scene-from-template",
+          sceneId: "night-forest",
+          name: "Night Forest",
+          themeId: "night-forest",
+          sourceSceneId: "forest-crossing",
+        },
+        {
+          type: "connect-scenes",
+          fromSceneId: "forest-crossing",
+          exitId: "northeast-exit",
+          toSceneId: "night-forest",
+          targetSpawnId: "player-start",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const addedScene = result.document.scenes.find(
+      (scene) => scene.id === "night-forest",
+    );
+    const startScene = result.document.scenes.find(
+      (scene) => scene.id === "forest-crossing",
+    );
+
+    expect(addedScene).toMatchObject({
+      name: "Night Forest",
+      themeId: "night-forest",
+      world: expect.objectContaining({
+        backgroundColor: "#26335f",
+      }),
+      spawns: [expect.objectContaining({ id: "player-start" })],
+    });
+    expect(addedScene?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "night-forest-player",
+          kind: "player",
+        }),
+      ]),
+    );
+    expect(
+      startScene?.exits.find((exit) => exit.id === "northeast-exit"),
+    ).toMatchObject({
+      targetSceneId: "night-forest",
+      targetSpawnId: "player-start",
+    });
+    expect(
+      startScene?.entities.find((entity) => entity.id === "northeast-exit")
+        ?.components.goal,
+    ).toMatchObject({
+      targetSceneId: "night-forest",
+      targetSpawnId: "player-start",
+    });
+  });
+
+  it("sets scene theme, player jump height, and scene-scoped entity position", () => {
+    const result = applyGameDocumentOperations(createDefaultGameDocument(), {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "set-scene-theme",
+          sceneId: "forest-crossing",
+          themeId: "night-forest",
+        },
+        {
+          type: "set-player-jump-height",
+          jumpVisualHeight: 96,
+        },
+        {
+          type: "move-entity",
+          sceneId: "forest-crossing",
+          entityId: "signpost-01",
+          position: { x: 840, y: 640 },
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const scene = result.document.scenes[0];
+    const player = scene.entities.find((entity) => entity.id === "player");
+    const signpost = scene.entities.find(
+      (entity) => entity.id === "signpost-01",
+    );
+
+    expect(scene.themeId).toBe("night-forest");
+    expect(player?.components.playerControl?.jumpVisualHeight).toBe(96);
+    expect(signpost?.components.transform?.position).toEqual({
+      x: 840,
+      y: 640,
+    });
+  });
+
+  it("keeps generated scene player copies in sync with player edits", () => {
+    const result = applyGameDocumentOperations(createDefaultGameDocument(), {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-scene-from-template",
+          sceneId: "night-forest",
+          name: "Night Forest",
+          themeId: "night-forest",
+          sourceSceneId: "forest-crossing",
+        },
+        {
+          type: "set-player-move-speed",
+          entityId: "player",
+          speed: 320,
+        },
+        {
+          type: "set-player-jump-height",
+          entityId: "player",
+          jumpVisualHeight: 128,
+        },
+        {
+          type: "renameEntity",
+          entityId: "player",
+          name: "Captain Nova",
+        },
+        {
+          type: "changeEntityColor",
+          entityId: "player",
+          color: "#f97316",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const players = result.document.scenes.flatMap((scene) =>
+      scene.entities.filter((entity) => entity.kind === "player"),
+    );
+
+    expect(players).toHaveLength(2);
+    expect(
+      players.every(
+        (player) =>
+          player.name === "Captain Nova" &&
+          player.components.playerControl?.speed === 320 &&
+          player.components.playerControl?.jumpVisualHeight === 128,
+      ),
+    ).toBe(true);
+    expect(
+      players.every(
+        (player) =>
+          player.components.visual?.mode === "asset" &&
+          player.components.visual.tint === "#f97316",
+      ),
+    ).toBe(true);
+  });
+
+  it("updates an entity property without mutating the source document", () => {
+    const source = createDefaultGameDocument();
+
+    const result = applyGameDocumentOperation(source, {
+      type: "renameEntity",
+      entityId: "player",
+      name: "Captain Nova",
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const originalPlayer = source.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    const updatedPlayer = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+
+    expect(originalPlayer?.name).toBe("Nova");
+    expect(updatedPlayer?.name).toBe("Captain Nova");
+    expect(result.document).not.toBe(source);
+    expect(result.document.scenes[0].entities[0]).not.toBe(
+      source.scenes[0].entities[0],
+    );
+  });
+
+  it("copies move entity position payloads into the returned document", () => {
+    const source = createDefaultGameDocument();
+    const operation = {
+      type: "moveEntity" as const,
+      entityId: "player",
+      position: { x: 240, y: 180 },
+    };
+
+    const result = applyGameDocumentOperation(source, operation);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    operation.position.x = 999;
+    operation.position.y = 999;
+
+    const updatedPlayer = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+
+    expect(updatedPlayer?.components.transform?.position).toEqual({
+      x: 240,
+      y: 180,
+    });
+  });
+
+  it("rejects invalid entity ids", () => {
+    const result = applyGameDocumentOperation(createDefaultGameDocument(), {
+      type: "renameEntity",
+      entityId: "missing-player",
+      name: "Captain Nova",
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected missing entity ids to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_reference",
+          path: "entityId",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects invalid asset ids", () => {
+    const result = applyGameDocumentOperation(createDefaultGameDocument(), {
+      type: "changeEntityAsset",
+      entityId: "player",
+      assetId: "missing-player-sprite",
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected missing asset ids to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_reference",
+          path: "assetId",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects invalid component payloads", () => {
+    const result = applyGameDocumentOperation(createDefaultGameDocument(), {
+      type: "changeEntityColor",
+      entityId: "player",
+      color: "blue",
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected invalid colors to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_color",
+          path: "color",
+        }),
+      ]),
+    );
+  });
+});

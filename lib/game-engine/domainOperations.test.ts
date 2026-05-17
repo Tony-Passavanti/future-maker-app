@@ -1,0 +1,439 @@
+import { describe, expect, it } from "vitest";
+
+import { createDefaultGameDocument } from "./defaultDocument";
+import { convertDomainOperationsToDocumentOperations } from "./domainOperations";
+
+describe("V1 domain operation helpers", () => {
+  it("makes the character move faster", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "make-player-move-faster",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "set-player-move-speed",
+        entityId: "player",
+        speed: 275,
+      },
+    ]);
+  });
+
+  it("makes the character jump higher", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "make-player-jump-higher",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "set-player-jump-height",
+        entityId: "player",
+        jumpVisualHeight: 96,
+      },
+    ]);
+  });
+
+  it("adds a treasure chest containing a gem", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-treasure-chest-containing-gem",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "add-container",
+          sceneId: "forest-crossing",
+          closedAssetId: "treasure-chest-closed",
+          openAssetId: "treasure-chest-open",
+          prompt: "Press Enter to Open",
+          rewardItemIds: ["gem-01"],
+        }),
+      ]),
+    );
+  });
+
+  it("falls back to existing assets when generated chest assets are absent", () => {
+    const document = createDefaultGameDocument();
+    document.scenes = document.scenes.map((scene) => ({
+      ...scene,
+      entities: scene.entities.filter(
+        (entity) => entity.id !== "treasure-chest-01",
+      ),
+    }));
+    document.assets = document.assets.filter(
+      (asset) =>
+        !["treasure-chest-closed", "treasure-chest-open"].includes(asset.id),
+    );
+
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-treasure-chest-containing-gem",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "add-container",
+          closedAssetId: "hero-sprite",
+          openAssetId: "hero-sprite",
+        }),
+      ]),
+    );
+  });
+
+  it("places a generated treasure chest away from existing interactables", () => {
+    const document = createDefaultGameDocument();
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-treasure-chest-containing-gem",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const addContainerOperation = result.operations.find(
+      (operation) => operation.type === "add-container",
+    );
+    expect(addContainerOperation?.type).toBe("add-container");
+    if (addContainerOperation?.type !== "add-container") {
+      throw new Error("Expected an add-container operation.");
+    }
+
+    const generatedBounds = {
+      position: addContainerOperation.position,
+      size: { width: 56, height: 40 },
+    };
+    const existingInteractionBounds = document.scenes[0].entities
+      .filter((entity) => entity.components.interaction)
+      .map((entity) => ({
+        position: entity.components.transform!.position,
+        size: entity.components.transform!.size,
+      }));
+
+    expect(
+      existingInteractionBounds.some((bounds) =>
+        rectanglesOverlap(generatedBounds, bounds),
+      ),
+    ).toBe(false);
+  });
+
+  it("places generated treasure chests away from solid colliders", () => {
+    const document = createDefaultGameDocument();
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-treasure-chest-containing-gem",
+        },
+        {
+          type: "add-treasure-chest-containing-gem",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const addContainerOperations = result.operations.filter(
+      (operation) => operation.type === "add-container",
+    );
+    const solidBounds = document.scenes[0].entities
+      .filter((entity) => entity.components.solid)
+      .map((entity) => {
+        const transform = entity.components.transform!;
+        const collider = entity.components.collider;
+
+        return {
+          position: {
+            x: transform.position.x + (collider?.offset.x ?? 0),
+            y: transform.position.y + (collider?.offset.y ?? 0),
+          },
+          size:
+            collider?.shape === "rectangle" && collider.size
+              ? collider.size
+              : transform.size,
+        };
+      });
+
+    expect(
+      addContainerOperations.some((operation) =>
+        solidBounds.some((bounds) =>
+          rectanglesOverlap(
+            { position: operation.position, size: { width: 56, height: 40 } },
+            bounds,
+          ),
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  it("rejects treasure chest placement when no safe candidate remains", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: Array.from({ length: 7 }, () => ({
+          type: "add-treasure-chest-containing-gem" as const,
+        })),
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected occupied chest candidates to fail.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: expect.stringMatching(/^operations\[\d+\]\.position$/),
+        }),
+      ]),
+    );
+  });
+
+  it("adds a new level that looks like a night time forest", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-night-forest-scene",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "add-scene-from-template",
+        sceneId: "night-forest-01",
+        name: "Night Forest",
+        themeId: "night-forest",
+        sourceSceneId: "forest-crossing",
+      },
+      {
+        type: "connect-scenes",
+        fromSceneId: "forest-crossing",
+        exitId: "northeast-exit",
+        toSceneId: "night-forest-01",
+        targetSpawnId: "player-start",
+      },
+    ]);
+  });
+
+  it("rejects unsupported domain operations without throwing", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "write-arbitrary-script",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected unsupported domain operations to fail.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].type",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects malformed optional scene ids", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-treasure-chest-containing-gem",
+            sceneId: 42,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected malformed scene ids to fail.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].sceneId",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects blank optional scene ids", () => {
+    const sceneResult = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-treasure-chest-containing-gem",
+            sceneId: "",
+          },
+        ],
+      },
+    );
+
+    expect(sceneResult.ok).toBe(false);
+    if (sceneResult.ok) {
+      throw new Error("Expected blank scene ids to fail.");
+    }
+
+    expect(sceneResult.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].sceneId",
+        }),
+      ]),
+    );
+
+    const fromSceneResult = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-night-forest-scene",
+            fromSceneId: " ",
+          },
+        ],
+      },
+    );
+
+    expect(fromSceneResult.ok).toBe(false);
+    if (fromSceneResult.ok) {
+      throw new Error("Expected blank fromScene ids to fail.");
+    }
+
+    expect(fromSceneResult.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].fromSceneId",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects night forest connections when no unconnected exit remains", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-night-forest-scene",
+          },
+          {
+            type: "add-night-forest-scene",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected already-connected exits to fail.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[1].exitId",
+        }),
+      ]),
+    );
+  });
+});
+
+const rectanglesOverlap = (
+  first: { position: { x: number; y: number }; size: { width: number; height: number } },
+  second: { position: { x: number; y: number }; size: { width: number; height: number } },
+) =>
+  first.position.x < second.position.x + second.size.width &&
+  first.position.x + first.size.width > second.position.x &&
+  first.position.y < second.position.y + second.size.height &&
+  first.position.y + first.size.height > second.position.y;

@@ -1,0 +1,1870 @@
+import type {
+  AssetVisualComponent,
+  ColliderComponent,
+  EntityComponents,
+  GameAsset,
+  GameDocument,
+  GameDocumentIssue,
+  GameDocumentResult,
+  GameEntity,
+  GameEntityKind,
+  GameScene,
+  GameSceneTerrain,
+  TerrainKind,
+  Direction,
+  PrimitiveVisualComponent,
+  Size2,
+  TransformComponent,
+  Vector2,
+  VisualComponent,
+} from "./types";
+
+const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const COMPONENTS_BY_KIND: Record<
+  GameEntityKind,
+  Array<keyof EntityComponents>
+> = {
+  player: ["transform", "visual", "collider", "playerControl"],
+  solid: ["transform", "visual", "collider", "solid"],
+  collectible: ["transform", "visual", "collider", "collectible"],
+  goal: ["transform", "collider", "goal"],
+  hazard: ["transform", "visual", "collider", "hazard"],
+  container: ["transform", "visual", "collider", "interaction", "container"],
+  item: ["transform", "visual", "collider", "interaction"],
+  npc: ["transform", "visual", "collider", "interaction", "dialogue"],
+  decoration: ["transform", "visual"],
+};
+
+export const normalizeGameDocument = (input: unknown): GameDocumentResult => {
+  const issues: GameDocumentIssue[] = [];
+
+  if (!isRecord(input)) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: "$",
+          code: "invalid_type",
+          message: "Game document must be an object.",
+        },
+      ],
+    };
+  }
+
+  const document = input;
+  const normalized: GameDocument = {
+    schemaVersion: readLiteral(
+      document.schemaVersion,
+      "game-document-v1",
+      "schemaVersion",
+      issues,
+    ),
+    engine:
+      document.engine === undefined
+        ? "pixi-top-down-v1"
+        : readLiteral(
+            document.engine,
+            "pixi-top-down-v1",
+            "engine",
+            issues,
+          ),
+    engineVersion: readString(document.engineVersion, "engineVersion", issues),
+    id: readId(document.id, "id", issues),
+    title: readNonEmptyString(document.title, "title", issues),
+    startSceneId: readId(document.startSceneId, "startSceneId", issues),
+    metadata: normalizeMetadata(document.metadata, "metadata", issues),
+    assets: normalizeAssets(document.assets, "assets", issues),
+    scenes: normalizeScenes(document.scenes, "scenes", issues),
+    systems: normalizeSystems(document.systems, "systems", issues),
+    inventory: normalizeInventory(document.inventory, "inventory", issues),
+  };
+
+  validateDocumentReferences(normalized, issues);
+
+  if (issues.length > 0) {
+    return {
+      ok: false,
+      issues,
+    };
+  }
+
+  return {
+    ok: true,
+    document: normalized,
+  };
+};
+
+const normalizeMetadata = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameDocument["metadata"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Metadata must be an object.");
+    return {
+      createdBy: "system",
+      template: "",
+      documentVersion: 1,
+    };
+  }
+
+  const createdBy =
+    input.createdBy === "system" || input.createdBy === "user"
+      ? input.createdBy
+      : "system";
+  if (input.createdBy !== "system" && input.createdBy !== "user") {
+    addIssue(
+      issues,
+      `${path}.createdBy`,
+      "invalid_value",
+      "Metadata createdBy must be system or user.",
+    );
+  }
+
+  return {
+    createdBy,
+    template: readNonEmptyString(input.template, `${path}.template`, issues),
+    documentVersion: readIntegerInRange(
+      input.documentVersion,
+      `${path}.documentVersion`,
+      1,
+      1000000,
+      issues,
+    ),
+  };
+};
+
+const normalizeInventory = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameDocument["inventory"] => {
+  if (input === undefined) {
+    return { items: [] };
+  }
+
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Inventory must be an object.");
+    return { items: [] };
+  }
+
+  if (!Array.isArray(input.items)) {
+    addIssue(
+      issues,
+      `${path}.items`,
+      "invalid_type",
+      "Inventory items must be an array.",
+    );
+    return { items: [] };
+  }
+
+  const seenItemIds = new Set<string>();
+
+  return {
+    items: input.items.map((itemInput, index) => {
+      const itemPath = `${path}.items[${index}]`;
+      if (!isRecord(itemInput)) {
+        addIssue(
+          issues,
+          itemPath,
+          "invalid_type",
+          "Inventory item must be an object.",
+        );
+        return {
+          id: "",
+          name: "",
+          assetId: "",
+        };
+      }
+
+      const id = readId(itemInput.id, `${itemPath}.id`, issues);
+      checkDuplicate(id, seenItemIds, `${itemPath}.id`, issues);
+
+      return {
+        id,
+        name: readNonEmptyString(itemInput.name, `${itemPath}.name`, issues),
+        assetId: readId(itemInput.assetId, `${itemPath}.assetId`, issues),
+        ...(itemInput.description === undefined
+          ? {}
+          : {
+              description: readNonEmptyString(
+                itemInput.description,
+                `${itemPath}.description`,
+                issues,
+              ),
+            }),
+      };
+    }),
+  };
+};
+
+const normalizeAssets = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameAsset[] => {
+  if (!Array.isArray(input)) {
+    addIssue(issues, path, "invalid_type", "Assets must be an array.");
+    return [];
+  }
+
+  const seenAssetIds = new Set<string>();
+
+  return input.map((assetInput, index): GameAsset => {
+    const assetPath = `${path}[${index}]`;
+    if (!isRecord(assetInput)) {
+      addIssue(issues, assetPath, "invalid_type", "Asset must be an object.");
+      return {
+        id: "",
+        kind: "image",
+        src: "",
+        animations: [],
+      };
+    }
+
+    const id = readId(assetInput.id, `${assetPath}.id`, issues);
+    checkDuplicate(id, seenAssetIds, `${assetPath}.id`, issues);
+    const kind = readLiteral(
+      assetInput.kind,
+      "image",
+      `${assetPath}.kind`,
+      issues,
+    );
+
+    return {
+      id,
+      kind,
+      src: readNonEmptyString(assetInput.src, `${assetPath}.src`, issues),
+      animations: normalizeAssetAnimations(
+        assetInput.animations,
+        `${assetPath}.animations`,
+        issues,
+      ),
+    };
+  });
+};
+
+const normalizeAssetAnimations = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameAsset["animations"] => {
+  if (input === undefined) {
+    return [];
+  }
+
+  if (!Array.isArray(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Asset animations must be an array.",
+    );
+    return [];
+  }
+
+  return input.map((animationInput, index) => {
+    const animationPath = `${path}[${index}]`;
+    if (!isRecord(animationInput)) {
+      addIssue(
+        issues,
+        animationPath,
+        "invalid_type",
+        "Asset animation must be an object.",
+      );
+      return {
+        name: "",
+        frames: [],
+        frameDurationMs: 0,
+      };
+    }
+
+    return {
+      name: readId(animationInput.name, `${animationPath}.name`, issues),
+      frames: readStringArray(
+        animationInput.frames,
+        `${animationPath}.frames`,
+        issues,
+      ),
+      frameDurationMs: readNumberInRange(
+        animationInput.frameDurationMs,
+        `${animationPath}.frameDurationMs`,
+        50,
+        500,
+        issues,
+      ),
+    };
+  });
+};
+
+const normalizeScenes = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameScene[] => {
+  if (!Array.isArray(input) || input.length === 0) {
+    addIssue(issues, path, "invalid_type", "Scenes must be a non-empty array.");
+    return [];
+  }
+
+  const seenSceneIds = new Set<string>();
+
+  return input.map((sceneInput, index): GameScene => {
+    const scenePath = `${path}[${index}]`;
+    if (!isRecord(sceneInput)) {
+      addIssue(issues, scenePath, "invalid_type", "Scene must be an object.");
+      return emptyScene();
+    }
+
+    const id = readId(sceneInput.id, `${scenePath}.id`, issues);
+    checkDuplicate(id, seenSceneIds, `${scenePath}.id`, issues);
+    const entities = normalizeEntities(
+      sceneInput.entities,
+      `${scenePath}.entities`,
+      issues,
+    );
+
+    return {
+      id,
+      name: readNonEmptyString(sceneInput.name, `${scenePath}.name`, issues),
+      themeId:
+        sceneInput.themeId === undefined
+          ? "day-forest"
+          : readId(sceneInput.themeId, `${scenePath}.themeId`, issues),
+      world: normalizeWorld(sceneInput.world, `${scenePath}.world`, issues),
+      ...(sceneInput.terrain === undefined
+        ? {}
+        : {
+            terrain: normalizeTerrain(
+              sceneInput.terrain,
+              `${scenePath}.terrain`,
+              issues,
+            ),
+          }),
+      entities,
+      spawns:
+        sceneInput.spawns === undefined
+          ? deriveDefaultSpawns(entities)
+          : normalizeSpawns(sceneInput.spawns, `${scenePath}.spawns`, issues),
+      exits:
+        sceneInput.exits === undefined
+          ? []
+          : normalizeExits(sceneInput.exits, `${scenePath}.exits`, issues),
+    };
+  });
+};
+
+const deriveDefaultSpawns = (entities: GameEntity[]): GameScene["spawns"] => {
+  const player = entities.find((entity) => entity.kind === "player");
+
+  return [
+    {
+      id: "player-start",
+      position: {
+        ...(player?.components.transform?.position ?? { x: 0, y: 0 }),
+      },
+      facing: "down",
+    },
+  ];
+};
+
+const normalizeSpawns = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameScene["spawns"] => {
+  if (!Array.isArray(input) || input.length === 0) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Scene spawns must be a non-empty array.",
+    );
+    return [];
+  }
+
+  const seenSpawnIds = new Set<string>();
+
+  return input.map((spawnInput, index) => {
+    const spawnPath = `${path}[${index}]`;
+    if (!isRecord(spawnInput)) {
+      addIssue(issues, spawnPath, "invalid_type", "Spawn must be an object.");
+      return {
+        id: "",
+        position: { x: 0, y: 0 },
+        facing: "down",
+      };
+    }
+
+    const id = readId(spawnInput.id, `${spawnPath}.id`, issues);
+    checkDuplicate(id, seenSpawnIds, `${spawnPath}.id`, issues);
+
+    return {
+      id,
+      position: normalizeVector(spawnInput.position, `${spawnPath}.position`, issues),
+      facing: readDirection(spawnInput.facing, `${spawnPath}.facing`, issues),
+    };
+  });
+};
+
+const normalizeExits = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameScene["exits"] => {
+  if (!Array.isArray(input)) {
+    addIssue(issues, path, "invalid_type", "Scene exits must be an array.");
+    return [];
+  }
+
+  const seenExitIds = new Set<string>();
+
+  return input.map((exitInput, index) => {
+    const exitPath = `${path}[${index}]`;
+    if (!isRecord(exitInput)) {
+      addIssue(issues, exitPath, "invalid_type", "Exit must be an object.");
+      return {
+        id: "",
+        position: { x: 0, y: 0 },
+        size: { width: 0, height: 0 },
+      };
+    }
+
+    const id = readId(exitInput.id, `${exitPath}.id`, issues);
+    checkDuplicate(id, seenExitIds, `${exitPath}.id`, issues);
+
+    return {
+      id,
+      position: normalizeVector(exitInput.position, `${exitPath}.position`, issues),
+      size: normalizeSize(exitInput.size, `${exitPath}.size`, issues),
+      ...(exitInput.targetSceneId === undefined
+        ? {}
+        : {
+            targetSceneId: readId(
+              exitInput.targetSceneId,
+              `${exitPath}.targetSceneId`,
+              issues,
+            ),
+          }),
+      ...(exitInput.targetSpawnId === undefined
+        ? {}
+        : {
+            targetSpawnId: readId(
+              exitInput.targetSpawnId,
+              `${exitPath}.targetSpawnId`,
+              issues,
+            ),
+          }),
+      ...(exitInput.facingAfterTransition === undefined
+        ? {}
+        : {
+            facingAfterTransition: readDirection(
+              exitInput.facingAfterTransition,
+              `${exitPath}.facingAfterTransition`,
+              issues,
+            ),
+          }),
+    };
+  });
+};
+
+const normalizeWorld = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameScene["world"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Scene world must be an object.");
+    return {
+      size: { width: 0, height: 0 },
+      backgroundColor: "",
+    };
+  }
+
+  const grid = normalizeGrid(input.grid, `${path}.grid`, issues);
+
+  return {
+    size: normalizeSize(input.size, `${path}.size`, issues),
+    backgroundColor: readHexColor(
+      input.backgroundColor,
+      `${path}.backgroundColor`,
+      issues,
+    ),
+    ...(grid ? { grid } : {}),
+  };
+};
+
+const normalizeGrid = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameScene["world"]["grid"] => {
+  if (input === undefined) {
+    return undefined;
+  }
+
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Grid metadata must be an object.");
+    return undefined;
+  }
+
+  return {
+    cellSize: readPositiveNumber(input.cellSize, `${path}.cellSize`, issues),
+    visible: readBoolean(input.visible, `${path}.visible`, issues),
+  };
+};
+
+const normalizeTerrain = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameSceneTerrain => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Scene terrain must be an object.");
+    return {
+      tileSize: 0,
+      layer: 0,
+      rows: [],
+      palette: {},
+    };
+  }
+
+  const rows = readStringArray(input.rows, `${path}.rows`, issues);
+  if (rows.length === 0) {
+    addIssue(
+      issues,
+      `${path}.rows`,
+      "invalid_type",
+      "Terrain rows must be a non-empty array.",
+    );
+  }
+
+  const expectedRowLength = rows[0]?.length ?? 0;
+  rows.forEach((row, index) => {
+    if (row.length === 0) {
+      addIssue(
+        issues,
+        `${path}.rows[${index}]`,
+        "empty_string",
+        "Terrain rows must not be empty.",
+      );
+    }
+    if (expectedRowLength > 0 && row.length !== expectedRowLength) {
+      addIssue(
+        issues,
+        `${path}.rows[${index}]`,
+        "invalid_size",
+        "Terrain rows must all have the same width.",
+      );
+    }
+  });
+
+  return {
+    tileSize: readPositiveNumber(input.tileSize, `${path}.tileSize`, issues),
+    layer:
+      input.layer === undefined
+        ? -100
+        : readIntegerInRange(input.layer, `${path}.layer`, -1000, 1000, issues),
+    rows,
+    palette: normalizeTerrainPalette(input.palette, `${path}.palette`, issues),
+  };
+};
+
+const normalizeTerrainPalette = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameSceneTerrain["palette"] => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Terrain palette must be an object.",
+    );
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(input).map(([symbol, paletteInput]) => {
+      if (symbol.length !== 1) {
+        addIssue(
+          issues,
+          `${path}.${symbol}`,
+          "invalid_id",
+          "Terrain palette symbols must be a single character.",
+        );
+      }
+
+      return [
+        symbol,
+        normalizeTerrainPaletteEntry(
+          paletteInput,
+          `${path}.${symbol}`,
+          issues,
+        ),
+      ];
+    }),
+  );
+};
+
+const normalizeTerrainPaletteEntry = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameSceneTerrain["palette"][string] => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Terrain palette entries must be objects.",
+    );
+    return {
+      terrain: "blocked",
+      walkable: false,
+      baseAssetIds: [],
+    };
+  }
+
+  const baseAssetIds = readIdArray(
+    input.baseAssetIds,
+    `${path}.baseAssetIds`,
+    issues,
+  );
+  if (baseAssetIds.length === 0) {
+    addIssue(
+      issues,
+      `${path}.baseAssetIds`,
+      "invalid_type",
+      "Terrain palette entries must include at least one base asset.",
+    );
+  }
+
+  return {
+    terrain: readTerrainKind(input.terrain, `${path}.terrain`, issues),
+    walkable: readBoolean(input.walkable, `${path}.walkable`, issues),
+    baseAssetIds,
+    ...(input.overlayAssetIds === undefined
+      ? {}
+      : {
+          overlayAssetIds: readIdArray(
+            input.overlayAssetIds,
+            `${path}.overlayAssetIds`,
+            issues,
+          ),
+        }),
+    ...(input.connectsTo === undefined
+      ? {}
+      : {
+          connectsTo: readTerrainKindArray(
+            input.connectsTo,
+            `${path}.connectsTo`,
+            issues,
+          ),
+        }),
+  };
+};
+
+const normalizeEntities = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameEntity[] => {
+  if (!Array.isArray(input)) {
+    addIssue(issues, path, "invalid_type", "Scene entities must be an array.");
+    return [];
+  }
+
+  return input.map((entityInput, index): GameEntity => {
+    const entityPath = `${path}[${index}]`;
+    if (!isRecord(entityInput)) {
+      addIssue(issues, entityPath, "invalid_type", "Entity must be an object.");
+      return emptyEntity();
+    }
+
+    const kind = readEntityKind(entityInput.kind, `${entityPath}.kind`, issues);
+    const components = normalizeComponents(
+      entityInput.components,
+      `${entityPath}.components`,
+      issues,
+    );
+    validateRequiredComponents(
+      kind,
+      components,
+      `${entityPath}.components`,
+      issues,
+    );
+
+    return {
+      id: readId(entityInput.id, `${entityPath}.id`, issues),
+      name: readNonEmptyString(entityInput.name, `${entityPath}.name`, issues),
+      kind,
+      components,
+    };
+  });
+};
+
+const normalizeComponents = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Entity components must be an object.",
+    );
+    return {};
+  }
+
+  return {
+    ...(input.transform !== undefined
+      ? {
+          transform: normalizeTransform(
+            input.transform,
+            `${path}.transform`,
+            issues,
+          ),
+        }
+      : {}),
+    ...(input.visual !== undefined
+      ? {
+          visual: normalizeVisual(input.visual, `${path}.visual`, issues),
+        }
+      : {}),
+    ...(input.collider !== undefined
+      ? {
+          collider: normalizeCollider(
+            input.collider,
+            `${path}.collider`,
+            issues,
+          ),
+        }
+      : {}),
+    ...(input.playerControl !== undefined
+      ? {
+          playerControl: normalizePlayerControl(
+            input.playerControl,
+            `${path}.playerControl`,
+            issues,
+          ),
+        }
+      : {}),
+    ...(input.solid !== undefined
+      ? {
+          solid: normalizeSolid(input.solid, `${path}.solid`, issues),
+        }
+      : {}),
+    ...(input.collectible !== undefined
+      ? {
+          collectible: normalizeCollectible(
+            input.collectible,
+            `${path}.collectible`,
+            issues,
+          ),
+        }
+      : {}),
+    ...(input.goal !== undefined
+      ? {
+          goal: normalizeGoal(input.goal, `${path}.goal`, issues),
+        }
+      : {}),
+    ...(input.hazard !== undefined
+      ? {
+          hazard: normalizeHazard(input.hazard, `${path}.hazard`, issues),
+        }
+      : {}),
+    ...(input.interaction !== undefined
+      ? {
+          interaction: normalizeInteraction(
+            input.interaction,
+            `${path}.interaction`,
+            issues,
+          ),
+        }
+      : {}),
+    ...(input.container !== undefined
+      ? {
+          container: normalizeContainer(
+            input.container,
+            `${path}.container`,
+            issues,
+          ),
+        }
+      : {}),
+    ...(input.dialogue !== undefined
+      ? {
+          dialogue: normalizeDialogue(
+            input.dialogue,
+            `${path}.dialogue`,
+            issues,
+          ),
+        }
+      : {}),
+  };
+};
+
+const normalizeTransform = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): TransformComponent => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Transform must be an object.");
+    return {
+      position: { x: 0, y: 0 },
+      size: { width: 0, height: 0 },
+      layer: 0,
+    };
+  }
+
+  const rotation =
+    input.rotation === undefined
+      ? undefined
+      : readNumber(input.rotation, `${path}.rotation`, issues);
+
+  return {
+    position: normalizeVector(input.position, `${path}.position`, issues),
+    size: normalizeSize(input.size, `${path}.size`, issues),
+    ...(rotation === undefined ? {} : { rotation }),
+    layer:
+      input.layer === undefined
+        ? 0
+        : readIntegerInRange(input.layer, `${path}.layer`, -100, 100, issues),
+  };
+};
+
+const normalizeVisual = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): VisualComponent => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Visual must be an object.");
+    return {
+      mode: "primitive",
+      shape: "rectangle",
+      color: "",
+      opacity: 1,
+    };
+  }
+
+  if (input.mode === "asset") {
+    return normalizeAssetVisual(input, path, issues);
+  }
+
+  if (input.mode !== "primitive") {
+    addIssue(
+      issues,
+      `${path}.mode`,
+      "invalid_value",
+      "Visual mode must be primitive or asset.",
+    );
+  }
+
+  return normalizePrimitiveVisual(input, path, issues);
+};
+
+const normalizePrimitiveVisual = (
+  input: Record<string, unknown>,
+  path: string,
+  issues: GameDocumentIssue[],
+): PrimitiveVisualComponent => {
+  const shape =
+    input.shape === "rectangle" || input.shape === "circle"
+      ? input.shape
+      : "rectangle";
+  if (input.shape !== "rectangle" && input.shape !== "circle") {
+    addIssue(
+      issues,
+      `${path}.shape`,
+      "invalid_value",
+      "Primitive visual shape must be rectangle or circle.",
+    );
+  }
+
+  return {
+    mode: "primitive",
+    shape,
+    color: readHexColor(input.color, `${path}.color`, issues),
+    opacity:
+      input.opacity === undefined
+        ? 1
+        : readNumberInRange(input.opacity, `${path}.opacity`, 0, 1, issues),
+  };
+};
+
+const normalizeAssetVisual = (
+  input: Record<string, unknown>,
+  path: string,
+  issues: GameDocumentIssue[],
+): AssetVisualComponent => ({
+  mode: "asset",
+  assetId: readId(input.assetId, `${path}.assetId`, issues),
+  ...(input.animation === undefined
+    ? {}
+    : { animation: readId(input.animation, `${path}.animation`, issues) }),
+  ...(input.tint === undefined
+    ? {}
+    : { tint: readHexColor(input.tint, `${path}.tint`, issues) }),
+  opacity:
+    input.opacity === undefined
+      ? 1
+      : readNumberInRange(input.opacity, `${path}.opacity`, 0, 1, issues),
+});
+
+const normalizeCollider = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): ColliderComponent => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Collider must be an object.");
+    return {
+      shape: "rectangle",
+      offset: { x: 0, y: 0 },
+      isTrigger: false,
+    };
+  }
+
+  const offset =
+    input.offset === undefined
+      ? { x: 0, y: 0 }
+      : normalizeVector(input.offset, `${path}.offset`, issues);
+  const isTrigger =
+    input.isTrigger === undefined
+      ? false
+      : readBoolean(input.isTrigger, `${path}.isTrigger`, issues);
+
+  if (input.shape === "circle") {
+    return {
+      shape: "circle",
+      ...(input.radius === undefined
+        ? {}
+        : {
+            radius: readPositiveNumber(input.radius, `${path}.radius`, issues),
+          }),
+      offset,
+      isTrigger,
+    };
+  }
+
+  if (input.shape !== "rectangle") {
+    addIssue(
+      issues,
+      `${path}.shape`,
+      "invalid_value",
+      "Collider shape must be rectangle or circle.",
+    );
+  }
+
+  return {
+    shape: "rectangle",
+    ...(input.size === undefined
+      ? {}
+      : { size: normalizeSize(input.size, `${path}.size`, issues) }),
+    offset,
+    isTrigger,
+  };
+};
+
+const normalizePlayerControl = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["playerControl"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Player control must be an object.");
+    return {
+      speed: 0,
+    };
+  }
+
+  return {
+    speed: readPositiveNumber(input.speed, `${path}.speed`, issues),
+    ...(input.jumpVisualHeight === undefined
+      ? {}
+      : {
+          jumpVisualHeight: readNumberInRange(
+            input.jumpVisualHeight,
+            `${path}.jumpVisualHeight`,
+            0,
+            160,
+            issues,
+          ),
+        }),
+  };
+};
+
+const normalizeSolid = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["solid"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Solid must be an object.");
+  }
+
+  return {
+    blocksMovement: true,
+  };
+};
+
+const normalizeCollectible = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["collectible"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Collectible must be an object.");
+    return {
+      value: 0,
+    };
+  }
+
+  return {
+    value: readPositiveNumber(input.value, `${path}.value`, issues),
+  };
+};
+
+const normalizeGoal = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["goal"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Goal must be an object.");
+    return {};
+  }
+
+  return {
+    ...(input.targetSceneId === undefined
+      ? {}
+      : {
+          targetSceneId: readId(
+            input.targetSceneId,
+            `${path}.targetSceneId`,
+            issues,
+          ),
+        }),
+    ...(input.targetSpawnId === undefined
+      ? {}
+      : {
+          targetSpawnId: readId(
+            input.targetSpawnId,
+            `${path}.targetSpawnId`,
+            issues,
+          ),
+        }),
+  };
+};
+
+const normalizeHazard = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["hazard"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Hazard must be an object.");
+    return {
+      effect: "restart",
+    };
+  }
+
+  const effect = readLiteral(input.effect, "restart", `${path}.effect`, issues);
+
+  return {
+    effect,
+  };
+};
+
+const normalizeInteraction = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["interaction"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Interaction must be an object.");
+    return {
+      prompt: "",
+      action: "showDialogue",
+    };
+  }
+
+  return {
+    prompt: readNonEmptyString(input.prompt, `${path}.prompt`, issues),
+    action: readInteractionAction(input.action, `${path}.action`, issues),
+  };
+};
+
+const normalizeContainer = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["container"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Container must be an object.");
+    return {
+      closedAssetId: "",
+      openAssetId: "",
+      rewardItemIds: [],
+    };
+  }
+
+  return {
+    closedAssetId: readId(input.closedAssetId, `${path}.closedAssetId`, issues),
+    openAssetId: readId(input.openAssetId, `${path}.openAssetId`, issues),
+    rewardItemIds: readIdArray(
+      input.rewardItemIds,
+      `${path}.rewardItemIds`,
+      issues,
+    ),
+  };
+};
+
+const normalizeDialogue = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["dialogue"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Dialogue must be an object.");
+    return {
+      lines: [],
+    };
+  }
+
+  const lines = readStringArray(input.lines, `${path}.lines`, issues);
+  if (lines.length === 0) {
+    addIssue(
+      issues,
+      `${path}.lines`,
+      "empty_dialogue",
+      "Dialogue must include at least one line.",
+    );
+  }
+
+  lines.forEach((line, index) => {
+    if (line.trim() === "") {
+      addIssue(
+        issues,
+        `${path}.lines[${index}]`,
+        "empty_dialogue_line",
+        "Dialogue lines must not be empty.",
+      );
+    }
+  });
+
+  return {
+    lines,
+  };
+};
+
+const normalizeSystems = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameDocument["systems"] => {
+  if (!Array.isArray(input)) {
+    addIssue(issues, path, "invalid_type", "Systems must be an array.");
+    return [];
+  }
+
+  return input
+    .map((systemInput, index) => {
+      const systemPath = `${path}[${index}]`;
+      if (!isRecord(systemInput)) {
+        addIssue(
+          issues,
+          systemPath,
+          "invalid_type",
+          "System must be an object.",
+        );
+        return undefined;
+      }
+
+      if (
+        systemInput.id !== "top-down-movement" &&
+        systemInput.id !== "collection" &&
+        systemInput.id !== "interaction" &&
+        systemInput.id !== "goal"
+      ) {
+        addIssue(
+          issues,
+          `${systemPath}.id`,
+          "invalid_value",
+          "System id is not supported.",
+        );
+        return undefined;
+      }
+
+      return {
+        id: systemInput.id,
+        enabled: readBoolean(
+          systemInput.enabled,
+          `${systemPath}.enabled`,
+          issues,
+        ),
+      };
+    })
+    .filter((system): system is GameDocument["systems"][number] =>
+      Boolean(system),
+    );
+};
+
+const validateDocumentReferences = (
+  document: GameDocument,
+  issues: GameDocumentIssue[],
+) => {
+  const sceneIds = new Set(document.scenes.map((scene) => scene.id));
+  const spawnIdsBySceneId = new Map(
+    document.scenes.map((scene) => [
+      scene.id,
+      new Set(scene.spawns.map((spawn) => spawn.id)),
+    ]),
+  );
+  if (!sceneIds.has(document.startSceneId)) {
+    addIssue(
+      issues,
+      "startSceneId",
+      "missing_reference",
+      "startSceneId must reference an existing scene.",
+    );
+  }
+  const startScene = document.scenes.find(
+    (scene) => scene.id === document.startSceneId,
+  );
+  const startSceneIndex = document.scenes.findIndex(
+    (scene) => scene.id === document.startSceneId,
+  );
+  const startScenePlayers =
+    startScene?.entities.filter((entity) => entity.kind === "player") ?? [];
+  if (startScene && startScenePlayers.length !== 1) {
+    addIssue(
+      issues,
+      `scenes[${startSceneIndex}].entities`,
+      "invalid_value",
+      "Start scene must contain exactly one player entity.",
+    );
+  }
+
+  const assetIds = new Set(document.assets.map((asset) => asset.id));
+  const assetAnimations = new Map(
+    document.assets.map((asset) => [
+      asset.id,
+      new Set(asset.animations.map((animation) => animation.name)),
+    ]),
+  );
+  const inventoryItemIds = new Set(
+    document.inventory.items.map((item) => item.id),
+  );
+  const seenEntityIds = new Set<string>();
+
+  document.scenes.forEach((scene, sceneIndex) => {
+    validateTerrainReferences(scene, sceneIndex, assetIds, issues);
+
+    scene.exits.forEach((exit, exitIndex) => {
+      const exitPath = `scenes[${sceneIndex}].exits[${exitIndex}]`;
+      if (exit.targetSceneId && !sceneIds.has(exit.targetSceneId)) {
+        addIssue(
+          issues,
+          `${exitPath}.targetSceneId`,
+          "missing_reference",
+          "Exit targetSceneId must reference an existing scene.",
+        );
+      }
+
+      if (
+        exit.targetSceneId &&
+        exit.targetSpawnId &&
+        !spawnIdsBySceneId.get(exit.targetSceneId)?.has(exit.targetSpawnId)
+      ) {
+        addIssue(
+          issues,
+          `${exitPath}.targetSpawnId`,
+          "missing_reference",
+          "Exit targetSpawnId must reference a spawn in the target scene.",
+        );
+      }
+    });
+
+    scene.entities.forEach((entity, entityIndex) => {
+      const entityPath = `scenes[${sceneIndex}].entities[${entityIndex}]`;
+      checkDuplicate(entity.id, seenEntityIds, `${entityPath}.id`, issues);
+      validateEntityReferences(
+        entity,
+        entityPath,
+        sceneIds,
+        spawnIdsBySceneId,
+        assetIds,
+        assetAnimations,
+        inventoryItemIds,
+        issues,
+      );
+    });
+  });
+
+  document.inventory.items.forEach((item, itemIndex) => {
+    if (!assetIds.has(item.assetId)) {
+      addIssue(
+        issues,
+        `inventory.items[${itemIndex}].assetId`,
+        "missing_reference",
+        "Inventory item assetId must reference an asset in the manifest.",
+      );
+    }
+  });
+};
+
+const validateTerrainReferences = (
+  scene: GameScene,
+  sceneIndex: number,
+  assetIds: Set<string>,
+  issues: GameDocumentIssue[],
+) => {
+  if (!scene.terrain) {
+    return;
+  }
+
+  const terrainPath = `scenes[${sceneIndex}].terrain`;
+  scene.terrain.rows.forEach((row, rowIndex) => {
+    for (const symbol of Array.from(row)) {
+      if (!scene.terrain!.palette[symbol]) {
+        addIssue(
+          issues,
+          `${terrainPath}.rows[${rowIndex}]`,
+          "missing_reference",
+          "Terrain row symbols must reference a palette entry.",
+        );
+      }
+    }
+  });
+
+  Object.entries(scene.terrain.palette).forEach(([symbol, paletteEntry]) => {
+    const palettePath = `${terrainPath}.palette.${symbol}`;
+    paletteEntry.baseAssetIds.forEach((assetId, assetIndex) => {
+      if (!assetIds.has(assetId)) {
+        addIssue(
+          issues,
+          `${palettePath}.baseAssetIds[${assetIndex}]`,
+          "missing_reference",
+          "Terrain baseAssetIds must reference assets in the manifest.",
+        );
+      }
+    });
+
+    paletteEntry.overlayAssetIds?.forEach((assetId, assetIndex) => {
+      if (!assetIds.has(assetId)) {
+        addIssue(
+          issues,
+          `${palettePath}.overlayAssetIds[${assetIndex}]`,
+          "missing_reference",
+          "Terrain overlayAssetIds must reference assets in the manifest.",
+        );
+      }
+    });
+  });
+};
+
+const validateEntityReferences = (
+  entity: GameEntity,
+  path: string,
+  sceneIds: Set<string>,
+  spawnIdsBySceneId: Map<string, Set<string>>,
+  assetIds: Set<string>,
+  assetAnimations: Map<string, Set<string>>,
+  inventoryItemIds: Set<string>,
+  issues: GameDocumentIssue[],
+) => {
+  if (
+    entity.components.interaction?.action === "showDialogue" &&
+    !entity.components.dialogue
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.dialogue`,
+      "missing_component",
+      "Entities with showDialogue interactions must include dialogue.",
+    );
+  }
+
+  if (
+    entity.components.interaction?.action === "openContainer" &&
+    !entity.components.container
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.container`,
+      "missing_component",
+      "Entities with openContainer interactions must include container data.",
+    );
+  }
+
+  const goal = entity.components.goal;
+  if (goal?.targetSceneId && !sceneIds.has(goal.targetSceneId)) {
+    addIssue(
+      issues,
+      `${path}.components.goal.targetSceneId`,
+      "missing_reference",
+      "Goal targetSceneId must reference an existing scene.",
+    );
+  }
+  if (
+    goal?.targetSceneId &&
+    goal.targetSpawnId &&
+    !spawnIdsBySceneId.get(goal.targetSceneId)?.has(goal.targetSpawnId)
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.goal.targetSpawnId`,
+      "missing_reference",
+      "Goal targetSpawnId must reference a spawn in the target scene.",
+    );
+  }
+
+  const container = entity.components.container;
+  if (container) {
+    if (!assetIds.has(container.closedAssetId)) {
+      addIssue(
+        issues,
+        `${path}.components.container.closedAssetId`,
+        "missing_reference",
+        "Container closedAssetId must reference an asset in the manifest.",
+      );
+    }
+
+    if (!assetIds.has(container.openAssetId)) {
+      addIssue(
+        issues,
+        `${path}.components.container.openAssetId`,
+        "missing_reference",
+        "Container openAssetId must reference an asset in the manifest.",
+      );
+    }
+
+    container.rewardItemIds.forEach((rewardItemId, rewardIndex) => {
+      if (!inventoryItemIds.has(rewardItemId)) {
+        addIssue(
+          issues,
+          `${path}.components.container.rewardItemIds[${rewardIndex}]`,
+          "missing_reference",
+          "Container rewardItemIds must reference inventory items.",
+        );
+      }
+    });
+  }
+
+  const visual = entity.components.visual;
+  if (visual?.mode !== "asset") {
+    return;
+  }
+
+  if (!assetIds.has(visual.assetId)) {
+    addIssue(
+      issues,
+      `${path}.components.visual.assetId`,
+      "missing_reference",
+      "Asset visual must reference an asset in the manifest.",
+    );
+    return;
+  }
+
+  if (
+    visual.animation &&
+    !assetAnimations.get(visual.assetId)?.has(visual.animation)
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.visual.animation`,
+      "missing_reference",
+      "Asset visual animation must exist on the referenced asset.",
+    );
+  }
+};
+
+const validateRequiredComponents = (
+  kind: GameEntityKind,
+  components: EntityComponents,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  for (const componentName of COMPONENTS_BY_KIND[kind]) {
+    if (!components[componentName]) {
+      addIssue(
+        issues,
+        `${path}.${componentName}`,
+        "missing_component",
+        `${kind} entities require a ${componentName} component.`,
+      );
+    }
+  }
+};
+
+const readEntityKind = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameEntityKind => {
+  if (
+    input === "player" ||
+    input === "solid" ||
+    input === "collectible" ||
+    input === "goal" ||
+    input === "hazard" ||
+    input === "decoration" ||
+    input === "container" ||
+    input === "item" ||
+    input === "npc"
+  ) {
+    return input;
+  }
+
+  addIssue(issues, path, "invalid_value", "Entity kind is not supported.");
+  return "decoration";
+};
+
+const readId = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): string => {
+  if (typeof input !== "string" || input.trim() === "") {
+    addIssue(issues, path, "invalid_type", "ID must be a non-empty string.");
+    return "";
+  }
+
+  if (!ID_PATTERN.test(input)) {
+    addIssue(issues, path, "invalid_id", "ID must use kebab-case.");
+  }
+
+  return input;
+};
+
+const readString = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): string => {
+  if (typeof input !== "string") {
+    addIssue(issues, path, "invalid_type", "Value must be a string.");
+    return "";
+  }
+
+  return input;
+};
+
+const readNonEmptyString = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): string => {
+  const value = readString(input, path, issues);
+  if (value.trim() === "") {
+    addIssue(issues, path, "empty_string", "Value must not be empty.");
+  }
+
+  return value;
+};
+
+const readStringArray = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): string[] => {
+  if (!Array.isArray(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Value must be an array of strings.",
+    );
+    return [];
+  }
+
+  return input.map((value, index) =>
+    readString(value, `${path}[${index}]`, issues),
+  );
+};
+
+const readIdArray = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): string[] => {
+  if (!Array.isArray(input)) {
+    addIssue(issues, path, "invalid_type", "Value must be an array of IDs.");
+    return [];
+  }
+
+  return input.map((value, index) => readId(value, `${path}[${index}]`, issues));
+};
+
+const readDirection = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): Direction => {
+  if (
+    input === "up" ||
+    input === "down" ||
+    input === "left" ||
+    input === "right" ||
+    input === "up-left" ||
+    input === "up-right" ||
+    input === "down-left" ||
+    input === "down-right"
+  ) {
+    return input;
+  }
+
+  addIssue(issues, path, "invalid_value", "Direction is not supported.");
+  return "down";
+};
+
+const readTerrainKind = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): TerrainKind => {
+  if (
+    input === "grass" ||
+    input === "path" ||
+    input === "forestFloor" ||
+    input === "water" ||
+    input === "bridge" ||
+    input === "blocked"
+  ) {
+    return input;
+  }
+
+  addIssue(issues, path, "invalid_value", "Terrain kind is not supported.");
+  return "blocked";
+};
+
+const readTerrainKindArray = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): TerrainKind[] => {
+  if (!Array.isArray(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Value must be an array of terrain kinds.",
+    );
+    return [];
+  }
+
+  return input.map((value, index) =>
+    readTerrainKind(value, `${path}[${index}]`, issues),
+  );
+};
+
+const readInteractionAction = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): NonNullable<EntityComponents["interaction"]>["action"] => {
+  if (input === "showDialogue" || input === "openContainer") {
+    return input;
+  }
+
+  addIssue(issues, path, "invalid_value", "Interaction action is not supported.");
+  return "showDialogue";
+};
+
+const readHexColor = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): string => {
+  const value = readString(input, path, issues);
+  if (!HEX_COLOR_PATTERN.test(value)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_color",
+      "Color must be a #RRGGBB hex value.",
+    );
+  }
+
+  return value;
+};
+
+const readNumber = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): number => {
+  if (typeof input !== "number" || !Number.isFinite(input)) {
+    addIssue(issues, path, "invalid_type", "Value must be a finite number.");
+    return 0;
+  }
+
+  return input;
+};
+
+const readPositiveNumber = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): number => {
+  const value = readNumber(input, path, issues);
+  if (value <= 0) {
+    addIssue(issues, path, "invalid_range", "Value must be greater than zero.");
+  }
+
+  return value;
+};
+
+const readNumberInRange = (
+  input: unknown,
+  path: string,
+  min: number,
+  max: number,
+  issues: GameDocumentIssue[],
+): number => {
+  const value = readNumber(input, path, issues);
+  if (value < min || value > max) {
+    addIssue(
+      issues,
+      path,
+      "invalid_range",
+      `Value must be between ${min} and ${max}.`,
+    );
+  }
+
+  return value;
+};
+
+const readIntegerInRange = (
+  input: unknown,
+  path: string,
+  min: number,
+  max: number,
+  issues: GameDocumentIssue[],
+): number => {
+  const value = readNumberInRange(input, path, min, max, issues);
+  if (!Number.isInteger(value)) {
+    addIssue(issues, path, "invalid_integer", "Value must be an integer.");
+  }
+
+  return value;
+};
+
+const readBoolean = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): boolean => {
+  if (typeof input !== "boolean") {
+    addIssue(issues, path, "invalid_type", "Value must be a boolean.");
+    return false;
+  }
+
+  return input;
+};
+
+const readLiteral = <T extends string>(
+  input: unknown,
+  expected: T,
+  path: string,
+  issues: GameDocumentIssue[],
+): T => {
+  if (input !== expected) {
+    addIssue(issues, path, "invalid_value", `Value must be ${expected}.`);
+  }
+
+  return expected;
+};
+
+const normalizeVector = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): Vector2 => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Vector must be an object.");
+    return { x: 0, y: 0 };
+  }
+
+  return {
+    x: readNumber(input.x, `${path}.x`, issues),
+    y: readNumber(input.y, `${path}.y`, issues),
+  };
+};
+
+const normalizeSize = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): Size2 => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Size must be an object.");
+    return { width: 0, height: 0 };
+  }
+
+  return {
+    width: readPositiveNumber(input.width, `${path}.width`, issues),
+    height: readPositiveNumber(input.height, `${path}.height`, issues),
+  };
+};
+
+const checkDuplicate = (
+  id: string,
+  seenIds: Set<string>,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (id === "") {
+    return;
+  }
+
+  if (seenIds.has(id)) {
+    addIssue(issues, path, "duplicate_id", "ID must be globally unique.");
+    return;
+  }
+
+  seenIds.add(id);
+};
+
+const addIssue = (
+  issues: GameDocumentIssue[],
+  path: string,
+  code: string,
+  message: string,
+) => {
+  issues.push({
+    path,
+    code,
+    message,
+  });
+};
+
+const isRecord = (input: unknown): input is Record<string, unknown> =>
+  typeof input === "object" && input !== null && !Array.isArray(input);
+
+const emptyScene = (): GameScene => ({
+  id: "",
+  name: "",
+  themeId: "",
+  world: {
+    size: { width: 0, height: 0 },
+    backgroundColor: "",
+  },
+  entities: [],
+  spawns: [],
+  exits: [],
+});
+
+const emptyEntity = (): GameEntity => ({
+  id: "",
+  name: "",
+  kind: "decoration",
+  components: {},
+});

@@ -10,12 +10,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { generateChattyImagePreview } from "@/app/(app)/games/[id]/actions";
+import { generateChattyImagePreview } from "@/app/(app)/games/[id]/legacyPlatformerActions";
 import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
 
 import { Chatty } from "./Chatty";
 
-vi.mock("@/app/(app)/games/[id]/actions", () => ({
+vi.mock("@/app/(app)/games/[id]/legacyPlatformerActions", () => ({
   acceptChattyImagePreview: vi.fn(),
   generateChattyImagePreview: vi.fn(),
   rejectChattyImagePreview: vi.fn(),

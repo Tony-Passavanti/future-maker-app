@@ -487,6 +487,90 @@ export type Database = {
           },
         ]
       }
+      game_document_versions: {
+        Row: {
+          created_at: string
+          document: Json
+          game_document_id: string
+          id: string
+          saved_by_pseudonym_id: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          document: Json
+          game_document_id: string
+          id?: string
+          saved_by_pseudonym_id: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          document?: Json
+          game_document_id?: string
+          id?: string
+          saved_by_pseudonym_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_document_versions_game_document_id_fkey"
+            columns: ["game_document_id"]
+            isOneToOne: false
+            referencedRelation: "game_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_document_versions_saved_by_pseudonym_id_fkey"
+            columns: ["saved_by_pseudonym_id"]
+            isOneToOne: false
+            referencedRelation: "user_pseudonyms"
+            referencedColumns: ["pseudonym_id"]
+          },
+        ]
+      }
+      game_documents: {
+        Row: {
+          created_at: string
+          current_version_id: string | null
+          id: string
+          project_id: string
+          schema_version: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_version_id?: string | null
+          id?: string
+          project_id: string
+          schema_version: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_version_id?: string | null
+          id?: string
+          project_id?: string
+          schema_version?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_documents_current_version_id_fkey"
+            columns: ["current_version_id"]
+            isOneToOne: false
+            referencedRelation: "game_document_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_documents_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_components: {
         Row: {
           ai_attribution: Database["public"]["Enums"]["ai_attribution"]
@@ -780,6 +864,19 @@ export type Database = {
           p_window?: string
         }
         Returns: boolean
+      }
+      save_game_document_version: {
+        Args: {
+          p_document: Json
+          p_project_id: string
+          p_pseudonym_id: string
+          p_schema_version: string
+        }
+        Returns: {
+          game_document_id: string
+          version: number
+          version_id: string
+        }[]
       }
       log_ai_interaction_event: {
         Args: {

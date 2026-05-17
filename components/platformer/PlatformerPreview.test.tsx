@@ -33,7 +33,7 @@ describe("PlatformerPreview", () => {
       lineTo: vi.fn(),
       moveTo: vi.fn(),
       fillStyle: "",
-    } as unknown as CanvasRenderingContext2D);
+    } as unknown as never);
   });
 
   afterEach(() => {

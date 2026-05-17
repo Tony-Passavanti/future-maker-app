@@ -2,6 +2,13 @@
 
 This document breaks the first replacement-engine build into repo-compliant implementation slices.
 
+Note: for Pixi-backed top-down customization work, use
+`docs/Planning/PIXI_JSON_GAME_CUSTOMIZATION_EXECUTION_GUIDE.md` and
+`docs/Planning/PIXI_JSON_GAME_DOCUMENT_CONTRACT.md` as the current execution
+documents. Those docs supersede this file where they are more specific about
+Pixi JSON document operations, the existing `lib/game-engine` implementation,
+autonomous PR handling, and GitHub PR reviewer polling.
+
 Each slice should add one behavior, use the lowest meaningful test level, and preserve the ability to review or roll back the branch.
 
 Before editing App Router files, read the relevant Next.js docs under `node_modules/next/dist/docs/` because this repo's `AGENTS.md` explicitly warns that this Next.js version has breaking changes.
@@ -869,17 +876,27 @@ Before considering the branch mergeable:
 
 ## 6. Required Decisions Before Running Slice 9
 
-- Exact versioned game document table names, columns, indexes, and row-level security policies.
-- Whether existing Platformer projects continue opening in legacy mode during the build.
-- Whether new projects are all V1 or selected through a template/version switch.
+- Decided for Slice 9: use `game_documents` and append-only
+  `game_document_versions`; current version is tracked by
+  `game_documents.current_version_id`; writes use the service-role-only
+  `save_game_document_version` RPC.
+- Decided for Slice 9: existing Platformer projects do not need migration during
+  this build; on `feat/new-engine-v1`, `/games/[id]` opens the V1 editor shell.
+- Decided in Slice 10: new project creation now uses V1 top-down metadata and
+  seeds the first saved V1 document version.
 
 ## 7. Required Decisions Before Running Slice 12
 
-- Whether V1 Chatty shares the existing `components/Chatty.tsx` UI or gets a new engine-specific adapter.
-- Which first edit command is the canonical smoke test.
-- How V1 operation proposals are represented in `ai_interactions.edit_delta`.
+- Slice 12 starts with a pure V1 Chatty operation adapter instead of wiring the existing Platformer
+  `components/Chatty.tsx` UI.
+- The canonical first edit command is `changeEntityColor` targeting the semantic `"player"` entity.
+- `ai_interactions.edit_delta` representation remains deferred until V1 Chatty is wired through server actions and
+  logging slices.
 
 ## 8. Required Decisions Before Running Slice 16
 
 - Delete Platformer files, leave them unused, or preserve them for legacy project compatibility.
 - Working-features doc wording for the post-merge app.
+- Decided for Slice 16: preserve legacy Platformer files for compatibility and reference, but isolate their server
+  actions in `app/(app)/games/[id]/legacyPlatformerActions.ts` so the active V1 editor action module no longer exports
+  Platformer or legacy Chatty actions.

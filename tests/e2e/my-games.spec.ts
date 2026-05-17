@@ -95,7 +95,7 @@ test("My Games shows an empty state when the active child has no projects", asyn
   await page.goto("/my-games");
   await expect(page.getByText("Ready to make your first game?")).toBeVisible();
   await expect(
-    page.getByText("Start with a Platformer and customize it with Chatty."),
+    page.getByText("Start with a top-down adventure and shape it with AI."),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /new game/i })).toBeVisible();
 });

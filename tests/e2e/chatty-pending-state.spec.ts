@@ -3,6 +3,10 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 const password = "correct-horse-battery-staple";
+test.skip(
+  true,
+  "Platformer editor Chatty E2E is retired on the new-engine route branch.",
+);
 
 async function signUpAndOnboard(
   page: import("@playwright/test").Page,
@@ -34,7 +38,9 @@ test("blocks manual editor changes while Chatty is applying an edit", async ({
   const colorInput = page.getByLabel("Character color");
   const saveButton = page.getByRole("button", { name: "Save" });
 
-  await chatty.getByLabel("Message Chatty").fill("slow make the character blue");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("slow make the character blue");
   await chatty.getByRole("button", { name: "Send" }).click();
 
   await expect(levelNameInput).toBeDisabled();

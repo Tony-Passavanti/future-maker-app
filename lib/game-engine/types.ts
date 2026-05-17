@@ -1,0 +1,409 @@
+export type GameDocumentSchemaVersion = "game-document-v1";
+export type GameDocumentEngine = "pixi-top-down-v1";
+
+export type Vector2 = {
+  x: number;
+  y: number;
+};
+
+export type Size2 = {
+  width: number;
+  height: number;
+};
+
+export type GameDocument = {
+  schemaVersion: GameDocumentSchemaVersion;
+  engine: GameDocumentEngine;
+  engineVersion: string;
+  id: string;
+  title: string;
+  startSceneId: string;
+  metadata: {
+    createdBy: "system" | "user";
+    template: string;
+    documentVersion: number;
+  };
+  assets: GameAsset[];
+  scenes: GameScene[];
+  systems: GameSystem[];
+  inventory: InventoryDefinition;
+};
+
+export type GameAsset = {
+  id: string;
+  kind: "image";
+  src: string;
+  animations: GameAssetAnimation[];
+};
+
+export type GameAssetAnimation = {
+  name: string;
+  frames: string[];
+  frameDurationMs: number;
+};
+
+export type GameScene = {
+  id: string;
+  name: string;
+  themeId: string;
+  world: {
+    size: Size2;
+    backgroundColor: string;
+    grid?: {
+      cellSize: number;
+      visible: boolean;
+    };
+  };
+  terrain?: GameSceneTerrain;
+  entities: GameEntity[];
+  spawns: SpawnPoint[];
+  exits: ExitTrigger[];
+};
+
+export type TerrainKind =
+  | "grass"
+  | "path"
+  | "forestFloor"
+  | "water"
+  | "bridge"
+  | "blocked";
+
+export type GameSceneTerrain = {
+  tileSize: number;
+  layer: number;
+  rows: string[];
+  palette: Record<string, TerrainPaletteEntry>;
+};
+
+export type TerrainPaletteEntry = {
+  terrain: TerrainKind;
+  walkable: boolean;
+  baseAssetIds: string[];
+  overlayAssetIds?: string[];
+  connectsTo?: TerrainKind[];
+};
+
+export type GameEntityKind =
+  | "player"
+  | "solid"
+  | "collectible"
+  | "goal"
+  | "hazard"
+  | "decoration"
+  | "container"
+  | "item"
+  | "npc";
+
+export type GameEntity = {
+  id: string;
+  name: string;
+  kind: GameEntityKind;
+  components: EntityComponents;
+};
+
+export type EntityComponents = {
+  transform?: TransformComponent;
+  visual?: VisualComponent;
+  collider?: ColliderComponent;
+  playerControl?: PlayerControlComponent;
+  solid?: SolidComponent;
+  collectible?: CollectibleComponent;
+  goal?: GoalComponent;
+  hazard?: HazardComponent;
+  interaction?: InteractionComponent;
+  container?: ContainerComponent;
+  dialogue?: DialogueComponent;
+};
+
+export type TransformComponent = {
+  position: Vector2;
+  size: Size2;
+  rotation?: number;
+  layer: number;
+};
+
+export type VisualComponent = PrimitiveVisualComponent | AssetVisualComponent;
+
+export type PrimitiveVisualComponent = {
+  mode: "primitive";
+  shape: "rectangle" | "circle";
+  color: string;
+  opacity: number;
+};
+
+export type AssetVisualComponent = {
+  mode: "asset";
+  assetId: string;
+  animation?: string;
+  tint?: string;
+  opacity: number;
+};
+
+export type ColliderComponent =
+  | {
+      shape: "rectangle";
+      size?: Size2;
+      offset: Vector2;
+      isTrigger: boolean;
+    }
+  | {
+      shape: "circle";
+      radius?: number;
+      offset: Vector2;
+      isTrigger: boolean;
+    };
+
+export type PlayerControlComponent = {
+  speed: number;
+  jumpVisualHeight?: number;
+};
+
+export type SolidComponent = {
+  blocksMovement: true;
+};
+
+export type CollectibleComponent = {
+  value: number;
+};
+
+export type GoalComponent = {
+  targetSceneId?: string;
+  targetSpawnId?: string;
+};
+
+export type HazardComponent = {
+  effect: "restart";
+};
+
+export type InteractionComponent = {
+  prompt: string;
+  action: "showDialogue" | "openContainer";
+};
+
+export type ContainerComponent = {
+  closedAssetId: string;
+  openAssetId: string;
+  rewardItemIds: string[];
+};
+
+export type DialogueComponent = {
+  lines: string[];
+};
+
+export type InventoryDefinition = {
+  items: InventoryItemDefinition[];
+};
+
+export type InventoryItemDefinition = {
+  id: string;
+  name: string;
+  assetId: string;
+  description?: string;
+};
+
+export type Direction =
+  | "up"
+  | "down"
+  | "left"
+  | "right"
+  | "up-left"
+  | "up-right"
+  | "down-left"
+  | "down-right";
+
+export type SpawnPoint = {
+  id: string;
+  position: Vector2;
+  facing: Direction;
+};
+
+export type ExitTrigger = {
+  id: string;
+  position: Vector2;
+  size: Size2;
+  targetSceneId?: string;
+  targetSpawnId?: string;
+  facingAfterTransition?: Direction;
+};
+
+export type GameSystem =
+  | {
+      id: "top-down-movement";
+      enabled: boolean;
+    }
+  | {
+      id: "collection";
+      enabled: boolean;
+    }
+  | {
+      id: "interaction";
+      enabled: boolean;
+    }
+  | {
+      id: "goal";
+      enabled: boolean;
+    };
+
+export type GameDocumentIssue = {
+  path: string;
+  code: string;
+  message: string;
+};
+
+export type GameDocumentResult =
+  | {
+      ok: true;
+      document: GameDocument;
+      summary?: string[];
+    }
+  | {
+      ok: false;
+      issues: GameDocumentIssue[];
+    };
+
+export type GameDocumentOperationEnvelope = {
+  schemaVersion: 1;
+  operations: GameDocumentOperation[];
+};
+
+export type GameDocumentOperation =
+  | {
+      type: "set-player-move-speed";
+      entityId?: string;
+      speed: number;
+    }
+  | {
+      type: "set-player-jump-height";
+      entityId?: string;
+      jumpVisualHeight: number;
+    }
+  | {
+      type: "add-inventory-item";
+      itemId: string;
+      name: string;
+      assetId: string;
+      description?: string;
+    }
+  | {
+      type: "add-container";
+      sceneId: string;
+      entityId: string;
+      closedAssetId: string;
+      openAssetId: string;
+      position: Vector2;
+      prompt: string;
+      rewardItemIds: string[];
+    }
+  | {
+      type: "add-scene-from-template";
+      sceneId: string;
+      name: string;
+      themeId: string;
+      sourceSceneId?: string;
+    }
+  | {
+      type: "connect-scenes";
+      fromSceneId: string;
+      exitId: string;
+      toSceneId: string;
+      targetSpawnId: string;
+    }
+  | {
+      type: "set-scene-theme";
+      sceneId: string;
+      themeId: string;
+    }
+  | {
+      type: "move-entity";
+      sceneId: string;
+      entityId: string;
+      position: Vector2;
+    }
+  | {
+      type: "renameGame";
+      title: string;
+    }
+  | {
+      type: "renameScene";
+      sceneId: string;
+      name: string;
+    }
+  | {
+      type: "renameEntity";
+      entityId: string;
+      name: string;
+    }
+  | {
+      type: "moveEntity";
+      entityId: string;
+      position: Vector2;
+    }
+  | {
+      type: "changeEntityColor";
+      entityId: string;
+      color: string;
+    }
+  | {
+      type: "changeEntityAsset";
+      entityId: string;
+      assetId: string;
+      animation?: string;
+      tint?: string;
+      opacity?: number;
+    }
+  | {
+      type: "changePlayerSpeed";
+      entityId?: string;
+      speed: number;
+    }
+  | {
+      type: "changeWorldBackground";
+      sceneId: string;
+      backgroundColor: string;
+    };
+
+export type RuntimeStatus = "ready" | "playing" | "completed";
+
+export type RuntimeEntityState = {
+  id: string;
+  sceneId: string;
+  kind: GameEntityKind;
+  position: Vector2;
+  size: Size2;
+  layer: number;
+  active: boolean;
+};
+
+export type RuntimePlayerState = {
+  position: Vector2;
+  facing: Direction;
+  animationState: "idle" | "walk" | "crouch" | "jump";
+  animationElapsedMs: number;
+  jumpElapsedMs: number;
+};
+
+export type GameRuntimeState = {
+  status: RuntimeStatus;
+  sceneId: string;
+  playerEntityId: string;
+  player: RuntimePlayerState;
+  entitiesById: Record<string, RuntimeEntityState>;
+  collectedEntityIds: Set<string>;
+  collectedItemIds: Set<string>;
+  openedInteractionIds: Set<string>;
+  interactionTargetId: string | null;
+  activePrompt: string | null;
+  completed: boolean;
+};
+
+export type RuntimeInputState = {
+  moveX: number;
+  moveY: number;
+  interact: boolean;
+  jump?: boolean;
+};
+
+export type RuntimeStepOptions = {
+  input: RuntimeInputState;
+  deltaMs: number;
+};
