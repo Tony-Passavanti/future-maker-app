@@ -40,6 +40,7 @@ export type GameRuntimeView = {
 export type GameRendererOptions = {
   host: HTMLElement;
   document: GameDocument;
+  interactive?: boolean;
   onRuntimeUpdate?: (view: GameRuntimeView) => void;
 };
 
@@ -50,6 +51,7 @@ export class GameRenderer {
   private runtime: GameRuntimeState;
   private currentDocument: GameDocument;
   private displayObjects = new Map<string, RenderDisplayObjectRecord>();
+  private readonly interactive: boolean;
   private readonly onRuntimeUpdate?: (view: GameRuntimeView) => void;
   private input: RuntimeInputState = {
     moveX: 0,
@@ -66,6 +68,7 @@ export class GameRenderer {
     this.host = options.host;
     this.currentDocument = options.document;
     this.runtime = createRuntimeState(options.document);
+    this.interactive = options.interactive ?? true;
     this.onRuntimeUpdate = options.onRuntimeUpdate;
   }
 
@@ -95,7 +98,9 @@ export class GameRenderer {
     this.app = app;
     app.stage.addChild(this.scene);
     this.host.appendChild(app.canvas);
-    this.bindInput();
+    if (this.interactive) {
+      this.bindInput();
+    }
     await this.render(document);
   }
 

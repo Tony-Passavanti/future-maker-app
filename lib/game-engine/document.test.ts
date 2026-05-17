@@ -185,6 +185,58 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("rejects documents without exactly one player in the start scene", () => {
+    const missingPlayerDocument = createDefaultGameDocument();
+    missingPlayerDocument.scenes[0].entities =
+      missingPlayerDocument.scenes[0].entities.filter(
+        (entity) => entity.kind !== "player",
+      );
+
+    const missingPlayerResult = normalizeGameDocument(missingPlayerDocument);
+
+    expect(missingPlayerResult.ok).toBe(false);
+    if (missingPlayerResult.ok) {
+      throw new Error("Expected missing start-scene player to be invalid.");
+    }
+    expect(missingPlayerResult.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_value",
+          path: "scenes[0].entities",
+        }),
+      ]),
+    );
+
+    const duplicatePlayerDocument = createDefaultGameDocument();
+    const player = duplicatePlayerDocument.scenes[0].entities.find(
+      (entity) => entity.kind === "player",
+    );
+    if (!player) {
+      throw new Error("Expected default document to include a player.");
+    }
+    duplicatePlayerDocument.scenes[0].entities.push({
+      ...player,
+      id: "second-player",
+    });
+
+    const duplicatePlayerResult = normalizeGameDocument(
+      duplicatePlayerDocument,
+    );
+
+    expect(duplicatePlayerResult.ok).toBe(false);
+    if (duplicatePlayerResult.ok) {
+      throw new Error("Expected duplicate start-scene player to be invalid.");
+    }
+    expect(duplicatePlayerResult.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_value",
+          path: "scenes[0].entities",
+        }),
+      ]),
+    );
+  });
+
   it("rejects open container interactions without container data", () => {
     const document = createDefaultGameDocument();
     const signpostIndex = document.scenes[0].entities.findIndex(

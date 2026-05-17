@@ -198,7 +198,7 @@ describe("GameRenderer", () => {
     renderer.destroy();
   });
 
-  it("does not draw primitive game-world render items", async () => {
+  it("draws primitive game-world render items", async () => {
     pixiMocks.createdGraphics.length = 0;
     const document = createDefaultGameDocument();
     document.scenes = document.scenes.map((scene) => ({
@@ -226,9 +226,40 @@ describe("GameRenderer", () => {
 
     await renderer.mount(document);
 
-    expect(pixiMocks.createdGraphics).toHaveLength(0);
+    expect(pixiMocks.createdGraphics).toHaveLength(1);
 
     renderer.destroy();
+  });
+
+  it("does not bind keyboard input when mounted as a preview", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+        interactive: false,
+      });
+
+      await renderer.mount(document);
+
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+
+      expect(frames).toHaveLength(0);
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
   });
 
   it("offsets the Pixi scene by the active camera viewport", async () => {

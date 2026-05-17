@@ -164,7 +164,8 @@ function resolveProjectEngineKind(project: {
 
   if (
     project.template_id === "platformer-v1" ||
-    project.genre === "platformer"
+    project.genre === "platformer" ||
+    (project.template_id === null && project.genre === "freeform")
   ) {
     return "platformer";
   }

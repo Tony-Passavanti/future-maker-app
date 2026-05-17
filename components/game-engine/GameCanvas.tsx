@@ -91,6 +91,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
     const renderer = new GameRenderer({
       host,
       document: normalized.document,
+      interactive: mode === "play",
       onRuntimeUpdate: setRuntimeView,
     });
     let disposed = false;
@@ -108,7 +109,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
       renderer.destroy();
       rendererRef.current = null;
     };
-  }, [document]);
+  }, [document, mode]);
 
   return (
     <div

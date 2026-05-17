@@ -87,6 +87,18 @@ describe("GameEditor", () => {
     );
   });
 
+  it("shows an in-app exit control during full-screen play mode", () => {
+    render(<GameEditor initialDocument={createDefaultGameDocument()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+
+    expect(screen.getByTestId("pixi-full-screen-play-mode")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to editor" }));
+
+    expect(screen.queryByTestId("pixi-full-screen-play-mode")).toBeNull();
+  });
+
   it("resets local document state when initialDocument changes", async () => {
     const nextDocument = createDefaultGameDocument();
     nextDocument.title = "Moonlit Maze";

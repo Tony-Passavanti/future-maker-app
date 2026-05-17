@@ -84,8 +84,8 @@ describe("V1 Chatty document operations", () => {
     expect(result.issues).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          code: "missing_reference",
-          path: "target",
+          code: "invalid_value",
+          path: "scenes[0].entities",
         }),
       ]),
     );

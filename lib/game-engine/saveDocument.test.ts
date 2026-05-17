@@ -241,6 +241,37 @@ describe("V1 game document persistence", () => {
     ).toEqual([1, 2]);
   });
 
+  test("deletes saved V1 document versions when the project is deleted", async () => {
+    const saveResult = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saveResult.ok) {
+      throw new Error(saveResult.error);
+    }
+
+    const { error } = await admin
+      .from("projects")
+      .delete()
+      .eq("id", alice.projectId);
+
+    expect(error).toBeNull();
+
+    const { data: documents } = await admin
+      .from("game_documents")
+      .select("id")
+      .eq("project_id", alice.projectId);
+    const { data: versions } = await admin
+      .from("game_document_versions")
+      .select("id")
+      .eq("game_document_id", saveResult.gameDocumentId);
+
+    expect(documents).toEqual([]);
+    expect(versions).toEqual([]);
+  });
+
   test("lets an authenticated parent read their own saved V1 document through RLS", async () => {
     const saveResult = await saveGameDocumentForUser(admin, {
       authUserId: alice.authUserId,

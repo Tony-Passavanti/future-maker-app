@@ -1,6 +1,6 @@
 "use client";
 
-import { Play } from "lucide-react";
+import { Minimize2, Play } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -390,6 +390,14 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
           data-testid="pixi-full-screen-play-mode"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-4"
         >
+          <Button
+            type="button"
+            onClick={exitPlayMode}
+            className="absolute top-4 right-4 z-10"
+          >
+            <Minimize2 data-icon="inline-start" />
+            Back to editor
+          </Button>
           <div className="h-full w-full max-w-[calc((100vh-2rem)*16/9)]">
             <GameCanvas document={document} mode="play" />
           </div>

@@ -90,12 +90,37 @@ async function createPlatformerProjectForEmail(email: string) {
   return data.id;
 }
 
+async function createUntaggedLegacyProjectForEmail(email: string) {
+  const admin = adminClient();
+  const pseudonymId = await pseudonymForEmail(email);
+  const { data, error } = await admin
+    .from("projects")
+    .insert({
+      pseudonym_id: pseudonymId,
+      name: "Untagged Legacy Platformer",
+      genre: "freeform",
+      template_id: null,
+      game_state: DEFAULT_PLATFORMER_CONFIG,
+    })
+    .select("id")
+    .single();
+  if (error || !data) {
+    throw new Error(
+      error?.message ?? "Untagged legacy project was not created.",
+    );
+  }
+
+  return data.id;
+}
+
 test("opens Pixi and Platformer projects in their matching editors", async ({
   page,
 }) => {
   const email = `project-engine-routing-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
   const platformerProjectId = await createPlatformerProjectForEmail(email);
+  const untaggedLegacyProjectId =
+    await createUntaggedLegacyProjectForEmail(email);
 
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
@@ -109,6 +134,15 @@ test("opens Pixi and Platformer projects in their matching editors", async ({
   await expect(page.getByTestId("editor-preview-pane")).toHaveCount(0);
 
   await page.goto(`/games/${platformerProjectId}`);
+
+  await expect(page.getByTestId("editor-preview-pane")).toBeVisible();
+  await expect(page.getByTestId("platformer-canvas")).toBeVisible();
+  await expect(page.getByLabel("Level 1 name")).toHaveValue("Level 1");
+  await expect(
+    page.getByRole("region", { name: "Pixi JSON game editor" }),
+  ).toHaveCount(0);
+
+  await page.goto(`/games/${untaggedLegacyProjectId}`);
 
   await expect(page.getByTestId("editor-preview-pane")).toBeVisible();
   await expect(page.getByTestId("platformer-canvas")).toBeVisible();

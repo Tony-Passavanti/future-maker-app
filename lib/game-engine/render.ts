@@ -412,7 +412,16 @@ const createRenderItem = (
     };
   }
 
-  return undefined;
+  return {
+    type: "primitive",
+    id: entity.id,
+    layer: runtimeEntity.layer,
+    position,
+    size: { ...runtimeEntity.size },
+    shape: visual.shape,
+    color: visual.color,
+    opacity: visual.opacity,
+  };
 };
 
 const selectAnimationName = (

@@ -70,6 +70,36 @@ describe("V1 game render frame", () => {
     });
   });
 
+  it("preserves valid primitive render items", () => {
+    const document = createDefaultGameDocument();
+    const player = document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    if (!player) {
+      throw new Error("Expected default document to include a player.");
+    }
+    player.components.visual = {
+      mode: "primitive",
+      shape: "rectangle",
+      color: "#2563eb",
+      opacity: 0.75,
+    };
+
+    const frame = createRenderFrame(document, createRuntimeState(document));
+
+    expect(frame.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "player",
+          type: "primitive",
+          shape: "rectangle",
+          color: "#2563eb",
+          opacity: 0.75,
+        }),
+      ]),
+    );
+  });
+
   it("uses a quarter-map camera viewport centered on the player", () => {
     const document = createDefaultGameDocument();
     const runtime = createRuntimeState(document);

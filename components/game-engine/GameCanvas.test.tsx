@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
+import { GameRenderer } from "@/lib/game-engine/GameRenderer";
 
 import { GameCanvas } from "./GameCanvas";
 
@@ -34,6 +35,33 @@ describe("GameCanvas", () => {
     expect(screen.getByLabelText("Playable Pixi game preview")).toBeTruthy();
     expect(screen.getByTestId("game-engine-canvas-host")).toBeTruthy();
     expect(mount).toHaveBeenCalledOnce();
+  });
+
+  it("mounts a non-interactive renderer while editing", () => {
+    render(<GameCanvas document={createDefaultGameDocument()} mode="edit" />);
+
+    expect(GameRenderer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        interactive: false,
+      }),
+    );
+  });
+
+  it("remounts an interactive renderer when play mode starts", async () => {
+    const document = createDefaultGameDocument();
+    const { rerender } = render(<GameCanvas document={document} mode="edit" />);
+
+    rerender(<GameCanvas document={document} mode="play" />);
+
+    await waitFor(() => {
+      expect(destroy).toHaveBeenCalledOnce();
+    });
+    expect(mount).toHaveBeenCalledTimes(2);
+    expect(GameRenderer).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        interactive: true,
+      }),
+    );
   });
 
   it("scales the quarter-map camera viewport into the editor preview", () => {

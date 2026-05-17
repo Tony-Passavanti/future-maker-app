@@ -1235,6 +1235,22 @@ const validateDocumentReferences = (
       "startSceneId must reference an existing scene.",
     );
   }
+  const startScene = document.scenes.find(
+    (scene) => scene.id === document.startSceneId,
+  );
+  const startSceneIndex = document.scenes.findIndex(
+    (scene) => scene.id === document.startSceneId,
+  );
+  const startScenePlayers =
+    startScene?.entities.filter((entity) => entity.kind === "player") ?? [];
+  if (startScene && startScenePlayers.length !== 1) {
+    addIssue(
+      issues,
+      `scenes[${startSceneIndex}].entities`,
+      "invalid_value",
+      "Start scene must contain exactly one player entity.",
+    );
+  }
 
   const assetIds = new Set(document.assets.map((asset) => asset.id));
   const assetAnimations = new Map(
