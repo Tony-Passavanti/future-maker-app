@@ -1,18 +1,12 @@
 "use client";
 
 import { HelpCircle, Maximize2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  logPlatformerPlayModeEvent,
-  savePlatformerConfig,
-} from "@/app/(app)/games/[id]/legacyPlatformerActions";
+import { logPlatformerPlayModeEvent } from "@/app/(app)/games/[id]/legacyPlatformerActions";
 import { Chatty } from "@/components/Chatty";
 import { useEditorSessionId } from "@/components/sessions/EditorSessionProvider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { PlatformerConfig } from "@/lib/platformer/types";
 
 import { PlatformerPreview } from "./PlatformerPreview";
@@ -21,8 +15,6 @@ type PlatformerEditorProps = {
   projectId: string;
   initialConfig: PlatformerConfig;
 };
-
-type SaveStatus = "idle" | "saved" | "error";
 
 const CHATTY_CUSTOMIZATION_HELP = [
   "Character name",
@@ -44,66 +36,13 @@ export function PlatformerEditor({
 }: PlatformerEditorProps) {
   const activeSessionId = useEditorSessionId();
   const [config, setConfig] = useState(initialConfig);
-  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
-  const [error, setError] = useState<string | null>(null);
-  const [hasUnsavedManualChanges, setHasUnsavedManualChanges] = useState(false);
   const [isChattyPending, setIsChattyPending] = useState(false);
   const [isPlayMode, setIsPlayMode] = useState(false);
   const [isCustomizationHelpOpen, setIsCustomizationHelpOpen] = useState(false);
   const hasPendingEmbeddedPlayStartRef = useRef(false);
-  const [isPending, startTransition] = useTransition();
 
-  const firstLevel = config.levels[0];
   const isSessionReady = activeSessionId !== null;
-  const isManualEditorDisabled =
-    !isSessionReady || isPending || isChattyPending;
-
-  function updateFirstLevelName(name: string) {
-    setSaveStatus("idle");
-    setError(null);
-    setHasUnsavedManualChanges(true);
-    setConfig((current) => ({
-      ...current,
-      levels: current.levels.map((level, index) =>
-        index === 0 ? { ...level, name } : level,
-      ),
-    }));
-  }
-
-  function updateCharacterColor(color: string) {
-    setSaveStatus("idle");
-    setError(null);
-    setHasUnsavedManualChanges(true);
-    setConfig((current) => ({
-      ...current,
-      character: { ...current.character, color },
-    }));
-  }
-
-  function handleSave() {
-    if (!activeSessionId) {
-      setSaveStatus("error");
-      setError("Editor session is still starting.");
-      return;
-    }
-    startTransition(async () => {
-      setError(null);
-      const result = await savePlatformerConfig(
-        projectId,
-        config,
-        activeSessionId,
-      );
-      if (result.ok) {
-        setSaveStatus("saved");
-        setHasUnsavedManualChanges(false);
-        toast.success("Game saved");
-        return;
-      }
-      setSaveStatus("error");
-      setError(result.error);
-      toast.error("Save failed", { description: result.error });
-    });
-  }
+  const isChattyDisabled = !isSessionReady || isChattyPending;
 
   const enterPlayMode = useCallback(() => {
     document.body.dataset.platformerPlayMode = "true";
@@ -235,66 +174,18 @@ export function PlatformerEditor({
             projectId={projectId}
             sessionId={activeSessionId}
             disabledReason={
-              !isSessionReady
-                ? "Editor session is still starting."
-                : hasUnsavedManualChanges
-                  ? "Save manual changes before asking Chatty."
-                  : isPending
-                    ? "Wait for the current save to finish."
-                    : null
+              !isSessionReady ? "Editor session is still starting." : null
             }
             onConfigChange={(nextConfig) => {
               setConfig(nextConfig);
-              setSaveStatus("saved");
-              setHasUnsavedManualChanges(false);
-              setError(null);
             }}
             onPendingChange={setIsChattyPending}
           />
-          <div className="border-border/70 border-t pt-5">
-            <h2 className="font-heading mb-3 text-base font-semibold">
-              Manual tuning
-            </h2>
-            <div className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="level-1-name">Level 1 name</Label>
-                <Input
-                  id="level-1-name"
-                  value={firstLevel?.name ?? ""}
-                  disabled={isManualEditorDisabled}
-                  onChange={(event) => updateFirstLevelName(event.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="character-color">Character color</Label>
-                <Input
-                  id="character-color"
-                  type="color"
-                  value={config.character.color}
-                  disabled={isManualEditorDisabled}
-                  onChange={(event) => updateCharacterColor(event.target.value)}
-                  className="h-10 p-1"
-                />
-              </div>
-              <div className="border-border/70 bg-muted/30 flex flex-wrap items-center gap-3 rounded-lg border p-3">
-                <Button
-                  type="button"
-                  onClick={handleSave}
-                  disabled={isManualEditorDisabled}
-                >
-                  {isPending ? "Saving" : "Save"}
-                </Button>
-                {saveStatus === "saved" ? (
-                  <p className="text-sm font-medium text-emerald-700">Saved</p>
-                ) : null}
-                {saveStatus === "error" && error ? (
-                  <p className="text-destructive text-sm font-medium">
-                    {error}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          </div>
+          {isChattyDisabled && isSessionReady ? (
+            <p className="text-muted-foreground border-border/70 border-t pt-5 text-sm">
+              Chatty is applying your last request.
+            </p>
+          ) : null}
         </section>
       </div>
 

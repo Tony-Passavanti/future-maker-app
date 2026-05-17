@@ -17,8 +17,8 @@ The second half of the work is a visual and UX polish pass across the applicatio
 - [x] (2026-05-17 16:55-04:00) Read relevant Pixi/new-engine planning docs: `docs/Planning/NEW_ENGINE_V1_BUILD_PLAN.md`, `docs/Planning/NEW_ENGINE_IMPLEMENTATION_SLICES.md`, `docs/Planning/PIXI_JSON_GAME_DOCUMENT_CONTRACT.md`, `docs/Planning/PIXI_JSON_GAME_CUSTOMIZATION_EXECUTION_GUIDE.md`, and `docs/Planning/V1_EDITOR_DEMO_ENHANCEMENTS.md`.
 - [x] (2026-05-17 16:55-04:00) Audited the current editor code and found direct mutation controls in `components/game-engine/GameEditor.tsx` and `components/platformer/PlatformerEditor.tsx`.
 - [x] (2026-05-17 16:55-04:00) Wrote this ExecPlan as the active plan for the initiative.
-- [ ] Slice S1 removes visible Pixi V1 manual game controls. Local implementation and verification are complete on `feat/pixi-chat-only-editor`; PR review and merge are still pending.
-- [ ] Slice S2 removes visible legacy Platformer manual game controls.
+- [x] (2026-05-17 17:34-04:00) Slice S1 removed visible Pixi V1 manual game controls, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #135 into `feat/chat-only-editor-polish`.
+- [ ] Slice S2 removes visible legacy Platformer manual game controls. Local red/green implementation, targeted verification, full `npm test`, lint, typecheck, diff-check, and local code review are complete on `feat/platformer-chat-only-editor`; PR and merge are still pending.
 - [ ] Slice S3 polishes the chat-first editor and Chatty UX.
 - [ ] Slice S4 polishes the app shell, account hub, and game library.
 - [ ] Slice S5 polishes auth and onboarding surfaces.
@@ -144,6 +144,15 @@ S1 and S2 are serialized first because they define the new product contract: gam
 - Observation: The night-forest E2E should drive the game from Play mode, not the editor preview.
   Evidence: After removing manual editor controls, the edit preview remains a read-only review surface. `tests/e2e/pixi-chatty-night-forest.spec.ts` now enters full-screen Pixi play mode before using keyboard input to reach the connected night forest scene.
 
+- Observation: The legacy Platformer editor's direct controls were concentrated in one `Manual tuning` section, while the active routing E2E only needed a negative assertion update.
+  Evidence: `components/platformer/PlatformerEditor.tsx` rendered Level 1 name, character color, and manual Save controls from that section; `tests/e2e/project-engine-routing.spec.ts` now verifies legacy projects expose Chatty and not the tuning controls.
+
+- Observation: Several older legacy Platformer E2E specs still contain references to manual controls, but those specs are file-level skipped on the new-engine route branch.
+  Evidence: `tests/e2e/chatty-dirty-state.spec.ts`, `tests/e2e/chatty-image-preview.spec.ts`, `tests/e2e/chatty-pending-state.spec.ts`, `tests/e2e/chatty-structured-edit.spec.ts`, `tests/e2e/editor-config.spec.ts`, and `tests/e2e/g6-polish.spec.ts` still query labels such as `Level 1 name` or `Character color`, and each file currently calls `test.skip(true, "... retired on the new-engine route branch.")`.
+
+- Observation: S2 does not add an active legacy Platformer E2E that proves Chatty edits still persist after manual controls were removed.
+  Evidence: The removed UI code was local manual tuning state/save behavior. The unchanged Chatty component and legacy server actions remain covered by existing unit tests, while active browser coverage now confirms legacy routes expose the Chatty pane and not manual controls.
+
 ## Decision Log
 
 - Decision: Use `feat/chat-only-editor-polish` as the integration branch for this initiative.
@@ -172,7 +181,7 @@ S1 and S2 are serialized first because they define the new product contract: gam
 
 ## Outcomes & Retrospective
 
-No implementation slice has landed yet. The expected outcome is an integration branch where the editor no longer presents direct manual game-editing controls and the app has a visibly more polished, chat-first user experience.
+S1 has landed on the integration branch, so the active Pixi V1 editor no longer presents direct game-editing controls. S2 is in progress to apply the same chat-only contract to the legacy Platformer editor. The remaining expected outcome is an integration branch where both editor paths are chat-only and the app has a visibly more polished, chat-first user experience.
 
 ## Context and Orientation
 
