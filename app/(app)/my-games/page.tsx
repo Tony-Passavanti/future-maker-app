@@ -1,6 +1,7 @@
+import { ArrowRight, Clock3, Gamepad2, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 
@@ -8,8 +9,8 @@ import { createV1Project } from "./actions";
 
 export default async function MyGamesPage() {
   // Auth + active-child gates live in proxy.ts. The projects_owner_select
-  // RLS policy scopes the read to the active child via the JWT
-  // pseudonym_id claim — no service role needed here.
+  // RLS policy scopes the read to the active child via the JWT pseudonym_id
+  // claim; no service role needed here.
   const supabase = await createClient();
   const { data: projects, error } = await supabase
     .from("projects")
@@ -19,47 +20,120 @@ export default async function MyGamesPage() {
     throw new Error(`Failed to load projects: ${error.message}`);
   }
 
+  const projectCount = projects?.length ?? 0;
+
   return (
-    <main className="bg-muted/20 flex flex-1 flex-col items-center gap-6 p-4 sm:p-6">
-      <div className="flex w-full max-w-3xl items-center justify-between">
-        <h1 className="font-heading text-3xl font-bold tracking-normal">
-          My Games
-        </h1>
-        <form action={createV1Project}>
-          <Button type="submit">New Game</Button>
-        </form>
-      </div>
-      {projects && projects.length > 0 ? (
-        <ul className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
-          {projects.map((project) => (
-            <li key={project.id}>
-              <Link
-                href={`/games/${project.id}`}
-                className="block focus:outline-none focus-visible:ring-2"
-              >
-                <Card className="border-border/70 rounded-lg border shadow-sm">
-                  <CardHeader>
-                    <CardTitle>{project.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent />
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="border-brand-blue/35 bg-card w-full max-w-3xl rounded-lg border border-dashed p-6 text-center shadow-sm">
-          <div className="font-heading bg-brand-blue/10 text-brand-blue-strong mx-auto mb-4 flex size-12 items-center justify-center rounded-lg text-lg font-bold">
-            FMS
+    <main className="bg-muted/20 flex flex-1 flex-col items-center p-4 sm:p-6">
+      <div className="flex w-full max-w-6xl flex-col gap-6">
+        <section className="border-border/70 bg-card rounded-lg border p-4 shadow-sm sm:p-5">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
+                  <Gamepad2 className="size-4" aria-hidden="true" />
+                </span>
+                <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                  Game library
+                </p>
+              </div>
+              <div className="space-y-1">
+                <h1 className="font-heading text-3xl font-bold tracking-normal">
+                  My Games
+                </h1>
+                <p className="text-muted-foreground max-w-2xl text-sm">
+                  Pick up recent projects or start a new top-down adventure.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="border-border/70 bg-muted/30 rounded-lg border px-3 py-2">
+                <p className="text-muted-foreground text-xs">Projects</p>
+                <p className="font-heading text-xl font-semibold">
+                  {projectCount}
+                </p>
+              </div>
+              <form action={createV1Project}>
+                <Button type="submit">
+                  <Plus data-icon="inline-start" />
+                  New Game
+                </Button>
+              </form>
+            </div>
           </div>
-          <h2 className="font-heading text-2xl font-bold tracking-normal">
-            Ready to make your first game?
-          </h2>
-          <p className="text-muted-foreground mx-auto mt-2 max-w-md text-sm">
-            Start with a top-down adventure and shape it with AI.
-          </p>
-        </div>
-      )}
+        </section>
+
+        {projects && projects.length > 0 ? (
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {projects.map((project) => (
+              <li key={project.id}>
+                <Card className="border-border/70 h-full rounded-lg border shadow-sm">
+                  <CardHeader>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <CardTitle className="truncate text-lg font-semibold">
+                          {project.name}
+                        </CardTitle>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                          Top-down adventure
+                        </p>
+                      </div>
+                      <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+                        <Sparkles className="size-4" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="mt-auto space-y-4">
+                    <p className="text-muted-foreground flex items-center gap-2 text-sm">
+                      <Clock3 className="size-4" aria-hidden="true" />
+                      {formatLastEdited(project.last_edited_at)}
+                    </p>
+                    <Link
+                      href={`/games/${project.id}`}
+                      aria-label={`Open ${project.name}`}
+                      className={buttonVariants({
+                        variant: "outline",
+                        className: "w-full justify-between",
+                      })}
+                    >
+                      Open editor
+                      <ArrowRight data-icon="inline-end" />
+                    </Link>
+                  </CardContent>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <section className="border-brand-blue/35 bg-card rounded-lg border border-dashed p-6 text-center shadow-sm">
+            <div className="font-heading bg-brand-blue/10 text-brand-blue-strong mx-auto mb-4 flex size-12 items-center justify-center rounded-lg text-lg font-bold">
+              FMS
+            </div>
+            <h2 className="font-heading text-2xl font-bold tracking-normal">
+              Ready to make your first game?
+            </h2>
+            <p className="text-muted-foreground mx-auto mt-2 max-w-md text-sm">
+              Start with a top-down adventure and shape it with AI.
+            </p>
+          </section>
+        )}
+      </div>
     </main>
   );
+}
+
+function formatLastEdited(lastEditedAt: string | null): string {
+  if (!lastEditedAt) {
+    return "Last edited recently";
+  }
+
+  const lastEditedDate = new Date(lastEditedAt);
+  if (Number.isNaN(lastEditedDate.getTime())) {
+    return "Last edited recently";
+  }
+
+  return `Last edited ${new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(lastEditedDate)}`;
 }
