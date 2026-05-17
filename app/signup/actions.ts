@@ -5,18 +5,56 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export async function signup(formData: FormData) {
-  const email = String(formData.get("email") ?? "");
+export type SignupState = {
+  message: string | null;
+  submissionId: number;
+};
+
+const signupServiceUnavailableMessage =
+  "Sign up is temporarily unavailable. Please try again.";
+
+function isAuthServiceUnavailable(error: { message?: string } | null): boolean {
+  return /fetch failed|failed to fetch|network/i.test(error?.message ?? "");
+}
+
+export async function signup(
+  previousState: SignupState,
+  formData: FormData,
+): Promise<SignupState> {
+  const nextSubmissionId = previousState.submissionId + 1;
+  const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
   if (!email || !password) {
-    throw new Error("Email and password are required.");
+    return {
+      message: "Email and password are required.",
+      submissionId: nextSubmissionId,
+    };
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabase.auth
+    .signUp({ email, password })
+    .catch(() => ({
+      data: { user: null },
+      error: { message: signupServiceUnavailableMessage },
+    }));
+
+  if (
+    error?.message === signupServiceUnavailableMessage ||
+    isAuthServiceUnavailable(error)
+  ) {
+    return {
+      message: signupServiceUnavailableMessage,
+      submissionId: nextSubmissionId,
+    };
+  }
+
   if (error || !data.user) {
-    throw new Error(error?.message ?? "Signup failed.");
+    return {
+      message: error?.message ?? "Signup failed.",
+      submissionId: nextSubmissionId,
+    };
   }
 
   const admin = createAdminClient();
@@ -24,7 +62,10 @@ export async function signup(formData: FormData) {
     .from("accounts")
     .insert({ auth_user_id: data.user.id, email });
   if (accountError) {
-    throw new Error(`Account creation failed: ${accountError.message}`);
+    return {
+      message: `Account creation failed: ${accountError.message}`,
+      submissionId: nextSubmissionId,
+    };
   }
 
   redirect("/onboarding");

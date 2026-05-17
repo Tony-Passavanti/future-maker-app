@@ -4,14 +4,14 @@
 # working directory name when running `supabase init`.
 project_id = "future-maker-app"
 
-# FMS port policy: all ports shifted +10 from Supabase defaults to avoid
-# conflicts with any other local Supabase stack (e.g., 543[2-9]x reserved
-# by a separate project). Studio at 54333, DB at 54332, API at 54331.
+# FMS port policy: use 5543x to avoid Supabase defaults and the Windows
+# excluded 54275-54574 range that can reserve 5433x ports. Studio at 55433,
+# DB at 55432, API at 55431.
 
 [api]
 enabled = true
 # Port to use for the API URL.
-port = 54331
+port = 55431
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
 schemas = ["public", "graphql_public"]
@@ -30,9 +30,9 @@ enabled = false
 
 [db]
 # Port to use for the local database URL.
-port = 54332
+port = 55432
 # Port used by db diff command to initialize the shadow database.
-shadow_port = 54330
+shadow_port = 55430
 # Maximum amount of time to wait for health check when starting the local database.
 health_timeout = "2m"
 # The database major version to use. This has to be the same as your remote database's. Run `SHOW
@@ -42,7 +42,7 @@ major_version = 17
 [db.pooler]
 enabled = false
 # Port to use for the local connection pooler.
-port = 54339
+port = 55439
 # Specifies when a server connection can be reused by other clients.
 # Configure one of the supported pooler modes: `transaction`, `session`.
 pool_mode = "transaction"
@@ -92,7 +92,7 @@ enabled = true
 [studio]
 enabled = true
 # Port to use for Supabase Studio.
-port = 54333
+port = 55433
 # External URL of the API server that frontend connects to.
 api_url = "http://127.0.0.1"
 # OpenAI API Key to use for Supabase AI in the Supabase Studio.
@@ -103,10 +103,10 @@ openai_api_key = "env(OPENAI_API_KEY)"
 [inbucket]
 enabled = true
 # Port to use for the email testing server web interface.
-port = 54334
+port = 55434
 # Uncomment to expose additional ports for testing user applications that send emails.
-# smtp_port = 54325
-# pop3_port = 54326
+# smtp_port = 55425
+# pop3_port = 55426
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
@@ -389,7 +389,7 @@ deno_version = 2
 
 [analytics]
 enabled = true
-port = 54337
+port = 55437
 # Configure one of the supported backends: `postgres`, `bigquery`.
 backend = "postgres"
 

@@ -27,10 +27,17 @@ Email + password creates an `auth.users` row and a matching `public.accounts` ro
 - Auth cookies refreshed by `proxy.ts` (renamed from `middleware.ts` per Next 16).
 - Auth cookies are **session-only** — `maxAge`/`expires` stripped in both cookie-writing call-sites so closing the browser signs the parent out. Tab-to-tab sharing inside the same browser still works.
 
+If local Supabase Auth cannot be reached, the form stays on `/signup` and shows
+"Sign up is temporarily unavailable. Please try again." instead of a Next.js
+runtime error.
+
 **How to test**
 
 - E2E: `npx playwright test tests/e2e/signup.spec.ts` — also asserts auth cookies have `expires === -1` (session-only).
 - Manual: start dev server (`npm run dev`), go to `http://localhost:3000/signup`, submit with any email + ≥8-char password. Expect redirect to `/onboarding`. Close the last browser window for that profile, reopen — expect to be signed out.
+
+- Action boundary: `npm test -- app/signup/actions.test.ts` - covers the unreachable Supabase Auth path.
+- E2E smoke: `npx playwright test tests/e2e/auth-pages-accessible.spec.ts` - asserts `/signup` and `/login` respond with the expected public auth page instead of a 404.
 
 ### Route guards (default-deny)
 
@@ -65,10 +72,17 @@ Existing parent signs in with email + password on `/login` (shadcn form, mirrors
 - Route: `app/login/page.tsx`
 - Action: `app/login/actions.ts`
 
+If local Supabase Auth cannot be reached, the form stays on `/login` and shows
+"Sign in is temporarily unavailable. Please try again." instead of a Next.js
+runtime error.
+
 **How to test**
 
 - E2E: `npx playwright test tests/e2e/login.spec.ts` - covers successful login, the signup link, and bad-credential handling.
 - Manual: start dev server, sign up a parent + complete onboarding, clear cookies (or close the browser), go to `/login`, submit the same credentials, expect redirect to `/my-account` with the child card visible.
+
+- Action boundary: `npm test -- app/login/actions.test.ts` - covers the unreachable Supabase Auth path.
+- E2E smoke: `npx playwright test tests/e2e/auth-pages-accessible.spec.ts` - asserts `/signup` and `/login` respond with the expected public auth page instead of a 404.
 
 ### Onboarding: child profile + consent
 
