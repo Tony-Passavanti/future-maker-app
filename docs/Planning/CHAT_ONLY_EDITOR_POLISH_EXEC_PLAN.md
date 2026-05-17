@@ -19,8 +19,8 @@ The second half of the work is a visual and UX polish pass across the applicatio
 - [x] (2026-05-17 16:55-04:00) Wrote this ExecPlan as the active plan for the initiative.
 - [x] (2026-05-17 17:34-04:00) Slice S1 removed visible Pixi V1 manual game controls, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #135 into `feat/chat-only-editor-polish`.
 - [x] (2026-05-17 17:50-04:00) Slice S2 removed visible legacy Platformer manual game controls, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #136 into `feat/chat-only-editor-polish`.
-- [ ] Slice S3 polishes the chat-first editor and Chatty UX. Local red/green implementation, targeted verification, full `npm test`, lint, typecheck, diff-check, Browser visual QA, review fixes, and final local review are complete on `feat/chat-first-editor-polish`; PR and merge are still pending.
-- [ ] Slice S4 polishes the app shell, account hub, and game library.
+- [x] (2026-05-17 18:55-04:00) Slice S3 polished the chat-first editor and Chatty UX, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #137 into `feat/chat-only-editor-polish`.
+- [ ] Slice S4 polishes the app shell, account hub, and game library. Local red/green implementation, targeted verification, full `npm test`, lint, typecheck, diff-check, Browser visual QA, and local review are complete on `feat/protected-app-polish`; PR and merge are still pending.
 - [ ] Slice S5 polishes auth and onboarding surfaces.
 - [ ] Slice S6 polishes admin review surfaces.
 - [ ] Slice S7 validates the combined experience and updates product docs.
@@ -165,6 +165,12 @@ S1 and S2 are serialized first because they define the new product contract: gam
 - Observation: The local S3 reviewer found actionable accessibility issues in the first polish pass.
   Evidence: `components/game-engine/PixiChattyPanel.tsx` now makes the image preview dialog move focus inside the modal, trap Tab focus, restore focus when it closes after pending work finishes, and portal the dialog while marking every non-dialog body sibling inert/hidden. Chatty transcript messages now include screen-reader sender labels without changing visible reply text, long prompts/replies use explicit wrapping, and image-preview action failures render inside the active modal alert region instead of only in the hidden background form.
 
+- Observation: The protected hub pages had sparse chrome and project cards before S4.
+  Evidence: Before S4, `/my-games` cards rendered only the project name and no last-edited metadata or explicit open-editor action. S4 adds a scannable library header, project count, last-edited metadata, explicit open links, a matching account hub treatment, and loading skeletons aligned to the new layout.
+
+- Observation: Browser visual QA shows the S4 protected hub layout remains usable on desktop and mobile.
+  Evidence: The in-app browser at default desktop width and at 390px displayed `/my-account` and `/my-games` without overlapping text. The mobile header hides the secondary nav, keeps the account trigger visible, stacks the summary cards, and keeps project metadata and actions visible.
+
 ## Decision Log
 
 - Decision: Use `feat/chat-only-editor-polish` as the integration branch for this initiative.
@@ -193,7 +199,7 @@ S1 and S2 are serialized first because they define the new product contract: gam
 
 ## Outcomes & Retrospective
 
-S1 and S2 have landed on the integration branch, so the active Pixi V1 editor and legacy Platformer editor no longer present direct game-editing controls. S3 is in progress to make the active editor feel intentionally chat-first, with a clearer workspace, named example prompts, a conversation log empty state, and browser-checked responsive layout. The remaining expected outcome is an integration branch where both editor paths are chat-only and the app has a visibly more polished, chat-first user experience.
+S1 and S2 have landed on the integration branch, so the active Pixi V1 editor and legacy Platformer editor no longer present direct game-editing controls. S3 has landed, so the active editor now feels intentionally chat-first, with a clearer workspace, named example prompts, a conversation log empty state, and browser-checked responsive layout. S4 is in progress to make protected hub pages more scannable and polished. The remaining expected outcome is an integration branch where both editor paths are chat-only and the app has a visibly more polished, chat-first user experience.
 
 ## Context and Orientation
 
