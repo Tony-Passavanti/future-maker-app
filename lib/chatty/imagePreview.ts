@@ -71,6 +71,8 @@ const IMAGE_GENERATION_RATE_LIMIT = 5;
 const IMAGE_GENERATION_RATE_LIMIT_WINDOW = "15 minutes";
 const IMAGE_GENERATION_RATE_LIMIT_ERROR =
   "You've made a few images quickly. Try another image in a few minutes.";
+const AI_LOGGING_CONSENT_ERROR =
+  "Chatty is disabled until AI logging consent is granted.";
 
 type PreviewTokenPayload = {
   version: typeof PREVIEW_TOKEN_VERSION;
@@ -89,6 +91,29 @@ function base64UrlEncode(value: string) {
 
 function base64UrlDecode(value: string) {
   return Buffer.from(value, "base64url").toString("utf8");
+}
+
+async function rejectAcceptedPreviewWithoutAiLoggingConsent({
+  admin,
+  activeChildId,
+  storagePath,
+}: {
+  admin: SupabaseClient;
+  activeChildId: string;
+  storagePath: string;
+}): Promise<{ ok: false; error: string } | null> {
+  const activeScopes = await activeScopesForChild(admin, activeChildId);
+  if (activeScopes.has("ai_logging")) {
+    return null;
+  }
+
+  const cleanup = await removeGeneratedImagePreview({ admin, storagePath });
+  if (!cleanup.ok) {
+    console.error(
+      `Revoked-consent preview cleanup failed for ${storagePath}: ${cleanup.error}`,
+    );
+  }
+  return { ok: false, error: AI_LOGGING_CONSENT_ERROR };
 }
 
 // Why: domain-separate the preview-token HMAC key from the safety_events AES key
@@ -232,7 +257,7 @@ export async function generateChattyImagePreviewForUser(
   if (!activeScopes.has("ai_logging")) {
     return {
       ok: false,
-      error: "Chatty is disabled until AI logging consent is granted.",
+      error: AI_LOGGING_CONSENT_ERROR,
     };
   }
 
@@ -425,6 +450,15 @@ export async function acceptChattyImagePreviewForUser(
     return activeSession;
   }
 
+  const revokedConsent = await rejectAcceptedPreviewWithoutAiLoggingConsent({
+    admin,
+    activeChildId,
+    storagePath: verifiedPreview.storagePath,
+  });
+  if (revokedConsent) {
+    return revokedConsent;
+  }
+
   const storedImage = await promoteGeneratedImagePreview({
     admin,
     projectId: project.id,
@@ -525,6 +559,15 @@ export async function acceptPixiChattyImagePreviewForUser(
   });
   if (!activeSession.ok) {
     return activeSession;
+  }
+
+  const revokedConsent = await rejectAcceptedPreviewWithoutAiLoggingConsent({
+    admin,
+    activeChildId,
+    storagePath: verifiedPreview.storagePath,
+  });
+  if (revokedConsent) {
+    return revokedConsent;
   }
 
   const appliedAsset = addGeneratedPixiPropAsset(

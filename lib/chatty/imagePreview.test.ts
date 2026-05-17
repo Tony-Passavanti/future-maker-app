@@ -186,6 +186,20 @@ async function grantConsent(parent: Parent, scopes: string[]) {
   }
 }
 
+async function revokeConsent(parent: Parent, scopes: string[]) {
+  const { error } = await admin.from("consent_records").insert({
+    account_id: parent.accountId,
+    child_profile_id: parent.childProfileId,
+    scopes,
+    policy_version: "test",
+    mechanism: "email_verify",
+    revoked_at: new Date().toISOString(),
+  });
+  if (error) {
+    throw new Error(`insert consent revocation failed: ${error.message}`);
+  }
+}
+
 describe("generateChattyImagePreviewForUser", () => {
   let parent: Parent;
 
@@ -460,6 +474,50 @@ describe("generateChattyImagePreviewForUser", () => {
     expect(result).toEqual({ ok: false, error: "Invalid game document." });
     expect(imageStoreMocks.promoteGeneratedImagePreview).not.toHaveBeenCalled();
     expect(imageStoreMocks.removeGeneratedGameAsset).not.toHaveBeenCalled();
+  });
+
+  test("does not accept a Pixi image after AI logging consent is revoked", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    await revokeConsent(parent, ["ai_logging"]);
+    imageStoreMocks.promoteGeneratedImagePreview.mockClear();
+    imageStoreMocks.removeGeneratedImagePreview.mockClear();
+    logEventMocks.logEvent.mockClear();
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: saved.document,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Chatty is disabled until AI logging consent is granted.",
+    });
+    expect(imageStoreMocks.removeGeneratedImagePreview).toHaveBeenCalledWith({
+      admin,
+      storagePath: "previews/project-1/sprite.svg",
+    });
+    expect(imageStoreMocks.promoteGeneratedImagePreview).not.toHaveBeenCalled();
+    expect(logEventMocks.logEvent).not.toHaveBeenCalled();
   });
 
   test("logs accepted Pixi image assets with V1 engine context", async () => {
