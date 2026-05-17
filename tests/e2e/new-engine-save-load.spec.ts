@@ -19,7 +19,7 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
-test("saves and reloads a V1 game document", async ({ page }) => {
+test("reloads a V1 game document saved by Chatty", async ({ page }) => {
   const email = `new-engine-save-load-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
 
@@ -31,10 +31,17 @@ test("saves and reloads a V1 game document", async ({ page }) => {
     /[0-9a-f-]+/,
   );
 
-  await page.getByLabel("Player color").fill("#2563eb");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText(/^Saved$/)).toBeVisible();
+  const previewHost = page.getByTestId("game-engine-canvas-host");
+  await expect(previewHost).toHaveAttribute("data-player-speed", "220");
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Make the character faster");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I made the character move faster.", { exact: true }),
+  ).toBeVisible();
+  await expect(previewHost).toHaveAttribute("data-player-speed", "275");
 
   await page.reload();
-  await expect(page.getByLabel("Player color")).toHaveValue("#2563eb");
+  await expect(previewHost).toHaveAttribute("data-player-speed", "275");
 });

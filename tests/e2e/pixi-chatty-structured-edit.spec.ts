@@ -54,7 +54,6 @@ test("Chatty makes the Pixi character move faster", async ({ page }) => {
   await chatty.getByRole("button", { name: "Send" }).click();
 
   await expect(previewHost).toHaveAttribute("data-player-speed", "275");
-  await expect(page.getByLabel("Player speed")).toHaveValue("275");
   await expect(
     chatty.getByText("I made the character move faster.", { exact: true }),
   ).toBeVisible();
@@ -72,6 +71,5 @@ test("Chatty makes the Pixi character move faster", async ({ page }) => {
   });
 
   await page.reload();
-  await expect(page.getByLabel("Player speed")).toHaveValue("275");
   await expect(previewHost).toHaveAttribute("data-player-speed", "275");
 });

@@ -19,7 +19,7 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
-test("updates player speed in the live Pixi preview", async ({ page }) => {
+test("does not expose direct Pixi game editing controls", async ({ page }) => {
   const email = `pixi-editor-controls-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
 
@@ -31,9 +31,12 @@ test("updates player speed in the live Pixi preview", async ({ page }) => {
   await expect(previewHost).toHaveAttribute("data-player-speed", "220");
   await expect(previewHost).toHaveAttribute("data-player-jump-height", "64");
 
-  await page.getByLabel("Player speed").fill("320");
-  await expect(previewHost).toHaveAttribute("data-player-speed", "320");
-
-  await page.getByLabel("Player jump height").fill("96");
-  await expect(previewHost).toHaveAttribute("data-player-jump-height", "96");
+  await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
+  await expect(page.getByLabel("Scene name")).toHaveCount(0);
+  await expect(page.getByLabel("World background")).toHaveCount(0);
+  await expect(page.getByLabel("Player", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Player color")).toHaveCount(0);
+  await expect(page.getByLabel("Player speed")).toHaveCount(0);
+  await expect(page.getByLabel("Player jump height")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
 });

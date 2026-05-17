@@ -19,7 +19,7 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
-test("persists player speed after reload", async ({ page }) => {
+test("persists Chatty player speed changes after reload", async ({ page }) => {
   const email = `pixi-editor-save-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
 
@@ -34,13 +34,14 @@ test("persists player speed after reload", async ({ page }) => {
   const previewHost = page.getByTestId("game-engine-canvas-host");
   await expect(previewHost).toHaveAttribute("data-player-speed", "220");
 
-  await page.getByLabel("Player speed").fill("320");
-  await expect(previewHost).toHaveAttribute("data-player-speed", "320");
-
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText(/^Saved$/)).toBeVisible();
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Make the character faster");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I made the character move faster.", { exact: true }),
+  ).toBeVisible();
+  await expect(previewHost).toHaveAttribute("data-player-speed", "275");
 
   await page.reload();
-  await expect(page.getByLabel("Player speed")).toHaveValue("320");
-  await expect(previewHost).toHaveAttribute("data-player-speed", "320");
+  await expect(previewHost).toHaveAttribute("data-player-speed", "275");
 });

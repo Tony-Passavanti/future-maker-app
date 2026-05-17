@@ -60,14 +60,14 @@ test("enters and exits V1 play mode", async ({ page }) => {
   const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
 
   await expect(
-    page.getByRole("complementary", { name: "Pixi inspector" }),
+    page.getByRole("complementary", { name: "Pixi game changes" }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Play", exact: true }).click();
 
   await expect(page.getByTestId("pixi-full-screen-play-mode")).toBeVisible();
   await expect(
-    page.getByRole("complementary", { name: "Pixi inspector" }),
+    page.getByRole("complementary", { name: "Pixi game changes" }),
   ).toBeHidden();
   await expect(
     page
@@ -79,7 +79,7 @@ test("enters and exits V1 play mode", async ({ page }) => {
 
   await expect(page.getByTestId("pixi-full-screen-play-mode")).toBeHidden();
   await expect(
-    page.getByRole("complementary", { name: "Pixi inspector" }),
+    page.getByRole("complementary", { name: "Pixi game changes" }),
   ).toBeVisible();
   await expect(
     page

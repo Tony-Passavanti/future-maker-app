@@ -17,7 +17,7 @@ The second half of the work is a visual and UX polish pass across the applicatio
 - [x] (2026-05-17 16:55-04:00) Read relevant Pixi/new-engine planning docs: `docs/Planning/NEW_ENGINE_V1_BUILD_PLAN.md`, `docs/Planning/NEW_ENGINE_IMPLEMENTATION_SLICES.md`, `docs/Planning/PIXI_JSON_GAME_DOCUMENT_CONTRACT.md`, `docs/Planning/PIXI_JSON_GAME_CUSTOMIZATION_EXECUTION_GUIDE.md`, and `docs/Planning/V1_EDITOR_DEMO_ENHANCEMENTS.md`.
 - [x] (2026-05-17 16:55-04:00) Audited the current editor code and found direct mutation controls in `components/game-engine/GameEditor.tsx` and `components/platformer/PlatformerEditor.tsx`.
 - [x] (2026-05-17 16:55-04:00) Wrote this ExecPlan as the active plan for the initiative.
-- [ ] Slice S1 removes visible Pixi V1 manual game controls.
+- [ ] Slice S1 removes visible Pixi V1 manual game controls. Local implementation and verification are complete on `feat/pixi-chat-only-editor`; PR review and merge are still pending.
 - [ ] Slice S2 removes visible legacy Platformer manual game controls.
 - [ ] Slice S3 polishes the chat-first editor and Chatty UX.
 - [ ] Slice S4 polishes the app shell, account hub, and game library.
@@ -138,6 +138,12 @@ S1 and S2 are serialized first because they define the new product contract: gam
 - Observation: Several current Pixi E2E tests rely on manual controls as test fixtures rather than product-critical behavior.
   Evidence: `tests/e2e/pixi-chatty-structured-edit.spec.ts`, `tests/e2e/pixi-full-screen-play-mode.spec.ts`, `tests/e2e/pixi-chatty-image-accept.spec.ts`, and `tests/e2e/pixi-chatty-night-forest.spec.ts` query labels such as `Player speed`.
 
+- Observation: Playwright reused an already-running Next dev server without the fake AI environment from `playwright.config.ts`, causing Chatty tests to hit a non-deterministic model path.
+  Evidence: The first affected E2E run showed Chatty replies such as `I updated your game.` instead of the deterministic fake replies. Stopping the local port 3000 Next process allowed Playwright to boot with `FMS_FAKE_CHATTY=1` and `FMS_FAKE_IMAGE_GENERATION=1`.
+
+- Observation: The night-forest E2E should drive the game from Play mode, not the editor preview.
+  Evidence: After removing manual editor controls, the edit preview remains a read-only review surface. `tests/e2e/pixi-chatty-night-forest.spec.ts` now enters full-screen Pixi play mode before using keyboard input to reach the connected night forest scene.
+
 ## Decision Log
 
 - Decision: Use `feat/chat-only-editor-polish` as the integration branch for this initiative.
@@ -210,13 +216,13 @@ For each implementation slice:
 
 1. Ensure the integration branch is current:
 
-       git switch feat/chat-only-editor-polish
-       git fetch origin
-       git status --short --branch
+   git switch feat/chat-only-editor-polish
+   git fetch origin
+   git status --short --branch
 
 2. Create a slice branch from the integration branch:
 
-       git switch -c feat/<slice-slug>
+   git switch -c feat/<slice-slug>
 
 3. State the slice TDD plan in chat before code changes. Use the fields from `AGENTS.md`.
 
@@ -226,19 +232,19 @@ For each implementation slice:
 
 6. Run required verification for the slice:
 
-       npm test
-       npm run lint
-       npx tsc --noEmit
+   npm test
+   npm run lint
+   npx tsc --noEmit
 
 7. For slices with Playwright coverage, run the named specs. Playwright may start the dev server through the existing config, or the agent may start `npm run dev -- -p <slice-port>` when needed.
 
 8. For non-documentation slices, run the local Codex review loop before staging or committing:
 
-       git diff HEAD --stat
-       git diff HEAD --check
-       git diff HEAD
-       git diff feat/chat-only-editor-polish...HEAD --stat
-       git diff feat/chat-only-editor-polish...HEAD
+   git diff HEAD --stat
+   git diff HEAD --check
+   git diff HEAD
+   git diff feat/chat-only-editor-polish...HEAD --stat
+   git diff feat/chat-only-editor-polish...HEAD
 
 9. Triage every review finding, fix blocking-correct findings, rerun affected tests, and repeat review if code changes after review.
 
