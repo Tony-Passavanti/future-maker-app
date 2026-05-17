@@ -96,9 +96,13 @@ Example:
 ```powershell
 cd C:\Users\Tony Passavanti\code\future-maker-studio
 git -C future-maker-app fetch origin
-git -C future-maker-app worktree add -b feat/example-slice-a .\future-maker-app-slice-a feat/example-integration
-git -C future-maker-app worktree add -b feat/example-slice-b .\future-maker-app-slice-b feat/example-integration
+git -C future-maker-app worktree add -b feat/example-slice-a .\future-maker-app-slice-a origin/feat/example-integration
+git -C future-maker-app worktree add -b feat/example-slice-b .\future-maker-app-slice-b origin/feat/example-integration
 ```
+
+If using a local base branch name instead of `origin/<branch>`, first
+fast-forward that local branch to the fetched remote so new worktrees do not
+start from stale code.
 
 Each slice brief must state:
 
