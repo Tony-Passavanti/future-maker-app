@@ -2,10 +2,23 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { logV1PlayModeEvent } from "@/app/(app)/games/[id]/actions";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import type { GameDocument } from "@/lib/game-engine/types";
 
 import { GameEditor } from "./GameEditor";
+
+vi.mock("@/app/(app)/games/[id]/actions", () => ({
+  logV1ManualOperationEvent: vi.fn(async () => ({ ok: true })),
+  logV1PlayModeEvent: vi.fn(async () => ({ ok: true })),
+  saveGameDocument: vi.fn(async () => ({ ok: true })),
+}));
+
+let mockedSessionId: string | null = "session-1";
+
+vi.mock("@/components/sessions/EditorSessionProvider", () => ({
+  useEditorSessionId: () => mockedSessionId,
+}));
 
 vi.mock("./GameCanvas", () => ({
   GameCanvas: ({ document }: { document: GameDocument }) => {
@@ -31,7 +44,11 @@ vi.mock("./GameCanvas", () => ({
 }));
 
 describe("GameEditor", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    mockedSessionId = "session-1";
+    cleanup();
+    vi.clearAllMocks();
+  });
 
   it("shows the V1 editor preview and properties panel", () => {
     render(<GameEditor initialDocument={createDefaultGameDocument()} />);
@@ -97,6 +114,26 @@ describe("GameEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to editor" }));
 
     expect(screen.queryByTestId("pixi-full-screen-play-mode")).toBeNull();
+  });
+
+  it("logs play ended when full-screen play mode is abandoned", () => {
+    render(
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    vi.mocked(logV1PlayModeEvent).mockClear();
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(logV1PlayModeEvent).toHaveBeenCalledWith(
+      "project-1",
+      "v1_play_ended",
+      "session-1",
+    );
   });
 
   it("resets local document state when initialDocument changes", async () => {

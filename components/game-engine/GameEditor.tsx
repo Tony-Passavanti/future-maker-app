@@ -1,7 +1,7 @@
 "use client";
 
 import { Minimize2, Play } from "lucide-react";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import {
@@ -43,6 +43,7 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
   const [error, setError] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isChattyPending, setIsChattyPending] = useState(false);
+  const playModeEndedRef = useRef(true);
   const [isPending, startTransition] = useTransition();
 
   const startScene = document.scenes.find(
@@ -118,14 +119,23 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
   );
 
   const enterPlayMode = useCallback(() => {
+    playModeEndedRef.current = false;
     setMode("play");
     logPlayModeEvent("v1_play_started");
   }, [logPlayModeEvent]);
 
-  const exitPlayMode = useCallback(() => {
-    setMode("edit");
+  const logPlayEndedOnce = useCallback(() => {
+    if (playModeEndedRef.current) {
+      return;
+    }
+    playModeEndedRef.current = true;
     logPlayModeEvent("v1_play_ended");
   }, [logPlayModeEvent]);
+
+  const exitPlayMode = useCallback(() => {
+    setMode("edit");
+    logPlayEndedOnce();
+  }, [logPlayEndedOnce]);
 
   useEffect(() => {
     if (mode !== "play") {
@@ -143,15 +153,24 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
       return;
     }
 
+    function handlePageHide() {
+      logPlayEndedOnce();
+    }
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.code === "Escape") {
         exitPlayMode();
       }
     }
 
+    window.addEventListener("pagehide", handlePageHide);
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [exitPlayMode, mode]);
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("keydown", handleKeyDown);
+      logPlayEndedOnce();
+    };
+  }, [exitPlayMode, logPlayEndedOnce, mode]);
 
   function handleSave() {
     if (!projectId) {
