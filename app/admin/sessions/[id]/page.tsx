@@ -1,3 +1,4 @@
+import { ArrowLeft, Bot, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -7,6 +8,7 @@ import {
   type AdminTimelineEntry,
 } from "@/lib/admin/sessionDetail";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cn } from "@/lib/utils";
 
 function formatTimestamp(value: string | null): string {
   if (!value) return "Open";
@@ -30,20 +32,43 @@ function entryLabel(entry: AdminTimelineEntry): string {
 function JsonBlock({ value }: { value: unknown }) {
   if (value === null || value === undefined) return null;
   return (
-    <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap text-muted-foreground">
+    <pre className="bg-muted text-muted-foreground overflow-x-auto rounded-md p-3 text-xs whitespace-pre-wrap">
       {JSON.stringify(value, null, 2)}
     </pre>
   );
 }
 
 function TimelineEntry({ entry }: { entry: AdminTimelineEntry }) {
+  const isSafetyEvent = entry.kind === "safety_event";
+
   return (
-    <li className="border-b px-4 py-4 last:border-0">
+    <li
+      className={cn(
+        "border-b px-4 py-4 last:border-0",
+        isSafetyEvent && "bg-destructive/5",
+      )}
+    >
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-        <h2 className="font-heading text-base font-semibold tracking-normal">
-          {entryLabel(entry)}
-        </h2>
-        <time className="text-xs text-muted-foreground">
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              "flex size-8 shrink-0 items-center justify-center rounded-lg",
+              isSafetyEvent
+                ? "bg-destructive/10 text-destructive"
+                : "bg-primary/10 text-primary",
+            )}
+          >
+            {isSafetyEvent ? (
+              <ShieldAlert className="size-4" aria-hidden="true" />
+            ) : (
+              <Bot className="size-4" aria-hidden="true" />
+            )}
+          </span>
+          <h2 className="font-heading text-base font-semibold tracking-normal">
+            {entryLabel(entry)}
+          </h2>
+        </div>
+        <time className="text-muted-foreground text-xs">
           {formatTimestamp(entry.occurredAt)}
         </time>
       </div>
@@ -53,7 +78,7 @@ function TimelineEntry({ entry }: { entry: AdminTimelineEntry }) {
           <>
             {entry.promptText ? (
               <div>
-                <p className="text-xs font-medium text-muted-foreground">
+                <p className="text-muted-foreground text-xs font-medium">
                   Prompt
                 </p>
                 <p>{entry.promptText}</p>
@@ -61,13 +86,13 @@ function TimelineEntry({ entry }: { entry: AdminTimelineEntry }) {
             ) : null}
             {entry.responseText ? (
               <div>
-                <p className="text-xs font-medium text-muted-foreground">
+                <p className="text-muted-foreground text-xs font-medium">
                   Response
                 </p>
                 <p>{entry.responseText}</p>
               </div>
             ) : null}
-            <p className="text-xs text-muted-foreground">
+            <p className="text-muted-foreground text-xs">
               {entry.model} / {entry.responseDisposition ?? "unclassified"}
             </p>
             <JsonBlock value={entry.editDelta} />
@@ -76,25 +101,25 @@ function TimelineEntry({ entry }: { entry: AdminTimelineEntry }) {
 
         {entry.kind === "safety_event" ? (
           <>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-muted-foreground text-xs">
               {entry.guardrailType} / {entry.layer} / {entry.severity}
             </p>
             {entry.triggerContent ? (
               <div>
-                <p className="text-xs font-medium text-muted-foreground">
+                <p className="text-muted-foreground text-xs font-medium">
                   Trigger content
                 </p>
                 <p>{entry.triggerContent}</p>
               </div>
             ) : null}
             {entry.triggerContentError ? (
-              <p className="text-sm text-destructive">
+              <p className="text-destructive text-sm">
                 {entry.triggerContentError}
               </p>
             ) : null}
             {entry.systemResponse ? (
               <div>
-                <p className="text-xs font-medium text-muted-foreground">
+                <p className="text-muted-foreground text-xs font-medium">
                   System response
                 </p>
                 <p>{entry.systemResponse}</p>
@@ -122,18 +147,19 @@ export default async function AdminSessionDetailPage({
   }
 
   return (
-    <main className="min-h-screen bg-muted/20 p-4 sm:p-6">
+    <main className="bg-muted/20 min-h-screen p-4 sm:p-6">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <Link
           href="/admin"
-          className="text-sm font-medium text-muted-foreground underline-offset-4 hover:underline"
+          className="text-muted-foreground focus-visible:ring-ring inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-medium underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2"
         >
+          <ArrowLeft className="size-4" aria-hidden="true" />
           Back to sessions
         </Link>
 
-        <header className="flex flex-col gap-3">
+        <header className="border-border/70 bg-background flex flex-col gap-4 rounded-lg border p-4 shadow-sm sm:p-5">
           <div>
-            <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+            <p className="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">
               Admin
             </p>
             <h1 className="font-heading text-3xl font-bold tracking-normal">
@@ -141,29 +167,31 @@ export default async function AdminSessionDetailPage({
             </h1>
           </div>
 
-          <dl className="grid gap-3 rounded-lg border bg-background p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <dt className="text-xs text-muted-foreground">Project</dt>
+              <dt className="text-muted-foreground text-xs">Project</dt>
               <dd className="font-medium">{detail.projectName}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Opened</dt>
+              <dt className="text-muted-foreground text-xs">Opened</dt>
               <dd>{formatTimestamp(detail.startedAt)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Closed</dt>
+              <dt className="text-muted-foreground text-xs">Closed</dt>
               <dd>{formatTimestamp(detail.endedAt)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Child pseudonym</dt>
-              <dd className="font-mono text-xs break-all">{detail.pseudonymId}</dd>
+              <dt className="text-muted-foreground text-xs">Child pseudonym</dt>
+              <dd className="font-mono text-xs break-all">
+                {detail.pseudonymId}
+              </dd>
             </div>
           </dl>
         </header>
 
         <section
           aria-labelledby="response-counts-title"
-          className="rounded-lg border bg-background p-4"
+          className="border-border/70 bg-background rounded-lg border p-4 shadow-sm"
         >
           <div className="mb-3">
             <h2
@@ -178,9 +206,9 @@ export default async function AdminSessionDetailPage({
             {detail.responseCounts.map((responseCount) => (
               <div
                 key={responseCount.key}
-                className="rounded-md border bg-muted/20 p-3"
+                className="border-border/70 bg-muted/20 rounded-md border p-3"
               >
-                <dt className="text-xs text-muted-foreground">
+                <dt className="text-muted-foreground text-xs">
                   {responseCount.label}
                 </dt>
                 <dd className="text-2xl font-semibold tabular-nums">
@@ -191,7 +219,7 @@ export default async function AdminSessionDetailPage({
           </dl>
         </section>
 
-        <section className="overflow-hidden rounded-lg border bg-background">
+        <section className="border-border/70 bg-background overflow-hidden rounded-lg border shadow-sm">
           {detail.timeline.length > 0 ? (
             <ol>
               {detail.timeline.map((entry) => (
@@ -199,7 +227,7 @@ export default async function AdminSessionDetailPage({
               ))}
             </ol>
           ) : (
-            <div className="p-6 text-sm text-muted-foreground">
+            <div className="text-muted-foreground p-6 text-sm">
               No events were recorded for this session.
             </div>
           )}

@@ -21,8 +21,8 @@ The second half of the work is a visual and UX polish pass across the applicatio
 - [x] (2026-05-17 17:50-04:00) Slice S2 removed visible legacy Platformer manual game controls, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #136 into `feat/chat-only-editor-polish`.
 - [x] (2026-05-17 18:55-04:00) Slice S3 polished the chat-first editor and Chatty UX, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #137 into `feat/chat-only-editor-polish`.
 - [x] (2026-05-17 19:15-04:00) Slice S4 polished the app shell, account hub, and game library, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #138 into `feat/chat-only-editor-polish`.
-- [ ] Slice S5 polishes auth and onboarding surfaces. Local red/green implementation, targeted verification, full `npm test`, lint, typecheck, diff-check, Browser visual QA, review fix, and final local review are complete on `feat/auth-onboarding-polish`; PR and merge are still pending.
-- [ ] Slice S6 polishes admin review surfaces.
+- [x] (2026-05-17 19:42-04:00) Slice S5 polished auth and onboarding surfaces, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #139 into `feat/chat-only-editor-polish`.
+- [ ] Slice S6 polishes admin review surfaces. Local red/green implementation, targeted verification, full `npm test`, lint, typecheck, diff-check, and Browser DOM QA are complete on `feat/admin-review-polish`; local review, PR, and merge are still pending.
 - [ ] Slice S7 validates the combined experience and updates product docs.
 
 ## Parallelization Plan
@@ -177,6 +177,12 @@ S1 and S2 are serialized first because they define the new product contract: gam
 - Observation: Browser visual QA shows the S5 auth and onboarding layout remains usable on desktop and mobile.
   Evidence: The in-app browser at default desktop width and 390px displayed `/signup`, `/login`, and `/onboarding` without overlapping text. Mobile signup and login now keep the form and submit button in the first viewport after compacting the supporting frame.
 
+- Observation: The admin session list was harder to triage before S6.
+  Evidence: Before S6, `/admin` only marked safety sessions with a `!` and destructive row text. S6 adds a session-review summary, explicit `Needs review`/`Clear` status badges, clearer review actions, and a more structured detail timeline.
+
+- Observation: Browser admin QA could inspect the updated admin DOM but screenshot capture timed out in the in-app browser.
+  Evidence: Browser DOM snapshots at desktop and 390px confirmed the `/admin` summary, safety status row, review action, and `/admin/sessions/[id]` detail content. Repeated `tab.screenshot` calls timed out with a CDP capture timeout, so screenshot evidence was unavailable for this slice.
+
 ## Decision Log
 
 - Decision: Use `feat/chat-only-editor-polish` as the integration branch for this initiative.
@@ -205,7 +211,7 @@ S1 and S2 are serialized first because they define the new product contract: gam
 
 ## Outcomes & Retrospective
 
-S1 and S2 have landed on the integration branch, so the active Pixi V1 editor and legacy Platformer editor no longer present direct game-editing controls. S3 has landed, so the active editor now feels intentionally chat-first, with a clearer workspace, named example prompts, a conversation log empty state, and browser-checked responsive layout. S4 has landed, so protected hub pages are more scannable and polished. S5 is in progress to make auth and onboarding feel like a cohesive branded entry flow. The remaining expected outcome is an integration branch where both editor paths are chat-only and the app has a visibly more polished, chat-first user experience.
+S1 and S2 have landed on the integration branch, so the active Pixi V1 editor and legacy Platformer editor no longer present direct game-editing controls. S3 has landed, so the active editor now feels intentionally chat-first, with a clearer workspace, named example prompts, a conversation log empty state, and browser-checked responsive layout. S4 has landed, so protected hub pages are more scannable and polished. S5 has landed, so auth and onboarding feel like a cohesive branded entry flow. S6 is in progress to make admin review surfaces easier to scan. The remaining expected outcome is an integration branch where both editor paths are chat-only and the app has a visibly more polished, chat-first user experience.
 
 ## Context and Orientation
 
