@@ -22,8 +22,8 @@ The second half of the work is a visual and UX polish pass across the applicatio
 - [x] (2026-05-17 18:55-04:00) Slice S3 polished the chat-first editor and Chatty UX, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #137 into `feat/chat-only-editor-polish`.
 - [x] (2026-05-17 19:15-04:00) Slice S4 polished the app shell, account hub, and game library, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #138 into `feat/chat-only-editor-polish`.
 - [x] (2026-05-17 19:42-04:00) Slice S5 polished auth and onboarding surfaces, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #139 into `feat/chat-only-editor-polish`.
-- [ ] Slice S6 polishes admin review surfaces. Local red/green implementation, targeted verification, full `npm test`, lint, typecheck, diff-check, and Browser DOM QA are complete on `feat/admin-review-polish`; local review, PR, and merge are still pending.
-- [ ] Slice S7 validates the combined experience and updates product docs.
+- [x] (2026-05-17 20:24-04:00) Slice S6 polished admin review surfaces, passed local verification, had no final local review findings, waited the required reviewer window with no GitHub comments, and squash-merged PR #140 into `feat/chat-only-editor-polish`.
+- [ ] Slice S7 validates the combined experience and updates product docs. Product documentation updates, full Vitest, lint, typecheck, diff-check, combined Playwright validation, and Browser visual QA are complete on `docs/chat-only-polish-integration`; PR and merge are still pending.
 
 ## Parallelization Plan
 
@@ -183,6 +183,15 @@ S1 and S2 are serialized first because they define the new product contract: gam
 - Observation: Browser admin QA could inspect the updated admin DOM but screenshot capture timed out in the in-app browser.
   Evidence: Browser DOM snapshots at desktop and 390px confirmed the `/admin` summary, safety status row, review action, and `/admin/sessions/[id]` detail content. Repeated `tab.screenshot` calls timed out with a CDP capture timeout, so screenshot evidence was unavailable for this slice.
 
+- Observation: The product working-features document lagged behind the merged chat-only editor contract before S7.
+  Evidence: `docs/product/working-features.md` still described Pixi inspector controls, manual Platformer tuning controls, manual Save behavior, and the old admin `!` safety indicator after S1-S6 had already removed or replaced those surfaces.
+
+- Observation: Browser visual QA needed `localhost:3007` for interactive editor checks.
+  Evidence: When the Browser tab used `127.0.0.1:3007`, Next.js 16 dev-origin protection blocked `/_next/webpack-hmr` for that host and the editor session stayed in its starting state. Reopening the same project through `http://localhost:3007` let the editor session become ready and allowed the image-preview dialog check to complete.
+
+- Observation: Browser visual QA captured the full S7 surface set without app-overlap defects.
+  Evidence: Saved screenshots covered desktop and mobile views for signup, login, onboarding, my-account, my-games empty and populated states, the chat-only editor, the generated-image dialog, `/admin`, and `/admin/sessions/[id]`. The in-app browser's own floating dev/automation overlays were visible in some screenshots but were not present in the app DOM.
+
 ## Decision Log
 
 - Decision: Use `feat/chat-only-editor-polish` as the integration branch for this initiative.
@@ -211,7 +220,7 @@ S1 and S2 are serialized first because they define the new product contract: gam
 
 ## Outcomes & Retrospective
 
-S1 and S2 have landed on the integration branch, so the active Pixi V1 editor and legacy Platformer editor no longer present direct game-editing controls. S3 has landed, so the active editor now feels intentionally chat-first, with a clearer workspace, named example prompts, a conversation log empty state, and browser-checked responsive layout. S4 has landed, so protected hub pages are more scannable and polished. S5 has landed, so auth and onboarding feel like a cohesive branded entry flow. S6 is in progress to make admin review surfaces easier to scan. The remaining expected outcome is an integration branch where both editor paths are chat-only and the app has a visibly more polished, chat-first user experience.
+S1 and S2 have landed on the integration branch, so the active Pixi V1 editor and legacy Platformer editor no longer present direct game-editing controls. S3 has landed, so the active editor now feels intentionally chat-first, with a clearer workspace, named example prompts, a conversation log empty state, and browser-checked responsive layout. S4 has landed, so protected hub pages are more scannable and polished. S5 has landed, so auth and onboarding feel like a cohesive branded entry flow. S6 has landed, so admin review surfaces are easier to triage with summary metrics, explicit safety status badges, clearer review actions, and a more structured detail timeline. S7 has updated product docs and completed combined validation on the slice branch; the final PR into `feat/chat-only-editor-polish` is pending.
 
 ## Context and Orientation
 
@@ -221,9 +230,9 @@ The protected app route group lives under `app/(app)`. The shared protected head
 
 The editor route loads an owned project, determines whether it is a Pixi V1 project or a legacy Platformer project, opens an editor session through `EditorSessionProvider`, and renders one of two editor components. New projects currently use the Pixi V1 path. Legacy Platformer code remains for existing or seeded Platformer rows.
 
-The Pixi V1 editor is `components/game-engine/GameEditor.tsx`. It renders a Pixi preview through `components/game-engine/GameCanvas.tsx`, a Chatty panel through `components/game-engine/PixiChattyPanel.tsx`, and currently a manual `Scene inspector` with inputs. Pixi game documents are saved through versioned `game_documents` / `game_document_versions`; Chatty sends prompts to `sendPixiChattyMessage` in `app/(app)/games/[id]/actions.ts`, which uses structured operations and saves accepted document versions.
+The Pixi V1 editor is `components/game-engine/GameEditor.tsx`. It renders a Pixi preview through `components/game-engine/GameCanvas.tsx`, a Chatty panel through `components/game-engine/PixiChattyPanel.tsx`, and chat-first scene summary chrome without direct game-content controls. Pixi game documents are saved through versioned `game_documents` / `game_document_versions`; Chatty sends prompts to `sendPixiChattyMessage` in `app/(app)/games/[id]/actions.ts`, which uses structured operations and saves accepted document versions.
 
-The legacy Platformer editor is `components/platformer/PlatformerEditor.tsx`. It renders a preview through `components/platformer/PlatformerPreview.tsx`, Chatty through `components/Chatty.tsx`, and currently a `Manual tuning` section. Platformer Chatty and image paths live in `app/(app)/games/[id]/legacyPlatformerActions.ts`.
+The legacy Platformer editor is `components/platformer/PlatformerEditor.tsx`. It renders a preview through `components/platformer/PlatformerPreview.tsx` and Chatty through `components/Chatty.tsx`, with no visible manual tuning controls. Platformer Chatty and image paths live in `app/(app)/games/[id]/legacyPlatformerActions.ts`.
 
 Chatty means the in-app AI assistant. It must remain bounded: prompts pass through consent and safety checks, model outputs become structured operations, operations are validated, and accepted changes are persisted through existing server-side paths. Chatty must not write code, patch Pixi runtime files, bypass validation, or bypass logging.
 

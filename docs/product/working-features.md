@@ -5,7 +5,8 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: new-engine V1 project creation on `feat/new-engine-v1`.
+Reflects: chat-only editor and polish integration on
+`feat/chat-only-editor-polish`.
 
 ---
 
@@ -33,6 +34,10 @@ Email + password creates an `auth.users` row and a matching `public.accounts` ro
 If local Supabase Auth cannot be reached, the form stays on `/signup` and shows
 "Sign up is temporarily unavailable. Please try again." instead of a Next.js
 runtime error.
+
+The signup page uses the shared branded entry layout: rocket/wordmark branding,
+parent-focused supporting copy, a polished form surface, and responsive spacing
+that keeps the form usable on mobile.
 
 **How to test**
 
@@ -79,6 +84,9 @@ If local Supabase Auth cannot be reached, the form stays on `/login` and shows
 "Sign in is temporarily unavailable. Please try again." instead of a Next.js
 runtime error.
 
+The login page uses the same branded entry layout as signup, with returning
+parent copy and a polished form surface.
+
 **How to test**
 
 - E2E: `npx playwright test tests/e2e/login.spec.ts` - covers successful login, the signup link, and bad-credential handling.
@@ -110,6 +118,9 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 **Multi-child guard:** if the parent's account already has a (non-deleted) child profile, the action skips creation and redirects to `/my-account`. Multi-child support is explicitly post-MVP (see `docs/Planning/FMS Project Planning Hub.md` → "DEFERRED to Post-MVP").
 
+The onboarding page shares the polished entry frame and rocket branding while
+keeping the consent form visible and explicit before the parent continues.
+
 - Route: `app/onboarding/page.tsx`
 - Action: `app/onboarding/actions.ts`
 - DB helper: `lib/onboarding/createChild.ts`
@@ -127,7 +138,7 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 ### App shell (protected routes)
 
-`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo in a subtle brand-blue treatment and the static `font-heading` "Future Maker Studio" wordmark per `docs/development/brand.md`, and a right-aligned **Account** dropdown menu containing **Sign out**. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell. Route-level loading skeletons for `/my-games` and `/games/[id]` use the same G7 app-card chrome as their loaded screens.
+`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo in a subtle brand-blue treatment, the static `font-heading` "Future Maker Studio" wordmark per `docs/development/brand.md`, navigation links for **Account** and **My Games**, and a right-aligned **Account** dropdown menu containing **Sign out**. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell. Route-level loading skeletons for `/my-games` and `/games/[id]` use the same polished app-card chrome as their loaded screens.
 
 - Layout: `app/(app)/layout.tsx`
 - Header: `components/AppShellHeader.tsx`
@@ -141,7 +152,7 @@ Logged-in parent submits child's display name, birth year, and consent checkboxe
 
 ### `/my-account` (parent account hub)
 
-Post-login / post-onboarding landing. Lists the parent's (non-deleted) child profiles as cards with the G7 brand heading hierarchy and app-card chrome. Each card has a **Play** button that navigates to `/my-games`. For MVP there is exactly one card; the list markup is already plural so multi-child is a data change, not a layout change.
+Post-login / post-onboarding landing. Renders a scannable workspace header and lists the parent's (non-deleted) child profiles as cards with brand heading hierarchy and app-card chrome. Each card has a **Play** button that navigates to `/my-games`. For MVP there is exactly one card; the list markup is already plural so multi-child is a data change, not a layout change.
 
 Data read uses the authed-user server client (`createClient()`), so the `child_profiles_owner_select` RLS policy is the gate — no service role used on this page. Auth + child-profile gating is enforced by `proxy.ts` (see "Route guards" above); any request that reaches this page is an authenticated parent with an active child.
 
@@ -152,10 +163,10 @@ Data read uses the authed-user server client (`createClient()`), so the `child_p
 
 - E2E: `npx playwright test tests/e2e/my-account.spec.ts` — asserts the child card renders after onboarding and **Play** navigates to `/my-games`.
 
-### `/games/[id]` on `feat/new-engine-v1` (Pixi JSON editor shell)
+### `/games/[id]` (Pixi JSON editor shell)
 
-On the new-engine integration branch, owned project routes now resolve the
-project engine explicitly from `projects.template_id` / `projects.genre`.
+Owned project routes resolve the project engine explicitly from
+`projects.template_id` / `projects.genre`.
 `new-engine-v1` / `top_down` projects render the V1 replacement editor shell,
 while legacy `platformer-v1` / `platformer` projects continue to open the
 existing Platformer editor. The route still validates malformed UUIDs before
@@ -175,7 +186,8 @@ The current Pixi JSON editor surface shows:
 - a quarter-map Pixi camera viewport that follows the player, so only one
   half-width by half-height section of the map is visible at a time and game
   assets render larger in the preview
-- a Pixi inspector pane for starter scene and player properties
+- a chat-first editor header with scene/object summary metadata and a
+  "Chat-only editing" status badge
 - a bundled V1 asset catalog seeded from copied Pixi runtime assets under
   `/game-engine-assets`, with the starter `hero-sprite` manifest entry
   resolving to `/game-engine-assets/player/idle/down.png`
@@ -199,11 +211,16 @@ The current Pixi JSON editor surface shows:
 - terrain walkability rules that block player movement through forest boundary
   and water tiles without rendering separate primitive creek or boundary
   rectangles
-- in-memory controls for the starter scene name, background color, player name, player color, player speed, and player jump height
-- a **Play** button that opens the current Pixi JSON game in full-screen play mode, hides editor chrome while playing, and returns to the editor with Escape without losing unsaved field edits or Chatty draft text
-- a **Save** button that writes a normalized V1 document version and restores it on reload
-- V1 editor event logging for manual operations, document saves, and play-mode enter/exit events with the active editor `session_id`
-- a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported structured operations to the live document, saves the new document version, and logs the interaction under the active editor session
+- no visible direct game-content controls for scene name, background, player
+  name, player color, player speed, player jump height, or manual game Save
+- a **Play** button that opens the current Pixi JSON game in full-screen play
+  mode, hides editor chrome while playing, and returns to the editor with
+  Escape or **Back to editor** without losing Chatty draft text
+- V1 editor event logging for play-mode enter/exit events with the active
+  editor `session_id`
+- a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported
+  structured operations to the live document, saves the new document version,
+  and logs the interaction under the active editor session
 - a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - Chatty image-style prompts open the shared generated-image approval dialog; accepting promotes the private preview into public `game-assets` storage, adds a generated Pixi asset manifest entry, and places a decoration entity that references the asset by ID
@@ -218,8 +235,8 @@ through `game_documents` / `game_document_versions`. Playwright runs with
 faster" are deterministic and do not call Anthropic.
 
 The active V1 server action module, `app/(app)/games/[id]/actions.ts`, is now
-limited to V1 document save/logging, V1 Chatty structured edits, shared project
-rename, and editor session actions. Legacy Platformer save/play logging and
+limited to V1 document persistence/logging, V1 Chatty structured edits, shared
+project rename, and editor session actions. Legacy Platformer save/play logging and
 legacy Chatty text/image actions remain available only from
 `app/(app)/games/[id]/legacyPlatformerActions.ts` for compatibility/reference
 while the V1 editor path stays isolated from Platformer UI wiring.
@@ -238,10 +255,10 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 **How to test**
 
 - E2E: `npx playwright test tests/e2e/new-engine-editor.spec.ts` - signs up,
-  onboards, creates a project, and verifies the V1 editor preview/properties
-  shell loads instead of the Platformer Chatty pane.
-- E2E: `npx playwright test tests/e2e/new-engine-save-load.spec.ts` - edits a
-  V1 document property, saves, reloads, and verifies the saved document is
+  onboards, creates a project, and verifies the chat-only V1 editor shell loads
+  instead of Platformer-specific controls.
+- E2E: `npx playwright test tests/e2e/new-engine-save-load.spec.ts` - asks
+  Chatty to edit the V1 document, reloads, and verifies the saved document is
   restored.
 - E2E: `npx playwright test tests/e2e/new-engine-play-mode.spec.ts` - enters
   and exits the V1 full-screen play overlay and verifies `v1_play_started` /
@@ -255,9 +272,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   verifies the editor route project loader resolves active-child ownership
   server-side and still rejects another child's project.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
-  submits a V1 Chatty speed request, verifies the live preview and inspector
-  update, verifies accepted interaction logging under the active session, and
-  verifies the edit persists after reload.
+  submits a V1 Chatty speed request, verifies the live preview update, verifies
+  accepted interaction logging under the active session, and verifies the edit
+  persists after reload.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
   submits a V1 Chatty treasure-chest request, verifies the created chest starts
   closed with a nearby Pixi prompt, opens it from the playable preview, and
@@ -301,14 +318,19 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - Integration: `npx vitest run lib/game-engine/saveDocument.test.ts` - saves an
   owned V1 document version, reloads it, and rejects another child's project.
 - Component: `npx vitest run components/game-engine` - covers the V1 editor
-  shell, canvas wrapper, and in-memory preview updates from manual controls.
+  shell, canvas wrapper, Chatty panel accessibility, image dialog behavior, and
+  the absence of direct manual game-editing controls.
 
-### `/games/[id]` on `main` (editor shell + platformer config editing)
+### `/games/[id]` legacy Platformer editor shell
 
 Reached from a `/my-games` card or the New Game redirect. Reads the project via the authed-user server client; the `projects_owner_select` RLS policy ensures non-owners get an empty result, which the page surfaces as `notFound()` (Next renders the standard 404). The editor chrome uses the G7 brand heading hierarchy, card surfaces, and neutral slate borders while preserving the existing 60/40 split:
 
 - `editor-preview-pane` — playable canvas-based Platformer preview using the project's current config.
-- `editor-chatty-pane` - Chatty transcript with structured Platformer edits, plus manual Platformer tuning controls.
+- `editor-chatty-pane` - Chatty transcript with structured Platformer edits.
+
+The legacy editor no longer exposes direct Platformer tuning controls such as
+**Manual tuning**, **Level 1 name**, **Character color**, or a manual game
+**Save** button. Existing legacy projects can still be changed through Chatty.
 
 A "← Back to games" link above the project title returns the parent to `/my-games`. The project title has a pencil icon to its right (`title="Edit Name"`); clicking it inlines an editable input. Enter or blur saves the trimmed name to `projects.name`; Escape cancels. Empty names and overly long names (>80 chars) are rejected with an inline error and the prior name is preserved. The save path scopes by the active child's resolved `pseudonym_id`, so a non-owner request gets `Project not found.` and no row is touched.
 
@@ -319,28 +341,32 @@ Mounting `/games/[id]` opens exactly one row in `public.sessions` keyed by `(pse
 - Chatty component: `components/Chatty.tsx`
 - Preview component: `components/platformer/PlatformerPreview.tsx`
 - Engine/config: `lib/platformer/{engine,defaultConfig,types}.ts`
-- Save, rename, and session actions: `app/(app)/games/[id]/actions.ts`
+- Rename and session actions: `app/(app)/games/[id]/actions.ts`
+- Legacy Platformer Chatty/image/play actions:
+  `app/(app)/games/[id]/legacyPlatformerActions.ts`
 - Config validation/persistence: `lib/platformer/{config,saveConfig}.ts`
 - Rename component: `components/projects/EditableProjectTitle.tsx`
 - Rename action lib + test: `lib/projects/{renameProject,renameProject.test}.ts`
 - Session lifecycle component: `components/sessions/EditorSessionProvider.tsx`
 - Session lib + tests: `lib/sessions/{openSession,closeSession,session.test}.ts`
 - Beacon close route handler: `app/api/sessions/close/route.ts`
-- Stale save-status regression test: `components/platformer/PlatformerEditor.test.tsx`
-- Config save E2E: `tests/e2e/editor-config.spec.ts`
 
 The preview starts paused with `Level 1 - Press Space to start`. Space starts the level. Arrow keys move; Space/ArrowUp jump. The HUD shows the current level, remaining lives, and collected coins for the level. The default config starts with 3 lives; touching a hazard or falling below the world loses one life and restarts the current level while lives remain. Losing the final life shows `Game over - Press Space`; starting from game over resets to Level 1 with full lives. Reaching a goal shows `Level complete!`, then auto-advances to the next level and waits for Space again. The default config ships with 3 levels, hazards, coins, and placeholder rectangle/circle art.
 
-The editor keeps the Platformer config in React state, so changing the Level 1 name or character color updates the preview immediately. **Save** persists the current config to `projects.game_state`; reloading the editor restores the saved config. The save path validates bounded Platformer config, normalizes persisted JSON to strip unknown client keys, scopes writes by the active child's resolved `pseudonym_id`, and disables editable controls while saving so stale responses cannot mark newer local edits as saved.
+The editor keeps the Platformer config in React state for the live preview.
+Chatty applies accepted commands, validates the resulting Platformer config,
+normalizes persisted JSON to strip unknown client keys, scopes writes by the
+active child's resolved `pseudonym_id`, persists to `projects.game_state`, and
+updates the preview. Image-generation failures in Chatty raise a brand-themed
+toast with the same kid-safe error text shown inline. Toast theme guidance lives
+in `docs/development/brand.md`.
 
-Saving raises a brand-themed rich-color toast on success or failure while keeping the inline saved/error status near the button. Image-generation failures in Chatty also raise a toast with the same kid-safe error text shown inline. Toast theme guidance lives in `docs/development/brand.md`.
+New projects use the Pixi V1 editor and its full-screen play overlay documented
+above. Legacy `platformer-v1` / `platformer` rows still route to this Platformer
+editor, including its existing full-screen Play Mode and play lifecycle event
+behavior.
 
-On `feat/new-engine-v1`, new projects use the Pixi V1 editor and its full-screen
-play overlay documented above. Legacy `platformer-v1` / `platformer` rows still
-route to this Platformer editor, including its existing full-screen Play Mode
-and play lifecycle event behavior.
-
-The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. When the textarea is empty and Chatty is idle, the transcript shows four clickable suggestion chips that fill the textarea without submitting so the kid can review or tweak the prompt first. Supported edit commands are character color/name/speed/jump velocity, world background color, level name, coin count, platform count, door position, adding a level, and starting lives. Layout edits use deterministic safe templates rather than arbitrary geometry: coin/platform count changes regenerate bounded positions for the target level, door moves use low/middle/high placements, and adding a level creates the next numbered level with one more coin and one more platform than the previous highest level. Starting lives can be changed within the same bounded config range used by the runtime. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content, including weapon/violence/self-harm terms and nudity terms such as `nude` and `naked`. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. If Claude says the request is outside the supported edit types, Chatty returns the friendly decline as a normal `{ ok: true }` response, leaves `projects.game_state` unchanged, and writes one `ai_interaction` with `response_disposition = 'unsupported'` and `edit_delta = NULL`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Image-style prompts such as drawing a character sprite call a separate image-preview action, reserve one of the child's five rolling 15-minute image-generation slots in `image_generation_requests`, store the generated preview in the private `image-previews` Supabase Storage bucket, return a signed preview URL in an approval dialog, support Try again and Cancel, and apply only after **Use this**. If the rolling limit is already exhausted, the action returns a friendly rate-limit message before calling OpenAI or writing preview bytes and writes one `ai_interaction` with `response_disposition = 'rate_limited'`. If OpenAI blocks the image prompt as inappropriate, the action returns the image safety message and writes an encrypted `safety_event` with layer `openai_image_generation`. Accepting verifies a server-signed preview token, promotes the image into the public `game-assets` bucket, writes the public URL to `GameConfig.character.spriteUrl`, persists `projects.game_state`, revalidates the editor and `/my-games`, updates the live preview, and preserves the sprite after reload without sending image bytes through a Server Action. The accept path also writes one `ai_interaction` event with `response_disposition = 'accepted'`, the original prompt, and the applied `spriteUrl` in `edit_delta`; if that logging write fails after the sprite is promoted and saved, the action still returns success and logs a server breadcrumb. Cancel and Try again call a server reject action that removes the staged preview from `image-previews` and writes one `ai_interaction` event with `response_disposition = 'rejected'`; reject is idempotent so a stale token from double-cancel does not surface an error, and invalid reject tokens write a server warning breadcrumb. Manual tuning controls are disabled while Chatty is pending so returned work cannot overwrite unsaved local edits.
+The Chatty pane accepts a typed prompt, appends the kid's message to a local transcript, and calls a server action that asks Claude Sonnet 4.6 for a bounded edit command envelope. When the textarea is empty and Chatty is idle, the transcript shows four clickable suggestion chips that fill the textarea without submitting so the kid can review or tweak the prompt first. Supported edit commands are character color/name/speed/jump velocity, world background color, level name, coin count, platform count, door position, adding a level, and starting lives. Layout edits use deterministic safe templates rather than arbitrary geometry: coin/platform count changes regenerate bounded positions for the target level, door moves use low/middle/high placements, and adding a level creates the next numbered level with one more coin and one more platform than the previous highest level. Starting lives can be changed within the same bounded config range used by the runtime. The server requires active `ai_logging` consent before any model call; without it, Chatty returns a disabled message and does not send prompt/config data to Anthropic. Before any Claude call, the server runs a deterministic prompt safety filter for clearly disallowed content, including weapon/violence/self-harm terms and nudity terms such as `nude` and `naked`. A blocked prompt does not call Claude, does not mutate `projects.game_state`, returns a friendly refusal, and writes an encrypted `safety_event`. If Claude says the request is outside the supported edit types, Chatty returns the friendly decline as a normal `{ ok: true }` response, leaves `projects.game_state` unchanged, and writes one `ai_interaction` with `response_disposition = 'unsupported'` and `edit_delta = NULL`. The server applies accepted commands through `lib/chatty/applyEdits.ts`, validates the resulting Platformer config, persists it to `projects.game_state`, revalidates the editor and `/my-games` routes, updates the live preview, and logs the exchange via `logEvent` as an `ai_interaction`. Image-style prompts such as drawing a character sprite call a separate image-preview action, reserve one of the child's five rolling 15-minute image-generation slots in `image_generation_requests`, store the generated preview in the private `image-previews` Supabase Storage bucket, return a signed preview URL in an approval dialog, support Try again and Cancel, and apply only after **Use this**. If the rolling limit is already exhausted, the action returns a friendly rate-limit message before calling OpenAI or writing preview bytes and writes one `ai_interaction` with `response_disposition = 'rate_limited'`. If OpenAI blocks the image prompt as inappropriate, the action returns the image safety message and writes an encrypted `safety_event` with layer `openai_image_generation`. Accepting verifies a server-signed preview token, promotes the image into the public `game-assets` bucket, writes the public URL to `GameConfig.character.spriteUrl`, persists `projects.game_state`, revalidates the editor and `/my-games`, updates the live preview, and preserves the sprite after reload without sending image bytes through a Server Action. The accept path also writes one `ai_interaction` event with `response_disposition = 'accepted'`, the original prompt, and the applied `spriteUrl` in `edit_delta`; if that logging write fails after the sprite is promoted and saved, the action still returns success and logs a server breadcrumb. Cancel and Try again call a server reject action that removes the staged preview from `image-previews` and writes one `ai_interaction` event with `response_disposition = 'rejected'`; reject is idempotent so a stale token from double-cancel does not surface an error, and invalid reject tokens write a server warning breadcrumb. The Chatty input is disabled while a request is pending so returned work cannot overlap with another edit.
 
 The Chatty pane includes a `HelpCircle` icon button labelled "Show Chatty customization options". Hovering or focusing it opens a compact tooltip listing the current Chatty-editable surfaces: character name/color/speed/jump height, background color, level names/add levels, coin count, platform count, door position, and starting lives.
 
@@ -355,17 +381,14 @@ The actions check the signed-in parent and verify the project is visible through
 - E2E: `npx playwright test tests/e2e/editor-session.spec.ts` — opening `/games/[id]` lands exactly one `sessions` row; leaving via Back to games sets `ended_at`.
 - Manual: open a project, watch a row land in `public.sessions`; close the tab and verify `ended_at` populates within ~1s.
 - Component regression: `npx vitest run components/platformer/PlatformerPreview.test.tsx` - preview reset behavior and the lives HUD counter.
-- Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx` - editable controls are disabled while save is pending, save failures raise toasts, and Chatty customization help opens on focus.
-- Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx components/Chatty.test.tsx` - save failures and image-generation failures raise toasts, and Chatty suggestion chips fill the textarea.
+- Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx` - covers no visible manual tuning controls, session-gated Play, and Chatty customization help.
+- Component regression: `npx vitest run components/platformer/PlatformerEditor.test.tsx components/Chatty.test.tsx` - covers the Platformer editor shell and Chatty suggestion chips.
 - E2E: `npx playwright test tests/e2e/editor-shell.spec.ts tests/e2e/platformer-engine.spec.ts` — owner navigates from card click, RLS-driven 404 for non-owner, and playable preview mounts with the Space-to-start flow.
-- E2E: `npx playwright test tests/e2e/editor-config.spec.ts` — config edits update the preview immediately and persist after reload.
-- E2E: `npx playwright test tests/e2e/g6-polish.spec.ts` - editor save raises a success toast.
 - E2E: `npx playwright test tests/e2e/chatty-scaffold.spec.ts` - Chatty accepts a prompt and shows the reply in the transcript.
 - Unit: `npx vitest run lib/encryption.test.ts` - AES-GCM safety-content round trip and wrong-key rejection.
 - Unit: `npx vitest run lib/chatty/promptFilter.test.ts` - deterministic prompt filter blocks naked image requests.
 - Unit/integration: `npx vitest run lib/chatty/applyEdits.test.ts lib/chatty/actions.test.ts lib/chatty/anthropic.test.ts lib/chatty/sendMessage.test.ts` - bounded edit validation, safe layout command generation, Anthropic edit/decline parsing, Chatty route revalidation, project RLS, consent gating before model calls, persistence, accepted/unsupported `ai_interaction` logging, and disallowed-prompt `safety_event` logging.
-- E2E: `npx playwright test tests/e2e/chatty-structured-edit.spec.ts` - Chatty applies a character color edit and layout edits, updates the preview controls where visible, and persists across reload/database state.
-- E2E: `npx playwright test tests/e2e/chatty-pending-state.spec.ts` - manual tuning controls are disabled while Chatty is applying an edit.
+- E2E: `npx playwright test tests/e2e/project-engine-routing.spec.ts` - verifies Pixi and legacy Platformer routes expose Chatty and do not expose manual tuning controls.
 - E2E: `npx playwright test tests/e2e/chatty-image-preview.spec.ts` - Chatty opens a generated image preview dialog, supports Cancel, and leaves the game config unchanged.
 - E2E: `npx playwright test tests/e2e/chatty-image-accept.spec.ts` - Chatty accepts a generated preview, promotes it to public Supabase Storage, writes `character.spriteUrl`, and preserves it after reload.
 - E2E: `npx playwright test tests/e2e/chatty-image-reject.spec.ts` - cancelling a generated preview removes the staged byte and writes a rejected `ai_interaction`.
@@ -375,12 +398,12 @@ The actions check the signed-in parent and verify the project is visible through
 
 ### `/my-games` (active child's projects)
 
-Reached via the **Play** button on `/my-account`. Lists the active child's projects as cards (newest-edited first) or an empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim — no service role used here.
+Reached via the **Play** button on `/my-account`. Lists the active child's projects as polished cards (newest-edited first) with last-edited metadata and explicit open-editor actions, or a branded empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim — no service role used here.
 
 - Route: `app/(app)/my-games/page.tsx`
 - Action: `app/(app)/my-games/actions.ts` — `createV1Project` resolves the active child's `pseudonym_id` via the admin client (the JWT claim isn't surfaced through `getUser()`), then inserts a `projects` row (`genre = 'top_down'`, `template_id = 'new-engine-v1'`, name auto-numbered `Adventure N`) using the service role since `projects` has no INSERT policy. It seeds the default V1 document through `game_documents` / `game_document_versions`, then `revalidatePath('/my-games')` and redirects into the editor.
 
-The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header creates the first project and redirects into the editor at `/games/[id]`; subsequent clicks auto-increment the suffix. Each card is also a link to its project's editor.
+The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header creates the first project and redirects into the editor at `/games/[id]`; subsequent clicks auto-increment the suffix. Each populated card has an **Open editor** link to its project's editor.
 
 Route-level loading skeletons render with G7 app-card chrome while `/my-games` and `/games/[id]` stream in during client-side navigation.
 
@@ -416,21 +439,24 @@ Unauthenticated visitors are redirected to `/login`; authenticated
 non-admins see the standard 404. Admins are allowed through the proxy even
 without an active child profile so the admin account does not need demo data.
 
-The page lists recent `sessions` rows newest-first with child pseudonym,
-project name, opened timestamp, closed timestamp, and canonical `events`
-count. If a session has any canonical event pointing at `safety_events`, the
-row renders in red text with a leading `!` safety indicator. The page uses the
-service-role Supabase client only in server code and does not expose mutations.
+The page lists recent `sessions` rows newest-first with a session-review summary
+region, child pseudonym, project name, opened timestamp, closed timestamp,
+canonical `events` count, explicit **Needs review** / **Clear** status badges,
+and **Review session** row actions. If a session has any canonical event
+pointing at `safety_events`, the row gets the **Needs review** status and a
+subtle destructive background. The page uses the service-role Supabase client
+only in server code and does not expose mutations.
 
-Each session links to `/admin/sessions/[id]`, which renders the canonical
-event timeline for that one session plus response-count cards for classified
-AI outcomes: Successful Edit, Successful Image, Request not available, Image
-rejected, Image gen limit reached, and Other. The detail view shows plain
-events such as saves/play events, Chatty `ai_interactions` with prompt/response
-text, image-generation attempts through the same AI detail table, and
-`safety_events` with `trigger_content_encrypted` decrypted on the server for
-admin display. If safety content cannot be decrypted, the page shows an
-explicit unavailable state instead of crashing.
+Each **Review session** link opens `/admin/sessions/[id]`, which renders the
+canonical event timeline for that one session plus response-count cards for
+classified AI outcomes: Successful Edit, Successful Image, Request not
+available, Image rejected, Image gen limit reached, and Other. The detail view
+shows plain events such as saves/play events, Chatty `ai_interactions` with
+prompt/response text, image-generation attempts through the same AI detail
+table, and `safety_events` with `trigger_content_encrypted` decrypted on the
+server for admin display. Safety timeline rows use a clearer destructive status
+treatment. If safety content cannot be decrypted, the page shows an explicit
+unavailable state instead of crashing.
 
 - Route: `app/admin/page.tsx`
 - Detail route: `app/admin/sessions/[id]/page.tsx`
@@ -449,8 +475,9 @@ explicit unavailable state instead of crashing.
   classified response counts.
 - E2E: `npx playwright test tests/e2e/admin-sessions.spec.ts` - signs in an
   allowlisted admin, verifies the seeded session row appears on `/admin` with
-  the safety `!` indicator, opens the detail page, and verifies
-  prompt/response/safety timeline content plus response-count labels.
+  a **Needs review** summary/status and **Review session** action, opens the
+  detail page, and verifies prompt/response/safety timeline content plus
+  response-count labels.
 - Manual: set `FMS_ADMIN_EMAILS` in `.env.local`, start the dev server, sign in
   with that parent email, then visit `/admin` and open a session row.
 
@@ -473,10 +500,10 @@ a Future Maker"`; per-letter spans are `aria-hidden="true"` so screen
 readers announce the phrase once.
 
 The wordmark renders below the rocket logo on `/signup` and `/login`.
-Onboarding does not get the wordmark (post-auth surface, rocket carries
-the brand anchor). All three auth pages picked up a light typography pass
-in the same slice — `CardTitle` bumped to `text-2xl`, vertical rhythm
-between logo and card harmonized to `gap-8`.
+Onboarding does not get the wordmark (post-auth surface, rocket carries the
+brand anchor). Signup, login, and onboarding now share a polished responsive
+entry layout with parent-focused supporting copy, compact mobile spacing, and
+brand typography.
 
 - Component: `components/brand/FutureMakerWordmark.tsx`
 - Keyframes: `app/globals.css` (`@keyframes future-maker-wordmark-cycle`)
@@ -516,7 +543,7 @@ Rationale and the canonical-vs-strong distinction are documented in
 **Cascade effect — site-wide:** because shadcn `Button` defaults to
 `bg-primary` and `CardTitle` to `font-heading`, every existing default
 button across the app (signup, login, onboarding, my-account, my-games,
-editor save bar) now renders in brand-blue-strong, every Chatty user-message
+editor Play actions) now renders in brand-blue-strong, every Chatty user-message
 bubble renders in brand-blue-strong, every DropdownMenu focus surface
 renders in brand-purple-strong, and every Card title renders in Bricolage
 Grotesque. Subsequent G7b–G7h slices restyle the rest of each screen on top
@@ -551,7 +578,7 @@ The `projects_owner_select` policy reads `auth.jwt() ->> 'pseudonym_id'` directl
 
 ## Not yet working (next slices)
 
-- No known Day 9 admin review surface gaps.
+- No known chat-only editor or polish integration gaps.
 
 ---
 
