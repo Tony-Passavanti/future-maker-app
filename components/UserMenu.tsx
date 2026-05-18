@@ -1,5 +1,7 @@
 "use client";
 
+import { LogOut, UserCircle } from "lucide-react";
+import Link from "next/link";
 import { useRef } from "react";
 
 import { signOut } from "@/app/(app)/actions";
@@ -21,15 +23,21 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="outline" size="sm" aria-label="Account menu" />}
+        render={
+          <Button variant="outline" size="sm" aria-label="Account menu" />
+        }
       >
+        <UserCircle data-icon="inline-start" />
         Account
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem render={<Link href="/my-account" />}>
+          <UserCircle className="size-4" aria-hidden="true" />
+          My Account
+        </DropdownMenuItem>
         <form ref={formRef} action={signOut}>
-          <DropdownMenuItem
-            onClick={() => formRef.current?.requestSubmit()}
-          >
+          <DropdownMenuItem onClick={() => formRef.current?.requestSubmit()}>
+            <LogOut className="size-4" aria-hidden="true" />
             Sign out
           </DropdownMenuItem>
         </form>

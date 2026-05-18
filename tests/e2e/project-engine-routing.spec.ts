@@ -137,7 +137,10 @@ test("opens Pixi and Platformer projects in their matching editors", async ({
 
   await expect(page.getByTestId("editor-preview-pane")).toBeVisible();
   await expect(page.getByTestId("platformer-canvas")).toBeVisible();
-  await expect(page.getByLabel("Level 1 name")).toHaveValue("Level 1");
+  await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
+  await expect(page.getByText("Manual tuning")).toHaveCount(0);
+  await expect(page.getByLabel("Level 1 name")).toHaveCount(0);
+  await expect(page.getByLabel("Character color")).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Pixi JSON game editor" }),
   ).toHaveCount(0);
@@ -146,7 +149,10 @@ test("opens Pixi and Platformer projects in their matching editors", async ({
 
   await expect(page.getByTestId("editor-preview-pane")).toBeVisible();
   await expect(page.getByTestId("platformer-canvas")).toBeVisible();
-  await expect(page.getByLabel("Level 1 name")).toHaveValue("Level 1");
+  await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
+  await expect(page.getByText("Manual tuning")).toHaveCount(0);
+  await expect(page.getByLabel("Level 1 name")).toHaveCount(0);
+  await expect(page.getByLabel("Character color")).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Pixi JSON game editor" }),
   ).toHaveCount(0);

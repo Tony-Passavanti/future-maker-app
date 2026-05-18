@@ -114,8 +114,10 @@ import { FutureMakerWordmark } from "@/components/brand/FutureMakerWordmark";
 - **File size:** ~210 KB. Acceptable for MVP; revisit if it ends up in the
   critical render path on every page.
 - **Render width:**
-  - Auth pages (signup, onboarding, login) — **192 px**, centered above the
-    card. Logo is the visual anchor on every entry screen.
+  - Auth pages (signup, onboarding, login) use the shared entry frame: **96 px**
+    on compact mobile, **160 px** from the small breakpoint, and **192 px** on
+    large desktop. The logo stays centered on narrow screens and aligns with
+    the supporting brand copy in the desktop split layout.
   - App shell header (post-D3) — **40 px**, left-aligned in a brand-tinted
     44px container, paired with the static `font-heading` wordmark.
 - **Alt text:** use `"Future Maker Studio"` when the logo stands alone as the

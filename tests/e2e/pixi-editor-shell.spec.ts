@@ -38,10 +38,10 @@ test("opens a Pixi game editor shell", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByLabel("Playable Pixi game preview")).toBeVisible();
   await expect(
-    page.getByRole("complementary", { name: "Pixi inspector" }),
+    page.getByRole("complementary", { name: "Pixi game changes" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Scene inspector" }),
+    page.getByRole("heading", { name: "Change with Chatty" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Play", exact: true }),

@@ -34,7 +34,7 @@ test("loads the replacement editor for a new project", async ({ page }) => {
     page.getByRole("heading", { name: "Forest Crossing Adventure" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("complementary", { name: "Pixi inspector" }),
+    page.getByRole("complementary", { name: "Pixi game changes" }),
   ).toBeVisible();
   await expect(page.getByLabel("Playable Pixi game preview")).toBeVisible();
   await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
@@ -55,6 +55,12 @@ test("does not render Platformer-specific controls for a V1 project", async ({
   ).toBeVisible();
   await expect(page.getByText("Manual tuning")).toHaveCount(0);
   await expect(page.getByLabel("Level 1 name")).toHaveCount(0);
+  await expect(page.getByLabel("Scene name")).toHaveCount(0);
+  await expect(page.getByLabel("World background")).toHaveCount(0);
+  await expect(page.getByLabel("Player", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Player color")).toHaveCount(0);
+  await expect(page.getByLabel("Player speed")).toHaveCount(0);
+  await expect(page.getByLabel("Player jump height")).toHaveCount(0);
   await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
   await expect(page.getByLabel("Message Chatty")).toBeVisible();
 });

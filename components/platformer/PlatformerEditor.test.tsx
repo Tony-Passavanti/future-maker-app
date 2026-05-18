@@ -9,16 +9,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import {
-  logPlatformerPlayModeEvent,
-  savePlatformerConfig,
-} from "@/app/(app)/games/[id]/legacyPlatformerActions";
+import { logPlatformerPlayModeEvent } from "@/app/(app)/games/[id]/legacyPlatformerActions";
 import { DEFAULT_PLATFORMER_CONFIG } from "@/lib/platformer/defaultConfig";
 
 import { PlatformerEditor } from "./PlatformerEditor";
 
 vi.mock("@/app/(app)/games/[id]/legacyPlatformerActions", () => ({
-  savePlatformerConfig: vi.fn(() => new Promise(() => {})),
   logPlatformerPlayModeEvent: vi.fn(),
 }));
 
@@ -57,26 +53,6 @@ describe("PlatformerEditor", () => {
     vi.clearAllMocks();
   });
 
-  test("disables editable controls while save is pending", async () => {
-    render(
-      <PlatformerEditor
-        projectId="project-1"
-        initialConfig={DEFAULT_PLATFORMER_CONFIG}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    await waitFor(() => {
-      expect(
-        (screen.getByLabelText("Level 1 name") as HTMLInputElement).disabled,
-      ).toBe(true);
-    });
-    expect(
-      (screen.getByLabelText("Character color") as HTMLInputElement).disabled,
-    ).toBe(true);
-  });
-
   test("disables editor actions until the session is ready", () => {
     mockedSessionId = null;
 
@@ -95,34 +71,8 @@ describe("PlatformerEditor", () => {
       (screen.getByRole("button", { name: "Send" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.getByText("Editor session is still starting.")).toBeTruthy();
-  });
-
-  test("shows a toast when save fails", async () => {
-    const { toast } = await import("sonner");
-    vi.mocked(savePlatformerConfig).mockResolvedValueOnce({
-      ok: false,
-      error: "Could not save.",
-    });
-
-    render(
-      <PlatformerEditor
-        projectId="project-1"
-        initialConfig={DEFAULT_PLATFORMER_CONFIG}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith("Save failed", {
-        description: "Could not save.",
-      });
-    });
   });
 
   test("shows Chatty customization help on focus", () => {
@@ -144,6 +94,21 @@ describe("PlatformerEditor", () => {
     expect(screen.getByText("Starting lives")).toBeTruthy();
     expect(screen.getByText("Coin count")).toBeTruthy();
     expect(screen.getByText("Door position")).toBeTruthy();
+  });
+
+  test("does not expose manual Platformer tuning controls", () => {
+    render(
+      <PlatformerEditor
+        projectId="project-1"
+        initialConfig={DEFAULT_PLATFORMER_CONFIG}
+      />,
+    );
+
+    expect(screen.getByTestId("editor-chatty-pane")).toBeTruthy();
+    expect(screen.queryByText("Manual tuning")).toBeNull();
+    expect(screen.queryByLabelText("Level 1 name")).toBeNull();
+    expect(screen.queryByLabelText("Character color")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
   test("defers embedded preview play_started logging until the session is ready", async () => {

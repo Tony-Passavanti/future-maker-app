@@ -84,6 +84,12 @@ test("My Games shows the active child's projects as cards, newest-edited first",
     .locator("[data-slot='card-title']")
     .allTextContents();
   expect(titles).toEqual([newerName, olderName]);
+
+  const newerCard = page.getByRole("listitem").filter({ hasText: newerName });
+  await expect(newerCard.getByText(/last edited/i)).toBeVisible();
+  await expect(
+    newerCard.getByRole("link", { name: `Open ${newerName}` }),
+  ).toBeVisible();
 });
 
 test("My Games shows an empty state when the active child has no projects", async ({
