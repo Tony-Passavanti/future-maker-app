@@ -191,6 +191,9 @@ The current Pixi JSON editor surface shows:
 - a bundled V1 asset catalog seeded from copied Pixi runtime assets under
   `/game-engine-assets`, with the starter `hero-sprite` manifest entry
   resolving to `/game-engine-assets/player/idle/down.png`
+- the bundled V1 asset catalog also includes `girl-avatar-sprite`, a
+  compatible player-character avatar with eight-direction idle, walk, jump, and
+  crouch frames under `/game-engine-assets/characters/girl-avatar`
 - document-owned starter terrain rows and palette entries that render forest
   boundary, grass, path, water, and forest-floor tiles from
   `GameDocument.assets` instead of renderer hardcoding
@@ -307,7 +310,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   entities.
 - Unit: `npx vitest run lib/game-engine/assets.test.ts` - verifies the bundled
   asset catalog can search compatible assets by role/tags and copy selected
-  catalog entries into a document manifest.
+  catalog entries into a document manifest, including the `girl-avatar-sprite`
+  player-character catalog entry.
 - Integration: `npx vitest run lib/game-engine/logging.test.ts` - writes a
   `v1_game_saved` event with project, document version, and session context.
 - Unit: `npx vitest run lib/game-engine/chattyOperations.test.ts` - converts

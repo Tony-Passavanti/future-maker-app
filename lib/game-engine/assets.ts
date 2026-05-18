@@ -271,7 +271,11 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
 ];
 
 const bundledCatalogAssets: Record<string, GameAsset> = {
-  "hero-sprite": createPlayerAsset(),
+  "hero-sprite": createPlayerAsset("hero-sprite", "player"),
+  "girl-avatar-sprite": createPlayerAsset(
+    "girl-avatar-sprite",
+    "characters/girl-avatar",
+  ),
   ...Object.fromEntries(
     simpleCatalogAssetDefinitions.map((definition) => [
       definition.id,
@@ -307,6 +311,44 @@ const bundledAssetCatalogEntries: BundledAssetCatalogEntry[] = [
     roles: ["player-character"],
     tags: ["hero", "character", "player", "kid", "top-down", "forest"],
     aliases: ["character", "avatar", "hero", "kid", "player"],
+    style: "first-pixi-forest",
+    defaultSize: { width: 42, height: 42 },
+    defaultAnchor: { x: 0.5, y: 1 },
+    animationContract: {
+      states: [...playerAnimationStates],
+      directions: [...playerAnimationDirections],
+      animations: createPlayerAnimationNames(),
+    },
+  },
+  {
+    id: "girl-avatar-sprite",
+    assetIds: ["girl-avatar-sprite"],
+    roles: ["player-character"],
+    tags: [
+      "girl",
+      "avatar",
+      "hero",
+      "character",
+      "player",
+      "kid",
+      "child",
+      "top-down",
+      "eight-direction",
+      "adventure",
+      "friendly",
+      "human",
+      "feminine-presenting",
+    ],
+    aliases: [
+      "girl",
+      "girl avatar",
+      "girl character",
+      "heroine",
+      "player",
+      "main character",
+      "kid",
+      "child avatar",
+    ],
     style: "first-pixi-forest",
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -471,21 +513,22 @@ function createImageAsset(id: string, src: string): GameAsset {
   };
 }
 
-function createPlayerAsset(): GameAsset {
+function createPlayerAsset(id: string, assetRoot: string): GameAsset {
   return {
-    id: "hero-sprite",
+    id,
     kind: "image",
-    src: bundledAssetPath("player/idle/down.png"),
+    src: bundledAssetPath(`${assetRoot}/idle/down.png`),
     animations: [
-      ...createDirectionalPlayerAnimations("idle", 160),
-      ...createDirectionalPlayerAnimations("walk", 120),
-      ...createDirectionalPlayerAnimations("jump", 120),
-      ...createDirectionalPlayerAnimations("crouch", 160),
+      ...createDirectionalPlayerAnimations(assetRoot, "idle", 160),
+      ...createDirectionalPlayerAnimations(assetRoot, "walk", 120),
+      ...createDirectionalPlayerAnimations(assetRoot, "jump", 120),
+      ...createDirectionalPlayerAnimations(assetRoot, "crouch", 160),
     ],
   };
 }
 
 function createDirectionalPlayerAnimations(
+  assetRoot: string,
   state: (typeof playerAnimationStates)[number],
   frameDurationMs: number,
 ): GameAsset["animations"] {
@@ -493,9 +536,11 @@ function createDirectionalPlayerAnimations(
     name: `${state}-${direction}`,
     frames:
       state === "idle" || state === "crouch"
-        ? [bundledAssetPath(`player/${state}/${direction}.png`)]
+        ? [bundledAssetPath(`${assetRoot}/${state}/${direction}.png`)]
         : [1, 2, 3].map((frame) =>
-            bundledAssetPath(`player/${state}/${direction}/${frame}.png`),
+            bundledAssetPath(
+              `${assetRoot}/${state}/${direction}/${frame}.png`,
+            ),
           ),
     frameDurationMs,
   }));
