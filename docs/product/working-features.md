@@ -483,8 +483,9 @@ unavailable state instead of crashing.
 
 ### Brand: rocket logo on auth pages
 
-Animated rocket SVG renders at 192 px on `/signup`, `/login`, and
-`/onboarding`.
+Animated rocket SVG renders through the shared entry layout on `/signup`,
+`/login`, and `/onboarding`: 96 px on compact mobile, 160 px from the small
+breakpoint, and 192 px on large desktop.
 
 - Asset: `public/LOGO_ANIMATED_ROCKET.svg`
 - Docs: `docs/development/brand.md` (read before building any page with branding space)
