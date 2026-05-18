@@ -23,7 +23,7 @@ The second half of the work is a visual and UX polish pass across the applicatio
 - [x] (2026-05-17 19:15-04:00) Slice S4 polished the app shell, account hub, and game library, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #138 into `feat/chat-only-editor-polish`.
 - [x] (2026-05-17 19:42-04:00) Slice S5 polished auth and onboarding surfaces, passed local verification, received GitHub reviewer `+1`, and squash-merged PR #139 into `feat/chat-only-editor-polish`.
 - [x] (2026-05-17 20:24-04:00) Slice S6 polished admin review surfaces, passed local verification, had no final local review findings, waited the required reviewer window with no GitHub comments, and squash-merged PR #140 into `feat/chat-only-editor-polish`.
-- [ ] Slice S7 validates the combined experience and updates product docs. Product documentation updates, full Vitest, lint, typecheck, diff-check, combined Playwright validation, and Browser visual QA are complete on `docs/chat-only-polish-integration`; PR and merge are still pending.
+- [x] (2026-05-17 21:11-04:00) Slice S7 updated product docs, completed full Vitest, lint, typecheck, diff-check, combined Playwright validation, and Browser visual QA, waited the required reviewer window with no GitHub comments, and squash-merged PR #141 into `feat/chat-only-editor-polish`.
 
 ## Parallelization Plan
 
@@ -220,7 +220,7 @@ S1 and S2 are serialized first because they define the new product contract: gam
 
 ## Outcomes & Retrospective
 
-S1 and S2 have landed on the integration branch, so the active Pixi V1 editor and legacy Platformer editor no longer present direct game-editing controls. S3 has landed, so the active editor now feels intentionally chat-first, with a clearer workspace, named example prompts, a conversation log empty state, and browser-checked responsive layout. S4 has landed, so protected hub pages are more scannable and polished. S5 has landed, so auth and onboarding feel like a cohesive branded entry flow. S6 has landed, so admin review surfaces are easier to triage with summary metrics, explicit safety status badges, clearer review actions, and a more structured detail timeline. S7 has updated product docs and completed combined validation on the slice branch; the final PR into `feat/chat-only-editor-polish` is pending.
+S1 and S2 have landed on the integration branch, so the active Pixi V1 editor and legacy Platformer editor no longer present direct game-editing controls. S3 has landed, so the active editor now feels intentionally chat-first, with a clearer workspace, named example prompts, a conversation log empty state, and browser-checked responsive layout. S4 has landed, so protected hub pages are more scannable and polished. S5 has landed, so auth and onboarding feel like a cohesive branded entry flow. S6 has landed, so admin review surfaces are easier to triage with summary metrics, explicit safety status badges, clearer review actions, and a more structured detail timeline. S7 has landed, so `docs/product/working-features.md` now describes the combined post-merge behavior and the integration branch has completed combined validation.
 
 ## Context and Orientation
 
