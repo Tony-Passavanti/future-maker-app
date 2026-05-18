@@ -187,7 +187,10 @@ async function seedSession(admin: SupabaseClient): Promise<SeededSession> {
 }
 
 async function cleanupSeed(admin: SupabaseClient, row: SeededSession) {
-  await admin.from("safety_events").delete().eq("pseudonym_id", row.pseudonymId);
+  await admin
+    .from("safety_events")
+    .delete()
+    .eq("pseudonym_id", row.pseudonymId);
   await admin
     .from("ai_interactions")
     .delete()
@@ -241,10 +244,7 @@ async function seedSafetyEvent(admin: SupabaseClient, row: SeededSession) {
   }
 }
 
-async function seedTimelineDetails(
-  admin: SupabaseClient,
-  row: SeededSession,
-) {
+async function seedTimelineDetails(admin: SupabaseClient, row: SeededSession) {
   if (!process.env.FMS_SAFETY_ENCRYPTION_KEY) {
     throw new Error("FMS_SAFETY_ENCRYPTION_KEY is required for this test.");
   }
@@ -320,7 +320,8 @@ async function seedTimelineDetails(
       iteration_chain_id: randomUUID(),
     },
   ]);
-  if (aiError) throw new Error(`insert ai interaction failed: ${aiError.message}`);
+  if (aiError)
+    throw new Error(`insert ai interaction failed: ${aiError.message}`);
 
   const { error: safetyError } = await admin.from("safety_events").insert({
     id: safetyEventId,
@@ -427,19 +428,27 @@ test("allowlisted admin can view recent sessions", async ({ page }) => {
     await expect(
       page.getByRole("heading", { name: /session review/i }),
     ).toBeVisible();
+    const summary = page.getByRole("region", {
+      name: /session review summary/i,
+    });
+    await expect(summary).toContainText(/Needs review\s*1/);
 
     const row = page.getByRole("row").filter({ hasText: session.projectName });
     await expect(row).toContainText(session.pseudonymId);
     await expect(row).toContainText("3");
-    await expect(row).toContainText("!");
-    await expect(row).toHaveClass(/text-destructive/);
+    await expect(row).toContainText("Needs review");
+    await expect(
+      row.getByRole("link", { name: /Review session/i }),
+    ).toBeVisible();
   } finally {
     await cleanupSeed(admin, session);
     await admin.auth.admin.deleteUser(adminUserId);
   }
 });
 
-test("allowlisted admin can drill into a session timeline", async ({ page }) => {
+test("allowlisted admin can drill into a session timeline", async ({
+  page,
+}) => {
   const admin = adminClient();
   const adminUserId = await createAdminUser(admin);
   const session = await seedSession(admin);
@@ -453,16 +462,21 @@ test("allowlisted admin can drill into a session timeline", async ({ page }) => 
     await expect(page).toHaveURL(/\/(my-account|onboarding)$/);
 
     await page.goto("/admin");
-    await page.getByRole("link", { name: session.projectName }).click();
+    const row = page.getByRole("row").filter({ hasText: session.projectName });
+    await row.getByRole("link", { name: /Review session/i }).click();
 
-    await expect(page).toHaveURL(new RegExp(`/admin/sessions/${session.sessionId}$`));
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/sessions/${session.sessionId}$`),
+    );
     await expect(
       page.getByRole("heading", { name: /session detail/i }),
     ).toBeVisible();
     await expect(page.getByText("make the character blue")).toBeVisible();
     await expect(page.getByText("I made the character blue.")).toBeVisible();
     await expect(page.getByText("draw a scary weapon")).toBeVisible();
-    await expect(page.getByText("Let's keep this game friendly.")).toBeVisible();
+    await expect(
+      page.getByText("Let's keep this game friendly."),
+    ).toBeVisible();
 
     const counts = page.getByRole("region", { name: /response counts/i });
     await expect(counts).toContainText("Successful Edit");
