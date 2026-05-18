@@ -49,7 +49,9 @@ describe("V1 bundled starter assets", () => {
       tags: ["tree"],
     });
 
-    expect(playerMatches).toEqual([
+    expect(
+      playerMatches.find((entry) => entry.id === "hero-sprite"),
+    ).toEqual(
       expect.objectContaining({
         id: "hero-sprite",
         assetIds: ["hero-sprite"],
@@ -72,7 +74,7 @@ describe("V1 bundled starter assets", () => {
           ],
         }),
       }),
-    ]);
+    );
     expect(treeMatches.map((entry) => entry.id)).toEqual(
       expect.arrayContaining(["tree-large-01", "tree-small-01"]),
     );
@@ -156,6 +158,91 @@ describe("V1 bundled starter assets", () => {
     ).toEqual(["/game-engine-assets/player/idle/down.png"]);
   });
 
+  it("finds the bundled girl avatar as a compatible player character", () => {
+    const [girlEntry] = findBundledAssetCatalogEntries({
+      role: "player-character",
+      tags: ["girl"],
+    });
+
+    expect(girlEntry).toEqual(
+      expect.objectContaining({
+        id: "girl-avatar-sprite",
+        assetIds: ["girl-avatar-sprite"],
+        roles: expect.arrayContaining(["player-character"]),
+        tags: expect.arrayContaining([
+          "girl",
+          "avatar",
+          "hero",
+          "kid",
+          "top-down",
+          "eight-direction",
+        ]),
+        aliases: expect.arrayContaining([
+          "girl",
+          "girl avatar",
+          "heroine",
+          "player",
+        ]),
+        style: "first-pixi-forest",
+        defaultSize: { width: 42, height: 42 },
+        defaultAnchor: { x: 0.5, y: 1 },
+        animationContract: expect.objectContaining({
+          states: ["idle", "walk", "jump", "crouch"],
+          directions: [
+            "up",
+            "down",
+            "left",
+            "right",
+            "up-left",
+            "up-right",
+            "down-left",
+            "down-right",
+          ],
+        }),
+      }),
+    );
+
+    const [girlAsset] = resolveBundledCatalogAsset("girl-avatar-sprite");
+
+    expect(girlAsset.src).toBe(
+      "/game-engine-assets/characters/girl-avatar/idle/down.png",
+    );
+    expect(
+      girlAsset.animations.find((animation) => animation.name === "walk-down")
+        ?.frames,
+    ).toEqual([
+      "/game-engine-assets/characters/girl-avatar/walk/down/1.png",
+      "/game-engine-assets/characters/girl-avatar/walk/down/2.png",
+      "/game-engine-assets/characters/girl-avatar/walk/down/3.png",
+    ]);
+    expect(
+      existsSync(join(process.cwd(), "public", girlAsset.src.slice(1))),
+    ).toBe(true);
+    expect(
+      listRuntimeAssetFiles(
+        join(
+          process.cwd(),
+          "public",
+          "game-engine-assets",
+          "characters",
+          "girl-avatar",
+        ),
+      ),
+    ).toHaveLength(64);
+    expect(
+      existsSync(
+        join(
+          process.cwd(),
+          "public",
+          "game-engine-assets",
+          "characters",
+          "girl-avatar",
+          "source",
+        ),
+      ),
+    ).toBe(false);
+  });
+
   it("points bundled catalog asset sources at existing files", () => {
     const entries = findBundledAssetCatalogEntries({});
     const seenAssetIds = new Set<string>();
@@ -205,7 +292,14 @@ describe("V1 bundled starter assets", () => {
       expect(existsSync(join(assetRoot, assetPath))).toBe(true);
     }
 
-    expect(listRuntimeAssetFiles(assetRoot)).toHaveLength(140);
+    const originalPixiRuntimeAssets = ["map", "player", "ui"].flatMap(
+      (rootFolder) =>
+        listRuntimeAssetFiles(join(assetRoot, rootFolder)).map(
+          (assetPath) => `${rootFolder}/${assetPath}`,
+        ),
+    );
+
+    expect(originalPixiRuntimeAssets).toHaveLength(140);
     expect(existsSync(join(assetRoot, "source"))).toBe(false);
     expect(existsSync(join(assetRoot, "dist"))).toBe(false);
   });
