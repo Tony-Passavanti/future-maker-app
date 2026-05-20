@@ -55,9 +55,11 @@ but they define shared names and contracts that later work will depend on. A
 parallel split would save little time and would increase the chance that two
 agents choose incompatible field names for the same concept.
 
-All implementation branches target `main` as the PR base. Use one PR per slice,
-following the repository rule in `docs/development/workflow.md`. Use branch
-names such as `feat/starter-prompt-types`,
+All implementation branches target `feat/starter-prompt-contract` as the PR
+base. That integration branch starts from `main` and holds the full initiative
+until every slice in this ExecPlan has merged. Use one PR per slice, following
+the repository rule in `docs/development/workflow.md`. Use branch names such as
+`feat/starter-prompt-types`,
 `feat/starter-prompt-capabilities`, `feat/starter-prompt-templates`,
 `feat/starter-prompt-planner-contract`, and
 `docs/starter-prompt-contract`.
@@ -70,7 +72,7 @@ Depends on: none.
 
 Parallel with: none.
 
-Target base branch and PR base: `main`.
+Target base branch and PR base: `feat/starter-prompt-contract`.
 
 Owns: `lib/starter-prompts/types.ts`,
 `lib/starter-prompts/fixtures.ts`,
@@ -97,7 +99,7 @@ Depends on: S1.
 
 Parallel with: none.
 
-Target base branch and PR base: `main`.
+Target base branch and PR base: `feat/starter-prompt-contract`.
 
 Owns: `lib/starter-prompts/capabilityRegistry.ts`,
 `lib/starter-prompts/capabilityRegistry.test.ts`, and updates to
@@ -126,7 +128,7 @@ Depends on: S2.
 
 Parallel with: none.
 
-Target base branch and PR base: `main`.
+Target base branch and PR base: `feat/starter-prompt-contract`.
 
 Owns: `lib/starter-prompts/templateCatalog.ts`,
 `lib/starter-prompts/templateCatalog.test.ts`, and narrow additions to
@@ -154,7 +156,7 @@ Depends on: S3.
 
 Parallel with: none.
 
-Target base branch and PR base: `main`.
+Target base branch and PR base: `feat/starter-prompt-contract`.
 
 Owns: `lib/starter-prompts/plannerContract.ts`,
 `lib/starter-prompts/plannerContract.test.ts`, and narrow fixture updates in
@@ -183,7 +185,7 @@ Depends on: S4.
 
 Parallel with: none.
 
-Target base branch and PR base: `main`.
+Target base branch and PR base: `feat/starter-prompt-contract`.
 
 Owns: this ExecPlan and, if useful, a short developer-facing reference document
 under `docs/Planning/starter-prompt-research/`.
@@ -266,6 +268,14 @@ user-visible behavior, which this plan currently forbids.
   and template-catalog slices must either preserve this sentinel explicitly or
   replace it with a more formal blocked-plan shape in the same PR.
   Date/Author: 2026-05-20, Codex.
+
+- Decision: Use `feat/starter-prompt-contract` as the integration branch for
+  this initiative.
+  Rationale: Tony asked for every slice to land through a PR and merge into a
+  feature branch that holds the larger changes. Keeping S1 through S5 on one
+  integration branch lets the full internal contract be reviewed before any
+  later merge to `main`.
+  Date/Author: 2026-05-20, Tony/Codex.
 
 ## Outcomes & Retrospective
 
@@ -762,3 +772,6 @@ code execution requests, or operations outside the future starter-plan schema.
   deterministic research-backed fixtures, fixture tests, and S1 red/green
   evidence. No user-visible behavior, UI, live AI call, Pixi runtime behavior,
   legacy Platformer behavior, or manual game-content editing control changed.
+- 2026-05-20, Codex: Updated the plan to target the integration branch
+  `feat/starter-prompt-contract` after Tony requested that every slice merge
+  through a PR into a feature branch that holds the larger changes.
