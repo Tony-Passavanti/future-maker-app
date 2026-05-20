@@ -1,0 +1,97 @@
+# Music, Rhythm, and Performance
+
+Category slug: music-rhythm
+
+Short definition: Prompts built around rhythm timing, songs, beats, dance, bands, instruments, performance, audio-reactive patterns, or music-driven mechanics.
+
+Why this category matters for architecture: These prompts need beat maps, timing windows, input latency handling, audio-safe asset choices, accessibility settings, and templates that can work without unlicensed music uploads.
+
+Count total: 79
+
+Age-band distribution:
+- 5-7: 16
+- 8-10: 18
+- 11-13: 26
+- 14-17: 19
+
+## Prompts
+
+- age_band: 5-7 | prompt_id: age-5-7-018 | prompt: "make a music game where i tap drums with a monkey"
+- age_band: 5-7 | prompt_id: age-5-7-040 | prompt: "tap the piano keys when the sparkles come down"
+- age_band: 5-7 | prompt_id: age-5-7-052 | prompt: "make a dance game for a llama"
+- age_band: 5-7 | prompt_id: age-5-7-081 | prompt: "tap songs for a bear band"
+- age_band: 5-7 | prompt_id: age-5-7-095 | prompt: "make a song with claps and i copy it"
+- age_band: 5-7 | prompt_id: age-5-7-106 | prompt: "make a flute game where birds sing back"
+- age_band: 5-7 | prompt_id: age-5-7-136 | prompt: "make a guitar game where the dog band plays"
+- age_band: 5-7 | prompt_id: age-5-7-151 | prompt: "make a beat game with bouncing balls"
+- age_band: 5-7 | prompt_id: age-5-7-166 | prompt: "make a bell song and i press colors"
+- age_band: 5-7 | prompt_id: age-5-7-181 | prompt: "make a marching band game with hats"
+- age_band: 5-7 | prompt_id: age-5-7-185 | prompt: "can i pick music for each level"
+- age_band: 5-7 | prompt_id: age-5-7-196 | prompt: "make a music train and each car plays a sound"
+- age_band: 5-7 | prompt_id: age-5-7-211 | prompt: "tap the drums when the robot lights blink"
+- age_band: 5-7 | prompt_id: age-5-7-226 | prompt: "make a rainbow piano and animals dance"
+- age_band: 5-7 | prompt_id: age-5-7-242 | prompt: "make a singing game where i copy bird notes"
+- age_band: 5-7 | prompt_id: age-5-7-247 | prompt: "i want a score and stars and a big win song"
+- age_band: 8-10 | prompt_id: age-8-10-130 | prompt: "make a timed race and save my ghost replay to beat later"
+- age_band: 8-10 | prompt_id: age-8-10-149 | prompt: "make a bird training game where you teach songs by clicking notes"
+- age_band: 8-10 | prompt_id: age-8-10-219 | prompt: "can the game make harder puzzles after i beat easy ones"
+- age_band: 8-10 | prompt_id: age-8-10-276 | prompt: "make a monster battle where they dance instead of fighting"
+- age_band: 8-10 | prompt_id: age-8-10-342 | prompt: "i want a music game like friday night funkin but with cute robots"
+- age_band: 8-10 | prompt_id: age-8-10-343 | prompt: "make a drum game where you copy patterns and unlock songs"
+- age_band: 8-10 | prompt_id: age-8-10-344 | prompt: "can the notes fall from the top and i press arrow keys"
+- age_band: 8-10 | prompt_id: age-8-10-345 | prompt: "make a dance battle where moves are safe and goofy"
+- age_band: 8-10 | prompt_id: age-8-10-346 | prompt: "make a piano puzzle where correct notes open doors"
+- age_band: 8-10 | prompt_id: age-8-10-347 | prompt: "i want a game where animals sing and i conduct them"
+- age_band: 8-10 | prompt_id: age-8-10-348 | prompt: "make a beat maker game where i drag sounds onto a loop"
+- age_band: 8-10 | prompt_id: age-8-10-349 | prompt: "make a guitar hero kind of game but with rainbow strings"
+- age_band: 8-10 | prompt_id: age-8-10-351 | prompt: "make a music adventure where songs are spells"
+- age_band: 8-10 | prompt_id: age-8-10-352 | prompt: "i want a rhythm runner where you jump on the beat"
+- age_band: 8-10 | prompt_id: age-8-10-353 | prompt: "make a DJ game where the crowd gets happier if the beat matches"
+- age_band: 8-10 | prompt_id: age-8-10-355 | prompt: "can i record my own hum and turn it into game music"
+- age_band: 8-10 | prompt_id: age-8-10-385 | prompt: "can there be emotes like dance wave and thumbs up"
+- age_band: 8-10 | prompt_id: age-8-10-492 | prompt: "i want a hard mode for me after i beat it"
+- age_band: 11-13 | prompt_id: age-11-13-022 | prompt: "I want a game like Geometry Dash but I can design the cube and the music changes the jumps."
+- age_band: 11-13 | prompt_id: age-11-13-056 | prompt: "I want a race against ghost replays so I can beat my best time."
+- age_band: 11-13 | prompt_id: age-11-13-166 | prompt: "Make a rhythm game where I tap notes to make a wizard cast spells."
+- age_band: 11-13 | prompt_id: age-11-13-167 | prompt: "I want a music battle game where the better beat pushes the enemy back."
+- age_band: 11-13 | prompt_id: age-11-13-168 | prompt: "Can you make a piano tiles game but the tiles are falling stars?"
+- age_band: 11-13 | prompt_id: age-11-13-169 | prompt: "Build a DJ game where I mix beats and the crowd meter goes up if I stay on rhythm."
+- age_band: 11-13 | prompt_id: age-11-13-170 | prompt: "Make a dance game with custom characters and songs that speed up."
+- age_band: 11-13 | prompt_id: age-11-13-171 | prompt: "I want a game where monsters sing notes and I have to copy their pattern."
+- age_band: 11-13 | prompt_id: age-11-13-172 | prompt: "Make a rhythm platformer where the jumps only work on the beat."
+- age_band: 11-13 | prompt_id: age-11-13-173 | prompt: "Can you create a drum game with boss songs and unlockable sticks?"
+- age_band: 11-13 | prompt_id: age-11-13-241 | prompt: "I want achievements like beat level without jumping or find all hidden frogs."
+- age_band: 11-13 | prompt_id: age-11-13-265 | prompt: "Make the final boss only unlock if I collected all seven music notes."
+- age_band: 11-13 | prompt_id: age-11-13-273 | prompt: "I want it to make music, art, code, cutscenes, and a trailer automatically."
+- age_band: 11-13 | prompt_id: age-11-13-288 | prompt: "Make a reverse game where the boss is trying to beat the hero and you control the boss."
+- age_band: 11-13 | prompt_id: age-11-13-299 | prompt: "Make a hide from the teacher game where I pass notes and complete missions."
+- age_band: 11-13 | prompt_id: age-11-13-307 | prompt: "I want a visual novel where I solve a club mystery before the school dance."
+- age_band: 11-13 | prompt_id: age-11-13-310 | prompt: "Build a branching story about choosing between saving the festival or exploring the portal."
+- age_band: 11-13 | prompt_id: age-11-13-342 | prompt: "Make a game where I explore a haunted arcade and beat old machines to unlock doors."
+- age_band: 11-13 | prompt_id: age-11-13-345 | prompt: "I want a mystery where the villain is never shown until the end but drops funny notes."
+- age_band: 11-13 | prompt_id: age-11-13-476 | prompt: "Make a game with my own soundtrack where different areas have different moods."
+- age_band: 11-13 | prompt_id: age-11-13-478 | prompt: "Can the music change when enemies appear and calm down after?"
+- age_band: 11-13 | prompt_id: age-11-13-479 | prompt: "Make a game where collecting notes adds layers to the song."
+- age_band: 11-13 | prompt_id: age-11-13-480 | prompt: "Build a rhythm combat game where attacks land stronger if I press on beat."
+- age_band: 11-13 | prompt_id: age-11-13-483 | prompt: "Can it make a victory fanfare when I beat a level and a sad trombone when I fall?"
+- age_band: 11-13 | prompt_id: age-11-13-484 | prompt: "Make a soundboard game where buttons trigger beats and animals dance."
+- age_band: 11-13 | prompt_id: age-11-13-485 | prompt: "I want music that speeds up when the timer is almost out."
+- age_band: 14-17 | prompt_id: age-14-17-011 | prompt: "Build a rhythm game where notes come from all four sides and the background reacts to streaks."
+- age_band: 14-17 | prompt_id: age-14-17-024 | prompt: "Create a beat maker game where I place loops on a grid and unlock visual effects for good timing."
+- age_band: 14-17 | prompt_id: age-14-17-029 | prompt: "Create a pixel art kart racer with silly powerups and rubber-band AI that does not feel unfair."
+- age_band: 14-17 | prompt_id: age-14-17-037 | prompt: "I want a rhythm skate game where tricks have to land on the beat."
+- age_band: 14-17 | prompt_id: age-14-17-051 | prompt: "Can you make a DJ rhythm boss game where the boss sends note patterns and I remix them back?"
+- age_band: 14-17 | prompt_id: age-14-17-066 | prompt: "Make a rhythm game that lets me import or tap out my own beat pattern, even if it uses fake music."
+- age_band: 14-17 | prompt_id: age-14-17-094 | prompt: "Build a rhythm cooking game where chopping and flipping food has to match the beat."
+- age_band: 14-17 | prompt_id: age-14-17-108 | prompt: "Can you make a rhythm typing game where lyrics are replaced with safe random words?"
+- age_band: 14-17 | prompt_id: age-14-17-122 | prompt: "Make a music battle where each instrument is a lane and combos summon visual effects."
+- age_band: 14-17 | prompt_id: age-14-17-136 | prompt: "Create a rhythm platformer where platforms appear on beat and disappear if you miss."
+- age_band: 14-17 | prompt_id: age-14-17-150 | prompt: "I want a rhythm game where missing notes changes the song mood instead of just ending the game."
+- age_band: 14-17 | prompt_id: age-14-17-167 | prompt: "Make a game like Among Us but single-player with bots and logic clues, no chat needed."
+- age_band: 14-17 | prompt_id: age-14-17-178 | prompt: "I want a rhythm fishing game where catching fish depends on matching the beat."
+- age_band: 14-17 | prompt_id: age-14-17-181 | prompt: "Make a game inspired by Geometry Dash with custom level colors and music-reactive obstacles."
+- age_band: 14-17 | prompt_id: age-14-17-192 | prompt: "Make a music composition game where each NPC adds an instrument when you finish their quest."
+- age_band: 14-17 | prompt_id: age-14-17-206 | prompt: "I want a rhythm game where boss attacks are note charts and perfect hits charge a shield."
+- age_band: 14-17 | prompt_id: age-14-17-220 | prompt: "Make an audio-reactive game where obstacles pulse to the soundtrack and there are chill visual settings."
+- age_band: 14-17 | prompt_id: age-14-17-224 | prompt: "Build a wave dodging game where the music controls enemy patterns and the player only has dash."
+- age_band: 14-17 | prompt_id: age-14-17-234 | prompt: "I want a rhythm RPG where attacks are timed button patterns and missing just weakens the move."
