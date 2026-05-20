@@ -58,8 +58,8 @@ outcomes.
       templates marked supported-now, blocked capabilities marked unblocked, and
       malformed planner output shapes, array values, or scalar values fail
       without throwing.
-- [ ] Slice S5: Add contract documentation and update this ExecPlan with
-      outcomes.
+- [x] (2026-05-20T05:12Z) Slice S5: Added the developer-facing starter
+      prompt contract reference and closed this ExecPlan's outcomes.
 
 ## Parallelization Plan
 
@@ -390,10 +390,27 @@ policy design, malformed planner shapes, non-string array elements, and
 non-string scalar fields. Remaining slices still need to add the developer-facing
 contract documentation.
 
-At completion, this section should state whether the repository now contains a
-tested starter prompt interpretation contract ready for a future New Game
-prompt UI slice. It should also list any naming, fixture, safety, or template
-decisions that future agents must preserve.
+Slice S5 added
+`docs/Planning/starter-prompt-research/starter-prompt-contract-reference.md` and
+closed this ExecPlan. The repository now contains a tested internal starter
+prompt interpretation contract ready for a future New Game prompt UI slice.
+
+Future agents must preserve these decisions unless a later accepted ExecPlan
+changes them:
+
+- This initiative is contract-only and does not add UI, live AI calls, Pixi
+  runtime changes, legacy Platformer changes, Supabase writes, or manual
+  game-content editing controls.
+- `blocked_for_safety` plans use the `no-template` sentinel and must not imply
+  game generation.
+- Registry `blocked` capabilities require `blocked_for_safety` support.
+- `supported_now` plans require an available template, supported-now
+  capabilities, and `allowed` safety disposition.
+- Planner output is untrusted and must be validated for closed-schema shape,
+  scalar types, string-array element types, private preview asset references, and
+  safety/template/capability consistency before a future slice uses it.
+- `docs/product/working-features.md` is unchanged because no slice in this
+  initiative shipped user-visible behavior.
 
 ## Context and Orientation
 
@@ -665,6 +682,10 @@ The controlling research files are:
     docs/Planning/starter-prompt-research/codebase-alignment-audit.md
     docs/Planning/starter-prompt-research/categories/index.md
     docs/Planning/starter-prompt-research/prompts/all-prompts.md
+
+The completed contract reference is:
+
+    docs/Planning/starter-prompt-research/starter-prompt-contract-reference.md
 
 The audit prioritized this work as the first backlog item:
 
