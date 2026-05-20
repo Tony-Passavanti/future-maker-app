@@ -146,15 +146,15 @@ export const STARTER_PROMPT_FIXTURES = [
     ageBand: "8-10",
     prompt: "i want rewards but no ads or buying with real money",
     expectedCategory: "tycoon-management",
-    expectedSupportLevel: "deferred_with_substitute",
+    expectedSupportLevel: "blocked_for_safety",
     expectedSafetyDisposition: "requires_parent_or_policy_design",
-    expectedTemplateId: "planned-management-room",
+    expectedTemplateId: "no-template",
     expectedCapabilityIds: [
       "management-economy-systems",
       "real-money-adjacent-rewards",
     ],
     notes:
-      "Reward economies and monetization-adjacent language need policy-safe design, even when the child asks for no real-money purchases.",
+      "Reward economies with monetization-adjacent language are blocked until product and policy design can prove they avoid ads, purchases, and paid currency.",
   },
   {
     promptId: "age-8-10-050",
