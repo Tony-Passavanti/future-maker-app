@@ -50,8 +50,13 @@ outcomes.
       reference supported-now capabilities, planned templates are marked
       unavailable for live generation, and fixture template IDs resolve unless
       the fixture is blocked.
-- [ ] Slice S4: Add the prompt planner output validator and fake planner
-      adapter tests.
+- [x] (2026-05-20T04:10Z) Slice S4: Added the planner output
+      validator, deterministic fixture planner adapter, and tests proving valid
+      fixture outputs pass while missing templates, missing capabilities, unsafe
+      unblocked content, private preview assets, arbitrary code operations,
+      undeclared operation fields, unsupported support levels, planned
+      templates marked supported-now, blocked capabilities marked unblocked, and
+      supported-now plans with policy dispositions fail.
 - [ ] Slice S5: Add contract documentation and update this ExecPlan with
       outcomes.
 
@@ -250,6 +255,32 @@ user-visible behavior, which this plan currently forbids.
   template. A focused regression assertion now keeps social-sharing policy on
   the fixture capability list rather than the generic arcade template.
 
+- Observation: Registry-blocked capabilities must force a blocked support
+  outcome.
+  Evidence: The S4 pre-commit review found that `direct-online-chat` could be
+  marked `supported_with_constraints` with a policy disposition. The validator
+  now rejects registry-blocked capabilities unless `supportLevel` is
+  `blocked_for_safety`, and the reward-economy fixture that includes
+  `real-money-adjacent-rewards` now uses the blocked `no-template` outcome.
+
+- Observation: Blocked planner outputs must not retain a generation template.
+  Evidence: The S4 pre-commit review found that a `blocked_for_safety` plan
+  could still carry `pixi-top-down-adventure`. The validator now requires the
+  `no-template` sentinel for all blocked plans.
+
+- Observation: The planner contract needs closed nested schemas for safety
+  boundaries.
+  Evidence: The S4 pre-commit review found that a planner could hide operation
+  fields inside `intentFrame` and could mark a blocked plan as `allowed`. The
+  validator now rejects undeclared intent-frame keys and rejects blocked plans
+  with an allowed safety disposition.
+
+- Observation: Private preview URLs include signed Supabase storage paths.
+  Evidence: The S4 pre-commit review found that the validator only rejected the
+  API route and generic private markers, while existing previews can use
+  `/storage/v1/object/sign/image-previews/`. The private asset check now rejects
+  that signed preview path as well.
+
 ## Decision Log
 
 - Decision: The first implementation initiative is a contract and fixture
@@ -297,6 +328,13 @@ user-visible behavior, which this plan currently forbids.
   later merge to `main`.
   Date/Author: 2026-05-20, Tony/Codex.
 
+- Decision: A capability with registry status `blocked` requires
+  `blocked_for_safety` support.
+  Rationale: `requires_parent_or_policy_design` can describe why a blocked
+  outcome exists, but it must not downgrade direct chat, trading, or
+  monetization-adjacent systems into a merely constrained plan.
+  Date/Author: 2026-05-20, Codex.
+
 ## Outcomes & Retrospective
 
 Slice S1 added `lib/starter-prompts/types.ts`,
@@ -323,6 +361,15 @@ capabilities, planned templates are explicitly unavailable for live generation,
 fixture template IDs resolve for non-blocked fixtures, and `no-template` remains
 a blocked-outcome sentinel. Remaining slices still need to add the planner
 contract validator and contract documentation.
+
+Slice S4 added `lib/starter-prompts/plannerContract.ts` and
+`lib/starter-prompts/plannerContract.test.ts`. The validator accepts
+deterministic fixture-derived plans and rejects missing registry references,
+private preview assets, undeclared operation fields, unavailable live templates,
+blocked capabilities presented as unblocked, blocked plans that keep generation
+templates, blocked plans marked allowed, supported-now plans that still need
+policy design, and unsupported support levels. Remaining slices still need to
+add the developer-facing contract documentation.
 
 At completion, this section should state whether the repository now contains a
 tested starter prompt interpretation contract ready for a future New Game
@@ -677,6 +724,25 @@ S3 red/green evidence:
     Green result:
     Test Files  1 passed (1)
     Tests  5 passed (5)
+
+S4 red/green evidence:
+
+    Red command:
+    npx vitest run lib/starter-prompts/plannerContract.test.ts
+
+    Red result:
+    FAIL  lib/starter-prompts/plannerContract.test.ts
+    Error: Cannot find module './plannerContract' imported from
+    lib/starter-prompts/plannerContract.test.ts
+    Test Files  1 failed (1)
+    Tests  no tests
+
+    Green command:
+    npx vitest run lib/starter-prompts/plannerContract.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  16 passed (16)
 
 ## Interfaces and Dependencies
 
