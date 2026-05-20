@@ -30,21 +30,23 @@ outcomes.
 ## Progress
 
 - [x] (2026-05-20T02:50Z) Read `AGENTS.md`, `Todo.md`,
-  `docs/development/tdd-rules.md`, `docs/development/workflow.md`, and
-  `docs/development/PLANS.md`.
+      `docs/development/tdd-rules.md`, `docs/development/workflow.md`, and
+      `docs/development/PLANS.md`.
 - [x] (2026-05-20T02:50Z) Reviewed the starter prompt final architecture,
-  category index, and codebase alignment audit.
+      category index, and codebase alignment audit.
 - [x] (2026-05-20T02:50Z) Created this initial ExecPlan as a docs-only planning
-  artifact.
-- [ ] Slice S1: Add shared starter prompt contract types and a first fixture
-  set.
+      artifact.
+- [x] (2026-05-20T03:07Z) Slice S1: Added shared starter prompt
+      contract types, a first deterministic fixture set, and fixture tests that
+      verify prompt IDs, age bands, exact prompt text, category coverage, support
+      level coverage, safety disposition coverage, and complete expected outcomes.
 - [ ] Slice S2: Add the capability registry and support-level response
-  contract.
+      contract.
 - [ ] Slice S3: Add the template catalog contract for Pixi V1 starter drafts.
 - [ ] Slice S4: Add the prompt planner output validator and fake planner
-  adapter tests.
+      adapter tests.
 - [ ] Slice S5: Add contract documentation and update this ExecPlan with
-  outcomes.
+      outcomes.
 
 ## Parallelization Plan
 
@@ -221,6 +223,11 @@ user-visible behavior, which this plan currently forbids.
   jump higher, add a treasure chest containing a gem, and add a connected night
   forest scene.
 
+- Observation: S1 fixture tests should avoid ES2018-only regex features.
+  Evidence: `npx tsc --noEmit` rejected named capture groups in
+  `lib/starter-prompts/fixtures.test.ts` with TS1503 because the repository
+  TypeScript target is ES2017. The test now uses positional captures.
+
 ## Decision Log
 
 - Decision: The first implementation initiative is a contract and fixture
@@ -254,10 +261,21 @@ user-visible behavior, which this plan currently forbids.
   and delete useful reference behavior too early.
   Date/Author: 2026-05-20, Codex.
 
+- Decision: Use `no-template` as the S1 fixture sentinel for blocked prompts.
+  Rationale: Blocked prompts should not imply game generation. Later planner
+  and template-catalog slices must either preserve this sentinel explicitly or
+  replace it with a more formal blocked-plan shape in the same PR.
+  Date/Author: 2026-05-20, Codex.
+
 ## Outcomes & Retrospective
 
-This plan has not been implemented yet. When each slice lands, add a short
-entry here describing what changed, what tests proved, and what remains.
+Slice S1 added `lib/starter-prompts/types.ts`,
+`lib/starter-prompts/fixtures.ts`, and
+`lib/starter-prompts/fixtures.test.ts`. The new test proves that the first
+fixture set preserves source prompt IDs, age bands, and exact prompt text from
+the research corpus while covering every category, age band, support level, and
+safety disposition. Remaining slices still need to add the capability registry,
+template catalog, planner contract validator, and contract documentation.
 
 At completion, this section should state whether the repository now contains a
 tested starter prompt interpretation contract ready for a future New Game
@@ -556,6 +574,25 @@ Those files become relevant only in later initiatives that add the starter
 prompt UI, starter document generation, runtime modules, persistence changes,
 or support-level response changes.
 
+S1 red/green evidence:
+
+    Red command:
+    npx vitest run lib/starter-prompts/fixtures.test.ts
+
+    Red result:
+    FAIL  lib/starter-prompts/fixtures.test.ts
+    Error: Cannot find module './fixtures' imported from
+    lib/starter-prompts/fixtures.test.ts
+    Test Files  1 failed (1)
+    Tests  no tests
+
+    Green command:
+    npx vitest run lib/starter-prompts/fixtures.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  7 passed (7)
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in this initiative. Use TypeScript literal
@@ -721,3 +758,7 @@ code execution requests, or operations outside the future starter-plan schema.
   audit and final starter prompt architecture. The plan is intentionally scoped
   to contract, fixtures, and deterministic validation so Future Maker Studio can
   add starter prompt UI later without overpromising unsupported behavior.
+- 2026-05-20, Codex: Completed Slice S1 by adding shared starter prompt types,
+  deterministic research-backed fixtures, fixture tests, and S1 red/green
+  evidence. No user-visible behavior, UI, live AI call, Pixi runtime behavior,
+  legacy Platformer behavior, or manual game-content editing control changed.
