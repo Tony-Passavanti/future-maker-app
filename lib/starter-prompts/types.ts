@@ -123,5 +123,6 @@ export type StarterPromptFixture = {
   expectedSupportLevel: StarterPromptSupportLevel;
   expectedSafetyDisposition: StarterPromptSafetyDisposition;
   expectedTemplateId: string;
+  expectedCapabilityIds: string[];
   notes: string;
 };
