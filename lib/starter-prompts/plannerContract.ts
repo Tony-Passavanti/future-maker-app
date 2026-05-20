@@ -18,6 +18,7 @@ export type StarterPromptPlanIssueCode =
   | "blocked-plan-needs-reason"
   | "invalid-age-band"
   | "invalid-category"
+  | "invalid-plan-shape"
   | "missing-capability"
   | "missing-template"
   | "private-preview-asset"
@@ -76,6 +77,25 @@ const STARTER_PROMPT_INTENT_FRAME_KEYS = new Set([
   "theme",
 ]);
 
+const STARTER_PROMPT_PLAN_STRING_FIELDS = [
+  "ageBand",
+  "childFacingSummary",
+  "promptId",
+  "safetyDisposition",
+  "sourcePrompt",
+  "supportLevel",
+  "templateId",
+] as const;
+
+const STARTER_PROMPT_INTENT_FRAME_STRING_FIELDS = [
+  "ageBand",
+  "environment",
+  "objective",
+  "playerRole",
+  "primaryCategory",
+  "theme",
+] as const;
+
 export function buildFixtureStarterPromptPlan(
   fixture: StarterPromptFixture,
 ): StarterPromptPlan {
@@ -118,8 +138,25 @@ export function validateStarterPromptPlan(
   plan: StarterPromptPlan,
 ): StarterPromptPlanValidationResult {
   const issues: StarterPromptPlanValidationIssue[] = [];
+  const rawPlan = plan as unknown;
+  if (!isRecord(rawPlan)) {
+    return {
+      ok: false,
+      issues: [
+        {
+          code: "invalid-plan-shape",
+          path: "plan",
+          message: "Planner output must be an object.",
+        },
+      ],
+    };
+  }
 
-  for (const key of Object.keys(plan as Record<string, unknown>)) {
+  const planRecord = rawPlan;
+  const intentFrame = planRecord.intentFrame;
+  const intentFrameRecord = isRecord(intentFrame) ? intentFrame : null;
+
+  for (const key of Object.keys(planRecord)) {
     if (!STARTER_PROMPT_PLAN_KEYS.has(key)) {
       pushIssue(issues, {
         code: "arbitrary-code-operation",
@@ -130,14 +167,113 @@ export function validateStarterPromptPlan(
     }
   }
 
-  for (const key of Object.keys(plan.intentFrame as Record<string, unknown>)) {
-    if (!STARTER_PROMPT_INTENT_FRAME_KEYS.has(key)) {
+  if (intentFrameRecord === null) {
+    pushIssue(issues, {
+      code: "invalid-plan-shape",
+      path: "intentFrame",
+      message: "Planner outputs must include an intent frame object.",
+    });
+  } else {
+    for (const key of Object.keys(intentFrameRecord)) {
+      if (!STARTER_PROMPT_INTENT_FRAME_KEYS.has(key)) {
+        pushIssue(issues, {
+          code: "arbitrary-code-operation",
+          path: `intentFrame.${key}`,
+          message:
+            "Intent frames must not contain fields outside the starter intent schema.",
+        });
+      }
+    }
+  }
+
+  for (const field of STARTER_PROMPT_PLAN_STRING_FIELDS) {
+    validateStringField(planRecord[field], field, issues);
+  }
+
+  if (intentFrameRecord !== null) {
+    for (const field of STARTER_PROMPT_INTENT_FRAME_STRING_FIELDS) {
+      validateStringField(
+        intentFrameRecord[field],
+        `intentFrame.${field}`,
+        issues,
+      );
+    }
+  }
+
+  if (!Array.isArray(planRecord.capabilityIds)) {
+    pushIssue(issues, {
+      code: "invalid-plan-shape",
+      path: "capabilityIds",
+      message: "Planner capability IDs must be an array.",
+    });
+  }
+
+  if (!Array.isArray(planRecord.deferredRequests)) {
+    pushIssue(issues, {
+      code: "invalid-plan-shape",
+      path: "deferredRequests",
+      message: "Planner deferred requests must be an array.",
+    });
+  } else {
+    validateStringArray(
+      planRecord.deferredRequests,
+      "deferredRequests",
+      issues,
+    );
+  }
+
+  if (!Array.isArray(planRecord.blockedReasons)) {
+    pushIssue(issues, {
+      code: "invalid-plan-shape",
+      path: "blockedReasons",
+      message: "Planner blocked reasons must be an array.",
+    });
+  } else {
+    validateStringArray(planRecord.blockedReasons, "blockedReasons", issues);
+  }
+
+  const secondaryFacets = intentFrameRecord?.secondaryFacets;
+  if (intentFrameRecord !== null && !Array.isArray(secondaryFacets)) {
+    pushIssue(issues, {
+      code: "invalid-plan-shape",
+      path: "intentFrame.secondaryFacets",
+      message: "Intent-frame secondary facets must be an array.",
+    });
+  }
+
+  const requestedAssets = intentFrameRecord?.requestedAssets;
+  if (intentFrameRecord !== null && !Array.isArray(requestedAssets)) {
+    pushIssue(issues, {
+      code: "invalid-plan-shape",
+      path: "intentFrame.requestedAssets",
+      message: "Intent-frame requested assets must be an array.",
+    });
+  } else if (Array.isArray(requestedAssets)) {
+    validateStringArray(requestedAssets, "intentFrame.requestedAssets", issues);
+  }
+
+  for (const field of [
+    "constraints",
+    "contradictions",
+    "mechanics",
+    "safetyNotes",
+    "socialOrPersistenceRequests",
+  ]) {
+    if (
+      intentFrameRecord !== null &&
+      !Array.isArray(intentFrameRecord[field])
+    ) {
       pushIssue(issues, {
-        code: "arbitrary-code-operation",
-        path: `intentFrame.${key}`,
-        message:
-          "Intent frames must not contain fields outside the starter intent schema.",
+        code: "invalid-plan-shape",
+        path: `intentFrame.${field}`,
+        message: `Intent-frame ${field} must be an array.`,
       });
+    } else if (Array.isArray(intentFrameRecord?.[field])) {
+      validateStringArray(
+        intentFrameRecord[field] as unknown[],
+        `intentFrame.${field}`,
+        issues,
+      );
     }
   }
 
@@ -172,25 +308,27 @@ export function validateStarterPromptPlan(
   if (
     !includesString(
       STARTER_PROMPT_CATEGORY_IDS,
-      plan.intentFrame.primaryCategory,
+      intentFrameRecord?.primaryCategory,
     )
   ) {
     pushIssue(issues, {
       code: "invalid-category",
       path: "intentFrame.primaryCategory",
       message: `Unsupported category: ${String(
-        plan.intentFrame.primaryCategory,
+        intentFrameRecord?.primaryCategory,
       )}.`,
     });
   }
 
-  for (const [index, category] of plan.intentFrame.secondaryFacets.entries()) {
-    if (!includesString(STARTER_PROMPT_CATEGORY_IDS, category)) {
-      pushIssue(issues, {
-        code: "invalid-category",
-        path: `intentFrame.secondaryFacets.${index}`,
-        message: `Unsupported category: ${String(category)}.`,
-      });
+  if (Array.isArray(secondaryFacets)) {
+    for (const [index, category] of secondaryFacets.entries()) {
+      if (!includesString(STARTER_PROMPT_CATEGORY_IDS, category)) {
+        pushIssue(issues, {
+          code: "invalid-category",
+          path: `intentFrame.secondaryFacets.${index}`,
+          message: `Unsupported category: ${String(category)}.`,
+        });
+      }
     }
   }
 
@@ -264,7 +402,22 @@ function validateCapabilities(
   plan: StarterPromptPlan,
   issues: StarterPromptPlanValidationIssue[],
 ): void {
-  for (const [index, capabilityId] of plan.capabilityIds.entries()) {
+  const capabilityIds = (plan as unknown as Record<string, unknown>)
+    .capabilityIds;
+  if (!Array.isArray(capabilityIds)) {
+    return;
+  }
+
+  for (const [index, capabilityId] of capabilityIds.entries()) {
+    if (typeof capabilityId !== "string") {
+      pushIssue(issues, {
+        code: "invalid-plan-shape",
+        path: `capabilityIds.${index}`,
+        message: "Planner capability IDs must be strings.",
+      });
+      continue;
+    }
+
     const capability = getCapabilityById(capabilityId);
 
     if (capability === null) {
@@ -340,6 +493,7 @@ function validateSafetyDisposition(
 
   if (
     plan.supportLevel === "blocked_for_safety" &&
+    Array.isArray(plan.blockedReasons) &&
     plan.blockedReasons.length === 0
   ) {
     pushIssue(issues, {
@@ -354,7 +508,21 @@ function validateRequestedAssets(
   plan: StarterPromptPlan,
   issues: StarterPromptPlanValidationIssue[],
 ): void {
-  for (const [index, asset] of plan.intentFrame.requestedAssets.entries()) {
+  const intentFrame = (plan as unknown as Record<string, unknown>).intentFrame;
+  if (!isRecord(intentFrame) || !Array.isArray(intentFrame.requestedAssets)) {
+    return;
+  }
+
+  for (const [index, asset] of intentFrame.requestedAssets.entries()) {
+    if (typeof asset !== "string") {
+      pushIssue(issues, {
+        code: "invalid-plan-shape",
+        path: `intentFrame.requestedAssets.${index}`,
+        message: "Intent-frame requested assets must be strings.",
+      });
+      continue;
+    }
+
     if (isPrivatePreviewAsset(asset)) {
       pushIssue(issues, {
         code: "private-preview-asset",
@@ -390,9 +558,43 @@ function pushIssue(
   issues.push(issue);
 }
 
+function validateStringArray(
+  values: unknown[],
+  path: string,
+  issues: StarterPromptPlanValidationIssue[],
+): void {
+  for (const [index, value] of values.entries()) {
+    if (typeof value !== "string") {
+      pushIssue(issues, {
+        code: "invalid-plan-shape",
+        path: `${path}.${index}`,
+        message: `${path} must contain only strings.`,
+      });
+    }
+  }
+}
+
+function validateStringField(
+  value: unknown,
+  path: string,
+  issues: StarterPromptPlanValidationIssue[],
+): void {
+  if (typeof value !== "string") {
+    pushIssue(issues, {
+      code: "invalid-plan-shape",
+      path,
+      message: `${path} must be a string.`,
+    });
+  }
+}
+
 function includesString<TValue extends string>(
   values: readonly TValue[],
   value: unknown,
 ): value is TValue {
   return typeof value === "string" && values.includes(value as TValue);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

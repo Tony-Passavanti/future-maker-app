@@ -178,6 +178,59 @@ describe("starter prompt planner contract", () => {
     expectIssueCodes(plan, ["arbitrary-code-operation"]);
   });
 
+  it("rejects missing intent frames without throwing", () => {
+    const plan = {
+      ...buildFixtureStarterPromptPlan(STARTER_PROMPT_FIXTURES[6]),
+      intentFrame: null,
+    } as unknown as StarterPromptPlan;
+
+    expectIssueCodes(plan, ["invalid-plan-shape"]);
+  });
+
+  it("rejects malformed array fields without throwing", () => {
+    const validPlan = buildFixtureStarterPromptPlan(STARTER_PROMPT_FIXTURES[6]);
+    const plan = {
+      ...validPlan,
+      capabilityIds: "pixi-basic-collection",
+      intentFrame: {
+        ...validPlan.intentFrame,
+        requestedAssets:
+          "https://example.supabase.co/storage/v1/object/sign/image-previews/previews/asset-123.png?token=secret",
+        secondaryFacets: "arcade-action",
+      },
+    } as unknown as StarterPromptPlan;
+
+    expectIssueCodes(plan, ["invalid-plan-shape"]);
+  });
+
+  it("rejects non-string values inside string array fields", () => {
+    const validPlan = buildFixtureStarterPromptPlan(STARTER_PROMPT_FIXTURES[6]);
+    const plan = {
+      ...validPlan,
+      deferredRequests: [{ operation: "writeFile", path: "app/page.tsx" }],
+      intentFrame: {
+        ...validPlan.intentFrame,
+        mechanics: [{ operation: "writeFile", path: "app/page.tsx" }],
+      },
+    } as unknown as StarterPromptPlan;
+
+    expectIssueCodes(plan, ["invalid-plan-shape"]);
+  });
+
+  it("rejects operation objects inside scalar string fields", () => {
+    const validPlan = buildFixtureStarterPromptPlan(STARTER_PROMPT_FIXTURES[6]);
+    const plan = {
+      ...validPlan,
+      childFacingSummary: { operation: "writeFile", path: "app/page.tsx" },
+      intentFrame: {
+        ...validPlan.intentFrame,
+        objective: { operation: "writeFile", path: "app/page.tsx" },
+      },
+    } as unknown as StarterPromptPlan;
+
+    expectIssueCodes(plan, ["invalid-plan-shape"]);
+  });
+
   it("rejects unsupported support levels", () => {
     const plan = {
       ...buildFixtureStarterPromptPlan(STARTER_PROMPT_FIXTURES[6]),

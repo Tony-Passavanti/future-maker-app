@@ -56,7 +56,8 @@ outcomes.
       unblocked content, private preview assets, arbitrary code operations,
       undeclared operation fields, unsupported support levels, planned
       templates marked supported-now, blocked capabilities marked unblocked, and
-      supported-now plans with policy dispositions fail.
+      malformed planner output shapes, array values, or scalar values fail
+      without throwing.
 - [ ] Slice S5: Add contract documentation and update this ExecPlan with
       outcomes.
 
@@ -281,6 +282,23 @@ user-visible behavior, which this plan currently forbids.
   `/storage/v1/object/sign/image-previews/`. The private asset check now rejects
   that signed preview path as well.
 
+- Observation: Planner output shape validation must happen before traversal.
+  Evidence: The GitHub S4 review found that `intentFrame: null` and malformed
+  array fields could throw during validation. The validator now returns
+  `invalid-plan-shape` issues for malformed top-level output, missing
+  intent-frame objects, and non-array contract fields before iterating them.
+
+- Observation: Contract arrays must reject non-string elements.
+  Evidence: The S4 follow-up pre-commit review found that operation objects
+  could be hidden inside allowed `string[]` fields. The validator now checks
+  top-level and intent-frame string arrays element-by-element.
+
+- Observation: Contract scalar fields must reject non-string values.
+  Evidence: The S4 follow-up pre-commit review found that operation objects
+  could be hidden inside allowed scalar fields such as `childFacingSummary` or
+  `intentFrame.objective`. The validator now checks top-level and intent-frame
+  scalar string fields before returning success.
+
 ## Decision Log
 
 - Decision: The first implementation initiative is a contract and fixture
@@ -368,8 +386,9 @@ deterministic fixture-derived plans and rejects missing registry references,
 private preview assets, undeclared operation fields, unavailable live templates,
 blocked capabilities presented as unblocked, blocked plans that keep generation
 templates, blocked plans marked allowed, supported-now plans that still need
-policy design, and unsupported support levels. Remaining slices still need to
-add the developer-facing contract documentation.
+policy design, malformed planner shapes, non-string array elements, and
+non-string scalar fields. Remaining slices still need to add the developer-facing
+contract documentation.
 
 At completion, this section should state whether the repository now contains a
 tested starter prompt interpretation contract ready for a future New Game
@@ -742,7 +761,7 @@ S4 red/green evidence:
 
     Green result:
     Test Files  1 passed (1)
-    Tests  16 passed (16)
+    Tests  20 passed (20)
 
 ## Interfaces and Dependencies
 
