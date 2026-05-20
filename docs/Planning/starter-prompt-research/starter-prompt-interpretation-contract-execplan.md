@@ -40,8 +40,11 @@ outcomes.
       contract types, a first deterministic fixture set, and fixture tests that
       verify prompt IDs, age bands, exact prompt text, category coverage, support
       level coverage, safety disposition coverage, and complete expected outcomes.
-- [ ] Slice S2: Add the capability registry and support-level response
-      contract.
+- [x] (2026-05-20T03:30Z) Slice S2: Added the capability registry, fixture
+      expected capability IDs, registry lookup helpers, and tests proving that
+      fixture capabilities resolve, IDs are stable, unavailable capabilities are
+      not reported as supported now, and current Pixi V1 capabilities stay
+      distinct from planned future capabilities.
 - [ ] Slice S3: Add the template catalog contract for Pixi V1 starter drafts.
 - [ ] Slice S4: Add the prompt planner output validator and fake planner
       adapter tests.
@@ -230,6 +233,12 @@ user-visible behavior, which this plan currently forbids.
   `lib/starter-prompts/fixtures.test.ts` with TS1503 because the repository
   TypeScript target is ES2017. The test now uses positional captures.
 
+- Observation: Social fixture capability IDs should stay semantically narrow.
+  Evidence: The S2 pre-commit review caught the chat/friend-invite/private-room
+  fixture using `safe-item-trading`, which did not match the prompt. A focused
+  regression assertion now keeps that fixture on `child-safe-social-sharing`
+  plus `direct-online-chat`.
+
 ## Decision Log
 
 - Decision: The first implementation initiative is a contract and fixture
@@ -286,6 +295,15 @@ fixture set preserves source prompt IDs, age bands, and exact prompt text from
 the research corpus while covering every category, age band, support level, and
 safety disposition. Remaining slices still need to add the capability registry,
 template catalog, planner contract validator, and contract documentation.
+
+Slice S2 added `lib/starter-prompts/capabilityRegistry.ts`,
+`lib/starter-prompts/capabilityRegistry.test.ts`, and fixture-level expected
+capability IDs. The new test proves that every fixture capability resolves to a
+registry entry, capability IDs remain unique and sorted, unavailable
+capabilities are not reported as supported now, and the current Pixi V1
+capability set is separate from deferred or blocked future systems. Remaining
+slices still need to add the template catalog, planner contract validator, and
+contract documentation.
 
 At completion, this section should state whether the repository now contains a
 tested starter prompt interpretation contract ready for a future New Game
@@ -603,6 +621,25 @@ S1 red/green evidence:
     Test Files  1 passed (1)
     Tests  7 passed (7)
 
+S2 red/green evidence:
+
+    Red command:
+    npx vitest run lib/starter-prompts/capabilityRegistry.test.ts
+
+    Red result:
+    FAIL  lib/starter-prompts/capabilityRegistry.test.ts
+    Error: Cannot find module './capabilityRegistry' imported from
+    lib/starter-prompts/capabilityRegistry.test.ts
+    Test Files  1 failed (1)
+    Tests  no tests
+
+    Green command:
+    npx vitest run lib/starter-prompts/capabilityRegistry.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  6 passed (6)
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in this initiative. Use TypeScript literal
@@ -775,3 +812,7 @@ code execution requests, or operations outside the future starter-plan schema.
 - 2026-05-20, Codex: Updated the plan to target the integration branch
   `feat/starter-prompt-contract` after Tony requested that every slice merge
   through a PR into a feature branch that holds the larger changes.
+- 2026-05-20, Codex: Completed Slice S2 by adding the capability registry,
+  fixture expected capability IDs, lookup helpers, tests, and S2 red/green
+  evidence. No user-visible behavior, UI, live AI call, Pixi runtime behavior,
+  legacy Platformer behavior, or manual game-content editing control changed.
