@@ -56,6 +56,17 @@ describe("starter template catalog", () => {
     }
   });
 
+  it("keeps the planned arcade loop independent from social sharing policy", () => {
+    const arcadeTemplate = getStarterTemplateById("planned-arcade-loop");
+
+    expect(arcadeTemplate?.capabilityIds).not.toContain(
+      "child-safe-social-sharing",
+    );
+    expect(arcadeTemplate?.constraints.join(" ")).not.toContain(
+      "sharing policy",
+    );
+  });
+
   it("uses valid Pixi V1 template metadata", () => {
     const templateIds = STARTER_TEMPLATE_CATALOG.map(({ id }) => id);
 

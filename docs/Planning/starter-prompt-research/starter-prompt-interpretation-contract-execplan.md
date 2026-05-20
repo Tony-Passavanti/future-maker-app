@@ -243,6 +243,13 @@ user-visible behavior, which this plan currently forbids.
   regression assertion now keeps that fixture on `child-safe-social-sharing`
   plus `direct-online-chat`.
 
+- Observation: Generic templates should not inherit policy capabilities from
+  one fixture that uses them.
+  Evidence: The GitHub S3 review caught `planned-arcade-loop` requiring
+  `child-safe-social-sharing` because a leaderboard fixture also uses that
+  template. A focused regression assertion now keeps social-sharing policy on
+  the fixture capability list rather than the generic arcade template.
+
 ## Decision Log
 
 - Decision: The first implementation initiative is a contract and fixture

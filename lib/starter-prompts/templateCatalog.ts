@@ -36,16 +36,12 @@ export const STARTER_TEMPLATE_CATALOG = [
     availability: "planned",
     engine: "pixi-top-down-v1",
     categoryIds: ["arcade-action", "multiplayer-sharing-persistence"],
-    capabilityIds: [
-      "arcade-score-timer-loop",
-      "child-safe-social-sharing",
-      "pixi-basic-collection",
-    ],
+    capabilityIds: ["arcade-score-timer-loop", "pixi-basic-collection"],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
     summaryPattern:
       "Make a fast collection challenge with points or timing once arcade systems exist.",
     constraints: [
-      "Not available for live generation until score, timer, and sharing policy systems exist.",
+      "Not available for live generation until score and timer systems exist.",
       "Use a top-down collection quest as the current substitute.",
     ],
   },
