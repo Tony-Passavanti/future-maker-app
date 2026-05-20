@@ -45,7 +45,11 @@ outcomes.
       fixture capabilities resolve, IDs are stable, unavailable capabilities are
       not reported as supported now, and current Pixi V1 capabilities stay
       distinct from planned future capabilities.
-- [ ] Slice S3: Add the template catalog contract for Pixi V1 starter drafts.
+- [x] (2026-05-20T03:46Z) Slice S3: Added the starter template catalog,
+      template lookup helper, and tests proving that available templates only
+      reference supported-now capabilities, planned templates are marked
+      unavailable for live generation, and fixture template IDs resolve unless
+      the fixture is blocked.
 - [ ] Slice S4: Add the prompt planner output validator and fake planner
       adapter tests.
 - [ ] Slice S5: Add contract documentation and update this ExecPlan with
@@ -304,6 +308,14 @@ capabilities are not reported as supported now, and the current Pixi V1
 capability set is separate from deferred or blocked future systems. Remaining
 slices still need to add the template catalog, planner contract validator, and
 contract documentation.
+
+Slice S3 added `lib/starter-prompts/templateCatalog.ts` and
+`lib/starter-prompts/templateCatalog.test.ts`. The new test proves that the
+available Pixi top-down adventure template references only supported-now
+capabilities, planned templates are explicitly unavailable for live generation,
+fixture template IDs resolve for non-blocked fixtures, and `no-template` remains
+a blocked-outcome sentinel. Remaining slices still need to add the planner
+contract validator and contract documentation.
 
 At completion, this section should state whether the repository now contains a
 tested starter prompt interpretation contract ready for a future New Game
@@ -640,6 +652,25 @@ S2 red/green evidence:
     Test Files  1 passed (1)
     Tests  6 passed (6)
 
+S3 red/green evidence:
+
+    Red command:
+    npx vitest run lib/starter-prompts/templateCatalog.test.ts
+
+    Red result:
+    FAIL  lib/starter-prompts/templateCatalog.test.ts
+    Error: Cannot find module './templateCatalog' imported from
+    lib/starter-prompts/templateCatalog.test.ts
+    Test Files  1 failed (1)
+    Tests  no tests
+
+    Green command:
+    npx vitest run lib/starter-prompts/templateCatalog.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  5 passed (5)
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in this initiative. Use TypeScript literal
@@ -816,3 +847,7 @@ code execution requests, or operations outside the future starter-plan schema.
   fixture expected capability IDs, lookup helpers, tests, and S2 red/green
   evidence. No user-visible behavior, UI, live AI call, Pixi runtime behavior,
   legacy Platformer behavior, or manual game-content editing control changed.
+- 2026-05-20, Codex: Completed Slice S3 by adding the template catalog, lookup
+  helper, tests, and S3 red/green evidence. No user-visible behavior, UI, live
+  AI call, Pixi runtime behavior, legacy Platformer behavior, or manual
+  game-content editing control changed.

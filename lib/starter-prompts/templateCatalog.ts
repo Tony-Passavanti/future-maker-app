@@ -1,0 +1,187 @@
+import type { StarterTemplateCatalogEntry } from "./types";
+
+export const STARTER_TEMPLATE_CATALOG = [
+  {
+    id: "pixi-top-down-adventure",
+    name: "Pixi Top-Down Adventure",
+    availability: "available",
+    engine: "pixi-top-down-v1",
+    categoryIds: [
+      "arcade-action",
+      "platformer-obstacle",
+      "puzzle-logic",
+      "story-adventure-rpg",
+    ],
+    capabilityIds: [
+      "pixi-basic-collection",
+      "pixi-basic-interaction",
+      "pixi-basic-movement",
+      "pixi-bundled-asset-library",
+      "pixi-container-rewards",
+      "pixi-scene-transitions",
+      "pixi-top-down-adventure-shell",
+    ],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a small top-down adventure where the player explores, collects items, and reaches a clear goal.",
+    constraints: [
+      "Uses the current Pixi V1 top-down engine.",
+      "Keeps the first draft to a bounded single-player scene.",
+      "Does not add manual game-content editing controls.",
+    ],
+  },
+  {
+    id: "planned-arcade-loop",
+    name: "Planned Arcade Loop",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["arcade-action", "multiplayer-sharing-persistence"],
+    capabilityIds: [
+      "arcade-score-timer-loop",
+      "child-safe-social-sharing",
+      "pixi-basic-collection",
+    ],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a fast collection challenge with points or timing once arcade systems exist.",
+    constraints: [
+      "Not available for live generation until score, timer, and sharing policy systems exist.",
+      "Use a top-down collection quest as the current substitute.",
+    ],
+  },
+  {
+    id: "planned-customization-room",
+    name: "Planned Customization Room",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["customization-style"],
+    capabilityIds: [
+      "pixi-approved-generated-prop-assets",
+      "pixi-bundled-asset-library",
+      "safe-customization-asset-swaps",
+    ],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a safe dressing or decoration room using approved starter asset choices.",
+    constraints: [
+      "Not available for live generation until bounded customization options are designed.",
+      "Must not reintroduce manual game-content editing controls.",
+    ],
+  },
+  {
+    id: "planned-management-room",
+    name: "Planned Management Room",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["tycoon-management"],
+    capabilityIds: [
+      "management-economy-systems",
+      "real-money-adjacent-rewards",
+    ],
+    ageBands: ["8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a simple shop or helper room after economy and reward policies exist.",
+    constraints: [
+      "Not available for live generation until economy and real-money-adjacent policy design exists.",
+      "Must not include ads, purchases, paid currency, or trading.",
+    ],
+  },
+  {
+    id: "planned-pet-room",
+    name: "Planned Pet Room",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["pets-creatures"],
+    capabilityIds: ["pet-care-state"],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a friendly pet room after creature state and care actions exist.",
+    constraints: [
+      "Not available for live generation until pet state and care actions exist.",
+      "Use a friendly companion or rescue quest as the current substitute.",
+    ],
+  },
+  {
+    id: "planned-puzzle-room",
+    name: "Planned Puzzle Room",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["puzzle-logic"],
+    capabilityIds: ["pixi-basic-interaction", "simple-puzzle-interactions"],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a small room with one clear interaction puzzle and a visible reward.",
+    constraints: [
+      "Not available for live generation until puzzle-state rules are validated.",
+      "Keep the first draft to one simple interaction chain.",
+    ],
+  },
+  {
+    id: "planned-racing-loop",
+    name: "Planned Racing Loop",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["racing-sports"],
+    capabilityIds: ["racing-driving-systems"],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a short racing challenge once vehicle movement and finish rules exist.",
+    constraints: [
+      "Not available for live generation until racing and vehicle systems exist.",
+      "Use a top-down collection route as the current substitute.",
+    ],
+  },
+  {
+    id: "planned-rhythm-room",
+    name: "Planned Rhythm Room",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["music-rhythm"],
+    capabilityIds: ["rhythm-timing-systems"],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a rhythm challenge after beat maps and audio timing systems exist.",
+    constraints: [
+      "Not available for live generation until rhythm timing systems exist.",
+      "Use a music-themed collection quest as the current substitute.",
+    ],
+  },
+  {
+    id: "planned-safe-arena",
+    name: "Planned Safe Arena",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["combat-bosses"],
+    capabilityIds: ["safe-combat-encounters"],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a nonviolent arena where the player helps, dodges, or befriends a challenge character.",
+    constraints: [
+      "Not available for live generation until safe encounter rules are validated.",
+      "Must avoid realistic weapons, injury, gore, and punitive framing.",
+    ],
+  },
+  {
+    id: "planned-sandbox-room",
+    name: "Planned Sandbox Room",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["sandbox-building"],
+    capabilityIds: ["sandbox-building-systems"],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a themed building room after safe placement and persistence systems exist.",
+    constraints: [
+      "Not available for live generation until placement and persistence systems exist.",
+      "Use a small prebuilt themed scene as the current substitute.",
+    ],
+  },
+] as const satisfies readonly StarterTemplateCatalogEntry[];
+
+export function getStarterTemplateById(
+  id: string,
+): StarterTemplateCatalogEntry | null {
+  return (
+    STARTER_TEMPLATE_CATALOG.find((template) => template.id === id) ?? null
+  );
+}

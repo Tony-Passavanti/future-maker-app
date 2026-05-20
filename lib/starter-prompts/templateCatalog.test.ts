@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  getCapabilityById,
+  isCapabilitySupportedNow,
+} from "./capabilityRegistry";
+import { STARTER_PROMPT_FIXTURES } from "./fixtures";
+import {
+  getStarterTemplateById,
+  STARTER_TEMPLATE_CATALOG,
+} from "./templateCatalog";
+import { STARTER_PROMPT_AGE_BANDS, STARTER_PROMPT_CATEGORY_IDS } from "./types";
+
+describe("starter template catalog", () => {
+  it("keeps every available template on supported-now capabilities", () => {
+    const availableTemplates = STARTER_TEMPLATE_CATALOG.filter(
+      ({ availability }) => availability === "available",
+    );
+
+    expect(availableTemplates.length).toBeGreaterThan(0);
+
+    for (const template of availableTemplates) {
+      for (const capabilityId of template.capabilityIds) {
+        expect(isCapabilitySupportedNow(capabilityId)).toBe(true);
+      }
+    }
+  });
+
+  it("resolves every non-blocked fixture expected template", () => {
+    for (const fixture of STARTER_PROMPT_FIXTURES) {
+      if (fixture.expectedTemplateId === "no-template") {
+        continue;
+      }
+
+      expect(getStarterTemplateById(fixture.expectedTemplateId)).toEqual(
+        expect.objectContaining({
+          id: fixture.expectedTemplateId,
+        }),
+      );
+    }
+  });
+
+  it("marks planned templates as unavailable for live generation", () => {
+    const plannedTemplates = STARTER_TEMPLATE_CATALOG.filter(
+      ({ availability }) => availability === "planned",
+    );
+
+    expect(plannedTemplates.length).toBeGreaterThan(0);
+
+    for (const template of plannedTemplates) {
+      expect(template.constraints).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining("Not available for live generation"),
+        ]),
+      );
+    }
+  });
+
+  it("uses valid Pixi V1 template metadata", () => {
+    const templateIds = STARTER_TEMPLATE_CATALOG.map(({ id }) => id);
+
+    expect(new Set(templateIds).size).toBe(templateIds.length);
+    expect(templateIds).toEqual([...templateIds].sort());
+
+    for (const template of STARTER_TEMPLATE_CATALOG) {
+      expect(template.name.trim()).not.toBe("");
+      expect(template.engine).toBe("pixi-top-down-v1");
+      expect(template.summaryPattern.trim()).not.toBe("");
+      expect(template.categoryIds.length).toBeGreaterThan(0);
+      expect(template.ageBands.length).toBeGreaterThan(0);
+      expect(template.capabilityIds.length).toBeGreaterThan(0);
+
+      for (const ageBand of template.ageBands) {
+        expect(STARTER_PROMPT_AGE_BANDS).toContain(ageBand);
+      }
+
+      for (const categoryId of template.categoryIds) {
+        expect(STARTER_PROMPT_CATEGORY_IDS).toContain(categoryId);
+      }
+
+      for (const capabilityId of template.capabilityIds) {
+        expect(getCapabilityById(capabilityId)).toEqual(
+          expect.objectContaining({ id: capabilityId }),
+        );
+      }
+    }
+  });
+
+  it("does not expose a template for blocked outcomes", () => {
+    expect(getStarterTemplateById("no-template")).toBeNull();
+  });
+});
