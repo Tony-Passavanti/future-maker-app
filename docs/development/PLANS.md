@@ -27,6 +27,14 @@ currently eligible parallel slices, without asking for routine confirmation. If
 any condition is missing, the agent should ask only for the missing decision and
 then continue once it is resolved.
 
+For a multi-slice initiative that uses a named integration branch, the ExecPlan
+must also state the final integration step: after all slice PRs merge into the
+integration branch, open a PR from that integration branch to `main`, complete
+the required checks and GitHub PR reviewer cycle on that final PR, resolve or
+respond to findings, and leave the PR unmerged for Tony's final review. Agents
+must not merge that final PR into `main` unless Tony explicitly approves the
+merge.
+
 When this document says to commit frequently, apply that within the repository workflow in `docs/development/workflow.md`: keep commits coherent, preserve one slice per PR, run the required local review and verification before committing non-documentation changes, and use the GitHub PR reviewer loop before merging.
 
 ## How to use ExecPlans and PLANS.md
@@ -110,6 +118,8 @@ For each slice, state:
 - the validation commands required before review
 - whether it updates `docs/product/working-features.md` or defers that update
   to a named serialized slice
+- for the full initiative, how the final integration-branch PR to `main` will be
+  opened, reviewed, and left for Tony's final review
 
 Shared-risk files are files where small edits can affect many slices or create
 merge conflicts even when the code compiles. They are serialized by default.

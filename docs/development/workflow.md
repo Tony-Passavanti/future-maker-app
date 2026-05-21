@@ -43,7 +43,12 @@ Executing a ready accepted plan is autonomous by default. A plan is ready when:
 When those conditions are met, proceed through branch creation, TDD,
 verification, local review, commit, push, PR creation or update, GitHub reviewer
 polling, review fixes, and allowed squash-merge without asking for routine
-confirmation. If a plan is not ready, ask only for the specific missing decision
+confirmation. For a multi-slice initiative that uses a named integration
+branch, also proceed through opening or updating the final integration-branch PR
+against `main`, completing the same required checks and GitHub reviewer cycle,
+and fixing or responding to review findings. Stop before merging that final PR
+to `main`; leave it open for Tony's final review unless Tony explicitly approves
+the merge. If a plan is not ready, ask only for the specific missing decision
 that blocks implementation.
 
 ### Parallel planning
@@ -79,6 +84,11 @@ if the plan does not name a slice as parallel-eligible, run it in order.
   branch and target PRs back to that branch. Example: `feat/new-engine-v1` is
   the Pixi/new-engine integration branch, so its slice branches start from and
   target `feat/new-engine-v1`, not `main`.
+- After all planned slice PRs have merged into a named integration branch, open
+  a final PR from that integration branch to `main`. Complete the normal PR
+  checks and GitHub reviewer loop there, then leave the PR open for Tony's final
+  review. Do not merge the integration branch into `main` unless Tony explicitly
+  approves that merge.
 
 ### Parallel agents and worktrees
 
@@ -153,6 +163,12 @@ Format: `<type>: <subject>`
 - **Squash-merge to the PR base branch.** The base is usually `main`, but can be
   a named integration branch such as `feat/new-engine-v1`. Never merge an
   integration branch into `main` without Tony's explicit approval.
+- **Finish integration work with a reviewed PR to `main`.** For a multi-slice
+  initiative whose slice PRs target an integration branch, the final workflow
+  step is a PR from the integration branch to `main`. The agent should complete
+  required checks, GitHub reviewer polling, review fixes, and PR updates on that
+  final PR, but must leave it unmerged for Tony's final review unless Tony
+  explicitly approves the merge.
 - **Write the squash commit carefully.** It becomes the canonical history entry
   on the base branch.
 - **Self-review counts as review** while this is a solo project. Walk the
@@ -216,6 +232,9 @@ Rules:
 - If the reviewer bot gives a thumbs-up, or if 15 minutes pass after the latest
   push with no reviewer comments, required checks are green or not configured,
   and branch protection allows the merge, the PR may be merged.
+- Exception: a final integration-branch PR to `main` may not be merged by the
+  agent after the reviewer loop completes. Leave that PR open for Tony's final
+  review unless Tony explicitly approves merging it.
 
 This GitHub PR reviewer wait is separate from the local pre-commit Codex review
 loop below. Non-documentation changes need both.
@@ -329,6 +348,8 @@ ready accepted plan:**
 - Starting Docker / `supabase start` / `supabase stop`
 - `git push`, creating PRs, updating PRs, and merging PRs into the authorized
   base branch
+- opening or updating the final integration-branch PR to `main` and completing
+  its review cycle; merging that PR still requires Tony's explicit approval
 - Installing new dependencies (`npm install <pkg>`) that are named by the active
   plan or documented in the dependency decision log
 - Deleting merged slice branches created during the active autonomous run
