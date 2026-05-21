@@ -141,8 +141,12 @@ architecture decisions blocking the first slice.
 For a ready accepted plan, agents continue without separate confirmation for
 routine local execution, branch creation, GitHub PR creation and updates,
 reviewer polling, review-comment responses, follow-up commits, allowed package
-installs, and squash-merges into the authorized PR base branch. If the plan is
-not ready, ask only for the missing decision needed to make it ready.
+installs, and squash-merges into the authorized PR base branch. When a
+multi-slice initiative uses a named integration branch, the final autonomous
+step is to open or update a PR from that integration branch to `main`, run the
+same required checks and GitHub reviewer cycle on that PR, resolve or respond to
+review findings, and then leave the PR unmerged for Tony's final review. If the
+plan is not ready, ask only for the missing decision needed to make it ready.
 
 Autonomous execution never permits:
 
@@ -174,6 +178,15 @@ inside an accepted parallel ExecPlan where that file is explicitly assigned to a
 later serialized integration or documentation slice. Call the exception out in
 the PR description.
 
+## Required After Each Multi-Slice Integration Plan
+
+When all slice PRs for a named integration branch have merged, open a final PR
+from the integration branch to `main`. Run the full GitHub PR review cycle on
+that final PR: wait for required checks, poll reviewer comments and reactions,
+respond to or fix findings, and rerun verification after follow-up pushes. Do
+not merge the final PR into `main` unless Tony gives explicit approval for that
+merge. Leave the reviewed PR open for Tony's final review.
+
 ## Locked Decisions
 
 See `Todo.md` -> "Decisions locked". Do not re-open these without a concrete
@@ -193,6 +206,8 @@ See `docs/development/workflow.md` for the canonical details. Current decisions:
 - Feature branches use `<type>/<short-slug>`.
 - Long-running integration branches are allowed when Tony or a planning doc
   explicitly names one.
+- Completed integration branches open a final PR to `main`, complete the PR
+  review cycle there, and wait for Tony before merging.
 - Parallel implementation agents use separate worktrees, separate branches, and
   disjoint file ownership.
 - ExecPlans for multi-agent initiatives identify dependency ordering,

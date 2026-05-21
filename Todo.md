@@ -57,7 +57,7 @@ Add **on demand** as each component gets a live caller (per the no-abstraction-w
 
 ## ✅ 4. Set up git remote + push to GitHub
 
-**Done.** Repo at `https://github.com/Tony-Passavanti/future-maker-app`. Squash-merge to `main` is the policy; pre-commit Codex review loop in place (see `workflow.md`).
+**Done.** Repo at `https://github.com/Tony-Passavanti/future-maker-app`. Branch and merge policy lives in `docs/development/workflow.md`; pre-commit Codex review loop is in place.
 
 ⏭️ **Vercel preview deploys** — still TODO; planned for Day 10 alongside the demo-grade deploy.
 
