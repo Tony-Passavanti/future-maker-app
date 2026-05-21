@@ -305,6 +305,29 @@ export function validateStarterPromptPlan(
     });
   }
 
+  const intentFrameAgeBand = intentFrameRecord?.ageBand;
+  if (
+    intentFrameRecord !== null &&
+    !includesString(STARTER_PROMPT_AGE_BANDS, intentFrameAgeBand)
+  ) {
+    pushIssue(issues, {
+      code: "invalid-age-band",
+      path: "intentFrame.ageBand",
+      message: `Unsupported intent-frame age band: ${String(
+        intentFrameAgeBand,
+      )}.`,
+    });
+  } else if (
+    includesString(STARTER_PROMPT_AGE_BANDS, plan.ageBand) &&
+    intentFrameAgeBand !== plan.ageBand
+  ) {
+    pushIssue(issues, {
+      code: "invalid-age-band",
+      path: "intentFrame.ageBand",
+      message: "Intent-frame age band must match the plan age band.",
+    });
+  }
+
   if (
     !includesString(
       STARTER_PROMPT_CATEGORY_IDS,

@@ -240,6 +240,28 @@ describe("starter prompt planner contract", () => {
     expectIssueCodes(plan, ["unsupported-support-level"]);
   });
 
+  it("rejects unsupported or mismatched intent-frame age bands", () => {
+    const validPlan = buildFixtureStarterPromptPlan(STARTER_PROMPT_FIXTURES[6]);
+    const mismatchedAgeBand = validPlan.ageBand === "5-7" ? "8-10" : "5-7";
+    const unsupportedIntentAgeBandPlan = {
+      ...validPlan,
+      intentFrame: {
+        ...validPlan.intentFrame,
+        ageBand: "18-99",
+      },
+    } as unknown as StarterPromptPlan;
+    const mismatchedIntentAgeBandPlan = {
+      ...validPlan,
+      intentFrame: {
+        ...validPlan.intentFrame,
+        ageBand: mismatchedAgeBand,
+      },
+    } satisfies StarterPromptPlan;
+
+    expectIssueCodes(unsupportedIntentAgeBandPlan, ["invalid-age-band"]);
+    expectIssueCodes(mismatchedIntentAgeBandPlan, ["invalid-age-band"]);
+  });
+
   it("rejects supported-now plans that depend on unavailable capabilities", () => {
     const plan = {
       ...buildFixtureStarterPromptPlan(STARTER_PROMPT_FIXTURES[6]),

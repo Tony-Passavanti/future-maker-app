@@ -60,6 +60,9 @@ outcomes.
       without throwing.
 - [x] (2026-05-20T05:12Z) Slice S5: Added the developer-facing starter
       prompt contract reference and closed this ExecPlan's outcomes.
+- [x] (2026-05-21T02:43Z) PR #150 review follow-up: tightened the planner
+      validator so `intentFrame.ageBand` must be supported and must match the
+      top-level starter plan age band.
 
 ## Parallelization Plan
 
@@ -299,6 +302,12 @@ user-visible behavior, which this plan currently forbids.
   `intentFrame.objective`. The validator now checks top-level and intent-frame
   scalar string fields before returning success.
 
+- Observation: Intent-frame age bands must be validated independently.
+  Evidence: The PR #150 GitHub review found that the validator checked the
+  top-level `ageBand` but accepted any string in `intentFrame.ageBand`. The
+  validator now rejects unsupported intent-frame age bands and mismatches
+  between the intent frame and top-level plan.
+
 ## Decision Log
 
 - Decision: The first implementation initiative is a contract and fixture
@@ -386,9 +395,10 @@ deterministic fixture-derived plans and rejects missing registry references,
 private preview assets, undeclared operation fields, unavailable live templates,
 blocked capabilities presented as unblocked, blocked plans that keep generation
 templates, blocked plans marked allowed, supported-now plans that still need
-policy design, malformed planner shapes, non-string array elements, and
-non-string scalar fields. Remaining slices still need to add the developer-facing
-contract documentation.
+policy design, malformed planner shapes, non-string array elements, non-string
+scalar fields, unsupported intent-frame age bands, and mismatches between the
+intent-frame age band and top-level plan age band. Remaining slices still need
+to add the developer-facing contract documentation.
 
 Slice S5 added
 `docs/Planning/starter-prompt-research/starter-prompt-contract-reference.md` and
@@ -408,7 +418,7 @@ changes them:
   capabilities, and `allowed` safety disposition.
 - Planner output is untrusted and must be validated for closed-schema shape,
   scalar types, string-array element types, private preview asset references, and
-  safety/template/capability consistency before a future slice uses it.
+  safety/template/capability/age-band consistency before a future slice uses it.
 - `docs/product/working-features.md` is unchanged because no slice in this
   initiative shipped user-visible behavior.
 
@@ -964,3 +974,8 @@ code execution requests, or operations outside the future starter-plan schema.
   helper, tests, and S3 red/green evidence. No user-visible behavior, UI, live
   AI call, Pixi runtime behavior, legacy Platformer behavior, or manual
   game-content editing control changed.
+- 2026-05-21, Codex: Addressed PR #150 review feedback by adding a planner
+  validator regression test and implementation for unsupported or mismatched
+  `intentFrame.ageBand` values. No user-visible behavior, UI, live AI call,
+  Pixi runtime behavior, legacy Platformer behavior, or manual game-content
+  editing control changed.
