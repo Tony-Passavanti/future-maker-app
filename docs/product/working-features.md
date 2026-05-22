@@ -405,15 +405,15 @@ The actions check the signed-in parent and verify the project is visible through
 Reached via the **Play** button on `/my-account`. Lists the active child's projects as polished cards (newest-edited first) with last-edited metadata and explicit open-editor actions, or a branded empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim — no service role used here.
 
 - Route: `app/(app)/my-games/page.tsx`
-- Action: `app/(app)/my-games/actions.ts` — `createV1Project` resolves the active child's `pseudonym_id` via the admin client (the JWT claim isn't surfaced through `getUser()`), then inserts a `projects` row (`genre = 'top_down'`, `template_id = 'new-engine-v1'`, name auto-numbered `Adventure N`) using the service role since `projects` has no INSERT policy. It seeds the default V1 document through `game_documents` / `game_document_versions`, then `revalidatePath('/my-games')` and redirects into the editor.
+- Action: `app/(app)/my-games/actions.ts` — `createV1ProjectFromStarter` authenticates the parent, resolves the active child, and passes the submitted game name plus starter prompt to the deterministic Phase 2 starter-prompt creation helper. Supported prompts insert a `projects` row (`genre = 'top_down'`, `template_id = 'new-engine-v1'`) using the service role, seed a V1 document through `game_documents` / `game_document_versions`, then `revalidatePath('/my-games')` and redirect into the editor. Constrained, deferred, or blocked prompts return a classification response without creating a project; blocked prompts log encrypted safety content only through the safety-event path.
 
-The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header creates the first project and redirects into the editor at `/games/[id]`; subsequent clicks auto-increment the suffix. Each populated card has an **Open editor** link to its project's editor.
+The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with **Game name** and **Starter prompt** fields. A supported story-adventure prompt creates the first project with the submitted game name and redirects into the editor at `/games/[id]`. A constrained or deferred prompt keeps the modal open, displays the starter classification, and lets the user edit the prompt. Each populated card has an **Open editor** link to its project's editor.
 
 Route-level loading skeletons render with G7 app-card chrome while `/my-games` and `/games/[id]` stream in during client-side navigation.
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, single-create, and auto-numbered cases.
+- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, starter-modal classification, and supported starter creation cases.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.
 
 ### Event logging - `logEvent` (slices C1 + C2/F1 + C3/F2 + F5)
