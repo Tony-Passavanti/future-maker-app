@@ -30,21 +30,39 @@ outcomes.
 ## Progress
 
 - [x] (2026-05-20T02:50Z) Read `AGENTS.md`, `Todo.md`,
-  `docs/development/tdd-rules.md`, `docs/development/workflow.md`, and
-  `docs/development/PLANS.md`.
+      `docs/development/tdd-rules.md`, `docs/development/workflow.md`, and
+      `docs/development/PLANS.md`.
 - [x] (2026-05-20T02:50Z) Reviewed the starter prompt final architecture,
-  category index, and codebase alignment audit.
+      category index, and codebase alignment audit.
 - [x] (2026-05-20T02:50Z) Created this initial ExecPlan as a docs-only planning
-  artifact.
-- [ ] Slice S1: Add shared starter prompt contract types and a first fixture
-  set.
-- [ ] Slice S2: Add the capability registry and support-level response
-  contract.
-- [ ] Slice S3: Add the template catalog contract for Pixi V1 starter drafts.
-- [ ] Slice S4: Add the prompt planner output validator and fake planner
-  adapter tests.
-- [ ] Slice S5: Add contract documentation and update this ExecPlan with
-  outcomes.
+      artifact.
+- [x] (2026-05-20T03:07Z) Slice S1: Added shared starter prompt
+      contract types, a first deterministic fixture set, and fixture tests that
+      verify prompt IDs, age bands, exact prompt text, category coverage, support
+      level coverage, safety disposition coverage, and complete expected outcomes.
+- [x] (2026-05-20T03:30Z) Slice S2: Added the capability registry, fixture
+      expected capability IDs, registry lookup helpers, and tests proving that
+      fixture capabilities resolve, IDs are stable, unavailable capabilities are
+      not reported as supported now, and current Pixi V1 capabilities stay
+      distinct from planned future capabilities.
+- [x] (2026-05-20T03:46Z) Slice S3: Added the starter template catalog,
+      template lookup helper, and tests proving that available templates only
+      reference supported-now capabilities, planned templates are marked
+      unavailable for live generation, and fixture template IDs resolve unless
+      the fixture is blocked.
+- [x] (2026-05-20T04:10Z) Slice S4: Added the planner output
+      validator, deterministic fixture planner adapter, and tests proving valid
+      fixture outputs pass while missing templates, missing capabilities, unsafe
+      unblocked content, private preview assets, arbitrary code operations,
+      undeclared operation fields, unsupported support levels, planned
+      templates marked supported-now, blocked capabilities marked unblocked, and
+      malformed planner output shapes, array values, or scalar values fail
+      without throwing.
+- [x] (2026-05-20T05:12Z) Slice S5: Added the developer-facing starter
+      prompt contract reference and closed this ExecPlan's outcomes.
+- [x] (2026-05-21T02:43Z) PR #150 review follow-up: tightened the planner
+      validator so `intentFrame.ageBand` must be supported and must match the
+      top-level starter plan age band.
 
 ## Parallelization Plan
 
@@ -53,9 +71,11 @@ but they define shared names and contracts that later work will depend on. A
 parallel split would save little time and would increase the chance that two
 agents choose incompatible field names for the same concept.
 
-All implementation branches target `main` as the PR base. Use one PR per slice,
-following the repository rule in `docs/development/workflow.md`. Use branch
-names such as `feat/starter-prompt-types`,
+All implementation branches target `feat/starter-prompt-contract` as the PR
+base. That integration branch starts from `main` and holds the full initiative
+until every slice in this ExecPlan has merged. Use one PR per slice, following
+the repository rule in `docs/development/workflow.md`. Use branch names such as
+`feat/starter-prompt-types`,
 `feat/starter-prompt-capabilities`, `feat/starter-prompt-templates`,
 `feat/starter-prompt-planner-contract`, and
 `docs/starter-prompt-contract`.
@@ -68,7 +88,7 @@ Depends on: none.
 
 Parallel with: none.
 
-Target base branch and PR base: `main`.
+Target base branch and PR base: `feat/starter-prompt-contract`.
 
 Owns: `lib/starter-prompts/types.ts`,
 `lib/starter-prompts/fixtures.ts`,
@@ -95,7 +115,7 @@ Depends on: S1.
 
 Parallel with: none.
 
-Target base branch and PR base: `main`.
+Target base branch and PR base: `feat/starter-prompt-contract`.
 
 Owns: `lib/starter-prompts/capabilityRegistry.ts`,
 `lib/starter-prompts/capabilityRegistry.test.ts`, and updates to
@@ -124,7 +144,7 @@ Depends on: S2.
 
 Parallel with: none.
 
-Target base branch and PR base: `main`.
+Target base branch and PR base: `feat/starter-prompt-contract`.
 
 Owns: `lib/starter-prompts/templateCatalog.ts`,
 `lib/starter-prompts/templateCatalog.test.ts`, and narrow additions to
@@ -152,7 +172,7 @@ Depends on: S3.
 
 Parallel with: none.
 
-Target base branch and PR base: `main`.
+Target base branch and PR base: `feat/starter-prompt-contract`.
 
 Owns: `lib/starter-prompts/plannerContract.ts`,
 `lib/starter-prompts/plannerContract.test.ts`, and narrow fixture updates in
@@ -181,7 +201,7 @@ Depends on: S4.
 
 Parallel with: none.
 
-Target base branch and PR base: `main`.
+Target base branch and PR base: `feat/starter-prompt-contract`.
 
 Owns: this ExecPlan and, if useful, a short developer-facing reference document
 under `docs/Planning/starter-prompt-research/`.
@@ -221,6 +241,73 @@ user-visible behavior, which this plan currently forbids.
   jump higher, add a treasure chest containing a gem, and add a connected night
   forest scene.
 
+- Observation: S1 fixture tests should avoid ES2018-only regex features.
+  Evidence: `npx tsc --noEmit` rejected named capture groups in
+  `lib/starter-prompts/fixtures.test.ts` with TS1503 because the repository
+  TypeScript target is ES2017. The test now uses positional captures.
+
+- Observation: Social fixture capability IDs should stay semantically narrow.
+  Evidence: The S2 pre-commit review caught the chat/friend-invite/private-room
+  fixture using `safe-item-trading`, which did not match the prompt. A focused
+  regression assertion now keeps that fixture on `child-safe-social-sharing`
+  plus `direct-online-chat`.
+
+- Observation: Generic templates should not inherit policy capabilities from
+  one fixture that uses them.
+  Evidence: The GitHub S3 review caught `planned-arcade-loop` requiring
+  `child-safe-social-sharing` because a leaderboard fixture also uses that
+  template. A focused regression assertion now keeps social-sharing policy on
+  the fixture capability list rather than the generic arcade template.
+
+- Observation: Registry-blocked capabilities must force a blocked support
+  outcome.
+  Evidence: The S4 pre-commit review found that `direct-online-chat` could be
+  marked `supported_with_constraints` with a policy disposition. The validator
+  now rejects registry-blocked capabilities unless `supportLevel` is
+  `blocked_for_safety`, and the reward-economy fixture that includes
+  `real-money-adjacent-rewards` now uses the blocked `no-template` outcome.
+
+- Observation: Blocked planner outputs must not retain a generation template.
+  Evidence: The S4 pre-commit review found that a `blocked_for_safety` plan
+  could still carry `pixi-top-down-adventure`. The validator now requires the
+  `no-template` sentinel for all blocked plans.
+
+- Observation: The planner contract needs closed nested schemas for safety
+  boundaries.
+  Evidence: The S4 pre-commit review found that a planner could hide operation
+  fields inside `intentFrame` and could mark a blocked plan as `allowed`. The
+  validator now rejects undeclared intent-frame keys and rejects blocked plans
+  with an allowed safety disposition.
+
+- Observation: Private preview URLs include signed Supabase storage paths.
+  Evidence: The S4 pre-commit review found that the validator only rejected the
+  API route and generic private markers, while existing previews can use
+  `/storage/v1/object/sign/image-previews/`. The private asset check now rejects
+  that signed preview path as well.
+
+- Observation: Planner output shape validation must happen before traversal.
+  Evidence: The GitHub S4 review found that `intentFrame: null` and malformed
+  array fields could throw during validation. The validator now returns
+  `invalid-plan-shape` issues for malformed top-level output, missing
+  intent-frame objects, and non-array contract fields before iterating them.
+
+- Observation: Contract arrays must reject non-string elements.
+  Evidence: The S4 follow-up pre-commit review found that operation objects
+  could be hidden inside allowed `string[]` fields. The validator now checks
+  top-level and intent-frame string arrays element-by-element.
+
+- Observation: Contract scalar fields must reject non-string values.
+  Evidence: The S4 follow-up pre-commit review found that operation objects
+  could be hidden inside allowed scalar fields such as `childFacingSummary` or
+  `intentFrame.objective`. The validator now checks top-level and intent-frame
+  scalar string fields before returning success.
+
+- Observation: Intent-frame age bands must be validated independently.
+  Evidence: The PR #150 GitHub review found that the validator checked the
+  top-level `ageBand` but accepted any string in `intentFrame.ageBand`. The
+  validator now rejects unsupported intent-frame age bands and mismatches
+  between the intent frame and top-level plan.
+
 ## Decision Log
 
 - Decision: The first implementation initiative is a contract and fixture
@@ -254,15 +341,86 @@ user-visible behavior, which this plan currently forbids.
   and delete useful reference behavior too early.
   Date/Author: 2026-05-20, Codex.
 
+- Decision: Use `no-template` as the S1 fixture sentinel for blocked prompts.
+  Rationale: Blocked prompts should not imply game generation. Later planner
+  and template-catalog slices must either preserve this sentinel explicitly or
+  replace it with a more formal blocked-plan shape in the same PR.
+  Date/Author: 2026-05-20, Codex.
+
+- Decision: Use `feat/starter-prompt-contract` as the integration branch for
+  this initiative.
+  Rationale: Tony asked for every slice to land through a PR and merge into a
+  feature branch that holds the larger changes. Keeping S1 through S5 on one
+  integration branch lets the full internal contract be reviewed before any
+  later merge to `main`.
+  Date/Author: 2026-05-20, Tony/Codex.
+
+- Decision: A capability with registry status `blocked` requires
+  `blocked_for_safety` support.
+  Rationale: `requires_parent_or_policy_design` can describe why a blocked
+  outcome exists, but it must not downgrade direct chat, trading, or
+  monetization-adjacent systems into a merely constrained plan.
+  Date/Author: 2026-05-20, Codex.
+
 ## Outcomes & Retrospective
 
-This plan has not been implemented yet. When each slice lands, add a short
-entry here describing what changed, what tests proved, and what remains.
+Slice S1 added `lib/starter-prompts/types.ts`,
+`lib/starter-prompts/fixtures.ts`, and
+`lib/starter-prompts/fixtures.test.ts`. The new test proves that the first
+fixture set preserves source prompt IDs, age bands, and exact prompt text from
+the research corpus while covering every category, age band, support level, and
+safety disposition. Remaining slices still need to add the capability registry,
+template catalog, planner contract validator, and contract documentation.
 
-At completion, this section should state whether the repository now contains a
-tested starter prompt interpretation contract ready for a future New Game
-prompt UI slice. It should also list any naming, fixture, safety, or template
-decisions that future agents must preserve.
+Slice S2 added `lib/starter-prompts/capabilityRegistry.ts`,
+`lib/starter-prompts/capabilityRegistry.test.ts`, and fixture-level expected
+capability IDs. The new test proves that every fixture capability resolves to a
+registry entry, capability IDs remain unique and sorted, unavailable
+capabilities are not reported as supported now, and the current Pixi V1
+capability set is separate from deferred or blocked future systems. Remaining
+slices still need to add the template catalog, planner contract validator, and
+contract documentation.
+
+Slice S3 added `lib/starter-prompts/templateCatalog.ts` and
+`lib/starter-prompts/templateCatalog.test.ts`. The new test proves that the
+available Pixi top-down adventure template references only supported-now
+capabilities, planned templates are explicitly unavailable for live generation,
+fixture template IDs resolve for non-blocked fixtures, and `no-template` remains
+a blocked-outcome sentinel. Remaining slices still need to add the planner
+contract validator and contract documentation.
+
+Slice S4 added `lib/starter-prompts/plannerContract.ts` and
+`lib/starter-prompts/plannerContract.test.ts`. The validator accepts
+deterministic fixture-derived plans and rejects missing registry references,
+private preview assets, undeclared operation fields, unavailable live templates,
+blocked capabilities presented as unblocked, blocked plans that keep generation
+templates, blocked plans marked allowed, supported-now plans that still need
+policy design, malformed planner shapes, non-string array elements, non-string
+scalar fields, unsupported intent-frame age bands, and mismatches between the
+intent-frame age band and top-level plan age band. Remaining slices still need
+to add the developer-facing contract documentation.
+
+Slice S5 added
+`docs/Planning/starter-prompt-research/starter-prompt-contract-reference.md` and
+closed this ExecPlan. The repository now contains a tested internal starter
+prompt interpretation contract ready for a future New Game prompt UI slice.
+
+Future agents must preserve these decisions unless a later accepted ExecPlan
+changes them:
+
+- This initiative is contract-only and does not add UI, live AI calls, Pixi
+  runtime changes, legacy Platformer changes, Supabase writes, or manual
+  game-content editing controls.
+- `blocked_for_safety` plans use the `no-template` sentinel and must not imply
+  game generation.
+- Registry `blocked` capabilities require `blocked_for_safety` support.
+- `supported_now` plans require an available template, supported-now
+  capabilities, and `allowed` safety disposition.
+- Planner output is untrusted and must be validated for closed-schema shape,
+  scalar types, string-array element types, private preview asset references, and
+  safety/template/capability/age-band consistency before a future slice uses it.
+- `docs/product/working-features.md` is unchanged because no slice in this
+  initiative shipped user-visible behavior.
 
 ## Context and Orientation
 
@@ -535,6 +693,10 @@ The controlling research files are:
     docs/Planning/starter-prompt-research/categories/index.md
     docs/Planning/starter-prompt-research/prompts/all-prompts.md
 
+The completed contract reference is:
+
+    docs/Planning/starter-prompt-research/starter-prompt-contract-reference.md
+
 The audit prioritized this work as the first backlog item:
 
     Starter prompt interpretation contract is missing.
@@ -555,6 +717,82 @@ The first implementation should not modify:
 Those files become relevant only in later initiatives that add the starter
 prompt UI, starter document generation, runtime modules, persistence changes,
 or support-level response changes.
+
+S1 red/green evidence:
+
+    Red command:
+    npx vitest run lib/starter-prompts/fixtures.test.ts
+
+    Red result:
+    FAIL  lib/starter-prompts/fixtures.test.ts
+    Error: Cannot find module './fixtures' imported from
+    lib/starter-prompts/fixtures.test.ts
+    Test Files  1 failed (1)
+    Tests  no tests
+
+    Green command:
+    npx vitest run lib/starter-prompts/fixtures.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  7 passed (7)
+
+S2 red/green evidence:
+
+    Red command:
+    npx vitest run lib/starter-prompts/capabilityRegistry.test.ts
+
+    Red result:
+    FAIL  lib/starter-prompts/capabilityRegistry.test.ts
+    Error: Cannot find module './capabilityRegistry' imported from
+    lib/starter-prompts/capabilityRegistry.test.ts
+    Test Files  1 failed (1)
+    Tests  no tests
+
+    Green command:
+    npx vitest run lib/starter-prompts/capabilityRegistry.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  6 passed (6)
+
+S3 red/green evidence:
+
+    Red command:
+    npx vitest run lib/starter-prompts/templateCatalog.test.ts
+
+    Red result:
+    FAIL  lib/starter-prompts/templateCatalog.test.ts
+    Error: Cannot find module './templateCatalog' imported from
+    lib/starter-prompts/templateCatalog.test.ts
+    Test Files  1 failed (1)
+    Tests  no tests
+
+    Green command:
+    npx vitest run lib/starter-prompts/templateCatalog.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  5 passed (5)
+
+S4 red/green evidence:
+
+    Red command:
+    npx vitest run lib/starter-prompts/plannerContract.test.ts
+
+    Red result:
+    FAIL  lib/starter-prompts/plannerContract.test.ts
+    Error: Cannot find module './plannerContract' imported from
+    lib/starter-prompts/plannerContract.test.ts
+    Test Files  1 failed (1)
+    Tests  no tests
+
+    Green command:
+    npx vitest run lib/starter-prompts/plannerContract.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  20 passed (20)
 
 ## Interfaces and Dependencies
 
@@ -721,3 +959,23 @@ code execution requests, or operations outside the future starter-plan schema.
   audit and final starter prompt architecture. The plan is intentionally scoped
   to contract, fixtures, and deterministic validation so Future Maker Studio can
   add starter prompt UI later without overpromising unsupported behavior.
+- 2026-05-20, Codex: Completed Slice S1 by adding shared starter prompt types,
+  deterministic research-backed fixtures, fixture tests, and S1 red/green
+  evidence. No user-visible behavior, UI, live AI call, Pixi runtime behavior,
+  legacy Platformer behavior, or manual game-content editing control changed.
+- 2026-05-20, Codex: Updated the plan to target the integration branch
+  `feat/starter-prompt-contract` after Tony requested that every slice merge
+  through a PR into a feature branch that holds the larger changes.
+- 2026-05-20, Codex: Completed Slice S2 by adding the capability registry,
+  fixture expected capability IDs, lookup helpers, tests, and S2 red/green
+  evidence. No user-visible behavior, UI, live AI call, Pixi runtime behavior,
+  legacy Platformer behavior, or manual game-content editing control changed.
+- 2026-05-20, Codex: Completed Slice S3 by adding the template catalog, lookup
+  helper, tests, and S3 red/green evidence. No user-visible behavior, UI, live
+  AI call, Pixi runtime behavior, legacy Platformer behavior, or manual
+  game-content editing control changed.
+- 2026-05-21, Codex: Addressed PR #150 review feedback by adding a planner
+  validator regression test and implementation for unsupported or mismatched
+  `intentFrame.ageBand` values. No user-visible behavior, UI, live AI call,
+  Pixi runtime behavior, legacy Platformer behavior, or manual game-content
+  editing control changed.
