@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 
@@ -66,7 +66,9 @@ describe("starter prompt deterministic generation", () => {
 
     expect(outcome.kind).toBe("needs_new_prompt");
     if (outcome.kind !== "needs_new_prompt") {
-      throw new Error("Expected constrained prompt to avoid document creation.");
+      throw new Error(
+        "Expected constrained prompt to avoid document creation.",
+      );
     }
 
     expect(outcome.classification).toEqual(
@@ -77,6 +79,33 @@ describe("starter prompt deterministic generation", () => {
       }),
     );
     expect("document" in outcome).toBe(false);
+  });
+
+  it("matches fixtures without depending on the host locale", () => {
+    const originalToLocaleLowerCase = String.prototype.toLocaleLowerCase;
+    const localeSpy = vi
+      .spyOn(String.prototype, "toLocaleLowerCase")
+      .mockImplementation(function toTurkishLowerCase(this: string) {
+        return originalToLocaleLowerCase.call(this, "tr");
+      });
+
+    try {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Balloons",
+        prompt: "I want a game where I pop balloons and get points",
+        ageBand: "5-7",
+      });
+
+      expect(outcome.kind).toBe("needs_new_prompt");
+      expect(outcome.classification).toEqual(
+        expect.objectContaining({
+          primaryCategory: "arcade-action",
+          templateId: "planned-arcade-loop",
+        }),
+      );
+    } finally {
+      localeSpy.mockRestore();
+    }
   });
 
   it("blocks unsafe starter prompts without creating a document", () => {

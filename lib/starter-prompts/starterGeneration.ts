@@ -56,7 +56,10 @@ export function classifyStarterPrompt(input: {
     (fixture) => normalizePrompt(fixture.prompt) === normalizePrompt(prompt),
   );
   if (exactFixture) {
-    return withAgeBand(buildFixtureStarterPromptPlan(exactFixture), input.ageBand);
+    return withAgeBand(
+      buildFixtureStarterPromptPlan(exactFixture),
+      input.ageBand,
+    );
   }
 
   return createUnknownStarterPromptPlan(prompt, input.ageBand);
@@ -241,5 +244,5 @@ function sanitizeGameName(gameName: string): string {
 }
 
 function normalizePrompt(prompt: string): string {
-  return prompt.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  return prompt.trim().replace(/\s+/g, " ").toLowerCase();
 }
