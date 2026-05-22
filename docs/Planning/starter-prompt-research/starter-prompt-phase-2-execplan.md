@@ -16,8 +16,8 @@ This phase deliberately does not call Anthropic, OpenAI, or any live AI provider
 - [x] (2026-05-22T02:06Z) Read `AGENTS.md`, `Todo.md`, `docs/development/tdd-rules.md`, `docs/development/workflow.md`, `docs/development/PLANS.md`, the Phase 1 ExecPlan, the starter prompt contract reference, and the starter prompt research architecture and audit docs.
 - [x] (2026-05-22T02:06Z) Recorded Tony's Phase 2 decisions for modal-based creation, no live AI, temporary classification responses for constrained/deferred prompts, and no `ai_logging` gate.
 - [x] (2026-05-22T02:06Z) Created this initial Phase 2 ExecPlan as the active planning artifact.
-- [ ] Push and merge the docs-only planning PR into `feat/starter-prompt-phase-2`.
-- [ ] Slice S1: Add deterministic starter prompt interpretation and Pixi starter document generation helpers.
+- [x] (2026-05-22T02:14Z) Pushed and merged docs-only planning PR #152 into `feat/starter-prompt-phase-2` after the GitHub reviewer bot added a `+1` reaction and no checks were configured.
+- [x] (2026-05-22T02:19Z) Slice S1: Added deterministic starter prompt interpretation and Pixi starter document generation helpers. Focused tests, Phase 1 starter contract tests, full `npm test`, lint, and TypeScript passed.
 - [ ] Slice S2: Add the server action path that creates a project only for supported starter prompts.
 - [ ] Slice S3: Add the `/my-games` starter modal and update E2E/product docs.
 - [ ] Open the final integration PR from `feat/starter-prompt-phase-2` to `main`, complete checks and GitHub reviewer polling, and leave it unmerged for Tony's final review.
@@ -129,6 +129,9 @@ Final integration workflow: after S3 merges into `feat/starter-prompt-phase-2`, 
 - Observation: Projectless starter prompt safety logging needs a dedicated path if S2 logs blocked starter prompts before a project exists.
   Evidence: `lib/chatty/safetyEvent.ts` can call the `log_safety_event` RPC with `sessionId: null`, but its current helper requires a `projectId` because Chatty and image generation already have a project. The Phase 2 action must not invent a project just to log a blocked prompt.
 
+- Observation: Phase 1 fixture notes are internal contract notes, not child-facing modal copy.
+  Evidence: The first S1 local pre-commit review found that a fixture-backed retry response exposed phrases such as `Pixi V1` and policy-oriented language. The S1 fix added `keeps retry copy child-facing for non-created prompts`, which failed before generated child-facing retry copy replaced fixture notes and passed after the fix.
+
 ## Decision Log
 
 - Decision: Phase 2 starts from the completed Phase 1 internal contract on `main`.
@@ -161,7 +164,7 @@ Final integration workflow: after S3 merges into `feat/starter-prompt-phase-2`, 
 
 ## Outcomes & Retrospective
 
-No implementation outcome yet. This section must be updated after each slice and at final integration.
+Slice S1 added `lib/starter-prompts/starterGeneration.ts` and `lib/starter-prompts/starterGeneration.test.ts`. The deterministic helper recognizes Phase 1 fixture-like starter prompts, blocks unsafe prompt text through the existing deterministic prompt filter, validates every produced plan through `validateStarterPromptPlan()`, and creates a Pixi V1 starter document only when the plan is `supported_now`. Deferred, constrained, and blocked prompts return retryable classification responses with generated child-facing summary text instead of documents. Generated documents set the submitted game name as the document title and do not persist the raw starter prompt text.
 
 ## Context and Orientation
 
@@ -368,3 +371,4 @@ The client server action for S3 can wrap this helper, parse `FormData`, and call
 ## Change Notes
 
 - 2026-05-22, Codex: Created the initial Phase 2 ExecPlan after confirming PR #150 was merged and after Tony answered the UX, live-AI, constrained/deferred handling, and `ai_logging` gate decisions. The plan is intentionally serial and deterministic so New Game starter prompts become actionable without live model or privacy-policy scope expansion.
+- 2026-05-22, Codex: Completed S1 deterministic starter generation. The implementation intentionally creates a document only for `supported_now` validated plans and returns classification-only retry responses for constrained, deferred, blocked, or unknown-safe prompts.
