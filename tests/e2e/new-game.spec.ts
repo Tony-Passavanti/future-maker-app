@@ -35,7 +35,7 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
-test("New Game button creates a V1 project that appears on /my-games", async ({
+test("New Game modal classifies retry prompts and creates supported starter games", async ({
   page,
 }) => {
   const email = `e4-${randomUUID()}@fms.local`;
@@ -45,35 +45,65 @@ test("New Game button creates a V1 project that appears on /my-games", async ({
   await expect(page.getByText("Ready to make your first game?")).toBeVisible();
 
   await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await expect(dialog).toBeVisible();
 
-  // E5 swapped the redirect target to /games/[id]; the new card is visible
-  // on the next /my-games visit.
+  await dialog.getByLabel(/game name/i).fill("Teddy Rescue");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("make a bunny jump over puddles and get stars");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+
+  await expect(
+    dialog.getByText("deferred_with_substitute", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText("platformer-obstacle", { exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/my-games$/);
+
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("a fairy adventure where i save a lost teddy");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
   await page.goto("/my-games");
   await expect(
-    page.locator("[data-slot='card-title']").getByText("Adventure 1"),
+    page.locator("[data-slot='card-title']").getByText("Teddy Rescue"),
   ).toBeVisible();
 });
 
-test("New Game button auto-numbers subsequent V1 projects", async ({
-  page,
-}) => {
+test("New Game modal creates named V1 projects", async ({ page }) => {
   const email = `e4-multi-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
 
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
+  let dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Teddy Rescue 1");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("a fairy adventure where i save a lost teddy");
+  await dialog.getByRole("button", { name: /create game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
+  dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Teddy Rescue 2");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("a fairy adventure where i save a lost teddy");
+  await dialog.getByRole("button", { name: /create game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
 
   await page.goto("/my-games");
   await expect(
-    page.locator("[data-slot='card-title']").getByText("Adventure 1"),
+    page.locator("[data-slot='card-title']").getByText("Teddy Rescue 1"),
   ).toBeVisible();
   await expect(
-    page.locator("[data-slot='card-title']").getByText("Adventure 2"),
+    page.locator("[data-slot='card-title']").getByText("Teddy Rescue 2"),
   ).toBeVisible();
 
   // Sanity-check both rows exist server-side.
@@ -105,13 +135,13 @@ test("New Game button auto-numbers subsequent V1 projects", async ({
   expect(rows).toEqual([
     {
       id: expect.any(String),
-      name: "Adventure 1",
+      name: "Teddy Rescue 1",
       genre: "top_down",
       template_id: "new-engine-v1",
     },
     {
       id: expect.any(String),
-      name: "Adventure 2",
+      name: "Teddy Rescue 2",
       genre: "top_down",
       template_id: "new-engine-v1",
     },

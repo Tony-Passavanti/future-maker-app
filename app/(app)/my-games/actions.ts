@@ -6,10 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import {
-  encryptSafetyContent,
-  hashSafetyContent,
-} from "@/lib/encryption";
+import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
@@ -21,6 +18,11 @@ import type { StarterPromptAgeBand } from "@/lib/starter-prompts/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database.types";
+
+import {
+  starterProjectStateFromResult,
+  type CreateStarterProjectState,
+} from "./starterActionState";
 
 const V1_PROJECT_TEMPLATE_ID = "new-engine-v1";
 const V1_PROJECT_NAME_PREFIX = "Adventure";
@@ -215,6 +217,66 @@ export async function createV1Project() {
 
   revalidatePath("/my-games");
   redirect(`/games/${created.projectId}`);
+}
+
+export async function createV1ProjectFromStarter(
+  previousState: CreateStarterProjectState,
+  formData: FormData,
+): Promise<CreateStarterProjectState> {
+  const nextSubmissionId = previousState.submissionId + 1;
+  const gameName = String(formData.get("gameName") ?? "").trim();
+  const starterPrompt = String(formData.get("starterPrompt") ?? "").trim();
+
+  if (!gameName || !starterPrompt) {
+    return {
+      status: "error",
+      message: "Game name and starter prompt are required.",
+      classification: null,
+      submissionId: nextSubmissionId,
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return {
+      status: "error",
+      message: "Not authenticated.",
+      classification: null,
+      submissionId: nextSubmissionId,
+    };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return {
+      status: "error",
+      message: "No active child profile.",
+      classification: null,
+      submissionId: nextSubmissionId,
+    };
+  }
+
+  const admin = createAdminClient();
+  const result = await createV1ProjectFromStarterForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    gameName,
+    starterPrompt,
+  });
+
+  if (result.ok) {
+    revalidatePath("/my-games");
+    redirect(`/games/${result.projectId}`);
+  }
+
+  if (result.reason === "server_error") {
+    console.error("Starter prompt project creation failed", result.error);
+  }
+
+  return starterProjectStateFromResult(result, nextSubmissionId);
 }
 
 type StarterChildProfile = {

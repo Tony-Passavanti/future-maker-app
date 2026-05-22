@@ -1,0 +1,52 @@
+import type { StarterPromptClassification } from "@/lib/starter-prompts/starterGeneration";
+
+type StarterProjectResult =
+  | {
+      ok: true;
+      projectId: string;
+      name: string;
+    }
+  | {
+      ok: false;
+      reason: "needs_new_prompt";
+      classification: StarterPromptClassification;
+    }
+  | {
+      ok: false;
+      reason: "invalid_input" | "server_error";
+      error: string;
+    };
+
+export type CreateStarterProjectState = {
+  status: "idle" | "error" | "needs_new_prompt";
+  message: string | null;
+  classification: StarterPromptClassification | null;
+  submissionId: number;
+};
+
+const genericStarterProjectError =
+  "Game creation is temporarily unavailable. Please try again.";
+
+export function starterProjectStateFromResult(
+  result: Exclude<StarterProjectResult, { ok: true }>,
+  submissionId: number,
+): CreateStarterProjectState {
+  if (result.reason === "needs_new_prompt") {
+    return {
+      status: "needs_new_prompt",
+      message: null,
+      classification: result.classification,
+      submissionId,
+    };
+  }
+
+  return {
+    status: "error",
+    message:
+      result.reason === "server_error"
+        ? genericStarterProjectError
+        : result.error,
+    classification: null,
+    submissionId,
+  };
+}
