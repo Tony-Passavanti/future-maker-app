@@ -18,7 +18,7 @@ This phase deliberately does not call Anthropic, OpenAI, or any live AI provider
 - [x] (2026-05-22T02:06Z) Created this initial Phase 2 ExecPlan as the active planning artifact.
 - [x] (2026-05-22T02:14Z) Pushed and merged docs-only planning PR #152 into `feat/starter-prompt-phase-2` after the GitHub reviewer bot added a `+1` reaction and no checks were configured.
 - [x] (2026-05-22T02:19Z) Slice S1: Added deterministic starter prompt interpretation and Pixi starter document generation helpers. Focused tests, Phase 1 starter contract tests, full `npm test`, lint, and TypeScript passed.
-- [ ] Slice S2: Add the server action path that creates a project only for supported starter prompts.
+- [x] (2026-05-22T02:40Z) Slice S2: Added the server-side project creation helper that creates and saves a V1 project only for supported starter prompts. Focused action integration tests, starter prompt tests, full `npm test`, lint, and TypeScript passed.
 - [ ] Slice S3: Add the `/my-games` starter modal and update E2E/product docs.
 - [ ] Open the final integration PR from `feat/starter-prompt-phase-2` to `main`, complete checks and GitHub reviewer polling, and leave it unmerged for Tony's final review.
 
@@ -165,6 +165,8 @@ Final integration workflow: after S3 merges into `feat/starter-prompt-phase-2`, 
 ## Outcomes & Retrospective
 
 Slice S1 added `lib/starter-prompts/starterGeneration.ts` and `lib/starter-prompts/starterGeneration.test.ts`. The deterministic helper recognizes Phase 1 fixture-like starter prompts, blocks unsafe prompt text through the existing deterministic prompt filter, validates every produced plan through `validateStarterPromptPlan()`, and creates a Pixi V1 starter document only when the plan is `supported_now`. Deferred, constrained, and blocked prompts return retryable classification responses with generated child-facing summary text instead of documents. Generated documents set the submitted game name as the document title and do not persist the raw starter prompt text.
+
+Slice S2 added `createV1ProjectFromStarterForUser()` in `app/(app)/my-games/actions.ts` and extended `app/(app)/my-games/actions.test.ts`. The helper resolves the active child's pseudonym and age band, runs deterministic starter generation, returns classification-only retry responses for constrained or deferred prompts without inserting a project, logs blocked starter prompts as encrypted projectless safety events, and creates a named V1 project plus document version only for `supported_now` prompts. The tests prove creation works without an `ai_logging` consent record and that saved document JSON does not contain the raw starter prompt.
 
 ## Context and Orientation
 
@@ -372,3 +374,4 @@ The client server action for S3 can wrap this helper, parse `FormData`, and call
 
 - 2026-05-22, Codex: Created the initial Phase 2 ExecPlan after confirming PR #150 was merged and after Tony answered the UX, live-AI, constrained/deferred handling, and `ai_logging` gate decisions. The plan is intentionally serial and deterministic so New Game starter prompts become actionable without live model or privacy-policy scope expansion.
 - 2026-05-22, Codex: Completed S1 deterministic starter generation. The implementation intentionally creates a document only for `supported_now` validated plans and returns classification-only retry responses for constrained, deferred, blocked, or unknown-safe prompts.
+- 2026-05-22, Codex: Completed S2 server-side starter project creation. The implementation keeps raw starter prompts out of saved documents and ordinary event payloads, and logs blocked prompt text only through encrypted safety-event storage.
