@@ -50,3 +50,17 @@ export function starterProjectStateFromResult(
     submissionId,
   };
 }
+
+export function starterProjectStateFromUnknownError(
+  error: unknown,
+  submissionId: number,
+): CreateStarterProjectState {
+  console.error("Starter prompt project creation failed", error);
+
+  return {
+    status: "error",
+    message: genericStarterProjectError,
+    classification: null,
+    submissionId,
+  };
+}

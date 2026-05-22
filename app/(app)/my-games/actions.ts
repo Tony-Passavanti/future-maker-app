@@ -21,6 +21,7 @@ import type { Json } from "@/types/database.types";
 
 import {
   starterProjectStateFromResult,
+  starterProjectStateFromUnknownError,
   type CreateStarterProjectState,
 } from "./starterActionState";
 
@@ -265,7 +266,13 @@ export async function createV1ProjectFromStarter(
     activeChildId,
     gameName,
     starterPrompt,
-  });
+  }).catch((error: unknown) =>
+    starterProjectStateFromUnknownError(error, nextSubmissionId),
+  );
+
+  if ("status" in result) {
+    return result;
+  }
 
   if (result.ok) {
     revalidatePath("/my-games");
