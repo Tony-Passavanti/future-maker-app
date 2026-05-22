@@ -380,3 +380,5 @@ The client server action for S3 can wrap this helper, parse `FormData`, and call
 - 2026-05-22, Codex: Completed S3 UI wiring. The `/my-games` New Game button now opens a starter modal, non-created prompts display classification fields for another attempt, and supported prompts create a named V1 project and redirect to the editor.
 - 2026-05-22, Codex: Addressed the S3 GitHub reviewer finding by adding a tested client-safe server-error mapper for starter project action state.
 - 2026-05-22, Codex: Addressed the final PR GitHub reviewer finding by catching unexpected starter action exceptions and mapping them to the same recoverable, client-safe modal error state, with direct action-level regression coverage.
+- 2026-05-22, Codex: Reworked the final PR exception handling into an explicit `try/catch` after the GitHub reviewer repeated the same concern on the follow-up push.
+- 2026-05-22, Codex: Moved the successful starter action redirect outside the `try/catch` after Playwright caught Next's `NEXT_REDIRECT` being converted into a recoverable modal error.

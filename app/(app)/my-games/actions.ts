@@ -260,30 +260,32 @@ export async function createV1ProjectFromStarter(
     };
   }
 
-  const admin = createAdminClient();
-  const result = await createV1ProjectFromStarterForUser(admin, {
-    authUserId: userData.user.id,
-    activeChildId,
-    gameName,
-    starterPrompt,
-  }).catch((error: unknown) =>
-    starterProjectStateFromUnknownError(error, nextSubmissionId),
-  );
+  let createdProjectId: string | null = null;
 
-  if ("status" in result) {
-    return result;
+  try {
+    const admin = createAdminClient();
+    const result = await createV1ProjectFromStarterForUser(admin, {
+      authUserId: userData.user.id,
+      activeChildId,
+      gameName,
+      starterPrompt,
+    });
+
+    if (result.ok) {
+      createdProjectId = result.projectId;
+    } else {
+      if (result.reason === "server_error") {
+        console.error("Starter prompt project creation failed", result.error);
+      }
+
+      return starterProjectStateFromResult(result, nextSubmissionId);
+    }
+  } catch (error) {
+    return starterProjectStateFromUnknownError(error, nextSubmissionId);
   }
 
-  if (result.ok) {
-    revalidatePath("/my-games");
-    redirect(`/games/${result.projectId}`);
-  }
-
-  if (result.reason === "server_error") {
-    console.error("Starter prompt project creation failed", result.error);
-  }
-
-  return starterProjectStateFromResult(result, nextSubmissionId);
+  revalidatePath("/my-games");
+  redirect(`/games/${createdProjectId}`);
 }
 
 type StarterChildProfile = {
