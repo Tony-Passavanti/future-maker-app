@@ -41,6 +41,8 @@ export type StarterPromptCreationOutcome =
 
 const DEFAULT_GAME_NAME = "Adventure";
 const MAX_GAME_NAME_LENGTH = 60;
+const FAIRY_TEDDY_FIXTURE_PROMPT =
+  "a fairy adventure where i save a lost teddy";
 
 export function classifyStarterPrompt(input: {
   prompt: string;
@@ -52,14 +54,9 @@ export function classifyStarterPrompt(input: {
     return createBlockedStarterPromptPlan(prompt, input.ageBand);
   }
 
-  const exactFixture = STARTER_PROMPT_FIXTURES.find(
-    (fixture) => normalizePrompt(fixture.prompt) === normalizePrompt(prompt),
-  );
-  if (exactFixture) {
-    return withAgeBand(
-      buildFixtureStarterPromptPlan(exactFixture),
-      input.ageBand,
-    );
+  const fixture = findMatchingFixture(prompt);
+  if (fixture) {
+    return withAgeBand(buildFixtureStarterPromptPlan(fixture), input.ageBand);
   }
 
   return createUnknownStarterPromptPlan(prompt, input.ageBand);
@@ -241,6 +238,31 @@ function withAgeBand(
 function sanitizeGameName(gameName: string): string {
   const normalized = gameName.trim().replace(/\s+/g, " ");
   return (normalized || DEFAULT_GAME_NAME).slice(0, MAX_GAME_NAME_LENGTH);
+}
+
+function findMatchingFixture(
+  prompt: string,
+): (typeof STARTER_PROMPT_FIXTURES)[number] | undefined {
+  const normalizedPrompt = normalizePrompt(prompt);
+  const exactFixture = STARTER_PROMPT_FIXTURES.find(
+    (fixture) => normalizePrompt(fixture.prompt) === normalizedPrompt,
+  );
+  if (exactFixture) {
+    return exactFixture;
+  }
+
+  if (isFairyTeddySupportedVariant(normalizedPrompt)) {
+    return STARTER_PROMPT_FIXTURES.find(
+      (fixture) => fixture.prompt === FAIRY_TEDDY_FIXTURE_PROMPT,
+    );
+  }
+}
+
+function isFairyTeddySupportedVariant(normalizedPrompt: string): boolean {
+  return (
+    normalizedPrompt === "a fairy adventure where i save a lost teddy bear" ||
+    normalizedPrompt === "a fairy adventure where i save a lost teddy bear."
+  );
 }
 
 function normalizePrompt(prompt: string): string {
