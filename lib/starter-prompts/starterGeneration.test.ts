@@ -35,6 +35,29 @@ describe("starter prompt deterministic generation", () => {
     expect(normalized.ok).toBe(true);
   });
 
+  it("creates a Pixi starter document for teddy bear wording variants", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Teddy Bear Rescue",
+      prompt: "a fairy adventure where I save a lost teddy bear",
+      ageBand: "5-7",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected teddy bear wording to create a document.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "story-adventure-rpg",
+        safetyDisposition: "allowed",
+        templateId: "pixi-top-down-adventure",
+      }),
+    );
+    expect(outcome.document.title).toBe("Teddy Bear Rescue");
+  });
+
   it("returns a retryable classification for deferred prompts", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Bunny Puddles",

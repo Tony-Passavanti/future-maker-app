@@ -64,7 +64,7 @@ test("New Game modal classifies retry prompts and creates supported starter game
 
   await dialog
     .getByLabel(/starter prompt/i)
-    .fill("a fairy adventure where i save a lost teddy");
+    .fill("a fairy adventure where i save a lost teddy bear");
   await dialog.getByRole("button", { name: /create game/i }).click();
 
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
@@ -84,7 +84,7 @@ test("New Game modal creates named V1 projects", async ({ page }) => {
   await dialog.getByLabel(/game name/i).fill("Teddy Rescue 1");
   await dialog
     .getByLabel(/starter prompt/i)
-    .fill("a fairy adventure where i save a lost teddy");
+    .fill("a fairy adventure where i save a lost teddy bear");
   await dialog.getByRole("button", { name: /create game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
 
@@ -94,7 +94,7 @@ test("New Game modal creates named V1 projects", async ({ page }) => {
   await dialog.getByLabel(/game name/i).fill("Teddy Rescue 2");
   await dialog
     .getByLabel(/starter prompt/i)
-    .fill("a fairy adventure where i save a lost teddy");
+    .fill("a fairy adventure where i save a lost teddy bear");
   await dialog.getByRole("button", { name: /create game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
 

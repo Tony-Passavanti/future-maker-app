@@ -383,3 +383,4 @@ The client server action for S3 can wrap this helper, parse `FormData`, and call
 - 2026-05-22, Codex: Reworked the final PR exception handling into an explicit `try/catch` after the GitHub reviewer repeated the same concern on the follow-up push.
 - 2026-05-22, Codex: Moved the successful starter action redirect outside the `try/catch` after Playwright caught Next's `NEXT_REDIRECT` being converted into a recoverable modal error.
 - 2026-05-22, Codex: Addressed the final PR locale-normalization reviewer finding by switching starter fixture matching from host-locale lowercasing to locale-insensitive lowercasing with regression coverage.
+- 2026-05-25, Codex: Added narrow deterministic support for the user-entered fairy rescue wording variant "lost teddy bear" so the sample creates a starter game instead of falling through to constrained unknown-safe handling.
