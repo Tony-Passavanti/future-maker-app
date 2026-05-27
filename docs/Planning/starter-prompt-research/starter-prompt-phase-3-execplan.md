@@ -80,9 +80,9 @@ Working features update: no update. This is documentation-only planning and adds
 
 Slice S1: Broaden deterministic starter prompt interpretation.
 
-Status: blocked by decisions.
+Status: pending plan acceptance.
 
-Depends on: S0 and Tony's starter flexibility scope answers.
+Depends on: S0 and Tony's acceptance of this finalized plan.
 
 Parallel with: none.
 
@@ -102,7 +102,7 @@ Working features update: no update unless S1 is wired into user-visible creation
 
 Slice S2: Generate prompt-shaped Pixi V1 starter documents for supported deterministic plans.
 
-Status: blocked by decisions.
+Status: pending plan acceptance.
 
 Depends on: S1.
 
@@ -124,9 +124,9 @@ Working features update: S2 updates `docs/product/working-features.md` if it cha
 
 Slice S3: Add a version-history read model and deterministic change summaries.
 
-Status: blocked by decisions.
+Status: pending plan acceptance.
 
-Depends on: S2 and Tony's persistence/privacy answers.
+Depends on: S2 and Tony's acceptance of this finalized plan.
 
 Parallel with: none.
 
@@ -146,9 +146,9 @@ Working features update: no update unless S3 exposes user-visible behavior by it
 
 Slice S4: Restore an older game document version without mutating history.
 
-Status: blocked by decisions.
+Status: pending plan acceptance.
 
-Depends on: S3 and Tony's restore semantics answer.
+Depends on: S3 and Tony's acceptance of this finalized plan.
 
 Parallel with: none.
 
@@ -168,7 +168,7 @@ Working features update: no update unless S4 exposes user-visible behavior by it
 
 Slice S5: Add child-facing history, "what changed", and restore UI to the Pixi editor.
 
-Status: blocked by decisions.
+Status: pending plan acceptance.
 
 Depends on: S3 and S4.
 
@@ -190,7 +190,7 @@ Working features update: S5 updates `docs/product/working-features.md` unless To
 
 Slice S6: Return and display validation feedback when Chatty cannot apply an edit.
 
-Status: blocked by decisions.
+Status: pending plan acceptance.
 
 Depends on: S3. Can run before S5 if restore UI is still waiting, but should not start until Tony accepts that Phase 3 includes validation feedback.
 
@@ -212,7 +212,7 @@ Working features update: update `docs/product/working-features.md` if validation
 
 Slice S7: Final docs, integration verification, and final PR to `main`.
 
-Status: blocked until all accepted slices merge into `feat/starter-prompt-phase-3`.
+Status: pending all accepted slices merging into `feat/starter-prompt-phase-3`.
 
 Depends on: all accepted implementation slices.
 
@@ -383,7 +383,7 @@ For S2, first write the failing test:
 
 Expected red result before implementation: the generated Pixi starter document does not visibly reflect the supported prompt's derived theme, objective, NPC, item, or scene details. Implement the minimum document-shaping logic and rerun the focused test until it passes. If S2 touches the server action or E2E flow, also run:
 
-    npx vitest run app/(app)/my-games/actions.test.ts
+    npx vitest run "app/(app)/my-games/actions.test.ts"
     npx playwright test tests/e2e/new-game.spec.ts
 
 For S3, first write the failing test:
@@ -406,7 +406,7 @@ Expected red result before implementation: the editor has no History control, no
 
 For S6, first write the failing validation-feedback test:
 
-    npx vitest run app/(app)/games/[id]/actions.test.ts
+    npx vitest run "app/(app)/games/[id]/actions.test.ts"
 
 Expected red result before implementation: invalid Chatty edits return only a generic error or do not expose sanitized issue feedback. Implement the narrow result shape and UI handling, then rerun focused tests.
 
