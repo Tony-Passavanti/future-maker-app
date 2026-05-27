@@ -204,11 +204,11 @@ Avoids: changing supported Chatty operation behavior, weakening validation, broa
 
 Shared-risk locks: Chatty action result types and UI error messaging.
 
-Local dev-server port: not needed unless Playwright coverage is added.
+Local dev-server port: Playwright uses the repository dev-server setup in `playwright.config.ts`.
 
 Validation commands: focused Vitest for invalid-operation handling, `npx playwright test tests/e2e/pixi-validation-feedback.spec.ts`, then `npm test`, `npm run lint`, and `npx tsc --noEmit`.
 
-Working features update: update `docs/product/working-features.md` if validation feedback is user-visible.
+Working features update: S6 updates `docs/product/working-features.md` because child-facing validation feedback changes documented user-visible editor behavior.
 
 Slice S7: Final docs, integration verification, and final PR to `main`.
 
