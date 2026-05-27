@@ -186,7 +186,7 @@ Local dev-server port: Playwright uses the repository dev-server setup in `playw
 
 Validation commands: focused Playwright test for history and restore, `npm test`, `npm run lint`, `npx tsc --noEmit`, and the focused Playwright test again if UI code changes after review.
 
-Working features update: S5 updates `docs/product/working-features.md` unless Tony chooses to defer user-visible docs to S7.
+Working features update: S5 updates `docs/product/working-features.md` because the history and restore UI changes documented user-visible behavior.
 
 Slice S6: Return and display validation feedback when Chatty cannot apply an edit.
 
@@ -367,9 +367,8 @@ All commands run from:
 Before implementation starts:
 
     git fetch --prune origin
-    git switch main
-    git pull --ff-only origin main
-    git switch -c feat/starter-prompt-phase-3
+    git switch feat/starter-prompt-phase-3
+    git pull --ff-only origin feat/starter-prompt-phase-3
 
 For S1, first write the failing test:
 
