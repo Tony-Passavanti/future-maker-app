@@ -1,11 +1,11 @@
-import { ArrowRight, Clock3, Gamepad2, Plus, Sparkles } from "lucide-react";
+import { ArrowRight, Clock3, Gamepad2, Sparkles } from "lucide-react";
 import Link from "next/link";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 
-import { createV1Project } from "./actions";
+import { NewGameStarterModal } from "./NewGameStarterModal";
 
 export default async function MyGamesPage() {
   // Auth + active-child gates live in proxy.ts. The projects_owner_select
@@ -41,7 +41,8 @@ export default async function MyGamesPage() {
                   My Games
                 </h1>
                 <p className="text-muted-foreground max-w-2xl text-sm">
-                  Pick up recent projects or start a new top-down adventure.
+                  Pick up recent projects or start a top-down adventure from a
+                  starter prompt.
                 </p>
               </div>
             </div>
@@ -52,12 +53,7 @@ export default async function MyGamesPage() {
                   {projectCount}
                 </p>
               </div>
-              <form action={createV1Project}>
-                <Button type="submit">
-                  <Plus data-icon="inline-start" />
-                  New Game
-                </Button>
-              </form>
+              <NewGameStarterModal />
             </div>
           </div>
         </section>
@@ -112,7 +108,7 @@ export default async function MyGamesPage() {
               Ready to make your first game?
             </h2>
             <p className="text-muted-foreground mx-auto mt-2 max-w-md text-sm">
-              Start with a top-down adventure and shape it with AI.
+              Start with a top-down adventure and shape it in the editor.
             </p>
           </section>
         )}

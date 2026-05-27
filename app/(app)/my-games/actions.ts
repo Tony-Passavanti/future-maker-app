@@ -1,17 +1,49 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
+import {
+  buildStarterPromptCreationOutcome,
+  type StarterPromptClassification,
+} from "@/lib/starter-prompts/starterGeneration";
+import type { StarterPromptAgeBand } from "@/lib/starter-prompts/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database.types";
+
+import {
+  starterProjectStateFromResult,
+  starterProjectStateFromUnknownError,
+  type CreateStarterProjectState,
+} from "./starterActionState";
 
 const V1_PROJECT_TEMPLATE_ID = "new-engine-v1";
 const V1_PROJECT_NAME_PREFIX = "Adventure";
+
+export type CreateV1ProjectFromStarterResult =
+  | {
+      ok: true;
+      projectId: string;
+      name: string;
+    }
+  | {
+      ok: false;
+      reason: "needs_new_prompt";
+      classification: StarterPromptClassification;
+    }
+  | {
+      ok: false;
+      reason: "invalid_input" | "server_error";
+      error: string;
+    };
 
 export async function createV1ProjectForUser(
   admin: SupabaseClient,
@@ -67,6 +99,98 @@ export async function createV1ProjectForUser(
   return { projectId: created.id, name };
 }
 
+export async function createV1ProjectFromStarterForUser(
+  admin: SupabaseClient,
+  {
+    authUserId,
+    activeChildId,
+    gameName,
+    starterPrompt,
+  }: {
+    authUserId: string;
+    activeChildId: string;
+    gameName: string;
+    starterPrompt: string;
+  },
+): Promise<CreateV1ProjectFromStarterResult> {
+  const trimmedPrompt = starterPrompt.trim();
+  if (!trimmedPrompt) {
+    return {
+      ok: false,
+      reason: "invalid_input",
+      error: "Starter prompt is required.",
+    };
+  }
+
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId,
+    activeChildId,
+  });
+  const child = await loadStarterChildProfile(admin, activeChildId);
+  if (!child) {
+    return { ok: false, reason: "server_error", error: "No active child." };
+  }
+
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName,
+    prompt: trimmedPrompt,
+    ageBand: starterAgeBandFromChild(child),
+  });
+
+  if (outcome.kind === "needs_new_prompt") {
+    if (outcome.classification.supportLevel === "blocked_for_safety") {
+      await logStarterPromptSafetyEvent(admin, {
+        pseudonymId,
+        ageBracket: child.age_bracket,
+        activeChildId,
+        prompt: trimmedPrompt,
+        classification: outcome.classification,
+      });
+    }
+
+    return {
+      ok: false,
+      reason: "needs_new_prompt",
+      classification: outcome.classification,
+    };
+  }
+
+  const { data: created, error: insertError } = await admin
+    .from("projects")
+    .insert({
+      pseudonym_id: pseudonymId,
+      name: outcome.document.title,
+      genre: "top_down",
+      template_id: V1_PROJECT_TEMPLATE_ID,
+    })
+    .select("id")
+    .single();
+  if (insertError || !created) {
+    return {
+      ok: false,
+      reason: "server_error",
+      error: `Failed to create project: ${insertError?.message}`,
+    };
+  }
+
+  const saveResult = await saveGameDocumentForUser(admin, {
+    authUserId,
+    activeChildId,
+    projectId: created.id,
+    document: outcome.document,
+  });
+  if (!saveResult.ok) {
+    await admin.from("projects").delete().eq("id", created.id);
+    return {
+      ok: false,
+      reason: "server_error",
+      error: saveResult.error,
+    };
+  }
+
+  return { ok: true, projectId: created.id, name: outcome.document.title };
+}
+
 export async function createV1Project() {
   // Auth + active-child gates live in proxy.ts. active_child_profile_id is
   // stored on raw_app_meta_data; resolveActivePseudonym verifies the child
@@ -94,4 +218,178 @@ export async function createV1Project() {
 
   revalidatePath("/my-games");
   redirect(`/games/${created.projectId}`);
+}
+
+export async function createV1ProjectFromStarter(
+  previousState: CreateStarterProjectState,
+  formData: FormData,
+): Promise<CreateStarterProjectState> {
+  const nextSubmissionId = previousState.submissionId + 1;
+  const gameName = String(formData.get("gameName") ?? "").trim();
+  const starterPrompt = String(formData.get("starterPrompt") ?? "").trim();
+
+  if (!gameName || !starterPrompt) {
+    return {
+      status: "error",
+      message: "Game name and starter prompt are required.",
+      classification: null,
+      submissionId: nextSubmissionId,
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return {
+      status: "error",
+      message: "Not authenticated.",
+      classification: null,
+      submissionId: nextSubmissionId,
+    };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return {
+      status: "error",
+      message: "No active child profile.",
+      classification: null,
+      submissionId: nextSubmissionId,
+    };
+  }
+
+  let createdProjectId: string | null = null;
+
+  try {
+    const admin = createAdminClient();
+    const result = await createV1ProjectFromStarterForUser(admin, {
+      authUserId: userData.user.id,
+      activeChildId,
+      gameName,
+      starterPrompt,
+    });
+
+    if (result.ok) {
+      createdProjectId = result.projectId;
+    } else {
+      if (result.reason === "server_error") {
+        console.error("Starter prompt project creation failed", result.error);
+      }
+
+      return starterProjectStateFromResult(result, nextSubmissionId);
+    }
+  } catch (error) {
+    return starterProjectStateFromUnknownError(error, nextSubmissionId);
+  }
+
+  revalidatePath("/my-games");
+  redirect(`/games/${createdProjectId}`);
+}
+
+type StarterChildProfile = {
+  age_bracket: "7-9" | "10-12" | "13+";
+  birth_year: number | null;
+};
+
+async function loadStarterChildProfile(
+  admin: SupabaseClient,
+  activeChildId: string,
+): Promise<StarterChildProfile | null> {
+  const { data, error } = await admin
+    .from("child_profiles")
+    .select("age_bracket, birth_year")
+    .eq("id", activeChildId)
+    .maybeSingle();
+  if (error || !data) {
+    return null;
+  }
+
+  return data;
+}
+
+function starterAgeBandFromChild(
+  child: StarterChildProfile,
+  referenceYear = new Date().getFullYear(),
+): StarterPromptAgeBand {
+  if (typeof child.birth_year === "number") {
+    const age = referenceYear - child.birth_year;
+    if (age <= 7) return "5-7";
+    if (age <= 10) return "8-10";
+    if (age <= 13) return "11-13";
+    return "14-17";
+  }
+
+  if (child.age_bracket === "7-9") return "8-10";
+  if (child.age_bracket === "10-12") return "11-13";
+  return "14-17";
+}
+
+function toJson(value: unknown): Json {
+  return JSON.parse(JSON.stringify(value)) as Json;
+}
+
+async function logStarterPromptSafetyEvent(
+  admin: SupabaseClient,
+  {
+    pseudonymId,
+    ageBracket,
+    activeChildId,
+    prompt,
+    classification,
+  }: {
+    pseudonymId: string;
+    ageBracket: StarterChildProfile["age_bracket"];
+    activeChildId: string;
+    prompt: string;
+    classification: StarterPromptClassification;
+  },
+): Promise<void> {
+  const { data: consentRows, error: consentError } = await admin
+    .from("consent_records")
+    .select("scopes, revoked_at, created_at")
+    .eq("child_profile_id", activeChildId)
+    .order("created_at", { ascending: true });
+  if (consentError) {
+    throw new Error(`Failed to load consent scopes: ${consentError.message}`);
+  }
+
+  const latestGrantedByScope = new Map<string, boolean>();
+  for (const row of consentRows ?? []) {
+    for (const scope of row.scopes ?? []) {
+      latestGrantedByScope.set(scope, row.revoked_at === null);
+    }
+  }
+  const activeScopes = Array.from(latestGrantedByScope)
+    .filter(([, granted]) => granted)
+    .map(([scope]) => scope);
+  const triggerContentHash = hashSafetyContent(prompt);
+  const { error } = await admin.rpc("log_safety_event", {
+    p_event_type: "safety_event",
+    p_occurred_at: new Date().toISOString(),
+    p_pseudonym_id: pseudonymId,
+    p_user_age_bracket: ageBracket,
+    p_session_id: null,
+    p_consent_scope: activeScopes,
+    p_payload: toJson({
+      starter_prompt: {
+        support_level: classification.supportLevel,
+        safety_disposition: classification.safetyDisposition,
+      },
+    }),
+    p_detail_id: randomUUID(),
+    p_guardrail_type: "input_filter",
+    p_layer: "starter_prompt",
+    p_severity: "block",
+    p_trigger_content_encrypted: encryptSafetyContent(prompt),
+    p_trigger_content_hash: triggerContentHash,
+    p_system_response: classification.childFacingSummary,
+    p_child_next_action: "unknown",
+    p_false_positive_flag: false,
+  });
+
+  if (error) {
+    throw new Error(`Failed to save starter safety event: ${error.message}`);
+  }
 }
