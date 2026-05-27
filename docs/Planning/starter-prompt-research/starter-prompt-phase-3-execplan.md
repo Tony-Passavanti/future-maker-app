@@ -206,7 +206,7 @@ Shared-risk locks: Chatty action result types and UI error messaging.
 
 Local dev-server port: not needed unless Playwright coverage is added.
 
-Validation commands: focused Vitest for invalid-operation handling, focused component or E2E test for visible feedback if added, then `npm test`, `npm run lint`, and `npx tsc --noEmit`.
+Validation commands: focused Vitest for invalid-operation handling, `npx playwright test tests/e2e/pixi-validation-feedback.spec.ts`, then `npm test`, `npm run lint`, and `npx tsc --noEmit`.
 
 Working features update: update `docs/product/working-features.md` if validation feedback is user-visible.
 
@@ -406,8 +406,9 @@ Expected red result before implementation: the editor has no History control, no
 For S6, first write the failing validation-feedback test:
 
     npx vitest run "app/(app)/games/[id]/actions.test.ts"
+    npx playwright test tests/e2e/pixi-validation-feedback.spec.ts
 
-Expected red result before implementation: invalid Chatty edits return only a generic error or do not expose sanitized issue feedback. Implement the narrow result shape and UI handling, then rerun focused tests.
+Expected red result before implementation: invalid Chatty edits return only a generic error or do not expose sanitized issue feedback, and the editor has no tested child-facing validation feedback path. Implement the narrow result shape and UI handling, then rerun focused tests.
 
 Before every non-documentation slice commit, run:
 
