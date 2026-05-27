@@ -132,7 +132,7 @@ Parallel with: none.
 
 Target base branch and PR base: `feat/starter-prompt-phase-3`.
 
-Owns: new helpers under `lib/game-engine/**`, focused tests under `lib/game-engine/**`, and narrow server read integration if needed.
+Owns: new helpers under `lib/game-engine/**`, focused local Supabase-backed integration tests under `lib/game-engine/**`, and narrow server read integration if needed.
 
 Avoids: client editor UI, restore mutation actions, Chatty model adapters, starter-prompt classification logic, legacy Platformer code, generated image approval code, and production Supabase.
 
@@ -140,7 +140,7 @@ Shared-risk locks: any Supabase migration for version metadata; `lib/game-engine
 
 Local dev-server port: not needed.
 
-Validation commands: focused Vitest for the new history helper, then `npm test`, `npm run lint`, and `npx tsc --noEmit`.
+Validation commands: focused Vitest against the local Supabase stack for the new history helper, then `npm test`, `npm run lint`, and `npx tsc --noEmit`. Unit tests for pure summary formatting may supplement this coverage but must not replace the local Supabase ownership and row-filtering test.
 
 Working features update: no update unless S3 exposes user-visible behavior by itself.
 
@@ -154,7 +154,7 @@ Parallel with: none.
 
 Target base branch and PR base: `feat/starter-prompt-phase-3`.
 
-Owns: restore helper under `lib/game-engine/**`, focused integration tests, and the narrow restore server action in `app/(app)/games/[id]/actions.ts`.
+Owns: restore helper under `lib/game-engine/**`, focused local Supabase-backed integration tests, and the narrow restore server action in `app/(app)/games/[id]/actions.ts`.
 
 Avoids: editor UI rendering, modal UI, starter-prompt generator classification, live AI, legacy Platformer, and any direct update to production data.
 
@@ -162,7 +162,7 @@ Shared-risk locks: `app/(app)/games/[id]/actions.ts`; version-history persistenc
 
 Local dev-server port: not needed.
 
-Validation commands: focused Vitest for restore helper/action tests, then `npm test`, `npm run lint`, and `npx tsc --noEmit`.
+Validation commands: focused Vitest against the local Supabase stack for restore helper/action tests, then `npm test`, `npm run lint`, and `npx tsc --noEmit`. Unit tests for pure document-copying helpers may supplement this coverage but must not replace the local Supabase append-only restore and ownership test.
 
 Working features update: no update unless S4 exposes user-visible behavior by itself.
 
@@ -389,13 +389,13 @@ For S3, first write the failing test:
 
     npx vitest run lib/game-engine/versionHistory.test.ts
 
-Expected red result before implementation: the version-history helper or expected summary behavior does not exist. Implement the minimum helper and rerun the focused test until it passes.
+Expected red result before implementation: the version-history helper or expected summary behavior does not exist, or the local Supabase-backed test cannot prove active-child ownership and row filtering. Implement the minimum helper and rerun the focused test until it passes. Do not mock Supabase for the ownership or row-filtering assertions.
 
 For S4, first write the failing restore test:
 
     npx vitest run lib/game-engine/restoreDocument.test.ts
 
-Expected red result before implementation: no restore helper exists, or restoring an old version does not create a new append-only current version. Implement the helper/action path and rerun the focused test until it passes.
+Expected red result before implementation: no restore helper exists, restoring an old version does not create a new append-only current version, or the local Supabase-backed test cannot prove ownership rejection and current-version persistence. Implement the helper/action path and rerun the focused test until it passes. Do not mock Supabase for the restore mutation, ownership, or current-version assertions.
 
 For S5, first write the failing Playwright test:
 
@@ -444,6 +444,7 @@ Minimum acceptance for S3:
 - Version history includes version number, current marker, created timestamp, and a child-facing summary.
 - Derived summaries do not include raw child prompt or AI response text.
 - Focused tests cover current version, multiple versions, missing document history, and non-owned project rejection.
+- Focused tests use the local Supabase stack for ownership and row-filtering coverage.
 
 Minimum acceptance for S4:
 
@@ -452,6 +453,7 @@ Minimum acceptance for S4:
 - The restored document normalizes successfully and has the new document version in metadata.
 - Restore rejects non-owned projects or versions.
 - Restore logs only structured non-raw metadata.
+- Focused tests use the local Supabase stack for append-only mutation, current-version persistence, and ownership coverage.
 
 Minimum acceptance for S5:
 
