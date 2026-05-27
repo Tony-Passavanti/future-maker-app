@@ -1,0 +1,613 @@
+# Starter Prompt Phase 3: Deterministic Flexibility and Authoring Trust
+
+This ExecPlan is a living document. The sections `Progress`, `Surprises & Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to date as work proceeds.
+
+This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
+
+Implementation status: planning decisions resolved. Do not start implementation until Tony accepts this finalized Phase 3 ExecPlan for development or explicitly asks to begin the development period.
+
+## Purpose / Big Picture
+
+Phase 1 created the internal starter prompt interpretation contract. Phase 2 wired a New Game starter modal to deterministic Pixi V1 creation: supported starter prompts create a named project and saved document version, while constrained, deferred, and blocked prompts stay in the modal with a temporary classification response.
+
+Tony has decided Phase 3 should include two serial parts. Part A broadens deterministic starter prompt interpretation and makes the first generated Pixi V1 document more visibly shaped by the supported prompt. Part B adds authoring recovery and trust: version history, child-facing change summaries, restore behavior, validation feedback, and failed-edit safety guarantees around the existing Pixi V1 document path.
+
+The product goal is that a child can type more than one exact teddy-rescue wording, get a safe first game that reflects the prompt at a visible level, ask Chatty for a change, understand what changed, recover a prior version, and see useful feedback when an edit cannot be applied.
+
+This phase does not add live AI to the New Game modal, add new game genres, create constrained/deferred substitute games unless Tony explicitly approves that scope, or change legacy Platformer behavior.
+
+## Progress
+
+- [x] (2026-05-27) Confirmed `main` contains merged Phase 1 PR #150 and merged Phase 2 PR #156. `main` is at `5f8bf59`, `feat: add starter prompt phase 2 (#156)`.
+- [x] (2026-05-27) Read `AGENTS.md`, `Todo.md`, `docs/development/tdd-rules.md`, `docs/development/workflow.md`, `docs/development/PLANS.md`, the Phase 1 and Phase 2 starter prompt ExecPlans, the starter prompt contract reference, the final recommended architecture, the codebase alignment audit, and relevant starter prompt category plans.
+- [x] (2026-05-27) Inspected current Phase 2 implementation in `lib/starter-prompts/**`, `app/(app)/my-games/**`, `tests/e2e/new-game.spec.ts`, `lib/game-engine/**`, `components/game-engine/**`, and `app/(app)/games/[id]/actions.ts`.
+- [x] (2026-05-27) Created this initial Phase 3 planning draft.
+- [x] (2026-05-27) Tony decided Phase 3 should include deterministic starter prompt flexibility and authoring recovery/trust, with no live AI.
+- [x] (2026-05-27) Tony accepted the Phase 3 deterministic flexibility scope: safe top-down story-adventure variants only.
+- [x] (2026-05-27) Tony accepted the Phase 3 document-shaping scope: safe derived V1 fields only, using a simplified prompt-built starter instead of the old sample game structure.
+- [x] (2026-05-27) Tony accepted that constrained and deferred prompts remain classification-only in Phase 3.
+- [x] (2026-05-27) Tony accepted derived version labels and summaries without a Phase 3 database migration.
+- [x] (2026-05-27) Tony accepted append-only restore semantics: restoring copies the old document into a new current version.
+- [x] (2026-05-27) Tony accepted an expandable History panel below Chatty in the right sidebar.
+- [x] (2026-05-27) Tony accepted moving repair operations out of Phase 3 while documenting them as a later recovery/trust follow-up.
+- [x] (2026-05-27) Tony accepted derived starter and version summaries as visible non-identifying structured metadata when `ai_logging` is off.
+- [x] (2026-05-27) Tony accepted keeping the temporary starter classification readback visible for constrained, deferred, and blocked prompts only.
+- [x] (2026-05-27) Tony answered the open questions in this plan.
+- [x] (2026-05-27) Updated the Decision Log with Tony's answers.
+- [x] (2026-05-27) Revised this plan into implementation-ready scope.
+- [ ] Open or update a docs-only planning PR if Tony wants the plan reviewed in GitHub before development.
+
+## Parallelization Plan
+
+Proposed target integration branch: `feat/starter-prompt-phase-3`.
+
+Current planning branch: `docs/starter-prompt-phase-3-plan`.
+
+Phase 3 should be serial by default. Part A changes the deterministic starter prompt pipeline and first-document generator. Part B changes shared editor state, game document persistence, version-history queries, server actions, and the Pixi editor UI. Running slices in parallel before those interfaces settle would create avoidable conflicts in `lib/starter-prompts/**`, `app/(app)/my-games/actions.ts`, `app/(app)/games/[id]/actions.ts`, `components/game-engine/GameEditor.tsx`, and version-history persistence helpers.
+
+After S3 defines the version-history read model and S4 defines restore semantics, S5 editor UI work and S6 validation feedback work may become parallel-eligible if they are assigned to separate worktrees and branches with disjoint write ownership. The recommended execution remains serial unless Tony explicitly asks for parallel work.
+
+Slice graph:
+
+- S0: Phase 3 ExecPlan. Depends on Phase 2 merged to `main`.
+- S1: Broaden deterministic starter prompt interpretation. Depends on S0 and Tony's flexibility-scope answers.
+- S2: Generate prompt-shaped Pixi V1 starter documents for supported deterministic plans. Depends on S1.
+- S3: Version history read model and deterministic change summaries. Depends on S2 and Tony's persistence/privacy decisions.
+- S4: Restore a previous document version as a new append-only version. Depends on S3 and Tony's restore semantics decision.
+- S5: Editor history and summary UI. Depends on S3 and S4.
+- S6: Validation feedback for failed Chatty edits. Depends on S3; can be parallel with S5 only after S3/S4 interfaces are stable.
+- S7: Product docs, final verification, and final integration PR to `main`. Depends on all accepted implementation slices.
+
+Slice S0: Add this Phase 3 ExecPlan.
+
+Status: serial.
+
+Depends on: Phase 1 and Phase 2 merged into `main`.
+
+Parallel with: none.
+
+Target base branch and PR base: `feat/starter-prompt-phase-3` if Tony wants a planning PR before development.
+
+Owns: `docs/Planning/starter-prompt-research/starter-prompt-phase-3-execplan.md`.
+
+Avoids: production code, tests, Supabase migrations, app UI, product docs, live AI adapters, legacy Platformer files, and external account settings.
+
+Shared-risk locks: this ExecPlan.
+
+Validation commands: `git diff --check`.
+
+Working features update: no update. This is documentation-only planning and adds no user-visible behavior.
+
+Slice S1: Broaden deterministic starter prompt interpretation.
+
+Status: pending plan acceptance.
+
+Depends on: S0 and Tony's acceptance of this finalized plan.
+
+Parallel with: none.
+
+Target base branch and PR base: `feat/starter-prompt-phase-3`.
+
+Owns: `lib/starter-prompts/starterGeneration.ts`, new or updated tests under `lib/starter-prompts/**`, and fixture additions only when they support the accepted deterministic scope.
+
+Avoids: live AI adapters, provider/model code, Pixi runtime changes, editor UI, Supabase migrations, legacy Platformer code, generated image approval code, and production Supabase.
+
+Shared-risk locks: `lib/starter-prompts/**` and support-level classification behavior.
+
+Local dev-server port: not needed.
+
+Validation commands: focused Vitest for the updated starter generation suite, the existing Phase 1 starter prompt suite, then `npm test`, `npm run lint`, and `npx tsc --noEmit`.
+
+Working features update: no update unless S1 is wired into user-visible creation by itself.
+
+Slice S2: Generate prompt-shaped Pixi V1 starter documents for supported deterministic plans.
+
+Status: pending plan acceptance.
+
+Depends on: S1.
+
+Parallel with: none.
+
+Target base branch and PR base: `feat/starter-prompt-phase-3`.
+
+Owns: `lib/starter-prompts/starterGeneration.ts`, optional pure document-shaping helpers under `lib/starter-prompts/**` or `lib/game-engine/**`, `app/(app)/my-games/actions.ts` only if server action result metadata must change, focused tests, and `tests/e2e/new-game.spec.ts` if user-visible behavior is wired in this slice.
+
+Avoids: live AI, constrained/deferred substitute creation unless Tony accepts it, manual game-content editing controls, legacy Platformer, broad runtime systems, generated image approval internals, and any direct update to production data.
+
+Shared-risk locks: starter document shape, raw starter prompt persistence rules, and `/my-games` creation behavior.
+
+Local dev-server port: Playwright uses the repository dev-server setup if E2E is added.
+
+Validation commands: focused starter generation tests, focused `/my-games` action tests if touched, focused `tests/e2e/new-game.spec.ts` if touched, then `npm test`, `npm run lint`, and `npx tsc --noEmit`.
+
+Working features update: S2 updates `docs/product/working-features.md` if it changes documented New Game behavior.
+
+Slice S3: Add a version-history read model and deterministic change summaries.
+
+Status: pending plan acceptance.
+
+Depends on: S2 and Tony's acceptance of this finalized plan.
+
+Parallel with: none.
+
+Target base branch and PR base: `feat/starter-prompt-phase-3`.
+
+Owns: new helpers under `lib/game-engine/**`, focused local Supabase-backed integration tests under `lib/game-engine/**`, and narrow server read integration if needed.
+
+Avoids: client editor UI, restore mutation actions, Chatty model adapters, starter-prompt classification logic, legacy Platformer code, generated image approval code, and production Supabase.
+
+Shared-risk locks: any Supabase migration for version metadata; `lib/game-engine/saveDocument.ts`; `lib/game-engine/types.ts` if document metadata changes.
+
+Local dev-server port: not needed.
+
+Validation commands: focused Vitest against the local Supabase stack for the new history helper, then `npm test`, `npm run lint`, and `npx tsc --noEmit`. Unit tests for pure summary formatting may supplement this coverage but must not replace the local Supabase ownership and row-filtering test.
+
+Working features update: no update unless S3 exposes user-visible behavior by itself.
+
+Slice S4: Restore an older game document version without mutating history.
+
+Status: pending plan acceptance.
+
+Depends on: S3 and Tony's acceptance of this finalized plan.
+
+Parallel with: none.
+
+Target base branch and PR base: `feat/starter-prompt-phase-3`.
+
+Owns: restore helper under `lib/game-engine/**`, focused local Supabase-backed integration tests, and the narrow restore server action in `app/(app)/games/[id]/actions.ts`.
+
+Avoids: editor UI rendering, modal UI, starter-prompt generator classification, live AI, legacy Platformer, and any direct update to production data.
+
+Shared-risk locks: `app/(app)/games/[id]/actions.ts`; version-history persistence helpers; event logging names for restore events.
+
+Local dev-server port: not needed.
+
+Validation commands: focused Vitest against the local Supabase stack for restore helper/action tests, then `npm test`, `npm run lint`, and `npx tsc --noEmit`. Unit tests for pure document-copying helpers may supplement this coverage but must not replace the local Supabase append-only restore and ownership test.
+
+Working features update: no update unless S4 exposes user-visible behavior by itself.
+
+Slice S5: Add child-facing history, "what changed", and restore UI to the Pixi editor.
+
+Status: pending plan acceptance.
+
+Depends on: S3 and S4.
+
+Parallel with: S6 only if Tony authorizes parallel work after S3/S4.
+
+Target base branch and PR base: `feat/starter-prompt-phase-3`.
+
+Owns: `components/game-engine/GameEditor.tsx`, a new history panel or drawer component under `components/game-engine/**`, any route data-loading changes in `app/(app)/games/[id]/page.tsx`, and focused E2E coverage.
+
+Avoids: Chatty prompt interpretation, manual game-content editing controls, asset approval internals, Supabase migrations unless already owned by S3, and legacy Platformer UI.
+
+Shared-risk locks: Pixi editor layout and editor state ownership.
+
+Local dev-server port: Playwright uses the repository dev-server setup in `playwright.config.ts`.
+
+Validation commands: focused Playwright test for history and restore, `npm test`, `npm run lint`, `npx tsc --noEmit`, and the focused Playwright test again if UI code changes after review.
+
+Working features update: S5 updates `docs/product/working-features.md` because the history and restore UI changes documented user-visible behavior.
+
+Slice S6: Return and display validation feedback when Chatty cannot apply an edit.
+
+Status: pending plan acceptance.
+
+Depends on: S3. Can run before S5 if restore UI is still waiting, but should not start until Tony accepts that Phase 3 includes validation feedback.
+
+Parallel with: S5 only after S3/S4 interfaces are stable and if worktrees are separate.
+
+Target base branch and PR base: `feat/starter-prompt-phase-3`.
+
+Owns: `app/(app)/games/[id]/actions.ts`, `components/game-engine/PixiChattyPanel.tsx`, `lib/game-engine/operations.ts` only if issue formatting requires a pure helper, and focused tests.
+
+Avoids: changing supported Chatty operation behavior, weakening validation, broadening the operation schema, live AI provider changes, starter prompt modal behavior, and legacy Platformer behavior.
+
+Shared-risk locks: Chatty action result types and UI error messaging.
+
+Local dev-server port: Playwright uses the repository dev-server setup in `playwright.config.ts`.
+
+Validation commands: focused Vitest for invalid-operation handling, `npx playwright test tests/e2e/pixi-validation-feedback.spec.ts`, then `npm test`, `npm run lint`, and `npx tsc --noEmit`.
+
+Working features update: S6 updates `docs/product/working-features.md` because child-facing validation feedback changes documented user-visible editor behavior.
+
+Slice S7: Final docs, integration verification, and final PR to `main`.
+
+Status: pending all accepted slices merging into `feat/starter-prompt-phase-3`.
+
+Depends on: all accepted implementation slices.
+
+Parallel with: none.
+
+Target base branch and PR base: final PR from `feat/starter-prompt-phase-3` to `main`.
+
+Owns: this ExecPlan's progress/outcomes, `docs/product/working-features.md` if not already updated, and final PR description.
+
+Avoids: new feature work.
+
+Shared-risk locks: final integration branch.
+
+Validation commands: every accepted focused test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and any accepted focused Playwright command.
+
+Final integration workflow: after all Phase 3 slice PRs are squash-merged into `feat/starter-prompt-phase-3`, open a final PR from `feat/starter-prompt-phase-3` to `main`, run required checks and the GitHub PR reviewer cycle, fix or respond to findings, and leave the PR open and unmerged for Tony's final review. Do not merge into `main` without Tony's explicit approval.
+
+## Surprises & Discoveries
+
+- Observation: The canonical starter prompt architecture names Phase 3 as authoring recovery and trust, but Phase 2 exposed a near-term product gap in deterministic starter prompt flexibility.
+  Evidence: `docs/Planning/starter-prompt-research/final-recommended-architecture.md` lists "Phase 3: Authoring recovery and trust"; `lib/starter-prompts/starterGeneration.ts` currently recognizes exact fixture prompts plus one teddy-bear wording variant and otherwise falls back to constrained unknown-safe handling.
+
+- Observation: The current persistence layer is already append-only, but it has no dedicated version labels or summaries.
+  Evidence: `game_document_versions` stores `version`, `document`, `saved_by_pseudonym_id`, and `created_at`; `GameDocument.metadata` stores only `createdBy`, `template`, and `documentVersion`.
+
+- Observation: Current failed Chatty operation paths leave the saved document unchanged, but the child-facing feedback is generic.
+  Evidence: `sendPixiChattyMessage()` returns `Chatty returned an invalid edit.` when domain operation conversion or application fails, and `applyGameDocumentOperations()` returns validation issues without mutating the source document.
+
+- Observation: Current UI has no visible history or restore control.
+  Evidence: `components/game-engine/GameEditor.tsx` renders Pixi preview, Play, Chatty, and scene contents, but no version-history surface.
+
+- Observation: Phase 2 starter creation currently creates a valid first document version but not a visibly prompt-shaped starter beyond title/template.
+  Evidence: `buildPixiStarterDocument()` starts from `createDefaultGameDocument()`, sets the game title, and writes `metadata.template`.
+
+## Decision Log
+
+- Decision: Phase 3 planning starts from `main` after Phase 2 merged.
+  Rationale: PR #156 is merged into `main`; Phase 3 should plan against the actual post-Phase-2 state.
+  Date/Author: 2026-05-27, Codex.
+
+- Decision: Open decisions block implementation.
+  Rationale: Phase 3 raises product, persistence, UX, privacy, and scope choices. The repository workflow requires asking Tony rather than inferring these answers.
+  Date/Author: 2026-05-27, Codex.
+
+- Decision: Phase 3 includes deterministic starter prompt flexibility and authoring recovery/trust.
+  Rationale: Tony asked to add the starter prompt flexibility work into Phase 3 rather than deferring it. The phase now has Part A for deterministic interpretation and prompt-shaped first documents, then Part B for recovery and trust.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+- Decision: Phase 3 does not add live AI.
+  Rationale: Tony explicitly said "No AI yet." Deterministic starter prompt flexibility can improve the current experience without reopening provider/model, live-call consent, retention, latency, or model-failure decisions.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+- Decision: Phase 3 deterministic starter prompt flexibility is scoped to safe top-down story-adventure variants only.
+  Rationale: Tony accepted the proposed scope. Phase 3 can support deterministic matching and extraction for simple rescue, find, collect, help, explore, and return-object prompts. Arcade, puzzle, pet, racing, rhythm, tycoon, sandbox, multiplayer, and full platformer requests remain constrained, deferred, or blocked according to the existing contract.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+- Decision: Supported starter documents should be simplified prompt-built V1 games, not renamed copies of the old sample.
+  Rationale: Tony accepted changing only safe derived fields in the V1 document, but clarified that the first game should be much simpler and built from the starter prompt. The generator should stop carrying forward extra Forest Crossing sample elements that are not part of the prompt-shaped first game.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+- Decision: Constrained and deferred starter prompts remain classification-only in Phase 3.
+  Rationale: Tony accepted the recommendation. Creating safe substitutes for constrained or deferred prompts changes the product promise and should be handled only after a later explicit decision.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+- Decision: Phase 3 derives version labels and "what changed" summaries instead of persisting new summary fields.
+  Rationale: Tony accepted the recommendation. Deriving labels from existing document snapshots and sanitized metadata avoids a database migration, keeps the slice smaller, and reduces persistence/privacy risk around raw child text.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+- Decision: Restoring an older document creates a new current version.
+  Rationale: Tony accepted append-only restore semantics. Restore copies the selected old document into a new saved version instead of moving `current_version_id` backward, preserving history and making restore reversible.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+- Decision: Version history appears as an expandable panel below Chatty in the right sidebar.
+  Rationale: Tony wants History near Chatty, below the Chatty surface, expandable so users can see versions and brief descriptions before choosing the version to restore from.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+- Decision: Phase 3 stops at validation issue display and restore; repair operations move to a later plan.
+  Rationale: Tony accepted the recommendation. Repair operations need a specific broken-state target and should follow Phase 3 after validation issue surfaces and append-only restore behavior exist.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+- Decision: Derived starter and version summaries may be visible when `ai_logging` is off.
+  Rationale: Tony accepted the recommendation. These summaries are allowed as non-identifying structured metadata when generated from deterministic classification, operation types, and sanitized document diffs. Raw child prompt text and AI response text remain consent-gated, and blocked safety trigger text remains encrypted.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+- Decision: The temporary starter classification readback remains visible only for constrained, deferred, and blocked prompts in Phase 3.
+  Rationale: Tony accepted the recommendation. Supported prompts should create the prompt-shaped starter game and go straight to the editor; non-created prompts keep the classification readback so the team can continue inspecting deterministic interpretation behavior.
+  Date/Author: 2026-05-27, Tony/Codex.
+
+## Open Questions Blocking Implementation
+
+No product, safety, privacy, architecture, UX, persistence, live-AI, provider/model, or scope decisions remain open in this Phase 3 draft. Development should not start until Tony accepts this finalized ExecPlan for implementation or explicitly asks to begin the development period.
+
+## Out Of Scope For Phase 3
+
+The following work remains out of scope unless Tony explicitly revises this plan before implementation:
+
+- Live AI calls from the New Game modal or starter prompt interpreter.
+- Provider/model selection for starter prompts.
+- Storing raw starter prompts outside the existing consent-gated AI text path.
+- Safe substitute creation for constrained or deferred prompts.
+- Repair operations or automatic fix flows.
+- New runtime systems for arcade, puzzle, pets, racing, rhythm, tycoon, sandbox, multiplayer, or full platforming.
+- Legacy Platformer behavior changes.
+- Manual game-content editing controls.
+- Generated art for starter prompts outside the existing approve/retry/cancel asset pipeline.
+
+Candidate later goals after Phase 3:
+
+- Decide whether live AI is required for broader interpretation, and if so settle provider/model, consent, logging, retention, latency, and failure behavior before implementation.
+- Promote more prompts from the 1,500-prompt research corpus into deterministic evaluation fixtures.
+- Add safe substitute creation for constrained or deferred prompts after the product promise is explicit.
+- Add a dedicated repair-operations plan after Phase 3, once validation issue display and append-only restore have shipped. Recommended slot: the next recovery/trust plan before adding broader Chatty operation families, because repair should be built around real validation issues observed in Phase 3.
+
+## Outcomes & Retrospective
+
+No implementation has started. Fill this section after each accepted Phase 3 slice lands.
+
+## Context and Orientation
+
+Future Maker Studio is a Next.js app with protected routes under `app/(app)/`. The `/my-games` route now opens `NewGameStarterModal`, which collects a game name and starter prompt. The server action `createV1ProjectFromStarter` delegates to `createV1ProjectFromStarterForUser()`. That helper resolves the active child, runs deterministic starter-prompt generation, creates a V1 Pixi project only for `supported_now` plans, saves the first `GameDocument`, and redirects to `/games/[id]`.
+
+The Pixi editor route loads owned projects and saved V1 documents. `GameEditor` is a client component that owns the live document state during an editor session. It renders a Pixi preview, a Play button, Chatty, and scene content counts. `PixiChattyPanel` sends child prompts through `sendPixiChattyMessage()`, updates the live document after accepted edits, and leaves image-generation changes behind an approve/retry/cancel gate.
+
+The document persistence spine is `projects`, `game_documents`, and append-only `game_document_versions`. `saveGameDocumentForUser()` normalizes the document, verifies project ownership by active pseudonym, calls the `save_game_document_version` RPC, and returns the saved document with `metadata.documentVersion` updated to the database version number. `loadGameDocumentForUser()` loads only the current version. There is no read model yet for the full history list, no restore helper, and no UI that displays or restores prior versions.
+
+The operation layer is server-validated and mostly atomic already. `applyGameDocumentOperations()` normalizes the source document, validates each operation, clones before applying, validates after each operation, and returns errors without mutating the saved document. The current user-facing Chatty error for invalid edits is generic, so children do not yet see useful validation feedback.
+
+The locked privacy and safety decisions still control this phase: parent-only auth, pseudonymization from day one, COPPA-gated raw text, append-only events and consent records, and encrypted safety trigger content. Phase 3 must not store raw starter prompts, raw Chatty prompts, or raw AI responses outside the existing consent-gated AI logging path.
+
+## Plan of Work
+
+After Tony accepts this finalized plan for implementation, start with deterministic starter prompt flexibility. Add tests that describe the accepted safe story-adventure variants before changing production code. The first pass should broaden matching from one exact teddy-rescue wording toward a small set of safe top-down adventure intents: rescue, find, collect, help, explore, and return an object. Unknown safe prompts should still fail closed into a classification response unless the deterministic logic can validate a `supported_now` plan.
+
+Next, make supported starter documents visibly prompt-shaped without adding new runtime systems. Build a simpler V1 starter document from prompt-derived fields instead of starting from the old Forest Crossing sample and carrying forward its extra objects. Use only existing Pixi V1 primitives that are needed for the prompt-shaped first game: a bounded top-down scene, the player, one clear objective path, and at most the prompt-derived helper, item, container, collectible, or goal entities needed for that objective. The implementation must preserve the raw-prompt boundary: do not write the raw starter prompt into `events.payload`, `game_documents.document`, `game_document_versions.document`, or `projects` metadata. Derived fields should be short, sanitized, and generated from deterministic classification data.
+
+Then add the recovery foundation: a read model that lists document versions for the active child and project. Derive child-facing labels from existing snapshots, document metadata, timestamps, and sanitized operation/event metadata. For example, version 1 can read as "Created first game"; later versions can read as "Changed player speed", "Added a treasure chest", "Added a night forest", or a fallback "Saved game version". Do not add persisted version-summary fields in Phase 3.
+
+Next, add restore behavior. Restoring a version must preserve append-only history by saving the target version's normalized document as a new current version. The helper must verify active-child ownership, reject missing or non-owned versions, keep the restored document valid, revalidate the editor route and `/my-games`, and log a structured non-raw restore event. It must not mutate old `game_document_versions` rows and must not update `current_version_id` to an old version directly.
+
+Then add the Pixi editor UI. The UI should be compact and work-focused: an expandable History panel below Chatty in the right sidebar, a list of versions with current marker and derived summaries, and a restore confirmation for non-current versions. It must not add manual controls for scene names, entity properties, colors, player speed, or other game content. It may expose restore because restore is an allowed review/recovery control in the architecture.
+
+Add validation feedback for failed Chatty edits. Keep the server authoritative. If Chatty returns an invalid edit, return a sanitized issue summary to the client while leaving the saved document and live editor document unchanged. The child-facing copy should say what needs to be fixed in plain terms without exposing schema internals or raw model output. Do not weaken operation validation to make invalid model outputs pass.
+
+Do not add repair operations in Phase 3. The repair follow-up should be a later recovery/trust plan after Phase 3 exposes validation issues and append-only restore. That follow-up should choose one concrete broken-state target, such as repairing a missing asset reference by replacing it with a bundled fallback or reconnecting a known scene transition. It should not become a generic JSON fixer or a hidden manual editor.
+
+## Concrete Steps
+
+All commands run from:
+
+    C:\Users\Tony Passavanti\code\future-maker-studio\future-maker-app
+
+Before implementation starts:
+
+    git fetch --prune origin
+    git switch feat/starter-prompt-phase-3
+    git pull --ff-only origin feat/starter-prompt-phase-3
+
+For S1, first write the failing test:
+
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts
+
+Expected red result before implementation: the accepted safe story-adventure wording variants still return `supported_with_constraints` or do not produce the expected deterministic intent frame. Implement the minimum deterministic classification expansion and rerun the focused test until it passes.
+
+For S2, first write the failing test:
+
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts
+
+Expected red result before implementation: the generated Pixi starter document does not visibly reflect the supported prompt's derived theme, objective, NPC, item, or scene details. Implement the minimum document-shaping logic and rerun the focused test until it passes. If S2 touches the server action or E2E flow, also run:
+
+    npx vitest run "app/(app)/my-games/actions.test.ts"
+    npx playwright test tests/e2e/new-game.spec.ts
+
+For S3, first write the failing test:
+
+    npx vitest run lib/game-engine/versionHistory.test.ts
+
+Expected red result before implementation: the version-history helper or expected summary behavior does not exist, or the local Supabase-backed test cannot prove active-child ownership and row filtering. Implement the minimum helper and rerun the focused test until it passes. Do not mock Supabase for the ownership or row-filtering assertions.
+
+For S4, first write the failing restore test:
+
+    npx vitest run lib/game-engine/restoreDocument.test.ts
+
+Expected red result before implementation: no restore helper exists, restoring an old version does not create a new append-only current version, or the local Supabase-backed test cannot prove ownership rejection and current-version persistence. Implement the helper/action path and rerun the focused test until it passes. Do not mock Supabase for the restore mutation, ownership, or current-version assertions.
+
+For S5, first write the failing Playwright test:
+
+    npx playwright test tests/e2e/pixi-version-history.spec.ts
+
+Expected red result before implementation: the editor has no History control, no version list, or no restore behavior. Implement the UI and rerun the focused test until it passes.
+
+For S6, first write the failing validation-feedback test:
+
+    npx vitest run "app/(app)/games/[id]/actions.test.ts"
+    npx playwright test tests/e2e/pixi-validation-feedback.spec.ts
+
+Expected red result before implementation: invalid Chatty edits return only a generic error or do not expose sanitized issue feedback, and the editor has no tested child-facing validation feedback path. Implement the narrow result shape and UI handling, then rerun focused tests.
+
+Before every non-documentation slice commit, run:
+
+    npm test
+    npm run lint
+    npx tsc --noEmit
+
+Run the local pre-commit Codex review required by `docs/development/workflow.md` for every non-documentation diff before staging and committing. Use documentation-only self-review for S0.
+
+## Validation and Acceptance
+
+Phase 3 is accepted when a child can create a Pixi V1 starter game from a broader deterministic set of safe story-adventure prompts, see that the first game reflects the prompt at a visible level, view a useful version history, understand what changed across saved versions, restore an older version without deleting history, and receive useful validation feedback when Chatty cannot apply an edit. All saved documents remain valid, all restore behavior is append-only if Tony accepts the proposed default, and no raw child prompt or AI response text is persisted outside the existing consent-gated path.
+
+Minimum acceptance for S1:
+
+- Accepted safe story-adventure variants validate as `supported_now` through `validateStarterPromptPlan()`.
+- Unknown safe prompts still fail closed into a retryable classification response.
+- Constrained, deferred, and blocked prompts keep the Phase 2 behavior unless Tony accepts substitute creation.
+- No live AI provider is called.
+
+Minimum acceptance for S2:
+
+- Generated starter documents visibly reflect safe derived prompt details.
+- Generated starter documents are simplified prompt-built V1 games rather than renamed copies of the old default sample.
+- Extra sample entities from Forest Crossing are absent unless the prompt-derived starter explicitly needs an equivalent entity.
+- Generated starter documents normalize successfully.
+- Generated starter documents do not contain the raw starter prompt.
+- Server-side creation still creates projects only for `supported_now` plans.
+
+Minimum acceptance for S3:
+
+- Active-child ownership is enforced when listing versions.
+- Version history includes version number, current marker, created timestamp, and a child-facing summary.
+- Derived summaries do not include raw child prompt or AI response text.
+- Focused tests cover current version, multiple versions, missing document history, and non-owned project rejection.
+- Focused tests use the local Supabase stack for ownership and row-filtering coverage.
+
+Minimum acceptance for S4:
+
+- Restoring an older version creates a new current version.
+- Old version rows remain unchanged.
+- The restored document normalizes successfully and has the new document version in metadata.
+- Restore rejects non-owned projects or versions.
+- Restore logs only structured non-raw metadata.
+- Focused tests use the local Supabase stack for append-only mutation, current-version persistence, and ownership coverage.
+
+Minimum acceptance for S5:
+
+- The editor shows a History affordance without adding manual game-content controls.
+- The current version is identifiable.
+- A prior version can be restored after confirmation.
+- The live preview updates to the restored document.
+- Reloading the editor preserves the restored current version.
+
+Minimum acceptance for S6:
+
+- Invalid Chatty edits leave the saved document unchanged.
+- Invalid Chatty edits leave the live editor document unchanged.
+- The child sees a useful, safe validation message.
+- The server does not expose raw model output or schema-heavy details in UI copy.
+
+Full verification before each implementation PR must include the slice's focused test, `npm test`, `npm run lint`, and `npx tsc --noEmit`. UI slices also run the focused Playwright test. The final integration PR to `main` must complete required checks and GitHub reviewer polling and remain unmerged for Tony.
+
+## Idempotence and Recovery
+
+All restore behavior must be repeatable. Restoring the same old version twice may create two new current versions with identical document content; that is acceptable because each user action is append-only and reversible. Failed restores must leave `game_documents.current_version_id` unchanged. Failed validation feedback must not save a document version or update live editor state.
+
+If a restore saves a new version but event logging fails, the user-visible restore may still succeed, matching existing save-path tolerance for non-critical logging failures. The server should log a warning breadcrumb and avoid exposing low-level errors to the child.
+
+Do not add database migrations unless a later decision introduces another unavoidable persistence requirement. If a migration becomes necessary, it must be local only, covered by tests, and explicitly called out in the slice plan before implementation. Do not touch production Supabase or production secrets.
+
+If Playwright fails because local Supabase or the dev server is not running, follow the repository setup in `docs/development/workflow.md`. Do not change production code to satisfy a local environment problem.
+
+## Artifacts and Notes
+
+Required reading:
+
+    AGENTS.md
+    Todo.md
+    docs/development/tdd-rules.md
+    docs/development/workflow.md
+    docs/development/PLANS.md
+    docs/Planning/starter-prompt-research/final-recommended-architecture.md
+    docs/Planning/starter-prompt-research/codebase-alignment-audit.md
+    docs/Planning/starter-prompt-research/starter-prompt-interpretation-contract-execplan.md
+    docs/Planning/starter-prompt-research/starter-prompt-contract-reference.md
+    docs/Planning/starter-prompt-research/starter-prompt-phase-2-execplan.md
+
+Current implementation anchors:
+
+    app/(app)/my-games/NewGameStarterModal.tsx
+    app/(app)/my-games/actions.ts
+    app/(app)/games/[id]/actions.ts
+    app/(app)/games/[id]/page.tsx
+    components/game-engine/GameEditor.tsx
+    components/game-engine/PixiChattyPanel.tsx
+    lib/game-engine/saveDocument.ts
+    lib/game-engine/operations.ts
+    lib/game-engine/types.ts
+    lib/starter-prompts/starterGeneration.ts
+    tests/e2e/new-game.spec.ts
+
+Research anchors:
+
+    docs/Planning/starter-prompt-research/category-plans/category-01-arcade-action-plan.md
+    docs/Planning/starter-prompt-research/category-plans/category-06-puzzle-logic-plan.md
+    docs/Planning/starter-prompt-research/category-plans/category-07-story-adventure-rpg-plan.md
+    docs/Planning/starter-prompt-research/categories/index.md
+
+Privacy note: derived starter and version summaries are allowed to be visible when `ai_logging` is off if they are generated from deterministic classification, operation types, or sanitized document diffs. Summaries such as "A forest rescue adventure", "Added a treasure chest", or "Restored version 2" are structured metadata. Raw child prompts, raw model responses, and generated story/dialogue text are child-authored or AI text and remain subject to existing consent and safety boundaries.
+
+## Interfaces and Dependencies
+
+Do not add runtime dependencies in this initiative unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Supabase helpers, existing app UI primitives, and existing event logging helpers.
+
+S1 may expose helpers equivalent to:
+
+    export type StarterPromptDerivedSeed = {
+      themeLabel: string;
+      objectiveLabel: string;
+      playerRoleLabel: string;
+      helperLabel: string;
+      keyItemLabel: string;
+      sceneLabel: string;
+      childFacingSummary: string;
+    };
+
+    export function classifyStarterPrompt(input: {
+      prompt: string;
+      ageBand: StarterPromptAgeBand;
+    }): StarterPromptPlan;
+
+The exact deterministic extraction shape can change during S1, but it must not store raw prompt text in the generated document or ordinary event payloads.
+
+S2 may extend the existing creation outcome so supported plans carry a prompt-shaped starter document:
+
+    export function buildStarterPromptCreationOutcome(input: {
+      gameName: string;
+      prompt: string;
+      ageBand: StarterPromptAgeBand;
+    }): StarterPromptCreationOutcome;
+
+The existing `StarterPromptCreationOutcome` behavior must remain: only `supported_now` creates a document unless Tony explicitly accepts safe substitute creation.
+
+S3 may expose helpers equivalent to:
+
+    export type GameDocumentVersionSummary = {
+      versionId: string;
+      version: number;
+      createdAt: string;
+      isCurrent: boolean;
+      title: string;
+      summary: string;
+    };
+
+    export async function listGameDocumentVersionsForUser(
+      admin: SupabaseClient,
+      input: {
+        authUserId: string;
+        activeChildId: string;
+        projectId: string;
+      },
+    ): Promise<
+      | { ok: true; versions: GameDocumentVersionSummary[] }
+      | { ok: false; error: string }
+    >;
+
+S4 may expose a restore helper equivalent to:
+
+    export async function restoreGameDocumentVersionForUser(
+      admin: SupabaseClient,
+      input: {
+        authUserId: string;
+        activeChildId: string;
+        projectId: string;
+        versionId: string;
+        sessionId: string | null;
+      },
+    ): Promise<
+      | {
+          ok: true;
+          document: GameDocument;
+          restoredFromVersion: number;
+          newVersion: number;
+        }
+      | { ok: false; error: string }
+    >;
+
+S6 may extend `SendPixiChattyMessageResult` to return safe validation details for invalid edits. The exact type should be chosen in the slice after the failing test is written. The result must not expose raw model JSON or unsafe text to the client.
+
+## Change Notes
+
+- 2026-05-27, Codex: Created the initial Phase 3 ExecPlan after confirming Phase 2 is merged into `main`. The plan is intentionally blocked on Tony's decisions before implementation because Phase 3 affects product scope, restore semantics, persistence, UI placement, and privacy treatment for summaries.
+- 2026-05-27, Codex: Updated the plan after Tony decided Phase 3 should include deterministic starter prompt flexibility and authoring recovery/trust, with no live AI yet.
+- 2026-05-27, Codex: Locked the deterministic scope to safe top-down story-adventure variants and the document-shaping scope to simplified prompt-built V1 starter games using safe derived fields only.
+- 2026-05-27, Codex: Locked constrained and deferred prompts to classification-only behavior for Phase 3.
+- 2026-05-27, Codex: Locked version labels and "what changed" summaries to derived, non-persisted behavior for Phase 3.
+- 2026-05-27, Codex: Locked restore semantics so restoring an older document creates a new current version and does not move the current version pointer backward.
+- 2026-05-27, Codex: Locked History UI placement to an expandable panel below Chatty in the editor right sidebar, with brief version descriptions for restore selection.
+- 2026-05-27, Codex: Locked repair operations out of Phase 3 and documented them as the next recovery/trust follow-up after validation issue display and restore.
+- 2026-05-27, Codex: Locked derived starter and version summaries as visible non-identifying structured metadata when `ai_logging` is off, while raw prompt and response text remain consent-gated.
+- 2026-05-27, Codex: Locked the temporary starter classification readback to constrained, deferred, and blocked prompts only, with supported prompts going straight to the prompt-shaped starter game.
