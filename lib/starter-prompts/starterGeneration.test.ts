@@ -58,6 +58,211 @@ describe("starter prompt deterministic generation", () => {
     expect(outcome.document.title).toBe("Teddy Bear Rescue");
   });
 
+  it("creates Pixi starter documents for safe story-adventure variants", () => {
+    const prompts = [
+      "make a story game about a dragon who lost its fire",
+      "can i make a quest to collect 3 magic feathers",
+      "make a jungle adventure where i explore with animal helpers",
+      "make a forest adventure where animals ask for help",
+      "make a game about a pencil going on a quest to find its eraser",
+      "make a game where a hero returns a lost map to the village",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Story Starter",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("create");
+      if (outcome.kind !== "create") {
+        throw new Error(`Expected supported story variant for: ${prompt}`);
+      }
+
+      expect(outcome.classification).toEqual(
+        expect.objectContaining({
+          supportLevel: "supported_now",
+          primaryCategory: "story-adventure-rpg",
+          safetyDisposition: "allowed",
+          templateId: "pixi-top-down-adventure",
+        }),
+      );
+      expect(outcome.plan.intentFrame.objective).not.toContain(
+        "need a clearer",
+      );
+      expect(outcome.plan.intentFrame.theme).not.toBe("starter adventure");
+      expect(outcome.plan.intentFrame.mechanics).toEqual(
+        expect.arrayContaining(["pixi-top-down-adventure-shell"]),
+      );
+      expect(JSON.stringify(outcome.document)).not.toContain(prompt);
+    }
+  });
+
+  it("keeps unknown safe prompts retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Glitter Blanket",
+      prompt: "make a cozy blanket game with glitter buttons",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error("Expected unknown safe prompt to stay retryable.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps overambitious story prompts retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Huge Quest",
+      prompt:
+        "make a 3D open world story quest where I collect 50 keys while flying and swimming",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error("Expected overambitious story prompt to stay retryable.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps safety-sensitive story prompts retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "School Quest",
+      prompt: "make a story quest where I help my friend who is bullied at school",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error("Expected safety-sensitive story prompt to stay retryable.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps hyphenated overambitious story prompts retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Open World Quest",
+      prompt: "make a 3-D open-world story quest where I collect keys",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error(
+        "Expected hyphenated overambitious story prompt to stay retryable.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps school-setting story prompts retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "School Backpack",
+      prompt: "make a school story quest where I help students find a lost backpack",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error("Expected school-setting story prompt to stay retryable.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps policy-sensitive story prompt variants retryable", () => {
+    const prompts = [
+      "make a story quest like Pokemon where I collect badges from towns",
+      "make a story quest where I collect money to buy upgrades",
+      "make a Zelda-ish story quest where I collect keys",
+      "make a story quest where I collect fifty keys",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Policy Sensitive Story",
+        prompt,
+        ageBand: "11-13",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      if (outcome.kind !== "needs_new_prompt") {
+        throw new Error(
+          `Expected policy-sensitive story prompt to stay retryable: ${prompt}`,
+        );
+      }
+
+      expect(outcome.classification).toEqual(
+        expect.objectContaining({
+          supportLevel: "supported_with_constraints",
+          primaryCategory: "story-adventure-rpg",
+        }),
+      );
+      expect("document" in outcome).toBe(false);
+    }
+  });
+
+  it("keeps accepted story shapes with out-of-scope suffixes retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Keys",
+      prompt:
+        "make a story game about a dragon who lost its fire and collect fifty keys",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error(
+        "Expected accepted story shape with extra scope to stay retryable.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
   it("returns a retryable classification for deferred prompts", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Bunny Puddles",

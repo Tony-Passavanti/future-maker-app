@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: planning decisions resolved. Do not start implementation until Tony accepts this finalized Phase 3 ExecPlan for development or explicitly asks to begin the development period.
+Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28, and implementation has started with Slice S1 on `feat/starter-prompt-phase-3`.
 
 ## Purpose / Big Picture
 
@@ -35,7 +35,17 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-27) Tony answered the open questions in this plan.
 - [x] (2026-05-27) Updated the Decision Log with Tony's answers.
 - [x] (2026-05-27) Revised this plan into implementation-ready scope.
-- [ ] Open or update a docs-only planning PR if Tony wants the plan reviewed in GitHub before development.
+- [x] (2026-05-28T21:18-04:00) Tony accepted the checked-in Phase 3 ExecPlan and authorized autonomous Phase 3 implementation.
+- [x] (2026-05-28T21:20-04:00) Refreshed `feat/starter-prompt-phase-3`, confirmed PR #158 is merged into it, and confirmed the working tree was clean before S1.
+- [x] (2026-05-28T21:23-04:00) Slice S1 red/green loop completed locally: new story-adventure variant test failed because deterministic classification returned `needs_new_prompt`, then passed after the classifier promoted accepted rescue, find, collect, help, explore, and return-object variants to `supported_now`.
+- [x] (2026-05-28T21:30-04:00) First local Codex review found that overambitious story prompts could be promoted too broadly; added a failing regression for 3D open-world story prompts, tightened the guard, and reran focused plus full verification.
+- [x] (2026-05-28T21:36-04:00) Second local Codex review found that safety-sensitive story prompts could be promoted too broadly; added a failing regression for bullying/friend-conflict story prompts, tightened the guard, and reran focused plus full verification.
+- [x] (2026-05-28T21:41-04:00) Third local Codex review found hyphenated overambitious wording and generic school-setting story prompts could still be promoted; added failing regressions for both, tightened the guard, and reran focused plus full verification.
+- [x] (2026-05-28T21:44-04:00) Added proactive fail-closed regressions for branded/IP shorthand and money/reward-economy story wording before final local review; tightened the guard and reran focused plus full verification.
+- [x] (2026-05-28T21:50-04:00) Fourth local Codex review found non-Pokemon branded shorthand and word-number large-scope quest wording could still be promoted; added failing regressions and converted the matcher to explicit accepted story-adventure shapes.
+- [x] (2026-05-28T21:54-04:00) Fifth local Codex review found that accepted story shapes with out-of-scope suffix clauses could still be promoted; added a failing regression and anchored accepted shapes to whole normalized prompts.
+- [x] (2026-05-28T21:59-04:00) Final local Codex review found stale downstream slice status wording; updated S2-S6 statuses to dependency-based pending states and reran `git diff --check` plus the focused starter-prompt suite.
+- [ ] Complete S1 PR review cycle and merge into `feat/starter-prompt-phase-3`.
 
 ## Parallelization Plan
 
@@ -80,7 +90,7 @@ Working features update: no update. This is documentation-only planning and adds
 
 Slice S1: Broaden deterministic starter prompt interpretation.
 
-Status: pending plan acceptance.
+Status: in progress on `feat/starter-prompt-phase-3-s1`; local red/green complete and review fixes underway.
 
 Depends on: S0 and Tony's acceptance of this finalized plan.
 
@@ -102,7 +112,7 @@ Working features update: no update unless S1 is wired into user-visible creation
 
 Slice S2: Generate prompt-shaped Pixi V1 starter documents for supported deterministic plans.
 
-Status: pending plan acceptance.
+Status: pending S1 merge.
 
 Depends on: S1.
 
@@ -124,7 +134,7 @@ Working features update: S2 updates `docs/product/working-features.md` if it cha
 
 Slice S3: Add a version-history read model and deterministic change summaries.
 
-Status: pending plan acceptance.
+Status: pending S2 merge.
 
 Depends on: S2 and Tony's acceptance of this finalized plan.
 
@@ -146,7 +156,7 @@ Working features update: no update unless S3 exposes user-visible behavior by it
 
 Slice S4: Restore an older game document version without mutating history.
 
-Status: pending plan acceptance.
+Status: pending S3 merge.
 
 Depends on: S3 and Tony's acceptance of this finalized plan.
 
@@ -168,7 +178,7 @@ Working features update: no update unless S4 exposes user-visible behavior by it
 
 Slice S5: Add child-facing history, "what changed", and restore UI to the Pixi editor.
 
-Status: pending plan acceptance.
+Status: pending S3 and S4 merge.
 
 Depends on: S3 and S4.
 
@@ -190,7 +200,7 @@ Working features update: S5 updates `docs/product/working-features.md` because t
 
 Slice S6: Return and display validation feedback when Chatty cannot apply an edit.
 
-Status: pending plan acceptance.
+Status: pending S3 merge; may run before S5 if S3/S4 interfaces are stable.
 
 Depends on: S3. Can run before S5 if restore UI is still waiting, but should not start until Tony accepts that Phase 3 includes validation feedback.
 
@@ -246,6 +256,9 @@ Final integration workflow: after all Phase 3 slice PRs are squash-merged into `
 
 - Observation: Phase 2 starter creation currently creates a valid first document version but not a visibly prompt-shaped starter beyond title/template.
   Evidence: `buildPixiStarterDocument()` starts from `createDefaultGameDocument()`, sets the game title, and writes `metadata.template`.
+
+- Observation: Broad deterministic story matching must explicitly fail closed for both overambitious story prompts and safety-sensitive story contexts, including wording variants and extra suffix clauses.
+  Evidence: Local review found that prompts such as a 3D open-world 50-key quest, a 3-D open-world key quest, a bullying-at-school help quest, a generic school-setting backpack quest, a Zelda-like key quest, a fifty-key quest, and a dragon lost-fire starter with an extra fifty-key clause could otherwise satisfy the simple story marker plus intent verb matcher. S1 added red regressions for each and converted the matcher to explicit accepted story-adventure shapes anchored to whole normalized prompts.
 
 ## Decision Log
 
@@ -328,7 +341,7 @@ Candidate later goals after Phase 3:
 
 ## Outcomes & Retrospective
 
-No implementation has started. Fill this section after each accepted Phase 3 slice lands.
+Slice S1 implementation has started but has not yet landed. The local red/green evidence is recorded below; fill this section with the final S1 outcome after the PR merges into `feat/starter-prompt-phase-3`.
 
 ## Context and Orientation
 
@@ -520,6 +533,83 @@ Research anchors:
 
 Privacy note: derived starter and version summaries are allowed to be visible when `ai_logging` is off if they are generated from deterministic classification, operation types, or sanitized document diffs. Summaries such as "A forest rescue adventure", "Added a treasure chest", or "Restored version 2" are structured metadata. Raw child prompts, raw model responses, and generated story/dialogue text are child-authored or AI text and remain subject to existing consent and safety boundaries.
 
+S1 red/green evidence:
+
+    Red command:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts
+
+    Red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > creates Pixi starter documents for safe story-adventure variants
+    AssertionError: make a story game about a dragon who lost its fire: expected 'needs_new_prompt' to be 'create'
+    Test Files  1 failed (1)
+    Tests  1 failed | 8 passed (9)
+
+    Green command:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  9 passed (9)
+
+S1 local review fix evidence:
+
+    Overambitious prompt red command:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts
+
+    Overambitious prompt red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > keeps overambitious story prompts retryable
+    AssertionError: expected 'create' to be 'needs_new_prompt'
+
+    Safety-sensitive prompt red command:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts
+
+    Safety-sensitive prompt red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > keeps safety-sensitive story prompts retryable
+    AssertionError: expected 'create' to be 'needs_new_prompt'
+
+    Post-fix focused command:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/plannerContract.test.ts
+
+    Post-fix focused result:
+    Test Files  5 passed (5)
+    Tests  52 passed (52)
+
+    Hyphenated overambitious prompt red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > keeps hyphenated overambitious story prompts retryable
+    AssertionError: expected 'create' to be 'needs_new_prompt'
+
+    School-setting prompt red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > keeps school-setting story prompts retryable
+    AssertionError: expected 'create' to be 'needs_new_prompt'
+
+    Final post-fix focused result:
+    Test Files  5 passed (5)
+    Tests  54 passed (54)
+
+    Policy-sensitive prompt red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > keeps policy-sensitive story prompt variants retryable
+    AssertionError: make a story quest like Pokemon where I collect badges from towns: expected 'create' to be 'needs_new_prompt'
+
+    Policy-sensitive post-fix focused result:
+    Test Files  5 passed (5)
+    Tests  55 passed (55)
+
+    Non-Pokemon branded shorthand red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > keeps policy-sensitive story prompt variants retryable
+    AssertionError: make a Zelda-ish story quest where I collect keys: expected 'create' to be 'needs_new_prompt'
+
+    Explicit-shape matcher focused result:
+    Test Files  5 passed (5)
+    Tests  55 passed (55)
+
+    Accepted-shape suffix red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > keeps accepted story shapes with out-of-scope suffixes retryable
+    AssertionError: expected 'create' to be 'needs_new_prompt'
+
+    Whole-prompt shape focused result:
+    Test Files  5 passed (5)
+    Tests  56 passed (56)
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in this initiative unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Supabase helpers, existing app UI primitives, and existing event logging helpers.
@@ -611,3 +701,9 @@ S6 may extend `SendPixiChattyMessageResult` to return safe validation details fo
 - 2026-05-27, Codex: Locked repair operations out of Phase 3 and documented them as the next recovery/trust follow-up after validation issue display and restore.
 - 2026-05-27, Codex: Locked derived starter and version summaries as visible non-identifying structured metadata when `ai_logging` is off, while raw prompt and response text remain consent-gated.
 - 2026-05-27, Codex: Locked the temporary starter classification readback to constrained, deferred, and blocked prompts only, with supported prompts going straight to the prompt-shaped starter game.
+- 2026-05-28, Codex: Began S1 after Tony accepted the checked-in plan. S1 broadens only safe top-down story-adventure deterministic interpretation; prompt-shaped document generation remains in S2.
+- 2026-05-28, Codex: Updated S1 with local review regressions that keep overambitious and safety-sensitive story prompts on the retryable constrained path instead of promoting them to supported starter creation.
+- 2026-05-28, Codex: Tightened S1 again after local review identified hyphenated overambitious wording and generic school-setting prompts as additional fail-closed cases.
+- 2026-05-28, Codex: Added proactive S1 fail-closed regressions for branded/IP shorthand and money/reward-economy story wording before final local review.
+- 2026-05-28, Codex: Converted S1 from a broad story marker plus blocklist matcher to an explicit accepted-shape matcher after local review found additional branded and large-scope variants.
+- 2026-05-28, Codex: Anchored S1 accepted story shapes to whole normalized prompts after local review found accepted phrases could carry out-of-scope suffix clauses.

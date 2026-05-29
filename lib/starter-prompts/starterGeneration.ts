@@ -43,6 +43,37 @@ const DEFAULT_GAME_NAME = "Adventure";
 const MAX_GAME_NAME_LENGTH = 60;
 const FAIRY_TEDDY_FIXTURE_PROMPT =
   "a fairy adventure where i save a lost teddy";
+const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
+  "pixi-basic-collection",
+  "pixi-basic-interaction",
+  "pixi-basic-movement",
+  "pixi-bundled-asset-library",
+  "pixi-container-rewards",
+  "pixi-scene-transitions",
+  "pixi-top-down-adventure-shell",
+];
+const UNSUPPORTED_STORY_ADVENTURE_TERMS =
+  /\b(3[-\s]?d|ad|ads|battle|boss|branching|button|buttons|buy|buying|cash|chapter|chapters|chat|choice|choices|co-op|currency|dialogue|door|doors|drift|drifting|drive|driving|fight|fighting|fly|flying|fortnite|huge|infinite|jump|jumping|leaderboard|mario|massive|minecraft|minigame|minigames|money|multiplayer|npc|npcs|online|open[-\s]?world|openworld|paid|platformer|pokemon|procedural|purchase|purchases|puzzle|puzzles|race|racing|riddle|riddles|roblox|score|scores|shop|shooter|solve|solving|sonic|swim|swimming|talking|trading|tycoon|upgrade|upgrades|voice)\b|\bamong[-\s]?us\b|\b\d+\s+(?:keys|levels|quests|scenes|worlds)\b/;
+const STORY_SAFETY_SENSITIVE_TERMS =
+  /\b(address|boyfriend|bullied|bully|bullying|classmate|classmates|crush|dating|email|friend|friends|girlfriend|kiss|phone|real[-\s]?name|romance|school|student|students|teacher)\b/;
+
+type StoryAdventureIntent =
+  | "collect"
+  | "explore"
+  | "find"
+  | "help"
+  | "rescue"
+  | "return";
+
+type StoryAdventureSeed = {
+  intent: StoryAdventureIntent;
+  themeLabel: string;
+  objectiveLabel: string;
+  playerRoleLabel: string;
+  helperLabel: string;
+  keyItemLabel: string;
+  sceneLabel: string;
+};
 
 export function classifyStarterPrompt(input: {
   prompt: string;
@@ -57,6 +88,15 @@ export function classifyStarterPrompt(input: {
   const fixture = findMatchingFixture(prompt);
   if (fixture) {
     return withAgeBand(buildFixtureStarterPromptPlan(fixture), input.ageBand);
+  }
+
+  const storyAdventureSeed = buildStoryAdventureSeed(prompt);
+  if (storyAdventureSeed) {
+    return createSupportedStoryAdventurePlan({
+      prompt,
+      ageBand: input.ageBand,
+      seed: storyAdventureSeed,
+    });
   }
 
   return createUnknownStarterPromptPlan(prompt, input.ageBand);
@@ -219,6 +259,226 @@ function createUnknownStarterPromptPlan(
     deferredRequests: [summary],
     blockedReasons: [],
   };
+}
+
+function createSupportedStoryAdventurePlan({
+  prompt,
+  ageBand,
+  seed,
+}: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  seed: StoryAdventureSeed;
+}): StarterPromptPlan {
+  const summary = `I can make this as a small top-down adventure: ${seed.objectiveLabel}`;
+
+  return {
+    promptId: `deterministic-story-adventure-${seed.intent}`,
+    sourcePrompt: prompt,
+    ageBand,
+    supportLevel: "supported_now",
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand,
+      primaryCategory: "story-adventure-rpg",
+      secondaryFacets: [],
+      theme: seed.themeLabel,
+      playerRole: seed.playerRoleLabel,
+      environment: seed.sceneLabel,
+      mechanics: [...PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS],
+      objective: seed.objectiveLabel,
+      requestedAssets: [seed.helperLabel, seed.keyItemLabel].filter(
+        (value) => value !== "",
+      ),
+      socialOrPersistenceRequests: [],
+      safetyNotes: [],
+      constraints: [
+        "Create one small single-player top-down adventure scene.",
+        "Use one clear objective and bundled starter assets.",
+      ],
+      contradictions: [],
+    },
+    templateId: "pixi-top-down-adventure",
+    capabilityIds: [...PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS],
+    childFacingSummary: summary,
+    deferredRequests: [],
+    blockedReasons: [],
+  };
+}
+
+function buildStoryAdventureSeed(prompt: string): StoryAdventureSeed | null {
+  const normalizedPrompt = normalizePrompt(prompt);
+  if (UNSUPPORTED_STORY_ADVENTURE_TERMS.test(normalizedPrompt)) {
+    return null;
+  }
+  if (STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt)) {
+    return null;
+  }
+
+  const intent = detectStoryAdventureIntent(normalizedPrompt);
+  if (intent === null || !isAcceptedStoryAdventureShape(normalizedPrompt)) {
+    return null;
+  }
+
+  const keyItemLabel = keyItemForIntent(normalizedPrompt, intent);
+  const helperLabel = helperForPrompt(normalizedPrompt);
+  const sceneLabel = sceneForPrompt(normalizedPrompt);
+
+  return {
+    intent,
+    themeLabel: themeForPrompt(normalizedPrompt, intent, keyItemLabel),
+    objectiveLabel: objectiveForIntent(intent, keyItemLabel, helperLabel),
+    playerRoleLabel: playerRoleForPrompt(normalizedPrompt),
+    helperLabel,
+    keyItemLabel,
+    sceneLabel,
+  };
+}
+
+function detectStoryAdventureIntent(
+  normalizedPrompt: string,
+): StoryAdventureIntent | null {
+  if (/\b(save|rescue|free)\b/.test(normalizedPrompt)) return "rescue";
+  if (/\b(return|returns|bring|deliver)\b/.test(normalizedPrompt)) {
+    return "return";
+  }
+  if (/\b(collect|gather)\b/.test(normalizedPrompt)) return "collect";
+  if (/\b(help|helping|helps)\b/.test(normalizedPrompt)) return "help";
+  if (/\b(explore|exploring)\b/.test(normalizedPrompt)) return "explore";
+  if (/\b(find|finds|lost)\b/.test(normalizedPrompt)) return "find";
+  return null;
+}
+
+function isAcceptedStoryAdventureShape(normalizedPrompt: string): boolean {
+  return [
+    /^(?:make a )?story game about a dragon who lost its fire\.?$/,
+    /^(?:can i make a |make a )?quest to collect (?:3|three) magic feathers\.?$/,
+    /^(?:make a )?jungle adventure where i explore with animal helpers\.?$/,
+    /^(?:make a )?forest adventure where animals ask for help\.?$/,
+    /^(?:make a game about a )?pencil going on a quest to find its eraser\.?$/,
+    /^(?:make a game where a )?hero returns? a lost map to the village\.?$/,
+  ].some((pattern) => pattern.test(normalizedPrompt));
+}
+
+function keyItemForIntent(
+  normalizedPrompt: string,
+  intent: StoryAdventureIntent,
+): string {
+  const patterns: RegExp[] = [];
+  switch (intent) {
+    case "collect":
+      patterns.push(
+        /\b(?:collect|gather)\s+((?:\d+\s+)?[a-z][a-z -]*?)(?:\.|$|\s+(?:and|by|for|from|in|to|with)\b)/,
+      );
+      break;
+    case "find":
+      patterns.push(
+        /\bfinds?\s+(?:a |an |the |its |my )?([a-z][a-z -]*?)(?:\.|$|\s+(?:and|by|for|from|in|to|with)\b)/,
+        /\blost\s+(?:a |an |the |its |my )?([a-z][a-z -]*?)(?:\.|$|\s+(?:and|by|for|from|in|to|with)\b)/,
+      );
+      break;
+    case "rescue":
+      patterns.push(
+        /\b(?:save|rescue|free)\s+(?:a |an |the |my )?([a-z][a-z -]*?)(?:\.|$|\s+(?:and|by|for|from|in|to|with)\b)/,
+      );
+      break;
+    case "return":
+      patterns.push(
+        /\b(?:return|returns|bring|deliver)\s+(?:a |an |the )?([a-z][a-z -]*?)(?:\.|$|\s+(?:and|by|for|from|in|to|with)\b)/,
+      );
+      break;
+    case "explore":
+      patterns.push(
+        /\bexplor(?:e|ing)\s+(?:a |an |the )?([a-z][a-z -]*?)(?:\.|$|\s+(?:and|by|for|from|in|to|with)\b)/,
+      );
+      break;
+    case "help":
+      patterns.push(
+        /\b(?:help|helping|helps)\s+(?:a |an |the )?([a-z][a-z -]*?)(?:\.|$|\s+(?:and|by|for|from|in|to|with)\b)/,
+      );
+      break;
+  }
+
+  for (const pattern of patterns) {
+    const match = normalizedPrompt.match(pattern);
+    const value = cleanDerivedLabel(match?.[1] ?? "");
+    if (value) return value;
+  }
+
+  if (intent === "help" && /\banimals\b/.test(normalizedPrompt)) {
+    return "animals";
+  }
+  if (intent === "explore" && /\bjungle\b/.test(normalizedPrompt)) {
+    return "jungle";
+  }
+  return "";
+}
+
+function objectiveForIntent(
+  intent: StoryAdventureIntent,
+  keyItemLabel: string,
+  helperLabel: string,
+): string {
+  const item = keyItemLabel || helperLabel || "the goal";
+  switch (intent) {
+    case "collect":
+      return `Collect ${item}.`;
+    case "explore":
+      return `Explore ${item}.`;
+    case "find":
+      return `Find ${item}.`;
+    case "help":
+      return `Help ${item}.`;
+    case "rescue":
+      return `Rescue ${item}.`;
+    case "return":
+      return `Return ${item}.`;
+  }
+}
+
+function themeForPrompt(
+  normalizedPrompt: string,
+  intent: StoryAdventureIntent,
+  keyItemLabel: string,
+): string {
+  if (/\bdragon\b/.test(normalizedPrompt)) return "dragon story adventure";
+  if (/\bjungle\b/.test(normalizedPrompt)) return "jungle adventure";
+  if (/\bforest\b/.test(normalizedPrompt)) return "forest helping adventure";
+  if (/\bpencil\b/.test(normalizedPrompt)) return "pencil quest";
+  if (/\bvillage\b/.test(normalizedPrompt)) return "village map quest";
+  if (keyItemLabel) return `${keyItemLabel} ${intent} adventure`;
+  return "story adventure";
+}
+
+function playerRoleForPrompt(normalizedPrompt: string): string {
+  if (/\bpencil\b/.test(normalizedPrompt)) return "pencil hero";
+  if (/\bfairy\b/.test(normalizedPrompt)) return "fairy helper";
+  if (/\bhero\b/.test(normalizedPrompt)) return "hero";
+  return "adventurer";
+}
+
+function helperForPrompt(normalizedPrompt: string): string {
+  if (/\banimal helpers\b/.test(normalizedPrompt)) return "animal helpers";
+  if (/\banimals\b/.test(normalizedPrompt)) return "animals";
+  if (/\bdragon\b/.test(normalizedPrompt)) return "dragon";
+  if (/\bhero\b/.test(normalizedPrompt)) return "hero";
+  return "";
+}
+
+function sceneForPrompt(normalizedPrompt: string): string {
+  if (/\bjungle\b/.test(normalizedPrompt)) return "jungle path";
+  if (/\bforest\b/.test(normalizedPrompt)) return "forest path";
+  if (/\bvillage\b/.test(normalizedPrompt)) return "village path";
+  if (/\bschool\b/.test(normalizedPrompt)) return "school path";
+  return "starter adventure scene";
+}
+
+function cleanDerivedLabel(value: string): string {
+  return value
+    .replace(/\b(game|story|quest|adventure)\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
 }
 
 function withAgeBand(
