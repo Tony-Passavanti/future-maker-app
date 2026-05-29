@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slices S1 and S2 have merged into `feat/starter-prompt-phase-3`, and Slice S3 is in progress on `feat/starter-prompt-phase-3-s3`.
+Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slices S1 through S3 have merged into `feat/starter-prompt-phase-3`, and Slice S4 is in progress on `feat/starter-prompt-phase-3-s4`.
 
 ## Purpose / Big Picture
 
@@ -67,6 +67,15 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-28T22:58-04:00) Slice S3 green path added an owned-project version-history read helper with current markers, deterministic summaries, empty-history handling, and non-owned project rejection; focused version-history test passed.
 - [x] (2026-05-28T22:59-04:00) S3 full local verification passed: focused version-history test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 - [x] (2026-05-28T23:00-04:00) S3 local Codex review reported no findings.
+- [x] (2026-05-29T03:04Z) S3 PR #161 received a `+1` reaction from `chatgpt-codex-connector[bot]` after the latest push, with no comments or checks reported.
+- [x] (2026-05-29T03:07Z) Squash-merged S3 PR #161 into `feat/starter-prompt-phase-3` as `266450c`, `feat: add game document version history`.
+- [x] (2026-05-28T23:10-04:00) Slice S4 red test failed because `lib/game-engine/restoreDocument.ts` did not exist.
+- [x] (2026-05-28T23:12-04:00) Slice S4 green path added append-only restore, current-version persistence, ownership rejection, cross-project version rejection, non-raw restore logging, and a narrow server action wrapper; focused restore test passed.
+- [x] (2026-05-28T23:14-04:00) S4 full local verification passed: focused restore/history/save/logging tests, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-28T23:17-04:00) S4 local Codex review found restore helper logging accepted unvalidated session IDs; added failing regressions for mismatched and missing sessions.
+- [x] (2026-05-28T23:18-04:00) S4 session-validation fix moved active-session validation into the restore helper before mutation; focused restore test passed.
+- [x] (2026-05-28T23:19-04:00) S4 post-session-validation full local verification passed: focused restore/history/save/logging tests, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-28T23:20-04:00) S4 post-session-validation local Codex review reported no findings.
 
 ## Parallelization Plan
 
@@ -177,7 +186,7 @@ Working features update: no update unless S3 exposes user-visible behavior by it
 
 Slice S4: Restore an older game document version without mutating history.
 
-Status: pending S3 merge.
+Status: in progress on `feat/starter-prompt-phase-3-s4`.
 
 Depends on: S3 and Tony's acceptance of this finalized plan.
 
@@ -756,6 +765,64 @@ S3 red/green evidence:
     git diff --check: exited 0
 
     Local Codex review:
+    No findings. Residual risk noted that the reviewer did not rerun verification and relied on the recorded command output.
+
+S4 red/green evidence:
+
+    Red command:
+    npx vitest run lib/game-engine/restoreDocument.test.ts
+
+    Red result:
+    FAIL  lib/game-engine/restoreDocument.test.ts > V1 game document restore > restores an owned old version as a new current version
+    Error: Cannot find module '/lib/game-engine/restoreDocument' imported from C:/Users/Tony Passavanti/code/future-maker-studio/future-maker-app/lib/game-engine/restoreDocument.test.ts
+    Test Files  1 failed (1)
+    Tests  3 failed (3)
+
+    Green command:
+    npx vitest run lib/game-engine/restoreDocument.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  3 passed (3)
+
+    Focused restore-adjacent result:
+    npx vitest run lib/game-engine/restoreDocument.test.ts lib/game-engine/versionHistory.test.ts lib/game-engine/saveDocument.test.ts lib/game-engine/logging.test.ts
+    Test Files  4 passed (4)
+    Tests  13 passed (13)
+
+    Full verification result:
+    npm test: Test Files  55 passed (55), Tests  346 passed (346)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Local Codex review finding:
+    P2 - `restoreGameDocumentVersionForUser` logged with the supplied session ID without validating that it belonged to the active pseudonym and project.
+
+    Session-validation red result:
+    FAIL  lib/game-engine/restoreDocument.test.ts > V1 game document restore > rejects restore when the session does not belong to the project
+    AssertionError: expected { ok: true, ...(5) } to deeply equal { ok: false, ...(1) }
+    FAIL  lib/game-engine/restoreDocument.test.ts > V1 game document restore > rejects restore without an active session
+    AssertionError: expected { ok: true, ...(5) } to deeply equal { ok: false, ...(1) }
+    Test Files  1 failed (1)
+    Tests  2 failed | 3 passed (5)
+
+    Session-validation green result:
+    npx vitest run lib/game-engine/restoreDocument.test.ts
+    Test Files  1 passed (1)
+    Tests  5 passed (5)
+
+    Post-session-validation focused restore-adjacent result:
+    Test Files  4 passed (4)
+    Tests  15 passed (15)
+
+    Post-session-validation full verification result:
+    npm test: Test Files  55 passed (55), Tests  348 passed (348)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Post-session-validation local Codex review:
     No findings. Residual risk noted that the reviewer did not rerun verification and relied on the recorded command output.
 
 ## Interfaces and Dependencies
