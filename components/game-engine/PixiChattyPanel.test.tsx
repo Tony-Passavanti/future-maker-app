@@ -17,6 +17,7 @@ import {
   sendPixiChattyMessage,
 } from "@/app/(app)/games/[id]/actions";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
+import type { GameDocument } from "@/lib/game-engine/types";
 
 import { PixiChattyPanel } from "./PixiChattyPanel";
 
@@ -77,6 +78,7 @@ describe("PixiChattyPanel", () => {
       reply: longReply,
       document: createDefaultGameDocument(),
       responseDisposition: "accepted",
+      savedVersion: { versionId: "version-2", version: 2 },
     });
 
     render(
@@ -238,5 +240,53 @@ describe("PixiChattyPanel", () => {
     expect((await within(dialog).findByRole("alert")).textContent).toBe(
       "Could not save the generated image.",
     );
+  });
+
+  test("passes saved version metadata after accepting a Pixi image preview", async () => {
+    const nextDocument = {
+      ...createDefaultGameDocument(),
+      title: "Generated Mushroom Garden",
+    } satisfies GameDocument;
+    const onDocumentChange = vi.fn();
+    vi.mocked(generatePixiChattyImagePreview).mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A friendly mushroom",
+    });
+    vi.mocked(acceptPixiChattyImagePreview).mockResolvedValueOnce({
+      ok: true,
+      reply: "I added the image to your Pixi game.",
+      document: nextDocument,
+      savedVersion: { versionId: "version-2", version: 2 },
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={createDefaultGameDocument()}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: "Draw a friendly mushroom prop" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Generated image preview",
+    });
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: "Use this" }),
+    );
+
+    await waitFor(() => {
+      expect(onDocumentChange).toHaveBeenCalledWith(nextDocument, {
+        versionId: "version-2",
+        version: 2,
+      });
+    });
   });
 });

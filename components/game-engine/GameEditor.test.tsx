@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { logV1PlayModeEvent } from "@/app/(app)/games/[id]/actions";
+import {
+  logV1PlayModeEvent,
+  restoreGameDocumentVersion,
+} from "@/app/(app)/games/[id]/actions";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import type { GameDocument } from "@/lib/game-engine/types";
 
@@ -10,6 +20,7 @@ import { GameEditor } from "./GameEditor";
 
 vi.mock("@/app/(app)/games/[id]/actions", () => ({
   logV1PlayModeEvent: vi.fn(async () => ({ ok: true })),
+  restoreGameDocumentVersion: vi.fn(),
 }));
 
 let mockedSessionId: string | null = "session-1";
@@ -47,7 +58,10 @@ vi.mock("./PixiChattyPanel", () => ({
     onDocumentChange,
   }: {
     document: GameDocument;
-    onDocumentChange: (document: GameDocument) => void;
+    onDocumentChange: (
+      document: GameDocument,
+      savedVersion?: { versionId: string; version: number },
+    ) => void;
   }) => {
     function applyChattyEdit() {
       const nextDocument = structuredClone(document) as GameDocument;
@@ -69,7 +83,7 @@ vi.mock("./PixiChattyPanel", () => ({
         };
       }
 
-      onDocumentChange(nextDocument);
+      onDocumentChange(nextDocument, { versionId: "version-2", version: 2 });
     }
 
     return (
@@ -128,6 +142,145 @@ describe("GameEditor", () => {
     );
     expect(screen.getByTestId("v1-game-canvas").dataset.playerJumpHeight).toBe(
       "96",
+    );
+  });
+
+  it("adds a current history row when Chatty saves a changed document", () => {
+    render(
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+        initialVersionHistory={[
+          {
+            versionId: "version-1",
+            version: 1,
+            createdAt: "2026-05-28T00:00:00.000Z",
+            isCurrent: true,
+            title: "Version 1",
+            summary: "Created first game",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Apply Chatty edit" }));
+
+    expect(screen.getByText("Version 2")).toBeTruthy();
+    expect(screen.getByText("Changed player speed")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Restore version 1" }),
+    ).toBeTruthy();
+  });
+
+  it("manages focus inside the restore confirmation dialog", async () => {
+    const { container } = render(
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+        initialVersionHistory={[
+          {
+            versionId: "version-2",
+            version: 2,
+            createdAt: "2026-05-28T00:01:00.000Z",
+            isCurrent: true,
+            title: "Version 2",
+            summary: "Changed player speed",
+          },
+          {
+            versionId: "version-1",
+            version: 1,
+            createdAt: "2026-05-28T00:00:00.000Z",
+            isCurrent: false,
+            title: "Version 1",
+            summary: "Created first game",
+          },
+        ]}
+      />,
+    );
+
+    const restoreVersionButton = screen.getByRole("button", {
+      name: "Restore version 1",
+    });
+    restoreVersionButton.focus();
+    fireEvent.click(restoreVersionButton);
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Restore version 1",
+    });
+    const restoreButton = within(dialog).getByRole("button", {
+      name: "Restore",
+    });
+    const cancelButton = within(dialog).getByRole("button", {
+      name: "Cancel",
+    });
+
+    await waitFor(() => {
+      expect(globalThis.document.activeElement).toBe(restoreButton);
+    });
+    expect(container.getAttribute("aria-hidden")).toBe("true");
+    expect((container as HTMLDivElement & { inert?: boolean }).inert).toBe(
+      true,
+    );
+
+    fireEvent.keyDown(dialog, { key: "Tab" });
+    expect(globalThis.document.activeElement).toBe(cancelButton);
+
+    fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
+    expect(globalThis.document.activeElement).toBe(restoreButton);
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    await waitFor(() => {
+      expect(globalThis.document.activeElement).toBe(restoreVersionButton);
+    });
+    expect(container.hasAttribute("aria-hidden")).toBe(false);
+    expect(container.hasAttribute("inert")).toBe(false);
+  });
+
+  it("shows restore failures inside the active confirmation dialog", async () => {
+    vi.mocked(restoreGameDocumentVersion).mockResolvedValueOnce({
+      ok: false,
+      error: "Active session not found.",
+    });
+
+    render(
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+        initialVersionHistory={[
+          {
+            versionId: "version-2",
+            version: 2,
+            createdAt: "2026-05-28T00:01:00.000Z",
+            isCurrent: true,
+            title: "Version 2",
+            summary: "Changed player speed",
+          },
+          {
+            versionId: "version-1",
+            version: 1,
+            createdAt: "2026-05-28T00:00:00.000Z",
+            isCurrent: false,
+            title: "Version 1",
+            summary: "Created first game",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Restore version 1" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Restore version 1",
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
+
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      "Active session not found.",
     );
   });
 

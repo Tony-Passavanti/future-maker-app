@@ -419,6 +419,10 @@ describe("generateChattyImagePreviewForUser", () => {
     );
 
     expect(result.reply).toBe("I added the image to your Pixi game.");
+    expect(result.savedVersion.version).toBe(saved.version + 1);
+    expect(result.savedVersion.versionId).toMatch(
+      /^[0-9a-f-]{36}$/i,
+    );
     expect(result.document.title).toBe("Unsaved Mushroom Forest");
     expect(generatedAsset).toMatchObject({
       id: "generated-prop-01",

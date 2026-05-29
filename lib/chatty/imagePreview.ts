@@ -42,7 +42,12 @@ export type AcceptChattyImagePreviewResult =
   | { ok: false; error: string };
 
 export type AcceptPixiChattyImagePreviewResult =
-  | { ok: true; document: GameDocument; reply: string }
+  | {
+      ok: true;
+      document: GameDocument;
+      reply: string;
+      savedVersion: { versionId: string; version: number };
+    }
   | { ok: false; error: string };
 
 export type RejectChattyImagePreviewResult =
@@ -643,6 +648,10 @@ export async function acceptPixiChattyImagePreviewForUser(
     ok: true,
     document: saveResult.document,
     reply: "I added the image to your Pixi game.",
+    savedVersion: {
+      versionId: saveResult.versionId,
+      version: saveResult.version,
+    },
   };
 }
 
