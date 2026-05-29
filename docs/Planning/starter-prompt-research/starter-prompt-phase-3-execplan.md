@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slices S1 through S3 have merged into `feat/starter-prompt-phase-3`, and Slice S4 is in progress on `feat/starter-prompt-phase-3-s4`.
+Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slices S1 through S4 have merged into `feat/starter-prompt-phase-3`, and Slice S5 is in progress on `feat/starter-prompt-phase-3-s5`.
 
 ## Purpose / Big Picture
 
@@ -76,6 +76,27 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-28T23:18-04:00) S4 session-validation fix moved active-session validation into the restore helper before mutation; focused restore test passed.
 - [x] (2026-05-28T23:19-04:00) S4 post-session-validation full local verification passed: focused restore/history/save/logging tests, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 - [x] (2026-05-28T23:20-04:00) S4 post-session-validation local Codex review reported no findings.
+- [x] (2026-05-29T03:27Z) S4 PR #162 received a `+1` reaction from `chatgpt-codex-connector[bot]` after the latest push, with no comments or checks reported.
+- [x] (2026-05-29T03:29Z) Squash-merged S4 PR #162 into `feat/starter-prompt-phase-3` as `b415f5a`, `feat: restore game document versions`.
+- [x] (2026-05-28T23:33-04:00) Slice S5 red E2E failed because the Pixi editor did not render a `Version history` region.
+- [x] (2026-05-28T23:40-04:00) Slice S5 green path loaded version history on the Pixi editor route, rendered an expandable right-sidebar History panel with deterministic summaries and current markers, and restored an older version through the append-only restore action; focused Playwright passed.
+- [x] (2026-05-28T23:48-04:00) Added an S5 live-history regression after finding that accepted Chatty saves updated the preview but not the History list until reload; wired saved version id/number through the Chatty result so the editor prepends a current History row immediately.
+- [x] (2026-05-28T23:50-04:00) S5 full local verification passed after live-history refinement: focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:01-04:00) S5 local Codex review found that Pixi image acceptance did not update History immediately and the restore dialog lacked focus management; added regressions for both, returned saved version metadata from Pixi image accept, and moved restore confirmation into a focus-managed modal portal.
+- [x] (2026-05-29T00:02-04:00) S5 post-review verification passed: focused image/history/restore Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:05-04:00) S5 in-app browser smoke passed after refreshing the editor session: Chatty added a Version 2 History row immediately, the restore dialog focused the Restore button, Escape closed the dialog, focus returned to the originating restore button, and the browser reported no warnings/errors.
+- [x] (2026-05-29T00:09-04:00) S5 second local Codex review found restore failure errors rendered behind the inert dialog backdrop and a stale S5 status line; added a failing component regression for dialog-scoped restore errors, moved the alert into the restore dialog, and updated the S5 status.
+- [x] (2026-05-29T00:12-04:00) S5 second-review-fix verification passed: focused image/history/restore Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:22-04:00) S5 GitHub review found archived invalid game document versions could block the editor route even when the current document was valid; added a failing version-history regression and changed the read model to skip invalid non-current archived rows while still failing an invalid current version.
+- [x] (2026-05-29T00:24-04:00) S5 post-GitHub-review local verification passed: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:27-04:00) S5 post-GitHub-review local Codex review requested the paired invalid-current-version regression; added it and confirmed focused version-history tests passed.
+- [x] (2026-05-29T00:29-04:00) S5 final follow-up verification passed after adding the paired invalid-current-version regression: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:37-04:00) S5 GitHub rereview found Escape could close the restore dialog while an append-only restore was still pending; added a failing component regression and kept the modal open while restore is in flight.
+- [x] (2026-05-29T00:42-04:00) S5 pending-restore follow-up verification passed: focused GameEditor Vitest, focused history/editor/image Vitest, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:46-04:00) S5 follow-up local Codex review found unexpected restore action rejections could leave the modal permanently disabled; added a failing component regression and changed the handler to show an in-dialog retryable error while re-enabling the dialog.
+- [x] (2026-05-29T00:48-04:00) S5 restore-rejection follow-up verification passed: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:55-04:00) S5 GitHub rereview found History restores stayed enabled while Chatty saves were pending; added a failing component regression and disabled restore entry points while Chatty is saving.
+- [x] (2026-05-29T00:57-04:00) S5 Chatty-pending restore follow-up verification passed: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 
 ## Parallelization Plan
 
@@ -142,7 +163,7 @@ Working features update: no update unless S1 is wired into user-visible creation
 
 Slice S2: Generate prompt-shaped Pixi V1 starter documents for supported deterministic plans.
 
-Status: in progress on `feat/starter-prompt-phase-3-s2`; local red/green complete and full verification pending.
+Status: complete; merged via PR #160 into `feat/starter-prompt-phase-3`.
 
 Depends on: S1.
 
@@ -164,7 +185,7 @@ Working features update: S2 updates `docs/product/working-features.md` if it cha
 
 Slice S3: Add a version-history read model and deterministic change summaries.
 
-Status: in progress on `feat/starter-prompt-phase-3-s3`.
+Status: complete; merged via PR #161 into `feat/starter-prompt-phase-3`.
 
 Depends on: S2 and Tony's acceptance of this finalized plan.
 
@@ -186,7 +207,7 @@ Working features update: no update unless S3 exposes user-visible behavior by it
 
 Slice S4: Restore an older game document version without mutating history.
 
-Status: in progress on `feat/starter-prompt-phase-3-s4`.
+Status: complete; merged via PR #162 into `feat/starter-prompt-phase-3`.
 
 Depends on: S3 and Tony's acceptance of this finalized plan.
 
@@ -208,7 +229,7 @@ Working features update: no update unless S4 exposes user-visible behavior by it
 
 Slice S5: Add child-facing history, "what changed", and restore UI to the Pixi editor.
 
-Status: pending S3 and S4 merge.
+Status: in progress on `feat/starter-prompt-phase-3-s5`; local red/green, review fixes, full verification, and browser smoke are complete.
 
 Depends on: S3 and S4.
 
@@ -289,6 +310,9 @@ Final integration workflow: after all Phase 3 slice PRs are squash-merged into `
 
 - Observation: Broad deterministic story matching must explicitly fail closed for both overambitious story prompts and safety-sensitive story contexts, including wording variants and extra suffix clauses.
   Evidence: Local review found that prompts such as a 3D open-world 50-key quest, a 3-D open-world key quest, a bullying-at-school help quest, a generic school-setting backpack quest, a Zelda-like key quest, a fifty-key quest, and a dragon lost-fire starter with an extra fifty-key clause could otherwise satisfy the simple story marker plus intent verb matcher. S1 added red regressions for each and converted the matcher to explicit accepted story-adventure shapes anchored to whole normalized prompts.
+
+- Observation: Hard-reload-based S5 E2E setup can reuse a server-seeded editor session id that the pagehide beacon closes immediately afterward.
+  Evidence: An intermediate S5 Playwright run reached the History UI but restore returned "Active session not found." after `page.reload()`. The S5 test now seeds version history before the first editor load so it tests history rendering and restore without depending on reload/session lifecycle timing.
 
 ## Decision Log
 
@@ -373,7 +397,13 @@ Candidate later goals after Phase 3:
 
 Slice S1 broadened deterministic starter prompt interpretation for a narrow accepted set of safe top-down story-adventure variants. It intentionally uses whole-prompt accepted shapes and keeps overambitious, branded/IP, reward-economy, school/friend/bullying, safety-sensitive, and unknown-safe prompts on the retryable constrained path. S1 merged through PR #159 into `feat/starter-prompt-phase-3`.
 
-Slice S2 is in progress. Its local red/green evidence is recorded below; fill this section with the final S2 outcome after the PR merges into `feat/starter-prompt-phase-3`.
+Slice S2 replaced the old Forest Crossing starter shape for supported deterministic starter prompts with a simplified prompt-built Pixi V1 document. It keeps raw prompts out of saved documents, uses bounded safe derived fields, creates solid edge boundaries, and avoids turning player roles into helper NPCs. S2 merged through PR #160 into `feat/starter-prompt-phase-3`.
+
+Slice S3 added the owned-project V1 document version-history read model with deterministic child-facing labels and summaries derived from saved document differences. S3 merged through PR #161 into `feat/starter-prompt-phase-3`.
+
+Slice S4 added append-only restore semantics for V1 game documents. Restoring an older version now saves that document as a new current version, verifies ownership and active session context, and logs structured non-raw restore metadata. S4 merged through PR #162 into `feat/starter-prompt-phase-3`.
+
+Slice S5 is in progress. Its local red/green evidence is recorded below; fill this section with the final S5 outcome after the PR merges into `feat/starter-prompt-phase-3`.
 
 ## Context and Orientation
 
@@ -824,6 +854,191 @@ S4 red/green evidence:
 
     Post-session-validation local Codex review:
     No findings. Residual risk noted that the reviewer did not rerun verification and relied on the recorded command output.
+
+S5 red/green evidence:
+
+    Red command:
+    npx playwright test tests/e2e/pixi-version-history.spec.ts
+
+    Red result:
+    FAIL  tests/e2e/pixi-version-history.spec.ts > shows Pixi version history and restores an older version
+    Error: expect(locator).toBeVisible() failed
+    Locator: getByRole('region', { name: 'Version history' })
+    Test Files  1 failed (1)
+
+    Green command:
+    npx playwright test tests/e2e/pixi-version-history.spec.ts
+
+    Green result:
+    Running 1 test using 1 worker
+    ok 1 [chromium] > tests/e2e/pixi-version-history.spec.ts:120:5 > shows Pixi version history and restores an older version
+    1 passed
+
+    Live-history update red result:
+    FAIL  components/game-engine/GameEditor.test.tsx > GameEditor > adds a current history row when Chatty saves a changed document
+    TestingLibraryElementError: Unable to find an element with the text: Version 2.
+
+    Live-history update green result:
+    npx vitest run components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx
+    Test Files  2 passed (2)
+    Tests  11 passed (11)
+
+    Full verification result:
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  349 passed (349)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Local Codex review findings:
+    P2 - Pixi image acceptance saved a new document version but did not pass version metadata into `GameEditor`, so the History panel stayed stale until reload.
+    P3 - The restore confirmation used `aria-modal` without moving focus into the dialog, trapping focus, restoring focus, handling Escape, or inerting the background.
+
+    Review-fix focused result:
+    npx vitest run components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  3 passed (3)
+    Tests  31 passed (31)
+
+    Review-fix Playwright result:
+    npx playwright test tests/e2e/pixi-version-history.spec.ts
+    1 passed
+
+    Review-fix full verification result:
+    npm test: Test Files  55 passed (55), Tests  351 passed (351)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Second local Codex review findings:
+    P2 - Restore failure errors rendered outside the active modal while the background was inert.
+    P3 - S5 status still said full verification was pending.
+
+    Restore-failure dialog red result:
+    FAIL  components/game-engine/GameEditor.test.tsx > GameEditor > shows restore failures inside the active confirmation dialog
+    TestingLibraryElementError: Unable to find role="alert"
+
+    Restore-failure dialog green result:
+    npx vitest run components/game-engine/GameEditor.test.tsx
+    Test Files  1 passed (1)
+    Tests  9 passed (9)
+
+    Second-review-fix verification result:
+    npx vitest run components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  3 passed (3)
+    Tests  32 passed (32)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  352 passed (352)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    GitHub review finding:
+    P2 - `listGameDocumentVersionsForUser` returned an error for any invalid archived row, and `app/(app)/games/[id]/page.tsx` then failed the whole editor route even if the current document was valid.
+
+    Invalid archived version red result:
+    FAIL  lib/game-engine/versionHistory.test.ts > V1 game document version history > skips invalid archived versions while keeping the current version visible
+    AssertionError: expected { ok: false, error: "Saved game document version is invalid." } to deeply equal { ok: true, versions: [...] }
+
+    Invalid archived version green result:
+    npx vitest run lib/game-engine/versionHistory.test.ts
+    Test Files  1 passed (1)
+    Tests  4 passed (4)
+
+    Post-GitHub-review local verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  4 passed (4)
+    Tests  36 passed (36)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  353 passed (353)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Post-GitHub-review local Codex review finding:
+    P3 - Add the paired regression proving invalid current versions still return an error.
+
+    Invalid current version regression result:
+    npx vitest run lib/game-engine/versionHistory.test.ts
+    Test Files  1 passed (1)
+    Tests  5 passed (5)
+
+    Final follow-up verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  4 passed (4)
+    Tests  37 passed (37)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  354 passed (354)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    GitHub rereview finding:
+    P2 - Pressing Escape while a restore request was pending could close the confirmation dialog even though the restore button and cancel action were disabled.
+
+    Pending restore Escape red result:
+    FAIL  components/game-engine/GameEditor.test.tsx > GameEditor > keeps the restore dialog open when Escape is pressed during restore
+    TestingLibraryElementError: Unable to find role="dialog"
+
+    Pending restore Escape green result:
+    npx vitest run components/game-engine/GameEditor.test.tsx
+    Test Files  1 passed (1)
+    Tests  10 passed (10)
+
+    Pending-restore follow-up verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  4 passed (4)
+    Tests  38 passed (38)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  355 passed (355)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+    Note: two earlier `npm test` attempts failed in untouched Supabase-backed setup paths (`lib/admin/sessionDetail.test.ts` and `lib/projects/projectsRls.test.ts`) before the final rerun passed.
+
+    Pending-restore local Codex review finding:
+    P2 - An unexpected restore server-action rejection left the modal open with both buttons disabled and Escape blocked.
+
+    Restore rejection red result:
+    FAIL  components/game-engine/GameEditor.test.tsx > GameEditor > shows restore rejections inside the active confirmation dialog
+    TestingLibraryElementError: Unable to find role="alert"
+    Vitest caught 1 unhandled rejection: Error: Server action failed
+
+    Restore rejection green result:
+    npx vitest run components/game-engine/GameEditor.test.tsx
+    Test Files  1 passed (1)
+    Tests  11 passed (11)
+
+    Restore-rejection follow-up verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  4 passed (4)
+    Tests  39 passed (39)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  356 passed (356)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Chatty-pending restore GitHub rereview finding:
+    P2 - While a Chatty text or image save was in flight, History restore buttons remained enabled and could start a competing append-only restore from a stale client document snapshot.
+
+    Chatty-pending restore red result:
+    FAIL  components/game-engine/GameEditor.test.tsx > GameEditor > disables version restores while Chatty is saving
+    AssertionError: expected false to be true
+
+    Chatty-pending restore green result:
+    npx vitest run components/game-engine/GameEditor.test.tsx
+    Test Files  1 passed (1)
+    Tests  12 passed (12)
+
+    Chatty-pending restore follow-up verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  4 passed (4)
+    Tests  40 passed (40)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  357 passed (357)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
 
 ## Interfaces and Dependencies
 

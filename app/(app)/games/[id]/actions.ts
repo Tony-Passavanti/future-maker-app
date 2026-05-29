@@ -62,7 +62,14 @@ export type SendPixiChattyMessageResult =
       ok: true;
       reply: string;
       document: GameDocument;
-      responseDisposition: "accepted" | "unsupported";
+      responseDisposition: "accepted";
+      savedVersion: { versionId: string; version: number };
+    }
+  | {
+      ok: true;
+      reply: string;
+      document: GameDocument;
+      responseDisposition: "unsupported";
     }
   | { ok: false; error: string };
 
@@ -392,6 +399,10 @@ export async function sendPixiChattyMessage(
     reply: modelResult.reply,
     document: saveResult.document,
     responseDisposition: "accepted",
+    savedVersion: {
+      versionId: saveResult.versionId,
+      version: saveResult.version,
+    },
   };
 }
 

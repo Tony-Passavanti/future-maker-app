@@ -9,6 +9,7 @@ import { EditableProjectTitle } from "@/components/projects/EditableProjectTitle
 import { EditorSessionProvider } from "@/components/sessions/EditorSessionProvider";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { loadGameDocumentForUser } from "@/lib/game-engine/saveDocument";
+import { listGameDocumentVersionsForUser } from "@/lib/game-engine/versionHistory";
 import { resolvePlatformerConfig } from "@/lib/platformer/config";
 import { loadEditorProjectForUser } from "@/lib/projects/loadEditorProject";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
@@ -121,11 +122,20 @@ export default async function EditorPage({
     if (!savedDocument.ok) {
       throw new Error(savedDocument.error);
     }
+    const versionHistory = await listGameDocumentVersionsForUser(admin, {
+      authUserId: userData.user.id,
+      activeChildId,
+      projectId: project.id,
+    });
+    if (!versionHistory.ok) {
+      throw new Error(versionHistory.error);
+    }
 
     editor = (
       <GameEditor
         projectId={project.id}
         initialDocument={savedDocument.document ?? createDefaultGameDocument()}
+        initialVersionHistory={versionHistory.versions}
       />
     );
   }

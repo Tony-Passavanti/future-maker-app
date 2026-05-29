@@ -5,8 +5,8 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: chat-only editor and polish integration on
-`feat/chat-only-editor-polish`.
+Reflects: starter prompt Phase 3 through S5 on
+`feat/starter-prompt-phase-3`.
 
 ---
 
@@ -227,6 +227,14 @@ The current Pixi JSON editor surface shows:
 - a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - Chatty image-style prompts open the shared generated-image approval dialog; accepting promotes the private preview into public `game-assets` storage, adds a generated Pixi asset manifest entry, and places a decoration entity that references the asset by ID
+- an expandable History panel below Chatty that lists V1 document versions with
+  a current marker and deterministic summaries such as "Created first game" or
+  "Changed player speed"
+- accepted Chatty text and image saves add their new current version to the
+  History panel immediately, without waiting for a reload
+- restoring an older History entry opens a confirmation dialog, saves that
+  document as a new current append-only version, updates the live preview, and
+  leaves the older version rows intact
 
 The V1 Chatty path is isolated from the legacy Platformer Chatty implementation.
 It requires active `ai_logging` consent before calling the Pixi model adapter,
@@ -250,6 +258,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - Pixi canvas wrapper: `components/game-engine/GameCanvas.tsx`
 - Renderer: `lib/game-engine/GameRenderer.ts`
 - Persistence adapter: `lib/game-engine/saveDocument.ts`
+- Version history/restore helpers:
+  `lib/game-engine/{versionHistory,restoreDocument}.ts`
 - V1 save/logging/session actions: `app/(app)/games/[id]/actions.ts`
 - V1 Pixi model adapter: `lib/chatty/pixiAnthropic.ts`
 - Legacy Platformer/Chatty actions: `app/(app)/games/[id]/legacyPlatformerActions.ts`
@@ -290,6 +300,10 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   submits a V1 Chatty image request, accepts the generated preview, verifies the
   public storage URL is written as a Pixi asset manifest entry, and verifies the
   saved scene references the generated asset by ID.
+- E2E: `npx playwright test tests/e2e/pixi-version-history.spec.ts` - opens a
+  Pixi editor with multiple saved V1 document versions, verifies the History
+  panel summaries/current marker, restores Version 1, and verifies the restore
+  persists as a new current Version 3.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
   the starter Pixi canvas mounts with the bundled visual assets, uses the
   quarter-map camera viewport, follows player movement, and has no Pixi asset
@@ -321,6 +335,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   operation deltas.
 - Integration: `npx vitest run lib/game-engine/saveDocument.test.ts` - saves an
   owned V1 document version, reloads it, and rejects another child's project.
+- Integration: `npx vitest run lib/game-engine/versionHistory.test.ts lib/game-engine/restoreDocument.test.ts` -
+  lists owned V1 document versions with summaries and restores an older version
+  as a new append-only current version.
 - Component: `npx vitest run components/game-engine` - covers the V1 editor
   shell, canvas wrapper, Chatty panel accessibility, image dialog behavior, and
   the absence of direct manual game-editing controls.

@@ -44,12 +44,20 @@ type ImagePreview = {
   revisedPrompt?: string;
 };
 
+type SavedDocumentVersion = {
+  versionId: string;
+  version: number;
+};
+
 type PixiChattyPanelProps = {
   projectId: string;
   document: GameDocument;
   sessionId?: string | null;
   disabledReason?: string | null;
-  onDocumentChange: (document: GameDocument) => void;
+  onDocumentChange: (
+    document: GameDocument,
+    savedVersion?: SavedDocumentVersion,
+  ) => void;
   onPendingChange?: (isPending: boolean) => void;
 };
 
@@ -223,7 +231,7 @@ export function PixiChattyPanel({
           { id: crypto.randomUUID(), role: "chatty", text: result.reply },
         ]);
         if (result.responseDisposition === "accepted") {
-          onDocumentChange(result.document);
+          onDocumentChange(result.document, result.savedVersion);
         }
         setPrompt("");
       } finally {
@@ -261,7 +269,7 @@ export function PixiChattyPanel({
         requestFocusRestoreAfterImagePreviewCloses();
         setImagePreview(null);
         setPrompt("");
-        onDocumentChange(result.document);
+        onDocumentChange(result.document, result.savedVersion);
       } finally {
         onPendingChange?.(false);
       }
