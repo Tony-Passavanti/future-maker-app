@@ -10,7 +10,10 @@ import {
   type GenerateChattyImagePreviewResult,
   type RejectChattyImagePreviewResult,
 } from "@/lib/chatty/imagePreview";
-import { pixiAnthropicChattyModelClient } from "@/lib/chatty/pixiAnthropic";
+import {
+  isPixiChattyInvalidEditError,
+  pixiAnthropicChattyModelClient,
+} from "@/lib/chatty/pixiAnthropic";
 import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import {
@@ -57,6 +60,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type LogV1GameEventResult = { ok: true } | { ok: false; error: string };
+export type PixiChattyValidationFeedback = {
+  title: string;
+  message: string;
+  suggestions: string[];
+};
 export type SendPixiChattyMessageResult =
   | {
       ok: true;
@@ -71,7 +79,21 @@ export type SendPixiChattyMessageResult =
       document: GameDocument;
       responseDisposition: "unsupported";
     }
-  | { ok: false; error: string };
+  | {
+      ok: false;
+      error: string;
+      validationFeedback?: PixiChattyValidationFeedback;
+    };
+
+const PIXI_CHATTY_INVALID_EDIT_FEEDBACK: PixiChattyValidationFeedback = {
+  title: "That change did not fit this game.",
+  message:
+    "Try a smaller change like changing the player, adding a treasure, or adding a forest path.",
+  suggestions: [
+    "Make the player faster.",
+    "Add a treasure chest with a gem.",
+  ],
+};
 
 export async function generatePixiChattyImagePreview(
   projectId: string,
@@ -318,6 +340,14 @@ export async function sendPixiChattyMessage(
       document,
     });
   } catch (error) {
+    if (isPixiChattyInvalidEditError(error)) {
+      return {
+        ok: false,
+        error: PIXI_CHATTY_INVALID_EDIT_FEEDBACK.title,
+        validationFeedback: PIXI_CHATTY_INVALID_EDIT_FEEDBACK,
+      };
+    }
+
     return {
       ok: false,
       error: error instanceof Error ? error.message : "Chatty failed.",
@@ -353,7 +383,11 @@ export async function sendPixiChattyMessage(
     modelResult.envelope,
   );
   if (!conversion.ok) {
-    return { ok: false, error: "Chatty returned an invalid edit." };
+    return {
+      ok: false,
+      error: PIXI_CHATTY_INVALID_EDIT_FEEDBACK.title,
+      validationFeedback: PIXI_CHATTY_INVALID_EDIT_FEEDBACK,
+    };
   }
 
   const applied = applyGameDocumentOperations(document, {
@@ -361,7 +395,11 @@ export async function sendPixiChattyMessage(
     operations: conversion.operations,
   });
   if (!applied.ok) {
-    return { ok: false, error: "Chatty returned an invalid edit." };
+    return {
+      ok: false,
+      error: PIXI_CHATTY_INVALID_EDIT_FEEDBACK.title,
+      validationFeedback: PIXI_CHATTY_INVALID_EDIT_FEEDBACK,
+    };
   }
 
   const saveResult = await saveGameDocumentForUser(admin, {

@@ -242,6 +242,52 @@ describe("PixiChattyPanel", () => {
     );
   });
 
+  test("shows safe validation feedback for invalid Chatty edits without changing the document", async () => {
+    const onDocumentChange = vi.fn();
+    vi.mocked(sendPixiChattyMessage).mockResolvedValueOnce({
+      ok: false,
+      error: "That change did not fit this game.",
+      validationFeedback: {
+        title: "That change did not fit this game.",
+        message:
+          "Try a smaller change like changing the player, adding a treasure, or adding a forest path.",
+        suggestions: [
+          "Make the player faster.",
+          "Add a treasure chest with a gem.",
+        ],
+      },
+    } as Awaited<ReturnType<typeof sendPixiChattyMessage>>);
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={createDefaultGameDocument()}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: "Add an impossible treasure chest" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const feedback = await screen.findByRole("alert");
+
+    expect(
+      within(feedback).getByText("That change did not fit this game."),
+    ).toBeTruthy();
+    expect(
+      within(feedback).getByText(
+        "Try a smaller change like changing the player, adding a treasure, or adding a forest path.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(feedback).getByText("Add a treasure chest with a gem."),
+    ).toBeTruthy();
+    expect(screen.queryByText("operations[0]")).toBeNull();
+    expect(onDocumentChange).not.toHaveBeenCalled();
+  });
+
   test("passes saved version metadata after accepting a Pixi image preview", async () => {
     const nextDocument = {
       ...createDefaultGameDocument(),
