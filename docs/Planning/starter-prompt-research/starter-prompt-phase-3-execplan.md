@@ -113,6 +113,8 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-29T01:50-04:00) S6 final verification passed: focused Pixi Chatty/fake-model Vitest, focused validation-feedback Playwright, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 - [x] (2026-05-29T02:11-04:00) Squash-merged S6 PR #164 into `feat/starter-prompt-phase-3` as `4cc8752`, `feat: add Pixi Chatty validation feedback`, after no reviewer signal appeared during the required 15-minute wait.
 - [x] (2026-05-29T02:14-04:00) S7 final integration verification passed on `feat/starter-prompt-phase-3`: focused Vitest matrix, focused Playwright matrix, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T02:19-04:00) Final PR #165 GitHub review found generated Pixi image props could be placed offscreen in new prompt-built 640x480 starter worlds; added a failing image-preview regression and clamped generated prop placement to the current scene bounds.
+- [x] (2026-05-29T02:26-04:00) Final PR #165 follow-up verification passed: focused image-preview Vitest, focused image-accept Playwright, expanded focused Playwright matrix, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 
 ## Parallelization Plan
 
@@ -1192,6 +1194,34 @@ S7 final integration verification evidence:
 
     Full integration verification:
     npm test: Test Files  55 passed (55), Tests  361 passed (361)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Final PR GitHub review finding:
+    P2 - Prompt-built Pixi documents use a 640x480 world, but generated image acceptance still inserted generated props at `y: 896`, making accepted generated props offscreen in those worlds.
+
+    Generated prop placement red result:
+    npx vitest run lib/chatty/imagePreview.test.ts -t "places accepted Pixi image props inside prompt-built starter worlds"
+    FAIL  lib/chatty/imagePreview.test.ts > generateChattyImagePreviewForUser > places accepted Pixi image props inside prompt-built starter worlds
+    AssertionError: expected 960 to be less than or equal to 480
+
+    Generated prop placement green result:
+    npx vitest run lib/chatty/imagePreview.test.ts -t "places accepted Pixi image props inside prompt-built starter worlds"
+    Test Files  1 passed (1)
+    Tests  1 passed | 18 skipped (19)
+
+    Final PR follow-up focused verification:
+    npx vitest run lib/chatty/imagePreview.test.ts
+    Test Files  1 passed (1)
+    Tests  19 passed (19)
+    npx playwright test tests/e2e/pixi-chatty-image-accept.spec.ts: 1 passed
+    npx playwright test tests/e2e/new-game.spec.ts tests/e2e/pixi-version-history.spec.ts tests/e2e/pixi-validation-feedback.spec.ts tests/e2e/pixi-chatty-image-accept.spec.ts
+    5 passed
+    Note: the Playwright web server emitted connection-reset noise during shutdown after all five tests passed.
+
+    Final PR follow-up full verification:
+    npm test: Test Files  55 passed (55), Tests  362 passed (362)
     npm run lint: eslint exited 0
     npx tsc --noEmit: exited 0
     git diff --check: exited 0
