@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28, and implementation has started with Slice S1 on `feat/starter-prompt-phase-3`.
+Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slice S1 has merged into `feat/starter-prompt-phase-3`, and Slice S2 is in progress on `feat/starter-prompt-phase-3-s2`.
 
 ## Purpose / Big Picture
 
@@ -45,7 +45,15 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-28T21:50-04:00) Fourth local Codex review found non-Pokemon branded shorthand and word-number large-scope quest wording could still be promoted; added failing regressions and converted the matcher to explicit accepted story-adventure shapes.
 - [x] (2026-05-28T21:54-04:00) Fifth local Codex review found that accepted story shapes with out-of-scope suffix clauses could still be promoted; added a failing regression and anchored accepted shapes to whole normalized prompts.
 - [x] (2026-05-28T21:59-04:00) Final local Codex review found stale downstream slice status wording; updated S2-S6 statuses to dependency-based pending states and reran `git diff --check` plus the focused starter-prompt suite.
-- [ ] Complete S1 PR review cycle and merge into `feat/starter-prompt-phase-3`.
+- [x] (2026-05-29T02:04Z) S1 PR #159 received a `+1` reaction from `chatgpt-codex-connector[bot]` after the latest push, with no comments or checks reported.
+- [x] (2026-05-29T02:05Z) Squash-merged S1 PR #159 into `feat/starter-prompt-phase-3` as `7e4bc29`, `feat: broaden starter prompt story variants`.
+- [x] (2026-05-28T22:08-04:00) Slice S2 red test failed because supported starter documents still used `forest-crossing-starter` from the old sample document.
+- [x] (2026-05-28T22:10-04:00) Slice S2 green path created a simplified prompt-built V1 document with one prompt-shaped scene, helper NPC, quest item, and goal; focused starter-prompt suite passed.
+- [x] (2026-05-28T22:11-04:00) S2 full local verification passed: `npm test`, `npm run lint`, and `npx tsc --noEmit`.
+- [x] (2026-05-28T22:16-04:00) S2 local Codex review found no-helper prompts used the quest item as the helper NPC; added a failing regression and changed no-helper prompts to use `Guide`.
+- [x] (2026-05-28T22:17-04:00) S2 post-review full local verification passed: `npm test`, `npm run lint`, and `npx tsc --noEmit`.
+- [x] (2026-05-28T22:19-04:00) S2 second local Codex review found no code issues and one stale ExecPlan verification note; updated the S2 progress and evidence.
+- [ ] Complete S2 PR review cycle and merge into `feat/starter-prompt-phase-3`.
 
 ## Parallelization Plan
 
@@ -90,7 +98,7 @@ Working features update: no update. This is documentation-only planning and adds
 
 Slice S1: Broaden deterministic starter prompt interpretation.
 
-Status: in progress on `feat/starter-prompt-phase-3-s1`; local red/green complete and review fixes underway.
+Status: complete; merged via PR #159 into `feat/starter-prompt-phase-3`.
 
 Depends on: S0 and Tony's acceptance of this finalized plan.
 
@@ -112,7 +120,7 @@ Working features update: no update unless S1 is wired into user-visible creation
 
 Slice S2: Generate prompt-shaped Pixi V1 starter documents for supported deterministic plans.
 
-Status: pending S1 merge.
+Status: in progress on `feat/starter-prompt-phase-3-s2`; local red/green complete and full verification pending.
 
 Depends on: S1.
 
@@ -341,7 +349,9 @@ Candidate later goals after Phase 3:
 
 ## Outcomes & Retrospective
 
-Slice S1 implementation has started but has not yet landed. The local red/green evidence is recorded below; fill this section with the final S1 outcome after the PR merges into `feat/starter-prompt-phase-3`.
+Slice S1 broadened deterministic starter prompt interpretation for a narrow accepted set of safe top-down story-adventure variants. It intentionally uses whole-prompt accepted shapes and keeps overambitious, branded/IP, reward-economy, school/friend/bullying, safety-sensitive, and unknown-safe prompts on the retryable constrained path. S1 merged through PR #159 into `feat/starter-prompt-phase-3`.
+
+Slice S2 is in progress. Its local red/green evidence is recorded below; fill this section with the final S2 outcome after the PR merges into `feat/starter-prompt-phase-3`.
 
 ## Context and Orientation
 
@@ -610,6 +620,49 @@ S1 local review fix evidence:
     Test Files  5 passed (5)
     Tests  56 passed (56)
 
+S2 red/green evidence:
+
+    Red command:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts
+
+    Red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > builds simplified prompt-shaped Pixi starter documents for supported variants
+    AssertionError: expected 'forest-crossing-starter' to be 'prompt-built-starter'
+    Test Files  1 failed (1)
+    Tests  1 failed | 15 passed (16)
+
+    Green command:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  16 passed (16)
+
+    Focused starter-prompt command:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/plannerContract.test.ts
+
+    Focused starter-prompt result:
+    Test Files  5 passed (5)
+    Tests  57 passed (57)
+
+    Full verification result before local review fix:
+    npm test: Test Files  53 passed (53), Tests  337 passed (337)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+
+    No-helper prompt red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > uses a generic guide when a supported prompt has no helper
+    AssertionError: expected helper-npc name Guide but received 3 Magic Feathers
+
+    No-helper post-fix focused result:
+    Test Files  5 passed (5)
+    Tests  58 passed (58)
+
+    Post-review full verification result:
+    npm test: Test Files  53 passed (53), Tests  338 passed (338)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in this initiative unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Supabase helpers, existing app UI primitives, and existing event logging helpers.
@@ -707,3 +760,4 @@ S6 may extend `SendPixiChattyMessageResult` to return safe validation details fo
 - 2026-05-28, Codex: Added proactive S1 fail-closed regressions for branded/IP shorthand and money/reward-economy story wording before final local review.
 - 2026-05-28, Codex: Converted S1 from a broad story marker plus blocklist matcher to an explicit accepted-shape matcher after local review found additional branded and large-scope variants.
 - 2026-05-28, Codex: Anchored S1 accepted story shapes to whole normalized prompts after local review found accepted phrases could carry out-of-scope suffix clauses.
+- 2026-05-28, Codex: Started S2 after S1 merged. The generated V1 starter document now uses a prompt-built one-scene document instead of carrying forward the old Forest Crossing sample structure.
