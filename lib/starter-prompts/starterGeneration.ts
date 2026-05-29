@@ -52,6 +52,8 @@ const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-scene-transitions",
   "pixi-top-down-adventure-shell",
 ];
+const PROMPT_WORLD_SIZE = { width: 640, height: 480 };
+const PROMPT_BOUNDARY_THICKNESS = 32;
 const UNSUPPORTED_STORY_ADVENTURE_TERMS =
   /\b(3[-\s]?d|ad|ads|battle|boss|branching|button|buttons|buy|buying|cash|chapter|chapters|chat|choice|choices|co-op|currency|dialogue|door|doors|drift|drifting|drive|driving|fight|fighting|fly|flying|fortnite|huge|infinite|jump|jumping|leaderboard|mario|massive|minecraft|minigame|minigames|money|multiplayer|npc|npcs|online|open[-\s]?world|openworld|paid|platformer|pokemon|procedural|purchase|purchases|puzzle|puzzles|race|racing|riddle|riddles|roblox|score|scores|shop|shooter|solve|solving|sonic|swim|swimming|talking|trading|tycoon|upgrade|upgrades|voice)\b|\bamong[-\s]?us\b|\b\d+\s+(?:keys|levels|quests|scenes|worlds)\b/;
 const STORY_SAFETY_SENSITIVE_TERMS =
@@ -190,7 +192,7 @@ function buildPixiStarterDocument({
         name: sceneName,
         themeId: "day-forest",
         world: {
-          size: { width: 640, height: 480 },
+          size: PROMPT_WORLD_SIZE,
           backgroundColor: backgroundColorForEnvironment(
             plan.intentFrame.environment,
           ),
@@ -212,6 +214,7 @@ function buildPixiStarterDocument({
           makeHelperNpc(helperLabel, objectiveLabel),
           makeQuestItem(itemLabel),
           makeStoryGoal(toTitleSentence(objectiveLabel)),
+          ...makeBoundarySolids(),
         ],
       },
     ],
@@ -656,6 +659,69 @@ function makeStoryGoal(name: string): GameEntity {
         isTrigger: true,
       },
       goal: {},
+    },
+  };
+}
+
+function makeBoundarySolids(): GameEntity[] {
+  return [
+    makeBoundarySolid("boundary-north", "North Boundary", {
+      x: 0,
+      y: -PROMPT_BOUNDARY_THICKNESS,
+      width: PROMPT_WORLD_SIZE.width,
+      height: PROMPT_BOUNDARY_THICKNESS,
+    }),
+    makeBoundarySolid("boundary-south", "South Boundary", {
+      x: 0,
+      y: PROMPT_WORLD_SIZE.height,
+      width: PROMPT_WORLD_SIZE.width,
+      height: PROMPT_BOUNDARY_THICKNESS,
+    }),
+    makeBoundarySolid("boundary-west", "West Boundary", {
+      x: -PROMPT_BOUNDARY_THICKNESS,
+      y: 0,
+      width: PROMPT_BOUNDARY_THICKNESS,
+      height: PROMPT_WORLD_SIZE.height,
+    }),
+    makeBoundarySolid("boundary-east", "East Boundary", {
+      x: PROMPT_WORLD_SIZE.width,
+      y: 0,
+      width: PROMPT_BOUNDARY_THICKNESS,
+      height: PROMPT_WORLD_SIZE.height,
+    }),
+  ];
+}
+
+function makeBoundarySolid(
+  id: string,
+  name: string,
+  bounds: { x: number; y: number; width: number; height: number },
+): GameEntity {
+  return {
+    id,
+    name,
+    kind: "solid",
+    components: {
+      transform: {
+        position: { x: bounds.x, y: bounds.y },
+        size: { width: bounds.width, height: bounds.height },
+        layer: 20,
+      },
+      visual: {
+        mode: "primitive",
+        shape: "rectangle",
+        color: "#0f172a",
+        opacity: 0,
+      },
+      collider: {
+        shape: "rectangle",
+        size: { width: bounds.width, height: bounds.height },
+        offset: { x: 0, y: 0 },
+        isTrigger: false,
+      },
+      solid: {
+        blocksMovement: true,
+      },
     },
   };
 }

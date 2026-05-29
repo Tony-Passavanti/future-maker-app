@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { normalizeGameDocument } from "@/lib/game-engine/document";
+import { createRuntimeState, stepRuntime } from "@/lib/game-engine/runtime";
 
 import { buildStarterPromptCreationOutcome } from "./starterGeneration";
 
@@ -127,6 +128,10 @@ describe("starter prompt deterministic generation", () => {
       "helper-npc",
       "quest-item",
       "story-goal",
+      "boundary-north",
+      "boundary-south",
+      "boundary-west",
+      "boundary-east",
     ]);
     expect(outcome.document.scenes[0]?.entities).toEqual(
       expect.arrayContaining([
@@ -193,6 +198,91 @@ describe("starter prompt deterministic generation", () => {
           kind: "collectible",
         }),
       ]),
+    );
+  });
+
+  it("bounds prompt-built starter scenes with solid edges", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt: "make a story game about a dragon who lost its fire",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dragon story prompt to create a document.");
+    }
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const scene = normalized.document.scenes[0];
+    const player = scene.entities.find((entity) => entity.id === "player");
+
+    expect(scene.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "boundary-north",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "boundary-south",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "boundary-west",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "boundary-east",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+      ]),
+    );
+
+    if (!player?.components.transform) {
+      throw new Error("Expected generated document to include a player.");
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let step = 0; step < 10; step += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: -1, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+    expect(runtime.entitiesById.player.position.x).toBeGreaterThanOrEqual(0);
+
+    runtime = createRuntimeState(normalized.document);
+    for (let step = 0; step < 30; step += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 1, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+    expect(runtime.entitiesById.player.position.x).toBeLessThanOrEqual(
+      scene.world.size.width - player.components.transform.size.width,
     );
   });
 

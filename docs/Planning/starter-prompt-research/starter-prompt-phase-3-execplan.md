@@ -53,6 +53,10 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-28T22:16-04:00) S2 local Codex review found no-helper prompts used the quest item as the helper NPC; added a failing regression and changed no-helper prompts to use `Guide`.
 - [x] (2026-05-28T22:17-04:00) S2 post-review full local verification passed: `npm test`, `npm run lint`, and `npx tsc --noEmit`.
 - [x] (2026-05-28T22:19-04:00) S2 second local Codex review found no code issues and one stale ExecPlan verification note; updated the S2 progress and evidence.
+- [x] (2026-05-28T22:30-04:00) S2 GitHub review found prompt-built starter scenes lacked blocking boundaries; added a failing boundary regression.
+- [x] (2026-05-28T22:30-04:00) S2 boundary fix added generated solid edge entities around prompt-built starter scenes; focused starter generation test passed.
+- [x] (2026-05-28T22:32-04:00) S2 post-boundary full local verification passed: focused starter-prompt suite, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-28T22:35-04:00) S2 post-boundary local Codex review reported no findings.
 - [ ] Complete S2 PR review cycle and merge into `feat/starter-prompt-phase-3`.
 
 ## Parallelization Plan
@@ -662,6 +666,33 @@ S2 red/green evidence:
     npm test: Test Files  53 passed (53), Tests  338 passed (338)
     npm run lint: eslint exited 0
     npx tsc --noEmit: exited 0
+
+    GitHub boundary review finding:
+    PR #160 reviewer flagged that prompt-built starter scenes had no terrain or solid boundary entities, so runtime movement could leave the 640x480 play area.
+
+    Boundary red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > bounds prompt-built starter scenes with solid edges
+    AssertionError: expected [ { id: 'player', ...(3) }, ...(3) ] to deeply equal ArrayContaining{...}
+    Test Files  1 failed (1)
+    Tests  1 failed | 17 passed (18)
+
+    Boundary green result:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts
+    Test Files  1 passed (1)
+    Tests  18 passed (18)
+
+    Post-boundary focused starter-prompt result:
+    Test Files  5 passed (5)
+    Tests  59 passed (59)
+
+    Post-boundary full verification result:
+    npm test: Test Files  53 passed (53), Tests  339 passed (339)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Post-boundary local Codex review:
+    No findings. Residual risk noted that vertical boundary runtime motion was structurally covered by the four boundary entity assertions and the same solid pattern, while horizontal runtime blocking was stepped explicitly.
 
 ## Interfaces and Dependencies
 
