@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slices S1 through S5 have merged into `feat/starter-prompt-phase-3`, and Slice S6 is in progress on `feat/starter-prompt-phase-3-s6`.
+Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slices S1 through S6 have merged into `feat/starter-prompt-phase-3`, and Slice S7 final integration verification is in progress.
 
 ## Purpose / Big Picture
 
@@ -111,6 +111,8 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-29T01:45-04:00) S6 second-review full verification passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 - [x] (2026-05-29T01:49-04:00) S6 final local Codex review requested env-doc wording alignment and explicit oversized-payload coverage; updated `docs/development/env.md` and added the oversized Pixi payload regression.
 - [x] (2026-05-29T01:50-04:00) S6 final verification passed: focused Pixi Chatty/fake-model Vitest, focused validation-feedback Playwright, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T02:11-04:00) Squash-merged S6 PR #164 into `feat/starter-prompt-phase-3` as `4cc8752`, `feat: add Pixi Chatty validation feedback`, after no reviewer signal appeared during the required 15-minute wait.
+- [x] (2026-05-29T02:14-04:00) S7 final integration verification passed on `feat/starter-prompt-phase-3`: focused Vitest matrix, focused Playwright matrix, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 
 ## Parallelization Plan
 
@@ -265,7 +267,7 @@ Working features update: S5 updates `docs/product/working-features.md` because t
 
 Slice S6: Return and display validation feedback when Chatty cannot apply an edit.
 
-Status: in progress on `feat/starter-prompt-phase-3-s6`; component and Playwright red/green loops are complete.
+Status: complete; merged via PR #164 into `feat/starter-prompt-phase-3`.
 
 Depends on: S3. Can run before S5 if restore UI is still waiting, but should not start until Tony accepts that Phase 3 includes validation feedback.
 
@@ -287,7 +289,7 @@ Working features update: S6 updates `docs/product/working-features.md` because c
 
 Slice S7: Final docs, integration verification, and final PR to `main`.
 
-Status: pending all accepted slices merging into `feat/starter-prompt-phase-3`.
+Status: final local integration verification complete on `feat/starter-prompt-phase-3`; final PR to `main` is next.
 
 Depends on: all accepted implementation slices.
 
@@ -420,7 +422,11 @@ Slice S3 added the owned-project V1 document version-history read model with det
 
 Slice S4 added append-only restore semantics for V1 game documents. Restoring an older version now saves that document as a new current version, verifies ownership and active session context, and logs structured non-raw restore metadata. S4 merged through PR #162 into `feat/starter-prompt-phase-3`.
 
-Slice S5 is in progress. Its local red/green evidence is recorded below; fill this section with the final S5 outcome after the PR merges into `feat/starter-prompt-phase-3`.
+Slice S5 added the child-facing Pixi editor History panel and append-only restore UI. The editor now lists version summaries below Chatty, marks the current version, restores older versions through a focus-managed confirmation dialog, updates History immediately after accepted Chatty text/image saves, and keeps restore interactions recoverable around pending restore and Chatty-save states. S5 merged through PR #163 into `feat/starter-prompt-phase-3`.
+
+Slice S6 added safe validation feedback when Pixi Chatty cannot apply an edit. Invalid bounded, malformed, or oversized Pixi edits now map to child-facing guidance without exposing raw Anthropic or schema detail, and the live/saved document remains unchanged. Playwright validation coverage runs against a fake-only Chatty harness and no longer reuses stale dev servers. S6 merged through PR #164 into `feat/starter-prompt-phase-3`.
+
+S7 completed final integration verification on the merged `feat/starter-prompt-phase-3` branch. The final PR to `main` should remain open and unmerged for Tony after the GitHub review cycle completes.
 
 ## Context and Orientation
 
@@ -1167,6 +1173,24 @@ S6 red/green evidence:
     npx playwright test tests/e2e/pixi-validation-feedback.spec.ts: 1 passed
 
     Final full verification result:
+    npm test: Test Files  55 passed (55), Tests  361 passed (361)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+S7 final integration verification evidence:
+
+    Focused Vitest matrix:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/game-engine/versionHistory.test.ts lib/game-engine/restoreDocument.test.ts lib/game-engine/saveDocument.test.ts lib/game-engine/logging.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts lib/chatty/pixiAnthropic.test.ts
+    Test Files  9 passed (9)
+    Tests  81 passed (81)
+
+    Focused Playwright matrix:
+    npx playwright test tests/e2e/new-game.spec.ts tests/e2e/pixi-version-history.spec.ts tests/e2e/pixi-validation-feedback.spec.ts
+    4 passed
+    Note: the Playwright web server emitted connection-reset noise during shutdown after all four tests passed.
+
+    Full integration verification:
     npm test: Test Files  55 passed (55), Tests  361 passed (361)
     npm run lint: eslint exited 0
     npx tsc --noEmit: exited 0
