@@ -27,6 +27,10 @@ import {
 } from "@/lib/game-engine/logging";
 import { applyGameDocumentOperations } from "@/lib/game-engine/operations";
 import {
+  restoreGameDocumentVersionForUser,
+  type RestoreGameDocumentVersionResult,
+} from "@/lib/game-engine/restoreDocument";
+import {
   saveGameDocumentForUser,
   type SaveGameDocumentResult,
 } from "@/lib/game-engine/saveDocument";
@@ -179,6 +183,57 @@ export async function saveGameDocument(
 
   revalidatePath(`/games/${projectId}`);
   revalidatePath("/my-games");
+  return result;
+}
+
+export async function restoreGameDocumentVersion(
+  projectId: string,
+  versionId: string,
+  sessionId: string | null = null,
+): Promise<RestoreGameDocumentVersionResult> {
+  const supabase = await createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const admin = createAdminClient();
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId,
+    pseudonymId,
+    projectId,
+    requireSession: true,
+  });
+  if (!activeSession.ok) {
+    return activeSession;
+  }
+  if (!activeSession.sessionId) {
+    return { ok: false, error: "Active session not found." };
+  }
+
+  const result = await restoreGameDocumentVersionForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId,
+    versionId,
+    sessionId: activeSession.sessionId,
+  });
+  if (result.ok) {
+    revalidatePath(`/games/${projectId}`);
+    revalidatePath("/my-games");
+  }
+
   return result;
 }
 
