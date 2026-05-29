@@ -87,6 +87,10 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-29T00:05-04:00) S5 in-app browser smoke passed after refreshing the editor session: Chatty added a Version 2 History row immediately, the restore dialog focused the Restore button, Escape closed the dialog, focus returned to the originating restore button, and the browser reported no warnings/errors.
 - [x] (2026-05-29T00:09-04:00) S5 second local Codex review found restore failure errors rendered behind the inert dialog backdrop and a stale S5 status line; added a failing component regression for dialog-scoped restore errors, moved the alert into the restore dialog, and updated the S5 status.
 - [x] (2026-05-29T00:12-04:00) S5 second-review-fix verification passed: focused image/history/restore Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:22-04:00) S5 GitHub review found archived invalid game document versions could block the editor route even when the current document was valid; added a failing version-history regression and changed the read model to skip invalid non-current archived rows while still failing an invalid current version.
+- [x] (2026-05-29T00:24-04:00) S5 post-GitHub-review local verification passed: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:27-04:00) S5 post-GitHub-review local Codex review requested the paired invalid-current-version regression; added it and confirmed focused version-history tests passed.
+- [x] (2026-05-29T00:29-04:00) S5 final follow-up verification passed after adding the paired invalid-current-version regression: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 
 ## Parallelization Plan
 
@@ -918,6 +922,46 @@ S5 red/green evidence:
     Tests  32 passed (32)
     npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
     npm test: Test Files  55 passed (55), Tests  352 passed (352)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    GitHub review finding:
+    P2 - `listGameDocumentVersionsForUser` returned an error for any invalid archived row, and `app/(app)/games/[id]/page.tsx` then failed the whole editor route even if the current document was valid.
+
+    Invalid archived version red result:
+    FAIL  lib/game-engine/versionHistory.test.ts > V1 game document version history > skips invalid archived versions while keeping the current version visible
+    AssertionError: expected { ok: false, error: "Saved game document version is invalid." } to deeply equal { ok: true, versions: [...] }
+
+    Invalid archived version green result:
+    npx vitest run lib/game-engine/versionHistory.test.ts
+    Test Files  1 passed (1)
+    Tests  4 passed (4)
+
+    Post-GitHub-review local verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  4 passed (4)
+    Tests  36 passed (36)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  353 passed (353)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Post-GitHub-review local Codex review finding:
+    P3 - Add the paired regression proving invalid current versions still return an error.
+
+    Invalid current version regression result:
+    npx vitest run lib/game-engine/versionHistory.test.ts
+    Test Files  1 passed (1)
+    Tests  5 passed (5)
+
+    Final follow-up verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  4 passed (4)
+    Tests  37 passed (37)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  354 passed (354)
     npm run lint: eslint exited 0
     npx tsc --noEmit: exited 0
     git diff --check: exited 0

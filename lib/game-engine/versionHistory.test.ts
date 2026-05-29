@@ -208,6 +208,88 @@ describe("V1 game document version history", () => {
     expect(history).toEqual({ ok: true, versions: [] });
   });
 
+  test("skips invalid archived versions while keeping the current version visible", async () => {
+    const firstSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: documentWithPlayerSpeed(220),
+    });
+    if (!firstSave.ok) {
+      throw new Error(firstSave.error);
+    }
+
+    const secondSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: documentWithPlayerSpeed(260),
+    });
+    if (!secondSave.ok) {
+      throw new Error(secondSave.error);
+    }
+
+    const { error: corruptError } = await admin
+      .from("game_document_versions")
+      .update({ document: { invalid: "archived version" } })
+      .eq("id", firstSave.versionId);
+    expect(corruptError).toBeNull();
+
+    const history = await listHistory({
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+    });
+
+    expect(history).toEqual({
+      ok: true,
+      versions: [
+        expect.objectContaining({
+          versionId: secondSave.versionId,
+          version: 2,
+          title: "Version 2",
+          summary: "Created first game",
+          isCurrent: true,
+        }),
+      ],
+    });
+  });
+
+  test("returns an error when the current version is invalid", async () => {
+    await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: documentWithPlayerSpeed(220),
+    });
+    const currentSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: documentWithPlayerSpeed(260),
+    });
+    if (!currentSave.ok) {
+      throw new Error(currentSave.error);
+    }
+
+    const { error: corruptError } = await admin
+      .from("game_document_versions")
+      .update({ document: { invalid: "current version" } })
+      .eq("id", currentSave.versionId);
+    expect(corruptError).toBeNull();
+
+    const history = await listHistory({
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+    });
+
+    expect(history).toEqual({
+      ok: false,
+      error: "Saved game document version is invalid.",
+    });
+  });
+
   test("rejects another child's document history", async () => {
     const bobSave = await saveGameDocumentForUser(admin, {
       authUserId: bob.authUserId,

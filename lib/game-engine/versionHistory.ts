@@ -114,6 +114,13 @@ export async function listGameDocumentVersionsForUser(
   for (const row of rows) {
     const normalized = normalizeGameDocument(fromJson(row.document));
     if (!normalized.ok) {
+      if (row.id !== documentRoot.current_version_id) {
+        console.warn(
+          `Skipping invalid archived game document version ${row.id}.`,
+        );
+        continue;
+      }
+
       return {
         ok: false,
         error: "Saved game document version is invalid.",
