@@ -57,6 +57,10 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-28T22:30-04:00) S2 boundary fix added generated solid edge entities around prompt-built starter scenes; focused starter generation test passed.
 - [x] (2026-05-28T22:32-04:00) S2 post-boundary full local verification passed: focused starter-prompt suite, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 - [x] (2026-05-28T22:35-04:00) S2 post-boundary local Codex review reported no findings.
+- [x] (2026-05-28T22:39-04:00) S2 GitHub rereview found the hero-return prompt created both a player and helper NPC named `Hero`; added a failing regression.
+- [x] (2026-05-28T22:42-04:00) S2 helper-role fix kept `Hero` as the player role and used `Guide` as the helper when no separate helper is present; focused starter generation test passed.
+- [x] (2026-05-28T22:43-04:00) S2 post-helper-role full local verification passed: focused starter-prompt suite, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-28T22:46-04:00) S2 post-helper-role local Codex review reported no findings.
 - [ ] Complete S2 PR review cycle and merge into `feat/starter-prompt-phase-3`.
 
 ## Parallelization Plan
@@ -693,6 +697,33 @@ S2 red/green evidence:
 
     Post-boundary local Codex review:
     No findings. Residual risk noted that vertical boundary runtime motion was structurally covered by the four boundary entity assertions and the same solid pattern, while horizontal runtime blocking was stepped explicitly.
+
+    GitHub helper-role review finding:
+    PR #160 reviewer flagged that `make a game where a hero returns a lost map to the village` created both the player and helper NPC named `Hero`.
+
+    Helper-role red result:
+    FAIL  lib/starter-prompts/starterGeneration.test.ts > starter prompt deterministic generation > does not turn player roles into helper NPCs
+    AssertionError: expected helper-npc name Guide but received Hero
+    Test Files  1 failed (1)
+    Tests  1 failed | 18 passed (19)
+
+    Helper-role green result:
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts
+    Test Files  1 passed (1)
+    Tests  19 passed (19)
+
+    Post-helper-role focused starter-prompt result:
+    Test Files  5 passed (5)
+    Tests  60 passed (60)
+
+    Post-helper-role full verification result:
+    npm test: Test Files  53 passed (53), Tests  340 passed (340)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Post-helper-role local Codex review:
+    No findings. Residual risk noted that the reviewer did not rerun full verification and relied on the recorded command output.
 
 ## Interfaces and Dependencies
 

@@ -525,7 +525,6 @@ function helperForPrompt(normalizedPrompt: string): string {
   if (/\banimal helpers\b/.test(normalizedPrompt)) return "animal helpers";
   if (/\banimals\b/.test(normalizedPrompt)) return "animals";
   if (/\bdragon\b/.test(normalizedPrompt)) return "dragon";
-  if (/\bhero\b/.test(normalizedPrompt)) return "hero";
   return "";
 }
 

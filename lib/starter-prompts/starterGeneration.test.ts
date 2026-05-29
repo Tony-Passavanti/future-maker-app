@@ -201,6 +201,39 @@ describe("starter prompt deterministic generation", () => {
     );
   });
 
+  it("does not turn player roles into helper NPCs", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Village Map",
+      prompt: "make a game where a hero returns a lost map to the village",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected hero return prompt to create a document.");
+    }
+
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "player",
+          name: "Hero",
+          kind: "player",
+        }),
+        expect.objectContaining({
+          id: "helper-npc",
+          name: "Guide",
+          kind: "npc",
+        }),
+        expect.objectContaining({
+          id: "quest-item",
+          name: "Lost Map",
+          kind: "collectible",
+        }),
+      ]),
+    );
+  });
+
   it("bounds prompt-built starter scenes with solid edges", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Dragon Fire",
