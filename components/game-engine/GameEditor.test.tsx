@@ -284,6 +284,106 @@ describe("GameEditor", () => {
     );
   });
 
+  it("shows restore rejections inside the active confirmation dialog", async () => {
+    vi.mocked(restoreGameDocumentVersion).mockRejectedValueOnce(
+      new Error("Server action failed"),
+    );
+
+    render(
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+        initialVersionHistory={[
+          {
+            versionId: "version-2",
+            version: 2,
+            createdAt: "2026-05-28T00:01:00.000Z",
+            isCurrent: true,
+            title: "Version 2",
+            summary: "Changed player speed",
+          },
+          {
+            versionId: "version-1",
+            version: 1,
+            createdAt: "2026-05-28T00:00:00.000Z",
+            isCurrent: false,
+            title: "Version 1",
+            summary: "Created first game",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Restore version 1" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Restore version 1",
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
+
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      "Restore is temporarily unavailable. Please try again.",
+    );
+    expect(within(dialog).getByRole("button", { name: "Restore" })).toBeTruthy();
+  });
+
+  it("keeps the restore dialog open when Escape is pressed during restore", async () => {
+    let resolveRestore: (
+      result: Awaited<ReturnType<typeof restoreGameDocumentVersion>>,
+    ) => void = () => {};
+    vi.mocked(restoreGameDocumentVersion).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveRestore = resolve;
+      }),
+    );
+
+    render(
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+        initialVersionHistory={[
+          {
+            versionId: "version-2",
+            version: 2,
+            createdAt: "2026-05-28T00:01:00.000Z",
+            isCurrent: true,
+            title: "Version 2",
+            summary: "Changed player speed",
+          },
+          {
+            versionId: "version-1",
+            version: 1,
+            createdAt: "2026-05-28T00:00:00.000Z",
+            isCurrent: false,
+            title: "Version 1",
+            summary: "Created first game",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Restore version 1" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Restore version 1",
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
+
+    await within(dialog).findByRole("button", { name: "Restoring" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    expect(
+      screen.getByRole("dialog", { name: "Restore version 1" }),
+    ).toBeTruthy();
+
+    resolveRestore({
+      ok: false,
+      error: "Active session not found.",
+    });
+  });
+
   it("does not expose direct Pixi game editing controls", () => {
     render(
       <GameEditor

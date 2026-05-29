@@ -19,7 +19,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useTransition,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -47,6 +46,9 @@ type SavedDocumentVersion = {
   versionId: string;
   version: number;
 };
+
+const RESTORE_UNAVAILABLE_MESSAGE =
+  "Restore is temporarily unavailable. Please try again.";
 
 export function GameEditor({
   initialDocument,
@@ -454,7 +456,7 @@ const VersionHistoryPanel = ({
   const [selectedVersion, setSelectedVersion] =
     useState<GameDocumentVersionSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isRestoring, setIsRestoring] = useState(false);
   const [dialogPortalElement] = useState<HTMLDivElement | null>(() => {
     if (typeof globalThis.document === "undefined") {
       return null;
@@ -531,7 +533,7 @@ const VersionHistoryPanel = ({
   }, [dialogPortalElement, selectedVersion]);
 
   useLayoutEffect(() => {
-    if (selectedVersion || isPending || !shouldRestoreFocusRef.current) {
+    if (selectedVersion || isRestoring || !shouldRestoreFocusRef.current) {
       return;
     }
 
@@ -544,7 +546,7 @@ const VersionHistoryPanel = ({
     shouldRestoreFocusRef.current = false;
     focusTarget?.focus();
     previousFocusRef.current = null;
-  }, [isPending, selectedVersion]);
+  }, [isRestoring, selectedVersion]);
 
   function openRestoreDialog(version: GameDocumentVersionSummary) {
     const activeElement =
@@ -570,6 +572,9 @@ const VersionHistoryPanel = ({
   ) {
     if (event.key === "Escape") {
       event.preventDefault();
+      if (isRestoring) {
+        return;
+      }
       closeRestoreDialog();
       return;
     }
@@ -614,25 +619,33 @@ const VersionHistoryPanel = ({
     }
 
     setError(null);
-    startTransition(async () => {
-      const result = await restoreGameDocumentVersion(
-        projectId,
-        selectedVersion.versionId,
-        sessionId,
-      );
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
+    setIsRestoring(true);
+    void (async () => {
+      try {
+        const result = await restoreGameDocumentVersion(
+          projectId,
+          selectedVersion.versionId,
+          sessionId,
+        );
+        if (!result.ok) {
+          setError(result.error);
+          setIsRestoring(false);
+          return;
+        }
 
-      onRestored({
-        document: result.document,
-        restoredFromVersion: result.restoredFromVersion,
-        newVersion: result.newVersion,
-        versionId: result.versionId,
-      });
-      closeRestoreDialog();
-    });
+        onRestored({
+          document: result.document,
+          restoredFromVersion: result.restoredFromVersion,
+          newVersion: result.newVersion,
+          versionId: result.versionId,
+        });
+        setIsRestoring(false);
+        closeRestoreDialog();
+      } catch {
+        setError(RESTORE_UNAVAILABLE_MESSAGE);
+        setIsRestoring(false);
+      }
+    })();
   }
 
   const restoreDialog = selectedVersion ? (
@@ -664,7 +677,7 @@ const VersionHistoryPanel = ({
           <Button
             type="button"
             variant="outline"
-            disabled={isPending}
+            disabled={isRestoring}
             onClick={closeRestoreDialog}
           >
             Cancel
@@ -672,11 +685,11 @@ const VersionHistoryPanel = ({
           <Button
             ref={restoreButtonRef}
             type="button"
-            disabled={isPending}
+            disabled={isRestoring}
             onClick={handleRestore}
           >
             <RotateCcw data-icon="inline-start" />
-            {isPending ? "Restoring" : "Restore"}
+            {isRestoring ? "Restoring" : "Restore"}
           </Button>
         </div>
       </div>

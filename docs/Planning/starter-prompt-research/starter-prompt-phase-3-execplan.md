@@ -91,6 +91,10 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-29T00:24-04:00) S5 post-GitHub-review local verification passed: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 - [x] (2026-05-29T00:27-04:00) S5 post-GitHub-review local Codex review requested the paired invalid-current-version regression; added it and confirmed focused version-history tests passed.
 - [x] (2026-05-29T00:29-04:00) S5 final follow-up verification passed after adding the paired invalid-current-version regression: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:37-04:00) S5 GitHub rereview found Escape could close the restore dialog while an append-only restore was still pending; added a failing component regression and kept the modal open while restore is in flight.
+- [x] (2026-05-29T00:42-04:00) S5 pending-restore follow-up verification passed: focused GameEditor Vitest, focused history/editor/image Vitest, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:46-04:00) S5 follow-up local Codex review found unexpected restore action rejections could leave the modal permanently disabled; added a failing component regression and changed the handler to show an in-dialog retryable error while re-enabling the dialog.
+- [x] (2026-05-29T00:48-04:00) S5 restore-rejection follow-up verification passed: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 
 ## Parallelization Plan
 
@@ -962,6 +966,52 @@ S5 red/green evidence:
     Tests  37 passed (37)
     npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
     npm test: Test Files  55 passed (55), Tests  354 passed (354)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    GitHub rereview finding:
+    P2 - Pressing Escape while a restore request was pending could close the confirmation dialog even though the restore button and cancel action were disabled.
+
+    Pending restore Escape red result:
+    FAIL  components/game-engine/GameEditor.test.tsx > GameEditor > keeps the restore dialog open when Escape is pressed during restore
+    TestingLibraryElementError: Unable to find role="dialog"
+
+    Pending restore Escape green result:
+    npx vitest run components/game-engine/GameEditor.test.tsx
+    Test Files  1 passed (1)
+    Tests  10 passed (10)
+
+    Pending-restore follow-up verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  4 passed (4)
+    Tests  38 passed (38)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  355 passed (355)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+    Note: two earlier `npm test` attempts failed in untouched Supabase-backed setup paths (`lib/admin/sessionDetail.test.ts` and `lib/projects/projectsRls.test.ts`) before the final rerun passed.
+
+    Pending-restore local Codex review finding:
+    P2 - An unexpected restore server-action rejection left the modal open with both buttons disabled and Escape blocked.
+
+    Restore rejection red result:
+    FAIL  components/game-engine/GameEditor.test.tsx > GameEditor > shows restore rejections inside the active confirmation dialog
+    TestingLibraryElementError: Unable to find role="alert"
+    Vitest caught 1 unhandled rejection: Error: Server action failed
+
+    Restore rejection green result:
+    npx vitest run components/game-engine/GameEditor.test.tsx
+    Test Files  1 passed (1)
+    Tests  11 passed (11)
+
+    Restore-rejection follow-up verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  4 passed (4)
+    Tests  39 passed (39)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  356 passed (356)
     npm run lint: eslint exited 0
     npx tsc --noEmit: exited 0
     git diff --check: exited 0
