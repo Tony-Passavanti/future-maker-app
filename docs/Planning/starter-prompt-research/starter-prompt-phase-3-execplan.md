@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slice S1 has merged into `feat/starter-prompt-phase-3`, and Slice S2 is in progress on `feat/starter-prompt-phase-3-s2`.
+Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slices S1 and S2 have merged into `feat/starter-prompt-phase-3`, and Slice S3 is in progress on `feat/starter-prompt-phase-3-s3`.
 
 ## Purpose / Big Picture
 
@@ -61,7 +61,12 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-28T22:42-04:00) S2 helper-role fix kept `Hero` as the player role and used `Guide` as the helper when no separate helper is present; focused starter generation test passed.
 - [x] (2026-05-28T22:43-04:00) S2 post-helper-role full local verification passed: focused starter-prompt suite, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 - [x] (2026-05-28T22:46-04:00) S2 post-helper-role local Codex review reported no findings.
-- [ ] Complete S2 PR review cycle and merge into `feat/starter-prompt-phase-3`.
+- [x] (2026-05-29T02:49Z) S2 PR #160 received a `+1` reaction from `chatgpt-codex-connector[bot]` after the latest push, with no checks reported.
+- [x] (2026-05-29T02:54Z) Squash-merged S2 PR #160 into `feat/starter-prompt-phase-3` as `06662e4`, `feat: shape starter prompt documents`.
+- [x] (2026-05-28T22:56-04:00) Slice S3 red test failed because `lib/game-engine/versionHistory.ts` did not exist.
+- [x] (2026-05-28T22:58-04:00) Slice S3 green path added an owned-project version-history read helper with current markers, deterministic summaries, empty-history handling, and non-owned project rejection; focused version-history test passed.
+- [x] (2026-05-28T22:59-04:00) S3 full local verification passed: focused version-history test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-28T23:00-04:00) S3 local Codex review reported no findings.
 
 ## Parallelization Plan
 
@@ -150,7 +155,7 @@ Working features update: S2 updates `docs/product/working-features.md` if it cha
 
 Slice S3: Add a version-history read model and deterministic change summaries.
 
-Status: pending S2 merge.
+Status: in progress on `feat/starter-prompt-phase-3-s3`.
 
 Depends on: S2 and Tony's acceptance of this finalized plan.
 
@@ -724,6 +729,34 @@ S2 red/green evidence:
 
     Post-helper-role local Codex review:
     No findings. Residual risk noted that the reviewer did not rerun full verification and relied on the recorded command output.
+
+S3 red/green evidence:
+
+    Red command:
+    npx vitest run lib/game-engine/versionHistory.test.ts
+
+    Red result:
+    FAIL  lib/game-engine/versionHistory.test.ts > V1 game document version history > lists owned document versions with current markers and deterministic summaries
+    Error: Cannot find module '/lib/game-engine/versionHistory' imported from C:/Users/Tony Passavanti/code/future-maker-studio/future-maker-app/lib/game-engine/versionHistory.test.ts
+    Test Files  1 failed (1)
+    Tests  3 failed (3)
+
+    Green command:
+    npx vitest run lib/game-engine/versionHistory.test.ts
+
+    Green result:
+    Test Files  1 passed (1)
+    Tests  3 passed (3)
+
+    Full verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts: Test Files  1 passed (1), Tests  3 passed (3)
+    npm test: Test Files  54 passed (54), Tests  343 passed (343)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Local Codex review:
+    No findings. Residual risk noted that the reviewer did not rerun verification and relied on the recorded command output.
 
 ## Interfaces and Dependencies
 
