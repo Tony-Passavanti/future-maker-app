@@ -56,12 +56,14 @@ vi.mock("./PixiChattyPanel", () => ({
   PixiChattyPanel: ({
     document,
     onDocumentChange,
+    onPendingChange,
   }: {
     document: GameDocument;
     onDocumentChange: (
       document: GameDocument,
       savedVersion?: { versionId: string; version: number },
     ) => void;
+    onPendingChange: (pending: boolean) => void;
   }) => {
     function applyChattyEdit() {
       const nextDocument = structuredClone(document) as GameDocument;
@@ -90,6 +92,9 @@ vi.mock("./PixiChattyPanel", () => ({
       <section data-testid="editor-chatty-pane">
         <button type="button" onClick={applyChattyEdit}>
           Apply Chatty edit
+        </button>
+        <button type="button" onClick={() => onPendingChange(true)}>
+          Start Chatty save
         </button>
       </section>
     );
@@ -282,6 +287,41 @@ describe("GameEditor", () => {
     expect((await within(dialog).findByRole("alert")).textContent).toBe(
       "Active session not found.",
     );
+  });
+
+  it("disables version restores while Chatty is saving", () => {
+    render(
+      <GameEditor
+        projectId="project-1"
+        initialDocument={createDefaultGameDocument()}
+        initialVersionHistory={[
+          {
+            versionId: "version-2",
+            version: 2,
+            createdAt: "2026-05-28T00:01:00.000Z",
+            isCurrent: true,
+            title: "Version 2",
+            summary: "Changed player speed",
+          },
+          {
+            versionId: "version-1",
+            version: 1,
+            createdAt: "2026-05-28T00:00:00.000Z",
+            isCurrent: false,
+            title: "Version 1",
+            summary: "Created first game",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Start Chatty save" }));
+
+    expect(
+      screen
+        .getByRole("button", { name: "Restore version 1" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
   });
 
   it("shows restore rejections inside the active confirmation dialog", async () => {

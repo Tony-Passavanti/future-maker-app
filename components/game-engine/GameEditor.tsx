@@ -297,6 +297,7 @@ function GameEditorStateful({
           <VersionHistoryPanel
             projectId={projectId}
             sessionId={activeSessionId}
+            isChattyPending={isChattyPending}
             versions={versionHistory}
             onRestored={({
               document,
@@ -444,11 +445,13 @@ type RestoreOutcome = {
 const VersionHistoryPanel = ({
   projectId,
   sessionId,
+  isChattyPending,
   versions,
   onRestored,
 }: {
   projectId?: string;
   sessionId: string | null;
+  isChattyPending: boolean;
   versions: GameDocumentVersionSummary[];
   onRestored: (outcome: RestoreOutcome) => void;
 }) => {
@@ -549,6 +552,10 @@ const VersionHistoryPanel = ({
   }, [isRestoring, selectedVersion]);
 
   function openRestoreDialog(version: GameDocumentVersionSummary) {
+    if (isChattyPending) {
+      return;
+    }
+
     const activeElement =
       globalThis.document.activeElement instanceof HTMLElement
         ? globalThis.document.activeElement
@@ -751,7 +758,7 @@ const VersionHistoryPanel = ({
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={sessionId === null}
+                      disabled={sessionId === null || isChattyPending}
                       onClick={() => openRestoreDialog(version)}
                     >
                       <RotateCcw data-icon="inline-start" />

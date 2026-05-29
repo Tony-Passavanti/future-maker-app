@@ -95,6 +95,8 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-29T00:42-04:00) S5 pending-restore follow-up verification passed: focused GameEditor Vitest, focused history/editor/image Vitest, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 - [x] (2026-05-29T00:46-04:00) S5 follow-up local Codex review found unexpected restore action rejections could leave the modal permanently disabled; added a failing component regression and changed the handler to show an in-dialog retryable error while re-enabling the dialog.
 - [x] (2026-05-29T00:48-04:00) S5 restore-rejection follow-up verification passed: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T00:55-04:00) S5 GitHub rereview found History restores stayed enabled while Chatty saves were pending; added a failing component regression and disabled restore entry points while Chatty is saving.
+- [x] (2026-05-29T00:57-04:00) S5 Chatty-pending restore follow-up verification passed: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 
 ## Parallelization Plan
 
@@ -1012,6 +1014,28 @@ S5 red/green evidence:
     Tests  39 passed (39)
     npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
     npm test: Test Files  55 passed (55), Tests  356 passed (356)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Chatty-pending restore GitHub rereview finding:
+    P2 - While a Chatty text or image save was in flight, History restore buttons remained enabled and could start a competing append-only restore from a stale client document snapshot.
+
+    Chatty-pending restore red result:
+    FAIL  components/game-engine/GameEditor.test.tsx > GameEditor > disables version restores while Chatty is saving
+    AssertionError: expected false to be true
+
+    Chatty-pending restore green result:
+    npx vitest run components/game-engine/GameEditor.test.tsx
+    Test Files  1 passed (1)
+    Tests  12 passed (12)
+
+    Chatty-pending restore follow-up verification result:
+    npx vitest run lib/game-engine/versionHistory.test.ts components/game-engine/GameEditor.test.tsx components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts
+    Test Files  4 passed (4)
+    Tests  40 passed (40)
+    npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
+    npm test: Test Files  55 passed (55), Tests  357 passed (357)
     npm run lint: eslint exited 0
     npx tsc --noEmit: exited 0
     git diff --check: exited 0
