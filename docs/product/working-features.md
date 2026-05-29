@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 3 through S6 on
+Reflects: starter prompt Phase 3 final PR on
 `feat/starter-prompt-phase-3`.
 
 ---
@@ -224,7 +224,7 @@ The current Pixi JSON editor surface shows:
 - a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported
   structured operations to the live document, saves the new document version,
   and logs the interaction under the active editor session
-- a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
+- a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
   validation message with smaller suggested changes; the live document stays

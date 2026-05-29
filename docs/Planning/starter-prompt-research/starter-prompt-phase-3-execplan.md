@@ -1226,6 +1226,37 @@ S7 final integration verification evidence:
     npx tsc --noEmit: exited 0
     git diff --check: exited 0
 
+    Final PR second GitHub review finding:
+    P2 - Prompt-built Pixi documents use a 640x480 world, but Chatty-added treasure chests still used default-world candidate positions around `y: 992`, making the generated chest validate and save offscreen in prompt-built starter games.
+
+    Generated chest placement red result:
+    The first red attempt used an unsupported prompt shape and failed at classification with `needs_new_prompt`; the test prompt was corrected to the accepted dragon story starter before implementation.
+    npx vitest run lib/game-engine/domainOperations.test.ts -t "places generated treasure chests inside small prompt-built worlds"
+    FAIL  lib/game-engine/domainOperations.test.ts > V1 domain operation helpers > places generated treasure chests inside small prompt-built worlds
+    AssertionError: expected 1032 to be less than or equal to 480
+
+    Generated chest placement green result:
+    npx vitest run lib/game-engine/domainOperations.test.ts -t "places generated treasure chests inside small prompt-built worlds"
+    Test Files  1 passed (1)
+    Tests  1 passed | 12 skipped (13)
+
+    Final PR second follow-up focused verification:
+    npx vitest run lib/game-engine/domainOperations.test.ts
+    Test Files  1 passed (1)
+    Tests  13 passed (13)
+    npx vitest run lib/game-engine/domainOperations.test.ts components/game-engine/PixiChattyPanel.test.tsx lib/chatty/imagePreview.test.ts lib/chatty/pixiAnthropic.test.ts
+    Test Files  4 passed (4)
+    Tests  47 passed (47)
+    npx playwright test tests/e2e/new-game.spec.ts tests/e2e/pixi-chatty-chest.spec.ts tests/e2e/pixi-chatty-image-accept.spec.ts tests/e2e/pixi-validation-feedback.spec.ts tests/e2e/pixi-version-history.spec.ts
+    6 passed
+    Note: `pixi-chatty-chest.spec.ts` was updated to create a supported prompt-built starter through the Phase 3 New Game modal before exercising Chatty, and the Playwright web server again emitted connection-reset shutdown noise after all six tests passed.
+
+    Final PR second follow-up full verification:
+    npm test: Test Files  55 passed (55), Tests  363 passed (363)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in this initiative unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Supabase helpers, existing app UI primitives, and existing event logging helpers.
@@ -1324,3 +1355,4 @@ S6 may extend `SendPixiChattyMessageResult` to return safe validation details fo
 - 2026-05-28, Codex: Converted S1 from a broad story marker plus blocklist matcher to an explicit accepted-shape matcher after local review found additional branded and large-scope variants.
 - 2026-05-28, Codex: Anchored S1 accepted story shapes to whole normalized prompts after local review found accepted phrases could carry out-of-scope suffix clauses.
 - 2026-05-28, Codex: Started S2 after S1 merged. The generated V1 starter document now uses a prompt-built one-scene document instead of carrying forward the old Forest Crossing sample structure.
+- 2026-05-29, Codex: Addressed final PR review feedback by deriving Chatty treasure-chest fallback placement from the current Pixi scene bounds so prompt-built 640x480 starter worlds do not save offscreen generated chests.
