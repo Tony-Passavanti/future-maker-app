@@ -1,11 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 
 import {
   fakePixiChattyModelClient,
   PIXI_CHATTY_OPERATION_TOOL_SCHEMA,
+  pixiAnthropicChattyModelClient,
 } from "./pixiAnthropic";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("fakePixiChattyModelClient", () => {
   it("maps a jump-height request to a Pixi domain operation", async () => {
@@ -70,5 +76,129 @@ describe("fakePixiChattyModelClient", () => {
         (operationSchema) => operationSchema.additionalProperties === false,
       ),
     ).toBe(true);
+  });
+});
+
+describe("pixiAnthropicChattyModelClient", () => {
+  it("returns bounded operations for the server action to validate", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: "I can try that.",
+              },
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [
+                    {
+                      type: "add-night-forest-scene",
+                      fromSceneId: "missing-scene",
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const result = await pixiAnthropicChattyModelClient({
+      prompt: "Add a night forest from the missing scene.",
+      document: createDefaultGameDocument(),
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I can try that.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-night-forest-scene",
+            fromSceneId: "missing-scene",
+          },
+        ],
+      },
+    });
+  });
+
+  it("marks malformed tool payloads as invalid edits", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make a change.",
+        document: createDefaultGameDocument(),
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("marks oversized tool payloads as invalid edits", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [
+                    { type: "make-player-move-faster" },
+                    { type: "make-player-move-faster" },
+                    { type: "make-player-move-faster" },
+                    { type: "make-player-move-faster" },
+                    { type: "make-player-move-faster" },
+                    { type: "make-player-move-faster" },
+                    { type: "make-player-move-faster" },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make many changes.",
+        document: createDefaultGameDocument(),
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
   });
 });

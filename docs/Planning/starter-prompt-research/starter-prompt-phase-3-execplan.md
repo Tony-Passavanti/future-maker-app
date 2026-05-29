@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slices S1 through S4 have merged into `feat/starter-prompt-phase-3`, and Slice S5 is in progress on `feat/starter-prompt-phase-3-s5`.
+Implementation status: Tony accepted this finalized Phase 3 ExecPlan for development on 2026-05-28. Slices S1 through S5 have merged into `feat/starter-prompt-phase-3`, and Slice S6 is in progress on `feat/starter-prompt-phase-3-s6`.
 
 ## Purpose / Big Picture
 
@@ -97,6 +97,20 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-29T00:48-04:00) S5 restore-rejection follow-up verification passed: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 - [x] (2026-05-29T00:55-04:00) S5 GitHub rereview found History restores stayed enabled while Chatty saves were pending; added a failing component regression and disabled restore entry points while Chatty is saving.
 - [x] (2026-05-29T00:57-04:00) S5 Chatty-pending restore follow-up verification passed: focused history/editor/image Vitest tests, focused Playwright history/restore test, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T01:15-04:00) Squash-merged S5 PR #163 into `feat/starter-prompt-phase-3` as `5b89ba9`, `feat: add Pixi version history UI`, after no reviewer signal appeared for the latest push during the required 15-minute wait.
+- [x] (2026-05-29T01:20-04:00) Slice S6 component red test failed because invalid Chatty edit results only rendered the generic title and no explanatory safe validation guidance.
+- [x] (2026-05-29T01:21-04:00) Slice S6 component green path returned structured safe validation feedback from invalid edit conversion/application failures and rendered it in `PixiChattyPanel` without calling `onDocumentChange`.
+- [x] (2026-05-29T01:27-04:00) Slice S6 Playwright red test failed because fake Chatty declined a second night-forest edit before the server invalid-edit feedback path could run.
+- [x] (2026-05-29T01:28-04:00) Slice S6 Playwright green path added a fake-only Playwright harness switch that surfaces invalid bounded operations to the server validator without live AI; focused validation-feedback E2E passed.
+- [x] (2026-05-29T01:29-04:00) S6 full local verification passed: focused Pixi Chatty/fake-model Vitest, focused validation-feedback Playwright, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T01:35-04:00) S6 local Codex review found live Pixi model invalid-operation failures could still throw raw adapter detail before the server action mapped validation feedback; added a failing adapter regression and moved live bounded-operation validation ownership to the server action.
+- [x] (2026-05-29T01:36-04:00) S6 local Codex review also found Playwright could reuse a non-fake dev server; changed Playwright to always start its own fake-env server and reran focused validation-feedback E2E successfully.
+- [x] (2026-05-29T01:37-04:00) S6 post-review full verification passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T01:42-04:00) S6 second local Codex review found malformed or oversized live Pixi tool payloads could still throw raw adapter detail; added a failing malformed-payload regression and mapped those adapter validation failures through the same safe validation feedback path.
+- [x] (2026-05-29T01:43-04:00) S6 second local Codex review found the new fake invalid-edit harness env var was not documented; added it to `.env.example` and `docs/development/env.md`.
+- [x] (2026-05-29T01:45-04:00) S6 second-review full verification passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-29T01:49-04:00) S6 final local Codex review requested env-doc wording alignment and explicit oversized-payload coverage; updated `docs/development/env.md` and added the oversized Pixi payload regression.
+- [x] (2026-05-29T01:50-04:00) S6 final verification passed: focused Pixi Chatty/fake-model Vitest, focused validation-feedback Playwright, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 
 ## Parallelization Plan
 
@@ -229,7 +243,7 @@ Working features update: no update unless S4 exposes user-visible behavior by it
 
 Slice S5: Add child-facing history, "what changed", and restore UI to the Pixi editor.
 
-Status: in progress on `feat/starter-prompt-phase-3-s5`; local red/green, review fixes, full verification, and browser smoke are complete.
+Status: complete; merged via PR #163 into `feat/starter-prompt-phase-3`.
 
 Depends on: S3 and S4.
 
@@ -251,7 +265,7 @@ Working features update: S5 updates `docs/product/working-features.md` because t
 
 Slice S6: Return and display validation feedback when Chatty cannot apply an edit.
 
-Status: pending S3 merge; may run before S5 if S3/S4 interfaces are stable.
+Status: in progress on `feat/starter-prompt-phase-3-s6`; component and Playwright red/green loops are complete.
 
 Depends on: S3. Can run before S5 if restore UI is still waiting, but should not start until Tony accepts that Phase 3 includes validation feedback.
 
@@ -313,6 +327,9 @@ Final integration workflow: after all Phase 3 slice PRs are squash-merged into `
 
 - Observation: Hard-reload-based S5 E2E setup can reuse a server-seeded editor session id that the pagehide beacon closes immediately afterward.
   Evidence: An intermediate S5 Playwright run reached the History UI but restore returned "Active session not found." after `page.reload()`. The S5 test now seeds version history before the first editor load so it tests history rendering and restore without depending on reload/session lifecycle timing.
+
+- Observation: Playwright can reuse an existing local dev server that was not started with fake Chatty env vars.
+  Evidence: An intermediate S6 Playwright run received a non-fake night-forest reply from an already-running server. The server was stopped and the focused S6 Playwright run was rerun so `playwright.config.ts` started Next with `FMS_FAKE_CHATTY=1`; no further live-AI path was used. S6 also adds `FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS=1` as a fake-only harness flag for invalid-edit validation coverage.
 
 ## Decision Log
 
@@ -1036,6 +1053,121 @@ S5 red/green evidence:
     Tests  40 passed (40)
     npx playwright test tests/e2e/pixi-version-history.spec.ts: 1 passed
     npm test: Test Files  55 passed (55), Tests  357 passed (357)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+S6 red/green evidence:
+
+    Component red command:
+    npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+
+    Component red result:
+    FAIL  components/game-engine/PixiChattyPanel.test.tsx > PixiChattyPanel > shows safe validation feedback for invalid Chatty edits without changing the document
+    TestingLibraryElementError: Unable to find an element with the text: Try a smaller change like changing the player, adding a treasure, or adding a forest path.
+
+    Component green command:
+    npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+
+    Component green result:
+    Test Files  1 passed (1)
+    Tests  6 passed (6)
+
+    Playwright red command:
+    npx playwright test tests/e2e/pixi-validation-feedback.spec.ts
+
+    Playwright red result:
+    FAIL  tests/e2e/pixi-validation-feedback.spec.ts > shows safe validation feedback when Chatty cannot apply a Pixi edit
+    Error: expect(locator).toBeVisible() failed
+    Locator: getByTestId('editor-chatty-pane').getByRole('alert').getByText('That change did not fit this game.')
+
+    Playwright green command:
+    npx playwright test tests/e2e/pixi-validation-feedback.spec.ts
+
+    Playwright green result:
+    Running 1 test using 1 worker
+    ok 1 [chromium] > tests/e2e/pixi-validation-feedback.spec.ts:125:5 > shows safe validation feedback when Chatty cannot apply a Pixi edit
+    1 passed
+
+    S6 focused verification result:
+    npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/pixiAnthropic.test.ts
+    Test Files  2 passed (2)
+    Tests  12 passed (12)
+    npx playwright test tests/e2e/pixi-validation-feedback.spec.ts: 1 passed
+
+    S6 full verification result:
+    npm test: Test Files  55 passed (55), Tests  358 passed (358)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    S6 local Codex review findings:
+    P2 - Live Pixi model invalid-operation failures still threw `Anthropic response included invalid Pixi operations.` before the action could return safe validation feedback.
+    P2 - Playwright could reuse an already-running non-fake server, making fake-dependent validation feedback coverage nondeterministic and risking live AI.
+
+    Live invalid-operation adapter red result:
+    FAIL  lib/chatty/pixiAnthropic.test.ts > pixiAnthropicChattyModelClient > returns bounded operations for the server action to validate
+    Error: Anthropic response included invalid Pixi operations.
+
+    Live invalid-operation adapter green result:
+    npx vitest run lib/chatty/pixiAnthropic.test.ts
+    Test Files  1 passed (1)
+    Tests  7 passed (7)
+
+    Post-review focused verification result:
+    npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/pixiAnthropic.test.ts
+    Test Files  2 passed (2)
+    Tests  13 passed (13)
+    npx playwright test tests/e2e/pixi-validation-feedback.spec.ts: 1 passed
+
+    Post-review full verification result:
+    npm test: Test Files  55 passed (55), Tests  359 passed (359)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    S6 second local Codex review findings:
+    P2 - Malformed or oversized live Pixi tool payloads still threw raw adapter/schema detail before the action could return safe validation feedback.
+    P3 - `FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS` was missing from `.env.example` and `docs/development/env.md`.
+
+    Malformed payload red result:
+    FAIL  lib/chatty/pixiAnthropic.test.ts > pixiAnthropicChattyModelClient > marks malformed tool payloads as invalid edits
+    AssertionError: expected Error: Anthropic response included an invalid Pixi payload. to match object { name: 'PixiChattyInvalidEditError' }
+
+    Malformed payload green result:
+    npx vitest run lib/chatty/pixiAnthropic.test.ts
+    Test Files  1 passed (1)
+    Tests  8 passed (8)
+
+    Second-review focused verification result:
+    npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/pixiAnthropic.test.ts
+    Test Files  2 passed (2)
+    Tests  14 passed (14)
+    npx playwright test tests/e2e/pixi-validation-feedback.spec.ts: 1 passed
+
+    Second-review full verification result:
+    npm test: Test Files  55 passed (55), Tests  360 passed (360)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
+    Final local Codex review findings:
+    P3 - `docs/development/env.md` said `FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS` was focused-E2E only, while Playwright config sets it for every E2E run.
+    P3 - Add explicit coverage for oversized Pixi tool payloads returning `PixiChattyInvalidEditError`.
+
+    Oversized payload regression result:
+    npx vitest run lib/chatty/pixiAnthropic.test.ts
+    Test Files  1 passed (1)
+    Tests  9 passed (9)
+
+    Final focused verification result:
+    npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/pixiAnthropic.test.ts
+    Test Files  2 passed (2)
+    Tests  15 passed (15)
+    npx playwright test tests/e2e/pixi-validation-feedback.spec.ts: 1 passed
+
+    Final full verification result:
+    npm test: Test Files  55 passed (55), Tests  361 passed (361)
     npm run lint: eslint exited 0
     npx tsc --noEmit: exited 0
     git diff --check: exited 0

@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 3 through S5 on
+Reflects: starter prompt Phase 3 through S6 on
 `feat/starter-prompt-phase-3`.
 
 ---
@@ -226,6 +226,9 @@ The current Pixi JSON editor surface shows:
   and logs the interaction under the active editor session
 - a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
+- when Chatty cannot apply a bounded Pixi edit, the child sees a safe
+  validation message with smaller suggested changes; the live document stays
+  unchanged and no new saved version is appended
 - Chatty image-style prompts open the shared generated-image approval dialog; accepting promotes the private preview into public `game-assets` storage, adds a generated Pixi asset manifest entry, and places a decoration entity that references the asset by ID
 - an expandable History panel below Chatty that lists V1 document versions with
   a current marker and deterministic summaries such as "Created first game" or
@@ -243,7 +246,11 @@ prompts as encrypted safety events, logs accepted/unsupported responses as
 sanitized `ai_interaction` edit deltas, and persists accepted V1 document edits
 through `game_documents` / `game_document_versions`. Playwright runs with
 `FMS_FAKE_CHATTY=1`, so supported requests such as "Make the character move
-faster" are deterministic and do not call Anthropic.
+faster" are deterministic and do not call Anthropic. The focused validation
+feedback E2E also sets `FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS=1` so fake-only
+bounded invalid operations reach the server validator without using live AI.
+Playwright starts its own dev server instead of reusing an existing one so
+these fake-env safeguards are always active during E2E runs.
 
 The active V1 server action module, `app/(app)/games/[id]/actions.ts`, is now
 limited to V1 document persistence/logging, V1 Chatty structured edits, shared
@@ -304,6 +311,10 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   Pixi editor with multiple saved V1 document versions, verifies the History
   panel summaries/current marker, restores Version 1, and verifies the restore
   persists as a new current Version 3.
+- E2E: `npx playwright test tests/e2e/pixi-validation-feedback.spec.ts` -
+  submits one valid V1 Chatty scene edit, submits a second invalid scene edit,
+  verifies safe validation guidance, and verifies no additional document version
+  is saved.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
   the starter Pixi canvas mounts with the bundled visual assets, uses the
   quarter-map camera viewport, follows player movement, and has no Pixi asset

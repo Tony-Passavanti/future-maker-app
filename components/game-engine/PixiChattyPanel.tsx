@@ -25,6 +25,7 @@ import {
   generatePixiChattyImagePreview,
   rejectPixiChattyImagePreview,
   sendPixiChattyMessage,
+  type PixiChattyValidationFeedback,
 } from "@/app/(app)/games/[id]/actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -79,6 +80,8 @@ export function PixiChattyPanel({
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [validationFeedback, setValidationFeedback] =
+    useState<PixiChattyValidationFeedback | null>(null);
   const [imagePreview, setImagePreview] = useState<ImagePreview | null>(null);
   const [isPending, startTransition] = useTransition();
   const [dialogPortalElement] = useState<HTMLDivElement | null>(() => {
@@ -178,6 +181,11 @@ export function PixiChattyPanel({
     previousFocusRef.current = null;
   }, [imagePreview, isPending]);
 
+  function clearFeedback() {
+    setError(null);
+    setValidationFeedback(null);
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabledReason) {
@@ -186,11 +194,12 @@ export function PixiChattyPanel({
 
     const trimmedPrompt = prompt.trim();
     if (!trimmedPrompt) {
+      setValidationFeedback(null);
       setError("Ask Chatty for a change first.");
       return;
     }
 
-    setError(null);
+    clearFeedback();
     onPendingChange?.(true);
     startTransition(async () => {
       try {
@@ -221,7 +230,11 @@ export function PixiChattyPanel({
           sessionId,
         );
         if (!result.ok) {
-          setError(result.error);
+          if (result.validationFeedback) {
+            setValidationFeedback(result.validationFeedback);
+          } else {
+            setError(result.error);
+          }
           return;
         }
 
@@ -246,7 +259,7 @@ export function PixiChattyPanel({
       return;
     }
 
-    setError(null);
+    clearFeedback();
     onPendingChange?.(true);
     startTransition(async () => {
       try {
@@ -299,7 +312,7 @@ export function PixiChattyPanel({
       return;
     }
 
-    setError(null);
+    clearFeedback();
     onPendingChange?.(true);
     startTransition(async () => {
       try {
@@ -339,7 +352,7 @@ export function PixiChattyPanel({
       return;
     }
 
-    setError(null);
+    clearFeedback();
     onPendingChange?.(true);
     startTransition(async () => {
       try {
@@ -511,7 +524,7 @@ export function PixiChattyPanel({
                   disabled={isDisabled}
                   className="h-auto min-h-8 rounded-full px-3 py-1.5 text-left whitespace-normal"
                   onClick={() => {
-                    setError(null);
+                    clearFeedback();
                     setPrompt(suggestedPrompt);
                   }}
                 >
@@ -544,6 +557,20 @@ export function PixiChattyPanel({
               <p role="alert" className="text-destructive text-sm font-medium">
                 {error}
               </p>
+            ) : null}
+            {validationFeedback ? (
+              <div
+                role="alert"
+                className="border-destructive/30 bg-destructive/5 text-destructive max-w-full rounded-lg border px-3 py-2 text-sm"
+              >
+                <p className="font-semibold">{validationFeedback.title}</p>
+                <p className="mt-1">{validationFeedback.message}</p>
+                <ul className="mt-2 list-disc space-y-1 pl-4">
+                  {validationFeedback.suggestions.map((suggestion) => (
+                    <li key={suggestion}>{suggestion}</li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
           </div>
         </form>

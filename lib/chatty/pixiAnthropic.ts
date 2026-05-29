@@ -21,6 +21,19 @@ export type PixiChattyModelClient = (input: {
   document: GameDocument;
 }) => Promise<PixiChattyModelResult>;
 
+export class PixiChattyInvalidEditError extends Error {
+  constructor() {
+    super("Pixi Chatty returned an invalid edit.");
+    this.name = "PixiChattyInvalidEditError";
+  }
+}
+
+export const isPixiChattyInvalidEditError = (
+  error: unknown,
+): error is PixiChattyInvalidEditError =>
+  error instanceof PixiChattyInvalidEditError ||
+  (isRecord(error) && error.name === "PixiChattyInvalidEditError");
+
 const MODEL = "claude-sonnet-4-6";
 const MAX_OPERATIONS_PER_RESPONSE = 6;
 const TOOL_NAME = "apply_pixi_domain_operations";
@@ -94,6 +107,14 @@ export const fakePixiChattyModelClient: PixiChattyModelClient = async ({
     schemaVersion: 1,
     operations: [operation],
   };
+  if (process.env.FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS === "1") {
+    return {
+      kind: "operations",
+      reply: replyForOperation(operation),
+      envelope,
+    };
+  }
+
   const validation = convertDomainOperationsToDocumentOperations(
     document,
     envelope,
@@ -185,20 +206,13 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     isRecord(toolUse) ? operationsFromToolInput(toolUse.input) : [],
   );
   if (operations.length > MAX_OPERATIONS_PER_RESPONSE) {
-    throw new Error("Anthropic response included too many Pixi operations.");
+    throw new PixiChattyInvalidEditError();
   }
 
   const envelope: DomainOperationEnvelope = {
     schemaVersion: 1,
     operations,
   };
-  const validation = convertDomainOperationsToDocumentOperations(
-    document,
-    envelope,
-  );
-  if (!validation.ok) {
-    throw new Error("Anthropic response included invalid Pixi operations.");
-  }
 
   return {
     kind: "operations",
@@ -260,7 +274,7 @@ const operationsFromToolInput = (input: unknown): DomainOperation[] => {
     input.operations.length < 1 ||
     input.operations.length > MAX_OPERATIONS_PER_RESPONSE
   ) {
-    throw new Error("Anthropic response included an invalid Pixi payload.");
+    throw new PixiChattyInvalidEditError();
   }
 
   return input.operations as DomainOperation[];

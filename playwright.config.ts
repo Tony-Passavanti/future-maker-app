@@ -17,7 +17,8 @@ export default defineConfig({
     baseURL: "http://localhost:3000",
     trace: "retain-on-failure",
   },
-  // Auto-boot `next dev` for the test run. Reuse if a server is already up.
+  // Auto-boot `next dev` for the test run. Do not reuse an existing server:
+  // E2E coverage depends on fake Chatty/image env vars and must not hit live AI.
   webServer: {
     command: "npm run dev",
     env: {
@@ -25,10 +26,11 @@ export default defineConfig({
         ? `${process.env.FMS_ADMIN_EMAILS},admin-e2e@fms.local`
         : "admin-e2e@fms.local",
       FMS_FAKE_CHATTY: "1",
+      FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS: "1",
       FMS_FAKE_IMAGE_GENERATION: "1",
     },
     url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
