@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { normalizeGameDocument } from "@/lib/game-engine/document";
+import { createRuntimeState, stepRuntime } from "@/lib/game-engine/runtime";
 
 import { buildStarterPromptCreationOutcome } from "./starterGeneration";
 
@@ -97,6 +98,225 @@ describe("starter prompt deterministic generation", () => {
       );
       expect(JSON.stringify(outcome.document)).not.toContain(prompt);
     }
+  });
+
+  it("builds simplified prompt-shaped Pixi starter documents for supported variants", () => {
+    const prompt = "make a story game about a dragon who lost its fire";
+
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt,
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dragon story prompt to create a document.");
+    }
+
+    expect(outcome.document.id).toBe("prompt-built-starter");
+    expect(outcome.document.scenes).toHaveLength(1);
+    expect(outcome.document.scenes[0]).toEqual(
+      expect.objectContaining({
+        id: "story-starter",
+        name: "Dragon Story Adventure",
+        themeId: "day-forest",
+      }),
+    );
+    expect(outcome.document.scenes[0]?.entities.map((entity) => entity.id)).toEqual([
+      "player",
+      "helper-npc",
+      "quest-item",
+      "story-goal",
+      "boundary-north",
+      "boundary-south",
+      "boundary-west",
+      "boundary-east",
+    ]);
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "helper-npc",
+          name: "Dragon",
+          kind: "npc",
+        }),
+        expect.objectContaining({
+          id: "quest-item",
+          name: "Fire",
+          kind: "collectible",
+        }),
+        expect.objectContaining({
+          id: "story-goal",
+          name: "Find Fire.",
+          kind: "goal",
+        }),
+      ]),
+    );
+    expect(outcome.document.inventory.items).toEqual([
+      expect.objectContaining({
+        id: "quest-token",
+        name: "Fire",
+      }),
+    ]);
+    expect(outcome.document.scenes[0]?.entities.map((entity) => entity.id)).not.toEqual(
+      expect.arrayContaining([
+        "sun-crystal",
+        "moon-crystal",
+        "star-crystal",
+        "treasure-chest-01",
+        "guide-npc",
+      ]),
+    );
+    expect(JSON.stringify(outcome.document)).not.toContain(prompt);
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
+  it("uses a generic guide when a supported prompt has no helper", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Feather Quest",
+      prompt: "can i make a quest to collect 3 magic feathers",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected feather quest prompt to create a document.");
+    }
+
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "helper-npc",
+          name: "Guide",
+          kind: "npc",
+        }),
+        expect.objectContaining({
+          id: "quest-item",
+          name: "3 Magic Feathers",
+          kind: "collectible",
+        }),
+      ]),
+    );
+  });
+
+  it("does not turn player roles into helper NPCs", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Village Map",
+      prompt: "make a game where a hero returns a lost map to the village",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected hero return prompt to create a document.");
+    }
+
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "player",
+          name: "Hero",
+          kind: "player",
+        }),
+        expect.objectContaining({
+          id: "helper-npc",
+          name: "Guide",
+          kind: "npc",
+        }),
+        expect.objectContaining({
+          id: "quest-item",
+          name: "Lost Map",
+          kind: "collectible",
+        }),
+      ]),
+    );
+  });
+
+  it("bounds prompt-built starter scenes with solid edges", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt: "make a story game about a dragon who lost its fire",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dragon story prompt to create a document.");
+    }
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const scene = normalized.document.scenes[0];
+    const player = scene.entities.find((entity) => entity.id === "player");
+
+    expect(scene.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "boundary-north",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "boundary-south",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "boundary-west",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "boundary-east",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+      ]),
+    );
+
+    if (!player?.components.transform) {
+      throw new Error("Expected generated document to include a player.");
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let step = 0; step < 10; step += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: -1, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+    expect(runtime.entitiesById.player.position.x).toBeGreaterThanOrEqual(0);
+
+    runtime = createRuntimeState(normalized.document);
+    for (let step = 0; step < 30; step += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 1, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+    expect(runtime.entitiesById.player.position.x).toBeLessThanOrEqual(
+      scene.world.size.width - player.components.transform.size.width,
+    );
   });
 
   it("keeps unknown safe prompts retryable", () => {

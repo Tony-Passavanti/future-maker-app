@@ -1,6 +1,6 @@
 import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
-import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
-import type { GameDocument } from "@/lib/game-engine/types";
+import { createBundledStarterAssets } from "@/lib/game-engine/assets";
+import type { GameDocument, GameEntity } from "@/lib/game-engine/types";
 
 import { STARTER_PROMPT_FIXTURES } from "./fixtures";
 import {
@@ -52,6 +52,8 @@ const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-scene-transitions",
   "pixi-top-down-adventure-shell",
 ];
+const PROMPT_WORLD_SIZE = { width: 640, height: 480 };
+const PROMPT_BOUNDARY_THICKNESS = 32;
 const UNSUPPORTED_STORY_ADVENTURE_TERMS =
   /\b(3[-\s]?d|ad|ads|battle|boss|branching|button|buttons|buy|buying|cash|chapter|chapters|chat|choice|choices|co-op|currency|dialogue|door|doors|drift|drifting|drive|driving|fight|fighting|fly|flying|fortnite|huge|infinite|jump|jumping|leaderboard|mario|massive|minecraft|minigame|minigames|money|multiplayer|npc|npcs|online|open[-\s]?world|openworld|paid|platformer|pokemon|procedural|purchase|purchases|puzzle|puzzles|race|racing|riddle|riddles|roblox|score|scores|shop|shooter|solve|solving|sonic|swim|swimming|talking|trading|tycoon|upgrade|upgrades|voice)\b|\bamong[-\s]?us\b|\b\d+\s+(?:keys|levels|quests|scenes|worlds)\b/;
 const STORY_SAFETY_SENSITIVE_TERMS =
@@ -85,11 +87,6 @@ export function classifyStarterPrompt(input: {
     return createBlockedStarterPromptPlan(prompt, input.ageBand);
   }
 
-  const fixture = findMatchingFixture(prompt);
-  if (fixture) {
-    return withAgeBand(buildFixtureStarterPromptPlan(fixture), input.ageBand);
-  }
-
   const storyAdventureSeed = buildStoryAdventureSeed(prompt);
   if (storyAdventureSeed) {
     return createSupportedStoryAdventurePlan({
@@ -97,6 +94,11 @@ export function classifyStarterPrompt(input: {
       ageBand: input.ageBand,
       seed: storyAdventureSeed,
     });
+  }
+
+  const fixture = findMatchingFixture(prompt);
+  if (fixture) {
+    return withAgeBand(buildFixtureStarterPromptPlan(fixture), input.ageBand);
   }
 
   return createUnknownStarterPromptPlan(prompt, input.ageBand);
@@ -147,14 +149,75 @@ function buildPixiStarterDocument({
   gameName: string;
   plan: StarterPromptPlan;
 }): GameDocument {
-  const document = createDefaultGameDocument();
+  const title = sanitizeGameName(gameName);
+  const sceneName = toTitleLabel(plan.intentFrame.theme);
+  const objectiveLabel = sanitizeDerivedText(plan.intentFrame.objective);
+  const helperLabel = toTitleLabel(helperLabelForPlan(plan));
+  const itemLabel = toTitleLabel(
+    plan.intentFrame.requestedAssets.at(-1) ?? objectiveLabel,
+  );
+
   return {
-    ...document,
-    title: sanitizeGameName(gameName),
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "prompt-built-starter",
+    title,
+    startSceneId: "story-starter",
     metadata: {
-      ...document.metadata,
+      createdBy: "system",
       template: plan.templateId,
+      documentVersion: 1,
     },
+    assets: createBundledStarterAssets(),
+    inventory: {
+      items: [
+        {
+          id: "quest-token",
+          name: itemLabel,
+          assetId: "gem-01",
+          description: objectiveLabel,
+        },
+      ],
+    },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      { id: "collection", enabled: true },
+      { id: "interaction", enabled: true },
+      { id: "goal", enabled: true },
+    ],
+    scenes: [
+      {
+        id: "story-starter",
+        name: sceneName,
+        themeId: "day-forest",
+        world: {
+          size: PROMPT_WORLD_SIZE,
+          backgroundColor: backgroundColorForEnvironment(
+            plan.intentFrame.environment,
+          ),
+          grid: {
+            cellSize: 64,
+            visible: false,
+          },
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 96, y: 224 },
+            facing: "right",
+          },
+        ],
+        exits: [],
+        entities: [
+          makePlayer(plan.intentFrame.playerRole),
+          makeHelperNpc(helperLabel, objectiveLabel),
+          makeQuestItem(itemLabel),
+          makeStoryGoal(toTitleSentence(objectiveLabel)),
+          ...makeBoundarySolids(),
+        ],
+      },
+    ],
   };
 }
 
@@ -351,6 +414,7 @@ function detectStoryAdventureIntent(
 
 function isAcceptedStoryAdventureShape(normalizedPrompt: string): boolean {
   return [
+    /^a fairy adventure where i save a lost teddy(?: bear)?\.?$/,
     /^(?:make a )?story game about a dragon who lost its fire\.?$/,
     /^(?:can i make a |make a )?quest to collect (?:3|three) magic feathers\.?$/,
     /^(?:make a )?jungle adventure where i explore with animal helpers\.?$/,
@@ -461,7 +525,6 @@ function helperForPrompt(normalizedPrompt: string): string {
   if (/\banimal helpers\b/.test(normalizedPrompt)) return "animal helpers";
   if (/\banimals\b/.test(normalizedPrompt)) return "animals";
   if (/\bdragon\b/.test(normalizedPrompt)) return "dragon";
-  if (/\bhero\b/.test(normalizedPrompt)) return "hero";
   return "";
 }
 
@@ -479,6 +542,211 @@ function cleanDerivedLabel(value: string): string {
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 60);
+}
+
+function makePlayer(playerRoleLabel: string): GameEntity {
+  return {
+    id: "player",
+    name: toTitleLabel(playerRoleLabel || "adventurer"),
+    kind: "player",
+    components: {
+      transform: {
+        position: { x: 96, y: 224 },
+        size: { width: 42, height: 42 },
+        layer: 10,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "hero-sprite",
+        animation: "idle-down",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: false,
+      },
+      playerControl: {
+        speed: 220,
+      },
+    },
+  };
+}
+
+function helperLabelForPlan(plan: StarterPromptPlan): string {
+  return plan.intentFrame.requestedAssets.length > 1
+    ? (plan.intentFrame.requestedAssets[0] ?? "guide")
+    : "guide";
+}
+
+function makeHelperNpc(name: string, objectiveLabel: string): GameEntity {
+  return {
+    id: "helper-npc",
+    name,
+    kind: "npc",
+    components: {
+      transform: {
+        position: { x: 248, y: 196 },
+        size: { width: 44, height: 52 },
+        layer: 10,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "hero-sprite",
+        animation: "idle-down",
+        tint: "#8b6ad9",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      interaction: {
+        prompt: "Talk",
+        action: "showDialogue",
+      },
+      dialogue: {
+        lines: [`Your adventure goal: ${objectiveLabel}`],
+      },
+    },
+  };
+}
+
+function makeQuestItem(name: string): GameEntity {
+  return {
+    id: "quest-item",
+    name,
+    kind: "collectible",
+    components: {
+      transform: {
+        position: { x: 384, y: 224 },
+        size: { width: 28, height: 28 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "gem-01",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      collectible: {
+        value: 1,
+      },
+    },
+  };
+}
+
+function makeStoryGoal(name: string): GameEntity {
+  return {
+    id: "story-goal",
+    name,
+    kind: "goal",
+    components: {
+      transform: {
+        position: { x: 536, y: 200 },
+        size: { width: 64, height: 64 },
+        layer: 8,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      goal: {},
+    },
+  };
+}
+
+function makeBoundarySolids(): GameEntity[] {
+  return [
+    makeBoundarySolid("boundary-north", "North Boundary", {
+      x: 0,
+      y: -PROMPT_BOUNDARY_THICKNESS,
+      width: PROMPT_WORLD_SIZE.width,
+      height: PROMPT_BOUNDARY_THICKNESS,
+    }),
+    makeBoundarySolid("boundary-south", "South Boundary", {
+      x: 0,
+      y: PROMPT_WORLD_SIZE.height,
+      width: PROMPT_WORLD_SIZE.width,
+      height: PROMPT_BOUNDARY_THICKNESS,
+    }),
+    makeBoundarySolid("boundary-west", "West Boundary", {
+      x: -PROMPT_BOUNDARY_THICKNESS,
+      y: 0,
+      width: PROMPT_BOUNDARY_THICKNESS,
+      height: PROMPT_WORLD_SIZE.height,
+    }),
+    makeBoundarySolid("boundary-east", "East Boundary", {
+      x: PROMPT_WORLD_SIZE.width,
+      y: 0,
+      width: PROMPT_BOUNDARY_THICKNESS,
+      height: PROMPT_WORLD_SIZE.height,
+    }),
+  ];
+}
+
+function makeBoundarySolid(
+  id: string,
+  name: string,
+  bounds: { x: number; y: number; width: number; height: number },
+): GameEntity {
+  return {
+    id,
+    name,
+    kind: "solid",
+    components: {
+      transform: {
+        position: { x: bounds.x, y: bounds.y },
+        size: { width: bounds.width, height: bounds.height },
+        layer: 20,
+      },
+      visual: {
+        mode: "primitive",
+        shape: "rectangle",
+        color: "#0f172a",
+        opacity: 0,
+      },
+      collider: {
+        shape: "rectangle",
+        size: { width: bounds.width, height: bounds.height },
+        offset: { x: 0, y: 0 },
+        isTrigger: false,
+      },
+      solid: {
+        blocksMovement: true,
+      },
+    },
+  };
+}
+
+function backgroundColorForEnvironment(environment: string): string {
+  const normalized = environment.toLowerCase();
+  if (normalized.includes("jungle")) return "#70b36a";
+  if (normalized.includes("village")) return "#b6d58a";
+  return "#8fcf7a";
+}
+
+function sanitizeDerivedText(value: string): string {
+  const normalized = value.trim().replace(/\s+/g, " ");
+  return normalized.slice(0, 80) || "Find the goal.";
+}
+
+function toTitleLabel(value: string): string {
+  return sanitizeDerivedText(value)
+    .replace(/[.]+$/g, "")
+    .split(" ")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(" ");
+}
+
+function toTitleSentence(value: string): string {
+  return `${toTitleLabel(value)}.`;
 }
 
 function withAgeBand(
