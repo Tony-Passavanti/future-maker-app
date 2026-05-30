@@ -24,6 +24,9 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T11:00:00-04:00) Tony accepted this ExecPlan in chat and authorized continuing from this session.
 - [x] (2026-05-30T11:03:00-04:00) Published `feat/starter-prompt-phase-4` to `origin` so slice branches can target it.
 - [x] (2026-05-30T12:32:23-04:00) Slice S1 landed catch/avoid score, lives, and retry primitives via PR #166, squash-merged into `feat/starter-prompt-phase-4`.
+- [x] (2026-05-30T12:44:48-04:00) Slice S2 red test captured the current unsupported arcade starter prompt behavior.
+- [x] (2026-05-30T12:44:48-04:00) Slice S2 implemented the narrow `pixi-catch-avoid-arcade` starter capability/template, deterministic document builder, corpus fixture, and New Game E2E coverage.
+- [x] (2026-05-30T12:44:48-04:00) Slice S2 focused starter-prompt Vitest suite and `tests/e2e/new-game.spec.ts` both passed locally.
 - [ ] Slice S2 lands first supported arcade starter prompt generation and fixtures.
 - [ ] Slice S3 lands bounded Chatty edits for the first arcade loop surfaces that already exist.
 - [ ] Slice S4 lands timer support.
@@ -137,6 +140,9 @@ All implementation slice branches start from `feat/starter-prompt-phase-4`. All 
 
 - Observation: the default document currently has 24 entities in its first scene, so validation tests that append an arcade object should compute the appended entity index instead of hard-coding one.
   Evidence: the S1 focused test initially expected `scenes[0].entities[26]...`; Vitest showed the actual appended path was `scenes[0].entities[24]...`.
+
+- Observation: `plannerContract.test.ts` has index-sensitive fixture assertions, so newly promoted starter fixtures should be appended near the relevant age-band tail unless the test is intentionally updated.
+  Evidence: the first S2 placement of `age-8-10-018` shifted an existing fixture index and broke a planner contract assertion unrelated to arcade support.
 
 ## Decision Log
 
@@ -370,6 +376,20 @@ S1 local TDD evidence:
     git diff --check
     exited 0
 
+S2 local TDD evidence:
+
+    npx vitest run lib/starter-prompts/starterGeneration.test.ts -t "creates a supported catch/avoid arcade Pixi document for falling stars and rocks"
+    Test Files 1 failed (1)
+    Tests 1 failed | 19 skipped (20)
+    AssertionError: expected 'needs_new_prompt' to be 'create'
+
+    npx vitest run lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts
+    Test Files 5 passed (5)
+    Tests 64 passed (64)
+
+    npx playwright test tests/e2e/new-game.spec.ts
+    3 passed
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in Phase 4 unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Pixi.js, existing Supabase helpers, existing document persistence helpers, existing event logging helpers, and existing shadcn/React UI patterns.
@@ -573,3 +593,4 @@ The following are out of scope unless Tony explicitly approves a plan change:
 
 - 2026-05-30, Codex: Created the initial Phase 4 ExecPlan after Tony authorized Phase 4 planning and implementation preparation. The plan is intentionally blocked on Tony acceptance before production code changes.
 - 2026-05-30, Codex: Recorded Tony's chat acceptance and marked the plan implementation-ready for Slice S1.
+- 2026-05-30, Codex: Recorded Slice S2 in-progress evidence for the first supported catch/avoid arcade starter prompt and New Game E2E path.

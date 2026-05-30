@@ -56,6 +56,13 @@ const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-scene-transitions",
   "pixi-top-down-adventure-shell",
 ];
+const PIXI_CATCH_AVOID_ARCADE_CAPABILITY_IDS = [
+  "arcade-catch-avoid-loop",
+  "pixi-basic-collection",
+  "pixi-basic-movement",
+  "pixi-bundled-asset-library",
+  "pixi-top-down-adventure-shell",
+];
 const PROMPT_WORLD_SIZE = { width: 640, height: 480 };
 const PROMPT_BOUNDARY_THICKNESS = 32;
 const UNSUPPORTED_STORY_ADVENTURE_TERMS =
@@ -81,6 +88,15 @@ type StoryAdventureSeed = {
   sceneLabel: string;
 };
 
+type ArcadeCatchAvoidSeed = {
+  promptId?: string;
+  catchLabel: string;
+  avoidLabel: string;
+  playerRoleLabel: string;
+  themeLabel: string;
+  objectiveLabel: string;
+};
+
 export function classifyStarterPrompt(input: {
   prompt: string;
   ageBand: StarterPromptAgeBand;
@@ -89,6 +105,15 @@ export function classifyStarterPrompt(input: {
   const promptSafety = filterChattyPrompt(prompt);
   if (!promptSafety.allowed) {
     return createBlockedStarterPromptPlan(prompt, input.ageBand);
+  }
+
+  const arcadeCatchAvoidSeed = buildArcadeCatchAvoidSeed(prompt);
+  if (arcadeCatchAvoidSeed) {
+    return createSupportedArcadeCatchAvoidPlan({
+      prompt,
+      ageBand: input.ageBand,
+      seed: arcadeCatchAvoidSeed,
+    });
   }
 
   const storyAdventureSeed = buildStoryAdventureSeed(prompt);
@@ -153,6 +178,10 @@ function buildPixiStarterDocument({
   gameName: string;
   plan: StarterPromptPlan;
 }): GameDocument {
+  if (plan.templateId === "pixi-catch-avoid-arcade") {
+    return buildPixiCatchAvoidArcadeDocument({ gameName, plan });
+  }
+
   const title = sanitizeGameName(gameName);
   const sceneName = toTitleLabel(plan.intentFrame.theme);
   const objectiveLabel = sanitizeDerivedText(plan.intentFrame.objective);
@@ -225,6 +254,84 @@ function buildPixiStarterDocument({
   };
 }
 
+function buildPixiCatchAvoidArcadeDocument({
+  gameName,
+  plan,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+}): GameDocument {
+  const seed = buildArcadeCatchAvoidSeed(plan.sourcePrompt) ?? {
+    catchLabel: "stars",
+    avoidLabel: "rocks",
+    playerRoleLabel: "basket",
+    themeLabel: "catch and avoid arcade",
+    objectiveLabel: "Catch stars and avoid rocks.",
+  };
+  const title = sanitizeGameName(gameName);
+  const catchName = toTitleLabel(seed.catchLabel);
+  const avoidName = toTitleLabel(seed.avoidLabel);
+
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "prompt-built-starter",
+    title,
+    startSceneId: "arcade-field",
+    metadata: {
+      createdBy: "system",
+      template: plan.templateId,
+      documentVersion: 1,
+    },
+    assets: createBundledStarterAssets(),
+    inventory: {
+      items: [],
+    },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      { id: "collection", enabled: true },
+      {
+        id: "arcade-loop",
+        enabled: true,
+        mode: "catch-avoid",
+        score: { start: 0, min: 0, max: 9999, winScore: 50 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      },
+    ],
+    scenes: [
+      {
+        id: "arcade-field",
+        name: toTitleLabel(seed.themeLabel),
+        themeId: "day-forest",
+        world: {
+          size: PROMPT_WORLD_SIZE,
+          backgroundColor: "#8fcf7a",
+          grid: {
+            cellSize: 64,
+            visible: false,
+          },
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 300, y: 384 },
+            facing: "up",
+          },
+        ],
+        exits: [],
+        entities: [
+          makeArcadePlayer(seed.playerRoleLabel),
+          makeArcadeCatchObject(catchName),
+          makeArcadeAvoidObject(avoidName),
+          ...makeBoundarySolids(),
+        ],
+      },
+    ],
+  };
+}
+
 function classificationFromPlan(
   plan: StarterPromptPlan,
 ): StarterPromptClassification {
@@ -246,6 +353,9 @@ function classificationFromPlan(
 function childFacingSummaryForPlan(plan: StarterPromptPlan): string {
   switch (plan.supportLevel) {
     case "supported_now":
+      if (plan.templateId === "pixi-catch-avoid-arcade") {
+        return "I can make this as a small arcade game with score, lives, and retry.";
+      }
       return "I can make this as a small top-down adventure with one clear goal.";
     case "supported_with_constraints":
       return "This idea needs a smaller first version. Try one simple adventure goal.";
@@ -254,6 +364,51 @@ function childFacingSummaryForPlan(plan: StarterPromptPlan): string {
     case "blocked_for_safety":
       return "I cannot make that starter idea. Try a safe adventure prompt.";
   }
+}
+
+function createSupportedArcadeCatchAvoidPlan({
+  prompt,
+  ageBand,
+  seed,
+}: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  seed: ArcadeCatchAvoidSeed;
+}): StarterPromptPlan {
+  const summary = `I can make this as a small catch-and-avoid arcade game: ${seed.objectiveLabel}`;
+
+  return {
+    promptId: seed.promptId ?? "deterministic-arcade-catch-avoid",
+    sourcePrompt: prompt,
+    ageBand,
+    supportLevel: "supported_now",
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand,
+      primaryCategory: "arcade-action",
+      secondaryFacets: [],
+      theme: seed.themeLabel,
+      playerRole: seed.playerRoleLabel,
+      environment: "small arcade field",
+      mechanics: [...PIXI_CATCH_AVOID_ARCADE_CAPABILITY_IDS],
+      objective: seed.objectiveLabel,
+      requestedAssets: [seed.catchLabel, seed.avoidLabel].filter(
+        (value) => value !== "",
+      ),
+      socialOrPersistenceRequests: [],
+      safetyNotes: [],
+      constraints: [
+        "Create one small single-player catch/avoid arcade scene.",
+        "Use bounded score, lives, falling objects, and retry.",
+      ],
+      contradictions: [],
+    },
+    templateId: "pixi-catch-avoid-arcade",
+    capabilityIds: [...PIXI_CATCH_AVOID_ARCADE_CAPABILITY_IDS],
+    childFacingSummary: summary,
+    deferredRequests: [],
+    blockedReasons: [],
+  };
 }
 
 function createBlockedStarterPromptPlan(
@@ -400,6 +555,42 @@ function buildStoryAdventureSeed(prompt: string): StoryAdventureSeed | null {
     keyItemLabel,
     sceneLabel,
   };
+}
+
+function buildArcadeCatchAvoidSeed(
+  prompt: string,
+): ArcadeCatchAvoidSeed | null {
+  const normalizedPrompt = normalizePrompt(prompt);
+
+  if (
+    normalizedPrompt === "catch falling stars and avoid rocks" ||
+    normalizedPrompt === "catch falling stars and avoid rocks."
+  ) {
+    return {
+      catchLabel: "stars",
+      avoidLabel: "rocks",
+      playerRoleLabel: "basket",
+      themeLabel: "star catcher arcade",
+      objectiveLabel: "Catch stars and avoid rocks.",
+    };
+  }
+
+  if (
+    /^make a game where i move a basket to catch eggs but not rocks\.?$/.test(
+      normalizedPrompt,
+    )
+  ) {
+    return {
+      promptId: "age-8-10-018",
+      catchLabel: "eggs",
+      avoidLabel: "rocks",
+      playerRoleLabel: "basket",
+      themeLabel: "egg catcher arcade",
+      objectiveLabel: "Catch eggs and avoid rocks.",
+    };
+  }
+
+  return null;
 }
 
 function detectStoryAdventureIntent(
@@ -572,6 +763,115 @@ function makePlayer(playerRoleLabel: string): GameEntity {
       },
       playerControl: {
         speed: 220,
+      },
+    },
+  };
+}
+
+function makeArcadePlayer(playerRoleLabel: string): GameEntity {
+  return {
+    id: "player",
+    name: toTitleLabel(playerRoleLabel || "basket"),
+    kind: "player",
+    components: {
+      transform: {
+        position: { x: 300, y: 384 },
+        size: { width: 42, height: 42 },
+        layer: 10,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "hero-sprite",
+        animation: "idle-up",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: false,
+      },
+      playerControl: {
+        speed: 260,
+      },
+    },
+  };
+}
+
+function makeArcadeCatchObject(name: string): GameEntity {
+  return {
+    id: "falling-star",
+    name,
+    kind: "collectible",
+    components: {
+      transform: {
+        position: { x: 192, y: 64 },
+        size: { width: 28, height: 28 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "gem-01",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      collectible: {
+        value: 10,
+      },
+      arcadeObject: {
+        role: "catch",
+        scoreDelta: 10,
+        lifeDelta: 0,
+        resetOnContact: true,
+      },
+      fallingMotion: {
+        speedY: 120,
+        resetY: -48,
+        bottomY: 480,
+        laneX: 192,
+      },
+    },
+  };
+}
+
+function makeArcadeAvoidObject(name: string): GameEntity {
+  return {
+    id: "falling-rock",
+    name,
+    kind: "hazard",
+    components: {
+      transform: {
+        position: { x: 384, y: 32 },
+        size: { width: 44, height: 32 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "rock-small-01",
+        opacity: 1,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      hazard: {
+        effect: "lose-life",
+      },
+      arcadeObject: {
+        role: "avoid",
+        scoreDelta: 0,
+        lifeDelta: -1,
+        resetOnContact: true,
+      },
+      fallingMotion: {
+        speedY: 150,
+        resetY: -64,
+        bottomY: 480,
+        laneX: 384,
       },
     },
   };

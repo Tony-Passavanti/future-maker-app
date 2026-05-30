@@ -87,6 +87,7 @@ describe("starter prompt capability registry", () => {
 
     expect(supportedNowIds).toEqual(
       expect.arrayContaining([
+        "arcade-catch-avoid-loop",
         "pixi-approved-generated-prop-assets",
         "pixi-basic-collection",
         "pixi-basic-interaction",
@@ -105,5 +106,21 @@ describe("starter prompt capability registry", () => {
         "sandbox-building-systems",
       ]),
     );
+  });
+
+  it("keeps first arcade support narrower than timer and sharing capabilities", () => {
+    expect(getCapabilityById("arcade-catch-avoid-loop")).toEqual(
+      expect.objectContaining({
+        status: "supported_now",
+        requiredRuntimeSystems: expect.arrayContaining([
+          "arcade-loop",
+          "score",
+          "lives",
+          "retry",
+        ]),
+      }),
+    );
+    expect(isCapabilitySupportedNow("arcade-score-timer-loop")).toBe(false);
+    expect(isCapabilitySupportedNow("child-safe-social-sharing")).toBe(false);
   });
 });
