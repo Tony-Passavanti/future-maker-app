@@ -414,6 +414,167 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("adds a key-door quest with a bounded domain operation", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt: "make a story game about a dragon who lost its fire",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected supported starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-key-door-quest",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "add-inventory-item",
+        itemId: "quest-key-01",
+        name: "Quest Key",
+        assetId: "gem-01",
+        description: "A key that opens the locked gate.",
+      },
+      expect.objectContaining({
+        type: "add-inventory-pickup",
+        sceneId: "story-starter",
+        entityId: "key-pickup-01",
+        itemId: "quest-key-01",
+        prompt: "Pick up Quest Key",
+      }),
+      {
+        type: "set-goal-required-item",
+        sceneId: "story-starter",
+        entityId: "story-goal",
+        requiredItemId: "quest-key-01",
+        lockedPrompt: "The locked gate needs the Quest Key.",
+        successPrompt: "You opened the locked gate.",
+        visualAssetId: "signpost-01",
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(applied.document.inventory.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "quest-key-01",
+          name: "Quest Key",
+        }),
+      ]),
+    );
+    expect(applied.document.scenes[0].entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "key-pickup-01",
+          components: expect.objectContaining({
+            inventoryPickup: { itemId: "quest-key-01" },
+          }),
+        }),
+        expect.objectContaining({
+          id: "story-goal",
+          components: expect.objectContaining({
+            visual: expect.objectContaining({
+              mode: "asset",
+              assetId: "signpost-01",
+            }),
+            goal: expect.objectContaining({
+              requiredItemId: "quest-key-01",
+            }),
+          }),
+        }),
+      ]),
+    );
+  });
+
+  it("falls back when fixed key-door quest pickup slots are occupied", () => {
+    const document = createDefaultGameDocument();
+    const startScene = document.scenes[0];
+    const fixedKeySlots = [
+      { x: 320, y: 224 },
+      { x: 256, y: 288 },
+      { x: 384, y: 288 },
+      { x: 224, y: 160 },
+      { x: 448, y: 160 },
+    ];
+
+    startScene.entities.push(
+      ...fixedKeySlots.map((position, index) => ({
+        id: `key-slot-blocker-${index + 1}`,
+        name: "Key Slot Blocker",
+        kind: "solid" as const,
+        components: {
+          transform: {
+            position,
+            size: { width: 32, height: 32 },
+            layer: 10,
+          },
+          visual: {
+            mode: "primitive" as const,
+            shape: "rectangle" as const,
+            color: "#111827",
+            opacity: 1,
+          },
+          collider: {
+            shape: "rectangle" as const,
+            offset: { x: 0, y: 0 },
+            isTrigger: false,
+          },
+          solid: {
+            blocksMovement: true as const,
+          },
+        },
+      })),
+    );
+
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-key-door-quest",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const pickupOperation = result.operations.find(
+      (operation) => operation.type === "add-inventory-pickup",
+    );
+    expect(pickupOperation?.type).toBe("add-inventory-pickup");
+    if (pickupOperation?.type !== "add-inventory-pickup") {
+      throw new Error("Expected add-inventory-pickup operation.");
+    }
+
+    expect(fixedKeySlots).not.toContainEqual(pickupOperation.position);
+  });
+
   it("falls back to existing assets when generated chest assets are absent", () => {
     const document = createDefaultGameDocument();
     document.scenes = document.scenes.map((scene) => ({

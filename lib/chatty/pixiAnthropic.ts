@@ -130,6 +130,14 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
               fromSceneId: { type: "string", minLength: 1, maxLength: 80 },
             },
           },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type"],
+            properties: {
+              type: { const: "add-key-door-quest" },
+            },
+          },
         ],
       },
     },
@@ -203,7 +211,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, or add a connected night forest scene. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add a connected night forest scene, or add one simple key-door quest to a game that already has an unlocked goal. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
       messages: [
         {
           role: "user",
@@ -323,6 +331,13 @@ const fakeOperationFromPrompt = (prompt: string): DomainOperation | null => {
     return { type: "add-night-forest-scene" };
   }
 
+  if (
+    /\bkey\b/.test(prompt) &&
+    /\b(door|gate|lock|locked|unlock)\b/.test(prompt)
+  ) {
+    return { type: "add-key-door-quest" };
+  }
+
   return null;
 };
 
@@ -410,6 +425,8 @@ const replyForOperation = (operation: DomainOperation): string => {
       return "I added a treasure chest with a gem inside.";
     case "add-night-forest-scene":
       return "I added a night forest level.";
+    case "add-key-door-quest":
+      return "I added a key-door quest.";
   }
 };
 

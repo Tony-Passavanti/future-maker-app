@@ -190,6 +190,32 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps a key-door quest request to a bounded Pixi domain operation", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt: "make a story game about a dragon who lost its fire",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected supported starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Add a key and locked door quest.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I added a key-door quest.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "add-key-door-quest" }],
+      },
+    });
+  });
+
   it("returns a friendly decline for unsupported code requests", async () => {
     const result = await fakePixiChattyModelClient({
       prompt: "Write custom JavaScript code for the chest.",
@@ -209,6 +235,17 @@ describe("fakePixiChattyModelClient", () => {
         (operationSchema) => operationSchema.additionalProperties === false,
       ),
     ).toBe(true);
+    expect(
+      PIXI_CHATTY_OPERATION_TOOL_SCHEMA.properties.operations.items.oneOf,
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          properties: expect.objectContaining({
+            type: { const: "add-key-door-quest" },
+          }),
+        }),
+      ]),
+    );
   });
 });
 

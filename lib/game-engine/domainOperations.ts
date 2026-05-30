@@ -12,6 +12,7 @@ import type {
 
 const GENERATED_CHEST_SIZE = { width: 56, height: 40 } as const;
 const GENERATED_CHECKPOINT_SIZE = { width: 40, height: 40 } as const;
+const GENERATED_KEY_PICKUP_SIZE = { width: 32, height: 32 } as const;
 const TREASURE_CHEST_SCENE_PADDING = 48;
 const ARCADE_TIMER_MIN_SECONDS = 1;
 const ARCADE_TIMER_MAX_SECONDS = 300;
@@ -24,6 +25,13 @@ const TREASURE_CHEST_CANDIDATE_POSITIONS = [
   { x: 672, y: 896 },
   { x: 416, y: 864 },
   { x: 736, y: 832 },
+] as const;
+const KEY_PICKUP_CANDIDATE_POSITIONS = [
+  { x: 320, y: 224 },
+  { x: 256, y: 288 },
+  { x: 384, y: 288 },
+  { x: 224, y: 160 },
+  { x: 448, y: 160 },
 ] as const;
 
 export type DomainOperationEnvelope = {
@@ -66,6 +74,9 @@ export type DomainOperation =
   | {
       type: "add-night-forest-scene";
       fromSceneId?: string;
+    }
+  | {
+      type: "add-key-door-quest";
     };
 
 export type DomainOperationResult =
@@ -334,6 +345,13 @@ const parseDomainOperation = (
             : {}),
         },
       };
+    case "add-key-door-quest":
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+        },
+      };
     default:
       return invalidOperation(
         `${path}.type`,
@@ -463,6 +481,8 @@ const convertDomainOperation = (
       return convertTreasureChest(document, operation.sceneId);
     case "add-night-forest-scene":
       return convertNightForest(document, operation.fromSceneId);
+    case "add-key-door-quest":
+      return convertKeyDoorQuest(document);
   }
 };
 
@@ -719,6 +739,148 @@ const chooseTreasureChestAssetIds = (
   };
 };
 
+const convertKeyDoorQuest = (document: GameDocument): DomainOperationResult => {
+  const targetScene = findStartScene(document);
+  if (!targetScene) {
+    return invalidOperation("sceneId", "Domain operation requires a scene.");
+  }
+
+  const targetGoal = targetScene.entities.find(
+    (entity) =>
+      entity.kind === "goal" &&
+      entity.components.goal &&
+      !entity.components.goal.requiredItemId,
+  );
+  if (!targetGoal) {
+    return invalidOperation(
+      "goal",
+      "Domain operation requires an unlocked goal in the start scene.",
+    );
+  }
+
+  const keyAssetId = chooseQuestKeyAssetId(document);
+  if (!keyAssetId) {
+    return invalidOperation(
+      "assetId",
+      "Domain operation requires an asset for the key.",
+    );
+  }
+
+  const position = chooseKeyPickupPosition(targetScene);
+  if (!position) {
+    return invalidOperation(
+      "position",
+      "Domain operation requires a non-overlapping key position.",
+    );
+  }
+
+  const itemId = nextInventoryItemId(document, "quest-key");
+  const gateVisualAssetId = document.assets.some(
+    (asset) => asset.id === "signpost-01",
+  )
+    ? "signpost-01"
+    : undefined;
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "add-inventory-item",
+        itemId,
+        name: "Quest Key",
+        assetId: keyAssetId,
+        description: "A key that opens the locked gate.",
+      },
+      {
+        type: "add-inventory-pickup",
+        sceneId: targetScene.id,
+        entityId: nextEntityId(document, "key-pickup"),
+        itemId,
+        position,
+        prompt: "Pick up Quest Key",
+      },
+      {
+        type: "set-goal-required-item",
+        sceneId: targetScene.id,
+        entityId: targetGoal.id,
+        requiredItemId: itemId,
+        lockedPrompt: "The locked gate needs the Quest Key.",
+        successPrompt: "You opened the locked gate.",
+        ...(gateVisualAssetId ? { visualAssetId: gateVisualAssetId } : {}),
+      },
+    ],
+  };
+};
+
+const chooseQuestKeyAssetId = (document: GameDocument): string | undefined => {
+  if (document.assets.some((asset) => asset.id === "gem-01")) {
+    return "gem-01";
+  }
+
+  return document.assets[0]?.id;
+};
+
+const chooseKeyPickupPosition = (scene: GameScene): Vector2 | undefined => {
+  const occupiedBounds = scene.entities.flatMap((entity) =>
+    getKeyPickupPlacementBlocker(entity),
+  );
+
+  return keyPickupCandidatePositions(scene).find(
+    (position) =>
+      rectangleFitsWithinScene(
+        { position, size: GENERATED_KEY_PICKUP_SIZE },
+        scene,
+      ) &&
+      !occupiedBounds.some((bounds) =>
+        rectanglesOverlap(
+          { position, size: GENERATED_KEY_PICKUP_SIZE },
+          bounds,
+        ),
+      ),
+  );
+};
+
+const keyPickupCandidatePositions = (scene: GameScene): Vector2[] => {
+  const fixedCandidates = KEY_PICKUP_CANDIDATE_POSITIONS.filter((position) =>
+    rectangleFitsWithinScene(
+      { position, size: GENERATED_KEY_PICKUP_SIZE },
+      scene,
+    ),
+  );
+  return uniquePositions([
+    ...fixedCandidates,
+    ...KEY_PICKUP_FALLBACK_RATIOS.map((ratio) =>
+      keyPickupPositionFromSceneRatio(scene, ratio),
+    ),
+  ]);
+};
+
+const KEY_PICKUP_FALLBACK_RATIOS = [
+  { x: 0.5, y: 0.48 },
+  { x: 0.4, y: 0.58 },
+  { x: 0.6, y: 0.58 },
+] as const;
+
+const keyPickupPositionFromSceneRatio = (
+  scene: GameScene,
+  ratio: { x: number; y: number },
+): Vector2 => ({
+  x: clamp(
+    Math.round(
+      scene.world.size.width * ratio.x - GENERATED_KEY_PICKUP_SIZE.width / 2,
+    ),
+    0,
+    Math.max(0, scene.world.size.width - GENERATED_KEY_PICKUP_SIZE.width),
+  ),
+  y: clamp(
+    Math.round(
+      scene.world.size.height * ratio.y - GENERATED_KEY_PICKUP_SIZE.height / 2,
+    ),
+    0,
+    Math.max(0, scene.world.size.height - GENERATED_KEY_PICKUP_SIZE.height),
+  ),
+});
+
 const convertNightForest = (
   document: GameDocument,
   fromSceneId: string | undefined,
@@ -879,6 +1041,30 @@ const getTreasureChestPlacementBlocker = (
     return [];
   }
 
+  return getEntityPlacementBounds(entity);
+};
+
+const getKeyPickupPlacementBlocker = (
+  entity: GameEntity,
+): { position: Vector2; size: Size2 }[] => {
+  if (
+    !entity.components.interaction &&
+    !entity.components.solid &&
+    !entity.components.goal &&
+    !entity.components.container &&
+    !entity.components.inventoryPickup &&
+    entity.kind !== "player" &&
+    entity.kind !== "collectible"
+  ) {
+    return [];
+  }
+
+  return getEntityPlacementBounds(entity);
+};
+
+const getEntityPlacementBounds = (
+  entity: GameEntity,
+): { position: Vector2; size: Size2 }[] => {
   const transform = entity.components.transform;
   if (!transform) {
     return [];
@@ -954,6 +1140,14 @@ const nextEntityId = (document: GameDocument, baseId: string): string => {
     ),
   );
   return nextId(entityIds, baseId);
+};
+
+const nextInventoryItemId = (
+  document: GameDocument,
+  baseId: string,
+): string => {
+  const itemIds = new Set(document.inventory.items.map((item) => item.id));
+  return nextId(itemIds, baseId);
 };
 
 const nextSceneId = (document: GameDocument, baseId: string): string => {
