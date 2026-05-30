@@ -11,7 +11,12 @@ import type {
 } from "./types";
 
 const GENERATED_CHEST_SIZE = { width: 56, height: 40 } as const;
+const GENERATED_CHECKPOINT_SIZE = { width: 40, height: 40 } as const;
 const TREASURE_CHEST_SCENE_PADDING = 48;
+const ARCADE_TIMER_MIN_SECONDS = 1;
+const ARCADE_TIMER_MAX_SECONDS = 300;
+const ARCADE_SPAWN_RATE_MIN = 0.5;
+const ARCADE_SPAWN_RATE_MAX = 2;
 const TREASURE_CHEST_CANDIDATE_POSITIONS = [
   { x: 544, y: 992 },
   { x: 608, y: 992 },
@@ -32,6 +37,27 @@ export type DomainOperation =
     }
   | {
       type: "make-player-jump-higher";
+    }
+  | {
+      type: "set-arcade-lives";
+      lives: number;
+    }
+  | {
+      type: "set-arcade-timer";
+      durationSeconds: number;
+      endBehavior?: "complete" | "game-over";
+    }
+  | {
+      type: "set-arcade-difficulty";
+      preset: "easy" | "normal" | "hard";
+    }
+  | {
+      type: "set-arcade-spawn-rate";
+      spawnRateMultiplier: number;
+    }
+  | {
+      type: "add-arcade-checkpoint";
+      sceneId?: string;
     }
   | {
       type: "add-treasure-chest-containing-gem";
@@ -153,6 +179,119 @@ const parseDomainOperation = (
           type: operation.type,
         },
       };
+    case "set-arcade-lives": {
+      const livesValidation = validateIntegerInRange(
+        operation.lives,
+        `${path}.lives`,
+        "lives",
+        1,
+        9,
+      );
+      if (!livesValidation.ok) {
+        return livesValidation;
+      }
+      const lives = operation.lives as number;
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          lives,
+        },
+      };
+    }
+    case "set-arcade-timer": {
+      const durationValidation = validateIntegerInRange(
+        operation.durationSeconds,
+        `${path}.durationSeconds`,
+        "durationSeconds",
+        ARCADE_TIMER_MIN_SECONDS,
+        ARCADE_TIMER_MAX_SECONDS,
+      );
+      if (!durationValidation.ok) {
+        return durationValidation;
+      }
+      const endBehaviorValidation = validateOptionalArcadeTimerEndBehavior(
+        operation.endBehavior,
+        `${path}.endBehavior`,
+      );
+      if (!endBehaviorValidation.ok) {
+        return endBehaviorValidation;
+      }
+      const endBehavior =
+        operation.endBehavior === "complete" ||
+        operation.endBehavior === "game-over"
+          ? operation.endBehavior
+          : undefined;
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          durationSeconds: operation.durationSeconds as number,
+          ...(endBehavior === undefined ? {} : { endBehavior }),
+        },
+      };
+    }
+    case "set-arcade-difficulty": {
+      const presetValidation = validateArcadeDifficultyPreset(
+        operation.preset,
+        `${path}.preset`,
+      );
+      if (!presetValidation.ok) {
+        return presetValidation;
+      }
+      const preset = operation.preset as "easy" | "normal" | "hard";
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          preset,
+        },
+      };
+    }
+    case "set-arcade-spawn-rate": {
+      const spawnRateValidation = validateNumberInRange(
+        operation.spawnRateMultiplier,
+        `${path}.spawnRateMultiplier`,
+        "spawnRateMultiplier",
+        ARCADE_SPAWN_RATE_MIN,
+        ARCADE_SPAWN_RATE_MAX,
+      );
+      if (!spawnRateValidation.ok) {
+        return spawnRateValidation;
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          spawnRateMultiplier: operation.spawnRateMultiplier as number,
+        },
+      };
+    }
+    case "add-arcade-checkpoint":
+      if ("sceneId" in operation && operation.sceneId !== undefined) {
+        const sceneIdValidation = validateOptionalSceneId(
+          operation.sceneId,
+          `${path}.sceneId`,
+          "sceneId",
+        );
+        if (!sceneIdValidation.ok) {
+          return sceneIdValidation;
+        }
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          ...(typeof operation.sceneId === "string"
+            ? { sceneId: operation.sceneId }
+            : {}),
+        },
+      };
     case "add-treasure-chest-containing-gem":
       if ("sceneId" in operation && operation.sceneId !== undefined) {
         const sceneIdValidation = validateOptionalSceneId(
@@ -225,6 +364,78 @@ const validateOptionalSceneId = (
   return { ok: true };
 };
 
+const validateIntegerInRange = (
+  value: unknown,
+  path: string,
+  fieldName: string,
+  min: number,
+  max: number,
+): { ok: true } | { ok: false; issues: GameDocumentIssue[] } => {
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < min ||
+    value > max
+  ) {
+    return invalidOperation(
+      path,
+      `Domain operation ${fieldName} must be an integer between ${min} and ${max}.`,
+    );
+  }
+
+  return { ok: true };
+};
+
+const validateNumberInRange = (
+  value: unknown,
+  path: string,
+  fieldName: string,
+  min: number,
+  max: number,
+): { ok: true } | { ok: false; issues: GameDocumentIssue[] } => {
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value) ||
+    value < min ||
+    value > max
+  ) {
+    return invalidOperation(
+      path,
+      `Domain operation ${fieldName} must be a number between ${min} and ${max}.`,
+    );
+  }
+
+  return { ok: true };
+};
+
+const validateOptionalArcadeTimerEndBehavior = (
+  value: unknown,
+  path: string,
+): { ok: true } | { ok: false; issues: GameDocumentIssue[] } => {
+  if (value === undefined || value === "complete" || value === "game-over") {
+    return { ok: true };
+  }
+
+  return invalidOperation(
+    path,
+    "Domain operation timer endBehavior must be complete or game-over.",
+  );
+};
+
+const validateArcadeDifficultyPreset = (
+  value: unknown,
+  path: string,
+): { ok: true } | { ok: false; issues: GameDocumentIssue[] } => {
+  if (value === "easy" || value === "normal" || value === "hard") {
+    return { ok: true };
+  }
+
+  return invalidOperation(
+    path,
+    "Domain operation difficulty preset must be easy, normal, or hard.",
+  );
+};
+
 const convertDomainOperation = (
   document: GameDocument,
   operation: DomainOperation,
@@ -234,6 +445,20 @@ const convertDomainOperation = (
       return convertPlayerSpeed(document);
     case "make-player-jump-higher":
       return convertPlayerJump(document);
+    case "set-arcade-lives":
+      return convertArcadeLives(document, operation.lives);
+    case "set-arcade-timer":
+      return convertArcadeTimer(
+        document,
+        operation.durationSeconds,
+        operation.endBehavior,
+      );
+    case "set-arcade-difficulty":
+      return convertArcadeDifficulty(document, operation.preset);
+    case "set-arcade-spawn-rate":
+      return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
+    case "add-arcade-checkpoint":
+      return convertArcadeCheckpoint(document, operation.sceneId);
     case "add-treasure-chest-containing-gem":
       return convertTreasureChest(document, operation.sceneId);
     case "add-night-forest-scene":
@@ -275,6 +500,152 @@ const convertPlayerJump = (document: GameDocument): DomainOperationResult => {
         type: "set-player-jump-height",
         entityId: player.id,
         jumpVisualHeight: Math.min(160, currentJumpHeight + 32),
+      },
+    ],
+  };
+};
+
+const convertArcadeLives = (
+  document: GameDocument,
+  lives: number,
+): DomainOperationResult => {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!hasArcadeLoop) {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-arcade-lives",
+        lives,
+      },
+    ],
+  };
+};
+
+const convertArcadeTimer = (
+  document: GameDocument,
+  durationSeconds: number,
+  endBehavior: "complete" | "game-over" | undefined,
+): DomainOperationResult => {
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!arcadeSystem || arcadeSystem.id !== "arcade-loop") {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-arcade-timer",
+        durationSeconds,
+        endBehavior: endBehavior ?? arcadeSystem.timer?.endBehavior ?? "game-over",
+      },
+    ],
+  };
+};
+
+const convertArcadeDifficulty = (
+  document: GameDocument,
+  preset: "easy" | "normal" | "hard",
+): DomainOperationResult => {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!hasArcadeLoop) {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-arcade-difficulty",
+        preset,
+      },
+    ],
+  };
+};
+
+const convertArcadeSpawnRate = (
+  document: GameDocument,
+  spawnRateMultiplier: number,
+): DomainOperationResult => {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!hasArcadeLoop) {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-arcade-spawn-rate",
+        spawnRateMultiplier,
+      },
+    ],
+  };
+};
+
+const convertArcadeCheckpoint = (
+  document: GameDocument,
+  sceneId: string | undefined,
+): DomainOperationResult => {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!hasArcadeLoop) {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  const targetScene = sceneId
+    ? document.scenes.find((scene) => scene.id === sceneId)
+    : findStartScene(document);
+  if (!targetScene) {
+    return invalidOperation("sceneId", "Domain operation requires a scene.");
+  }
+
+  const position = chooseCheckpointPosition(targetScene);
+  if (!position) {
+    return invalidOperation(
+      "position",
+      "Domain operation requires a checkpoint position in the scene.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "add-arcade-checkpoint",
+        sceneId: targetScene.id,
+        checkpointId: nextEntityId(document, "arcade-checkpoint"),
+        spawnId: nextSpawnId(targetScene, "arcade-checkpoint-spawn"),
+        position,
+        size: { ...GENERATED_CHECKPOINT_SIZE },
       },
     ],
   };
@@ -398,6 +769,20 @@ const findStartScene = (document: GameDocument) =>
 
 const findStartScenePlayer = (document: GameDocument) =>
   findStartScene(document)?.entities.find((entity) => entity.kind === "player");
+
+const chooseCheckpointPosition = (scene: GameScene): Vector2 | undefined => {
+  const position = {
+    x: Math.round(scene.world.size.width / 2 - GENERATED_CHECKPOINT_SIZE.width / 2),
+    y: Math.round(scene.world.size.height * 0.68),
+  };
+
+  return rectangleFitsWithinScene(
+    { position, size: GENERATED_CHECKPOINT_SIZE },
+    scene,
+  )
+    ? position
+    : undefined;
+};
 
 const chooseTreasureChestPosition = (scene: GameScene): Vector2 | undefined => {
   const occupiedBounds = scene.entities.flatMap((entity) =>
@@ -574,6 +959,11 @@ const nextEntityId = (document: GameDocument, baseId: string): string => {
 const nextSceneId = (document: GameDocument, baseId: string): string => {
   const sceneIds = new Set(document.scenes.map((scene) => scene.id));
   return nextId(sceneIds, baseId);
+};
+
+const nextSpawnId = (scene: GameScene, baseId: string): string => {
+  const spawnIds = new Set(scene.spawns.map((spawn) => spawn.id));
+  return nextId(spawnIds, baseId);
 };
 
 const nextId = (existingIds: Set<string>, baseId: string): string => {

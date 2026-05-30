@@ -110,6 +110,10 @@ export type EntityComponents = {
   collectible?: CollectibleComponent;
   goal?: GoalComponent;
   hazard?: HazardComponent;
+  arcadeObject?: ArcadeObjectComponent;
+  fallingMotion?: FallingMotionComponent;
+  spawner?: SpawnerComponent;
+  checkpoint?: CheckpointComponent;
   interaction?: InteractionComponent;
   container?: ContainerComponent;
   dialogue?: DialogueComponent;
@@ -172,7 +176,34 @@ export type GoalComponent = {
 };
 
 export type HazardComponent = {
-  effect: "restart";
+  effect: "restart" | "lose-life";
+};
+
+export type ArcadeObjectComponent = {
+  role: "catch" | "avoid";
+  scoreDelta: number;
+  lifeDelta: number;
+  resetOnContact: boolean;
+};
+
+export type FallingMotionComponent = {
+  speedY: number;
+  resetY: number;
+  bottomY: number;
+  laneX: number;
+};
+
+export type SpawnerComponent = {
+  seed: string;
+  intervalMs: number;
+  maxActive: number;
+  lanes: number[];
+  objectRole: "catch" | "avoid";
+};
+
+export type CheckpointComponent = {
+  checkpointId: string;
+  spawnId: string;
 };
 
 export type InteractionComponent = {
@@ -242,6 +273,38 @@ export type GameSystem =
   | {
       id: "goal";
       enabled: boolean;
+    }
+  | {
+      id: "arcade-loop";
+      enabled: boolean;
+      mode: "catch-avoid";
+      score: {
+        start: number;
+        min: number;
+        max: number;
+        winScore?: number;
+      };
+      lives: {
+        start: number;
+        min: number;
+        max: number;
+      };
+      retry: {
+        enabled: true;
+      };
+      timer?: {
+        durationMs: number;
+        endBehavior: "complete" | "game-over";
+        warningMs?: number;
+      };
+      difficulty?: {
+        preset: "easy" | "normal" | "hard";
+        speedMultiplier: number;
+        spawnRateMultiplier: number;
+      };
+      checkpoints?: {
+        enabled: boolean;
+      };
     };
 
 export type GameDocumentIssue = {
@@ -276,6 +339,31 @@ export type GameDocumentOperation =
       type: "set-player-jump-height";
       entityId?: string;
       jumpVisualHeight: number;
+    }
+  | {
+      type: "set-arcade-lives";
+      lives: number;
+    }
+  | {
+      type: "set-arcade-timer";
+      durationSeconds: number;
+      endBehavior: "complete" | "game-over";
+    }
+  | {
+      type: "set-arcade-difficulty";
+      preset: "easy" | "normal" | "hard";
+    }
+  | {
+      type: "set-arcade-spawn-rate";
+      spawnRateMultiplier: number;
+    }
+  | {
+      type: "add-arcade-checkpoint";
+      sceneId: string;
+      checkpointId: string;
+      spawnId: string;
+      position: Vector2;
+      size: Size2;
     }
   | {
       type: "add-inventory-item";
@@ -362,7 +450,7 @@ export type GameDocumentOperation =
       backgroundColor: string;
     };
 
-export type RuntimeStatus = "ready" | "playing" | "completed";
+export type RuntimeStatus = "ready" | "playing" | "completed" | "game-over";
 
 export type RuntimeEntityState = {
   id: string;
@@ -394,6 +482,24 @@ export type GameRuntimeState = {
   interactionTargetId: string | null;
   activePrompt: string | null;
   completed: boolean;
+  arcade?: {
+    score: number;
+    lives: number;
+    retryCount: number;
+    timerMsRemaining?: number;
+    spawners?: Record<
+      string,
+      {
+        elapsedMs: number;
+        sequence: number;
+      }
+    >;
+    activeCheckpoint?: {
+      checkpointId: string;
+      sceneId: string;
+      spawnId: string;
+    };
+  };
 };
 
 export type RuntimeInputState = {
@@ -401,6 +507,7 @@ export type RuntimeInputState = {
   moveY: number;
   interact: boolean;
   jump?: boolean;
+  retry?: boolean;
 };
 
 export type RuntimeStepOptions = {

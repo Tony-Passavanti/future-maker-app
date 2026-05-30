@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
+import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
 
 import {
   fakePixiChattyModelClient,
@@ -55,6 +56,138 @@ describe("fakePixiChattyModelClient", () => {
         },
       }),
     );
+  });
+
+  it("maps an arcade lives request to a bounded Pixi domain operation", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Change lives to 5.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I changed the arcade lives to 5.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "set-arcade-lives", lives: 5 }],
+      },
+    });
+  });
+
+  it("declines arcade lives requests when the document has no arcade loop", async () => {
+    const result = await fakePixiChattyModelClient({
+      prompt: "Change lives to 5.",
+      document: createDefaultGameDocument(),
+    });
+
+    expect(result).toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("maps an arcade timer request to a bounded Pixi domain operation", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Set the timer to 45 seconds.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I changed the arcade timer to 45 seconds.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "set-arcade-timer", durationSeconds: 45 }],
+      },
+    });
+  });
+
+  it("maps arcade difficulty and spawn rate requests to bounded Pixi domain operations", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the arcade harder.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I changed the arcade difficulty to hard.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "set-arcade-difficulty", preset: "hard" }],
+      },
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make rocks spawn faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I changed the arcade spawn rate to 1.25.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.25 },
+        ],
+      },
+    });
+  });
+
+  it("maps an arcade checkpoint request to a bounded Pixi domain operation", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Add a checkpoint.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I added an arcade checkpoint.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "add-arcade-checkpoint" }],
+      },
+    });
   });
 
   it("returns a friendly decline for unsupported code requests", async () => {

@@ -34,6 +34,327 @@ describe("V1 domain operation helpers", () => {
     ]);
   });
 
+  it("changes arcade starting lives with a bounded domain operation", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-lives",
+            lives: 5,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "set-arcade-lives",
+        lives: 5,
+      },
+    ]);
+  });
+
+  it("rejects arcade lives changes outside the bounded range", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-lives",
+            lives: 10,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected out-of-range lives to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].lives",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade lives changes when no arcade loop exists", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-lives",
+            lives: 5,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected non-arcade documents to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].arcade-loop",
+        }),
+      ]),
+    );
+  });
+
+  it("changes arcade timer duration with a bounded domain operation", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-timer",
+            durationSeconds: 45,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "set-arcade-timer",
+        durationSeconds: 45,
+        endBehavior: "game-over",
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(applied.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          timer: {
+            durationMs: 45000,
+            endBehavior: "game-over",
+          },
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade timer changes outside the bounded range", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-timer",
+            durationSeconds: 301,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected out-of-range timer to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].durationSeconds",
+        }),
+      ]),
+    );
+  });
+
+  it("changes arcade difficulty and spawn rate with bounded domain operations", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-difficulty",
+            preset: "hard",
+          },
+          {
+            type: "set-arcade-spawn-rate",
+            spawnRateMultiplier: 1.25,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "set-arcade-difficulty",
+        preset: "hard",
+      },
+      {
+        type: "set-arcade-spawn-rate",
+        spawnRateMultiplier: 1.25,
+      },
+    ]);
+  });
+
+  it("rejects arcade difficulty changes with unsupported presets", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-difficulty",
+            preset: "nightmare",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected unsupported difficulty to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].preset",
+        }),
+      ]),
+    );
+  });
+
+  it("adds arcade checkpoints with a bounded domain operation", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-arcade-checkpoint",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      expect.objectContaining({
+        type: "add-arcade-checkpoint",
+        sceneId: "arcade-field",
+        checkpointId: "arcade-checkpoint-01",
+        spawnId: "arcade-checkpoint-spawn-01",
+        size: { width: 40, height: 40 },
+      }),
+    ]);
+  });
+
   it("makes the character jump higher", () => {
     const result = convertDomainOperationsToDocumentOperations(
       createDefaultGameDocument(),

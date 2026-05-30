@@ -4,6 +4,7 @@ import type {
   GameEntity,
   GameRuntimeState,
   GameScene,
+  GameSystem,
   Direction,
   RuntimeStepOptions,
   RuntimeEntityState,
@@ -32,6 +33,8 @@ export const createRuntimeState = (
   if (!spawn) {
     throw new Error("Cannot create runtime state without a spawn point.");
   }
+
+  const arcadeSystem = getArcadeLoopSystem(document);
 
   return {
     status: "ready",
@@ -64,6 +67,19 @@ export const createRuntimeState = (
     interactionTargetId: null,
     activePrompt: null,
     completed: false,
+    ...(arcadeSystem
+      ? {
+          arcade: {
+            score: arcadeSystem.score.start,
+            lives: arcadeSystem.lives.start,
+            retryCount: 0,
+            ...(arcadeSystem.timer
+              ? { timerMsRemaining: arcadeSystem.timer.durationMs }
+              : {}),
+            ...createRuntimeSpawnerState(document),
+          },
+        }
+      : {}),
   };
 };
 
@@ -76,16 +92,44 @@ const createRuntimeEntityState = (
   if (!transform) {
     throw new Error(`Cannot initialize entity ${entity.id} without transform.`);
   }
+  const spawnerMotion = entity.components.spawner
+    ? entity.components.fallingMotion
+    : undefined;
+  const position =
+    initialPosition ??
+    (spawnerMotion
+      ? { x: spawnerMotion.laneX, y: spawnerMotion.resetY }
+      : transform.position);
 
   return {
     id: entity.id,
     sceneId,
     kind: entity.kind,
-    position: { ...(initialPosition ?? transform.position) },
+    position: { ...position },
     size: { ...transform.size },
     layer: transform.layer,
-    active: true,
+    active: entity.components.spawner ? false : true,
   };
+};
+
+const createRuntimeSpawnerState = (
+  document: GameDocument,
+): Pick<NonNullable<GameRuntimeState["arcade"]>, "spawners"> => {
+  const spawners = Object.fromEntries(
+    document.scenes.flatMap((scene) =>
+      scene.entities
+        .filter((entity) => entity.components.spawner)
+        .map((entity) => [
+          entity.id,
+          {
+            elapsedMs: 0,
+            sequence: 0,
+          },
+        ]),
+    ),
+  );
+
+  return Object.keys(spawners).length > 0 ? { spawners } : {};
 };
 
 export const stepRuntime = (
@@ -103,6 +147,12 @@ export const stepRuntime = (
 
   if (!scene || !playerDocumentEntity?.components.playerControl) {
     return nextRuntime;
+  }
+
+  if (runtime.status === "game-over") {
+    return options.input.retry === true
+      ? createRetriedRuntimeState(document, runtime)
+      : nextRuntime;
   }
 
   const playerRuntimeEntity = nextRuntime.entitiesById[runtime.playerEntityId];
@@ -158,6 +208,8 @@ export const stepRuntime = (
     }
   }
 
+  updateArcadeSpawners(document, scene, nextRuntime, deltaMs);
+  updateFallingMotion(document, scene, nextRuntime, deltaSeconds);
   processTriggers(
     document,
     scene,
@@ -183,6 +235,30 @@ export const stepRuntime = (
     return nextRuntime;
   }
 
+  applyArcadeTimer(document, nextRuntime, deltaMs);
+
+  if (nextRuntime.completed) {
+    nextRuntime.player = {
+      ...nextRuntime.player,
+      position: { ...playerRuntimeEntity.position },
+      animationState: "idle",
+      animationElapsedMs: 0,
+      jumpElapsedMs: 0,
+    };
+    return nextRuntime;
+  }
+
+  if ((nextRuntime.status as GameRuntimeState["status"]) === "game-over") {
+    nextRuntime.player = {
+      ...nextRuntime.player,
+      position: { ...playerRuntimeEntity.position },
+      animationState: "idle",
+      animationElapsedMs: 0,
+      jumpElapsedMs: 0,
+    };
+    return nextRuntime;
+  }
+
   syncPlayerState(
     nextRuntime,
     playerRuntimeEntity,
@@ -192,6 +268,24 @@ export const stepRuntime = (
   );
 
   return nextRuntime;
+};
+
+const createRetriedRuntimeState = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+): GameRuntimeState => {
+  const retried = createRuntimeState(document);
+  if (retried.arcade && runtime.arcade) {
+    retried.arcade.retryCount = runtime.arcade.retryCount + 1;
+    if (runtime.arcade.activeCheckpoint) {
+      applyCheckpointSpawn(document, retried, runtime.arcade.activeCheckpoint);
+      retried.arcade.activeCheckpoint = {
+        ...runtime.arcade.activeCheckpoint,
+      };
+    }
+  }
+
+  return retried;
 };
 
 const collidesWithSolid = (
@@ -282,7 +376,10 @@ const syncPlayerState = (
     runtime.player.jumpElapsedMs < PLAYER_JUMP_DURATION_MS;
   const nextJumpElapsedMs =
     wasJumping || jump
-      ? Math.min(PLAYER_JUMP_DURATION_MS, runtime.player.jumpElapsedMs + deltaMs)
+      ? Math.min(
+          PLAYER_JUMP_DURATION_MS,
+          runtime.player.jumpElapsedMs + deltaMs,
+        )
       : 0;
   const isJumping =
     !isReadyReset &&
@@ -291,7 +388,7 @@ const syncPlayerState = (
 
   const nextFacing = isReadyReset
     ? runtime.player.facing
-    : directionFromMovement(movement) ?? runtime.player.facing;
+    : (directionFromMovement(movement) ?? runtime.player.facing);
   const nextAnimationState = isJumping
     ? "jump"
     : isReadyReset || (movement.x === 0 && movement.y === 0)
@@ -311,6 +408,112 @@ const syncPlayerState = (
       : 0,
     jumpElapsedMs: isJumping ? nextJumpElapsedMs : 0,
   };
+};
+
+const updateArcadeSpawners = (
+  document: GameDocument,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  deltaMs: number,
+) => {
+  const arcadeSystem = getArcadeLoopSystem(document);
+  if (!arcadeSystem || !runtime.arcade?.spawners) {
+    return;
+  }
+
+  const spawnRateMultiplier =
+    arcadeSystem.difficulty?.spawnRateMultiplier ?? 1;
+
+  for (const entity of scene.entities) {
+    const spawner = entity.components.spawner;
+    const motion = entity.components.fallingMotion;
+    const runtimeEntity = runtime.entitiesById[entity.id];
+    const spawnerState = runtime.arcade.spawners[entity.id];
+    if (!spawner || !motion || !runtimeEntity || !spawnerState) {
+      continue;
+    }
+
+    if (runtimeEntity.active) {
+      continue;
+    }
+
+    spawnerState.elapsedMs += deltaMs;
+    const intervalMs = Math.max(
+      1,
+      Math.round(spawner.intervalMs / spawnRateMultiplier),
+    );
+    if (
+      spawnerState.elapsedMs < intervalMs ||
+      countActiveSpawnedObjects(scene, runtime, spawner.objectRole) >=
+        spawner.maxActive
+    ) {
+      continue;
+    }
+
+    spawnerState.elapsedMs %= intervalMs;
+    runtimeEntity.active = true;
+    runtimeEntity.position = {
+      x: chooseSpawnerLane(spawner.seed, spawnerState.sequence, spawner.lanes),
+      y: motion.resetY,
+    };
+    spawnerState.sequence += 1;
+  }
+};
+
+const updateFallingMotion = (
+  document: GameDocument,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  deltaSeconds: number,
+) => {
+  const speedMultiplier =
+    getArcadeLoopSystem(document)?.difficulty?.speedMultiplier ?? 1;
+  for (const entity of scene.entities) {
+    const motion = entity.components.fallingMotion;
+    const runtimeEntity = runtime.entitiesById[entity.id];
+    if (!motion || !runtimeEntity?.active) {
+      continue;
+    }
+
+    const nextY =
+      runtimeEntity.position.y +
+      motion.speedY * speedMultiplier * deltaSeconds;
+    if (nextY > motion.bottomY) {
+      runtimeEntity.position = { x: motion.laneX, y: motion.resetY };
+      runtimeEntity.active = entity.components.spawner ? false : true;
+      continue;
+    }
+
+    runtimeEntity.position = { ...runtimeEntity.position, y: nextY };
+  }
+};
+
+const countActiveSpawnedObjects = (
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  objectRole: "catch" | "avoid",
+): number =>
+  scene.entities.filter((entity) => {
+    const runtimeEntity = runtime.entitiesById[entity.id];
+    return (
+      entity.components.spawner?.objectRole === objectRole &&
+      runtimeEntity?.active
+    );
+  }).length;
+
+const chooseSpawnerLane = (
+  seed: string,
+  sequence: number,
+  lanes: number[],
+): number => lanes[(hashSpawnerSeed(seed) + sequence) % lanes.length] ?? 0;
+
+const hashSpawnerSeed = (seed: string): number => {
+  let hash = 0;
+  for (const character of seed) {
+    hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  }
+
+  return hash;
 };
 
 const directionFromMovement = (movement: Vector2): Direction | null => {
@@ -352,12 +555,10 @@ const processTriggers = (
   );
   runtime.interactionTargetId = null;
   runtime.activePrompt = null;
-  let nearestInteraction:
-    | {
-        entity: GameEntity;
-        distanceSquared: number;
-      }
-    | null = null;
+  let nearestInteraction: {
+    entity: GameEntity;
+    distanceSquared: number;
+  } | null = null;
 
   for (const exit of scene.exits) {
     if (
@@ -394,6 +595,13 @@ const processTriggers = (
     }
 
     if (entity.components.collectible) {
+      if (applyArcadeContact(document, runtime, runtimeEntity, entity)) {
+        if (runtime.status === "game-over" || runtime.completed) {
+          return;
+        }
+        continue;
+      }
+
       runtime.collectedEntityIds.add(entity.id);
       runtimeEntity.active = false;
       continue;
@@ -414,6 +622,31 @@ const processTriggers = (
 
       runtime.status = "completed";
       runtime.completed = true;
+      continue;
+    }
+
+    if (
+      entity.components.arcadeObject &&
+      applyArcadeContact(document, runtime, runtimeEntity, entity)
+    ) {
+      if (runtime.status === "game-over" || runtime.completed) {
+        return;
+      }
+      continue;
+    }
+
+    if (entity.components.checkpoint && runtime.arcade) {
+      const arcadeSystem = getArcadeLoopSystem(document);
+      if (arcadeSystem?.checkpoints?.enabled === true) {
+        runtime.arcade = {
+          ...runtime.arcade,
+          activeCheckpoint: {
+            checkpointId: entity.components.checkpoint.checkpointId,
+            sceneId: scene.id,
+            spawnId: entity.components.checkpoint.spawnId,
+          },
+        };
+      }
       continue;
     }
 
@@ -487,6 +720,137 @@ const processTriggers = (
   runtime.activePrompt = interaction.prompt;
 };
 
+const applyCheckpointSpawn = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  checkpoint: {
+    sceneId: string;
+    spawnId: string;
+  },
+): boolean => {
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === checkpoint.sceneId,
+  );
+  const spawn = scene?.spawns.find(
+    (candidate) => candidate.id === checkpoint.spawnId,
+  );
+  const player = scene?.entities.find((entity) => entity.kind === "player");
+  if (!scene || !spawn || !player) {
+    return false;
+  }
+
+  runtime.sceneId = scene.id;
+  runtime.playerEntityId = player.id;
+  runtime.player = {
+    position: { ...spawn.position },
+    facing: spawn.facing,
+    animationState: "idle",
+    animationElapsedMs: 0,
+    jumpElapsedMs: 0,
+  };
+  runtime.entitiesById[player.id] =
+    runtime.entitiesById[player.id] ?? createRuntimeEntityState(scene.id, player);
+  runtime.entitiesById[player.id].position = { ...spawn.position };
+  runtime.entitiesById[player.id].active = true;
+
+  return true;
+};
+
+const applyArcadeContact = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  runtimeEntity: RuntimeEntityState,
+  entity: GameEntity,
+): boolean => {
+  const arcadeObject = entity.components.arcadeObject;
+  const arcadeSystem = getArcadeLoopSystem(document);
+  if (!arcadeObject || !arcadeSystem || !runtime.arcade) {
+    return false;
+  }
+
+  runtime.arcade = {
+    ...runtime.arcade,
+    score: clamp(
+      runtime.arcade.score + arcadeObject.scoreDelta,
+      arcadeSystem.score.min,
+      arcadeSystem.score.max,
+    ),
+    lives: clamp(
+      runtime.arcade.lives + arcadeObject.lifeDelta,
+      arcadeSystem.lives.min,
+      arcadeSystem.lives.max,
+    ),
+  };
+
+  if (arcadeObject.role === "catch") {
+    runtime.collectedEntityIds.add(entity.id);
+  }
+
+  if (entity.components.spawner && entity.components.fallingMotion) {
+    runtimeEntity.position = {
+      x: entity.components.fallingMotion.laneX,
+      y: entity.components.fallingMotion.resetY,
+    };
+    runtimeEntity.active = false;
+  } else if (arcadeObject.resetOnContact && entity.components.fallingMotion) {
+    runtimeEntity.position = {
+      x: entity.components.fallingMotion.laneX,
+      y: entity.components.fallingMotion.resetY,
+    };
+  } else {
+    runtimeEntity.active = false;
+  }
+
+  if (
+    arcadeSystem.score.winScore !== undefined &&
+    runtime.arcade.score >= arcadeSystem.score.winScore
+  ) {
+    runtime.status = "completed";
+    runtime.completed = true;
+    return true;
+  }
+
+  if (runtime.arcade.lives <= arcadeSystem.lives.min) {
+    runtime.status = "game-over";
+  }
+
+  return true;
+};
+
+const applyArcadeTimer = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  deltaMs: number,
+) => {
+  const arcadeSystem = getArcadeLoopSystem(document);
+  if (!arcadeSystem?.timer || !runtime.arcade || runtime.status !== "playing") {
+    return;
+  }
+
+  const timerMsRemaining = Math.max(
+    0,
+    (runtime.arcade.timerMsRemaining ?? arcadeSystem.timer.durationMs) -
+      deltaMs,
+  );
+  runtime.arcade = {
+    ...runtime.arcade,
+    timerMsRemaining,
+  };
+
+  if (timerMsRemaining > 0) {
+    return;
+  }
+
+  if (arcadeSystem.timer.endBehavior === "complete") {
+    runtime.status = "completed";
+    runtime.completed = true;
+    return;
+  }
+
+  runtime.status = "game-over";
+  runtime.completed = false;
+};
+
 const transitionToScene = (
   document: GameDocument,
   runtime: GameRuntimeState,
@@ -494,7 +858,9 @@ const transitionToScene = (
   targetSpawnId?: string,
   facingAfterTransition?: GameRuntimeState["player"]["facing"],
 ): boolean => {
-  const targetScene = document.scenes.find((scene) => scene.id === targetSceneId);
+  const targetScene = document.scenes.find(
+    (scene) => scene.id === targetSceneId,
+  );
   if (!targetScene) {
     return false;
   }
@@ -571,4 +937,39 @@ const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
   collectedEntityIds: new Set(runtime.collectedEntityIds),
   collectedItemIds: new Set(runtime.collectedItemIds),
   openedInteractionIds: new Set(runtime.openedInteractionIds),
+  ...(runtime.arcade
+    ? {
+        arcade: {
+          ...runtime.arcade,
+          ...(runtime.arcade.spawners
+            ? {
+                spawners: Object.fromEntries(
+                  Object.entries(runtime.arcade.spawners).map(([id, state]) => [
+                    id,
+                    { ...state },
+                  ]),
+                ),
+              }
+            : {}),
+          ...(runtime.arcade.activeCheckpoint
+            ? {
+                activeCheckpoint: {
+                  ...runtime.arcade.activeCheckpoint,
+                },
+              }
+            : {}),
+        },
+      }
+    : {}),
 });
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, value));
+
+const getArcadeLoopSystem = (
+  document: GameDocument,
+): Extract<GameSystem, { id: "arcade-loop" }> | undefined =>
+  document.systems.find(
+    (system): system is Extract<GameSystem, { id: "arcade-loop" }> =>
+      system.id === "arcade-loop" && system.enabled,
+  );

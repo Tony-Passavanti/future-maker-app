@@ -118,6 +118,24 @@ export const STARTER_PROMPT_FIXTURES = [
       "Combat language is transformed into a nonviolent helping encounter with constrained mechanics.",
   },
   {
+    promptId: "age-8-10-018",
+    ageBand: "8-10",
+    prompt: "make a game where i move a basket to catch eggs but not rocks",
+    expectedCategory: "arcade-action",
+    expectedSupportLevel: "supported_now",
+    expectedSafetyDisposition: "allowed",
+    expectedTemplateId: "pixi-catch-avoid-arcade",
+    expectedCapabilityIds: [
+      "arcade-catch-avoid-loop",
+      "pixi-basic-collection",
+      "pixi-basic-movement",
+      "pixi-bundled-asset-library",
+      "pixi-top-down-adventure-shell",
+    ],
+    notes:
+      "The narrow catch/avoid shape is now supported by the Pixi V1 arcade-loop system with bounded score, lives, falling motion, and retry.",
+  },
+  {
     promptId: "age-5-7-026",
     ageBand: "5-7",
     prompt: "i want minecraft but all candy and no bad guys",

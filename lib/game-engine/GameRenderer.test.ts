@@ -272,6 +272,192 @@ describe("GameRenderer", () => {
     }
   });
 
+  it("runs falling arcade motion without held input", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      pixiMocks.createdGraphics.length = 0;
+      const document = createDefaultGameDocument();
+      document.systems.push({
+        id: "arcade-loop",
+        enabled: true,
+        mode: "catch-avoid",
+        score: { start: 0, min: 0, max: 9999 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      });
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        terrain: undefined,
+        entities: [
+          ...scene.entities.filter((entity) => entity.id === "player"),
+          {
+            id: "falling-star",
+            name: "Falling Star",
+            kind: "collectible" as const,
+            components: {
+              transform: {
+                position: { x: 128, y: 128 },
+                size: { width: 28, height: 28 },
+                layer: 8,
+              },
+              visual: {
+                mode: "primitive" as const,
+                shape: "circle" as const,
+                color: "#facc15",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle" as const,
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              collectible: {
+                value: 10,
+              },
+              arcadeObject: {
+                role: "catch" as const,
+                scoreDelta: 10,
+                lifeDelta: 0,
+                resetOnContact: true,
+              },
+              fallingMotion: {
+                speedY: 120,
+                resetY: 0,
+                bottomY: 640,
+                laneX: 128,
+              },
+            },
+          },
+        ],
+      }));
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+      });
+
+      await renderer.mount(document);
+      const graphicsAfterMount = pixiMocks.createdGraphics.length;
+
+      expect(frames).toHaveLength(1);
+
+      frames.shift()?.(100);
+
+      await vi.waitFor(() => {
+        expect(frames).toHaveLength(1);
+      });
+      expect(pixiMocks.createdGraphics.length).toBeGreaterThan(
+        graphicsAfterMount,
+      );
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
+  it("runs inactive arcade spawners without held input", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.systems.push({
+        id: "arcade-loop",
+        enabled: true,
+        mode: "catch-avoid",
+        score: { start: 0, min: 0, max: 9999 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      });
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        terrain: undefined,
+        entities: [
+          ...scene.entities.filter((entity) => entity.id === "player"),
+          {
+            id: "falling-star",
+            name: "Falling Star",
+            kind: "collectible" as const,
+            components: {
+              transform: {
+                position: { x: 128, y: 128 },
+                size: { width: 28, height: 28 },
+                layer: 8,
+              },
+              visual: {
+                mode: "primitive" as const,
+                shape: "circle" as const,
+                color: "#facc15",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle" as const,
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              collectible: {
+                value: 10,
+              },
+              arcadeObject: {
+                role: "catch" as const,
+                scoreDelta: 10,
+                lifeDelta: 0,
+                resetOnContact: false,
+              },
+              fallingMotion: {
+                speedY: 120,
+                resetY: 0,
+                bottomY: 640,
+                laneX: 128,
+              },
+              spawner: {
+                seed: "falling-star-seed",
+                intervalMs: 1000,
+                maxActive: 1,
+                lanes: [128],
+                objectRole: "catch" as const,
+              },
+            },
+          },
+        ],
+      }));
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+      });
+
+      await renderer.mount(document);
+
+      expect(frames).toHaveLength(1);
+
+      frames.shift()?.(100);
+
+      await vi.waitFor(() => {
+        expect(frames).toHaveLength(1);
+      });
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
   it("offsets the Pixi scene by the active camera viewport", async () => {
     pixiMocks.createdContainers.length = 0;
     const document = createDefaultGameDocument();

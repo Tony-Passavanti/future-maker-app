@@ -8,10 +8,30 @@ import type {
   GameDocumentResult,
   GameEntity,
   GameScene,
+  GameSystem,
   PrimitiveVisualComponent,
 } from "./types";
 
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const ARCADE_TIMER_MIN_SECONDS = 1;
+const ARCADE_TIMER_MAX_SECONDS = 300;
+const ARCADE_DIFFICULTY_PRESETS = {
+  easy: {
+    preset: "easy",
+    speedMultiplier: 0.85,
+    spawnRateMultiplier: 0.8,
+  },
+  normal: {
+    preset: "normal",
+    speedMultiplier: 1,
+    spawnRateMultiplier: 1,
+  },
+  hard: {
+    preset: "hard",
+    speedMultiplier: 1.25,
+    spawnRateMultiplier: 1.25,
+  },
+} as const;
 
 export const applyGameDocumentOperation = (
   source: GameDocument,
@@ -129,6 +149,77 @@ const applyValidatedOperation = (
           operation.jumpVisualHeight;
       }
       return;
+    case "set-arcade-lives": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.lives = {
+        ...arcadeSystem.lives,
+        start: operation.lives,
+        max: operation.lives,
+      };
+      return;
+    }
+    case "set-arcade-timer": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.timer = {
+        durationMs: operation.durationSeconds * 1000,
+        endBehavior: operation.endBehavior,
+      };
+      return;
+    }
+    case "set-arcade-difficulty": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.difficulty = { ...ARCADE_DIFFICULTY_PRESETS[operation.preset] };
+      return;
+    }
+    case "set-arcade-spawn-rate": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.difficulty = {
+        ...(arcadeSystem.difficulty ?? ARCADE_DIFFICULTY_PRESETS.normal),
+        spawnRateMultiplier: operation.spawnRateMultiplier,
+      };
+      return;
+    }
+    case "add-arcade-checkpoint": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.checkpoints = { enabled: true };
+      const scene = findScene(document, operation.sceneId);
+      scene.spawns.push({
+        id: operation.spawnId,
+        position: { ...operation.position },
+        facing: "up",
+      });
+      scene.entities.push({
+        id: operation.checkpointId,
+        name: operation.checkpointId
+          .split("-")
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+          .join(" "),
+        kind: "decoration",
+        components: {
+          transform: {
+            position: { ...operation.position },
+            size: { ...operation.size },
+            layer: 7,
+          },
+          visual: {
+            mode: "primitive",
+            shape: "circle",
+            color: "#22c55e",
+            opacity: 1,
+          },
+          collider: {
+            shape: "rectangle",
+            offset: { x: 0, y: 0 },
+            isTrigger: true,
+          },
+          checkpoint: {
+            checkpointId: operation.checkpointId,
+            spawnId: operation.spawnId,
+          },
+        },
+      });
+      return;
+    }
     case "add-inventory-item":
       document.inventory.items.push({
         id: operation.itemId,
@@ -265,6 +356,52 @@ const validateOperation = (
           160,
         ),
       ];
+    case "set-arcade-lives":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateIntegerInRange(operation.lives, "lives", 1, 9),
+      ];
+    case "set-arcade-timer":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateIntegerInRange(
+          operation.durationSeconds,
+          "durationSeconds",
+          ARCADE_TIMER_MIN_SECONDS,
+          ARCADE_TIMER_MAX_SECONDS,
+        ),
+        ...validateArcadeTimerEndBehavior(operation.endBehavior, "endBehavior"),
+      ];
+    case "set-arcade-difficulty":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateArcadeDifficultyPreset(operation.preset, "preset"),
+      ];
+    case "set-arcade-spawn-rate":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateNumberInRange(
+          operation.spawnRateMultiplier,
+          "spawnRateMultiplier",
+          0.5,
+          2,
+        ),
+      ];
+    case "add-arcade-checkpoint":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateSceneId(document, operation.sceneId),
+        ...validateUniqueEntityId(
+          document,
+          operation.checkpointId,
+          "checkpointId",
+        ),
+        ...validateId(operation.checkpointId, "checkpointId"),
+        ...validateUniqueSpawnId(document, operation.sceneId, operation.spawnId),
+        ...validateId(operation.spawnId, "spawnId"),
+        ...validatePosition(operation.position, "position"),
+        ...validateSize(operation.size, "size"),
+      ];
     case "add-inventory-item":
       return [
         ...validateUniqueInventoryItemId(document, operation.itemId),
@@ -301,7 +438,11 @@ const validateOperation = (
         ...validateSceneId(document, operation.fromSceneId),
         ...validateSceneId(document, operation.toSceneId),
         ...validateExitId(document, operation.fromSceneId, operation.exitId),
-        ...validateSpawnId(document, operation.toSceneId, operation.targetSpawnId),
+        ...validateSpawnId(
+          document,
+          operation.toSceneId,
+          operation.targetSpawnId,
+        ),
       ];
     case "set-scene-theme":
       return [
@@ -442,18 +583,40 @@ const validateEntityIdInScene = (
 const validateUniqueEntityId = (
   document: GameDocument,
   entityId: string,
+  path = "entityId",
 ): GameDocumentIssue[] =>
   document.scenes.some((scene) =>
     scene.entities.some((entity) => entity.id === entityId),
   )
     ? [
         {
-          path: "entityId",
+          path,
           code: "duplicate_id",
-          message: "Operation entityId must be unique.",
+          message: `Operation ${path} must be unique.`,
         },
       ]
     : [];
+
+const validateUniqueSpawnId = (
+  document: GameDocument,
+  sceneId: string,
+  spawnId: string,
+): GameDocumentIssue[] => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  if (!scene) {
+    return [];
+  }
+
+  return scene.spawns.some((spawn) => spawn.id === spawnId)
+    ? [
+        {
+          path: "spawnId",
+          code: "duplicate_id",
+          message: "Operation spawnId must be unique in the scene.",
+        },
+      ]
+    : [];
+};
 
 const validateVisualEntity = (
   document: GameDocument,
@@ -488,7 +651,8 @@ const validateAssetId = (
         {
           path,
           code: "missing_reference",
-          message: "Operation asset id must reference an asset in the manifest.",
+          message:
+            "Operation asset id must reference an asset in the manifest.",
         },
       ];
 };
@@ -547,7 +711,9 @@ const validateExitId = (
   }
 
   return scene.exits.some((exit) => exit.id === exitId) ||
-    scene.entities.some((entity) => entity.id === exitId && entity.kind === "goal")
+    scene.entities.some(
+      (entity) => entity.id === exitId && entity.kind === "goal",
+    )
     ? []
     : [
         {
@@ -609,6 +775,50 @@ const validatePlayerControlEntity = (
         },
       ];
 };
+
+const validateArcadeLoopSystem = (
+  document: GameDocument,
+): GameDocumentIssue[] =>
+  document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  )
+    ? []
+    : [
+        {
+          path: "type",
+          code: "missing_reference",
+          message: "Operation requires an enabled arcade loop system.",
+        },
+      ];
+
+const validateArcadeTimerEndBehavior = (
+  value: string,
+  path: string,
+): GameDocumentIssue[] =>
+  value === "complete" || value === "game-over"
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_value",
+          message:
+            "Operation timer endBehavior must be complete or game-over.",
+        },
+      ];
+
+const validateArcadeDifficultyPreset = (
+  value: string,
+  path: string,
+): GameDocumentIssue[] =>
+  value === "easy" || value === "normal" || value === "hard"
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_value",
+          message: "Operation difficulty preset must be easy, normal, or hard.",
+        },
+      ];
 
 const validateAssetReference = (
   document: GameDocument,
@@ -703,6 +913,31 @@ const validatePosition = (
   ];
 };
 
+const validateSize = (value: unknown, path: string): GameDocumentIssue[] => {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "width" in value &&
+    "height" in value &&
+    typeof value.width === "number" &&
+    Number.isFinite(value.width) &&
+    value.width > 0 &&
+    typeof value.height === "number" &&
+    Number.isFinite(value.height) &&
+    value.height > 0
+  ) {
+    return [];
+  }
+
+  return [
+    {
+      path,
+      code: "invalid_type",
+      message: "Operation size must include positive width and height numbers.",
+    },
+  ];
+};
+
 const validateHexColor = (value: string, path: string): GameDocumentIssue[] =>
   HEX_COLOR_PATTERN.test(value)
     ? []
@@ -744,6 +979,25 @@ const validateNumberInRange = (
           path,
           code: "invalid_range",
           message: `Operation value must be between ${min} and ${max}.`,
+        },
+      ];
+
+const validateIntegerInRange = (
+  value: number,
+  path: string,
+  min: number,
+  max: number,
+): GameDocumentIssue[] =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= min &&
+  value <= max
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_range",
+          message: `Operation value must be an integer between ${min} and ${max}.`,
         },
       ];
 
@@ -804,7 +1058,10 @@ const changeEntityAsset = (
 
 const createSceneFromTemplate = (
   document: GameDocument,
-  operation: Extract<GameDocumentOperation, { type: "add-scene-from-template" }>,
+  operation: Extract<
+    GameDocumentOperation,
+    { type: "add-scene-from-template" }
+  >,
 ): GameScene => {
   const sourceScene = operation.sourceSceneId
     ? findScene(document, operation.sourceSceneId)
@@ -820,9 +1077,13 @@ const createSceneFromTemplate = (
         operation.themeId === "night-forest"
           ? "#26335f"
           : sourceScene.world.backgroundColor,
-      ...(sourceScene.world.grid ? { grid: { ...sourceScene.world.grid } } : {}),
+      ...(sourceScene.world.grid
+        ? { grid: { ...sourceScene.world.grid } }
+        : {}),
     },
-    ...(sourceScene.terrain ? { terrain: cloneTerrain(sourceScene.terrain) } : {}),
+    ...(sourceScene.terrain
+      ? { terrain: cloneTerrain(sourceScene.terrain) }
+      : {}),
     spawns: [
       {
         id: "player-start",
@@ -838,7 +1099,10 @@ const createSceneFromTemplate = (
 const createSceneTemplateEntities = (
   document: GameDocument,
   sourceScene: GameScene,
-  operation: Extract<GameDocumentOperation, { type: "add-scene-from-template" }>,
+  operation: Extract<
+    GameDocumentOperation,
+    { type: "add-scene-from-template" }
+  >,
 ): GameEntity[] => {
   const sourcePlayer = sourceScene.entities.find(
     (entity) => entity.kind === "player",
@@ -854,7 +1118,9 @@ const createSceneTemplateEntities = (
   };
 
   if (player.components.transform) {
-    player.components.transform.position = { ...sourceScene.spawns[0].position };
+    player.components.transform.position = {
+      ...sourceScene.spawns[0].position,
+    };
   }
 
   return [player];
@@ -885,7 +1151,9 @@ const connectScenes = (
 
 const nextAvailableEntityId = (document: GameDocument, baseId: string) => {
   const entityIds = new Set(
-    document.scenes.flatMap((scene) => scene.entities.map((entity) => entity.id)),
+    document.scenes.flatMap((scene) =>
+      scene.entities.map((entity) => entity.id),
+    ),
   );
   if (!entityIds.has(baseId)) {
     return baseId;
@@ -952,6 +1220,19 @@ const findPlayerControlEntity = (
   return entity;
 };
 
+const findArcadeLoopSystem = (
+  document: GameDocument,
+): Extract<GameSystem, { id: "arcade-loop" }> => {
+  const system = document.systems.find(
+    (candidate) => candidate.id === "arcade-loop" && candidate.enabled,
+  );
+  if (!system || system.id !== "arcade-loop") {
+    throw new Error("Arcade loop system was validated but not found.");
+  }
+
+  return system;
+};
+
 const maybeFindEntity = (
   document: GameDocument,
   entityId: string,
@@ -966,6 +1247,16 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Set player move speed to ${operation.speed}.`;
     case "set-player-jump-height":
       return `Set player jump height to ${operation.jumpVisualHeight}.`;
+    case "set-arcade-lives":
+      return `Set arcade lives to ${operation.lives}.`;
+    case "set-arcade-timer":
+      return `Set arcade timer to ${operation.durationSeconds} seconds.`;
+    case "set-arcade-difficulty":
+      return `Set arcade difficulty to ${operation.preset}.`;
+    case "set-arcade-spawn-rate":
+      return `Set arcade spawn rate to ${operation.spawnRateMultiplier}.`;
+    case "add-arcade-checkpoint":
+      return `Added arcade checkpoint ${operation.checkpointId}.`;
     case "add-inventory-item":
       return `Added inventory item ${operation.itemId}.`;
     case "add-container":
@@ -1007,7 +1298,7 @@ const cloneGameDocument = (document: GameDocument): GameDocument => ({
       frames: [...animation.frames],
     })),
   })),
-  systems: document.systems.map((system) => ({ ...system })),
+  systems: document.systems.map(cloneGameSystem),
   scenes: document.scenes.map((scene) => ({
     ...scene,
     world: {
@@ -1074,6 +1365,16 @@ const cloneComponents = (
     : {}),
   ...(components.goal ? { goal: { ...components.goal } } : {}),
   ...(components.hazard ? { hazard: { ...components.hazard } } : {}),
+  ...(components.arcadeObject
+    ? { arcadeObject: { ...components.arcadeObject } }
+    : {}),
+  ...(components.fallingMotion
+    ? { fallingMotion: { ...components.fallingMotion } }
+    : {}),
+  ...(components.spawner
+    ? { spawner: { ...components.spawner, lanes: [...components.spawner.lanes] } }
+    : {}),
+  ...(components.checkpoint ? { checkpoint: { ...components.checkpoint } } : {}),
   ...(components.interaction
     ? { interaction: { ...components.interaction } }
     : {}),
@@ -1093,6 +1394,22 @@ const cloneComponents = (
 const cloneVisual = (
   visual: PrimitiveVisualComponent | AssetVisualComponent,
 ): PrimitiveVisualComponent | AssetVisualComponent => ({ ...visual });
+
+const cloneGameSystem = (system: GameSystem): GameSystem => {
+  if (system.id !== "arcade-loop") {
+    return { ...system };
+  }
+
+  return {
+    ...system,
+    score: { ...system.score },
+    lives: { ...system.lives },
+    retry: { ...system.retry },
+    ...(system.timer ? { timer: { ...system.timer } } : {}),
+    ...(system.difficulty ? { difficulty: { ...system.difficulty } } : {}),
+    ...(system.checkpoints ? { checkpoints: { ...system.checkpoints } } : {}),
+  };
+};
 
 const cloneTerrain = (
   terrain: NonNullable<GameScene["terrain"]>,

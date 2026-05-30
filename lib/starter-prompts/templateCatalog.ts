@@ -2,6 +2,29 @@ import type { StarterTemplateCatalogEntry } from "./types";
 
 export const STARTER_TEMPLATE_CATALOG = [
   {
+    id: "pixi-catch-avoid-arcade",
+    name: "Pixi Catch/Avoid Arcade",
+    availability: "available",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["arcade-action"],
+    capabilityIds: [
+      "arcade-catch-avoid-loop",
+      "pixi-basic-collection",
+      "pixi-basic-movement",
+      "pixi-bundled-asset-library",
+      "pixi-top-down-adventure-shell",
+    ],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a small arcade game where the player catches good falling objects, avoids bad falling objects, earns score, and retries after losing lives.",
+    constraints: [
+      "Uses the current Pixi V1 top-down engine.",
+      "Keeps the first draft to one single-player catch/avoid scene.",
+      "Uses deterministic falling-object spawners.",
+      "Does not add timer-specific starter interpretation, leaderboards, or manual game-content editing controls.",
+    ],
+  },
+  {
     id: "pixi-top-down-adventure",
     name: "Pixi Top-Down Adventure",
     availability: "available",

@@ -2,6 +2,22 @@ import type { StarterPromptCapability } from "./types";
 
 export const STARTER_PROMPT_CAPABILITIES = [
   {
+    id: "arcade-catch-avoid-loop",
+    name: "Arcade catch and avoid loop",
+    status: "supported_now",
+    categoryIds: ["arcade-action"],
+    requiredRuntimeSystems: [
+      "arcade-loop",
+      "falling-motion",
+      "score",
+      "lives",
+      "retry",
+    ],
+    rationale:
+      "Pixi V1 now supports bounded catch/avoid arcade documents with score, lives, falling objects, game-over, and retry.",
+    childFacingSubstitute: null,
+  },
+  {
     id: "arcade-score-timer-loop",
     name: "Arcade score and timer loop",
     status: "deferred",

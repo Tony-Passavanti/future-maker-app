@@ -21,6 +21,10 @@ import type {
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const ARCADE_TIMER_MIN_DURATION_MS = 1000;
+const ARCADE_TIMER_MAX_DURATION_MS = 300000;
+const ARCADE_SPAWNER_MIN_INTERVAL_MS = 250;
+const ARCADE_SPAWNER_MAX_INTERVAL_MS = 5000;
 const COMPONENTS_BY_KIND: Record<
   GameEntityKind,
   Array<keyof EntityComponents>
@@ -63,12 +67,7 @@ export const normalizeGameDocument = (input: unknown): GameDocumentResult => {
     engine:
       document.engine === undefined
         ? "pixi-top-down-v1"
-        : readLiteral(
-            document.engine,
-            "pixi-top-down-v1",
-            "engine",
-            issues,
-          ),
+        : readLiteral(document.engine, "pixi-top-down-v1", "engine", issues),
     engineVersion: readString(document.engineVersion, "engineVersion", issues),
     id: readId(document.id, "id", issues),
     title: readNonEmptyString(document.title, "title", issues),
@@ -402,7 +401,11 @@ const normalizeSpawns = (
 
     return {
       id,
-      position: normalizeVector(spawnInput.position, `${spawnPath}.position`, issues),
+      position: normalizeVector(
+        spawnInput.position,
+        `${spawnPath}.position`,
+        issues,
+      ),
       facing: readDirection(spawnInput.facing, `${spawnPath}.facing`, issues),
     };
   });
@@ -436,7 +439,11 @@ const normalizeExits = (
 
     return {
       id,
-      position: normalizeVector(exitInput.position, `${exitPath}.position`, issues),
+      position: normalizeVector(
+        exitInput.position,
+        `${exitPath}.position`,
+        issues,
+      ),
       size: normalizeSize(exitInput.size, `${exitPath}.size`, issues),
       ...(exitInput.targetSceneId === undefined
         ? {}
@@ -599,11 +606,7 @@ const normalizeTerrainPalette = (
 
       return [
         symbol,
-        normalizeTerrainPaletteEntry(
-          paletteInput,
-          `${path}.${symbol}`,
-          issues,
-        ),
+        normalizeTerrainPaletteEntry(paletteInput, `${path}.${symbol}`, issues),
       ];
     }),
   );
@@ -776,6 +779,38 @@ const normalizeComponents = (
     ...(input.hazard !== undefined
       ? {
           hazard: normalizeHazard(input.hazard, `${path}.hazard`, issues),
+        }
+      : {}),
+    ...(input.arcadeObject !== undefined
+      ? {
+          arcadeObject: normalizeArcadeObject(
+            input.arcadeObject,
+            `${path}.arcadeObject`,
+            issues,
+          ),
+        }
+      : {}),
+    ...(input.fallingMotion !== undefined
+      ? {
+          fallingMotion: normalizeFallingMotion(
+            input.fallingMotion,
+            `${path}.fallingMotion`,
+            issues,
+          ),
+        }
+      : {}),
+    ...(input.spawner !== undefined
+      ? {
+          spawner: normalizeSpawner(input.spawner, `${path}.spawner`, issues),
+        }
+      : {}),
+    ...(input.checkpoint !== undefined
+      ? {
+          checkpoint: normalizeCheckpoint(
+            input.checkpoint,
+            `${path}.checkpoint`,
+            issues,
+          ),
         }
       : {}),
     ...(input.interaction !== undefined
@@ -1075,10 +1110,219 @@ const normalizeHazard = (
     };
   }
 
-  const effect = readLiteral(input.effect, "restart", `${path}.effect`, issues);
+  const effect =
+    input.effect === "restart" || input.effect === "lose-life"
+      ? input.effect
+      : "restart";
+  if (input.effect !== "restart" && input.effect !== "lose-life") {
+    addIssue(
+      issues,
+      `${path}.effect`,
+      "invalid_value",
+      "Hazard effect must be restart or lose-life.",
+    );
+  }
 
   return {
     effect,
+  };
+};
+
+const normalizeArcadeObject = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["arcadeObject"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Arcade object must be an object.");
+    return {
+      role: "catch",
+      scoreDelta: 0,
+      lifeDelta: 0,
+      resetOnContact: false,
+    };
+  }
+
+  const role =
+    input.role === "catch" || input.role === "avoid" ? input.role : "catch";
+  if (input.role !== "catch" && input.role !== "avoid") {
+    addIssue(
+      issues,
+      `${path}.role`,
+      "invalid_value",
+      "Arcade object role must be catch or avoid.",
+    );
+  }
+
+  return {
+    role,
+    scoreDelta: readIntegerInRange(
+      input.scoreDelta,
+      `${path}.scoreDelta`,
+      -999,
+      999,
+      issues,
+    ),
+    lifeDelta: readIntegerInRange(
+      input.lifeDelta,
+      `${path}.lifeDelta`,
+      -9,
+      9,
+      issues,
+    ),
+    resetOnContact: readBoolean(
+      input.resetOnContact,
+      `${path}.resetOnContact`,
+      issues,
+    ),
+  };
+};
+
+const normalizeFallingMotion = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["fallingMotion"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Falling motion must be an object.");
+    return {
+      speedY: 0,
+      resetY: 0,
+      bottomY: 0,
+      laneX: 0,
+    };
+  }
+
+  return {
+    speedY: readNumberInRange(input.speedY, `${path}.speedY`, 30, 500, issues),
+    resetY: readNumberInRange(
+      input.resetY,
+      `${path}.resetY`,
+      -1000,
+      10000,
+      issues,
+    ),
+    bottomY: readNumberInRange(
+      input.bottomY,
+      `${path}.bottomY`,
+      1,
+      10000,
+      issues,
+    ),
+    laneX: readNumberInRange(
+      input.laneX,
+      `${path}.laneX`,
+      -1000,
+      10000,
+      issues,
+    ),
+  };
+};
+
+const normalizeSpawner = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["spawner"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Spawner must be an object.");
+    return {
+      seed: "",
+      intervalMs: ARCADE_SPAWNER_MIN_INTERVAL_MS,
+      maxActive: 1,
+      lanes: [0],
+      objectRole: "catch",
+    };
+  }
+
+  return {
+    seed: readNonEmptyString(input.seed, `${path}.seed`, issues),
+    intervalMs: readIntegerInRange(
+      input.intervalMs,
+      `${path}.intervalMs`,
+      ARCADE_SPAWNER_MIN_INTERVAL_MS,
+      ARCADE_SPAWNER_MAX_INTERVAL_MS,
+      issues,
+    ),
+    maxActive: readIntegerInRange(
+      input.maxActive,
+      `${path}.maxActive`,
+      1,
+      30,
+      issues,
+    ),
+    lanes: normalizeSpawnerLanes(input.lanes, `${path}.lanes`, issues),
+    objectRole: readSpawnerObjectRole(
+      input.objectRole,
+      `${path}.objectRole`,
+      issues,
+    ),
+  };
+};
+
+const normalizeSpawnerLanes = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): number[] => {
+  if (!Array.isArray(input) || input.length === 0) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Spawner lanes must be a non-empty array.",
+    );
+    return [0];
+  }
+
+  if (input.length > 12) {
+    addIssue(
+      issues,
+      path,
+      "invalid_range",
+      "Spawner lanes must include no more than 12 lanes.",
+    );
+  }
+
+  return input.map((lane, index) =>
+    readNumberInRange(lane, `${path}[${index}]`, -1000, 10000, issues),
+  );
+};
+
+const readSpawnerObjectRole = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "catch" | "avoid" => {
+  if (input !== "catch" && input !== "avoid") {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Spawner objectRole must be catch or avoid.",
+    );
+    return "catch";
+  }
+
+  return input;
+};
+
+const normalizeCheckpoint = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["checkpoint"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Checkpoint must be an object.");
+    return {
+      checkpointId: "",
+      spawnId: "",
+    };
+  }
+
+  return {
+    checkpointId: readId(input.checkpointId, `${path}.checkpointId`, issues),
+    spawnId: readId(input.spawnId, `${path}.spawnId`, issues),
   };
 };
 
@@ -1187,6 +1431,10 @@ const normalizeSystems = (
         return undefined;
       }
 
+      if (systemInput.id === "arcade-loop") {
+        return normalizeArcadeLoopSystem(systemInput, systemPath, issues);
+      }
+
       if (
         systemInput.id !== "top-down-movement" &&
         systemInput.id !== "collection" &&
@@ -1214,6 +1462,335 @@ const normalizeSystems = (
     .filter((system): system is GameDocument["systems"][number] =>
       Boolean(system),
     );
+};
+
+const normalizeArcadeLoopSystem = (
+  input: Record<string, unknown>,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameDocument["systems"][number] => {
+  const score = normalizeArcadeScore(input.score, `${path}.score`, issues);
+  const lives = normalizeArcadeLives(input.lives, `${path}.lives`, issues);
+  validateArcadeBounds(score, `${path}.score`, issues);
+  validateArcadeBounds(lives, `${path}.lives`, issues);
+
+  return {
+    id: "arcade-loop",
+    enabled: readBoolean(input.enabled, `${path}.enabled`, issues),
+    mode: readLiteral(input.mode, "catch-avoid", `${path}.mode`, issues),
+    score,
+    lives,
+    retry: normalizeArcadeRetry(input.retry, `${path}.retry`, issues),
+    ...(input.timer === undefined
+      ? {}
+      : { timer: normalizeArcadeTimer(input.timer, `${path}.timer`, issues) }),
+    ...(input.difficulty === undefined
+      ? {}
+      : {
+          difficulty: normalizeArcadeDifficulty(
+            input.difficulty,
+            `${path}.difficulty`,
+            issues,
+          ),
+        }),
+    ...(input.checkpoints === undefined
+      ? {}
+      : {
+          checkpoints: normalizeArcadeCheckpoints(
+            input.checkpoints,
+            `${path}.checkpoints`,
+            issues,
+          ),
+        }),
+  };
+};
+
+const normalizeArcadeScore = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (input === undefined) {
+    return {
+      start: 0,
+      min: 0,
+      max: 9999,
+    };
+  }
+
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Arcade score must be an object.");
+    return {
+      start: 0,
+      min: 0,
+      max: 9999,
+    };
+  }
+
+  return {
+    start: readIntegerInRange(input.start, `${path}.start`, 0, 9999, issues),
+    min: readIntegerInRange(input.min, `${path}.min`, 0, 9999, issues),
+    max: readIntegerInRange(input.max, `${path}.max`, 0, 9999, issues),
+    ...(input.winScore === undefined
+      ? {}
+      : {
+          winScore: readIntegerInRange(
+            input.winScore,
+            `${path}.winScore`,
+            1,
+            9999,
+            issues,
+          ),
+        }),
+  };
+};
+
+const normalizeArcadeLives = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (input === undefined) {
+    return {
+      start: 3,
+      min: 0,
+      max: 3,
+    };
+  }
+
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Arcade lives must be an object.");
+    return {
+      start: 3,
+      min: 0,
+      max: 3,
+    };
+  }
+
+  const min = readIntegerInRange(input.min, `${path}.min`, 0, 9, issues);
+  if (min !== 0) {
+    addIssue(
+      issues,
+      `${path}.min`,
+      "invalid_value",
+      "Arcade lives minimum must be zero.",
+    );
+  }
+
+  return {
+    start: readIntegerInRange(input.start, `${path}.start`, 1, 9, issues),
+    min,
+    max: readIntegerInRange(input.max, `${path}.max`, 1, 9, issues),
+  };
+};
+
+const normalizeArcadeRetry = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (input === undefined) {
+    return {
+      enabled: true as const,
+    };
+  }
+
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Arcade retry must be an object.");
+    return {
+      enabled: true as const,
+    };
+  }
+
+  if (input.enabled !== true) {
+    addIssue(
+      issues,
+      `${path}.enabled`,
+      "invalid_value",
+      "Arcade retry must be enabled.",
+    );
+  }
+
+  return {
+    enabled: true as const,
+  };
+};
+
+const normalizeArcadeTimer = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Arcade timer must be an object.");
+    return {
+      durationMs: ARCADE_TIMER_MIN_DURATION_MS,
+      endBehavior: "game-over" as const,
+    };
+  }
+
+  const durationMs = readIntegerInRange(
+    input.durationMs,
+    `${path}.durationMs`,
+    ARCADE_TIMER_MIN_DURATION_MS,
+    ARCADE_TIMER_MAX_DURATION_MS,
+    issues,
+  );
+  const warningMs =
+    input.warningMs === undefined
+      ? undefined
+      : readIntegerInRange(
+          input.warningMs,
+          `${path}.warningMs`,
+          0,
+          durationMs,
+          issues,
+        );
+
+  return {
+    durationMs,
+    endBehavior: readArcadeTimerEndBehavior(
+      input.endBehavior,
+      `${path}.endBehavior`,
+      issues,
+    ),
+    ...(warningMs === undefined ? {} : { warningMs }),
+  };
+};
+
+const readArcadeTimerEndBehavior = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "complete" | "game-over" => {
+  if (input !== "complete" && input !== "game-over") {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Arcade timer endBehavior must be complete or game-over.",
+    );
+    return "game-over";
+  }
+
+  return input;
+};
+
+const normalizeArcadeDifficulty = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade difficulty must be an object.",
+    );
+    return {
+      preset: "normal" as const,
+      speedMultiplier: 1,
+      spawnRateMultiplier: 1,
+    };
+  }
+
+  return {
+    preset: readArcadeDifficultyPreset(input.preset, `${path}.preset`, issues),
+    speedMultiplier: readNumberInRange(
+      input.speedMultiplier,
+      `${path}.speedMultiplier`,
+      0.5,
+      2,
+      issues,
+    ),
+    spawnRateMultiplier: readNumberInRange(
+      input.spawnRateMultiplier,
+      `${path}.spawnRateMultiplier`,
+      0.5,
+      2,
+      issues,
+    ),
+  };
+};
+
+const readArcadeDifficultyPreset = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "easy" | "normal" | "hard" => {
+  if (input !== "easy" && input !== "normal" && input !== "hard") {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Arcade difficulty preset must be easy, normal, or hard.",
+    );
+    return "normal";
+  }
+
+  return input;
+};
+
+const normalizeArcadeCheckpoints = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade checkpoints must be an object.",
+    );
+    return {
+      enabled: false,
+    };
+  }
+
+  return {
+    enabled: readBoolean(input.enabled, `${path}.enabled`, issues),
+  };
+};
+
+const validateArcadeBounds = (
+  bounds: {
+    start: number;
+    min: number;
+    max: number;
+    winScore?: number;
+  },
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (bounds.max <= bounds.min) {
+    addIssue(
+      issues,
+      `${path}.max`,
+      "invalid_range",
+      "Arcade max must be greater than min.",
+    );
+  }
+  if (bounds.start < bounds.min || bounds.start > bounds.max) {
+    addIssue(
+      issues,
+      `${path}.start`,
+      "invalid_range",
+      "Arcade start must be within min and max.",
+    );
+  }
+  if (
+    bounds.winScore !== undefined &&
+    (bounds.winScore < bounds.min || bounds.winScore > bounds.max)
+  ) {
+    addIssue(
+      issues,
+      `${path}.winScore`,
+      "invalid_range",
+      "Arcade winScore must be within min and max.",
+    );
+  }
 };
 
 const validateDocumentReferences = (
@@ -1259,6 +1836,15 @@ const validateDocumentReferences = (
       new Set(asset.animations.map((animation) => animation.name)),
     ]),
   );
+  const hasEnabledArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  const hasEnabledArcadeCheckpoints = document.systems.some(
+    (system) =>
+      system.id === "arcade-loop" &&
+      system.enabled &&
+      system.checkpoints?.enabled === true,
+  );
   const inventoryItemIds = new Set(
     document.inventory.items.map((item) => item.id),
   );
@@ -1296,6 +1882,7 @@ const validateDocumentReferences = (
       const entityPath = `scenes[${sceneIndex}].entities[${entityIndex}]`;
       checkDuplicate(entity.id, seenEntityIds, `${entityPath}.id`, issues);
       validateEntityReferences(
+        scene,
         entity,
         entityPath,
         sceneIds,
@@ -1303,6 +1890,8 @@ const validateDocumentReferences = (
         assetIds,
         assetAnimations,
         inventoryItemIds,
+        hasEnabledArcadeLoop,
+        hasEnabledArcadeCheckpoints,
         issues,
       );
     });
@@ -1371,6 +1960,7 @@ const validateTerrainReferences = (
 };
 
 const validateEntityReferences = (
+  scene: GameScene,
   entity: GameEntity,
   path: string,
   sceneIds: Set<string>,
@@ -1378,6 +1968,8 @@ const validateEntityReferences = (
   assetIds: Set<string>,
   assetAnimations: Map<string, Set<string>>,
   inventoryItemIds: Set<string>,
+  hasEnabledArcadeLoop: boolean,
+  hasEnabledArcadeCheckpoints: boolean,
   issues: GameDocumentIssue[],
 ) => {
   if (
@@ -1401,6 +1993,227 @@ const validateEntityReferences = (
       `${path}.components.container`,
       "missing_component",
       "Entities with openContainer interactions must include container data.",
+    );
+  }
+
+  if (
+    entity.components.hazard?.effect === "lose-life" &&
+    !entity.components.arcadeObject
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.arcadeObject`,
+      "missing_component",
+      "Lose-life hazards must include arcade contact data.",
+    );
+  }
+
+  if (
+    entity.components.hazard?.effect === "restart" &&
+    entity.components.arcadeObject
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.arcadeObject`,
+      "invalid_value",
+      "Restart hazards must not include arcade contact data.",
+    );
+  }
+
+  if (
+    entity.components.hazard?.effect === "lose-life" &&
+    entity.components.arcadeObject &&
+    (entity.components.arcadeObject.role !== "avoid" ||
+      entity.components.arcadeObject.lifeDelta >= 0)
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.arcadeObject.lifeDelta`,
+      "invalid_value",
+      "Lose-life hazards must reduce lives.",
+    );
+  }
+
+  const arcadeObject = entity.components.arcadeObject;
+  if (arcadeObject && !entity.components.collider) {
+    addIssue(
+      issues,
+      `${path}.components.collider`,
+      "missing_component",
+      "Arcade contact data requires a trigger collider.",
+    );
+  }
+
+  if (arcadeObject && entity.components.collider?.isTrigger !== true) {
+    addIssue(
+      issues,
+      `${path}.components.collider.isTrigger`,
+      "invalid_value",
+      "Arcade contact collider must be a trigger.",
+    );
+  }
+
+  if (
+    arcadeObject?.role === "catch" &&
+    (arcadeObject.scoreDelta <= 0 || arcadeObject.lifeDelta !== 0)
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.arcadeObject.${arcadeObject.scoreDelta <= 0 ? "scoreDelta" : "lifeDelta"}`,
+      "invalid_value",
+      "Catch arcade objects must award score without changing lives.",
+    );
+  }
+
+  if (
+    arcadeObject?.role === "avoid" &&
+    (arcadeObject.scoreDelta !== 0 || arcadeObject.lifeDelta >= 0)
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.arcadeObject.${arcadeObject.scoreDelta !== 0 ? "scoreDelta" : "lifeDelta"}`,
+      "invalid_value",
+      "Avoid arcade objects must reduce lives without awarding score.",
+    );
+  }
+
+  if (entity.components.arcadeObject && !hasEnabledArcadeLoop) {
+    addIssue(
+      issues,
+      `${path}.components.arcadeObject`,
+      "missing_system",
+      "Arcade contact data requires an enabled arcade loop system.",
+    );
+  }
+
+  if (entity.components.fallingMotion && !hasEnabledArcadeLoop) {
+    addIssue(
+      issues,
+      `${path}.components.fallingMotion`,
+      "missing_system",
+      "Falling motion requires an enabled arcade loop system.",
+    );
+  }
+
+  const spawner = entity.components.spawner;
+  if (spawner && !hasEnabledArcadeLoop) {
+    addIssue(
+      issues,
+      `${path}.components.spawner`,
+      "missing_system",
+      "Spawner data requires an enabled arcade loop system.",
+    );
+  }
+
+  if (spawner && !entity.components.fallingMotion) {
+    addIssue(
+      issues,
+      `${path}.components.fallingMotion`,
+      "missing_component",
+      "Spawner data requires falling motion.",
+    );
+  }
+
+  if (spawner && !entity.components.arcadeObject) {
+    addIssue(
+      issues,
+      `${path}.components.arcadeObject`,
+      "missing_component",
+      "Spawner data requires arcade contact data.",
+    );
+  }
+
+  if (spawner && arcadeObject && spawner.objectRole !== arcadeObject.role) {
+    addIssue(
+      issues,
+      `${path}.components.spawner.objectRole`,
+      "invalid_value",
+      "Spawner objectRole must match the arcade object role.",
+    );
+  }
+
+  const fallingMotion = entity.components.fallingMotion;
+  if (fallingMotion && fallingMotion.resetY >= fallingMotion.bottomY) {
+    addIssue(
+      issues,
+      `${path}.components.fallingMotion.resetY`,
+      "invalid_range",
+      "Falling motion resetY must be less than bottomY.",
+    );
+  }
+  if (fallingMotion && entity.components.transform) {
+    const { width } = entity.components.transform.size;
+    if (
+      fallingMotion.laneX + width <= 0 ||
+      fallingMotion.laneX >= scene.world.size.width
+    ) {
+      addIssue(
+        issues,
+        `${path}.components.fallingMotion.laneX`,
+        "invalid_range",
+        "Falling motion laneX must cross the scene width.",
+      );
+    }
+    if (
+      fallingMotion.bottomY <= 0 ||
+      fallingMotion.resetY >= scene.world.size.height
+    ) {
+      addIssue(
+        issues,
+        `${path}.components.fallingMotion.resetY`,
+        "invalid_range",
+        "Falling motion vertical path must cross the scene height.",
+      );
+    }
+  }
+  if (spawner && entity.components.transform) {
+    const { width } = entity.components.transform.size;
+    spawner.lanes.forEach((lane, laneIndex) => {
+      if (lane + width <= 0 || lane >= scene.world.size.width) {
+        addIssue(
+          issues,
+          `${path}.components.spawner.lanes[${laneIndex}]`,
+          "invalid_range",
+          "Spawner lanes must cross the scene width.",
+        );
+      }
+    });
+  }
+
+  const checkpoint = entity.components.checkpoint;
+  if (checkpoint && !hasEnabledArcadeCheckpoints) {
+    addIssue(
+      issues,
+      `${path}.components.checkpoint`,
+      "missing_system",
+      "Checkpoint data requires enabled arcade checkpoints.",
+    );
+  }
+
+  if (checkpoint && !entity.components.collider) {
+    addIssue(
+      issues,
+      `${path}.components.collider`,
+      "missing_component",
+      "Checkpoint data requires a trigger collider.",
+    );
+  }
+
+  if (checkpoint && entity.components.collider?.isTrigger !== true) {
+    addIssue(
+      issues,
+      `${path}.components.collider.isTrigger`,
+      "invalid_value",
+      "Checkpoint collider must be a trigger.",
+    );
+  }
+
+  if (checkpoint && !spawnIdsBySceneId.get(scene.id)?.has(checkpoint.spawnId)) {
+    addIssue(
+      issues,
+      `${path}.components.checkpoint.spawnId`,
+      "missing_reference",
+      "Checkpoint spawnId must reference a spawn in the same scene.",
     );
   }
 
@@ -1600,7 +2413,9 @@ const readIdArray = (
     return [];
   }
 
-  return input.map((value, index) => readId(value, `${path}[${index}]`, issues));
+  return input.map((value, index) =>
+    readId(value, `${path}[${index}]`, issues),
+  );
 };
 
 const readDirection = (
@@ -1674,7 +2489,12 @@ const readInteractionAction = (
     return input;
   }
 
-  addIssue(issues, path, "invalid_value", "Interaction action is not supported.");
+  addIssue(
+    issues,
+    path,
+    "invalid_value",
+    "Interaction action is not supported.",
+  );
   return "showDialogue";
 };
 

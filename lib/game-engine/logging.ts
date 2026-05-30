@@ -117,6 +117,29 @@ export const summarizeGameDocumentOperation = (
         ...(operation.entityId ? { entity_id: operation.entityId } : {}),
         jump_visual_height: operation.jumpVisualHeight,
       };
+    case "set-arcade-lives":
+      return {
+        lives: operation.lives,
+      };
+    case "set-arcade-timer":
+      return {
+        duration_seconds: operation.durationSeconds,
+        end_behavior: operation.endBehavior,
+      };
+    case "set-arcade-difficulty":
+      return {
+        preset: operation.preset,
+      };
+    case "set-arcade-spawn-rate":
+      return {
+        spawn_rate_multiplier: operation.spawnRateMultiplier,
+      };
+    case "add-arcade-checkpoint":
+      return {
+        scene_id: operation.sceneId,
+        checkpoint_id: operation.checkpointId,
+        spawn_id: operation.spawnId,
+      };
     case "add-inventory-item":
       return {
         item_id: operation.itemId,

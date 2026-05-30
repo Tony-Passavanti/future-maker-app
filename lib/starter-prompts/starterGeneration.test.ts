@@ -100,6 +100,151 @@ describe("starter prompt deterministic generation", () => {
     }
   });
 
+  it("creates a supported catch/avoid arcade Pixi document for falling stars and rocks", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected supported arcade prompt to create a document.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "arcade-action",
+        safetyDisposition: "allowed",
+        templateId: "pixi-catch-avoid-arcade",
+        capabilityIds: expect.arrayContaining(["arcade-catch-avoid-loop"]),
+      }),
+    );
+    expect(outcome.document.metadata.template).toBe("pixi-catch-avoid-arcade");
+    expect(outcome.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          enabled: true,
+          mode: "catch-avoid",
+          score: { start: 0, min: 0, max: 9999, winScore: 50 },
+          lives: { start: 3, min: 0, max: 3 },
+          retry: { enabled: true },
+          difficulty: {
+            preset: "normal",
+            speedMultiplier: 1,
+            spawnRateMultiplier: 1,
+          },
+        }),
+      ]),
+    );
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "falling-star",
+          kind: "collectible",
+          components: expect.objectContaining({
+            arcadeObject: {
+              role: "catch",
+              scoreDelta: 10,
+              lifeDelta: 0,
+              resetOnContact: true,
+            },
+            fallingMotion: {
+              speedY: 120,
+              resetY: -48,
+              bottomY: 480,
+              laneX: 192,
+            },
+            spawner: {
+              seed: "catch-a",
+              intervalMs: 900,
+              maxActive: 1,
+              lanes: [128, 224, 320],
+              objectRole: "catch",
+            },
+          }),
+        }),
+        expect.objectContaining({
+          id: "falling-rock",
+          kind: "hazard",
+          components: expect.objectContaining({
+            hazard: { effect: "lose-life" },
+            arcadeObject: {
+              role: "avoid",
+              scoreDelta: 0,
+              lifeDelta: -1,
+              resetOnContact: true,
+            },
+            fallingMotion: {
+              speedY: 150,
+              resetY: -64,
+              bottomY: 480,
+              laneX: 384,
+            },
+            spawner: {
+              seed: "avoid-a",
+              intervalMs: 1200,
+              maxActive: 1,
+              lanes: [192, 384, 448],
+              objectRole: "avoid",
+            },
+          }),
+        }),
+      ]),
+    );
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
+  it("creates the supported corpus catch/avoid arcade fixture", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Egg Basket",
+      prompt: "make a game where i move a basket to catch eggs but not rocks",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported arcade fixture to create a document.",
+      );
+    }
+
+    expect(outcome.plan.promptId).toBe("age-8-10-018");
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "arcade-action",
+        templateId: "pixi-catch-avoid-arcade",
+      }),
+    );
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "player",
+          name: "Basket",
+          kind: "player",
+        }),
+        expect.objectContaining({
+          id: "falling-star",
+          name: "Eggs",
+          kind: "collectible",
+        }),
+        expect.objectContaining({
+          id: "falling-rock",
+          name: "Rocks",
+          kind: "hazard",
+        }),
+      ]),
+    );
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
   it("builds simplified prompt-shaped Pixi starter documents for supported variants", () => {
     const prompt = "make a story game about a dragon who lost its fire";
 
@@ -123,7 +268,9 @@ describe("starter prompt deterministic generation", () => {
         themeId: "day-forest",
       }),
     );
-    expect(outcome.document.scenes[0]?.entities.map((entity) => entity.id)).toEqual([
+    expect(
+      outcome.document.scenes[0]?.entities.map((entity) => entity.id),
+    ).toEqual([
       "player",
       "helper-npc",
       "quest-item",
@@ -158,7 +305,9 @@ describe("starter prompt deterministic generation", () => {
         name: "Fire",
       }),
     ]);
-    expect(outcome.document.scenes[0]?.entities.map((entity) => entity.id)).not.toEqual(
+    expect(
+      outcome.document.scenes[0]?.entities.map((entity) => entity.id),
+    ).not.toEqual(
       expect.arrayContaining([
         "sun-crystal",
         "moon-crystal",
@@ -372,13 +521,16 @@ describe("starter prompt deterministic generation", () => {
   it("keeps safety-sensitive story prompts retryable", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "School Quest",
-      prompt: "make a story quest where I help my friend who is bullied at school",
+      prompt:
+        "make a story quest where I help my friend who is bullied at school",
       ageBand: "11-13",
     });
 
     expect(outcome.kind).toBe("needs_new_prompt");
     if (outcome.kind !== "needs_new_prompt") {
-      throw new Error("Expected safety-sensitive story prompt to stay retryable.");
+      throw new Error(
+        "Expected safety-sensitive story prompt to stay retryable.",
+      );
     }
 
     expect(outcome.classification).toEqual(
@@ -416,13 +568,16 @@ describe("starter prompt deterministic generation", () => {
   it("keeps school-setting story prompts retryable", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "School Backpack",
-      prompt: "make a school story quest where I help students find a lost backpack",
+      prompt:
+        "make a school story quest where I help students find a lost backpack",
       ageBand: "11-13",
     });
 
     expect(outcome.kind).toBe("needs_new_prompt");
     if (outcome.kind !== "needs_new_prompt") {
-      throw new Error("Expected school-setting story prompt to stay retryable.");
+      throw new Error(
+        "Expected school-setting story prompt to stay retryable.",
+      );
     }
 
     expect(outcome.classification).toEqual(
