@@ -278,6 +278,100 @@ describe("V1 game document operations", () => {
     ]);
   });
 
+  it("adds arcade checkpoints and enables checkpoint retry support", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperation(outcome.document, {
+      type: "add-arcade-checkpoint",
+      sceneId: "arcade-field",
+      checkpointId: "arcade-checkpoint-01",
+      spawnId: "arcade-checkpoint-spawn-01",
+      position: { x: 300, y: 320 },
+      size: { width: 40, height: 40 },
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          checkpoints: { enabled: true },
+        }),
+      ]),
+    );
+    expect(result.document.scenes[0].spawns).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-checkpoint-spawn-01",
+          position: { x: 300, y: 320 },
+        }),
+      ]),
+    );
+    expect(result.document.scenes[0].entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-checkpoint-01",
+          components: expect.objectContaining({
+            checkpoint: {
+              checkpointId: "arcade-checkpoint-01",
+              spawnId: "arcade-checkpoint-spawn-01",
+            },
+          }),
+        }),
+      ]),
+    );
+    expect(result.summary).toEqual([
+      "Added arcade checkpoint arcade-checkpoint-01.",
+    ]);
+  });
+
+  it("rejects duplicate arcade checkpoint ids with checkpoint feedback", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperation(outcome.document, {
+      type: "add-arcade-checkpoint",
+      sceneId: "arcade-field",
+      checkpointId: "player",
+      spawnId: "arcade-checkpoint-spawn-01",
+      position: { x: 300, y: 320 },
+      size: { width: 40, height: 40 },
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected duplicate checkpoint ids to be invalid.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: "checkpointId",
+          code: "duplicate_id",
+          message: "Operation checkpointId must be unique.",
+        }),
+      ]),
+    );
+  });
+
   it("applies operations after normalizing older documents with missing new fields", () => {
     const source = createDefaultGameDocument();
     const legacyDocument = {

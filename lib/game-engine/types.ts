@@ -113,6 +113,7 @@ export type EntityComponents = {
   arcadeObject?: ArcadeObjectComponent;
   fallingMotion?: FallingMotionComponent;
   spawner?: SpawnerComponent;
+  checkpoint?: CheckpointComponent;
   interaction?: InteractionComponent;
   container?: ContainerComponent;
   dialogue?: DialogueComponent;
@@ -198,6 +199,11 @@ export type SpawnerComponent = {
   maxActive: number;
   lanes: number[];
   objectRole: "catch" | "avoid";
+};
+
+export type CheckpointComponent = {
+  checkpointId: string;
+  spawnId: string;
 };
 
 export type InteractionComponent = {
@@ -296,6 +302,9 @@ export type GameSystem =
         speedMultiplier: number;
         spawnRateMultiplier: number;
       };
+      checkpoints?: {
+        enabled: boolean;
+      };
     };
 
 export type GameDocumentIssue = {
@@ -347,6 +356,14 @@ export type GameDocumentOperation =
   | {
       type: "set-arcade-spawn-rate";
       spawnRateMultiplier: number;
+    }
+  | {
+      type: "add-arcade-checkpoint";
+      sceneId: string;
+      checkpointId: string;
+      spawnId: string;
+      position: Vector2;
+      size: Size2;
     }
   | {
       type: "add-inventory-item";
@@ -477,6 +494,11 @@ export type GameRuntimeState = {
         sequence: number;
       }
     >;
+    activeCheckpoint?: {
+      checkpointId: string;
+      sceneId: string;
+      spawnId: string;
+    };
   };
 };
 

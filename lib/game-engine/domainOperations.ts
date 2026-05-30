@@ -11,6 +11,7 @@ import type {
 } from "./types";
 
 const GENERATED_CHEST_SIZE = { width: 56, height: 40 } as const;
+const GENERATED_CHECKPOINT_SIZE = { width: 40, height: 40 } as const;
 const TREASURE_CHEST_SCENE_PADDING = 48;
 const ARCADE_TIMER_MIN_SECONDS = 1;
 const ARCADE_TIMER_MAX_SECONDS = 300;
@@ -53,6 +54,10 @@ export type DomainOperation =
   | {
       type: "set-arcade-spawn-rate";
       spawnRateMultiplier: number;
+    }
+  | {
+      type: "add-arcade-checkpoint";
+      sceneId?: string;
     }
   | {
       type: "add-treasure-chest-containing-gem";
@@ -266,6 +271,27 @@ const parseDomainOperation = (
         },
       };
     }
+    case "add-arcade-checkpoint":
+      if ("sceneId" in operation && operation.sceneId !== undefined) {
+        const sceneIdValidation = validateOptionalSceneId(
+          operation.sceneId,
+          `${path}.sceneId`,
+          "sceneId",
+        );
+        if (!sceneIdValidation.ok) {
+          return sceneIdValidation;
+        }
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          ...(typeof operation.sceneId === "string"
+            ? { sceneId: operation.sceneId }
+            : {}),
+        },
+      };
     case "add-treasure-chest-containing-gem":
       if ("sceneId" in operation && operation.sceneId !== undefined) {
         const sceneIdValidation = validateOptionalSceneId(
@@ -431,6 +457,8 @@ const convertDomainOperation = (
       return convertArcadeDifficulty(document, operation.preset);
     case "set-arcade-spawn-rate":
       return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
+    case "add-arcade-checkpoint":
+      return convertArcadeCheckpoint(document, operation.sceneId);
     case "add-treasure-chest-containing-gem":
       return convertTreasureChest(document, operation.sceneId);
     case "add-night-forest-scene":
@@ -579,6 +607,50 @@ const convertArcadeSpawnRate = (
   };
 };
 
+const convertArcadeCheckpoint = (
+  document: GameDocument,
+  sceneId: string | undefined,
+): DomainOperationResult => {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!hasArcadeLoop) {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  const targetScene = sceneId
+    ? document.scenes.find((scene) => scene.id === sceneId)
+    : findStartScene(document);
+  if (!targetScene) {
+    return invalidOperation("sceneId", "Domain operation requires a scene.");
+  }
+
+  const position = chooseCheckpointPosition(targetScene);
+  if (!position) {
+    return invalidOperation(
+      "position",
+      "Domain operation requires a checkpoint position in the scene.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "add-arcade-checkpoint",
+        sceneId: targetScene.id,
+        checkpointId: nextEntityId(document, "arcade-checkpoint"),
+        spawnId: nextSpawnId(targetScene, "arcade-checkpoint-spawn"),
+        position,
+        size: { ...GENERATED_CHECKPOINT_SIZE },
+      },
+    ],
+  };
+};
+
 const convertTreasureChest = (
   document: GameDocument,
   sceneId: string | undefined,
@@ -697,6 +769,20 @@ const findStartScene = (document: GameDocument) =>
 
 const findStartScenePlayer = (document: GameDocument) =>
   findStartScene(document)?.entities.find((entity) => entity.kind === "player");
+
+const chooseCheckpointPosition = (scene: GameScene): Vector2 | undefined => {
+  const position = {
+    x: Math.round(scene.world.size.width / 2 - GENERATED_CHECKPOINT_SIZE.width / 2),
+    y: Math.round(scene.world.size.height * 0.68),
+  };
+
+  return rectangleFitsWithinScene(
+    { position, size: GENERATED_CHECKPOINT_SIZE },
+    scene,
+  )
+    ? position
+    : undefined;
+};
 
 const chooseTreasureChestPosition = (scene: GameScene): Vector2 | undefined => {
   const occupiedBounds = scene.entities.flatMap((entity) =>
@@ -873,6 +959,11 @@ const nextEntityId = (document: GameDocument, baseId: string): string => {
 const nextSceneId = (document: GameDocument, baseId: string): string => {
   const sceneIds = new Set(document.scenes.map((scene) => scene.id));
   return nextId(sceneIds, baseId);
+};
+
+const nextSpawnId = (scene: GameScene, baseId: string): string => {
+  const spawnIds = new Set(scene.spawns.map((spawn) => spawn.id));
+  return nextId(spawnIds, baseId);
 };
 
 const nextId = (existingIds: Set<string>, baseId: string): string => {

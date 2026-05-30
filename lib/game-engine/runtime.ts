@@ -277,6 +277,12 @@ const createRetriedRuntimeState = (
   const retried = createRuntimeState(document);
   if (retried.arcade && runtime.arcade) {
     retried.arcade.retryCount = runtime.arcade.retryCount + 1;
+    if (runtime.arcade.activeCheckpoint) {
+      applyCheckpointSpawn(document, retried, runtime.arcade.activeCheckpoint);
+      retried.arcade.activeCheckpoint = {
+        ...runtime.arcade.activeCheckpoint,
+      };
+    }
   }
 
   return retried;
@@ -629,6 +635,21 @@ const processTriggers = (
       continue;
     }
 
+    if (entity.components.checkpoint && runtime.arcade) {
+      const arcadeSystem = getArcadeLoopSystem(document);
+      if (arcadeSystem?.checkpoints?.enabled === true) {
+        runtime.arcade = {
+          ...runtime.arcade,
+          activeCheckpoint: {
+            checkpointId: entity.components.checkpoint.checkpointId,
+            sceneId: scene.id,
+            spawnId: entity.components.checkpoint.spawnId,
+          },
+        };
+      }
+      continue;
+    }
+
     if (entity.components.hazard?.effect === "restart") {
       const spawn = scene.spawns[0];
       if (!spawn) {
@@ -697,6 +718,42 @@ const processTriggers = (
 
   runtime.interactionTargetId = nearestInteraction.entity.id;
   runtime.activePrompt = interaction.prompt;
+};
+
+const applyCheckpointSpawn = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  checkpoint: {
+    sceneId: string;
+    spawnId: string;
+  },
+): boolean => {
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === checkpoint.sceneId,
+  );
+  const spawn = scene?.spawns.find(
+    (candidate) => candidate.id === checkpoint.spawnId,
+  );
+  const player = scene?.entities.find((entity) => entity.kind === "player");
+  if (!scene || !spawn || !player) {
+    return false;
+  }
+
+  runtime.sceneId = scene.id;
+  runtime.playerEntityId = player.id;
+  runtime.player = {
+    position: { ...spawn.position },
+    facing: spawn.facing,
+    animationState: "idle",
+    animationElapsedMs: 0,
+    jumpElapsedMs: 0,
+  };
+  runtime.entitiesById[player.id] =
+    runtime.entitiesById[player.id] ?? createRuntimeEntityState(scene.id, player);
+  runtime.entitiesById[player.id].position = { ...spawn.position };
+  runtime.entitiesById[player.id].active = true;
+
+  return true;
 };
 
 const applyArcadeContact = (
@@ -892,6 +949,13 @@ const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
                     { ...state },
                   ]),
                 ),
+              }
+            : {}),
+          ...(runtime.arcade.activeCheckpoint
+            ? {
+                activeCheckpoint: {
+                  ...runtime.arcade.activeCheckpoint,
+                },
               }
             : {}),
         },

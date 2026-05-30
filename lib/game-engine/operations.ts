@@ -179,6 +179,47 @@ const applyValidatedOperation = (
       };
       return;
     }
+    case "add-arcade-checkpoint": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.checkpoints = { enabled: true };
+      const scene = findScene(document, operation.sceneId);
+      scene.spawns.push({
+        id: operation.spawnId,
+        position: { ...operation.position },
+        facing: "up",
+      });
+      scene.entities.push({
+        id: operation.checkpointId,
+        name: operation.checkpointId
+          .split("-")
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+          .join(" "),
+        kind: "decoration",
+        components: {
+          transform: {
+            position: { ...operation.position },
+            size: { ...operation.size },
+            layer: 7,
+          },
+          visual: {
+            mode: "primitive",
+            shape: "circle",
+            color: "#22c55e",
+            opacity: 1,
+          },
+          collider: {
+            shape: "rectangle",
+            offset: { x: 0, y: 0 },
+            isTrigger: true,
+          },
+          checkpoint: {
+            checkpointId: operation.checkpointId,
+            spawnId: operation.spawnId,
+          },
+        },
+      });
+      return;
+    }
     case "add-inventory-item":
       document.inventory.items.push({
         id: operation.itemId,
@@ -345,6 +386,21 @@ const validateOperation = (
           0.5,
           2,
         ),
+      ];
+    case "add-arcade-checkpoint":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateSceneId(document, operation.sceneId),
+        ...validateUniqueEntityId(
+          document,
+          operation.checkpointId,
+          "checkpointId",
+        ),
+        ...validateId(operation.checkpointId, "checkpointId"),
+        ...validateUniqueSpawnId(document, operation.sceneId, operation.spawnId),
+        ...validateId(operation.spawnId, "spawnId"),
+        ...validatePosition(operation.position, "position"),
+        ...validateSize(operation.size, "size"),
       ];
     case "add-inventory-item":
       return [
@@ -527,18 +583,40 @@ const validateEntityIdInScene = (
 const validateUniqueEntityId = (
   document: GameDocument,
   entityId: string,
+  path = "entityId",
 ): GameDocumentIssue[] =>
   document.scenes.some((scene) =>
     scene.entities.some((entity) => entity.id === entityId),
   )
     ? [
         {
-          path: "entityId",
+          path,
           code: "duplicate_id",
-          message: "Operation entityId must be unique.",
+          message: `Operation ${path} must be unique.`,
         },
       ]
     : [];
+
+const validateUniqueSpawnId = (
+  document: GameDocument,
+  sceneId: string,
+  spawnId: string,
+): GameDocumentIssue[] => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  if (!scene) {
+    return [];
+  }
+
+  return scene.spawns.some((spawn) => spawn.id === spawnId)
+    ? [
+        {
+          path: "spawnId",
+          code: "duplicate_id",
+          message: "Operation spawnId must be unique in the scene.",
+        },
+      ]
+    : [];
+};
 
 const validateVisualEntity = (
   document: GameDocument,
@@ -831,6 +909,31 @@ const validatePosition = (
       path,
       code: "invalid_type",
       message: "Operation position must include finite x and y numbers.",
+    },
+  ];
+};
+
+const validateSize = (value: unknown, path: string): GameDocumentIssue[] => {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "width" in value &&
+    "height" in value &&
+    typeof value.width === "number" &&
+    Number.isFinite(value.width) &&
+    value.width > 0 &&
+    typeof value.height === "number" &&
+    Number.isFinite(value.height) &&
+    value.height > 0
+  ) {
+    return [];
+  }
+
+  return [
+    {
+      path,
+      code: "invalid_type",
+      message: "Operation size must include positive width and height numbers.",
     },
   ];
 };
@@ -1152,6 +1255,8 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Set arcade difficulty to ${operation.preset}.`;
     case "set-arcade-spawn-rate":
       return `Set arcade spawn rate to ${operation.spawnRateMultiplier}.`;
+    case "add-arcade-checkpoint":
+      return `Added arcade checkpoint ${operation.checkpointId}.`;
     case "add-inventory-item":
       return `Added inventory item ${operation.itemId}.`;
     case "add-container":
@@ -1269,6 +1374,7 @@ const cloneComponents = (
   ...(components.spawner
     ? { spawner: { ...components.spawner, lanes: [...components.spawner.lanes] } }
     : {}),
+  ...(components.checkpoint ? { checkpoint: { ...components.checkpoint } } : {}),
   ...(components.interaction
     ? { interaction: { ...components.interaction } }
     : {}),
@@ -1301,6 +1407,7 @@ const cloneGameSystem = (system: GameSystem): GameSystem => {
     retry: { ...system.retry },
     ...(system.timer ? { timer: { ...system.timer } } : {}),
     ...(system.difficulty ? { difficulty: { ...system.difficulty } } : {}),
+    ...(system.checkpoints ? { checkpoints: { ...system.checkpoints } } : {}),
   };
 };
 

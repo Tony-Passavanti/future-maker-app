@@ -58,6 +58,18 @@ async function loadCurrentGameDocument(projectId: string) {
         speedMultiplier?: number;
         spawnRateMultiplier?: number;
       };
+      checkpoints?: { enabled?: boolean };
+    }>;
+    scenes?: Array<{
+      entities?: Array<{
+        id?: string;
+        components?: {
+          checkpoint?: {
+            checkpointId?: string;
+            spawnId?: string;
+          };
+        };
+      }>;
     }>;
   };
 }
@@ -296,4 +308,75 @@ test("Chatty changes arcade difficulty for a Pixi catch/avoid game", async ({
 
   await page.reload();
   await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
+});
+
+test("Chatty adds an arcade checkpoint for a Pixi catch/avoid game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-arcade-checkpoint-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Checkpoint Star Catcher");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Add a checkpoint");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I added an arcade checkpoint.", { exact: true }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Add a checkpoint")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.systems).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "arcade-loop",
+        checkpoints: { enabled: true },
+      }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "arcade-checkpoint-01",
+        components: expect.objectContaining({
+          checkpoint: {
+            checkpointId: "arcade-checkpoint-01",
+            spawnId: "arcade-checkpoint-spawn-01",
+          },
+        }),
+      }),
+    ]),
+  );
+
+  await page.reload();
+  await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
+    "data-arcade-score",
+    "0",
+  );
 });

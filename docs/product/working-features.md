@@ -5,8 +5,8 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 3 final PR plus Phase 4 Slice S5 arcade
-spawner and difficulty support.
+Reflects: starter prompt Phase 3 final PR plus Phase 4 Slice S6 arcade
+checkpoint support.
 
 ---
 
@@ -230,8 +230,9 @@ The current Pixi JSON editor surface shows:
   a bounded countdown timer with requests such as "Set the timer to 45
   seconds"; Chatty can also set bounded arcade difficulty with requests such as
   "Make the arcade harder" and tune spawn rate with requests such as "Make
-  rocks spawn faster"; accepted edits save a new append-only document version,
-  update the live arcade runtime, and persist after reload
+  rocks spawn faster"; Chatty can add a bounded arcade checkpoint with requests
+  such as "Add a checkpoint"; accepted edits save a new append-only document
+  version, update the live arcade runtime, and persist after reload
 - a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
@@ -257,6 +258,10 @@ The current Pixi JSON editor surface shows:
   spawned objects start inactive, use document-defined lane sequences, respect
   bounded active-object caps, and apply `easy` / `normal` / `hard` difficulty
   speed and spawn-rate multipliers during runtime
+- authored Pixi V1 arcade loops can enable checkpoints; touching a checkpoint
+  records a transient play-session restart point, and retry resumes from the
+  latest active checkpoint instead of writing progress into saved document
+  versions
 - the Pixi canvas wrapper exposes arcade score, lives, timer, and status as
   data attributes and shows a compact score/lives/time HUD plus a retry prompt
   when the runtime is in game-over
@@ -465,7 +470,7 @@ Reached via the **Play** button on `/my-account`. Lists the active child's proje
 
 The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with **Game name** and **Starter prompt** fields. Supported safe top-down story-adventure prompts create the first project with the submitted game name and redirect into the editor at `/games/[id]`; deterministic support covers small rescue, find, collect, help, explore, and return-object variants. Supported story prompts seed a simplified prompt-built V1 document with one prompt-shaped scene, helper NPC, quest item, goal, non-rendered scene exit, and solid edge boundaries instead of carrying forward the old Forest Crossing sample structure.
 
-The first supported arcade prompt shape is narrow: prompts like "catch falling stars and avoid rocks" and the representative corpus prompt "make a game where i move a basket to catch eggs but not rocks" create a `pixi-catch-avoid-arcade` V1 document. The generated arcade starter uses the existing Pixi V1 editor/runtime path with an enabled `arcade-loop`, score, lives, retry, normal difficulty, deterministic spawners for one falling catch object and one falling avoid object, and bundled starter assets. Timer-specific starter prompt interpretation, checkpoint, leaderboard, sharing, and live-AI starter interpretation requests still remain deferred until their later slices exist.
+The first supported arcade prompt shape is narrow: prompts like "catch falling stars and avoid rocks" and the representative corpus prompt "make a game where i move a basket to catch eggs but not rocks" create a `pixi-catch-avoid-arcade` V1 document. The generated arcade starter uses the existing Pixi V1 editor/runtime path with an enabled `arcade-loop`, score, lives, retry, normal difficulty, deterministic spawners for one falling catch object and one falling avoid object, and bundled starter assets. Timer-specific starter prompt interpretation, leaderboard, sharing, and live-AI starter interpretation requests still remain deferred; checkpoints are available as a bounded Chatty edit after an arcade game exists.
 
 A constrained or deferred prompt keeps the modal open, displays the starter classification, and lets the user edit the prompt. Each populated card has an **Open editor** link to its project's editor.
 
