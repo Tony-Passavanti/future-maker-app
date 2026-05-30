@@ -52,7 +52,7 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T15:35:45-04:00) Final integration verification passed locally on `feat/starter-prompt-phase-4`.
 - [x] (2026-05-30T15:42:05-04:00) Final integration PR #172 GitHub review found a timerless spawner ticking bug; a red/green GameRenderer regression fixed it.
 - [x] (2026-05-30T15:46:12-04:00) Final integration verification passed again after the PR #172 reviewer fix.
-- [ ] Final integration PR from `feat/starter-prompt-phase-4` to `main` is opened, reviewed, fixed or responded to, and left open unmerged for Tony.
+- [x] (2026-05-30T15:55:37-04:00) Final integration PR #172 from `feat/starter-prompt-phase-4` to `main` was opened, reviewed, fixed/responded to, and left open unmerged for Tony.
 
 ## Parallelization Plan
 
@@ -406,6 +406,13 @@ S6 PR evidence:
     PR: https://github.com/Tony-Passavanti/future-maker-app/pull/171
     Merge commit on feat/starter-prompt-phase-4: f55308f66a8938ce66f1d68e316d84c13f4e1744
     GitHub reviewer signal: chatgpt-codex-connector[bot] +1 at 2026-05-30T19:29:02Z.
+
+Final integration PR evidence:
+
+    PR: https://github.com/Tony-Passavanti/future-maker-app/pull/172
+    Head commit reviewed after fix: 9f32d3ccb05e043b94cbae71ce77215eee44f703
+    GitHub reviewer signal after fix: chatgpt-codex-connector[bot] +1 at 2026-05-30T19:54:05Z.
+    State: open and unmerged for Tony's final review.
 
 S1 local TDD evidence:
 
@@ -886,3 +893,4 @@ The following are out of scope unless Tony explicitly approves a plan change:
 - 2026-05-30, Codex: Recorded final integration local verification before opening the final PR to `main`.
 - 2026-05-30, Codex: Recorded final PR #172 review feedback and the timerless spawner ticking regression fix.
 - 2026-05-30, Codex: Recorded final integration verification after the PR #172 reviewer fix.
+- 2026-05-30, Codex: Marked final PR #172 reviewed and left open, unmerged, for Tony.
