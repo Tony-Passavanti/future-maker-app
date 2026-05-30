@@ -168,7 +168,9 @@ const applyValidatedOperation = (
     }
     case "set-arcade-difficulty": {
       const arcadeSystem = findArcadeLoopSystem(document);
-      arcadeSystem.difficulty = { ...ARCADE_DIFFICULTY_PRESETS[operation.preset] };
+      arcadeSystem.difficulty = {
+        ...ARCADE_DIFFICULTY_PRESETS[operation.preset],
+      };
       return;
     }
     case "set-arcade-spawn-rate": {
@@ -266,6 +268,55 @@ const applyValidatedOperation = (
         },
       });
       return;
+    case "add-inventory-pickup": {
+      const item = findInventoryItem(document, operation.itemId);
+      findScene(document, operation.sceneId).entities.push({
+        id: operation.entityId,
+        name: item.name,
+        kind: "item",
+        components: {
+          transform: {
+            position: { ...operation.position },
+            size: { width: 32, height: 32 },
+            layer: 10,
+          },
+          visual: {
+            mode: "asset",
+            assetId: item.assetId,
+            opacity: 1,
+          },
+          collider: {
+            shape: "rectangle",
+            offset: { x: 0, y: 0 },
+            isTrigger: true,
+          },
+          interaction: {
+            prompt: operation.prompt,
+            action: "collectItem",
+          },
+          inventoryPickup: {
+            itemId: operation.itemId,
+          },
+        },
+      });
+      return;
+    }
+    case "set-goal-required-item": {
+      const goal = findEntityInScene(
+        document,
+        operation.sceneId,
+        operation.entityId,
+      );
+      goal.components.goal = {
+        ...goal.components.goal,
+        requiredItemId: operation.requiredItemId,
+        lockedPrompt: operation.lockedPrompt,
+        ...(operation.successPrompt === undefined
+          ? {}
+          : { successPrompt: operation.successPrompt }),
+      };
+      return;
+    }
     case "add-scene-from-template":
       document.scenes.push(createSceneFromTemplate(document, operation));
       return;
@@ -397,7 +448,11 @@ const validateOperation = (
           "checkpointId",
         ),
         ...validateId(operation.checkpointId, "checkpointId"),
-        ...validateUniqueSpawnId(document, operation.sceneId, operation.spawnId),
+        ...validateUniqueSpawnId(
+          document,
+          operation.sceneId,
+          operation.spawnId,
+        ),
         ...validateId(operation.spawnId, "spawnId"),
         ...validatePosition(operation.position, "position"),
         ...validateSize(operation.size, "size"),
@@ -422,6 +477,38 @@ const validateOperation = (
         ...validatePosition(operation.position, "position"),
         ...validateNonEmptyString(operation.prompt, "prompt"),
         ...validateRewardItemIds(document, operation.rewardItemIds),
+      ];
+    case "add-inventory-pickup":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateUniqueEntityId(document, operation.entityId),
+        ...validateId(operation.entityId, "entityId"),
+        ...validateInventoryItemId(document, operation.itemId),
+        ...validatePosition(operation.position, "position"),
+        ...validateNonEmptyString(operation.prompt, "prompt"),
+      ];
+    case "set-goal-required-item":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateEntityIdInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...validateGoalEntityInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...validateInventoryItemId(
+          document,
+          operation.requiredItemId,
+          "requiredItemId",
+        ),
+        ...validateNonEmptyString(operation.lockedPrompt, "lockedPrompt"),
+        ...(operation.successPrompt === undefined
+          ? []
+          : validateNonEmptyString(operation.successPrompt, "successPrompt")),
       ];
     case "add-scene-from-template":
       return [
@@ -671,6 +758,49 @@ const validateUniqueInventoryItemId = (
       ]
     : [];
 
+const validateInventoryItemId = (
+  document: GameDocument,
+  itemId: string,
+  path = "itemId",
+): GameDocumentIssue[] => {
+  const idIssues = validateId(itemId, path);
+  if (idIssues.length > 0) {
+    return idIssues;
+  }
+
+  return document.inventory.items.some((item) => item.id === itemId)
+    ? []
+    : [
+        {
+          path,
+          code: "missing_reference",
+          message: "Operation item id must reference an inventory item.",
+        },
+      ];
+};
+
+const validateGoalEntityInScene = (
+  document: GameDocument,
+  sceneId: string,
+  entityId: string,
+): GameDocumentIssue[] => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  const entity = scene?.entities.find((candidate) => candidate.id === entityId);
+  if (!scene || !entity) {
+    return [];
+  }
+
+  return entity.components.goal
+    ? []
+    : [
+        {
+          path: "entityId",
+          code: "missing_component",
+          message: "Operation entity must include a goal component.",
+        },
+      ];
+};
+
 const validateRewardItemIds = (
   document: GameDocument,
   rewardItemIds: string[],
@@ -801,8 +931,7 @@ const validateArcadeTimerEndBehavior = (
         {
           path,
           code: "invalid_value",
-          message:
-            "Operation timer endBehavior must be complete or game-over.",
+          message: "Operation timer endBehavior must be complete or game-over.",
         },
       ];
 
@@ -1203,6 +1332,20 @@ const findEntityInScene = (
   return entity;
 };
 
+const findInventoryItem = (
+  document: GameDocument,
+  itemId: string,
+): GameDocument["inventory"]["items"][number] => {
+  const item = document.inventory.items.find(
+    (candidate) => candidate.id === itemId,
+  );
+  if (!item) {
+    throw new Error(`Inventory item ${itemId} was validated but not found.`);
+  }
+
+  return item;
+};
+
 const findPlayerControlEntity = (
   document: GameDocument,
   entityId: string | undefined,
@@ -1261,6 +1404,10 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Added inventory item ${operation.itemId}.`;
     case "add-container":
       return `Added container ${operation.entityId}.`;
+    case "add-inventory-pickup":
+      return `Added inventory pickup ${operation.entityId}.`;
+    case "set-goal-required-item":
+      return `Set goal ${operation.entityId} required item.`;
     case "add-scene-from-template":
       return `Added scene ${operation.sceneId}.`;
     case "connect-scenes":
@@ -1372,9 +1519,16 @@ const cloneComponents = (
     ? { fallingMotion: { ...components.fallingMotion } }
     : {}),
   ...(components.spawner
-    ? { spawner: { ...components.spawner, lanes: [...components.spawner.lanes] } }
+    ? {
+        spawner: {
+          ...components.spawner,
+          lanes: [...components.spawner.lanes],
+        },
+      }
     : {}),
-  ...(components.checkpoint ? { checkpoint: { ...components.checkpoint } } : {}),
+  ...(components.checkpoint
+    ? { checkpoint: { ...components.checkpoint } }
+    : {}),
   ...(components.interaction
     ? { interaction: { ...components.interaction } }
     : {}),
@@ -1385,6 +1539,9 @@ const cloneComponents = (
           rewardItemIds: [...components.container.rewardItemIds],
         },
       }
+    : {}),
+  ...(components.inventoryPickup
+    ? { inventoryPickup: { ...components.inventoryPickup } }
     : {}),
   ...(components.dialogue
     ? { dialogue: { lines: [...components.dialogue.lines] } }

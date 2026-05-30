@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: this is the initial Phase 5 ExecPlan draft. Tony has accepted the product and execution decisions recorded below, but implementation should not start until Tony accepts this ExecPlan in chat or through a reviewed planning PR.
+Implementation status: Tony accepted this ExecPlan in chat and Slice S1 is underway on `feat/phase-5-key-door-primitives`.
 
 ## Purpose / Big Picture
 
@@ -23,6 +23,7 @@ Phase 5 does not introduce child-authored dialogue, persistent play progress, li
 - [x] (2026-05-30T16:47:23-04:00) Created the local integration branch `feat/starter-prompt-phase-5` from current `main`.
 - [x] (2026-05-30T16:47:23-04:00) Inspected the current Pixi V1 contracts in `lib/game-engine/types.ts`, `lib/game-engine/document.ts`, `lib/game-engine/runtime.ts`, `lib/game-engine/operations.ts`, `lib/game-engine/render.ts`, `lib/game-engine/domainOperations.ts`, and `lib/starter-prompts/**`.
 - [x] (2026-05-30T16:47:23-04:00) Created this initial Phase 5 ExecPlan draft.
+- [x] (2026-05-30T17:07:19-04:00) Started Slice S1 on `feat/phase-5-key-door-primitives` and added key-door document/runtime primitives: `inventoryPickup`, `collectItem`, goal `requiredItemId`, same-scene item-source validation, pickup collection runtime behavior, locked-goal prompts, and primitive document operations for pickups and item-gated goals.
 
 ## Parallelization Plan
 
@@ -354,3 +355,4 @@ Safety and privacy boundaries:
 ## Change Notes
 
 - 2026-05-30, Codex: Created the initial Phase 5 ExecPlan draft after Tony accepted the Phase 5 planning decisions in chat. The plan is intentionally serial and starts with a key-door item quest loop before starter prompt support, Chatty edits, repair, or bounded AI-generated support text.
+- 2026-05-30, Codex: Implemented the first S1 primitive layer locally. This slice intentionally added `add-inventory-pickup` and `set-goal-required-item`, but not the higher-level `add-key-door-quest` or `repair-missing-key-for-goal` operations; those remain for later Chatty/repair slices after starter prompt support and validation feedback are in place.

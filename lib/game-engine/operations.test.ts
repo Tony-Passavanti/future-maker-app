@@ -91,6 +91,72 @@ describe("V1 game document operations", () => {
     });
   });
 
+  it("adds an inventory pickup and item-gates a goal atomically", () => {
+    const source = createDefaultGameDocument();
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-inventory-item",
+          itemId: "moon-key",
+          name: "Moon Key",
+          assetId: "gem-01",
+        },
+        {
+          type: "add-inventory-pickup",
+          sceneId: "forest-crossing",
+          entityId: "moon-key-pickup",
+          itemId: "moon-key",
+          position: { x: 96, y: 1056 },
+          prompt: "Pick up Moon Key",
+        },
+        {
+          type: "set-goal-required-item",
+          sceneId: "forest-crossing",
+          entityId: "northeast-exit",
+          requiredItemId: "moon-key",
+          lockedPrompt: "The northeast gate needs the Moon Key.",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const scene = result.document.scenes.find(
+      (candidate) => candidate.id === "forest-crossing",
+    );
+    const pickup = scene?.entities.find(
+      (entity) => entity.id === "moon-key-pickup",
+    );
+    const goal = scene?.entities.find(
+      (entity) => entity.id === "northeast-exit",
+    );
+
+    expect(source.inventory.items).not.toContainEqual(
+      expect.objectContaining({ id: "moon-key" }),
+    );
+    expect(pickup).toMatchObject({
+      kind: "item",
+      components: {
+        interaction: {
+          prompt: "Pick up Moon Key",
+          action: "collectItem",
+        },
+        inventoryPickup: {
+          itemId: "moon-key",
+        },
+      },
+    });
+    expect(goal?.components.goal).toMatchObject({
+      requiredItemId: "moon-key",
+      lockedPrompt: "The northeast gate needs the Moon Key.",
+    });
+  });
+
   it("leaves the source document unchanged when an operation envelope fails", () => {
     const source = createDefaultGameDocument();
 

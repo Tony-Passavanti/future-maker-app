@@ -267,6 +267,89 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("rejects inventory pickups that reference missing inventory items", () => {
+    const document = createDefaultGameDocument();
+    const pickupIndex = document.scenes[0].entities.length;
+    document.scenes[0].entities.push({
+      id: "ghost-key-pickup",
+      name: "Ghost Key",
+      kind: "item",
+      components: {
+        transform: {
+          position: { x: 96, y: 1056 },
+          size: { width: 32, height: 32 },
+          layer: 10,
+        },
+        visual: {
+          mode: "asset",
+          assetId: "gem-01",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        interaction: {
+          prompt: "Pick up Ghost Key",
+          action: "collectItem",
+        },
+        inventoryPickup: {
+          itemId: "ghost-key",
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected missing inventory item reference to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_reference",
+          path: `scenes[0].entities[${pickupIndex}].components.inventoryPickup.itemId`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects a locked goal whose required key is not available", () => {
+    const document = createDefaultGameDocument();
+    document.inventory.items.push({
+      id: "moon-key",
+      name: "Moon Key",
+      assetId: "gem-01",
+    });
+    const goalIndex = document.scenes[0].entities.findIndex(
+      (entity) => entity.id === "northeast-exit",
+    );
+    expect(goalIndex).toBeGreaterThanOrEqual(0);
+
+    document.scenes[0].entities[goalIndex].components.goal = {
+      ...document.scenes[0].entities[goalIndex].components.goal,
+      requiredItemId: "moon-key",
+      lockedPrompt: "The northeast gate needs the Moon Key.",
+    };
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected unavailable required key to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_required_item_source",
+          path: `scenes[0].entities[${goalIndex}].components.goal.requiredItemId`,
+        }),
+      ]),
+    );
+  });
+
   it("preserves a valid asset reference", () => {
     const result = normalizeGameDocument(createDefaultGameDocument());
 

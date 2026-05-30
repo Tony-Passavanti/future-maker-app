@@ -116,6 +116,7 @@ export type EntityComponents = {
   checkpoint?: CheckpointComponent;
   interaction?: InteractionComponent;
   container?: ContainerComponent;
+  inventoryPickup?: InventoryPickupComponent;
   dialogue?: DialogueComponent;
 };
 
@@ -173,6 +174,9 @@ export type CollectibleComponent = {
 export type GoalComponent = {
   targetSceneId?: string;
   targetSpawnId?: string;
+  requiredItemId?: string;
+  lockedPrompt?: string;
+  successPrompt?: string;
 };
 
 export type HazardComponent = {
@@ -208,13 +212,17 @@ export type CheckpointComponent = {
 
 export type InteractionComponent = {
   prompt: string;
-  action: "showDialogue" | "openContainer";
+  action: "showDialogue" | "openContainer" | "collectItem";
 };
 
 export type ContainerComponent = {
   closedAssetId: string;
   openAssetId: string;
   rewardItemIds: string[];
+};
+
+export type InventoryPickupComponent = {
+  itemId: string;
 };
 
 export type DialogueComponent = {
@@ -381,6 +389,22 @@ export type GameDocumentOperation =
       position: Vector2;
       prompt: string;
       rewardItemIds: string[];
+    }
+  | {
+      type: "add-inventory-pickup";
+      sceneId: string;
+      entityId: string;
+      itemId: string;
+      position: Vector2;
+      prompt: string;
+    }
+  | {
+      type: "set-goal-required-item";
+      sceneId: string;
+      entityId: string;
+      requiredItemId: string;
+      lockedPrompt: string;
+      successPrompt?: string;
     }
   | {
       type: "add-scene-from-template";

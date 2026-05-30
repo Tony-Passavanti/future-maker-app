@@ -831,6 +831,15 @@ const normalizeComponents = (
           ),
         }
       : {}),
+    ...(input.inventoryPickup !== undefined
+      ? {
+          inventoryPickup: normalizeInventoryPickup(
+            input.inventoryPickup,
+            `${path}.inventoryPickup`,
+            issues,
+          ),
+        }
+      : {}),
     ...(input.dialogue !== undefined
       ? {
           dialogue: normalizeDialogue(
@@ -1092,6 +1101,33 @@ const normalizeGoal = (
           targetSpawnId: readId(
             input.targetSpawnId,
             `${path}.targetSpawnId`,
+            issues,
+          ),
+        }),
+    ...(input.requiredItemId === undefined
+      ? {}
+      : {
+          requiredItemId: readId(
+            input.requiredItemId,
+            `${path}.requiredItemId`,
+            issues,
+          ),
+        }),
+    ...(input.lockedPrompt === undefined
+      ? {}
+      : {
+          lockedPrompt: readNonEmptyString(
+            input.lockedPrompt,
+            `${path}.lockedPrompt`,
+            issues,
+          ),
+        }),
+    ...(input.successPrompt === undefined
+      ? {}
+      : {
+          successPrompt: readNonEmptyString(
+            input.successPrompt,
+            `${path}.successPrompt`,
             issues,
           ),
         }),
@@ -1367,6 +1403,28 @@ const normalizeContainer = (
       `${path}.rewardItemIds`,
       issues,
     ),
+  };
+};
+
+const normalizeInventoryPickup = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["inventoryPickup"] => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Inventory pickup must be an object.",
+    );
+    return {
+      itemId: "",
+    };
+  }
+
+  return {
+    itemId: readId(input.itemId, `${path}.itemId`, issues),
   };
 };
 
@@ -1997,6 +2055,60 @@ const validateEntityReferences = (
   }
 
   if (
+    entity.components.interaction?.action === "collectItem" &&
+    !entity.components.inventoryPickup
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.inventoryPickup`,
+      "missing_component",
+      "Entities with collectItem interactions must include inventory pickup data.",
+    );
+  }
+
+  if (entity.components.inventoryPickup && !entity.components.interaction) {
+    addIssue(
+      issues,
+      `${path}.components.interaction`,
+      "missing_component",
+      "Inventory pickups must include an interaction.",
+    );
+  }
+
+  if (
+    entity.components.inventoryPickup &&
+    entity.components.interaction?.action !== "collectItem"
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.interaction.action`,
+      "invalid_value",
+      "Inventory pickups must use collectItem interactions.",
+    );
+  }
+
+  if (entity.components.inventoryPickup && !entity.components.collider) {
+    addIssue(
+      issues,
+      `${path}.components.collider`,
+      "missing_component",
+      "Inventory pickups must include a trigger collider.",
+    );
+  }
+
+  if (
+    entity.components.inventoryPickup &&
+    entity.components.collider?.isTrigger !== true
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.collider.isTrigger`,
+      "invalid_value",
+      "Inventory pickup colliders must be triggers.",
+    );
+  }
+
+  if (
     entity.components.hazard?.effect === "lose-life" &&
     !entity.components.arcadeObject
   ) {
@@ -2238,6 +2350,36 @@ const validateEntityReferences = (
       "Goal targetSpawnId must reference a spawn in the target scene.",
     );
   }
+  if (goal?.requiredItemId && !inventoryItemIds.has(goal.requiredItemId)) {
+    addIssue(
+      issues,
+      `${path}.components.goal.requiredItemId`,
+      "missing_reference",
+      "Goal requiredItemId must reference an inventory item.",
+    );
+  }
+  if (
+    goal?.requiredItemId &&
+    inventoryItemIds.has(goal.requiredItemId) &&
+    !hasInventoryItemSourceInScene(scene, goal.requiredItemId)
+  ) {
+    addIssue(
+      issues,
+      `${path}.components.goal.requiredItemId`,
+      "missing_required_item_source",
+      "Locked goals must have a pickup or container reward for the required item in the same scene.",
+    );
+  }
+
+  const inventoryPickup = entity.components.inventoryPickup;
+  if (inventoryPickup && !inventoryItemIds.has(inventoryPickup.itemId)) {
+    addIssue(
+      issues,
+      `${path}.components.inventoryPickup.itemId`,
+      "missing_reference",
+      "Inventory pickup itemId must reference an inventory item.",
+    );
+  }
 
   const container = entity.components.container;
   if (container) {
@@ -2298,6 +2440,16 @@ const validateEntityReferences = (
     );
   }
 };
+
+const hasInventoryItemSourceInScene = (
+  scene: GameScene,
+  itemId: string,
+): boolean =>
+  scene.entities.some(
+    (candidate) =>
+      candidate.components.inventoryPickup?.itemId === itemId ||
+      candidate.components.container?.rewardItemIds.includes(itemId),
+  );
 
 const validateRequiredComponents = (
   kind: GameEntityKind,
@@ -2485,7 +2637,11 @@ const readInteractionAction = (
   path: string,
   issues: GameDocumentIssue[],
 ): NonNullable<EntityComponents["interaction"]>["action"] => {
-  if (input === "showDialogue" || input === "openContainer") {
+  if (
+    input === "showDialogue" ||
+    input === "openContainer" ||
+    input === "collectItem"
+  ) {
     return input;
   }
 
