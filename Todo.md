@@ -265,6 +265,21 @@ Cut in this order if running out of runway:
 3. Visual polish pass (Day 9) compresses to 2 hours.
 4. If Day 7 slips: Chatty ships with a hardcoded edit menu (buttons, not chat) for the demo.
 
+## Post-MVP cleanup backlog
+
+Captured so these follow-up items are not lost. Each item should become its own
+focused implementation slice with the normal Plan -> Implement -> Review loop
+when picked up.
+
+- **Adult account navigation:** remove the `My Games` header link when the user
+  is viewing only the adult account surface, because it currently jumps directly
+  to the active child's games.
+- **Game viewport sizing:** expand the game screen's visible play area so the
+  rendered viewport matches the available page or game-section space instead of
+  showing a small cropped portion of the larger map.
+- **Editor-mode playability:** explore allowing the game to be played directly
+  from the editor preview instead of requiring full-screen play mode.
+
 ## May 3 MVP scope (locked — see `docs/product/mvp-plan.md`)
 
 - Platformer template only. No freeform AI code gen. No top-down template.
