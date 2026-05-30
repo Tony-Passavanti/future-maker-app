@@ -257,6 +257,13 @@ describe("starter prompt deterministic generation", () => {
     const scene = normalized.document.scenes[0];
     const player = scene.entities.find((entity) => entity.id === "player");
 
+    expect(scene.exits).toEqual([
+      {
+        id: "story-exit",
+        position: { x: 568, y: 96 },
+        size: { width: 48, height: 64 },
+      },
+    ]);
     expect(scene.entities).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

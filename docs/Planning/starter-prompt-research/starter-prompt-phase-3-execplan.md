@@ -115,6 +115,7 @@ This phase does not add live AI to the New Game modal, add new game genres, crea
 - [x] (2026-05-29T02:14-04:00) S7 final integration verification passed on `feat/starter-prompt-phase-3`: focused Vitest matrix, focused Playwright matrix, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 - [x] (2026-05-29T02:19-04:00) Final PR #165 GitHub review found generated Pixi image props could be placed offscreen in new prompt-built 640x480 starter worlds; added a failing image-preview regression and clamped generated prop placement to the current scene bounds.
 - [x] (2026-05-29T02:26-04:00) Final PR #165 follow-up verification passed: focused image-preview Vitest, focused image-accept Playwright, expanded focused Playwright matrix, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] (2026-05-30T09:25-04:00) Final PR #165 follow-up verification passed after adding an unconnected prompt-built starter exit for Chatty's night-forest scene operation: focused domain/starter Vitest, focused night-forest Playwright, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 
 ## Parallelization Plan
 
@@ -1282,6 +1283,32 @@ S7 final integration verification evidence:
     npx tsc --noEmit: exited 0
     git diff --check: exited 0
 
+    Final PR third GitHub review finding:
+    P2 - Prompt-built starter scenes had `exits: []`, so Chatty's bounded `add-night-forest-scene` operation could not find an unconnected exit in prompt-built games.
+
+    Prompt-built night-forest red result:
+    npx vitest run lib/game-engine/domainOperations.test.ts -t "adds a night forest scene from prompt-built starter documents"
+    FAIL  lib/game-engine/domainOperations.test.ts > V1 domain operation helpers > adds a night forest scene from prompt-built starter documents
+    AssertionError: expected false to be true
+
+    Prompt-built night-forest green result:
+    npx vitest run lib/game-engine/domainOperations.test.ts -t "adds a night forest scene from prompt-built starter documents"
+    Test Files  1 passed (1)
+    Tests  1 passed | 13 skipped
+
+    Prompt-built night-forest focused verification:
+    npx vitest run lib/game-engine/domainOperations.test.ts lib/starter-prompts/starterGeneration.test.ts
+    Test Files  2 passed (2)
+    Tests  33 passed (33)
+    npx playwright test tests/e2e/pixi-chatty-night-forest.spec.ts
+    1 passed
+
+    Prompt-built night-forest full verification:
+    npm test: Test Files  55 passed (55), Tests  365 passed (365)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in this initiative unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Supabase helpers, existing app UI primitives, and existing event logging helpers.
@@ -1382,3 +1409,4 @@ S6 may extend `SendPixiChattyMessageResult` to return safe validation details fo
 - 2026-05-28, Codex: Started S2 after S1 merged. The generated V1 starter document now uses a prompt-built one-scene document instead of carrying forward the old Forest Crossing sample structure.
 - 2026-05-29, Codex: Addressed final PR review feedback by deriving Chatty treasure-chest fallback placement from the current Pixi scene bounds so prompt-built 640x480 starter worlds do not save offscreen generated chests.
 - 2026-05-30, Codex: Addressed user-reported prompt banner readability by rendering active Pixi prompt text as high-contrast centered text on the message panel.
+- 2026-05-30, Codex: Addressed final PR review feedback by adding an unconnected prompt-built starter exit so Chatty's night-forest scene operation can connect a new scene from prompt-built games.

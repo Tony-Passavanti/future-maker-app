@@ -1,6 +1,10 @@
 import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
 import { createBundledStarterAssets } from "@/lib/game-engine/assets";
-import type { GameDocument, GameEntity } from "@/lib/game-engine/types";
+import type {
+  ExitTrigger,
+  GameDocument,
+  GameEntity,
+} from "@/lib/game-engine/types";
 
 import { STARTER_PROMPT_FIXTURES } from "./fixtures";
 import {
@@ -208,7 +212,7 @@ function buildPixiStarterDocument({
             facing: "right",
           },
         ],
-        exits: [],
+        exits: [makeStoryExit()],
         entities: [
           makePlayer(plan.intentFrame.playerRole),
           makeHelperNpc(helperLabel, objectiveLabel),
@@ -659,6 +663,14 @@ function makeStoryGoal(name: string): GameEntity {
       },
       goal: {},
     },
+  };
+}
+
+function makeStoryExit(): ExitTrigger {
+  return {
+    id: "story-exit",
+    position: { x: 568, y: 96 },
+    size: { width: 48, height: 64 },
   };
 }
 

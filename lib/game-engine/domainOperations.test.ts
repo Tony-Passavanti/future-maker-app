@@ -351,6 +351,53 @@ describe("V1 domain operation helpers", () => {
     ]);
   });
 
+  it("adds a night forest scene from prompt-built starter documents", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt: "make a story game about a dragon who lost its fire",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected supported starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-night-forest-scene",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "add-scene-from-template",
+        sceneId: "night-forest-01",
+        name: "Night Forest",
+        themeId: "night-forest",
+        sourceSceneId: "story-starter",
+      },
+      {
+        type: "connect-scenes",
+        fromSceneId: "story-starter",
+        exitId: "story-exit",
+        toSceneId: "night-forest-01",
+        targetSpawnId: "player-start",
+      },
+    ]);
+  });
+
   it("rejects unsupported domain operations without throwing", () => {
     const result = convertDomainOperationsToDocumentOperations(
       createDefaultGameDocument(),
