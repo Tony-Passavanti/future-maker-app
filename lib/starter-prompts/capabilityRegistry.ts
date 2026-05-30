@@ -145,6 +145,20 @@ export const STARTER_PROMPT_CAPABILITIES = [
     childFacingSubstitute: null,
   },
   {
+    id: "pixi-key-door-story-puzzle",
+    name: "Key-door story puzzle",
+    status: "supported_now",
+    categoryIds: ["story-adventure-rpg", "puzzle-logic"],
+    requiredRuntimeSystems: [
+      "inventory-pickups",
+      "item-gated-goals",
+      "top-down-movement",
+    ],
+    rationale:
+      "Pixi V1 now supports visible inventory pickups and goals that require a collected item before completion.",
+    childFacingSubstitute: null,
+  },
+  {
     id: "pixi-scene-transitions",
     name: "Scene transitions",
     status: "supported_now",
