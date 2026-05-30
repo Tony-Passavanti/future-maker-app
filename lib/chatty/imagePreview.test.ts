@@ -19,6 +19,7 @@ import {
 } from "./imagePreview";
 import { createDefaultGameDocument } from "../game-engine/defaultDocument";
 import { saveGameDocumentForUser } from "../game-engine/saveDocument";
+import { buildStarterPromptCreationOutcome } from "../starter-prompts/starterGeneration";
 
 const admin = createAdminClient();
 const password = "correct-horse-battery-staple";
@@ -419,6 +420,10 @@ describe("generateChattyImagePreviewForUser", () => {
     );
 
     expect(result.reply).toBe("I added the image to your Pixi game.");
+    expect(result.savedVersion.version).toBe(saved.version + 1);
+    expect(result.savedVersion.versionId).toMatch(
+      /^[0-9a-f-]{36}$/i,
+    );
     expect(result.document.title).toBe("Unsaved Mushroom Forest");
     expect(generatedAsset).toMatchObject({
       id: "generated-prop-01",
@@ -441,6 +446,64 @@ describe("generateChattyImagePreviewForUser", () => {
       storagePath: "previews/project-1/sprite.svg",
       contentType: "image/svg+xml",
     });
+  });
+
+  test("places accepted Pixi image props inside prompt-built starter worlds", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const starter = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt: "make a story game about a dragon who lost its fire",
+      ageBand: "8-10",
+    });
+    if (starter.kind !== "create") {
+      throw new Error("Expected prompt-built starter document.");
+    }
+
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: starter.document,
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: saved.document,
+    });
+    if (!result.ok) {
+      throw new Error(`accept failed: ${result.error}`);
+    }
+
+    const startScene = result.document.scenes.find(
+      (scene) => scene.id === result.document.startSceneId,
+    );
+    const generatedEntity = startScene?.entities.find((entity) =>
+      entity.id.startsWith("generated-prop-"),
+    );
+    const transform = generatedEntity?.components.transform;
+
+    expect(transform).toBeDefined();
+    expect(transform!.position.x).toBeGreaterThanOrEqual(0);
+    expect(transform!.position.y).toBeGreaterThanOrEqual(0);
+    expect(transform!.position.x + transform!.size.width).toBeLessThanOrEqual(
+      startScene!.world.size.width,
+    );
+    expect(transform!.position.y + transform!.size.height).toBeLessThanOrEqual(
+      startScene!.world.size.height,
+    );
   });
 
   test("does not promote a Pixi image when the current document is invalid", async () => {

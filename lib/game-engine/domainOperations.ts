@@ -11,6 +11,7 @@ import type {
 } from "./types";
 
 const GENERATED_CHEST_SIZE = { width: 56, height: 40 } as const;
+const TREASURE_CHEST_SCENE_PADDING = 48;
 const TREASURE_CHEST_CANDIDATE_POSITIONS = [
   { x: 544, y: 992 },
   { x: 608, y: 992 },
@@ -68,7 +69,10 @@ export const convertDomainOperationsToDocumentOperations = (
   const operations: GameDocumentOperation[] = [];
   let validationDocument = normalized.document;
 
-  for (const [index, operation] of parsedEnvelope.envelope.operations.entries()) {
+  for (const [
+    index,
+    operation,
+  ] of parsedEnvelope.envelope.operations.entries()) {
     const converted = convertDomainOperation(validationDocument, operation);
     if (!converted.ok) {
       return prefixIssues(converted.issues, `operations[${index}]`);
@@ -261,7 +265,8 @@ const convertPlayerJump = (document: GameDocument): DomainOperationResult => {
     return invalidOperation("player", "Domain operation requires a player.");
   }
 
-  const currentJumpHeight = player.components.playerControl.jumpVisualHeight ?? 64;
+  const currentJumpHeight =
+    player.components.playerControl.jumpVisualHeight ?? 64;
 
   return {
     ok: true,
@@ -351,7 +356,10 @@ const convertNightForest = (
     ? document.scenes.find((scene) => scene.id === fromSceneId)
     : findStartScene(document);
   if (!fromScene) {
-    return invalidOperation("fromSceneId", "Domain operation requires a scene.");
+    return invalidOperation(
+      "fromSceneId",
+      "Domain operation requires a scene.",
+    );
   }
 
   const exit = fromScene.exits.find((candidate) => !candidate.targetSceneId);
@@ -396,15 +404,87 @@ const chooseTreasureChestPosition = (scene: GameScene): Vector2 | undefined => {
     getTreasureChestPlacementBlocker(entity),
   );
 
-  return TREASURE_CHEST_CANDIDATE_POSITIONS.find(
+  return treasureChestCandidatePositions(scene).find(
     (position) =>
+      rectangleFitsWithinScene(
+        { position, size: GENERATED_CHEST_SIZE },
+        scene,
+      ) &&
       !occupiedBounds.some((bounds) =>
-        rectanglesOverlap(
-          { position, size: GENERATED_CHEST_SIZE },
-          bounds,
-        ),
+        rectanglesOverlap({ position, size: GENERATED_CHEST_SIZE }, bounds),
       ),
   );
+};
+
+const treasureChestCandidatePositions = (scene: GameScene): Vector2[] => {
+  const fixedCandidates = TREASURE_CHEST_CANDIDATE_POSITIONS.filter(
+    (position) =>
+      rectangleFitsWithinScene({ position, size: GENERATED_CHEST_SIZE }, scene),
+  );
+  if (fixedCandidates.length === TREASURE_CHEST_CANDIDATE_POSITIONS.length) {
+    return [...fixedCandidates];
+  }
+
+  return uniquePositions([
+    ...fixedCandidates,
+    ...TREASURE_CHEST_FALLBACK_RATIOS.map((ratio) =>
+      treasureChestPositionFromSceneRatio(scene, ratio),
+    ),
+  ]);
+};
+
+const TREASURE_CHEST_FALLBACK_RATIOS = [
+  { x: 0.72, y: 0.72 },
+  { x: 0.55, y: 0.72 },
+  { x: 0.38, y: 0.72 },
+  { x: 0.72, y: 0.55 },
+  { x: 0.52, y: 0.55 },
+  { x: 0.32, y: 0.55 },
+] as const;
+
+const treasureChestPositionFromSceneRatio = (
+  scene: GameScene,
+  ratio: { x: number; y: number },
+): Vector2 => {
+  const maxX = Math.max(0, scene.world.size.width - GENERATED_CHEST_SIZE.width);
+  const maxY = Math.max(
+    0,
+    scene.world.size.height - GENERATED_CHEST_SIZE.height,
+  );
+  const minX = Math.min(TREASURE_CHEST_SCENE_PADDING, maxX);
+  const minY = Math.min(TREASURE_CHEST_SCENE_PADDING, maxY);
+  const maxInteriorX = Math.max(minX, maxX - minX);
+  const maxInteriorY = Math.max(minY, maxY - minY);
+
+  return {
+    x: clamp(
+      Math.round(
+        scene.world.size.width * ratio.x - GENERATED_CHEST_SIZE.width / 2,
+      ),
+      minX,
+      maxInteriorX,
+    ),
+    y: clamp(
+      Math.round(
+        scene.world.size.height * ratio.y - GENERATED_CHEST_SIZE.height / 2,
+      ),
+      minY,
+      maxInteriorY,
+    ),
+  };
+};
+
+const uniquePositions = (positions: Vector2[]): Vector2[] => {
+  const seen = new Set<string>();
+  return positions.filter((position) => {
+    const key = `${position.x}:${position.y}`;
+    if (seen.has(key)) {
+      return false;
+    }
+
+    seen.add(key);
+    return true;
+  });
 };
 
 const getTreasureChestPlacementBlocker = (
@@ -426,7 +506,8 @@ const getTreasureChestPlacementBlocker = (
 
   if (collider.shape === "circle") {
     const radius =
-      collider.radius ?? Math.min(transform.size.width, transform.size.height) / 2;
+      collider.radius ??
+      Math.min(transform.size.width, transform.size.height) / 2;
     return [
       {
         position: {
@@ -460,6 +541,15 @@ const getTreasureChestPlacementBlocker = (
   ];
 };
 
+const rectangleFitsWithinScene = (
+  bounds: { position: Vector2; size: Size2 },
+  scene: GameScene,
+) =>
+  bounds.position.x >= 0 &&
+  bounds.position.y >= 0 &&
+  bounds.position.x + bounds.size.width <= scene.world.size.width &&
+  bounds.position.y + bounds.size.height <= scene.world.size.height;
+
 const rectanglesOverlap = (
   first: { position: Vector2; size: Size2 },
   second: { position: Vector2; size: Size2 },
@@ -469,9 +559,14 @@ const rectanglesOverlap = (
   first.position.y < second.position.y + second.size.height &&
   first.position.y + first.size.height > second.position.y;
 
+const clamp = (value: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, value));
+
 const nextEntityId = (document: GameDocument, baseId: string): string => {
   const entityIds = new Set(
-    document.scenes.flatMap((scene) => scene.entities.map((entity) => entity.id)),
+    document.scenes.flatMap((scene) =>
+      scene.entities.map((entity) => entity.id),
+    ),
   );
   return nextId(entityIds, baseId);
 };

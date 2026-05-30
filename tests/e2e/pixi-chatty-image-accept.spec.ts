@@ -78,6 +78,12 @@ test("accepts a generated Pixi prop asset and applies it to the document", async
 
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
+  const starterDialog = page.getByRole("dialog", { name: /start a new game/i });
+  await starterDialog.getByLabel(/game name/i).fill("Mushroom Garden");
+  await starterDialog
+    .getByLabel(/starter prompt/i)
+    .fill("a fairy adventure where i save a lost teddy bear");
+  await starterDialog.getByRole("button", { name: /create game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
   await expect(page.getByTestId("editor-session-id")).toHaveAttribute(
     "data-session-id",

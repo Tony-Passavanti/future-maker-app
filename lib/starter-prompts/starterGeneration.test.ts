@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { normalizeGameDocument } from "@/lib/game-engine/document";
+import { createRuntimeState, stepRuntime } from "@/lib/game-engine/runtime";
 
 import { buildStarterPromptCreationOutcome } from "./starterGeneration";
 
@@ -56,6 +57,437 @@ describe("starter prompt deterministic generation", () => {
       }),
     );
     expect(outcome.document.title).toBe("Teddy Bear Rescue");
+  });
+
+  it("creates Pixi starter documents for safe story-adventure variants", () => {
+    const prompts = [
+      "make a story game about a dragon who lost its fire",
+      "can i make a quest to collect 3 magic feathers",
+      "make a jungle adventure where i explore with animal helpers",
+      "make a forest adventure where animals ask for help",
+      "make a game about a pencil going on a quest to find its eraser",
+      "make a game where a hero returns a lost map to the village",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Story Starter",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("create");
+      if (outcome.kind !== "create") {
+        throw new Error(`Expected supported story variant for: ${prompt}`);
+      }
+
+      expect(outcome.classification).toEqual(
+        expect.objectContaining({
+          supportLevel: "supported_now",
+          primaryCategory: "story-adventure-rpg",
+          safetyDisposition: "allowed",
+          templateId: "pixi-top-down-adventure",
+        }),
+      );
+      expect(outcome.plan.intentFrame.objective).not.toContain(
+        "need a clearer",
+      );
+      expect(outcome.plan.intentFrame.theme).not.toBe("starter adventure");
+      expect(outcome.plan.intentFrame.mechanics).toEqual(
+        expect.arrayContaining(["pixi-top-down-adventure-shell"]),
+      );
+      expect(JSON.stringify(outcome.document)).not.toContain(prompt);
+    }
+  });
+
+  it("builds simplified prompt-shaped Pixi starter documents for supported variants", () => {
+    const prompt = "make a story game about a dragon who lost its fire";
+
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt,
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dragon story prompt to create a document.");
+    }
+
+    expect(outcome.document.id).toBe("prompt-built-starter");
+    expect(outcome.document.scenes).toHaveLength(1);
+    expect(outcome.document.scenes[0]).toEqual(
+      expect.objectContaining({
+        id: "story-starter",
+        name: "Dragon Story Adventure",
+        themeId: "day-forest",
+      }),
+    );
+    expect(outcome.document.scenes[0]?.entities.map((entity) => entity.id)).toEqual([
+      "player",
+      "helper-npc",
+      "quest-item",
+      "story-goal",
+      "boundary-north",
+      "boundary-south",
+      "boundary-west",
+      "boundary-east",
+    ]);
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "helper-npc",
+          name: "Dragon",
+          kind: "npc",
+        }),
+        expect.objectContaining({
+          id: "quest-item",
+          name: "Fire",
+          kind: "collectible",
+        }),
+        expect.objectContaining({
+          id: "story-goal",
+          name: "Find Fire.",
+          kind: "goal",
+        }),
+      ]),
+    );
+    expect(outcome.document.inventory.items).toEqual([
+      expect.objectContaining({
+        id: "quest-token",
+        name: "Fire",
+      }),
+    ]);
+    expect(outcome.document.scenes[0]?.entities.map((entity) => entity.id)).not.toEqual(
+      expect.arrayContaining([
+        "sun-crystal",
+        "moon-crystal",
+        "star-crystal",
+        "treasure-chest-01",
+        "guide-npc",
+      ]),
+    );
+    expect(JSON.stringify(outcome.document)).not.toContain(prompt);
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
+  it("uses a generic guide when a supported prompt has no helper", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Feather Quest",
+      prompt: "can i make a quest to collect 3 magic feathers",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected feather quest prompt to create a document.");
+    }
+
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "helper-npc",
+          name: "Guide",
+          kind: "npc",
+        }),
+        expect.objectContaining({
+          id: "quest-item",
+          name: "3 Magic Feathers",
+          kind: "collectible",
+        }),
+      ]),
+    );
+  });
+
+  it("does not turn player roles into helper NPCs", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Village Map",
+      prompt: "make a game where a hero returns a lost map to the village",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected hero return prompt to create a document.");
+    }
+
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "player",
+          name: "Hero",
+          kind: "player",
+        }),
+        expect.objectContaining({
+          id: "helper-npc",
+          name: "Guide",
+          kind: "npc",
+        }),
+        expect.objectContaining({
+          id: "quest-item",
+          name: "Lost Map",
+          kind: "collectible",
+        }),
+      ]),
+    );
+  });
+
+  it("bounds prompt-built starter scenes with solid edges", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt: "make a story game about a dragon who lost its fire",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dragon story prompt to create a document.");
+    }
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const scene = normalized.document.scenes[0];
+    const player = scene.entities.find((entity) => entity.id === "player");
+
+    expect(scene.exits).toEqual([
+      {
+        id: "story-exit",
+        position: { x: 568, y: 96 },
+        size: { width: 48, height: 64 },
+      },
+    ]);
+    expect(scene.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "boundary-north",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "boundary-south",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "boundary-west",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "boundary-east",
+          kind: "solid",
+          components: expect.objectContaining({
+            solid: { blocksMovement: true },
+            collider: expect.objectContaining({ isTrigger: false }),
+          }),
+        }),
+      ]),
+    );
+
+    if (!player?.components.transform) {
+      throw new Error("Expected generated document to include a player.");
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let step = 0; step < 10; step += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: -1, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+    expect(runtime.entitiesById.player.position.x).toBeGreaterThanOrEqual(0);
+
+    runtime = createRuntimeState(normalized.document);
+    for (let step = 0; step < 30; step += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 1, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+    expect(runtime.entitiesById.player.position.x).toBeLessThanOrEqual(
+      scene.world.size.width - player.components.transform.size.width,
+    );
+  });
+
+  it("keeps unknown safe prompts retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Glitter Blanket",
+      prompt: "make a cozy blanket game with glitter buttons",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error("Expected unknown safe prompt to stay retryable.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps overambitious story prompts retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Huge Quest",
+      prompt:
+        "make a 3D open world story quest where I collect 50 keys while flying and swimming",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error("Expected overambitious story prompt to stay retryable.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps safety-sensitive story prompts retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "School Quest",
+      prompt: "make a story quest where I help my friend who is bullied at school",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error("Expected safety-sensitive story prompt to stay retryable.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps hyphenated overambitious story prompts retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Open World Quest",
+      prompt: "make a 3-D open-world story quest where I collect keys",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error(
+        "Expected hyphenated overambitious story prompt to stay retryable.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps school-setting story prompts retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "School Backpack",
+      prompt: "make a school story quest where I help students find a lost backpack",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error("Expected school-setting story prompt to stay retryable.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps policy-sensitive story prompt variants retryable", () => {
+    const prompts = [
+      "make a story quest like Pokemon where I collect badges from towns",
+      "make a story quest where I collect money to buy upgrades",
+      "make a Zelda-ish story quest where I collect keys",
+      "make a story quest where I collect fifty keys",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Policy Sensitive Story",
+        prompt,
+        ageBand: "11-13",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      if (outcome.kind !== "needs_new_prompt") {
+        throw new Error(
+          `Expected policy-sensitive story prompt to stay retryable: ${prompt}`,
+        );
+      }
+
+      expect(outcome.classification).toEqual(
+        expect.objectContaining({
+          supportLevel: "supported_with_constraints",
+          primaryCategory: "story-adventure-rpg",
+        }),
+      );
+      expect("document" in outcome).toBe(false);
+    }
+  });
+
+  it("keeps accepted story shapes with out-of-scope suffixes retryable", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Keys",
+      prompt:
+        "make a story game about a dragon who lost its fire and collect fifty keys",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("needs_new_prompt");
+    if (outcome.kind !== "needs_new_prompt") {
+      throw new Error(
+        "Expected accepted story shape with extra scope to stay retryable.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+      }),
+    );
+    expect("document" in outcome).toBe(false);
   });
 
   it("returns a retryable classification for deferred prompts", () => {

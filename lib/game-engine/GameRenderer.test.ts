@@ -32,6 +32,8 @@ const pixiMocks = vi.hoisted(() => ({
     x: number;
     y: number;
     alpha: number;
+    style: Record<string, unknown>;
+    anchor: unknown;
   }>,
 }));
 
@@ -109,10 +111,18 @@ vi.mock("pixi.js", () => {
     x = 0;
     y = 0;
     alpha = 1;
+    style: Record<string, unknown> = {};
+    anchor: unknown;
     destroy = vi.fn();
 
-    constructor(options: { text?: string }) {
+    constructor(options: {
+      text?: string;
+      style?: Record<string, unknown>;
+      anchor?: unknown;
+    }) {
       this.text = options.text ?? "";
+      this.style = options.style ?? {};
+      this.anchor = options.anchor;
       pixiMocks.createdTexts.push(this);
     }
   }
@@ -486,6 +496,11 @@ describe("GameRenderer", () => {
         expect.arrayContaining([
           expect.objectContaining({
             text: "Read Sign",
+            style: expect.objectContaining({
+              align: "center",
+              fill: "#f8fafc",
+            }),
+            anchor: { x: 0.5, y: 0.5 },
           }),
         ]),
       );

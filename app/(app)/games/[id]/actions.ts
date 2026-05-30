@@ -10,7 +10,10 @@ import {
   type GenerateChattyImagePreviewResult,
   type RejectChattyImagePreviewResult,
 } from "@/lib/chatty/imagePreview";
-import { pixiAnthropicChattyModelClient } from "@/lib/chatty/pixiAnthropic";
+import {
+  isPixiChattyInvalidEditError,
+  pixiAnthropicChattyModelClient,
+} from "@/lib/chatty/pixiAnthropic";
 import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import {
@@ -26,6 +29,10 @@ import {
   type LogV1ManualOperationInput,
 } from "@/lib/game-engine/logging";
 import { applyGameDocumentOperations } from "@/lib/game-engine/operations";
+import {
+  restoreGameDocumentVersionForUser,
+  type RestoreGameDocumentVersionResult,
+} from "@/lib/game-engine/restoreDocument";
 import {
   saveGameDocumentForUser,
   type SaveGameDocumentResult,
@@ -53,14 +60,40 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type LogV1GameEventResult = { ok: true } | { ok: false; error: string };
+export type PixiChattyValidationFeedback = {
+  title: string;
+  message: string;
+  suggestions: string[];
+};
 export type SendPixiChattyMessageResult =
   | {
       ok: true;
       reply: string;
       document: GameDocument;
-      responseDisposition: "accepted" | "unsupported";
+      responseDisposition: "accepted";
+      savedVersion: { versionId: string; version: number };
     }
-  | { ok: false; error: string };
+  | {
+      ok: true;
+      reply: string;
+      document: GameDocument;
+      responseDisposition: "unsupported";
+    }
+  | {
+      ok: false;
+      error: string;
+      validationFeedback?: PixiChattyValidationFeedback;
+    };
+
+const PIXI_CHATTY_INVALID_EDIT_FEEDBACK: PixiChattyValidationFeedback = {
+  title: "That change did not fit this game.",
+  message:
+    "Try a smaller change like changing the player, adding a treasure, or adding a forest path.",
+  suggestions: [
+    "Make the player faster.",
+    "Add a treasure chest with a gem.",
+  ],
+};
 
 export async function generatePixiChattyImagePreview(
   projectId: string,
@@ -182,6 +215,57 @@ export async function saveGameDocument(
   return result;
 }
 
+export async function restoreGameDocumentVersion(
+  projectId: string,
+  versionId: string,
+  sessionId: string | null = null,
+): Promise<RestoreGameDocumentVersionResult> {
+  const supabase = await createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const admin = createAdminClient();
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+  });
+  const activeSession = await validateActiveSessionForPseudonym(admin, {
+    sessionId,
+    pseudonymId,
+    projectId,
+    requireSession: true,
+  });
+  if (!activeSession.ok) {
+    return activeSession;
+  }
+  if (!activeSession.sessionId) {
+    return { ok: false, error: "Active session not found." };
+  }
+
+  const result = await restoreGameDocumentVersionForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId,
+    versionId,
+    sessionId: activeSession.sessionId,
+  });
+  if (result.ok) {
+    revalidatePath(`/games/${projectId}`);
+    revalidatePath("/my-games");
+  }
+
+  return result;
+}
+
 export async function sendPixiChattyMessage(
   projectId: string,
   document: GameDocument,
@@ -256,6 +340,14 @@ export async function sendPixiChattyMessage(
       document,
     });
   } catch (error) {
+    if (isPixiChattyInvalidEditError(error)) {
+      return {
+        ok: false,
+        error: PIXI_CHATTY_INVALID_EDIT_FEEDBACK.title,
+        validationFeedback: PIXI_CHATTY_INVALID_EDIT_FEEDBACK,
+      };
+    }
+
     return {
       ok: false,
       error: error instanceof Error ? error.message : "Chatty failed.",
@@ -291,7 +383,11 @@ export async function sendPixiChattyMessage(
     modelResult.envelope,
   );
   if (!conversion.ok) {
-    return { ok: false, error: "Chatty returned an invalid edit." };
+    return {
+      ok: false,
+      error: PIXI_CHATTY_INVALID_EDIT_FEEDBACK.title,
+      validationFeedback: PIXI_CHATTY_INVALID_EDIT_FEEDBACK,
+    };
   }
 
   const applied = applyGameDocumentOperations(document, {
@@ -299,7 +395,11 @@ export async function sendPixiChattyMessage(
     operations: conversion.operations,
   });
   if (!applied.ok) {
-    return { ok: false, error: "Chatty returned an invalid edit." };
+    return {
+      ok: false,
+      error: PIXI_CHATTY_INVALID_EDIT_FEEDBACK.title,
+      validationFeedback: PIXI_CHATTY_INVALID_EDIT_FEEDBACK,
+    };
   }
 
   const saveResult = await saveGameDocumentForUser(admin, {
@@ -337,6 +437,10 @@ export async function sendPixiChattyMessage(
     reply: modelResult.reply,
     document: saveResult.document,
     responseDisposition: "accepted",
+    savedVersion: {
+      versionId: saveResult.versionId,
+      version: saveResult.version,
+    },
   };
 }
 

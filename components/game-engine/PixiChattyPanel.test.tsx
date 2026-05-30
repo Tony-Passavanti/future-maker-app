@@ -17,6 +17,7 @@ import {
   sendPixiChattyMessage,
 } from "@/app/(app)/games/[id]/actions";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
+import type { GameDocument } from "@/lib/game-engine/types";
 
 import { PixiChattyPanel } from "./PixiChattyPanel";
 
@@ -77,6 +78,7 @@ describe("PixiChattyPanel", () => {
       reply: longReply,
       document: createDefaultGameDocument(),
       responseDisposition: "accepted",
+      savedVersion: { versionId: "version-2", version: 2 },
     });
 
     render(
@@ -238,5 +240,99 @@ describe("PixiChattyPanel", () => {
     expect((await within(dialog).findByRole("alert")).textContent).toBe(
       "Could not save the generated image.",
     );
+  });
+
+  test("shows safe validation feedback for invalid Chatty edits without changing the document", async () => {
+    const onDocumentChange = vi.fn();
+    vi.mocked(sendPixiChattyMessage).mockResolvedValueOnce({
+      ok: false,
+      error: "That change did not fit this game.",
+      validationFeedback: {
+        title: "That change did not fit this game.",
+        message:
+          "Try a smaller change like changing the player, adding a treasure, or adding a forest path.",
+        suggestions: [
+          "Make the player faster.",
+          "Add a treasure chest with a gem.",
+        ],
+      },
+    } as Awaited<ReturnType<typeof sendPixiChattyMessage>>);
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={createDefaultGameDocument()}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: "Add an impossible treasure chest" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const feedback = await screen.findByRole("alert");
+
+    expect(
+      within(feedback).getByText("That change did not fit this game."),
+    ).toBeTruthy();
+    expect(
+      within(feedback).getByText(
+        "Try a smaller change like changing the player, adding a treasure, or adding a forest path.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(feedback).getByText("Add a treasure chest with a gem."),
+    ).toBeTruthy();
+    expect(screen.queryByText("operations[0]")).toBeNull();
+    expect(onDocumentChange).not.toHaveBeenCalled();
+  });
+
+  test("passes saved version metadata after accepting a Pixi image preview", async () => {
+    const nextDocument = {
+      ...createDefaultGameDocument(),
+      title: "Generated Mushroom Garden",
+    } satisfies GameDocument;
+    const onDocumentChange = vi.fn();
+    vi.mocked(generatePixiChattyImagePreview).mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A friendly mushroom",
+    });
+    vi.mocked(acceptPixiChattyImagePreview).mockResolvedValueOnce({
+      ok: true,
+      reply: "I added the image to your Pixi game.",
+      document: nextDocument,
+      savedVersion: { versionId: "version-2", version: 2 },
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={createDefaultGameDocument()}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: "Draw a friendly mushroom prop" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Generated image preview",
+    });
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: "Use this" }),
+    );
+
+    await waitFor(() => {
+      expect(onDocumentChange).toHaveBeenCalledWith(nextDocument, {
+        versionId: "version-2",
+        version: 2,
+      });
+    });
   });
 });

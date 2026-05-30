@@ -5,8 +5,8 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: chat-only editor and polish integration on
-`feat/chat-only-editor-polish`.
+Reflects: starter prompt Phase 3 final PR on
+`feat/starter-prompt-phase-3`.
 
 ---
 
@@ -206,8 +206,9 @@ The current Pixi JSON editor surface shows:
 - player render frames select idle, walk, and jump image frames from the active
   `hero-sprite` animation manifest, including diagonal facing frames
 - active interaction prompts render inside the Pixi scene using the
-  `message-panel` asset from `GameDocument.assets`; the React prompt node is
-  screen-reader/test-only instead of visible panel chrome
+  `message-panel` asset from `GameDocument.assets` with high-contrast centered
+  prompt text; the React prompt node is screen-reader/test-only instead of
+  visible panel chrome
 - the default starter render frame contains no primitive rectangle/circle
   items, and primitive document visuals are ignored by normal Pixi game-world
   rendering
@@ -224,9 +225,20 @@ The current Pixi JSON editor surface shows:
 - a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported
   structured operations to the live document, saves the new document version,
   and logs the interaction under the active editor session
-- a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
+- a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
+- when Chatty cannot apply a bounded Pixi edit, the child sees a safe
+  validation message with smaller suggested changes; the live document stays
+  unchanged and no new saved version is appended
 - Chatty image-style prompts open the shared generated-image approval dialog; accepting promotes the private preview into public `game-assets` storage, adds a generated Pixi asset manifest entry, and places a decoration entity that references the asset by ID
+- an expandable History panel below Chatty that lists V1 document versions with
+  a current marker and deterministic summaries such as "Created first game" or
+  "Changed player speed"
+- accepted Chatty text and image saves add their new current version to the
+  History panel immediately, without waiting for a reload
+- restoring an older History entry opens a confirmation dialog, saves that
+  document as a new current append-only version, updates the live preview, and
+  leaves the older version rows intact
 
 The V1 Chatty path is isolated from the legacy Platformer Chatty implementation.
 It requires active `ai_logging` consent before calling the Pixi model adapter,
@@ -235,7 +247,11 @@ prompts as encrypted safety events, logs accepted/unsupported responses as
 sanitized `ai_interaction` edit deltas, and persists accepted V1 document edits
 through `game_documents` / `game_document_versions`. Playwright runs with
 `FMS_FAKE_CHATTY=1`, so supported requests such as "Make the character move
-faster" are deterministic and do not call Anthropic.
+faster" are deterministic and do not call Anthropic. The focused validation
+feedback E2E also sets `FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS=1` so fake-only
+bounded invalid operations reach the server validator without using live AI.
+Playwright starts its own dev server instead of reusing an existing one so
+these fake-env safeguards are always active during E2E runs.
 
 The active V1 server action module, `app/(app)/games/[id]/actions.ts`, is now
 limited to V1 document persistence/logging, V1 Chatty structured edits, shared
@@ -250,6 +266,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - Pixi canvas wrapper: `components/game-engine/GameCanvas.tsx`
 - Renderer: `lib/game-engine/GameRenderer.ts`
 - Persistence adapter: `lib/game-engine/saveDocument.ts`
+- Version history/restore helpers:
+  `lib/game-engine/{versionHistory,restoreDocument}.ts`
 - V1 save/logging/session actions: `app/(app)/games/[id]/actions.ts`
 - V1 Pixi model adapter: `lib/chatty/pixiAnthropic.ts`
 - Legacy Platformer/Chatty actions: `app/(app)/games/[id]/legacyPlatformerActions.ts`
@@ -290,6 +308,14 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   submits a V1 Chatty image request, accepts the generated preview, verifies the
   public storage URL is written as a Pixi asset manifest entry, and verifies the
   saved scene references the generated asset by ID.
+- E2E: `npx playwright test tests/e2e/pixi-version-history.spec.ts` - opens a
+  Pixi editor with multiple saved V1 document versions, verifies the History
+  panel summaries/current marker, restores Version 1, and verifies the restore
+  persists as a new current Version 3.
+- E2E: `npx playwright test tests/e2e/pixi-validation-feedback.spec.ts` -
+  submits one valid V1 Chatty scene edit, submits a second invalid scene edit,
+  verifies safe validation guidance, and verifies no additional document version
+  is saved.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
   the starter Pixi canvas mounts with the bundled visual assets, uses the
   quarter-map camera viewport, follows player movement, and has no Pixi asset
@@ -321,6 +347,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   operation deltas.
 - Integration: `npx vitest run lib/game-engine/saveDocument.test.ts` - saves an
   owned V1 document version, reloads it, and rejects another child's project.
+- Integration: `npx vitest run lib/game-engine/versionHistory.test.ts lib/game-engine/restoreDocument.test.ts` -
+  lists owned V1 document versions with summaries and restores an older version
+  as a new append-only current version.
 - Component: `npx vitest run components/game-engine` - covers the V1 editor
   shell, canvas wrapper, Chatty panel accessibility, image dialog behavior, and
   the absence of direct manual game-editing controls.
@@ -407,12 +436,13 @@ Reached via the **Play** button on `/my-account`. Lists the active child's proje
 - Route: `app/(app)/my-games/page.tsx`
 - Action: `app/(app)/my-games/actions.ts` — `createV1ProjectFromStarter` authenticates the parent, resolves the active child, and passes the submitted game name plus starter prompt to the deterministic Phase 2 starter-prompt creation helper. Supported prompts insert a `projects` row (`genre = 'top_down'`, `template_id = 'new-engine-v1'`) using the service role, seed a V1 document through `game_documents` / `game_document_versions`, then `revalidatePath('/my-games')` and redirect into the editor. Constrained, deferred, or blocked prompts return a classification response without creating a project; blocked prompts log encrypted safety content only through the safety-event path.
 
-The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with **Game name** and **Starter prompt** fields. A supported story-adventure prompt creates the first project with the submitted game name and redirects into the editor at `/games/[id]`. A constrained or deferred prompt keeps the modal open, displays the starter classification, and lets the user edit the prompt. Each populated card has an **Open editor** link to its project's editor.
+The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with **Game name** and **Starter prompt** fields. Supported safe top-down story-adventure prompts create the first project with the submitted game name and redirect into the editor at `/games/[id]`; deterministic support covers small rescue, find, collect, help, explore, and return-object variants. Supported prompts now seed a simplified prompt-built V1 document with one prompt-shaped scene, helper NPC, quest item, goal, non-rendered scene exit, and solid edge boundaries instead of carrying forward the old Forest Crossing sample structure. A constrained or deferred prompt keeps the modal open, displays the starter classification, and lets the user edit the prompt. Each populated card has an **Open editor** link to its project's editor.
 
 Route-level loading skeletons render with G7 app-card chrome while `/my-games` and `/games/[id]` stream in during client-side navigation.
 
 **How to test**
 
+- Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, prompt-shaped starter documents, and constrained, deferred, blocked, and unknown-safe retry behavior.
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, starter-modal classification, and supported starter creation cases.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.
 

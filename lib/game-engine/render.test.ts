@@ -341,6 +341,37 @@ describe("V1 game render frame", () => {
     );
   });
 
+  it("renders active prompts with readable centered banner text", () => {
+    const document = createDefaultGameDocument();
+    const runtime = createRuntimeState(document);
+    runtime.activePrompt = "Talk";
+
+    const frame = createRenderFrame(document, runtime);
+    const promptText = frame.items.find(
+      (item) => item.id === "ui:active-prompt:text",
+    );
+    const expectedTextPosition = {
+      x: frame.camera.x + frame.camera.width / 2,
+      y: frame.camera.y + frame.camera.height - 80,
+    };
+
+    expect(promptText).toEqual(
+      expect.objectContaining({
+        type: "text",
+        text: "Talk",
+        align: "center",
+        anchor: { x: 0.5, y: 0.5 },
+        maxWidth: 256,
+        position: expectedTextPosition,
+      }),
+    );
+    if (promptText?.type !== "text") {
+      throw new Error("Expected active prompt text render item.");
+    }
+
+    expect(relativeLuminance(promptText.color)).toBeGreaterThan(0.8);
+  });
+
   it("renders closed containers with their closed asset", () => {
     const result = applyGameDocumentOperations(createDefaultGameDocument(), {
       schemaVersion: 1,
@@ -567,4 +598,28 @@ const paethPredictor = (left: number, up: number, upLeft: number): number => {
     return up;
   }
   return upLeft;
+};
+
+const relativeLuminance = (hexColor: string): number => {
+  const [red, green, blue] = parseHexColor(hexColor).map((channel) => {
+    const scaled = channel / 255;
+    return scaled <= 0.03928
+      ? scaled / 12.92
+      : ((scaled + 0.055) / 1.055) ** 2.4;
+  });
+
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+};
+
+const parseHexColor = (hexColor: string): [number, number, number] => {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hexColor);
+  if (!match) {
+    throw new Error(`Expected a hex color, received ${hexColor}.`);
+  }
+
+  return [
+    Number.parseInt(match[1], 16),
+    Number.parseInt(match[2], 16),
+    Number.parseInt(match[3], 16),
+  ];
 };

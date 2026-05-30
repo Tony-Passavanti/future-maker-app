@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
-import type { GameDocument } from "@/lib/game-engine/types";
+import type { GameDocument, GameScene, Vector2 } from "@/lib/game-engine/types";
 import {
   generateImagePreview,
   type ImagePreviewAssetKind,
@@ -42,7 +42,12 @@ export type AcceptChattyImagePreviewResult =
   | { ok: false; error: string };
 
 export type AcceptPixiChattyImagePreviewResult =
-  | { ok: true; document: GameDocument; reply: string }
+  | {
+      ok: true;
+      document: GameDocument;
+      reply: string;
+      savedVersion: { versionId: string; version: number };
+    }
   | { ok: false; error: string };
 
 export type RejectChattyImagePreviewResult =
@@ -73,6 +78,8 @@ const IMAGE_GENERATION_RATE_LIMIT_ERROR =
   "You've made a few images quickly. Try another image in a few minutes.";
 const AI_LOGGING_CONSENT_ERROR =
   "Chatty is disabled until AI logging consent is granted.";
+const GENERATED_PIXI_PROP_SIZE = 64;
+const GENERATED_PIXI_PROP_FALLBACK_POSITION = { x: 352, y: 896 } as const;
 
 type PreviewTokenPayload = {
   version: typeof PREVIEW_TOKEN_VERSION;
@@ -643,6 +650,10 @@ export async function acceptPixiChattyImagePreviewForUser(
     ok: true,
     document: saveResult.document,
     reply: "I added the image to your Pixi game.",
+    savedVersion: {
+      versionId: saveResult.versionId,
+      version: saveResult.version,
+    },
   };
 }
 
@@ -748,8 +759,11 @@ const addGeneratedPixiPropAsset = (
                   kind: "decoration",
                   components: {
                     transform: {
-                      position: { x: 352, y: 896 },
-                      size: { width: 64, height: 64 },
+                      position: generatedPixiPropPosition(candidate),
+                      size: {
+                        width: GENERATED_PIXI_PROP_SIZE,
+                        height: GENERATED_PIXI_PROP_SIZE,
+                      },
                       layer: 8,
                     },
                     visual: {
@@ -766,6 +780,22 @@ const addGeneratedPixiPropAsset = (
     },
   };
 };
+
+const generatedPixiPropPosition = (scene: GameScene): Vector2 => ({
+  x: clamp(
+    GENERATED_PIXI_PROP_FALLBACK_POSITION.x,
+    0,
+    scene.world.size.width - GENERATED_PIXI_PROP_SIZE,
+  ),
+  y: clamp(
+    GENERATED_PIXI_PROP_FALLBACK_POSITION.y,
+    0,
+    scene.world.size.height - GENERATED_PIXI_PROP_SIZE,
+  ),
+});
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), Math.max(min, max));
 
 const nextGeneratedPixiAssetId = (document: GameDocument) => {
   const assetIds = new Set(document.assets.map((asset) => asset.id));

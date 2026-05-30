@@ -22,7 +22,7 @@ async function signUpAndOnboard(
 async function moveUntil(
   page: import("@playwright/test").Page,
   previewHost: import("@playwright/test").Locator,
-  key: "ArrowDown" | "ArrowRight" | "ArrowUp",
+  key: "ArrowRight" | "ArrowUp",
   predicate: (state: { x: number; y: number; sceneId: string }) => boolean,
   holdMs = 50,
 ) {
@@ -42,30 +42,6 @@ async function moveUntil(
   throw new Error(`Timed out moving ${key}: ${JSON.stringify(state)}.`);
 }
 
-async function moveUpRightUntil(
-  page: import("@playwright/test").Page,
-  previewHost: import("@playwright/test").Locator,
-  predicate: (state: { x: number; y: number; sceneId: string }) => boolean,
-  holdMs = 50,
-) {
-  for (let step = 0; step < 160; step += 1) {
-    const state = await readPreviewState(previewHost);
-    if (predicate(state)) {
-      return;
-    }
-
-    await page.keyboard.down("ArrowRight");
-    await page.keyboard.down("ArrowUp");
-    await page.waitForTimeout(holdMs);
-    await page.keyboard.up("ArrowUp");
-    await page.keyboard.up("ArrowRight");
-    await page.waitForTimeout(25);
-  }
-
-  const state = await readPreviewState(previewHost);
-  throw new Error(`Timed out moving up-right: ${JSON.stringify(state)}.`);
-}
-
 async function readPreviewState(
   previewHost: import("@playwright/test").Locator,
 ) {
@@ -76,26 +52,6 @@ async function readPreviewState(
   };
 }
 
-async function alignBridgeLane(
-  page: import("@playwright/test").Page,
-  previewHost: import("@playwright/test").Locator,
-) {
-  for (let step = 0; step < 20; step += 1) {
-    const { y } = await readPreviewState(previewHost);
-    if (y >= 640 && y <= 660) {
-      return;
-    }
-
-    await page.keyboard.down(y < 640 ? "ArrowDown" : "ArrowUp");
-    await page.waitForTimeout(5);
-    await page.keyboard.up(y < 640 ? "ArrowDown" : "ArrowUp");
-    await page.waitForTimeout(25);
-  }
-
-  const state = await readPreviewState(previewHost);
-  throw new Error(`Timed out aligning bridge lane: ${JSON.stringify(state)}.`);
-}
-
 test("adds a night forest scene and transitions into it", async ({ page }) => {
   test.setTimeout(120_000);
 
@@ -104,6 +60,12 @@ test("adds a night forest scene and transitions into it", async ({ page }) => {
 
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
+  const starterDialog = page.getByRole("dialog", { name: /start a new game/i });
+  await starterDialog.getByLabel(/game name/i).fill("Dragon Fire");
+  await starterDialog
+    .getByLabel(/starter prompt/i)
+    .fill("make a story game about a dragon who lost its fire");
+  await starterDialog.getByRole("button", { name: /create game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
   await expect(page.getByTestId("editor-session-id")).toHaveAttribute(
     "data-session-id",
@@ -118,7 +80,7 @@ test("adds a night forest scene and transitions into it", async ({ page }) => {
   await expect(
     chatty.getByText("I added a night forest level.", { exact: true }),
   ).toBeVisible();
-  await expect(previewHost).toHaveAttribute("data-scene-id", "forest-crossing");
+  await expect(previewHost).toHaveAttribute("data-scene-id", "story-starter");
   await expect(previewHost).toHaveAttribute("data-scene-background", "#8fcf7a");
 
   await page.getByRole("button", { name: "Play", exact: true }).click();
@@ -127,17 +89,17 @@ test("adds a night forest scene and transitions into it", async ({ page }) => {
   const playPreviewHost = playMode.getByTestId("game-engine-canvas-host");
   await expect(playPreviewHost).toHaveAttribute(
     "data-scene-id",
-    "forest-crossing",
+    "story-starter",
   );
 
   await playMode.getByLabel("Playable Pixi game preview").click();
-  await moveUntil(page, playPreviewHost, "ArrowUp", ({ y }) => y <= 655, 15);
-  await alignBridgeLane(page, playPreviewHost);
-  await moveUntil(page, playPreviewHost, "ArrowRight", ({ x }) => x >= 1180);
-  await moveUpRightUntil(
+  await moveUntil(page, playPreviewHost, "ArrowUp", ({ y }) => y <= 112, 15);
+  await moveUntil(
     page,
     playPreviewHost,
+    "ArrowRight",
     ({ sceneId }) => sceneId === "night-forest-01",
+    15,
   );
 
   await expect(playPreviewHost).toHaveAttribute(

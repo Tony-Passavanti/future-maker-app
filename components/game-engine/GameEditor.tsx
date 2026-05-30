@@ -2,19 +2,34 @@
 
 import {
   Boxes,
+  ChevronDown,
   Gamepad2,
   Gem,
+  History,
   MessageCircle,
   Minimize2,
   Play,
+  RotateCcw,
   Sparkles,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 
-import { logV1PlayModeEvent } from "@/app/(app)/games/[id]/actions";
+import {
+  logV1PlayModeEvent,
+  restoreGameDocumentVersion,
+} from "@/app/(app)/games/[id]/actions";
 import { useEditorSessionId } from "@/components/sessions/EditorSessionProvider";
 import { Button } from "@/components/ui/button";
 import type { GameDocument } from "@/lib/game-engine/types";
+import type { GameDocumentVersionSummary } from "@/lib/game-engine/versionHistory";
 
 import { GameCanvas } from "./GameCanvas";
 import { PixiChattyPanel } from "./PixiChattyPanel";
@@ -22,23 +37,44 @@ import { PixiChattyPanel } from "./PixiChattyPanel";
 type GameEditorProps = {
   initialDocument: GameDocument;
   projectId?: string;
+  initialVersionHistory?: GameDocumentVersionSummary[];
 };
 
 type EditorMode = "edit" | "play";
 
-export function GameEditor({ initialDocument, projectId }: GameEditorProps) {
+type SavedDocumentVersion = {
+  versionId: string;
+  version: number;
+};
+
+const RESTORE_UNAVAILABLE_MESSAGE =
+  "Restore is temporarily unavailable. Please try again.";
+
+export function GameEditor({
+  initialDocument,
+  projectId,
+  initialVersionHistory,
+}: GameEditorProps) {
   return (
     <GameEditorStateful
       key={projectId ?? getInitialDocumentIdentityKey(initialDocument)}
       initialDocument={initialDocument}
       projectId={projectId}
+      initialVersionHistory={initialVersionHistory}
     />
   );
 }
 
-function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
+function GameEditorStateful({
+  initialDocument,
+  projectId,
+  initialVersionHistory,
+}: GameEditorProps) {
   const activeSessionId = useEditorSessionId();
   const [document, setDocument] = useState(initialDocument);
+  const [versionHistory, setVersionHistory] = useState(
+    initialVersionHistory ?? [],
+  );
   const [mode, setMode] = useState<EditorMode>("edit");
   const [isChattyPending, setIsChattyPending] = useState(false);
   const playModeEndedRef = useRef(true);
@@ -131,8 +167,32 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
     };
   }, [exitPlayMode, logPlayEndedOnce, mode]);
 
-  function handleChattyDocumentChange(nextDocument: GameDocument) {
+  function handleChattyDocumentChange(
+    nextDocument: GameDocument,
+    savedVersion?: SavedDocumentVersion,
+  ) {
+    const previousDocument = document;
     setDocument(nextDocument);
+    if (!savedVersion) {
+      return;
+    }
+
+    setVersionHistory((current) => [
+      {
+        versionId: savedVersion.versionId,
+        version: savedVersion.version,
+        createdAt: new Date().toISOString(),
+        isCurrent: true,
+        title: `Version ${savedVersion.version}`,
+        summary: summarizeDocumentChange(nextDocument, previousDocument),
+      },
+      ...current
+        .filter((version) => version.versionId !== savedVersion.versionId)
+        .map((version) => ({
+          ...version,
+          isCurrent: false,
+        })),
+    ]);
   }
 
   return (
@@ -234,6 +294,35 @@ function GameEditorStateful({ initialDocument, projectId }: GameEditorProps) {
             />
           ) : null}
 
+          <VersionHistoryPanel
+            projectId={projectId}
+            sessionId={activeSessionId}
+            isChattyPending={isChattyPending}
+            versions={versionHistory}
+            onRestored={({
+              document,
+              restoredFromVersion,
+              newVersion,
+              versionId,
+            }) => {
+              setDocument(document);
+              setVersionHistory((current) => [
+                {
+                  versionId,
+                  version: newVersion,
+                  createdAt: new Date().toISOString(),
+                  isCurrent: true,
+                  title: `Version ${newVersion}`,
+                  summary: `Restored version ${restoredFromVersion}`,
+                },
+                ...current.map((version) => ({
+                  ...version,
+                  isCurrent: false,
+                })),
+              ]);
+            }}
+          />
+
           <SceneContents
             collectibles={collectibles.length}
             interactables={interactables.length}
@@ -306,3 +395,395 @@ const SceneContents = ({
     </dl>
   </div>
 );
+
+function summarizeDocumentChange(
+  nextDocument: GameDocument,
+  previousDocument: GameDocument,
+): string {
+  if (playerSpeed(nextDocument) !== playerSpeed(previousDocument)) {
+    return "Changed player speed";
+  }
+
+  if (nextDocument.scenes.length > previousDocument.scenes.length) {
+    return "Added a scene";
+  }
+
+  if (entityCount(nextDocument) > entityCount(previousDocument)) {
+    return "Added game objects";
+  }
+
+  if (nextDocument.title !== previousDocument.title) {
+    return "Renamed game";
+  }
+
+  return "Saved game version";
+}
+
+function playerSpeed(document: GameDocument): number | null {
+  const startScene = document.scenes.find(
+    (scene) => scene.id === document.startSceneId,
+  );
+  const player = startScene?.entities.find((entity) => entity.kind === "player");
+
+  return player?.components.playerControl?.speed ?? null;
+}
+
+function entityCount(document: GameDocument): number {
+  return document.scenes.reduce(
+    (total, scene) => total + scene.entities.length,
+    0,
+  );
+}
+
+type RestoreOutcome = {
+  document: GameDocument;
+  restoredFromVersion: number;
+  newVersion: number;
+  versionId: string;
+};
+
+const VersionHistoryPanel = ({
+  projectId,
+  sessionId,
+  isChattyPending,
+  versions,
+  onRestored,
+}: {
+  projectId?: string;
+  sessionId: string | null;
+  isChattyPending: boolean;
+  versions: GameDocumentVersionSummary[];
+  onRestored: (outcome: RestoreOutcome) => void;
+}) => {
+  const [isExpanded, setIsExpanded] = useState(true);
+  const [selectedVersion, setSelectedVersion] =
+    useState<GameDocumentVersionSummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isRestoring, setIsRestoring] = useState(false);
+  const [dialogPortalElement] = useState<HTMLDivElement | null>(() => {
+    if (typeof globalThis.document === "undefined") {
+      return null;
+    }
+
+    const portalElement = globalThis.document.createElement("div");
+    portalElement.setAttribute("data-version-history-restore-dialog-root", "");
+    return portalElement;
+  });
+  const historyButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const restoreButtonRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const shouldRestoreFocusRef = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!selectedVersion) {
+      return;
+    }
+
+    if (!previousFocusRef.current) {
+      const activeElement =
+        globalThis.document.activeElement instanceof HTMLElement
+          ? globalThis.document.activeElement
+          : null;
+      previousFocusRef.current =
+        activeElement && activeElement !== globalThis.document.body
+          ? activeElement
+          : historyButtonRef.current;
+    }
+
+    if (!dialogPortalElement) {
+      return;
+    }
+
+    globalThis.document.body.append(dialogPortalElement);
+
+    const hiddenSiblings = Array.from(globalThis.document.body.children)
+      .filter((element) => element !== dialogPortalElement)
+      .map((element) => ({
+        element: element as HTMLElement & { inert?: boolean },
+        ariaHidden: element.getAttribute("aria-hidden"),
+        inert: Boolean((element as HTMLElement & { inert?: boolean }).inert),
+      }));
+
+    for (const { element } of hiddenSiblings) {
+      element.setAttribute("aria-hidden", "true");
+      element.setAttribute("inert", "");
+      element.inert = true;
+    }
+
+    queueMicrotask(() => {
+      (restoreButtonRef.current ?? dialogRef.current)?.focus();
+    });
+
+    return () => {
+      for (const { element, ariaHidden, inert } of hiddenSiblings) {
+        if (ariaHidden === null) {
+          element.removeAttribute("aria-hidden");
+        } else {
+          element.setAttribute("aria-hidden", ariaHidden);
+        }
+        if (inert) {
+          element.setAttribute("inert", "");
+        } else {
+          element.removeAttribute("inert");
+        }
+        element.inert = inert;
+      }
+      if (dialogPortalElement.parentElement) {
+        dialogPortalElement.remove();
+      }
+    };
+  }, [dialogPortalElement, selectedVersion]);
+
+  useLayoutEffect(() => {
+    if (selectedVersion || isRestoring || !shouldRestoreFocusRef.current) {
+      return;
+    }
+
+    const focusTarget =
+      previousFocusRef.current &&
+      globalThis.document.contains(previousFocusRef.current)
+        ? previousFocusRef.current
+        : historyButtonRef.current;
+
+    shouldRestoreFocusRef.current = false;
+    focusTarget?.focus();
+    previousFocusRef.current = null;
+  }, [isRestoring, selectedVersion]);
+
+  function openRestoreDialog(version: GameDocumentVersionSummary) {
+    if (isChattyPending) {
+      return;
+    }
+
+    const activeElement =
+      globalThis.document.activeElement instanceof HTMLElement
+        ? globalThis.document.activeElement
+        : null;
+    previousFocusRef.current =
+      activeElement && activeElement !== globalThis.document.body
+        ? activeElement
+        : historyButtonRef.current;
+    setError(null);
+    setSelectedVersion(version);
+  }
+
+  function closeRestoreDialog() {
+    shouldRestoreFocusRef.current = true;
+    setSelectedVersion(null);
+    setError(null);
+  }
+
+  function handleRestoreDialogKeyDown(
+    event: ReactKeyboardEvent<HTMLDivElement>,
+  ) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (isRestoring) {
+        return;
+      }
+      closeRestoreDialog();
+      return;
+    }
+
+    if (event.key !== "Tab") {
+      return;
+    }
+
+    const focusableElements = Array.from(
+      dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])',
+      ) ?? [],
+    ).filter(
+      (element) =>
+        !element.hasAttribute("disabled") && element.tabIndex !== -1,
+    );
+
+    if (focusableElements.length === 0) {
+      event.preventDefault();
+      dialogRef.current?.focus();
+      return;
+    }
+
+    const currentIndex = focusableElements.indexOf(
+      globalThis.document.activeElement as HTMLElement,
+    );
+    const nextIndex = event.shiftKey
+      ? currentIndex <= 0
+        ? focusableElements.length - 1
+        : currentIndex - 1
+      : currentIndex === -1 || currentIndex === focusableElements.length - 1
+        ? 0
+        : currentIndex + 1;
+
+    event.preventDefault();
+    focusableElements[nextIndex]?.focus();
+  }
+
+  function handleRestore() {
+    if (!projectId || !sessionId || !selectedVersion) {
+      return;
+    }
+
+    setError(null);
+    setIsRestoring(true);
+    void (async () => {
+      try {
+        const result = await restoreGameDocumentVersion(
+          projectId,
+          selectedVersion.versionId,
+          sessionId,
+        );
+        if (!result.ok) {
+          setError(result.error);
+          setIsRestoring(false);
+          return;
+        }
+
+        onRestored({
+          document: result.document,
+          restoredFromVersion: result.restoredFromVersion,
+          newVersion: result.newVersion,
+          versionId: result.versionId,
+        });
+        setIsRestoring(false);
+        closeRestoreDialog();
+      } catch {
+        setError(RESTORE_UNAVAILABLE_MESSAGE);
+        setIsRestoring(false);
+      }
+    })();
+  }
+
+  const restoreDialog = selectedVersion ? (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="restore-version-title"
+        tabIndex={-1}
+        onKeyDown={handleRestoreDialogKeyDown}
+        className="border-border bg-background w-full max-w-sm rounded-lg border p-4 shadow-xl"
+      >
+        <h3
+          id="restore-version-title"
+          className="font-heading text-lg font-semibold"
+        >
+          Restore version {selectedVersion.version}
+        </h3>
+        <p className="text-muted-foreground mt-2 text-sm">
+          A new current version will be saved from this history entry.
+        </p>
+        {error ? (
+          <p role="alert" className="text-destructive mt-3 text-sm font-medium">
+            {error}
+          </p>
+        ) : null}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isRestoring}
+            onClick={closeRestoreDialog}
+          >
+            Cancel
+          </Button>
+          <Button
+            ref={restoreButtonRef}
+            type="button"
+            disabled={isRestoring}
+            onClick={handleRestore}
+          >
+            <RotateCcw data-icon="inline-start" />
+            {isRestoring ? "Restoring" : "Restore"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  return (
+    <section
+      aria-label="Version history"
+      className="border-border/70 border-t pt-4"
+    >
+      <button
+        ref={historyButtonRef}
+        type="button"
+        className="hover:text-primary flex w-full items-center justify-between gap-3 text-left transition-colors"
+        aria-expanded={isExpanded}
+        onClick={() => setIsExpanded((current) => !current)}
+      >
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <History className="text-primary size-4 shrink-0" aria-hidden="true" />
+          <span className="font-heading text-sm font-semibold">History</span>
+        </span>
+        <ChevronDown
+          className={
+            isExpanded
+              ? "size-4 shrink-0 transition-transform"
+              : "size-4 shrink-0 -rotate-90 transition-transform"
+          }
+          aria-hidden="true"
+        />
+      </button>
+
+      {isExpanded ? (
+        <div className="mt-3 space-y-2">
+          {versions.length > 0 ? (
+            versions.map((version) => (
+              <div
+                key={version.versionId}
+                className="border-border/70 bg-background rounded-md border px-3 py-2"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-heading text-sm font-semibold">
+                        {version.title}
+                      </p>
+                      {version.isCurrent ? (
+                        <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-semibold">
+                          Current
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-muted-foreground mt-1 text-sm">
+                      {version.summary}
+                    </p>
+                  </div>
+                  {!version.isCurrent && projectId ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={sessionId === null || isChattyPending}
+                      onClick={() => openRestoreDialog(version)}
+                    >
+                      <RotateCcw data-icon="inline-start" />
+                      Restore version {version.version}
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              Version history will appear after the first save.
+            </p>
+          )}
+          {error && !selectedVersion ? (
+            <p role="alert" className="text-destructive text-sm font-medium">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {restoreDialog && dialogPortalElement
+        ? createPortal(restoreDialog, dialogPortalElement)
+        : restoreDialog}
+    </section>
+  );
+};

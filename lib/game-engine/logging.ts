@@ -20,6 +20,17 @@ export type LogV1ManualOperationInput = {
   operation: GameDocumentOperation;
 };
 
+export type LogV1GameVersionRestoreInput = {
+  childProfileId: string;
+  projectId: string;
+  sessionId: string | null;
+  gameDocumentId: string;
+  restoredVersionId: string;
+  newVersionId: string;
+  restoredFromVersion: number;
+  newVersion: number;
+};
+
 export type LogV1PlayEventInput = {
   childProfileId: string;
   projectId: string;
@@ -55,6 +66,25 @@ export const logV1ManualOperation = (
       project_id: input.projectId,
       operation_type: input.operation.type,
       operation: summarizeGameDocumentOperation(input.operation),
+      engine: ENGINE_ID,
+    },
+  });
+
+export const logV1GameVersionRestore = (
+  supabase: SupabaseClient,
+  input: LogV1GameVersionRestoreInput,
+): Promise<LogEventResult> =>
+  logEvent(supabase, {
+    childProfileId: input.childProfileId,
+    eventType: "v1_game_version_restored",
+    sessionId: input.sessionId,
+    payload: {
+      project_id: input.projectId,
+      game_document_id: input.gameDocumentId,
+      restored_version_id: input.restoredVersionId,
+      new_version_id: input.newVersionId,
+      restored_from_version: input.restoredFromVersion,
+      new_version: input.newVersion,
       engine: ENGINE_ID,
     },
   });

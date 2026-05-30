@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
+
 import { createDefaultGameDocument } from "./defaultDocument";
 import { convertDomainOperationsToDocumentOperations } from "./domainOperations";
+import { applyGameDocumentOperations } from "./operations";
 
 describe("V1 domain operation helpers", () => {
   it("makes the character move faster", () => {
@@ -222,6 +225,70 @@ describe("V1 domain operation helpers", () => {
     ).toBe(false);
   });
 
+  it("places generated treasure chests inside small prompt-built worlds", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Rescue",
+      prompt: "make a story game about a dragon who lost its fire",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected supported starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-treasure-chest-containing-gem",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const startScene = applied.document.scenes.find(
+      (scene) => scene.id === applied.document.startSceneId,
+    );
+    const treasureChest = startScene?.entities.find(
+      (entity) => entity.kind === "container",
+    );
+    const transform = treasureChest?.components.transform;
+
+    expect(transform).toBeDefined();
+    if (!startScene || !transform) {
+      throw new Error(
+        "Expected a generated treasure chest in the start scene.",
+      );
+    }
+
+    expect(transform.position.x).toBeGreaterThanOrEqual(0);
+    expect(transform.position.y).toBeGreaterThanOrEqual(0);
+    expect(transform.position.x + transform.size.width).toBeLessThanOrEqual(
+      startScene.world.size.width,
+    );
+    expect(transform.position.y + transform.size.height).toBeLessThanOrEqual(
+      startScene.world.size.height,
+    );
+  });
+
   it("rejects treasure chest placement when no safe candidate remains", () => {
     const result = convertDomainOperationsToDocumentOperations(
       createDefaultGameDocument(),
@@ -278,6 +345,53 @@ describe("V1 domain operation helpers", () => {
         type: "connect-scenes",
         fromSceneId: "forest-crossing",
         exitId: "northeast-exit",
+        toSceneId: "night-forest-01",
+        targetSpawnId: "player-start",
+      },
+    ]);
+  });
+
+  it("adds a night forest scene from prompt-built starter documents", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt: "make a story game about a dragon who lost its fire",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected supported starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-night-forest-scene",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "add-scene-from-template",
+        sceneId: "night-forest-01",
+        name: "Night Forest",
+        themeId: "night-forest",
+        sourceSceneId: "story-starter",
+      },
+      {
+        type: "connect-scenes",
+        fromSceneId: "story-starter",
+        exitId: "story-exit",
         toSceneId: "night-forest-01",
         targetSpawnId: "player-start",
       },
@@ -430,8 +544,14 @@ describe("V1 domain operation helpers", () => {
 });
 
 const rectanglesOverlap = (
-  first: { position: { x: number; y: number }; size: { width: number; height: number } },
-  second: { position: { x: number; y: number }; size: { width: number; height: number } },
+  first: {
+    position: { x: number; y: number };
+    size: { width: number; height: number };
+  },
+  second: {
+    position: { x: number; y: number };
+    size: { width: number; height: number };
+  },
 ) =>
   first.position.x < second.position.x + second.size.width &&
   first.position.x + first.size.width > second.position.x &&
