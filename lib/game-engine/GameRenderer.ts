@@ -24,6 +24,9 @@ import type {
 
 export type GameRuntimeView = {
   activePrompt: string;
+  arcadeLives: number | null;
+  arcadeScore: number | null;
+  arcadeStatus: GameRuntimeState["status"];
   collectedItems: string[];
   collectedItemCount: number;
   containerStates: string[];
@@ -102,6 +105,9 @@ export class GameRenderer {
       this.bindInput();
     }
     await this.render(document);
+    if (this.shouldTickWithoutInput()) {
+      this.startAnimationLoop();
+    }
   }
 
   async render(document: GameDocument) {
@@ -280,12 +286,18 @@ export class GameRenderer {
     const up = this.pressedKeys.has("ArrowUp") || this.pressedKeys.has("KeyW");
     const down =
       this.pressedKeys.has("ArrowDown") || this.pressedKeys.has("KeyS");
+    const retry =
+      this.runtime.status === "game-over" &&
+      (this.pressedKeys.has("Space") ||
+        this.pressedKeys.has("Enter") ||
+        this.pressedKeys.has("KeyR"));
 
     this.input = {
       moveX: (right ? 1 : 0) - (left ? 1 : 0),
       moveY: (down ? 1 : 0) - (up ? 1 : 0),
       interact: this.pressedKeys.has("Enter") || this.pressedKeys.has("KeyE"),
       jump: this.pressedKeys.has("Space"),
+      retry,
     };
   }
 
@@ -343,13 +355,30 @@ export class GameRenderer {
         this.input.moveY !== 0 ||
         this.input.interact ||
         this.input.jump === true ||
-        this.runtime.player.animationState === "jump")
+        this.input.retry === true ||
+        this.runtime.player.animationState === "jump" ||
+        this.shouldTickWithoutInput())
     );
+  }
+
+  private shouldTickWithoutInput(): boolean {
+    if (
+      !this.interactive ||
+      this.runtime.status === "completed" ||
+      this.runtime.status === "game-over"
+    ) {
+      return false;
+    }
+
+    return hasActiveFallingMotion(this.currentDocument, this.runtime);
   }
 
   private syncHostRuntimeView() {
     const view = createRuntimeView(this.currentDocument, this.runtime);
     this.host.dataset.activePrompt = view.activePrompt;
+    this.host.dataset.arcadeLives = view.arcadeLives?.toString() ?? "";
+    this.host.dataset.arcadeScore = view.arcadeScore?.toString() ?? "";
+    this.host.dataset.arcadeStatus = view.arcadeStatus;
     this.host.dataset.collectedItems = view.collectedItems.join(",");
     this.host.dataset.collectedItemCount = view.collectedItemCount.toString();
     this.host.dataset.containerStates = view.containerStates.join(",");
@@ -390,6 +419,9 @@ export const createRuntimeView = (
 
   return {
     activePrompt: runtime.activePrompt ?? "",
+    arcadeLives: runtime.arcade?.lives ?? null,
+    arcadeScore: runtime.arcade?.score ?? null,
+    arcadeStatus: runtime.status,
     collectedItems,
     collectedItemCount: collectedItems.length,
     containerStates,
@@ -414,10 +446,27 @@ const isGameInputCode = (code: string): boolean => {
     case "Enter":
     case "KeyE":
     case "Space":
+    case "KeyR":
       return true;
     default:
       return false;
   }
+};
+
+const hasActiveFallingMotion = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+): boolean => {
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === runtime.sceneId,
+  );
+
+  return (
+    scene?.entities.some((entity) => {
+      const runtimeEntity = runtime.entitiesById[entity.id];
+      return Boolean(entity.components.fallingMotion && runtimeEntity?.active);
+    }) ?? false
+  );
 };
 
 type RenderDisplayObject = Sprite | Graphics | Text;

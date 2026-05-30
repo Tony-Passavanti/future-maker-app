@@ -22,8 +22,8 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T10:46:12-04:00) Created the local integration branch `feat/starter-prompt-phase-4` from clean `main`.
 - [x] (2026-05-30T10:46:12-04:00) Created this initial Phase 4 ExecPlan.
 - [x] (2026-05-30T11:00:00-04:00) Tony accepted this ExecPlan in chat and authorized continuing from this session.
-- [ ] Refresh or publish `feat/starter-prompt-phase-4` after acceptance so slice branches can target it.
-- [ ] Slice S1 lands catch/avoid score, lives, and retry primitives.
+- [x] (2026-05-30T11:03:00-04:00) Published `feat/starter-prompt-phase-4` to `origin` so slice branches can target it.
+- [ ] Slice S1 lands catch/avoid score, lives, and retry primitives. In progress on `feat/arcade-catch-avoid`; red, focused green, and full local validation evidence has been captured locally.
 - [ ] Slice S2 lands first supported arcade starter prompt generation and fixtures.
 - [ ] Slice S3 lands bounded Chatty edits for the first arcade loop surfaces that already exist.
 - [ ] Slice S4 lands timer support.
@@ -135,6 +135,9 @@ All implementation slice branches start from `feat/starter-prompt-phase-4`. All 
 - Observation: the existing `hazard` component only supports `effect: "restart"`, which is too coarse for lives-based arcade play.
   Evidence: `lib/game-engine/types.ts` defines `HazardComponent` with only `effect: "restart"`, and `lib/game-engine/runtime.ts` immediately returns the player to the first spawn when that trigger is touched.
 
+- Observation: the default document currently has 24 entities in its first scene, so validation tests that append an arcade object should compute the appended entity index instead of hard-coding one.
+  Evidence: the S1 focused test initially expected `scenes[0].entities[26]...`; Vitest showed the actual appended path was `scenes[0].entities[24]...`.
+
 ## Decision Log
 
 - Decision: Use `feat/starter-prompt-phase-4` as the long-running integration branch for this initiative.
@@ -163,7 +166,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-4`. All 
 
 ## Outcomes & Retrospective
 
-No implementation outcome exists yet. The expected outcome is a reviewed integration branch that adds reusable Pixi V1 arcade primitives in the order Tony specified: catch/avoid score/lives/retry, timer, deterministic spawners with difficulty presets, and checkpoints. The final integration PR to `main` must be reviewed and left open for Tony instead of merged by the agent.
+Slice S1 is in progress and has local red/green evidence, but has not landed in the integration branch yet. The expected overall outcome remains a reviewed integration branch that adds reusable Pixi V1 arcade primitives in the order Tony specified: catch/avoid score/lives/retry, timer, deterministic spawners with difficulty presets, and checkpoints. The final integration PR to `main` must be reviewed and left open for Tony instead of merged by the agent.
 
 After each slice lands, add a short retrospective entry here naming what shipped, what remained deferred, what tests proved the behavior, and whether any validation or GitHub review feedback changed the plan.
 
@@ -331,6 +334,35 @@ Relevant current code facts:
       age-8-10-050 includes leaderboard/name display and must remain deferred behind sharing policy even after local arcade scoring exists.
 
 Future slice agents must paste their red and green outputs here when those outputs explain a design change, reveal a surprise, or serve as recovery evidence after a failure.
+
+S1 local TDD evidence:
+
+    npx vitest run lib/game-engine/runtime.test.ts -t "tracks score, lives, game over, and retry for catch/avoid arcade loops"
+    Test Files 1 failed (1)
+    Tests 1 failed | 18 skipped (19)
+    AssertionError: expected false to be true
+    Failing point: normalizeGameDocument(createCatchAvoidArcadeDocument()).ok
+
+    npx vitest run lib/game-engine/runtime.test.ts -t "tracks score, lives, game over, and retry for catch/avoid arcade loops"
+    Test Files 1 passed (1)
+    Tests 1 passed | 18 skipped (19)
+
+    npx vitest run lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts lib/game-engine/GameRenderer.test.ts components/game-engine/GameCanvas.test.tsx
+    Test Files 4 passed (4)
+    Tests 68 passed (68)
+
+    npm test
+    Test Files 55 passed (55)
+    Tests 382 passed (382)
+
+    npm run lint
+    eslint exited 0
+
+    npx tsc --noEmit
+    exited 0
+
+    git diff --check
+    exited 0
 
 ## Interfaces and Dependencies
 

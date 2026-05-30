@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
-import { GameRenderer } from "@/lib/game-engine/GameRenderer";
+import {
+  GameRenderer,
+  type GameRuntimeView,
+} from "@/lib/game-engine/GameRenderer";
 
 import { GameCanvas } from "./GameCanvas";
 
@@ -107,5 +110,41 @@ describe("GameCanvas", () => {
     );
 
     errorSpy.mockRestore();
+  });
+
+  it("shows arcade score, lives, and retry state from runtime updates", () => {
+    render(<GameCanvas document={createDefaultGameDocument()} />);
+    const rendererOptions = vi.mocked(GameRenderer).mock.calls.at(-1)?.[0];
+    const onRuntimeUpdate = rendererOptions?.onRuntimeUpdate;
+    if (!onRuntimeUpdate) {
+      throw new Error("Expected GameCanvas to subscribe to runtime updates.");
+    }
+
+    act(() => {
+      onRuntimeUpdate({
+        activePrompt: "",
+        arcadeLives: 2,
+        arcadeScore: 10,
+        arcadeStatus: "game-over",
+        collectedItems: [],
+        collectedItemCount: 0,
+        containerStates: [],
+        openedInteractionIds: [],
+        sceneBackground: "#8fcf7a",
+        sceneId: "forest-crossing",
+        playerPosition: { x: 96, y: 320 },
+        camera: { x: 0, y: 0, width: 960, height: 640 },
+      } satisfies GameRuntimeView);
+    });
+
+    const host = screen.getByTestId("game-engine-canvas-host");
+
+    expect(screen.getByText("Score 10")).toBeTruthy();
+    expect(screen.getByText("Lives 2")).toBeTruthy();
+    expect(screen.getByText("Try again")).toBeTruthy();
+    expect(screen.getByText("Press Space to retry.")).toBeTruthy();
+    expect(host.getAttribute("data-arcade-score")).toBe("10");
+    expect(host.getAttribute("data-arcade-lives")).toBe("2");
+    expect(host.getAttribute("data-arcade-status")).toBe("game-over");
   });
 });

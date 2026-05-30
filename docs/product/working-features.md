@@ -5,8 +5,8 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 3 final PR on
-`feat/starter-prompt-phase-3`.
+Reflects: starter prompt Phase 3 final PR plus Phase 4 Slice S1 catch/avoid
+runtime primitives.
 
 ---
 
@@ -239,6 +239,13 @@ The current Pixi JSON editor surface shows:
 - restoring an older History entry opens a confirmation dialog, saves that
   document as a new current append-only version, updates the live preview, and
   leaves the older version rows intact
+- authored Pixi V1 documents can opt into an enabled `arcade-loop` system for
+  a bounded catch/avoid loop: catch objects increase score, avoid objects reduce
+  lives, reaching zero lives enters game-over, and Space/Enter/R retries with
+  transient score, lives, player position, and falling objects reset
+- the Pixi canvas wrapper exposes arcade score, lives, and status as data
+  attributes and shows a compact score/lives HUD plus a retry prompt when the
+  runtime is in game-over
 
 The V1 Chatty path is isolated from the legacy Platformer Chatty implementation.
 It requires active `ai_logging` consent before calling the Pixi model adapter,
@@ -322,18 +329,22 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   texture-load warnings.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
-  references.
+  references, including bounded catch/avoid arcade loop primitives.
+- Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
+  walkability blocks boundary and water movement without terrain blocker
+  entities, and verifies catch/avoid arcade runtime score, lives, game-over,
+  and retry behavior.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
   frame emits manifest-backed terrain/starter entity asset items and resolves
   player animation frames from the active document asset manifest.
 - Unit: `npx vitest run lib/game-engine/GameRenderer.test.ts` - verifies Pixi
   prompt-panel rendering and that primitive game-world visuals do not create
   Pixi `Graphics` shapes.
+- Component: `npx vitest run components/game-engine/GameCanvas.test.tsx` -
+  verifies the canvas wrapper exposes arcade score/lives/status and displays
+  the retry prompt from runtime updates.
 - Unit: `npx vitest run lib/game-engine/defaultDocument.test.ts` - verifies the
   default starter scene has no primitive entity visuals.
-- Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
-  walkability blocks boundary and water movement without terrain blocker
-  entities.
 - Unit: `npx vitest run lib/game-engine/assets.test.ts` - verifies the bundled
   asset catalog can search compatible assets by role/tags and copy selected
   catalog entries into a document manifest, including the `girl-avatar-sprite`

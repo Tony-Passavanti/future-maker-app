@@ -187,7 +187,7 @@ describe("V1 game runtime state", () => {
         moveY: 0,
         interact: false,
       },
-      deltaMs: 16,
+      deltaMs: 1,
     });
 
     expect(nextRuntime.status).toBe("playing");
@@ -484,21 +484,24 @@ describe("V1 game runtime state", () => {
   });
 
   it("opens a chest once and collects its reward", () => {
-    const withContainer = applyGameDocumentOperations(createDefaultGameDocument(), {
-      schemaVersion: 1,
-      operations: [
-        {
-          type: "add-container",
-          sceneId: "forest-crossing",
-          entityId: "runtime-test-chest",
-          closedAssetId: "hero-sprite",
-          openAssetId: "hero-sprite",
-          position: { x: 96, y: 1056 },
-          prompt: "Open Chest",
-          rewardItemIds: ["gem-01"],
-        },
-      ],
-    });
+    const withContainer = applyGameDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-container",
+            sceneId: "forest-crossing",
+            entityId: "runtime-test-chest",
+            closedAssetId: "hero-sprite",
+            openAssetId: "hero-sprite",
+            position: { x: 96, y: 1056 },
+            prompt: "Open Chest",
+            rewardItemIds: ["gem-01"],
+          },
+        ],
+      },
+    );
     expect(withContainer.ok).toBe(true);
     if (!withContainer.ok) {
       throw new Error(
@@ -513,7 +516,7 @@ describe("V1 game runtime state", () => {
         moveY: 0,
         interact: false,
       },
-      deltaMs: 16,
+      deltaMs: 1,
     });
 
     expect(promptedRuntime.interactionTargetId).toBe("runtime-test-chest");
@@ -555,21 +558,24 @@ describe("V1 game runtime state", () => {
   });
 
   it("does not open container data without an open-container interaction", () => {
-    const withContainer = applyGameDocumentOperations(createDefaultGameDocument(), {
-      schemaVersion: 1,
-      operations: [
-        {
-          type: "add-container",
-          sceneId: "forest-crossing",
-          entityId: "dialogue-container",
-          closedAssetId: "hero-sprite",
-          openAssetId: "hero-sprite",
-          position: { x: 96, y: 1056 },
-          prompt: "Talk",
-          rewardItemIds: ["gem-01"],
-        },
-      ],
-    });
+    const withContainer = applyGameDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-container",
+            sceneId: "forest-crossing",
+            entityId: "dialogue-container",
+            closedAssetId: "hero-sprite",
+            openAssetId: "hero-sprite",
+            position: { x: 96, y: 1056 },
+            prompt: "Talk",
+            rewardItemIds: ["gem-01"],
+          },
+        ],
+      },
+    );
     expect(withContainer.ok).toBe(true);
     if (!withContainer.ok) {
       throw new Error(
@@ -601,6 +607,128 @@ describe("V1 game runtime state", () => {
       false,
     );
     expect(nextRuntime.collectedItemIds.has("gem-01")).toBe(false);
+  });
+
+  it("tracks score, lives, game over, and retry for catch/avoid arcade loops", () => {
+    const normalized = normalizeGameDocument(createCatchAvoidArcadeDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    expect(runtime).toEqual(
+      expect.objectContaining({
+        status: "ready",
+        arcade: {
+          score: 0,
+          lives: 3,
+          retryCount: 0,
+        },
+      }),
+    );
+
+    runtime.entitiesById.player.position = { x: 96, y: 160 };
+    const afterCatch = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 1,
+    });
+
+    expect(afterCatch).toEqual(
+      expect.objectContaining({
+        status: "playing",
+        arcade: {
+          score: 10,
+          lives: 3,
+          retryCount: 0,
+        },
+      }),
+    );
+    expect(afterCatch.entitiesById["falling-star"].active).toBe(false);
+
+    afterCatch.entitiesById.player.position = { x: 160, y: 160 };
+    const afterFirstAvoid = stepRuntime(normalized.document, afterCatch, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 1,
+    });
+
+    expect(afterFirstAvoid.status).toBe("playing");
+    expect(afterFirstAvoid).toEqual(
+      expect.objectContaining({
+        arcade: {
+          score: 10,
+          lives: 2,
+          retryCount: 0,
+        },
+      }),
+    );
+
+    afterFirstAvoid.entitiesById.player.position = { x: 220, y: 160 };
+    const afterSecondAvoid = stepRuntime(normalized.document, afterFirstAvoid, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    afterSecondAvoid.entitiesById.player.position = { x: 280, y: 160 };
+    const afterGameOver = stepRuntime(normalized.document, afterSecondAvoid, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterGameOver.status).toBe("game-over");
+    expect(afterGameOver.completed).toBe(false);
+    expect(afterGameOver).toEqual(
+      expect.objectContaining({
+        arcade: {
+          score: 10,
+          lives: 0,
+          retryCount: 0,
+        },
+      }),
+    );
+
+    const afterRetry = stepRuntime(normalized.document, afterGameOver, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+        retry: true,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterRetry).toEqual(
+      expect.objectContaining({
+        status: "ready",
+        completed: false,
+        arcade: {
+          score: 0,
+          lives: 3,
+          retryCount: 1,
+        },
+      }),
+    );
+    expect(afterRetry.entitiesById.player.position).toEqual({ x: 96, y: 320 });
+    expect(afterRetry.entitiesById["falling-star"].active).toBe(true);
+    expect(afterRetry.entitiesById["rock-three"].active).toBe(true);
   });
 
   it("restarts the player when touching a trigger hazard", () => {
@@ -789,3 +917,134 @@ describe("V1 game runtime state", () => {
     expect(nextRuntime.player.facing).toBe("left");
   });
 });
+
+function createCatchAvoidArcadeDocument() {
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "catch-avoid-runtime-test",
+    title: "Catch Stars",
+    startSceneId: "arcade-field",
+    metadata: {
+      createdBy: "system",
+      template: "pixi-catch-avoid-arcade",
+      documentVersion: 1,
+    },
+    assets: [],
+    inventory: { items: [] },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      { id: "arcade-loop", enabled: true, mode: "catch-avoid" },
+    ],
+    scenes: [
+      {
+        id: "arcade-field",
+        name: "Arcade Field",
+        themeId: "arcade-meadow",
+        world: {
+          size: { width: 384, height: 384 },
+          backgroundColor: "#8fcf7a",
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 96, y: 320 },
+            facing: "up",
+          },
+        ],
+        exits: [],
+        entities: [
+          {
+            id: "player",
+            name: "Basket",
+            kind: "player",
+            components: {
+              transform: {
+                position: { x: 96, y: 320 },
+                size: { width: 32, height: 32 },
+                layer: 10,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "rectangle",
+                color: "#2563eb",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle",
+                offset: { x: 0, y: 0 },
+                isTrigger: false,
+              },
+              playerControl: { speed: 220 },
+            },
+          },
+          makeArcadeObject("falling-star", "Falling Star", "collectible", {
+            x: 96,
+            y: 160,
+          }),
+          makeArcadeObject("rock-one", "Rock One", "hazard", {
+            x: 160,
+            y: 160,
+          }),
+          makeArcadeObject("rock-two", "Rock Two", "hazard", {
+            x: 220,
+            y: 160,
+          }),
+          makeArcadeObject("rock-three", "Rock Three", "hazard", {
+            x: 280,
+            y: 160,
+          }),
+        ],
+      },
+    ],
+  };
+}
+
+function makeArcadeObject(
+  id: string,
+  name: string,
+  role: "collectible" | "hazard",
+  position: { x: number; y: number },
+) {
+  const isCatch = role === "collectible";
+
+  return {
+    id,
+    name,
+    kind: role,
+    components: {
+      transform: {
+        position,
+        size: { width: 28, height: 28 },
+        layer: 8,
+      },
+      visual: {
+        mode: "primitive",
+        shape: isCatch ? "circle" : "rectangle",
+        color: isCatch ? "#facc15" : "#64748b",
+        opacity: 1,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      ...(isCatch
+        ? { collectible: { value: 10 } }
+        : { hazard: { effect: "lose-life" } }),
+      arcadeObject: {
+        role: isCatch ? "catch" : "avoid",
+        scoreDelta: isCatch ? 10 : 0,
+        lifeDelta: isCatch ? 0 : -1,
+        resetOnContact: false,
+      },
+      fallingMotion: {
+        speedY: 120,
+        resetY: 0,
+        bottomY: 384,
+        laneX: position.x,
+      },
+    },
+  };
+}

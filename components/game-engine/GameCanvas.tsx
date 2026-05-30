@@ -129,6 +129,9 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
         data-player-speed={playerControl?.speed}
         data-player-jump-height={playerControl?.jumpVisualHeight ?? 64}
         data-active-prompt={runtimeView.activePrompt}
+        data-arcade-lives={runtimeView.arcadeLives ?? ""}
+        data-arcade-score={runtimeView.arcadeScore ?? ""}
+        data-arcade-status={runtimeView.arcadeStatus}
         data-collected-items={runtimeView.collectedItems.join(",")}
         data-collected-item-count={runtimeView.collectedItemCount}
         data-container-states={runtimeView.containerStates.join(",")}
@@ -155,6 +158,18 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
           className="sr-only"
         >
           {runtimeView.activePrompt}
+        </div>
+      ) : null}
+      {runtimeView.arcadeScore !== null && runtimeView.arcadeLives !== null ? (
+        <div className="pointer-events-none absolute top-3 left-3 flex gap-2 rounded-md bg-slate-950/75 px-3 py-2 text-sm font-semibold text-white shadow-sm">
+          <span>Score {runtimeView.arcadeScore}</span>
+          <span>Lives {runtimeView.arcadeLives}</span>
+        </div>
+      ) : null}
+      {runtimeView.arcadeStatus === "game-over" ? (
+        <div className="pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2 rounded-lg bg-slate-950/85 px-4 py-3 text-center text-white shadow-lg">
+          <p className="text-base font-semibold">Try again</p>
+          <p className="mt-1 text-sm text-slate-200">Press Space to retry.</p>
         </div>
       ) : null}
     </div>
@@ -189,6 +204,9 @@ const getViewportScale = ({
 
 const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
   activePrompt: "",
+  arcadeLives: null,
+  arcadeScore: null,
+  arcadeStatus: "ready",
   collectedItems: [],
   collectedItemCount: 0,
   containerStates: [],
