@@ -50,6 +50,8 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T15:18:40-04:00) Slice S6 full local gates passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, `git diff --check`, and `tests/e2e/pixi-chatty-structured-edit.spec.ts`.
 - [x] (2026-05-30T15:31:07-04:00) Slice S6 landed checkpoints via PR #171, squash-merged into `feat/starter-prompt-phase-4`.
 - [x] (2026-05-30T15:35:45-04:00) Final integration verification passed locally on `feat/starter-prompt-phase-4`.
+- [x] (2026-05-30T15:42:05-04:00) Final integration PR #172 GitHub review found a timerless spawner ticking bug; a red/green GameRenderer regression fixed it.
+- [x] (2026-05-30T15:46:12-04:00) Final integration verification passed again after the PR #172 reviewer fix.
 - [ ] Final integration PR from `feat/starter-prompt-phase-4` to `main` is opened, reviewed, fixed or responded to, and left open unmerged for Tony.
 
 ## Parallelization Plan
@@ -632,6 +634,44 @@ Final integration local verification:
     git diff --check
     exited 0
 
+Final PR #172 review fix evidence:
+
+    GitHub reviewer finding:
+    P2: Timerless arcade games with spawner components start all spawner entities inactive, so `GameRenderer.shouldTickWithoutInput()` does not schedule animation frames until the player presses input.
+
+    npx vitest run lib/game-engine/GameRenderer.test.ts -t "runs inactive arcade spawners without held input"
+    Test Files 1 failed (1)
+    Tests 1 failed | 15 skipped (16)
+    AssertionError: expected [] to have a length of 1 but got +0
+
+    npx vitest run lib/game-engine/GameRenderer.test.ts -t "runs inactive arcade spawners without held input"
+    Test Files 1 passed (1)
+    Tests 1 passed | 15 skipped (16)
+
+    npx vitest run lib/game-engine/GameRenderer.test.ts
+    Test Files 1 passed (1)
+    Tests 16 passed (16)
+
+    npx vitest run lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts components/game-engine/GameCanvas.test.tsx lib/game-engine/GameRenderer.test.ts
+    Test Files 10 passed (10)
+    Tests 166 passed (166)
+
+    npx playwright test tests/e2e/new-game.spec.ts tests/e2e/pixi-chatty-structured-edit.spec.ts
+    8 passed
+
+    npm test
+    Test Files 55 passed (55)
+    Tests 413 passed (413)
+
+    npm run lint
+    eslint exited 0
+
+    npx tsc --noEmit
+    exited 0
+
+    git diff --check
+    exited 0
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in Phase 4 unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Pixi.js, existing Supabase helpers, existing document persistence helpers, existing event logging helpers, and existing shadcn/React UI patterns.
@@ -844,3 +884,5 @@ The following are out of scope unless Tony explicitly approves a plan change:
 - 2026-05-30, Codex: Recorded Slice S6 in-progress evidence for arcade checkpoints, runtime retry from the active checkpoint, and the bounded Chatty checkpoint edit.
 - 2026-05-30, Codex: Marked Slice S6 complete after PR #171 was reviewed and squash-merged into `feat/starter-prompt-phase-4`.
 - 2026-05-30, Codex: Recorded final integration local verification before opening the final PR to `main`.
+- 2026-05-30, Codex: Recorded final PR #172 review feedback and the timerless spawner ticking regression fix.
+- 2026-05-30, Codex: Recorded final integration verification after the PR #172 reviewer fix.

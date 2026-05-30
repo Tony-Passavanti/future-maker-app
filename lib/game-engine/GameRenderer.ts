@@ -373,6 +373,7 @@ export class GameRenderer {
 
     return (
       hasActiveFallingMotion(this.currentDocument, this.runtime) ||
+      hasArcadeSpawner(this.currentDocument, this.runtime) ||
       hasActiveArcadeTimer(this.currentDocument, this.runtime)
     );
   }
@@ -487,6 +488,24 @@ const hasActiveArcadeTimer = (
           system.id === "arcade-loop" && system.enabled && system.timer,
       ),
   );
+
+const hasArcadeSpawner = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+): boolean => {
+  if (!runtime.arcade) {
+    return false;
+  }
+
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === runtime.sceneId,
+  );
+
+  return (
+    scene?.entities.some((entity) => Boolean(entity.components.spawner)) ??
+    false
+  );
+};
 
 type RenderDisplayObject = Sprite | Graphics | Text;
 
