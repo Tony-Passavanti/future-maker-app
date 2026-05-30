@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
+
 import { createDefaultGameDocument } from "./defaultDocument";
 import {
   applyGameDocumentOperation,
@@ -116,6 +118,57 @@ describe("V1 game document operations", () => {
     expect(source.scenes[0].themeId).toBe("day-forest");
   });
 
+  it("sets arcade lives without removing arcade object components", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperation(outcome.document, {
+      type: "set-arcade-lives",
+      lives: 5,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const sourceArcadeSystem = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const updatedArcadeSystem = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(sourceArcadeSystem?.id).toBe("arcade-loop");
+    expect(updatedArcadeSystem?.id).toBe("arcade-loop");
+    if (
+      sourceArcadeSystem?.id !== "arcade-loop" ||
+      updatedArcadeSystem?.id !== "arcade-loop"
+    ) {
+      throw new Error("Expected arcade systems.");
+    }
+
+    expect(sourceArcadeSystem.lives).toEqual({ start: 3, min: 0, max: 3 });
+    expect(updatedArcadeSystem.lives).toEqual({ start: 5, min: 0, max: 5 });
+    expect(result.summary).toEqual(["Set arcade lives to 5."]);
+    expect(
+      result.document.scenes[0].entities.find(
+        (entity) => entity.id === "falling-star",
+      )?.components,
+    ).toEqual(
+      expect.objectContaining({
+        arcadeObject: expect.objectContaining({ role: "catch" }),
+        fallingMotion: expect.objectContaining({ speedY: 120 }),
+      }),
+    );
+  });
+
   it("applies operations after normalizing older documents with missing new fields", () => {
     const source = createDefaultGameDocument();
     const legacyDocument = {
@@ -132,7 +185,9 @@ describe("V1 game document operations", () => {
     };
 
     const result = applyGameDocumentOperation(
-      legacyDocument as unknown as Parameters<typeof applyGameDocumentOperation>[0],
+      legacyDocument as unknown as Parameters<
+        typeof applyGameDocumentOperation
+      >[0],
       {
         type: "add-inventory-item",
         itemId: "legacy-gem",

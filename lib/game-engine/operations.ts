@@ -8,6 +8,7 @@ import type {
   GameDocumentResult,
   GameEntity,
   GameScene,
+  GameSystem,
   PrimitiveVisualComponent,
 } from "./types";
 
@@ -129,6 +130,15 @@ const applyValidatedOperation = (
           operation.jumpVisualHeight;
       }
       return;
+    case "set-arcade-lives": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.lives = {
+        ...arcadeSystem.lives,
+        start: operation.lives,
+        max: operation.lives,
+      };
+      return;
+    }
     case "add-inventory-item":
       document.inventory.items.push({
         id: operation.itemId,
@@ -265,6 +275,11 @@ const validateOperation = (
           160,
         ),
       ];
+    case "set-arcade-lives":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateIntegerInRange(operation.lives, "lives", 1, 9),
+      ];
     case "add-inventory-item":
       return [
         ...validateUniqueInventoryItemId(document, operation.itemId),
@@ -301,7 +316,11 @@ const validateOperation = (
         ...validateSceneId(document, operation.fromSceneId),
         ...validateSceneId(document, operation.toSceneId),
         ...validateExitId(document, operation.fromSceneId, operation.exitId),
-        ...validateSpawnId(document, operation.toSceneId, operation.targetSpawnId),
+        ...validateSpawnId(
+          document,
+          operation.toSceneId,
+          operation.targetSpawnId,
+        ),
       ];
     case "set-scene-theme":
       return [
@@ -488,7 +507,8 @@ const validateAssetId = (
         {
           path,
           code: "missing_reference",
-          message: "Operation asset id must reference an asset in the manifest.",
+          message:
+            "Operation asset id must reference an asset in the manifest.",
         },
       ];
 };
@@ -547,7 +567,9 @@ const validateExitId = (
   }
 
   return scene.exits.some((exit) => exit.id === exitId) ||
-    scene.entities.some((entity) => entity.id === exitId && entity.kind === "goal")
+    scene.entities.some(
+      (entity) => entity.id === exitId && entity.kind === "goal",
+    )
     ? []
     : [
         {
@@ -609,6 +631,21 @@ const validatePlayerControlEntity = (
         },
       ];
 };
+
+const validateArcadeLoopSystem = (
+  document: GameDocument,
+): GameDocumentIssue[] =>
+  document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  )
+    ? []
+    : [
+        {
+          path: "type",
+          code: "missing_reference",
+          message: "Operation requires an enabled arcade loop system.",
+        },
+      ];
 
 const validateAssetReference = (
   document: GameDocument,
@@ -747,6 +784,25 @@ const validateNumberInRange = (
         },
       ];
 
+const validateIntegerInRange = (
+  value: number,
+  path: string,
+  min: number,
+  max: number,
+): GameDocumentIssue[] =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= min &&
+  value <= max
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_range",
+          message: `Operation value must be an integer between ${min} and ${max}.`,
+        },
+      ];
+
 const validatePositiveNumber = (
   value: number,
   path: string,
@@ -804,7 +860,10 @@ const changeEntityAsset = (
 
 const createSceneFromTemplate = (
   document: GameDocument,
-  operation: Extract<GameDocumentOperation, { type: "add-scene-from-template" }>,
+  operation: Extract<
+    GameDocumentOperation,
+    { type: "add-scene-from-template" }
+  >,
 ): GameScene => {
   const sourceScene = operation.sourceSceneId
     ? findScene(document, operation.sourceSceneId)
@@ -820,9 +879,13 @@ const createSceneFromTemplate = (
         operation.themeId === "night-forest"
           ? "#26335f"
           : sourceScene.world.backgroundColor,
-      ...(sourceScene.world.grid ? { grid: { ...sourceScene.world.grid } } : {}),
+      ...(sourceScene.world.grid
+        ? { grid: { ...sourceScene.world.grid } }
+        : {}),
     },
-    ...(sourceScene.terrain ? { terrain: cloneTerrain(sourceScene.terrain) } : {}),
+    ...(sourceScene.terrain
+      ? { terrain: cloneTerrain(sourceScene.terrain) }
+      : {}),
     spawns: [
       {
         id: "player-start",
@@ -838,7 +901,10 @@ const createSceneFromTemplate = (
 const createSceneTemplateEntities = (
   document: GameDocument,
   sourceScene: GameScene,
-  operation: Extract<GameDocumentOperation, { type: "add-scene-from-template" }>,
+  operation: Extract<
+    GameDocumentOperation,
+    { type: "add-scene-from-template" }
+  >,
 ): GameEntity[] => {
   const sourcePlayer = sourceScene.entities.find(
     (entity) => entity.kind === "player",
@@ -854,7 +920,9 @@ const createSceneTemplateEntities = (
   };
 
   if (player.components.transform) {
-    player.components.transform.position = { ...sourceScene.spawns[0].position };
+    player.components.transform.position = {
+      ...sourceScene.spawns[0].position,
+    };
   }
 
   return [player];
@@ -885,7 +953,9 @@ const connectScenes = (
 
 const nextAvailableEntityId = (document: GameDocument, baseId: string) => {
   const entityIds = new Set(
-    document.scenes.flatMap((scene) => scene.entities.map((entity) => entity.id)),
+    document.scenes.flatMap((scene) =>
+      scene.entities.map((entity) => entity.id),
+    ),
   );
   if (!entityIds.has(baseId)) {
     return baseId;
@@ -952,6 +1022,19 @@ const findPlayerControlEntity = (
   return entity;
 };
 
+const findArcadeLoopSystem = (
+  document: GameDocument,
+): Extract<GameSystem, { id: "arcade-loop" }> => {
+  const system = document.systems.find(
+    (candidate) => candidate.id === "arcade-loop" && candidate.enabled,
+  );
+  if (!system || system.id !== "arcade-loop") {
+    throw new Error("Arcade loop system was validated but not found.");
+  }
+
+  return system;
+};
+
 const maybeFindEntity = (
   document: GameDocument,
   entityId: string,
@@ -966,6 +1049,8 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Set player move speed to ${operation.speed}.`;
     case "set-player-jump-height":
       return `Set player jump height to ${operation.jumpVisualHeight}.`;
+    case "set-arcade-lives":
+      return `Set arcade lives to ${operation.lives}.`;
     case "add-inventory-item":
       return `Added inventory item ${operation.itemId}.`;
     case "add-container":
@@ -1007,7 +1092,7 @@ const cloneGameDocument = (document: GameDocument): GameDocument => ({
       frames: [...animation.frames],
     })),
   })),
-  systems: document.systems.map((system) => ({ ...system })),
+  systems: document.systems.map(cloneGameSystem),
   scenes: document.scenes.map((scene) => ({
     ...scene,
     world: {
@@ -1074,6 +1159,12 @@ const cloneComponents = (
     : {}),
   ...(components.goal ? { goal: { ...components.goal } } : {}),
   ...(components.hazard ? { hazard: { ...components.hazard } } : {}),
+  ...(components.arcadeObject
+    ? { arcadeObject: { ...components.arcadeObject } }
+    : {}),
+  ...(components.fallingMotion
+    ? { fallingMotion: { ...components.fallingMotion } }
+    : {}),
   ...(components.interaction
     ? { interaction: { ...components.interaction } }
     : {}),
@@ -1093,6 +1184,19 @@ const cloneComponents = (
 const cloneVisual = (
   visual: PrimitiveVisualComponent | AssetVisualComponent,
 ): PrimitiveVisualComponent | AssetVisualComponent => ({ ...visual });
+
+const cloneGameSystem = (system: GameSystem): GameSystem => {
+  if (system.id !== "arcade-loop") {
+    return { ...system };
+  }
+
+  return {
+    ...system,
+    score: { ...system.score },
+    lives: { ...system.lives },
+    retry: { ...system.retry },
+  };
+};
 
 const cloneTerrain = (
   terrain: NonNullable<GameScene["terrain"]>,

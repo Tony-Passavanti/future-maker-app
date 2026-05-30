@@ -28,6 +28,9 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T12:44:48-04:00) Slice S2 implemented the narrow `pixi-catch-avoid-arcade` starter capability/template, deterministic document builder, corpus fixture, and New Game E2E coverage.
 - [x] (2026-05-30T12:44:48-04:00) Slice S2 focused starter-prompt Vitest suite and `tests/e2e/new-game.spec.ts` both passed locally.
 - [x] (2026-05-30T13:01:38-04:00) Slice S2 landed first supported arcade starter prompt generation and fixtures via PR #167, squash-merged into `feat/starter-prompt-phase-4`.
+- [x] (2026-05-30T13:15:39-04:00) Slice S3 red tests captured the missing arcade lives Chatty/domain operation path.
+- [x] (2026-05-30T13:15:39-04:00) Slice S3 implemented bounded `set-arcade-lives` document/domain/model support and focused E2E coverage for "Change lives to 5".
+- [x] (2026-05-30T13:15:39-04:00) Slice S3 focused domain/operation/model tests, typecheck, and `tests/e2e/pixi-chatty-structured-edit.spec.ts` passed locally.
 - [ ] Slice S3 lands bounded Chatty edits for the first arcade loop surfaces that already exist.
 - [ ] Slice S4 lands timer support.
 - [ ] Slice S5 lands deterministic spawners and difficulty presets.
@@ -398,6 +401,25 @@ S2 local TDD evidence:
     npx playwright test tests/e2e/new-game.spec.ts
     3 passed
 
+S3 local TDD evidence:
+
+    npx vitest run lib/game-engine/domainOperations.test.ts -t "changes arcade starting lives with a bounded domain operation"
+    Test Files 1 failed (1)
+    Tests 1 failed | 14 skipped (15)
+    AssertionError: expected false to be true
+
+    npx vitest run lib/chatty/pixiAnthropic.test.ts -t "maps an arcade lives request to a bounded Pixi domain operation"
+    Test Files 1 failed (1)
+    Tests 1 failed | 9 skipped (10)
+    Expected kind: "operations"; received kind: "decline"
+
+    npx vitest run lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/chatty/pixiAnthropic.test.ts
+    Test Files 3 passed (3)
+    Tests 41 passed (41)
+
+    npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts
+    2 passed
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in Phase 4 unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Pixi.js, existing Supabase helpers, existing document persistence helpers, existing event logging helpers, and existing shadcn/React UI patterns.
@@ -603,3 +625,4 @@ The following are out of scope unless Tony explicitly approves a plan change:
 - 2026-05-30, Codex: Recorded Tony's chat acceptance and marked the plan implementation-ready for Slice S1.
 - 2026-05-30, Codex: Recorded Slice S2 in-progress evidence for the first supported catch/avoid arcade starter prompt and New Game E2E path.
 - 2026-05-30, Codex: Marked Slice S2 complete after PR #167 was reviewed and squash-merged into `feat/starter-prompt-phase-4`.
+- 2026-05-30, Codex: Recorded Slice S3 in-progress evidence for the first bounded arcade Chatty edit, changing lives on existing arcade-loop documents.

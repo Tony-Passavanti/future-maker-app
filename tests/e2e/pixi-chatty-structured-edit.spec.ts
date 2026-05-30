@@ -35,12 +35,39 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
+async function loadCurrentGameDocument(projectId: string) {
+  const admin = adminClient();
+  const { data: documentRoot } = await admin
+    .from("game_documents")
+    .select("current_version_id")
+    .eq("project_id", projectId)
+    .single();
+  const { data: version } = await admin
+    .from("game_document_versions")
+    .select("document")
+    .eq("id", documentRoot!.current_version_id)
+    .single();
+
+  return version?.document as {
+    systems?: Array<{
+      id?: string;
+      lives?: { start?: number; max?: number };
+    }>;
+  };
+}
+
 test("Chatty makes the Pixi character move faster", async ({ page }) => {
   const email = `pixi-chatty-speed-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
 
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Teddy Rescue");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("a fairy adventure where i save a lost teddy bear");
+  await dialog.getByRole("button", { name: /create game/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
   const sessionMarker = page.getByTestId("editor-session-id");
   await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
@@ -72,4 +99,63 @@ test("Chatty makes the Pixi character move faster", async ({ page }) => {
 
   await page.reload();
   await expect(previewHost).toHaveAttribute("data-player-speed", "275");
+});
+
+test("Chatty changes arcade lives for a Pixi catch/avoid game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-arcade-lives-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Star Catcher");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+
+  const previewHost = page.getByTestId("game-engine-canvas-host");
+  await expect(previewHost).toHaveAttribute("data-arcade-lives", "3");
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Change lives to 5");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(previewHost).toHaveAttribute("data-arcade-lives", "5");
+  await expect(
+    chatty.getByText("I changed the arcade lives to 5.", { exact: true }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Change lives to 5")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.systems).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "arcade-loop",
+        lives: expect.objectContaining({ start: 5, max: 5 }),
+      }),
+    ]),
+  );
+
+  await page.reload();
+  await expect(previewHost).toHaveAttribute("data-arcade-lives", "5");
 });
