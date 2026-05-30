@@ -405,6 +405,7 @@ export type GameDocumentOperation =
       requiredItemId: string;
       lockedPrompt: string;
       successPrompt?: string;
+      visualAssetId?: string;
     }
   | {
       type: "add-scene-from-template";

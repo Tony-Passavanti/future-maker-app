@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this ExecPlan in chat. Slice S1 has merged into `feat/starter-prompt-phase-5`, and Slice S2 is underway on `feat/phase-5-key-door-starter-prompts`.
+Implementation status: Tony accepted this ExecPlan in chat. Slices S1 and S2 have merged into `feat/starter-prompt-phase-5`, and Slice S3 is underway on `feat/phase-5-key-door-chatty-edits`.
 
 ## Purpose / Big Picture
 
@@ -26,6 +26,8 @@ Phase 5 does not introduce child-authored dialogue, persistent play progress, li
 - [x] (2026-05-30T17:07:19-04:00) Started Slice S1 on `feat/phase-5-key-door-primitives` and added key-door document/runtime primitives: `inventoryPickup`, `collectItem`, goal `requiredItemId`, same-scene item-source validation, pickup collection runtime behavior, locked-goal prompts, and primitive document operations for pickups and item-gated goals.
 - [x] (2026-05-30T17:34:03-04:00) Merged Slice S1 PR #174 into `feat/starter-prompt-phase-5` after local verification, local Codex review with no findings, no configured GitHub checks, and the required 15-minute GitHub reviewer wait with no comments.
 - [x] (2026-05-30T17:41:30-04:00) Started Slice S2 on `feat/phase-5-key-door-starter-prompts` and added deterministic `pixi-key-door-story-puzzle` classification/generation for narrow key-door prompts plus New Game E2E coverage for the persisted document.
+- [x] (2026-05-30T18:45:27-04:00) Merged Slice S2 PR #175 into `feat/starter-prompt-phase-5` after local verification, follow-up fixes for the GitHub reviewer’s multi-room prompt finding, an explicit Codex review request with no major issues, and no configured GitHub checks.
+- [x] (2026-05-30T18:48:11-04:00) Started Slice S3 on `feat/phase-5-key-door-chatty-edits` and added the first bounded Chatty key-door edit locally: `add-key-door-quest` converts to existing V1 document operations that add a key item, place a visible key pickup, and gate the existing goal.
 
 ## Parallelization Plan
 
@@ -359,3 +361,4 @@ Safety and privacy boundaries:
 - 2026-05-30, Codex: Created the initial Phase 5 ExecPlan draft after Tony accepted the Phase 5 planning decisions in chat. The plan is intentionally serial and starts with a key-door item quest loop before starter prompt support, Chatty edits, repair, or bounded AI-generated support text.
 - 2026-05-30, Codex: Implemented the first S1 primitive layer locally. This slice intentionally added `add-inventory-pickup` and `set-goal-required-item`, but not the higher-level `add-key-door-quest` or `repair-missing-key-for-goal` operations; those remain for later Chatty/repair slices after starter prompt support and validation feedback are in place.
 - 2026-05-30, Codex: Implemented the first S2 deterministic starter path locally. The supported prompt shape is deliberately narrow: one visible key pickup, one item-gated goal, deterministic prompt text, no child-authored dialogue, no arbitrary puzzle rules, and no persistent runtime progress.
+- 2026-05-30, Codex: Implemented the first S3 Chatty edit locally. The supported edit shape is deliberately narrow: a single `add-key-door-quest` domain operation with no freeform labels or dialogue text; it adds one deterministic key item and pickup, gates one existing unlocked goal, and uses a bundled signpost visual for the gate when available.

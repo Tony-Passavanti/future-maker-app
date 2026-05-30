@@ -49,6 +49,12 @@ async function loadCurrentGameDocument(projectId: string) {
     .single();
 
   return version?.document as {
+    inventory?: {
+      items?: Array<{
+        id?: string;
+        name?: string;
+      }>;
+    };
     systems?: Array<{
       id?: string;
       lives?: { start?: number; max?: number };
@@ -64,9 +70,21 @@ async function loadCurrentGameDocument(projectId: string) {
       entities?: Array<{
         id?: string;
         components?: {
+          visual?: {
+            mode?: string;
+            assetId?: string;
+          };
           checkpoint?: {
             checkpointId?: string;
             spawnId?: string;
+          };
+          inventoryPickup?: {
+            itemId?: string;
+          };
+          goal?: {
+            requiredItemId?: string;
+            lockedPrompt?: string;
+            successPrompt?: string;
           };
         };
       }>;
@@ -378,5 +396,87 @@ test("Chatty adds an arcade checkpoint for a Pixi catch/avoid game", async ({
   await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
     "data-arcade-score",
     "0",
+  );
+});
+
+test("Chatty adds a key-door quest for a Pixi story game", async ({ page }) => {
+  const email = `pixi-chatty-key-door-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Dragon Fire");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("make a story game about a dragon who lost its fire");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Add a key and locked door quest");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I added a key-door quest.", { exact: true }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Add a key and locked door quest")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.inventory?.items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "quest-key-01",
+        name: "Quest Key",
+      }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "key-pickup-01",
+        components: expect.objectContaining({
+          inventoryPickup: { itemId: "quest-key-01" },
+        }),
+      }),
+      expect.objectContaining({
+        id: "story-goal",
+        components: expect.objectContaining({
+          visual: expect.objectContaining({
+            mode: "asset",
+            assetId: "signpost-01",
+          }),
+          goal: expect.objectContaining({
+            requiredItemId: "quest-key-01",
+            lockedPrompt: "The locked gate needs the Quest Key.",
+            successPrompt: "You opened the locked gate.",
+          }),
+        }),
+      }),
+    ]),
+  );
+
+  await page.reload();
+  await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
+    "data-player-speed",
+    "220",
   );
 });

@@ -238,6 +238,11 @@ The current Pixi JSON editor surface shows:
   item-gated goals; collecting the pickup adds its item to transient runtime
   inventory, hides the pickup for that play session, and locked goals show a
   deterministic prompt until the required item has been collected
+- Chatty can add one bounded key-door quest to an existing Pixi story game with
+  an unlocked goal; the edit adds a visible key pickup, adds a short inventory
+  item entry, makes the goal require that key, gives the goal a bundled gate
+  visual when available, saves a new append-only document version, and logs the
+  accepted interaction under the active editor session
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
   validation message with smaller suggested changes; the live document stays
@@ -324,9 +329,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   server-side and still rejects another child's project.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
   submits a V1 Chatty speed request plus arcade lives, timer, and difficulty
-  requests, verifies the live preview or saved document updates, verifies
-  accepted interaction logging under the active session, and verifies the edits
-  persist after reload.
+  requests, plus a key-door quest request for a story game; verifies the live
+  preview or saved document updates, verifies accepted interaction logging under
+  the active session, and verifies the edits persist after reload.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
   submits a V1 Chatty treasure-chest request, verifies the created chest starts
   closed with a nearby Pixi prompt, opens it from the playable preview, and

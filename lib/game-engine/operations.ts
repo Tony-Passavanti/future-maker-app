@@ -307,6 +307,13 @@ const applyValidatedOperation = (
         operation.sceneId,
         operation.entityId,
       );
+      if (operation.visualAssetId) {
+        goal.components.visual = {
+          mode: "asset",
+          assetId: operation.visualAssetId,
+          opacity: goal.components.visual?.opacity ?? 1,
+        };
+      }
       goal.components.goal = {
         ...goal.components.goal,
         requiredItemId: operation.requiredItemId,
@@ -509,6 +516,9 @@ const validateOperation = (
         ...(operation.successPrompt === undefined
           ? []
           : validateNonEmptyString(operation.successPrompt, "successPrompt")),
+        ...(operation.visualAssetId === undefined
+          ? []
+          : validateAssetId(document, operation.visualAssetId, "visualAssetId")),
       ];
     case "add-scene-from-template":
       return [
