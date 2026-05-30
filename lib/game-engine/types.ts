@@ -110,6 +110,8 @@ export type EntityComponents = {
   collectible?: CollectibleComponent;
   goal?: GoalComponent;
   hazard?: HazardComponent;
+  arcadeObject?: ArcadeObjectComponent;
+  fallingMotion?: FallingMotionComponent;
   interaction?: InteractionComponent;
   container?: ContainerComponent;
   dialogue?: DialogueComponent;
@@ -172,7 +174,21 @@ export type GoalComponent = {
 };
 
 export type HazardComponent = {
-  effect: "restart";
+  effect: "restart" | "lose-life";
+};
+
+export type ArcadeObjectComponent = {
+  role: "catch" | "avoid";
+  scoreDelta: number;
+  lifeDelta: number;
+  resetOnContact: boolean;
+};
+
+export type FallingMotionComponent = {
+  speedY: number;
+  resetY: number;
+  bottomY: number;
+  laneX: number;
 };
 
 export type InteractionComponent = {
@@ -242,6 +258,25 @@ export type GameSystem =
   | {
       id: "goal";
       enabled: boolean;
+    }
+  | {
+      id: "arcade-loop";
+      enabled: boolean;
+      mode: "catch-avoid";
+      score: {
+        start: number;
+        min: number;
+        max: number;
+        winScore?: number;
+      };
+      lives: {
+        start: number;
+        min: number;
+        max: number;
+      };
+      retry: {
+        enabled: true;
+      };
     };
 
 export type GameDocumentIssue = {
@@ -362,7 +397,7 @@ export type GameDocumentOperation =
       backgroundColor: string;
     };
 
-export type RuntimeStatus = "ready" | "playing" | "completed";
+export type RuntimeStatus = "ready" | "playing" | "completed" | "game-over";
 
 export type RuntimeEntityState = {
   id: string;
@@ -394,6 +429,11 @@ export type GameRuntimeState = {
   interactionTargetId: string | null;
   activePrompt: string | null;
   completed: boolean;
+  arcade?: {
+    score: number;
+    lives: number;
+    retryCount: number;
+  };
 };
 
 export type RuntimeInputState = {
@@ -401,6 +441,7 @@ export type RuntimeInputState = {
   moveY: number;
   interact: boolean;
   jump?: boolean;
+  retry?: boolean;
 };
 
 export type RuntimeStepOptions = {

@@ -382,7 +382,9 @@ describe("V1 game document normalization", () => {
 
     expect(result.ok).toBe(false);
     if (result.ok) {
-      throw new Error("Expected missing terrain asset references to be invalid.");
+      throw new Error(
+        "Expected missing terrain asset references to be invalid.",
+      );
     }
 
     expect(result.issues).toEqual(
@@ -420,6 +422,949 @@ describe("V1 game document normalization", () => {
         code: expect.any(String),
         message: expect.any(String),
       }),
+    );
+  });
+
+  it("normalizes bounded catch/avoid arcade loop primitives", () => {
+    const document = createDefaultGameDocument();
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "arcade-star",
+      name: "Arcade Star",
+      kind: "collectible",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#facc15",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        collectible: {
+          value: 10,
+        },
+        arcadeObject: {
+          role: "catch",
+          scoreDelta: 10,
+          lifeDelta: 0,
+          resetOnContact: false,
+        },
+        fallingMotion: {
+          speedY: 120,
+          resetY: 0,
+          bottomY: 384,
+          laneX: 96,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          mode: "catch-avoid",
+          score: { start: 0, min: 0, max: 9999 },
+          lives: { start: 3, min: 0, max: 3 },
+          retry: { enabled: true },
+        }),
+      ]),
+    );
+    expect(
+      result.document.scenes[0].entities.find(
+        (entity) => entity.id === "arcade-star",
+      )?.components,
+    ).toEqual(
+      expect.objectContaining({
+        arcadeObject: {
+          role: "catch",
+          scoreDelta: 10,
+          lifeDelta: 0,
+          resetOnContact: false,
+        },
+        fallingMotion: {
+          speedY: 120,
+          resetY: 0,
+          bottomY: 384,
+          laneX: 96,
+        },
+      }),
+    );
+  });
+
+  it("rejects out-of-bounds arcade loop values", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 10000,
+      },
+      lives: {
+        start: 10,
+        min: 0,
+        max: 10,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "arcade-rock",
+      name: "Arcade Rock",
+      kind: "hazard",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#64748b",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        hazard: {
+          effect: "lose-life",
+        },
+        arcadeObject: {
+          role: "avoid",
+          scoreDelta: 0,
+          lifeDelta: -10,
+          resetOnContact: false,
+        },
+        fallingMotion: {
+          speedY: 0,
+          resetY: 0,
+          bottomY: 384,
+          laneX: 96,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected out-of-bounds arcade values to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_range",
+          path: "systems[4].score.max",
+        }),
+        expect.objectContaining({
+          code: "invalid_range",
+          path: "systems[4].lives.start",
+        }),
+        expect.objectContaining({
+          code: "invalid_range",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.arcadeObject.lifeDelta`,
+        }),
+        expect.objectContaining({
+          code: "invalid_range",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.fallingMotion.speedY`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade values outside their configured score and lives bounds", () => {
+    const document = createDefaultGameDocument();
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 8,
+        min: 0,
+        max: 5,
+        winScore: 7,
+      },
+      lives: {
+        start: 4,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected inconsistent arcade bounds to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_range",
+          path: "systems[4].score.start",
+        }),
+        expect.objectContaining({
+          code: "invalid_range",
+          path: "systems[4].score.winScore",
+        }),
+        expect.objectContaining({
+          code: "invalid_range",
+          path: "systems[4].lives.start",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade lives with a nonzero minimum", () => {
+    const document = createDefaultGameDocument();
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 1,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected nonzero arcade lives minimum to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_value",
+          path: "systems[4].lives.min",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects lose-life hazards without arcade contact data", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.scenes[0].entities.push({
+      id: "loose-rock",
+      name: "Loose Rock",
+      kind: "hazard",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#64748b",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        hazard: {
+          effect: "lose-life",
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected loose lose-life hazard to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_component",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.arcadeObject`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects lose-life hazards that do not reduce lives", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "friendly-rock",
+      name: "Friendly Rock",
+      kind: "hazard",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#64748b",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        hazard: {
+          effect: "lose-life",
+        },
+        arcadeObject: {
+          role: "avoid",
+          scoreDelta: 0,
+          lifeDelta: 0,
+          resetOnContact: false,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected non-losing lose-life hazard to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_value",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.arcadeObject.lifeDelta`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade catch objects that change lives", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "tricky-star",
+      name: "Tricky Star",
+      kind: "collectible",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#facc15",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        collectible: {
+          value: 10,
+        },
+        arcadeObject: {
+          role: "catch",
+          scoreDelta: 10,
+          lifeDelta: -1,
+          resetOnContact: false,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected life-changing catch object to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_value",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.arcadeObject.lifeDelta`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade avoid objects that award score", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "bonus-rock",
+      name: "Bonus Rock",
+      kind: "hazard",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#64748b",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        hazard: {
+          effect: "lose-life",
+        },
+        arcadeObject: {
+          role: "avoid",
+          scoreDelta: 10,
+          lifeDelta: -1,
+          resetOnContact: false,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected score-awarding avoid object to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_value",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.arcadeObject.scoreDelta`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade contact data on restart hazards", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "restart-rock",
+      name: "Restart Rock",
+      kind: "hazard",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#64748b",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        hazard: {
+          effect: "restart",
+        },
+        arcadeObject: {
+          role: "avoid",
+          scoreDelta: 0,
+          lifeDelta: -1,
+          resetOnContact: false,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected arcade restart hazard conflict to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_value",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.arcadeObject`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects falling motion that cannot visibly advance", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "stuck-star",
+      name: "Stuck Star",
+      kind: "collectible",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#facc15",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        collectible: {
+          value: 10,
+        },
+        arcadeObject: {
+          role: "catch",
+          scoreDelta: 10,
+          lifeDelta: 0,
+          resetOnContact: false,
+        },
+        fallingMotion: {
+          speedY: 1,
+          resetY: 400,
+          bottomY: 384,
+          laneX: 96,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected non-advancing falling motion to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_range",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.fallingMotion.speedY`,
+        }),
+        expect.objectContaining({
+          code: "invalid_range",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.fallingMotion.resetY`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade contact data without a trigger collider", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "solid-star",
+      name: "Solid Star",
+      kind: "collectible",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#facc15",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: false,
+        },
+        collectible: {
+          value: 10,
+        },
+        arcadeObject: {
+          role: "catch",
+          scoreDelta: 10,
+          lifeDelta: 0,
+          resetOnContact: false,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected non-trigger arcade contact data to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_value",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.collider.isTrigger`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade contact data without a collider", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "untouchable-star",
+      name: "Untouchable Star",
+      kind: "collectible",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#facc15",
+          opacity: 1,
+        },
+        collectible: {
+          value: 10,
+        },
+        arcadeObject: {
+          role: "catch",
+          scoreDelta: 10,
+          lifeDelta: 0,
+          resetOnContact: false,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected missing collider arcade contact data to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_component",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.collider`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects falling motion paths that never enter the scene", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.scenes[0].world.size = { width: 384, height: 384 };
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "offscreen-star",
+      name: "Offscreen Star",
+      kind: "collectible",
+      components: {
+        transform: {
+          position: { x: 500, y: 400 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#facc15",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        collectible: {
+          value: 10,
+        },
+        arcadeObject: {
+          role: "catch",
+          scoreDelta: 10,
+          lifeDelta: 0,
+          resetOnContact: false,
+        },
+        fallingMotion: {
+          speedY: 120,
+          resetY: 400,
+          bottomY: 450,
+          laneX: 500,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected off-scene falling motion to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_range",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.fallingMotion.laneX`,
+        }),
+        expect.objectContaining({
+          code: "invalid_range",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.fallingMotion.resetY`,
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade contact data without an enabled arcade loop system", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.scenes[0].entities.push({
+      id: "loose-star",
+      name: "Loose Star",
+      kind: "collectible",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#facc15",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        collectible: {
+          value: 10,
+        },
+        arcadeObject: {
+          role: "catch",
+          scoreDelta: 10,
+          lifeDelta: 0,
+          resetOnContact: false,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected loose arcade contact data to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "missing_system",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.arcadeObject`,
+        }),
+      ]),
     );
   });
 });
