@@ -1257,6 +1257,31 @@ S7 final integration verification evidence:
     npx tsc --noEmit: exited 0
     git diff --check: exited 0
 
+    Prompt banner readability follow-up:
+    User verification showed the Pixi `message-panel` banner text was present but too dark to read. The fix makes active prompt text high-contrast and centered in the panel.
+
+    Prompt banner red result:
+    npx vitest run lib/game-engine/render.test.ts -t "renders active prompts with readable centered banner text"
+    FAIL  lib/game-engine/render.test.ts > V1 game render frame > renders active prompts with readable centered banner text
+    AssertionError: expected { type: 'text', ... } to deeply equal ObjectContaining{...}
+    Received prompt text color `#1f2937`, no `align: "center"`, and y-position `1182`.
+
+    Prompt banner green result:
+    npx vitest run lib/game-engine/render.test.ts -t "renders active prompts with readable centered banner text"
+    Test Files  1 passed (1)
+    Tests  1 passed | 13 skipped (14)
+
+    Prompt banner focused verification:
+    npx vitest run lib/game-engine/render.test.ts lib/game-engine/GameRenderer.test.ts
+    Test Files  2 passed (2)
+    Tests  28 passed (28)
+
+    Prompt banner full verification:
+    npm test: Test Files  55 passed (55), Tests  364 passed (364)
+    npm run lint: eslint exited 0
+    npx tsc --noEmit: exited 0
+    git diff --check: exited 0
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in this initiative unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Supabase helpers, existing app UI primitives, and existing event logging helpers.
@@ -1356,3 +1381,4 @@ S6 may extend `SendPixiChattyMessageResult` to return safe validation details fo
 - 2026-05-28, Codex: Anchored S1 accepted story shapes to whole normalized prompts after local review found accepted phrases could carry out-of-scope suffix clauses.
 - 2026-05-28, Codex: Started S2 after S1 merged. The generated V1 starter document now uses a prompt-built one-scene document instead of carrying forward the old Forest Crossing sample structure.
 - 2026-05-29, Codex: Addressed final PR review feedback by deriving Chatty treasure-chest fallback placement from the current Pixi scene bounds so prompt-built 640x480 starter worlds do not save offscreen generated chests.
+- 2026-05-30, Codex: Addressed user-reported prompt banner readability by rendering active Pixi prompt text as high-contrast centered text on the message panel.

@@ -206,8 +206,9 @@ The current Pixi JSON editor surface shows:
 - player render frames select idle, walk, and jump image frames from the active
   `hero-sprite` animation manifest, including diagonal facing frames
 - active interaction prompts render inside the Pixi scene using the
-  `message-panel` asset from `GameDocument.assets`; the React prompt node is
-  screen-reader/test-only instead of visible panel chrome
+  `message-panel` asset from `GameDocument.assets` with high-contrast centered
+  prompt text; the React prompt node is screen-reader/test-only instead of
+  visible panel chrome
 - the default starter render frame contains no primitive rectangle/circle
   items, and primitive document visuals are ignored by normal Pixi game-world
   rendering

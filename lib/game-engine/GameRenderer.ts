@@ -448,6 +448,7 @@ const createDisplayObject = async (
         fontWeight: "600",
         wordWrap: true,
         wordWrapWidth: item.maxWidth,
+        align: item.align,
       },
     });
     updateTextDisplayObject(text, item);
