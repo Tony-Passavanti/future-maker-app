@@ -23,7 +23,7 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T10:46:12-04:00) Created this initial Phase 4 ExecPlan.
 - [x] (2026-05-30T11:00:00-04:00) Tony accepted this ExecPlan in chat and authorized continuing from this session.
 - [x] (2026-05-30T11:03:00-04:00) Published `feat/starter-prompt-phase-4` to `origin` so slice branches can target it.
-- [ ] Slice S1 lands catch/avoid score, lives, and retry primitives. In progress on `feat/arcade-catch-avoid`; red, focused green, and full local validation evidence has been captured locally.
+- [x] (2026-05-30T12:32:23-04:00) Slice S1 landed catch/avoid score, lives, and retry primitives via PR #166, squash-merged into `feat/starter-prompt-phase-4`.
 - [ ] Slice S2 lands first supported arcade starter prompt generation and fixtures.
 - [ ] Slice S3 lands bounded Chatty edits for the first arcade loop surfaces that already exist.
 - [ ] Slice S4 lands timer support.
@@ -166,7 +166,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-4`. All 
 
 ## Outcomes & Retrospective
 
-Slice S1 is in progress and has local red/green evidence, but has not landed in the integration branch yet. The expected overall outcome remains a reviewed integration branch that adds reusable Pixi V1 arcade primitives in the order Tony specified: catch/avoid score/lives/retry, timer, deterministic spawners with difficulty presets, and checkpoints. The final integration PR to `main` must be reviewed and left open for Tony instead of merged by the agent.
+Slice S1 shipped the Pixi V1 catch/avoid arcade foundation: bounded arcade-loop document fields, validator coverage for score/lives/falling-object constraints, transient runtime score/lives/game-over/retry state, autonomous falling-object ticking, and a small React HUD/retry prompt. It deliberately did not add starter prompt generation, Chatty edits, timer, spawners, difficulty presets, or checkpoints. Local validation before merge passed focused game-engine/component tests, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`; the GitHub reviewer bot added `+1` after the latest push with no comments. The expected overall outcome remains a reviewed integration branch that adds reusable Pixi V1 arcade primitives in the order Tony specified: catch/avoid score/lives/retry, timer, deterministic spawners with difficulty presets, and checkpoints. The final integration PR to `main` must be reviewed and left open for Tony instead of merged by the agent.
 
 After each slice lands, add a short retrospective entry here naming what shipped, what remained deferred, what tests proved the behavior, and whether any validation or GitHub review feedback changed the plan.
 
@@ -334,6 +334,12 @@ Relevant current code facts:
       age-8-10-050 includes leaderboard/name display and must remain deferred behind sharing policy even after local arcade scoring exists.
 
 Future slice agents must paste their red and green outputs here when those outputs explain a design change, reveal a surprise, or serve as recovery evidence after a failure.
+
+S1 PR evidence:
+
+    PR: https://github.com/Tony-Passavanti/future-maker-app/pull/166
+    Merge commit on feat/starter-prompt-phase-4: bb979e6608db1daad42611855cd5438dfec66482
+    GitHub reviewer signal: chatgpt-codex-connector[bot] +1 at 2026-05-30T16:31:41Z
 
 S1 local TDD evidence:
 
