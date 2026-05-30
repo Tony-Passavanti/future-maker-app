@@ -34,6 +34,109 @@ describe("V1 domain operation helpers", () => {
     ]);
   });
 
+  it("changes arcade starting lives with a bounded domain operation", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-lives",
+            lives: 5,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "set-arcade-lives",
+        lives: 5,
+      },
+    ]);
+  });
+
+  it("rejects arcade lives changes outside the bounded range", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-lives",
+            lives: 10,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected out-of-range lives to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].lives",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects arcade lives changes when no arcade loop exists", () => {
+    const result = convertDomainOperationsToDocumentOperations(
+      createDefaultGameDocument(),
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-lives",
+            lives: 5,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected non-arcade documents to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].arcade-loop",
+        }),
+      ]),
+    );
+  });
+
   it("makes the character jump higher", () => {
     const result = convertDomainOperationsToDocumentOperations(
       createDefaultGameDocument(),

@@ -313,6 +313,10 @@ export type GameDocumentOperation =
       jumpVisualHeight: number;
     }
   | {
+      type: "set-arcade-lives";
+      lives: number;
+    }
+  | {
       type: "add-inventory-item";
       itemId: string;
       name: string;

@@ -34,6 +34,10 @@ export type DomainOperation =
       type: "make-player-jump-higher";
     }
   | {
+      type: "set-arcade-lives";
+      lives: number;
+    }
+  | {
       type: "add-treasure-chest-containing-gem";
       sceneId?: string;
     }
@@ -153,6 +157,27 @@ const parseDomainOperation = (
           type: operation.type,
         },
       };
+    case "set-arcade-lives": {
+      const livesValidation = validateIntegerInRange(
+        operation.lives,
+        `${path}.lives`,
+        "lives",
+        1,
+        9,
+      );
+      if (!livesValidation.ok) {
+        return livesValidation;
+      }
+      const lives = operation.lives as number;
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          lives,
+        },
+      };
+    }
     case "add-treasure-chest-containing-gem":
       if ("sceneId" in operation && operation.sceneId !== undefined) {
         const sceneIdValidation = validateOptionalSceneId(
@@ -225,6 +250,28 @@ const validateOptionalSceneId = (
   return { ok: true };
 };
 
+const validateIntegerInRange = (
+  value: unknown,
+  path: string,
+  fieldName: string,
+  min: number,
+  max: number,
+): { ok: true } | { ok: false; issues: GameDocumentIssue[] } => {
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < min ||
+    value > max
+  ) {
+    return invalidOperation(
+      path,
+      `Domain operation ${fieldName} must be an integer between ${min} and ${max}.`,
+    );
+  }
+
+  return { ok: true };
+};
+
 const convertDomainOperation = (
   document: GameDocument,
   operation: DomainOperation,
@@ -234,6 +281,8 @@ const convertDomainOperation = (
       return convertPlayerSpeed(document);
     case "make-player-jump-higher":
       return convertPlayerJump(document);
+    case "set-arcade-lives":
+      return convertArcadeLives(document, operation.lives);
     case "add-treasure-chest-containing-gem":
       return convertTreasureChest(document, operation.sceneId);
     case "add-night-forest-scene":
@@ -275,6 +324,31 @@ const convertPlayerJump = (document: GameDocument): DomainOperationResult => {
         type: "set-player-jump-height",
         entityId: player.id,
         jumpVisualHeight: Math.min(160, currentJumpHeight + 32),
+      },
+    ],
+  };
+};
+
+const convertArcadeLives = (
+  document: GameDocument,
+  lives: number,
+): DomainOperationResult => {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!hasArcadeLoop) {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-arcade-lives",
+        lives,
       },
     ],
   };

@@ -69,6 +69,15 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
+            required: ["type", "lives"],
+            properties: {
+              type: { const: "set-arcade-lives" },
+              lives: { type: "integer", minimum: 1, maximum: 9 },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
             required: ["type"],
             properties: {
               type: { const: "add-treasure-chest-containing-gem" },
@@ -157,7 +166,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, add a treasure chest containing a gem, or add a connected night forest scene. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives for games that already have an arcade loop, add a treasure chest containing a gem, or add a connected night forest scene. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
       messages: [
         {
           role: "user",
@@ -238,6 +247,11 @@ const fakeOperationFromPrompt = (prompt: string): DomainOperation | null => {
     return { type: "make-player-jump-higher" };
   }
 
+  const arcadeLives = arcadeLivesFromPrompt(prompt);
+  if (arcadeLives !== null) {
+    return { type: "set-arcade-lives", lives: arcadeLives };
+  }
+
   if (prompt.includes("faster") || prompt.includes("speed")) {
     return { type: "make-player-move-faster" };
   }
@@ -253,12 +267,23 @@ const fakeOperationFromPrompt = (prompt: string): DomainOperation | null => {
   return null;
 };
 
+const arcadeLivesFromPrompt = (prompt: string): number | null => {
+  if (!/\blives?\b/.test(prompt)) {
+    return null;
+  }
+
+  const digitMatch = /\b([1-9])\b/.exec(prompt);
+  return digitMatch ? Number(digitMatch[1]) : null;
+};
+
 const replyForOperation = (operation: DomainOperation): string => {
   switch (operation.type) {
     case "make-player-jump-higher":
       return "I made the character jump higher.";
     case "make-player-move-faster":
       return "I made the character move faster.";
+    case "set-arcade-lives":
+      return `I changed the arcade lives to ${operation.lives}.`;
     case "add-treasure-chest-containing-gem":
       return "I added a treasure chest with a gem inside.";
     case "add-night-forest-scene":

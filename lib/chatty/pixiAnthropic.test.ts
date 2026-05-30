@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
+import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
 
 import {
   fakePixiChattyModelClient,
@@ -55,6 +56,44 @@ describe("fakePixiChattyModelClient", () => {
         },
       }),
     );
+  });
+
+  it("maps an arcade lives request to a bounded Pixi domain operation", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Change lives to 5.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I changed the arcade lives to 5.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "set-arcade-lives", lives: 5 }],
+      },
+    });
+  });
+
+  it("declines arcade lives requests when the document has no arcade loop", async () => {
+    const result = await fakePixiChattyModelClient({
+      prompt: "Change lives to 5.",
+      document: createDefaultGameDocument(),
+    });
+
+    expect(result).toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
   });
 
   it("returns a friendly decline for unsupported code requests", async () => {

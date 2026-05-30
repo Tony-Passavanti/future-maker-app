@@ -5,8 +5,8 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 3 final PR plus Phase 4 Slice S2 first
-catch/avoid arcade starter prompt.
+Reflects: starter prompt Phase 3 final PR plus Phase 4 Slice S3 arcade lives
+Chatty edits.
 
 ---
 
@@ -225,6 +225,10 @@ The current Pixi JSON editor surface shows:
 - a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported
   structured operations to the live document, saves the new document version,
   and logs the interaction under the active editor session
+- for Pixi arcade documents with an enabled `arcade-loop`, Chatty can change
+  the bounded starting lives count with requests such as "Change lives to 5";
+  accepted edits save a new append-only document version, update the live
+  score/lives HUD, and persist after reload
 - a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
@@ -300,9 +304,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   verifies the editor route project loader resolves active-child ownership
   server-side and still rejects another child's project.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
-  submits a V1 Chatty speed request, verifies the live preview update, verifies
-  accepted interaction logging under the active session, and verifies the edit
-  persists after reload.
+  submits a V1 Chatty speed request and an arcade lives request, verifies the
+  live preview updates, verifies accepted interaction logging under the active
+  session, and verifies the edits persist after reload.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
   submits a V1 Chatty treasure-chest request, verifies the created chest starts
   closed with a nearby Pixi prompt, opens it from the playable preview, and

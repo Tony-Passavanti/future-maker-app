@@ -117,6 +117,10 @@ export const summarizeGameDocumentOperation = (
         ...(operation.entityId ? { entity_id: operation.entityId } : {}),
         jump_visual_height: operation.jumpVisualHeight,
       };
+    case "set-arcade-lives":
+      return {
+        lives: operation.lives,
+      };
     case "add-inventory-item":
       return {
         item_id: operation.itemId,
