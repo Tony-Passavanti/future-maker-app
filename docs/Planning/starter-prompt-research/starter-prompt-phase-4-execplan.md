@@ -27,7 +27,7 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T12:44:48-04:00) Slice S2 red test captured the current unsupported arcade starter prompt behavior.
 - [x] (2026-05-30T12:44:48-04:00) Slice S2 implemented the narrow `pixi-catch-avoid-arcade` starter capability/template, deterministic document builder, corpus fixture, and New Game E2E coverage.
 - [x] (2026-05-30T12:44:48-04:00) Slice S2 focused starter-prompt Vitest suite and `tests/e2e/new-game.spec.ts` both passed locally.
-- [ ] Slice S2 lands first supported arcade starter prompt generation and fixtures.
+- [x] (2026-05-30T13:01:38-04:00) Slice S2 landed first supported arcade starter prompt generation and fixtures via PR #167, squash-merged into `feat/starter-prompt-phase-4`.
 - [ ] Slice S3 lands bounded Chatty edits for the first arcade loop surfaces that already exist.
 - [ ] Slice S4 lands timer support.
 - [ ] Slice S5 lands deterministic spawners and difficulty presets.
@@ -173,6 +173,8 @@ All implementation slice branches start from `feat/starter-prompt-phase-4`. All 
 ## Outcomes & Retrospective
 
 Slice S1 shipped the Pixi V1 catch/avoid arcade foundation: bounded arcade-loop document fields, validator coverage for score/lives/falling-object constraints, transient runtime score/lives/game-over/retry state, autonomous falling-object ticking, and a small React HUD/retry prompt. It deliberately did not add starter prompt generation, Chatty edits, timer, spawners, difficulty presets, or checkpoints. Local validation before merge passed focused game-engine/component tests, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`; the GitHub reviewer bot added `+1` after the latest push with no comments. The expected overall outcome remains a reviewed integration branch that adds reusable Pixi V1 arcade primitives in the order Tony specified: catch/avoid score/lives/retry, timer, deterministic spawners with difficulty presets, and checkpoints. The final integration PR to `main` must be reviewed and left open for Tony instead of merged by the agent.
+
+Slice S2 shipped the first supported arcade starter prompt shape. The New Game modal can now create a `pixi-catch-avoid-arcade` Pixi V1 document for "catch falling stars and avoid rocks" and the representative basket/eggs/rocks corpus prompt. The slice added the narrow `arcade-catch-avoid-loop` supported capability, the available arcade template, deterministic starter generation, fixture coverage, and a Playwright golden path that verifies the editor loads the arcade scene and persisted document. It deliberately kept Chatty arcade edits, timers, spawners/difficulty, checkpoints, leaderboards, sharing, live AI starter interpretation, and legacy Platformer behavior deferred. Local validation before merge passed focused starter-prompt tests, `tests/e2e/new-game.spec.ts`, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`; the local pre-commit Codex review had no findings, and the GitHub reviewer bot added `+1` after the latest push with no comments.
 
 After each slice lands, add a short retrospective entry here naming what shipped, what remained deferred, what tests proved the behavior, and whether any validation or GitHub review feedback changed the plan.
 
@@ -346,6 +348,12 @@ S1 PR evidence:
     PR: https://github.com/Tony-Passavanti/future-maker-app/pull/166
     Merge commit on feat/starter-prompt-phase-4: bb979e6608db1daad42611855cd5438dfec66482
     GitHub reviewer signal: chatgpt-codex-connector[bot] +1 at 2026-05-30T16:31:41Z
+
+S2 PR evidence:
+
+    PR: https://github.com/Tony-Passavanti/future-maker-app/pull/167
+    Merge commit on feat/starter-prompt-phase-4: c176572
+    GitHub reviewer signal: chatgpt-codex-connector[bot] +1 at 2026-05-30T16:59:27Z
 
 S1 local TDD evidence:
 
@@ -594,3 +602,4 @@ The following are out of scope unless Tony explicitly approves a plan change:
 - 2026-05-30, Codex: Created the initial Phase 4 ExecPlan after Tony authorized Phase 4 planning and implementation preparation. The plan is intentionally blocked on Tony acceptance before production code changes.
 - 2026-05-30, Codex: Recorded Tony's chat acceptance and marked the plan implementation-ready for Slice S1.
 - 2026-05-30, Codex: Recorded Slice S2 in-progress evidence for the first supported catch/avoid arcade starter prompt and New Game E2E path.
+- 2026-05-30, Codex: Marked Slice S2 complete after PR #167 was reviewed and squash-merged into `feat/starter-prompt-phase-4`.
