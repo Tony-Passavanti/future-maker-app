@@ -351,8 +351,8 @@ describe("V1 game render frame", () => {
       (item) => item.id === "ui:active-prompt:text",
     );
     const expectedTextPosition = {
-      x: frame.camera.x + frame.camera.width / 2 - 128,
-      y: frame.camera.y + frame.camera.height - 93,
+      x: frame.camera.x + frame.camera.width / 2,
+      y: frame.camera.y + frame.camera.height - 80,
     };
 
     expect(promptText).toEqual(
@@ -360,6 +360,7 @@ describe("V1 game render frame", () => {
         type: "text",
         text: "Talk",
         align: "center",
+        anchor: { x: 0.5, y: 0.5 },
         maxWidth: 256,
         position: expectedTextPosition,
       }),

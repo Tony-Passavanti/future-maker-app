@@ -450,6 +450,7 @@ const createDisplayObject = async (
         wordWrapWidth: item.maxWidth,
         align: item.align,
       },
+      anchor: item.anchor,
     });
     updateTextDisplayObject(text, item);
 
@@ -506,6 +507,7 @@ const updateTextDisplayObject = (
   item: Extract<RenderItem, { type: "text" }>,
 ) => {
   text.text = item.text;
+  text.anchor = item.anchor;
   text.x = item.position.x;
   text.y = item.position.y;
   text.alpha = item.opacity;

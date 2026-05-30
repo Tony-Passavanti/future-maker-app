@@ -59,6 +59,7 @@ export type RenderItem =
       fontSize: number;
       maxWidth: number;
       align: "left" | "center" | "right";
+      anchor: { x: number; y: number };
       opacity: number;
     };
 
@@ -183,14 +184,15 @@ const createPromptRenderItems = (
       id: "ui:active-prompt:text",
       layer: 1001,
       position: {
-        x: panelPosition.x + 32,
-        y: panelPosition.y + 35,
+        x: panelPosition.x + panelSize.width / 2,
+        y: panelPosition.y + panelSize.height / 2,
       },
       text: runtime.activePrompt,
       color: "#f8fafc",
       fontSize: 22,
       maxWidth: panelSize.width - 64,
       align: "center",
+      anchor: { x: 0.5, y: 0.5 },
       opacity: 1,
     },
   ];
