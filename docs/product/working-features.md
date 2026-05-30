@@ -234,6 +234,10 @@ The current Pixi JSON editor surface shows:
   such as "Add a checkpoint"; accepted edits save a new append-only document
   version, update the live arcade runtime, and persist after reload
 - a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
+- authored Pixi V1 documents can define `collectItem` inventory pickups and
+  item-gated goals; collecting the pickup adds its item to transient runtime
+  inventory, hides the pickup for that play session, and locked goals show a
+  deterministic prompt until the required item has been collected
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
   validation message with smaller suggested changes; the live document stays
@@ -349,12 +353,17 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   texture-load warnings.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
-  references, including bounded catch/avoid arcade loop, timer, spawner, and
-  difficulty primitives.
+  references, including bounded catch/avoid arcade loop, timer, spawner,
+  difficulty primitives, inventory pickup references, and locked-goal item
+  availability validation.
 - Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
   walkability blocks boundary and water movement without terrain blocker
-  entities, and verifies catch/avoid arcade runtime score, lives, timer,
-  deterministic spawners, difficulty tuning, game-over, and retry behavior.
+  entities, verifies catch/avoid arcade runtime score, lives, timer,
+  deterministic spawners, difficulty tuning, game-over, and retry behavior, and
+  verifies locked goals require collected inventory before completion.
+- Unit: `npx vitest run lib/game-engine/operations.test.ts` - verifies V1
+  document operations can atomically add inventory items, inventory pickups, and
+  item-gated goals without mutating the source document.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
   frame emits manifest-backed terrain/starter entity asset items and resolves
   player animation frames from the active document asset manifest.

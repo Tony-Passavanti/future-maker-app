@@ -454,6 +454,124 @@ describe("V1 game runtime state", () => {
     expect(afterGoal.completed).toBe(true);
   });
 
+  it("requires a collected key before completing a locked goal", () => {
+    const source = createDefaultGameDocument();
+    source.inventory.items.push({
+      id: "moon-key",
+      name: "Moon Key",
+      assetId: "gem-01",
+      description: "A key that opens the northeast gate.",
+    });
+
+    const scene = source.scenes[0];
+    const goal = scene.entities.find(
+      (entity) => entity.id === "northeast-exit",
+    );
+    if (!goal?.components.goal) {
+      throw new Error("Expected default document to include northeast goal.");
+    }
+
+    goal.components.goal = {
+      ...goal.components.goal,
+      requiredItemId: "moon-key",
+      lockedPrompt: "The northeast gate needs the Moon Key.",
+    };
+    scene.entities.push({
+      id: "moon-key-pickup",
+      name: "Moon Key",
+      kind: "item",
+      components: {
+        transform: {
+          position: { x: 96, y: 1056 },
+          size: { width: 32, height: 32 },
+          layer: 10,
+        },
+        visual: {
+          mode: "asset",
+          assetId: "gem-01",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        interaction: {
+          prompt: "Pick up Moon Key",
+          action: "collectItem",
+        },
+        inventoryPickup: {
+          itemId: "moon-key",
+        },
+      },
+    } satisfies GameEntity);
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const lockedRuntime = createRuntimeState(normalized.document);
+    lockedRuntime.entitiesById.player.position = { x: 1802, y: 160 };
+
+    const afterLockedGoal = stepRuntime(normalized.document, lockedRuntime, {
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(afterLockedGoal.status).toBe("playing");
+    expect(afterLockedGoal.completed).toBe(false);
+    expect(afterLockedGoal.activePrompt).toBe(
+      "The northeast gate needs the Moon Key.",
+    );
+
+    const pickupRuntime = createRuntimeState(normalized.document);
+    const promptedRuntime = stepRuntime(normalized.document, pickupRuntime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 1,
+    });
+
+    expect(promptedRuntime.interactionTargetId).toBe("moon-key-pickup");
+    expect(promptedRuntime.activePrompt).toBe("Pick up Moon Key");
+    expect(promptedRuntime.collectedItemIds.has("moon-key")).toBe(false);
+
+    const afterPickup = stepRuntime(normalized.document, promptedRuntime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: true,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterPickup.collectedItemIds).toEqual(new Set(["moon-key"]));
+    expect(afterPickup.entitiesById["moon-key-pickup"].active).toBe(false);
+
+    afterPickup.entitiesById.player.position = { x: 1802, y: 160 };
+    const afterUnlockedGoal = stepRuntime(normalized.document, afterPickup, {
+      input: {
+        moveX: 1,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(afterUnlockedGoal.status).toBe("completed");
+    expect(afterUnlockedGoal.completed).toBe(true);
+  });
+
   it("clears an active jump when the player completes the game", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);

@@ -154,6 +154,22 @@ export const summarizeGameDocumentOperation = (
         open_asset_id: operation.openAssetId,
         reward_count: operation.rewardItemIds.length,
       };
+    case "add-inventory-pickup":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        item_id: operation.itemId,
+      };
+    case "set-goal-required-item":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        required_item_id: operation.requiredItemId,
+        locked_prompt_length: operation.lockedPrompt.trim().length,
+        ...(operation.successPrompt
+          ? { success_prompt_length: operation.successPrompt.trim().length }
+          : {}),
+      };
     case "add-scene-from-template":
       return {
         scene_id: operation.sceneId,
