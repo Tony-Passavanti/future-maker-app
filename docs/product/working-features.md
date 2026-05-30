@@ -479,6 +479,8 @@ Reached via the **Play** button on `/my-account`. Lists the active child's proje
 
 The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with **Game name** and **Starter prompt** fields. Supported safe top-down story-adventure prompts create the first project with the submitted game name and redirect into the editor at `/games/[id]`; deterministic support covers small rescue, find, collect, help, explore, and return-object variants. Supported story prompts seed a simplified prompt-built V1 document with one prompt-shaped scene, helper NPC, quest item, goal, non-rendered scene exit, and solid edge boundaries instead of carrying forward the old Forest Crossing sample structure.
 
+The first supported key-door story-puzzle prompt shape is narrow: prompts like "make a game where I find a key to unlock a door", "make a fairy quest where I find a silver key and open the garden gate", "make a tiny dungeon where I collect a key and escape", and "make a treasure room with a locked door and a clue" create a `pixi-key-door-story-puzzle` V1 document. The generated starter uses one visible `collectItem` key pickup, one locked goal that requires the runtime-only key, deterministic objective/locked-gate text, and the existing Pixi V1 editor/runtime path. Broader puzzle systems, arbitrary button logic, child-authored dialogue, persistent play progress, and live-AI starter interpretation remain deferred.
+
 The first supported arcade prompt shape is narrow: prompts like "catch falling stars and avoid rocks" and the representative corpus prompt "make a game where i move a basket to catch eggs but not rocks" create a `pixi-catch-avoid-arcade` V1 document. The generated arcade starter uses the existing Pixi V1 editor/runtime path with an enabled `arcade-loop`, score, lives, retry, normal difficulty, deterministic spawners for one falling catch object and one falling avoid object, and bundled starter assets. Timer-specific starter prompt interpretation, leaderboard, sharing, and live-AI starter interpretation requests still remain deferred; checkpoints are available as a bounded Chatty edit after an arcade game exists.
 
 A constrained or deferred prompt keeps the modal open, displays the starter classification, and lets the user edit the prompt. Each populated card has an **Open editor** link to its project's editor.
@@ -487,8 +489,8 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 
 **How to test**
 
-- Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first catch/avoid arcade prompt shape, prompt-shaped starter documents, and constrained, deferred, blocked, and unknown-safe retry behavior.
-- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, starter-modal classification, supported story starter creation, and supported arcade starter creation cases.
+- Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, the first catch/avoid arcade prompt shape, prompt-shaped starter documents, and constrained, deferred, blocked, and unknown-safe retry behavior.
+- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, starter-modal classification, supported story starter creation, supported key-door starter creation, and supported arcade starter creation cases.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.
 
 ### Event logging - `logEvent` (slices C1 + C2/F1 + C3/F2 + F5)

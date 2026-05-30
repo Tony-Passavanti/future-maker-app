@@ -51,6 +51,21 @@ async function loadCurrentGameDocument(projectId: string) {
   return version?.document as {
     metadata?: { template?: string };
     systems?: Array<{ id?: string; mode?: string }>;
+    inventory?: {
+      items?: Array<{ id?: string; name?: string; assetId?: string }>;
+    };
+    scenes?: Array<{
+      id?: string;
+      entities?: Array<{
+        id?: string;
+        kind?: string;
+        components?: {
+          interaction?: { action?: string; prompt?: string };
+          inventoryPickup?: { itemId?: string };
+          goal?: { requiredItemId?: string; lockedPrompt?: string };
+        };
+      }>;
+    }>;
   };
 }
 
@@ -202,6 +217,62 @@ test("New Game modal creates a Pixi arcade catch/avoid starter game", async ({
       expect.objectContaining({
         id: "arcade-loop",
         mode: "catch-avoid",
+      }),
+    ]),
+  );
+});
+
+test("New Game modal creates a Pixi key-door story puzzle starter game", async ({
+  page,
+}) => {
+  const email = `e5-keydoor-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Garden Key");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("make a game where I find a key to unlock a door");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const projectId = page.url().split("/").at(-1)!;
+  await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
+    "data-scene-id",
+    "key-door-starter",
+  );
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.metadata?.template).toBe("pixi-key-door-story-puzzle");
+  expect(document.inventory?.items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "quest-key",
+        name: "Key",
+        assetId: "gem-01",
+      }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "key-pickup",
+        kind: "item",
+        components: expect.objectContaining({
+          interaction: expect.objectContaining({ action: "collectItem" }),
+          inventoryPickup: { itemId: "quest-key" },
+        }),
+      }),
+      expect.objectContaining({
+        id: "locked-gate",
+        kind: "goal",
+        components: expect.objectContaining({
+          goal: expect.objectContaining({
+            requiredItemId: "quest-key",
+          }),
+        }),
       }),
     ]),
   );

@@ -63,10 +63,19 @@ const PIXI_CATCH_AVOID_ARCADE_CAPABILITY_IDS = [
   "pixi-bundled-asset-library",
   "pixi-top-down-adventure-shell",
 ];
+const PIXI_KEY_DOOR_STORY_PUZZLE_CAPABILITY_IDS = [
+  "pixi-basic-interaction",
+  "pixi-basic-movement",
+  "pixi-bundled-asset-library",
+  "pixi-key-door-story-puzzle",
+  "pixi-top-down-adventure-shell",
+];
 const PROMPT_WORLD_SIZE = { width: 640, height: 480 };
 const PROMPT_BOUNDARY_THICKNESS = 32;
 const UNSUPPORTED_STORY_ADVENTURE_TERMS =
   /\b(3[-\s]?d|ad|ads|battle|boss|branching|button|buttons|buy|buying|cash|chapter|chapters|chat|choice|choices|co-op|currency|dialogue|door|doors|drift|drifting|drive|driving|fight|fighting|fly|flying|fortnite|huge|infinite|jump|jumping|leaderboard|mario|massive|minecraft|minigame|minigames|money|multiplayer|npc|npcs|online|open[-\s]?world|openworld|paid|platformer|pokemon|procedural|purchase|purchases|puzzle|puzzles|race|racing|riddle|riddles|roblox|score|scores|shop|shooter|solve|solving|sonic|swim|swimming|talking|trading|tycoon|upgrade|upgrades|voice)\b|\bamong[-\s]?us\b|\b\d+\s+(?:keys|levels|quests|scenes|worlds)\b/;
+const UNSUPPORTED_KEY_DOOR_STORY_PUZZLE_TERMS =
+  /\b(3[-\s]?d|ad|ads|battle|boss|branching|button|buttons|buy|buying|cash|chapter|chapters|chat|choice|choices|co-op|currency|dialogue|drift|drifting|drive|driving|fight|fighting|fly|flying|fortnite|huge|infinite|jump|jumping|leaderboard|mario|massive|maze|minecraft|minigame|minigames|money|multiplayer|npc|npcs|online|open[-\s]?world|openworld|paid|platformer|pokemon|procedural|purchase|purchases|race|racing|riddle|riddles|roblox|score|scores|shop|shooter|solve|solving|sonic|swim|swimming|talking|trading|tycoon|upgrade|upgrades|voice)\b|\bamong[-\s]?us\b|\b\d+\s+(?:keys|levels|quests|scenes|worlds)\b/;
 const STORY_SAFETY_SENSITIVE_TERMS =
   /\b(address|boyfriend|bullied|bully|bullying|classmate|classmates|crush|dating|email|friend|friends|girlfriend|kiss|phone|real[-\s]?name|romance|school|student|students|teacher)\b/;
 
@@ -85,6 +94,15 @@ type StoryAdventureSeed = {
   playerRoleLabel: string;
   helperLabel: string;
   keyItemLabel: string;
+  sceneLabel: string;
+};
+
+type KeyDoorStoryPuzzleSeed = {
+  themeLabel: string;
+  objectiveLabel: string;
+  playerRoleLabel: string;
+  keyLabel: string;
+  gateLabel: string;
   sceneLabel: string;
 };
 
@@ -113,6 +131,15 @@ export function classifyStarterPrompt(input: {
       prompt,
       ageBand: input.ageBand,
       seed: arcadeCatchAvoidSeed,
+    });
+  }
+
+  const keyDoorStoryPuzzleSeed = buildKeyDoorStoryPuzzleSeed(prompt);
+  if (keyDoorStoryPuzzleSeed) {
+    return createSupportedKeyDoorStoryPuzzlePlan({
+      prompt,
+      ageBand: input.ageBand,
+      seed: keyDoorStoryPuzzleSeed,
     });
   }
 
@@ -180,6 +207,9 @@ function buildPixiStarterDocument({
 }): GameDocument {
   if (plan.templateId === "pixi-catch-avoid-arcade") {
     return buildPixiCatchAvoidArcadeDocument({ gameName, plan });
+  }
+  if (plan.templateId === "pixi-key-door-story-puzzle") {
+    return buildPixiKeyDoorStoryPuzzleDocument({ gameName, plan });
   }
 
   const title = sanitizeGameName(gameName);
@@ -337,6 +367,88 @@ function buildPixiCatchAvoidArcadeDocument({
   };
 }
 
+function buildPixiKeyDoorStoryPuzzleDocument({
+  gameName,
+  plan,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+}): GameDocument {
+  const seed = buildKeyDoorStoryPuzzleSeed(plan.sourcePrompt) ?? {
+    themeLabel: "key-door story puzzle",
+    objectiveLabel: "Find the Key and open the Gate.",
+    playerRoleLabel: "adventurer",
+    keyLabel: "key",
+    gateLabel: "gate",
+    sceneLabel: "locked gate path",
+  };
+  const title = sanitizeGameName(gameName);
+  const keyName = toTitleLabel(seed.keyLabel);
+  const gateName = toTitleLabel(seed.gateLabel);
+  const objectiveLabel = sanitizeDerivedText(seed.objectiveLabel);
+
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "prompt-built-starter",
+    title,
+    startSceneId: "key-door-starter",
+    metadata: {
+      createdBy: "system",
+      template: plan.templateId,
+      documentVersion: 1,
+    },
+    assets: createBundledStarterAssets(),
+    inventory: {
+      items: [
+        {
+          id: "quest-key",
+          name: keyName,
+          assetId: "gem-01",
+          description: objectiveLabel,
+        },
+      ],
+    },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      { id: "collection", enabled: true },
+      { id: "interaction", enabled: true },
+      { id: "goal", enabled: true },
+    ],
+    scenes: [
+      {
+        id: "key-door-starter",
+        name: toTitleLabel(seed.sceneLabel),
+        themeId: "day-forest",
+        world: {
+          size: PROMPT_WORLD_SIZE,
+          backgroundColor: backgroundColorForEnvironment(seed.sceneLabel),
+          grid: {
+            cellSize: 64,
+            visible: false,
+          },
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 96, y: 224 },
+            facing: "right",
+          },
+        ],
+        exits: [],
+        entities: [
+          makePlayer(seed.playerRoleLabel),
+          makeKeyDoorGuide(objectiveLabel),
+          makeKeyPickup(keyName),
+          makeLockedGate(gateName, keyName),
+          ...makeBoundarySolids(),
+        ],
+      },
+    ],
+  };
+}
+
 function classificationFromPlan(
   plan: StarterPromptPlan,
 ): StarterPromptClassification {
@@ -360,6 +472,9 @@ function childFacingSummaryForPlan(plan: StarterPromptPlan): string {
     case "supported_now":
       if (plan.templateId === "pixi-catch-avoid-arcade") {
         return "I can make this as a small arcade game with score, lives, and retry.";
+      }
+      if (plan.templateId === "pixi-key-door-story-puzzle") {
+        return "I can make this as a small story puzzle with one key and one locked gate.";
       }
       return "I can make this as a small top-down adventure with one clear goal.";
     case "supported_with_constraints":
@@ -530,6 +645,93 @@ function createSupportedStoryAdventurePlan({
     childFacingSummary: summary,
     deferredRequests: [],
     blockedReasons: [],
+  };
+}
+
+function createSupportedKeyDoorStoryPuzzlePlan({
+  prompt,
+  ageBand,
+  seed,
+}: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  seed: KeyDoorStoryPuzzleSeed;
+}): StarterPromptPlan {
+  const summary = `I can make this as a small key-door story puzzle: ${seed.objectiveLabel}`;
+
+  return {
+    promptId: "deterministic-key-door-story-puzzle",
+    sourcePrompt: prompt,
+    ageBand,
+    supportLevel: "supported_now",
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand,
+      primaryCategory: "story-adventure-rpg",
+      secondaryFacets: ["puzzle-logic"],
+      theme: seed.themeLabel,
+      playerRole: seed.playerRoleLabel,
+      environment: seed.sceneLabel,
+      mechanics: [...PIXI_KEY_DOOR_STORY_PUZZLE_CAPABILITY_IDS],
+      objective: seed.objectiveLabel,
+      requestedAssets: [seed.keyLabel, seed.gateLabel],
+      socialOrPersistenceRequests: [],
+      safetyNotes: [],
+      constraints: [
+        "Create one small single-player key-door story-puzzle scene.",
+        "Use one visible key pickup and one locked gate goal.",
+        "Keep quest progress runtime-only for the current play session.",
+      ],
+      contradictions: [],
+    },
+    templateId: "pixi-key-door-story-puzzle",
+    capabilityIds: [...PIXI_KEY_DOOR_STORY_PUZZLE_CAPABILITY_IDS],
+    childFacingSummary: summary,
+    deferredRequests: [],
+    blockedReasons: [],
+  };
+}
+
+function buildKeyDoorStoryPuzzleSeed(
+  prompt: string,
+): KeyDoorStoryPuzzleSeed | null {
+  const normalizedPrompt = normalizePrompt(prompt);
+  if (
+    STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
+    UNSUPPORTED_KEY_DOOR_STORY_PUZZLE_TERMS.test(normalizedPrompt)
+  ) {
+    return null;
+  }
+
+  const hasExplicitKey = /\bkey\b/.test(normalizedPrompt);
+  const hasLockedDoorClue =
+    /\blocked\s+door\b.*\bclue\b/.test(normalizedPrompt) ||
+    /\bclue\b.*\blocked\s+door\b/.test(normalizedPrompt);
+  const hasLockedTarget =
+    /\b(door|doors|gate|gates|escape)\b/.test(normalizedPrompt) ||
+    hasLockedDoorClue;
+  const hasQuestAction =
+    /\b(find|finds|collect|grab|open|unlock|escape)\b/.test(normalizedPrompt) ||
+    hasLockedDoorClue;
+
+  if (
+    (!hasExplicitKey && !hasLockedDoorClue) ||
+    !hasLockedTarget ||
+    !hasQuestAction
+  ) {
+    return null;
+  }
+
+  const keyLabel = keyLabelForKeyDoorPrompt(normalizedPrompt);
+  const gateLabel = gateLabelForKeyDoorPrompt(normalizedPrompt);
+
+  return {
+    themeLabel: keyDoorThemeForPrompt(normalizedPrompt, gateLabel),
+    objectiveLabel: `Find the ${keyLabel} and open the ${gateLabel}.`,
+    playerRoleLabel: playerRoleForPrompt(normalizedPrompt),
+    keyLabel,
+    gateLabel,
+    sceneLabel: keyDoorSceneForPrompt(normalizedPrompt),
   };
 }
 
@@ -712,6 +914,44 @@ function themeForPrompt(
   if (/\bvillage\b/.test(normalizedPrompt)) return "village map quest";
   if (keyItemLabel) return `${keyItemLabel} ${intent} adventure`;
   return "story adventure";
+}
+
+function keyLabelForKeyDoorPrompt(normalizedPrompt: string): string {
+  const match = normalizedPrompt.match(
+    /\b((?:silver|gold|golden|magic|crystal|rainbow|hidden)\s+key|key)\b/,
+  );
+  const label = cleanDerivedLabel(match?.[1] ?? "");
+  return label || "key";
+}
+
+function gateLabelForKeyDoorPrompt(normalizedPrompt: string): string {
+  const match = normalizedPrompt.match(
+    /\b((?:garden|castle|locked|exit|rainbow|candy)\s+(?:gate|door)|gate|door)\b/,
+  );
+  const label = cleanDerivedLabel(match?.[1] ?? "");
+  if (label) return label;
+  if (/\bescape\b/.test(normalizedPrompt)) return "exit gate";
+  if (/\bgate\b/.test(normalizedPrompt)) return "gate";
+  return "door";
+}
+
+function keyDoorThemeForPrompt(
+  normalizedPrompt: string,
+  gateLabel: string,
+): string {
+  if (/\bfairy\b/.test(normalizedPrompt)) return "fairy key quest";
+  if (/\bdungeon\b/.test(normalizedPrompt)) return "tiny dungeon key quest";
+  if (/\btreasure\b/.test(normalizedPrompt)) return "treasure room key quest";
+  if (gateLabel) return `${gateLabel} key quest`;
+  return "key-door story puzzle";
+}
+
+function keyDoorSceneForPrompt(normalizedPrompt: string): string {
+  if (/\bgarden\b/.test(normalizedPrompt)) return "garden path";
+  if (/\bdungeon\b/.test(normalizedPrompt)) return "tiny dungeon room";
+  if (/\btreasure\b/.test(normalizedPrompt)) return "treasure room";
+  if (/\bcastle\b/.test(normalizedPrompt)) return "castle path";
+  return "locked gate path";
 }
 
 function playerRoleForPrompt(normalizedPrompt: string): string {
@@ -964,6 +1204,72 @@ function makeQuestItem(name: string): GameEntity {
   };
 }
 
+function makeKeyDoorGuide(objectiveLabel: string): GameEntity {
+  return {
+    id: "key-door-guide",
+    name: "Guide",
+    kind: "npc",
+    components: {
+      transform: {
+        position: { x: 216, y: 196 },
+        size: { width: 44, height: 52 },
+        layer: 10,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "hero-sprite",
+        animation: "idle-down",
+        tint: "#8b6ad9",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      interaction: {
+        prompt: "Hint",
+        action: "showDialogue",
+      },
+      dialogue: {
+        lines: [objectiveLabel],
+      },
+    },
+  };
+}
+
+function makeKeyPickup(name: string): GameEntity {
+  return {
+    id: "key-pickup",
+    name,
+    kind: "item",
+    components: {
+      transform: {
+        position: { x: 320, y: 224 },
+        size: { width: 32, height: 32 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "gem-01",
+        opacity: 1,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      interaction: {
+        prompt: `Pick up ${name}`,
+        action: "collectItem",
+      },
+      inventoryPickup: {
+        itemId: "quest-key",
+      },
+    },
+  };
+}
+
 function makeStoryGoal(name: string): GameEntity {
   return {
     id: "story-goal",
@@ -981,6 +1287,36 @@ function makeStoryGoal(name: string): GameEntity {
         isTrigger: true,
       },
       goal: {},
+    },
+  };
+}
+
+function makeLockedGate(gateName: string, keyName: string): GameEntity {
+  return {
+    id: "locked-gate",
+    name: gateName,
+    kind: "goal",
+    components: {
+      transform: {
+        position: { x: 536, y: 200 },
+        size: { width: 64, height: 64 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "signpost-01",
+        opacity: 1,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      goal: {
+        requiredItemId: "quest-key",
+        lockedPrompt: `The ${gateName} needs the ${keyName}.`,
+        successPrompt: `You opened the ${gateName}.`,
+      },
     },
   };
 }
