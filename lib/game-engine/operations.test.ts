@@ -213,6 +213,71 @@ describe("V1 game document operations", () => {
     expect(result.summary).toEqual(["Set arcade timer to 45 seconds."]);
   });
 
+  it("sets arcade difficulty and spawn rate without removing arcade loop fields", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "set-arcade-difficulty",
+          preset: "hard",
+        },
+        {
+          type: "set-arcade-spawn-rate",
+          spawnRateMultiplier: 1.5,
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const updatedArcadeSystem = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(updatedArcadeSystem?.id).toBe("arcade-loop");
+    if (updatedArcadeSystem?.id !== "arcade-loop") {
+      throw new Error("Expected arcade system.");
+    }
+
+    expect(updatedArcadeSystem.difficulty).toEqual({
+      preset: "hard",
+      speedMultiplier: 1.25,
+      spawnRateMultiplier: 1.5,
+    });
+    expect(updatedArcadeSystem.score).toEqual({
+      start: 0,
+      min: 0,
+      max: 9999,
+      winScore: 50,
+    });
+    expect(
+      result.document.scenes[0].entities.find(
+        (entity) => entity.id === "falling-star",
+      )?.components.spawner,
+    ).toEqual(
+      expect.objectContaining({
+        intervalMs: 900,
+        objectRole: "catch",
+      }),
+    );
+    expect(result.summary).toEqual([
+      "Set arcade difficulty to hard.",
+      "Set arcade spawn rate to 1.5.",
+    ]);
+  });
+
   it("applies operations after normalizing older documents with missing new fields", () => {
     const source = createDefaultGameDocument();
     const legacyDocument = {

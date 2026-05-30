@@ -579,6 +579,108 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("normalizes arcade spawners and difficulty presets", () => {
+    const document = createDefaultGameDocument();
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+      difficulty: {
+        preset: "hard",
+        speedMultiplier: 1.25,
+        spawnRateMultiplier: 1.25,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "spawned-star",
+      name: "Spawned Star",
+      kind: "collectible",
+      components: {
+        transform: {
+          position: { x: 96, y: 160 },
+          size: { width: 28, height: 28 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#facc15",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        collectible: {
+          value: 10,
+        },
+        arcadeObject: {
+          role: "catch",
+          scoreDelta: 10,
+          lifeDelta: 0,
+          resetOnContact: true,
+        },
+        fallingMotion: {
+          speedY: 120,
+          resetY: -48,
+          bottomY: 384,
+          laneX: 96,
+        },
+        spawner: {
+          seed: "spawn-test",
+          intervalMs: 500,
+          maxActive: 2,
+          lanes: [96, 160],
+          objectRole: "catch",
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          difficulty: {
+            preset: "hard",
+            speedMultiplier: 1.25,
+            spawnRateMultiplier: 1.25,
+          },
+        }),
+      ]),
+    );
+    expect(
+      result.document.scenes[0].entities.find(
+        (entity) => entity.id === "spawned-star",
+      )?.components.spawner,
+    ).toEqual({
+      seed: "spawn-test",
+      intervalMs: 500,
+      maxActive: 2,
+      lanes: [96, 160],
+      objectRole: "catch",
+    });
+  });
+
   it("rejects out-of-bounds arcade loop values", () => {
     const document = createDefaultGameDocument();
     const appendedEntityIndex = document.scenes[0].entities.length;

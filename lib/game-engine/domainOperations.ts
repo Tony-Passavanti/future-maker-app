@@ -14,6 +14,8 @@ const GENERATED_CHEST_SIZE = { width: 56, height: 40 } as const;
 const TREASURE_CHEST_SCENE_PADDING = 48;
 const ARCADE_TIMER_MIN_SECONDS = 1;
 const ARCADE_TIMER_MAX_SECONDS = 300;
+const ARCADE_SPAWN_RATE_MIN = 0.5;
+const ARCADE_SPAWN_RATE_MAX = 2;
 const TREASURE_CHEST_CANDIDATE_POSITIONS = [
   { x: 544, y: 992 },
   { x: 608, y: 992 },
@@ -43,6 +45,14 @@ export type DomainOperation =
       type: "set-arcade-timer";
       durationSeconds: number;
       endBehavior?: "complete" | "game-over";
+    }
+  | {
+      type: "set-arcade-difficulty";
+      preset: "easy" | "normal" | "hard";
+    }
+  | {
+      type: "set-arcade-spawn-rate";
+      spawnRateMultiplier: number;
     }
   | {
       type: "add-treasure-chest-containing-gem";
@@ -218,6 +228,44 @@ const parseDomainOperation = (
         },
       };
     }
+    case "set-arcade-difficulty": {
+      const presetValidation = validateArcadeDifficultyPreset(
+        operation.preset,
+        `${path}.preset`,
+      );
+      if (!presetValidation.ok) {
+        return presetValidation;
+      }
+      const preset = operation.preset as "easy" | "normal" | "hard";
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          preset,
+        },
+      };
+    }
+    case "set-arcade-spawn-rate": {
+      const spawnRateValidation = validateNumberInRange(
+        operation.spawnRateMultiplier,
+        `${path}.spawnRateMultiplier`,
+        "spawnRateMultiplier",
+        ARCADE_SPAWN_RATE_MIN,
+        ARCADE_SPAWN_RATE_MAX,
+      );
+      if (!spawnRateValidation.ok) {
+        return spawnRateValidation;
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          spawnRateMultiplier: operation.spawnRateMultiplier as number,
+        },
+      };
+    }
     case "add-treasure-chest-containing-gem":
       if ("sceneId" in operation && operation.sceneId !== undefined) {
         const sceneIdValidation = validateOptionalSceneId(
@@ -312,6 +360,28 @@ const validateIntegerInRange = (
   return { ok: true };
 };
 
+const validateNumberInRange = (
+  value: unknown,
+  path: string,
+  fieldName: string,
+  min: number,
+  max: number,
+): { ok: true } | { ok: false; issues: GameDocumentIssue[] } => {
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value) ||
+    value < min ||
+    value > max
+  ) {
+    return invalidOperation(
+      path,
+      `Domain operation ${fieldName} must be a number between ${min} and ${max}.`,
+    );
+  }
+
+  return { ok: true };
+};
+
 const validateOptionalArcadeTimerEndBehavior = (
   value: unknown,
   path: string,
@@ -323,6 +393,20 @@ const validateOptionalArcadeTimerEndBehavior = (
   return invalidOperation(
     path,
     "Domain operation timer endBehavior must be complete or game-over.",
+  );
+};
+
+const validateArcadeDifficultyPreset = (
+  value: unknown,
+  path: string,
+): { ok: true } | { ok: false; issues: GameDocumentIssue[] } => {
+  if (value === "easy" || value === "normal" || value === "hard") {
+    return { ok: true };
+  }
+
+  return invalidOperation(
+    path,
+    "Domain operation difficulty preset must be easy, normal, or hard.",
   );
 };
 
@@ -343,6 +427,10 @@ const convertDomainOperation = (
         operation.durationSeconds,
         operation.endBehavior,
       );
+    case "set-arcade-difficulty":
+      return convertArcadeDifficulty(document, operation.preset);
+    case "set-arcade-spawn-rate":
+      return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
     case "add-treasure-chest-containing-gem":
       return convertTreasureChest(document, operation.sceneId);
     case "add-night-forest-scene":
@@ -436,6 +524,56 @@ const convertArcadeTimer = (
         type: "set-arcade-timer",
         durationSeconds,
         endBehavior: endBehavior ?? arcadeSystem.timer?.endBehavior ?? "game-over",
+      },
+    ],
+  };
+};
+
+const convertArcadeDifficulty = (
+  document: GameDocument,
+  preset: "easy" | "normal" | "hard",
+): DomainOperationResult => {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!hasArcadeLoop) {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-arcade-difficulty",
+        preset,
+      },
+    ],
+  };
+};
+
+const convertArcadeSpawnRate = (
+  document: GameDocument,
+  spawnRateMultiplier: number,
+): DomainOperationResult => {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!hasArcadeLoop) {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-arcade-spawn-rate",
+        spawnRateMultiplier,
       },
     ],
   };

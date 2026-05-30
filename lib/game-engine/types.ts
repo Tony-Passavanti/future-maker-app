@@ -112,6 +112,7 @@ export type EntityComponents = {
   hazard?: HazardComponent;
   arcadeObject?: ArcadeObjectComponent;
   fallingMotion?: FallingMotionComponent;
+  spawner?: SpawnerComponent;
   interaction?: InteractionComponent;
   container?: ContainerComponent;
   dialogue?: DialogueComponent;
@@ -189,6 +190,14 @@ export type FallingMotionComponent = {
   resetY: number;
   bottomY: number;
   laneX: number;
+};
+
+export type SpawnerComponent = {
+  seed: string;
+  intervalMs: number;
+  maxActive: number;
+  lanes: number[];
+  objectRole: "catch" | "avoid";
 };
 
 export type InteractionComponent = {
@@ -282,6 +291,11 @@ export type GameSystem =
         endBehavior: "complete" | "game-over";
         warningMs?: number;
       };
+      difficulty?: {
+        preset: "easy" | "normal" | "hard";
+        speedMultiplier: number;
+        spawnRateMultiplier: number;
+      };
     };
 
 export type GameDocumentIssue = {
@@ -325,6 +339,14 @@ export type GameDocumentOperation =
       type: "set-arcade-timer";
       durationSeconds: number;
       endBehavior: "complete" | "game-over";
+    }
+  | {
+      type: "set-arcade-difficulty";
+      preset: "easy" | "normal" | "hard";
+    }
+  | {
+      type: "set-arcade-spawn-rate";
+      spawnRateMultiplier: number;
     }
   | {
       type: "add-inventory-item";
@@ -448,6 +470,13 @@ export type GameRuntimeState = {
     lives: number;
     retryCount: number;
     timerMsRemaining?: number;
+    spawners?: Record<
+      string,
+      {
+        elapsedMs: number;
+        sequence: number;
+      }
+    >;
   };
 };
 

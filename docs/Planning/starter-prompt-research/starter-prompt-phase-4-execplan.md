@@ -38,6 +38,11 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T13:42:55-04:00) Slice S4 full local gates passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, `git diff --check`, and `tests/e2e/pixi-chatty-structured-edit.spec.ts`.
 - [x] (2026-05-30T13:51:53-04:00) Slice S4 local pre-commit Codex review found a missing `timer.endBehavior: "complete"` runtime test; the test was added and all local gates passed again.
 - [x] (2026-05-30T14:09:41-04:00) Slice S4 landed bounded arcade timer support via PR #169, squash-merged into `feat/starter-prompt-phase-4`.
+- [x] (2026-05-30T14:21:59-04:00) Slice S5 red test captured missing deterministic spawner and difficulty runtime behavior.
+- [x] (2026-05-30T14:21:59-04:00) Slice S5 implemented bounded spawner/difficulty document/runtime support, starter defaults, and bounded Chatty difficulty/spawn-rate edits.
+- [x] (2026-05-30T14:21:59-04:00) Slice S5 focused unit tests and focused arcade difficulty Chatty E2E passed locally.
+- [x] (2026-05-30T14:24:42-04:00) Slice S5 full local gates passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, `git diff --check`, and `tests/e2e/pixi-chatty-structured-edit.spec.ts`.
+- [x] (2026-05-30T14:31:25-04:00) Slice S5 local pre-commit Codex review found the arcade template catalog still said spawners were deferred; the catalog/test were updated and all local gates passed again.
 - [ ] Slice S5 lands deterministic spawners and difficulty presets.
 - [ ] Slice S6 lands checkpoints.
 - [ ] Final integration PR from `feat/starter-prompt-phase-4` to `main` is opened, reviewed, fixed or responded to, and left open unmerged for Tony.
@@ -476,6 +481,49 @@ S4 local TDD evidence:
     npm test
     Test Files 55 passed (55)
     Tests 399 passed (399)
+
+    npm run lint
+    eslint exited 0
+
+    npx tsc --noEmit
+    exited 0
+
+    git diff --check
+    exited 0
+
+S5 local TDD evidence:
+
+    npx vitest run lib/game-engine/runtime.test.ts -t "spawns arcade falling objects"
+    Test Files 1 failed (1)
+    Tests 1 failed | 21 skipped (22)
+    AssertionError: expected true to be false
+    Failing point: createRuntimeState(...).entitiesById["falling-star"].active
+
+    npx vitest run lib/game-engine/runtime.test.ts -t "spawns arcade falling objects"
+    Test Files 1 passed (1)
+    Tests 1 passed | 21 skipped (22)
+
+    npx vitest run lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts
+    Test Files 6 passed (6)
+    Tests 121 passed (121)
+
+    npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts -g "arcade difficulty"
+    1 passed
+
+    Local pre-commit Codex review:
+    P3 finding: update `pixi-catch-avoid-arcade` template constraints because S5 now adds deterministic spawners.
+    Resolution: updated `lib/starter-prompts/templateCatalog.ts` and `templateCatalog.test.ts`.
+
+    npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts
+    Test Files 7 passed (7)
+    Tests 128 passed (128)
+
+    npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts
+    4 passed
+
+    npm test
+    Test Files 55 passed (55)
+    Tests 405 passed (405)
 
     npm run lint
     eslint exited 0

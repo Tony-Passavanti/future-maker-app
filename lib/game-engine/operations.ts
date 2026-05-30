@@ -15,6 +15,23 @@ import type {
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const ARCADE_TIMER_MIN_SECONDS = 1;
 const ARCADE_TIMER_MAX_SECONDS = 300;
+const ARCADE_DIFFICULTY_PRESETS = {
+  easy: {
+    preset: "easy",
+    speedMultiplier: 0.85,
+    spawnRateMultiplier: 0.8,
+  },
+  normal: {
+    preset: "normal",
+    speedMultiplier: 1,
+    spawnRateMultiplier: 1,
+  },
+  hard: {
+    preset: "hard",
+    speedMultiplier: 1.25,
+    spawnRateMultiplier: 1.25,
+  },
+} as const;
 
 export const applyGameDocumentOperation = (
   source: GameDocument,
@@ -146,6 +163,19 @@ const applyValidatedOperation = (
       arcadeSystem.timer = {
         durationMs: operation.durationSeconds * 1000,
         endBehavior: operation.endBehavior,
+      };
+      return;
+    }
+    case "set-arcade-difficulty": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.difficulty = { ...ARCADE_DIFFICULTY_PRESETS[operation.preset] };
+      return;
+    }
+    case "set-arcade-spawn-rate": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.difficulty = {
+        ...(arcadeSystem.difficulty ?? ARCADE_DIFFICULTY_PRESETS.normal),
+        spawnRateMultiplier: operation.spawnRateMultiplier,
       };
       return;
     }
@@ -300,6 +330,21 @@ const validateOperation = (
           ARCADE_TIMER_MAX_SECONDS,
         ),
         ...validateArcadeTimerEndBehavior(operation.endBehavior, "endBehavior"),
+      ];
+    case "set-arcade-difficulty":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateArcadeDifficultyPreset(operation.preset, "preset"),
+      ];
+    case "set-arcade-spawn-rate":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateNumberInRange(
+          operation.spawnRateMultiplier,
+          "spawnRateMultiplier",
+          0.5,
+          2,
+        ),
       ];
     case "add-inventory-item":
       return [
@@ -680,6 +725,20 @@ const validateArcadeTimerEndBehavior = (
           code: "invalid_value",
           message:
             "Operation timer endBehavior must be complete or game-over.",
+        },
+      ];
+
+const validateArcadeDifficultyPreset = (
+  value: string,
+  path: string,
+): GameDocumentIssue[] =>
+  value === "easy" || value === "normal" || value === "hard"
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_value",
+          message: "Operation difficulty preset must be easy, normal, or hard.",
         },
       ];
 
@@ -1089,6 +1148,10 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Set arcade lives to ${operation.lives}.`;
     case "set-arcade-timer":
       return `Set arcade timer to ${operation.durationSeconds} seconds.`;
+    case "set-arcade-difficulty":
+      return `Set arcade difficulty to ${operation.preset}.`;
+    case "set-arcade-spawn-rate":
+      return `Set arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-inventory-item":
       return `Added inventory item ${operation.itemId}.`;
     case "add-container":
@@ -1203,6 +1266,9 @@ const cloneComponents = (
   ...(components.fallingMotion
     ? { fallingMotion: { ...components.fallingMotion } }
     : {}),
+  ...(components.spawner
+    ? { spawner: { ...components.spawner, lanes: [...components.spawner.lanes] } }
+    : {}),
   ...(components.interaction
     ? { interaction: { ...components.interaction } }
     : {}),
@@ -1234,6 +1300,7 @@ const cloneGameSystem = (system: GameSystem): GameSystem => {
     lives: { ...system.lives },
     retry: { ...system.retry },
     ...(system.timer ? { timer: { ...system.timer } } : {}),
+    ...(system.difficulty ? { difficulty: { ...system.difficulty } } : {}),
   };
 };
 

@@ -83,6 +83,14 @@ describe("starter template catalog", () => {
     expect(arcadeTemplate?.capabilityIds).not.toContain(
       "child-safe-social-sharing",
     );
+    expect(arcadeTemplate?.constraints).toEqual(
+      expect.arrayContaining([
+        "Uses deterministic falling-object spawners.",
+      ]),
+    );
+    expect(arcadeTemplate?.constraints.join(" ")).not.toContain(
+      "Does not add timers, spawners",
+    );
   });
 
   it("uses valid Pixi V1 template metadata", () => {

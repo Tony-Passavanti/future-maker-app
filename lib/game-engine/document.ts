@@ -23,6 +23,8 @@ const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const ARCADE_TIMER_MIN_DURATION_MS = 1000;
 const ARCADE_TIMER_MAX_DURATION_MS = 300000;
+const ARCADE_SPAWNER_MIN_INTERVAL_MS = 250;
+const ARCADE_SPAWNER_MAX_INTERVAL_MS = 5000;
 const COMPONENTS_BY_KIND: Record<
   GameEntityKind,
   Array<keyof EntityComponents>
@@ -797,6 +799,11 @@ const normalizeComponents = (
           ),
         }
       : {}),
+    ...(input.spawner !== undefined
+      ? {
+          spawner: normalizeSpawner(input.spawner, `${path}.spawner`, issues),
+        }
+      : {}),
     ...(input.interaction !== undefined
       ? {
           interaction: normalizeInteraction(
@@ -1203,6 +1210,94 @@ const normalizeFallingMotion = (
   };
 };
 
+const normalizeSpawner = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["spawner"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Spawner must be an object.");
+    return {
+      seed: "",
+      intervalMs: ARCADE_SPAWNER_MIN_INTERVAL_MS,
+      maxActive: 1,
+      lanes: [0],
+      objectRole: "catch",
+    };
+  }
+
+  return {
+    seed: readNonEmptyString(input.seed, `${path}.seed`, issues),
+    intervalMs: readIntegerInRange(
+      input.intervalMs,
+      `${path}.intervalMs`,
+      ARCADE_SPAWNER_MIN_INTERVAL_MS,
+      ARCADE_SPAWNER_MAX_INTERVAL_MS,
+      issues,
+    ),
+    maxActive: readIntegerInRange(
+      input.maxActive,
+      `${path}.maxActive`,
+      1,
+      30,
+      issues,
+    ),
+    lanes: normalizeSpawnerLanes(input.lanes, `${path}.lanes`, issues),
+    objectRole: readSpawnerObjectRole(
+      input.objectRole,
+      `${path}.objectRole`,
+      issues,
+    ),
+  };
+};
+
+const normalizeSpawnerLanes = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): number[] => {
+  if (!Array.isArray(input) || input.length === 0) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Spawner lanes must be a non-empty array.",
+    );
+    return [0];
+  }
+
+  if (input.length > 12) {
+    addIssue(
+      issues,
+      path,
+      "invalid_range",
+      "Spawner lanes must include no more than 12 lanes.",
+    );
+  }
+
+  return input.map((lane, index) =>
+    readNumberInRange(lane, `${path}[${index}]`, -1000, 10000, issues),
+  );
+};
+
+const readSpawnerObjectRole = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "catch" | "avoid" => {
+  if (input !== "catch" && input !== "avoid") {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Spawner objectRole must be catch or avoid.",
+    );
+    return "catch";
+  }
+
+  return input;
+};
+
 const normalizeInteraction = (
   input: unknown,
   path: string,
@@ -1361,6 +1456,15 @@ const normalizeArcadeLoopSystem = (
     ...(input.timer === undefined
       ? {}
       : { timer: normalizeArcadeTimer(input.timer, `${path}.timer`, issues) }),
+    ...(input.difficulty === undefined
+      ? {}
+      : {
+          difficulty: normalizeArcadeDifficulty(
+            input.difficulty,
+            `${path}.difficulty`,
+            issues,
+          ),
+        }),
   };
 };
 
@@ -1530,6 +1634,62 @@ const readArcadeTimerEndBehavior = (
       "Arcade timer endBehavior must be complete or game-over.",
     );
     return "game-over";
+  }
+
+  return input;
+};
+
+const normalizeArcadeDifficulty = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade difficulty must be an object.",
+    );
+    return {
+      preset: "normal" as const,
+      speedMultiplier: 1,
+      spawnRateMultiplier: 1,
+    };
+  }
+
+  return {
+    preset: readArcadeDifficultyPreset(input.preset, `${path}.preset`, issues),
+    speedMultiplier: readNumberInRange(
+      input.speedMultiplier,
+      `${path}.speedMultiplier`,
+      0.5,
+      2,
+      issues,
+    ),
+    spawnRateMultiplier: readNumberInRange(
+      input.spawnRateMultiplier,
+      `${path}.spawnRateMultiplier`,
+      0.5,
+      2,
+      issues,
+    ),
+  };
+};
+
+const readArcadeDifficultyPreset = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "easy" | "normal" | "hard" => {
+  if (input !== "easy" && input !== "normal" && input !== "hard") {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Arcade difficulty preset must be easy, normal, or hard.",
+    );
+    return "normal";
   }
 
   return input;
@@ -1868,6 +2028,43 @@ const validateEntityReferences = (
     );
   }
 
+  const spawner = entity.components.spawner;
+  if (spawner && !hasEnabledArcadeLoop) {
+    addIssue(
+      issues,
+      `${path}.components.spawner`,
+      "missing_system",
+      "Spawner data requires an enabled arcade loop system.",
+    );
+  }
+
+  if (spawner && !entity.components.fallingMotion) {
+    addIssue(
+      issues,
+      `${path}.components.fallingMotion`,
+      "missing_component",
+      "Spawner data requires falling motion.",
+    );
+  }
+
+  if (spawner && !entity.components.arcadeObject) {
+    addIssue(
+      issues,
+      `${path}.components.arcadeObject`,
+      "missing_component",
+      "Spawner data requires arcade contact data.",
+    );
+  }
+
+  if (spawner && arcadeObject && spawner.objectRole !== arcadeObject.role) {
+    addIssue(
+      issues,
+      `${path}.components.spawner.objectRole`,
+      "invalid_value",
+      "Spawner objectRole must match the arcade object role.",
+    );
+  }
+
   const fallingMotion = entity.components.fallingMotion;
   if (fallingMotion && fallingMotion.resetY >= fallingMotion.bottomY) {
     addIssue(
@@ -1901,6 +2098,19 @@ const validateEntityReferences = (
         "Falling motion vertical path must cross the scene height.",
       );
     }
+  }
+  if (spawner && entity.components.transform) {
+    const { width } = entity.components.transform.size;
+    spawner.lanes.forEach((lane, laneIndex) => {
+      if (lane + width <= 0 || lane >= scene.world.size.width) {
+        addIssue(
+          issues,
+          `${path}.components.spawner.lanes[${laneIndex}]`,
+          "invalid_range",
+          "Spawner lanes must cross the scene width.",
+        );
+      }
+    });
   }
 
   const goal = entity.components.goal;
