@@ -31,7 +31,7 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T13:15:39-04:00) Slice S3 red tests captured the missing arcade lives Chatty/domain operation path.
 - [x] (2026-05-30T13:15:39-04:00) Slice S3 implemented bounded `set-arcade-lives` document/domain/model support and focused E2E coverage for "Change lives to 5".
 - [x] (2026-05-30T13:15:39-04:00) Slice S3 focused domain/operation/model tests, typecheck, and `tests/e2e/pixi-chatty-structured-edit.spec.ts` passed locally.
-- [ ] Slice S3 lands bounded Chatty edits for the first arcade loop surfaces that already exist.
+- [x] (2026-05-30T13:24:38-04:00) Slice S3 landed the bounded arcade lives Chatty edit via PR #168, squash-merged into `feat/starter-prompt-phase-4`.
 - [ ] Slice S4 lands timer support.
 - [ ] Slice S5 lands deterministic spawners and difficulty presets.
 - [ ] Slice S6 lands checkpoints.
@@ -178,6 +178,8 @@ All implementation slice branches start from `feat/starter-prompt-phase-4`. All 
 Slice S1 shipped the Pixi V1 catch/avoid arcade foundation: bounded arcade-loop document fields, validator coverage for score/lives/falling-object constraints, transient runtime score/lives/game-over/retry state, autonomous falling-object ticking, and a small React HUD/retry prompt. It deliberately did not add starter prompt generation, Chatty edits, timer, spawners, difficulty presets, or checkpoints. Local validation before merge passed focused game-engine/component tests, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`; the GitHub reviewer bot added `+1` after the latest push with no comments. The expected overall outcome remains a reviewed integration branch that adds reusable Pixi V1 arcade primitives in the order Tony specified: catch/avoid score/lives/retry, timer, deterministic spawners with difficulty presets, and checkpoints. The final integration PR to `main` must be reviewed and left open for Tony instead of merged by the agent.
 
 Slice S2 shipped the first supported arcade starter prompt shape. The New Game modal can now create a `pixi-catch-avoid-arcade` Pixi V1 document for "catch falling stars and avoid rocks" and the representative basket/eggs/rocks corpus prompt. The slice added the narrow `arcade-catch-avoid-loop` supported capability, the available arcade template, deterministic starter generation, fixture coverage, and a Playwright golden path that verifies the editor loads the arcade scene and persisted document. It deliberately kept Chatty arcade edits, timers, spawners/difficulty, checkpoints, leaderboards, sharing, live AI starter interpretation, and legacy Platformer behavior deferred. Local validation before merge passed focused starter-prompt tests, `tests/e2e/new-game.spec.ts`, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`; the local pre-commit Codex review had no findings, and the GitHub reviewer bot added `+1` after the latest push with no comments.
+
+Slice S3 shipped the first bounded arcade Chatty edit: changing the starting lives count on existing Pixi arcade-loop documents. The slice added a `set-arcade-lives` document operation, domain operation, closed Chatty tool schema entry, fake adapter mapping, logging summary, focused unit coverage, and a Playwright path that creates an arcade game, changes lives to 5 through Chatty, verifies accepted logging, checks the saved document, and confirms reload persistence. It deliberately kept make easier/harder, timer edits, spawn-rate edits, falling-object speed tuning, checkpoints, generated starter art, live AI in New Game, and legacy Platformer behavior deferred. Local validation before merge passed focused domain/operation/model tests, `tests/e2e/pixi-chatty-structured-edit.spec.ts`, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`; the local pre-commit Codex review had no findings, and the GitHub reviewer bot added `+1` after the latest push with no comments.
 
 After each slice lands, add a short retrospective entry here naming what shipped, what remained deferred, what tests proved the behavior, and whether any validation or GitHub review feedback changed the plan.
 
@@ -357,6 +359,12 @@ S2 PR evidence:
     PR: https://github.com/Tony-Passavanti/future-maker-app/pull/167
     Merge commit on feat/starter-prompt-phase-4: c176572
     GitHub reviewer signal: chatgpt-codex-connector[bot] +1 at 2026-05-30T16:59:27Z
+
+S3 PR evidence:
+
+    PR: https://github.com/Tony-Passavanti/future-maker-app/pull/168
+    Merge commit on feat/starter-prompt-phase-4: 23a3556
+    GitHub reviewer signal: chatgpt-codex-connector[bot] +1 at 2026-05-30T17:23:42Z
 
 S1 local TDD evidence:
 
@@ -626,3 +634,4 @@ The following are out of scope unless Tony explicitly approves a plan change:
 - 2026-05-30, Codex: Recorded Slice S2 in-progress evidence for the first supported catch/avoid arcade starter prompt and New Game E2E path.
 - 2026-05-30, Codex: Marked Slice S2 complete after PR #167 was reviewed and squash-merged into `feat/starter-prompt-phase-4`.
 - 2026-05-30, Codex: Recorded Slice S3 in-progress evidence for the first bounded arcade Chatty edit, changing lives on existing arcade-loop documents.
+- 2026-05-30, Codex: Marked Slice S3 complete after PR #168 was reviewed and squash-merged into `feat/starter-prompt-phase-4`.
