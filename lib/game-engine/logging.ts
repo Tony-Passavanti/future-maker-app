@@ -121,6 +121,11 @@ export const summarizeGameDocumentOperation = (
       return {
         lives: operation.lives,
       };
+    case "set-arcade-timer":
+      return {
+        duration_seconds: operation.durationSeconds,
+        end_behavior: operation.endBehavior,
+      };
     case "add-inventory-item":
       return {
         item_id: operation.itemId,

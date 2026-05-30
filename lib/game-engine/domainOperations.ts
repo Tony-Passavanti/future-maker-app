@@ -12,6 +12,8 @@ import type {
 
 const GENERATED_CHEST_SIZE = { width: 56, height: 40 } as const;
 const TREASURE_CHEST_SCENE_PADDING = 48;
+const ARCADE_TIMER_MIN_SECONDS = 1;
+const ARCADE_TIMER_MAX_SECONDS = 300;
 const TREASURE_CHEST_CANDIDATE_POSITIONS = [
   { x: 544, y: 992 },
   { x: 608, y: 992 },
@@ -36,6 +38,11 @@ export type DomainOperation =
   | {
       type: "set-arcade-lives";
       lives: number;
+    }
+  | {
+      type: "set-arcade-timer";
+      durationSeconds: number;
+      endBehavior?: "complete" | "game-over";
     }
   | {
       type: "add-treasure-chest-containing-gem";
@@ -178,6 +185,39 @@ const parseDomainOperation = (
         },
       };
     }
+    case "set-arcade-timer": {
+      const durationValidation = validateIntegerInRange(
+        operation.durationSeconds,
+        `${path}.durationSeconds`,
+        "durationSeconds",
+        ARCADE_TIMER_MIN_SECONDS,
+        ARCADE_TIMER_MAX_SECONDS,
+      );
+      if (!durationValidation.ok) {
+        return durationValidation;
+      }
+      const endBehaviorValidation = validateOptionalArcadeTimerEndBehavior(
+        operation.endBehavior,
+        `${path}.endBehavior`,
+      );
+      if (!endBehaviorValidation.ok) {
+        return endBehaviorValidation;
+      }
+      const endBehavior =
+        operation.endBehavior === "complete" ||
+        operation.endBehavior === "game-over"
+          ? operation.endBehavior
+          : undefined;
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          durationSeconds: operation.durationSeconds as number,
+          ...(endBehavior === undefined ? {} : { endBehavior }),
+        },
+      };
+    }
     case "add-treasure-chest-containing-gem":
       if ("sceneId" in operation && operation.sceneId !== undefined) {
         const sceneIdValidation = validateOptionalSceneId(
@@ -272,6 +312,20 @@ const validateIntegerInRange = (
   return { ok: true };
 };
 
+const validateOptionalArcadeTimerEndBehavior = (
+  value: unknown,
+  path: string,
+): { ok: true } | { ok: false; issues: GameDocumentIssue[] } => {
+  if (value === undefined || value === "complete" || value === "game-over") {
+    return { ok: true };
+  }
+
+  return invalidOperation(
+    path,
+    "Domain operation timer endBehavior must be complete or game-over.",
+  );
+};
+
 const convertDomainOperation = (
   document: GameDocument,
   operation: DomainOperation,
@@ -283,6 +337,12 @@ const convertDomainOperation = (
       return convertPlayerJump(document);
     case "set-arcade-lives":
       return convertArcadeLives(document, operation.lives);
+    case "set-arcade-timer":
+      return convertArcadeTimer(
+        document,
+        operation.durationSeconds,
+        operation.endBehavior,
+      );
     case "add-treasure-chest-containing-gem":
       return convertTreasureChest(document, operation.sceneId);
     case "add-night-forest-scene":
@@ -349,6 +409,33 @@ const convertArcadeLives = (
       {
         type: "set-arcade-lives",
         lives,
+      },
+    ],
+  };
+};
+
+const convertArcadeTimer = (
+  document: GameDocument,
+  durationSeconds: number,
+  endBehavior: "complete" | "game-over" | undefined,
+): DomainOperationResult => {
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!arcadeSystem || arcadeSystem.id !== "arcade-loop") {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-arcade-timer",
+        durationSeconds,
+        endBehavior: endBehavior ?? arcadeSystem.timer?.endBehavior ?? "game-over",
       },
     ],
   };

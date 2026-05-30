@@ -444,6 +444,11 @@ describe("V1 game document normalization", () => {
       retry: {
         enabled: true,
       },
+      timer: {
+        durationMs: 45000,
+        endBehavior: "game-over",
+        warningMs: 10000,
+      },
     });
     document.scenes[0].entities.push({
       id: "arcade-star",
@@ -498,6 +503,11 @@ describe("V1 game document normalization", () => {
           score: { start: 0, min: 0, max: 9999 },
           lives: { start: 3, min: 0, max: 3 },
           retry: { enabled: true },
+          timer: {
+            durationMs: 45000,
+            endBehavior: "game-over",
+            warningMs: 10000,
+          },
         }),
       ]),
     );
@@ -520,6 +530,52 @@ describe("V1 game document normalization", () => {
           laneX: 96,
         },
       }),
+    );
+  });
+
+  it("rejects out-of-bounds arcade timer values", () => {
+    const document = createDefaultGameDocument();
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+      timer: {
+        durationMs: 500,
+        endBehavior: "game-over",
+        warningMs: 90000,
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected out-of-bounds arcade timer values to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: "systems[4].timer.durationMs",
+          code: "invalid_range",
+        }),
+        expect.objectContaining({
+          path: "systems[4].timer.warningMs",
+          code: "invalid_range",
+        }),
+      ]),
     );
   });
 

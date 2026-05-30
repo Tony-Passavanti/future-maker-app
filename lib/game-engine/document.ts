@@ -21,6 +21,8 @@ import type {
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const ARCADE_TIMER_MIN_DURATION_MS = 1000;
+const ARCADE_TIMER_MAX_DURATION_MS = 300000;
 const COMPONENTS_BY_KIND: Record<
   GameEntityKind,
   Array<keyof EntityComponents>
@@ -1356,6 +1358,9 @@ const normalizeArcadeLoopSystem = (
     score,
     lives,
     retry: normalizeArcadeRetry(input.retry, `${path}.retry`, issues),
+    ...(input.timer === undefined
+      ? {}
+      : { timer: normalizeArcadeTimer(input.timer, `${path}.timer`, issues) }),
   };
 };
 
@@ -1468,6 +1473,66 @@ const normalizeArcadeRetry = (
   return {
     enabled: true as const,
   };
+};
+
+const normalizeArcadeTimer = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Arcade timer must be an object.");
+    return {
+      durationMs: ARCADE_TIMER_MIN_DURATION_MS,
+      endBehavior: "game-over" as const,
+    };
+  }
+
+  const durationMs = readIntegerInRange(
+    input.durationMs,
+    `${path}.durationMs`,
+    ARCADE_TIMER_MIN_DURATION_MS,
+    ARCADE_TIMER_MAX_DURATION_MS,
+    issues,
+  );
+  const warningMs =
+    input.warningMs === undefined
+      ? undefined
+      : readIntegerInRange(
+          input.warningMs,
+          `${path}.warningMs`,
+          0,
+          durationMs,
+          issues,
+        );
+
+  return {
+    durationMs,
+    endBehavior: readArcadeTimerEndBehavior(
+      input.endBehavior,
+      `${path}.endBehavior`,
+      issues,
+    ),
+    ...(warningMs === undefined ? {} : { warningMs }),
+  };
+};
+
+const readArcadeTimerEndBehavior = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "complete" | "game-over" => {
+  if (input !== "complete" && input !== "game-over") {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Arcade timer endBehavior must be complete or game-over.",
+    );
+    return "game-over";
+  }
+
+  return input;
 };
 
 const validateArcadeBounds = (

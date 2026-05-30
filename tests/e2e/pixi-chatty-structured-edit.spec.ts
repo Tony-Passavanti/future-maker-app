@@ -52,6 +52,7 @@ async function loadCurrentGameDocument(projectId: string) {
     systems?: Array<{
       id?: string;
       lives?: { start?: number; max?: number };
+      timer?: { durationMs?: number; endBehavior?: string };
     }>;
   };
 }
@@ -158,4 +159,72 @@ test("Chatty changes arcade lives for a Pixi catch/avoid game", async ({
 
   await page.reload();
   await expect(previewHost).toHaveAttribute("data-arcade-lives", "5");
+});
+
+test("Chatty changes arcade timer for a Pixi catch/avoid game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-arcade-timer-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Timed Star Catcher");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+
+  const previewHost = page.getByTestId("game-engine-canvas-host");
+  await expect(previewHost).toHaveAttribute("data-arcade-timer-ms", "");
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Set the timer to 45 seconds");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(previewHost).toHaveAttribute(
+    "data-arcade-timer-ms",
+    /^[1-4][0-9]{4}$/,
+  );
+  await expect(chatty.getByText("I changed the arcade timer to 45 seconds.", {
+    exact: true,
+  })).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Set the timer to 45 seconds")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.systems).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "arcade-loop",
+        timer: {
+          durationMs: 45000,
+          endBehavior: "game-over",
+        },
+      }),
+    ]),
+  );
+
+  await page.reload();
+  await expect(previewHost).toHaveAttribute(
+    "data-arcade-timer-ms",
+    /^[1-4][0-9]{4}$/,
+  );
 });
