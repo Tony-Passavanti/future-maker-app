@@ -49,6 +49,7 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T15:00:09-04:00) Slice S6 focused checkpoint Vitest coverage and focused Chatty checkpoint E2E passed locally.
 - [x] (2026-05-30T15:18:40-04:00) Slice S6 full local gates passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, `git diff --check`, and `tests/e2e/pixi-chatty-structured-edit.spec.ts`.
 - [x] (2026-05-30T15:31:07-04:00) Slice S6 landed checkpoints via PR #171, squash-merged into `feat/starter-prompt-phase-4`.
+- [x] (2026-05-30T15:35:45-04:00) Final integration verification passed locally on `feat/starter-prompt-phase-4`.
 - [ ] Final integration PR from `feat/starter-prompt-phase-4` to `main` is opened, reviewed, fixed or responded to, and left open unmerged for Tony.
 
 ## Parallelization Plan
@@ -609,6 +610,28 @@ S6 local TDD evidence:
     P3 finding: duplicate checkpoint entity validation reused the generic `entityId` path/message instead of `checkpointId`.
     Resolution: added focused duplicate-checkpoint validation coverage and fixed `validateUniqueEntityId` to accept a field label.
 
+Final integration local verification:
+
+    npx vitest run lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts components/game-engine/GameCanvas.test.tsx lib/game-engine/GameRenderer.test.ts
+    Test Files 10 passed (10)
+    Tests 165 passed (165)
+
+    npx playwright test tests/e2e/new-game.spec.ts tests/e2e/pixi-chatty-structured-edit.spec.ts
+    8 passed
+
+    npm test
+    Test Files 55 passed (55)
+    Tests 412 passed (412)
+
+    npm run lint
+    eslint exited 0
+
+    npx tsc --noEmit
+    exited 0
+
+    git diff --check
+    exited 0
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in Phase 4 unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Pixi.js, existing Supabase helpers, existing document persistence helpers, existing event logging helpers, and existing shadcn/React UI patterns.
@@ -820,3 +843,4 @@ The following are out of scope unless Tony explicitly approves a plan change:
 - 2026-05-30, Codex: Marked Slice S5 complete after PR #170 was reviewed or waited through the required no-signal window and squash-merged into `feat/starter-prompt-phase-4`.
 - 2026-05-30, Codex: Recorded Slice S6 in-progress evidence for arcade checkpoints, runtime retry from the active checkpoint, and the bounded Chatty checkpoint edit.
 - 2026-05-30, Codex: Marked Slice S6 complete after PR #171 was reviewed and squash-merged into `feat/starter-prompt-phase-4`.
+- 2026-05-30, Codex: Recorded final integration local verification before opening the final PR to `main`.
