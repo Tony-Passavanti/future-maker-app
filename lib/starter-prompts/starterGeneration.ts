@@ -75,7 +75,11 @@ const PROMPT_BOUNDARY_THICKNESS = 32;
 const UNSUPPORTED_STORY_ADVENTURE_TERMS =
   /\b(3[-\s]?d|ad|ads|battle|boss|branching|button|buttons|buy|buying|cash|chapter|chapters|chat|choice|choices|co-op|currency|dialogue|door|doors|drift|drifting|drive|driving|fight|fighting|fly|flying|fortnite|huge|infinite|jump|jumping|leaderboard|mario|massive|minecraft|minigame|minigames|money|multiplayer|npc|npcs|online|open[-\s]?world|openworld|paid|platformer|pokemon|procedural|purchase|purchases|puzzle|puzzles|race|racing|riddle|riddles|roblox|score|scores|shop|shooter|solve|solving|sonic|swim|swimming|talking|trading|tycoon|upgrade|upgrades|voice)\b|\bamong[-\s]?us\b|\b\d+\s+(?:keys|levels|quests|scenes|worlds)\b/;
 const UNSUPPORTED_KEY_DOOR_STORY_PUZZLE_TERMS =
-  /\b(3[-\s]?d|ad|ads|battle|boss|branching|button|buttons|buy|buying|cash|chapter|chapters|chat|choice|choices|co-op|currency|dialogue|drift|drifting|drive|driving|fight|fighting|fly|flying|fortnite|huge|infinite|jump|jumping|leaderboard|mario|massive|maze|minecraft|minigame|minigames|money|multiplayer|npc|npcs|online|open[-\s]?world|openworld|paid|platformer|pokemon|procedural|purchase|purchases|race|racing|riddle|riddles|roblox|score|scores|shop|shooter|solve|solving|sonic|swim|swimming|talking|trading|tycoon|upgrade|upgrades|voice)\b|\bamong[-\s]?us\b|\b\d+\s+(?:keys|levels|quests|scenes|worlds)\b/;
+  /\b(3[-\s]?d|ad|ads|battle|boss|branching|button|buttons|buy|buying|cash|chapter|chapters|chat|choice|choices|co-op|currency|dialogue|drift|drifting|drive|driving|fight|fighting|fly|flying|fortnite|huge|infinite|jump|jumping|leaderboard|mario|massive|maze|minecraft|minigame|minigames|money|multi[-\s]?room|multiplayer|npc|npcs|online|open[-\s]?world|openworld|paid|platformer|pokemon|procedural|purchase|purchases|race|racing|riddle|riddles|roblox|score|scores|several\s+rooms|shop|shooter|solve|solving|sonic|swim|swimming|talking|trading|tycoon|upgrade|upgrades|voice)\b|\bamong[-\s]?us\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)[-\s]+(?:keys|levels|quests|rooms?|scenes|worlds)\b|\bmultiple\s+rooms\b/;
+const MULTI_ROOM_KEY_DOOR_PROMPT_PATTERN =
+  /\bmulti[-\s]?room\b|\b(?:multiple|several|many|different)\s+rooms\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)[-\s]+rooms?\b|\brooms\b/;
+const NON_DOOR_LOCKED_OBJECT_PATTERN =
+  /\b(?:boxes|box|chests|chest|crates|crate|cases|case|safes)\b|\b(?:unlock|open)\s+(?:a\s+|the\s+)?safe\b|\blocked\s+safes?\b/;
 const STORY_SAFETY_SENSITIVE_TERMS =
   /\b(address|boyfriend|bullied|bully|bullying|classmate|classmates|crush|dating|email|friend|friends|girlfriend|kiss|phone|real[-\s]?name|romance|school|student|students|teacher)\b/;
 
@@ -698,12 +702,13 @@ function buildKeyDoorStoryPuzzleSeed(
   const normalizedPrompt = normalizePrompt(prompt);
   if (
     STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
-    UNSUPPORTED_KEY_DOOR_STORY_PUZZLE_TERMS.test(normalizedPrompt)
+    UNSUPPORTED_KEY_DOOR_STORY_PUZZLE_TERMS.test(normalizedPrompt) ||
+    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt)
   ) {
     return null;
   }
 
-  const hasExplicitKey = /\bkey\b/.test(normalizedPrompt);
+  const hasExplicitKey = countSingularKeyMentions(normalizedPrompt) > 0;
   const hasLockedDoorClue =
     /\blocked\s+door\b.*\bclue\b/.test(normalizedPrompt) ||
     /\bclue\b.*\blocked\s+door\b/.test(normalizedPrompt);
@@ -733,6 +738,25 @@ function buildKeyDoorStoryPuzzleSeed(
     gateLabel,
     sceneLabel: keyDoorSceneForPrompt(normalizedPrompt),
   };
+}
+
+function hasUnsupportedKeyDoorStoryPuzzleScope(
+  normalizedPrompt: string,
+): boolean {
+  return (
+    MULTI_ROOM_KEY_DOOR_PROMPT_PATTERN.test(normalizedPrompt) ||
+    /\bkeys\b/.test(normalizedPrompt) ||
+    countSingularKeyMentions(normalizedPrompt) > 1 ||
+    NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt)
+  );
+}
+
+function countSingularKeyMentions(normalizedPrompt: string): number {
+  const promptWithoutMechanicLabel = normalizedPrompt.replace(
+    /\bkey[-\s]+doors?\b/g,
+    "door",
+  );
+  return promptWithoutMechanicLabel.match(/\bkey\b/g)?.length ?? 0;
 }
 
 function buildStoryAdventureSeed(prompt: string): StoryAdventureSeed | null {

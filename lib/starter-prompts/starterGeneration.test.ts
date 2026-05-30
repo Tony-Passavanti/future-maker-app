@@ -229,6 +229,11 @@ describe("starter prompt deterministic generation", () => {
       "make a game where I find a key to unlock a door",
       "make a tiny dungeon where I collect a key and escape",
       "make a treasure room with a locked door and a clue",
+      "make a 1-room dungeon where I find a key to unlock a door",
+      "make a 1 room dungeon where I find a key to unlock a door",
+      "make a 1 scene key door game where I find a key to unlock a door",
+      "make a key door game where I find a key to unlock a door",
+      "make a safe game where I find a key to unlock a door",
     ];
 
     for (const prompt of prompts) {
@@ -260,6 +265,25 @@ describe("starter prompt deterministic generation", () => {
     const prompts = [
       "make a game where I find a key to unlock a treasure chest",
       "make a boss door that needs three keys from different mini dungeons",
+      "make a multi-room dungeon where I find a key to unlock a door",
+      "find a red key and a blue key to unlock the door",
+      "two rooms where I find a key to unlock a door",
+      "unlock a treasure chest and escape",
+      "multiple rooms where I find a key to unlock a door",
+      "several rooms where I find a key to unlock a door",
+      "2-room dungeon where I find a key to unlock a door",
+      "two-room dungeon where I find a key to unlock a door",
+      "find a key and another key to unlock a door",
+      "find a first key and a second key to unlock a door",
+      "find a key to unlock a door and a treasure chest",
+      "find a key, then find a key to unlock a door",
+      "make a dungeon with many rooms where I find a key to unlock a door",
+      "make a dungeon with different rooms where I find a key to unlock a door",
+      "find a key to unlock a treasure chest and a door",
+      "make a dungeon with rooms where I find a key to unlock a door",
+      "find a key to unlock treasure chests and a door",
+      "find a key to unlock a safe and a door",
+      "find a key for the locked safe and open the door",
     ];
 
     for (const prompt of prompts) {
