@@ -67,6 +67,24 @@ describe("starter template catalog", () => {
     );
   });
 
+  it("exposes only the narrow catch/avoid arcade template as available", () => {
+    const arcadeTemplate = getStarterTemplateById("pixi-catch-avoid-arcade");
+
+    expect(arcadeTemplate).toEqual(
+      expect.objectContaining({
+        availability: "available",
+        categoryIds: ["arcade-action"],
+        capabilityIds: expect.arrayContaining(["arcade-catch-avoid-loop"]),
+      }),
+    );
+    expect(arcadeTemplate?.capabilityIds).not.toContain(
+      "arcade-score-timer-loop",
+    );
+    expect(arcadeTemplate?.capabilityIds).not.toContain(
+      "child-safe-social-sharing",
+    );
+  });
+
   it("uses valid Pixi V1 template metadata", () => {
     const templateIds = STARTER_TEMPLATE_CATALOG.map(({ id }) => id);
 

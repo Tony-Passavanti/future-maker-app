@@ -35,6 +35,25 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
+async function loadCurrentGameDocument(projectId: string) {
+  const admin = adminClient();
+  const { data: documentRoot } = await admin
+    .from("game_documents")
+    .select("current_version_id")
+    .eq("project_id", projectId)
+    .single();
+  const { data: version } = await admin
+    .from("game_document_versions")
+    .select("document")
+    .eq("id", documentRoot!.current_version_id)
+    .single();
+
+  return version?.document as {
+    metadata?: { template?: string };
+    systems?: Array<{ id?: string; mode?: string }>;
+  };
+}
+
 test("New Game modal classifies retry prompts and creates supported starter games", async ({
   page,
 }) => {
@@ -150,4 +169,40 @@ test("New Game modal creates named V1 projects", async ({ page }) => {
   expect(
     documents?.every((document) => document.current_version_id !== null),
   ).toBe(true);
+});
+
+test("New Game modal creates a Pixi arcade catch/avoid starter game", async ({
+  page,
+}) => {
+  const email = `e4-arcade-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Star Catcher");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const projectId = page.url().split("/").at(-1)!;
+  const previewHost = page.getByTestId("game-engine-canvas-host");
+  await expect(previewHost).toHaveAttribute("data-scene-id", "arcade-field");
+  await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
+  await expect(previewHost).toHaveAttribute("data-arcade-lives", "3");
+  await expect(page.getByText("Score 0")).toBeVisible();
+  await expect(page.getByText("Lives 3")).toBeVisible();
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.metadata?.template).toBe("pixi-catch-avoid-arcade");
+  expect(document.systems).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "arcade-loop",
+        mode: "catch-avoid",
+      }),
+    ]),
+  );
 });
