@@ -847,13 +847,12 @@ const keyPickupCandidatePositions = (scene: GameScene): Vector2[] => {
       scene,
     ),
   );
-  if (fixedCandidates.length > 0) {
-    return [...fixedCandidates];
-  }
-
-  return KEY_PICKUP_FALLBACK_RATIOS.map((ratio) =>
-    keyPickupPositionFromSceneRatio(scene, ratio),
-  );
+  return uniquePositions([
+    ...fixedCandidates,
+    ...KEY_PICKUP_FALLBACK_RATIOS.map((ratio) =>
+      keyPickupPositionFromSceneRatio(scene, ratio),
+    ),
+  ]);
 };
 
 const KEY_PICKUP_FALLBACK_RATIOS = [

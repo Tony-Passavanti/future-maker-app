@@ -510,6 +510,71 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("falls back when fixed key-door quest pickup slots are occupied", () => {
+    const document = createDefaultGameDocument();
+    const startScene = document.scenes[0];
+    const fixedKeySlots = [
+      { x: 320, y: 224 },
+      { x: 256, y: 288 },
+      { x: 384, y: 288 },
+      { x: 224, y: 160 },
+      { x: 448, y: 160 },
+    ];
+
+    startScene.entities.push(
+      ...fixedKeySlots.map((position, index) => ({
+        id: `key-slot-blocker-${index + 1}`,
+        name: "Key Slot Blocker",
+        kind: "solid" as const,
+        components: {
+          transform: {
+            position,
+            size: { width: 32, height: 32 },
+            layer: 10,
+          },
+          visual: {
+            mode: "primitive" as const,
+            shape: "rectangle" as const,
+            color: "#111827",
+            opacity: 1,
+          },
+          collider: {
+            shape: "rectangle" as const,
+            offset: { x: 0, y: 0 },
+            isTrigger: false,
+          },
+          solid: {
+            blocksMovement: true as const,
+          },
+        },
+      })),
+    );
+
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-key-door-quest",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const pickupOperation = result.operations.find(
+      (operation) => operation.type === "add-inventory-pickup",
+    );
+    expect(pickupOperation?.type).toBe("add-inventory-pickup");
+    if (pickupOperation?.type !== "add-inventory-pickup") {
+      throw new Error("Expected add-inventory-pickup operation.");
+    }
+
+    expect(fixedKeySlots).not.toContainEqual(pickupOperation.position);
+  });
+
   it("falls back to existing assets when generated chest assets are absent", () => {
     const document = createDefaultGameDocument();
     document.scenes = document.scenes.map((scene) => ({
