@@ -48,7 +48,7 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T14:58:13-04:00) Slice S6 implemented arcade checkpoint document validation, runtime activation/retry state, and a bounded Chatty checkpoint edit.
 - [x] (2026-05-30T15:00:09-04:00) Slice S6 focused checkpoint Vitest coverage and focused Chatty checkpoint E2E passed locally.
 - [x] (2026-05-30T15:18:40-04:00) Slice S6 full local gates passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, `git diff --check`, and `tests/e2e/pixi-chatty-structured-edit.spec.ts`.
-- [ ] Slice S6 lands checkpoints.
+- [x] (2026-05-30T15:31:07-04:00) Slice S6 landed checkpoints via PR #171, squash-merged into `feat/starter-prompt-phase-4`.
 - [ ] Final integration PR from `feat/starter-prompt-phase-4` to `main` is opened, reviewed, fixed or responded to, and left open unmerged for Tony.
 
 ## Parallelization Plan
@@ -198,6 +198,8 @@ Slice S3 shipped the first bounded arcade Chatty edit: changing the starting liv
 Slice S4 shipped bounded arcade timer support. Arcade-loop documents can now include an optional bounded countdown timer with `game-over` or `complete` end behavior; runtime state initializes and decrements the timer while play is stepping, retry resets it, and the Pixi canvas exposes the remaining time through data attributes and the compact arcade HUD. The slice also added a bounded `set-arcade-timer` document/domain/Chatty operation, fake Chatty mapping for requests such as "Set the timer to 45 seconds", logging summaries, focused unit/component coverage, and a Playwright path that verifies the timer edit saves, logs, and persists after reload. It deliberately kept spawners, difficulty presets, make easier/harder, spawn-rate tuning, checkpoints, generated starter art, live AI starter interpretation, and legacy Platformer behavior deferred. Local validation before merge passed focused timer/domain/model/component tests, `tests/e2e/pixi-chatty-structured-edit.spec.ts`, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`; local pre-commit Codex review found a P3 missing `complete` timer test, which was fixed before merge. No GitHub reviewer comments or bot reaction appeared within the required wait window, so PR #169 was squash-merged into the integration branch after more than 15 minutes with no reported checks or comments.
 
 Slice S5 shipped deterministic falling-object spawners and bounded arcade difficulty presets. Arcade-loop documents can now define `easy`, `normal`, or `hard` difficulty multipliers and attach spawner components to falling catch/avoid objects; runtime state starts spawned objects inactive, releases them on deterministic lane sequences, respects active-object caps, applies speed/spawn-rate multipliers, and resets spawner state on retry. The slice updated the generated arcade starter to use normal difficulty and deterministic spawners for the catch and avoid objects, added bounded `set-arcade-difficulty` and `set-arcade-spawn-rate` document/domain/Chatty operations, and covered a Chatty "Make the arcade harder" path through save, logging, and reload. It deliberately kept checkpoints, leaderboards, sharing/public publishing, generated starter art, live AI starter interpretation, manual game-content controls, and legacy Platformer behavior deferred. Local validation before merge passed focused spawner/difficulty runtime, document, operation, domain, Chatty, starter generation, and template catalog tests; `tests/e2e/pixi-chatty-structured-edit.spec.ts`; `npm test`; `npm run lint`; `npx tsc --noEmit`; and `git diff --check`. Local pre-commit Codex review found a P3 stale template-catalog constraint that still said spawners were deferred; the catalog and test were fixed before merge. No GitHub reviewer comments or bot reaction appeared within the required wait window, so PR #170 was squash-merged into the integration branch after more than 15 minutes with no reported checks or comments.
+
+Slice S6 shipped arcade checkpoints. Arcade-loop documents can now enable checkpoint support, checkpoint entities validate against trigger colliders and same-scene spawns, runtime state records the latest active checkpoint during play, and retry resumes from that checkpoint without saving play-session progress into authored document versions. The slice also added a bounded `add-arcade-checkpoint` document/domain/Chatty operation, fake Chatty mapping for requests such as "Add a checkpoint", logging summaries, safe duplicate-checkpoint validation feedback, and a Playwright path that verifies the checkpoint edit saves, logs, and persists after reload. It deliberately kept full platformer traversal, persistent play-state saves, racing laps, multiplayer, leaderboards, sharing/public publishing, generated starter art, manual game-content controls, provider/model changes, and legacy Platformer behavior out of scope. Local validation before merge passed focused checkpoint runtime, document, operation, domain, and Chatty tests; `tests/e2e/pixi-chatty-structured-edit.spec.ts`; `npm test`; `npm run lint`; `npx tsc --noEmit`; and `git diff --check`. Local pre-commit Codex review found a P3 generic `entityId` validation message for duplicate checkpoint IDs; the validation helper and focused test were fixed before merge. The GitHub reviewer bot added `+1` after the latest push with no comments, so PR #171 was squash-merged into the integration branch.
 
 After each slice lands, add a short retrospective entry here naming what shipped, what remained deferred, what tests proved the behavior, and whether any validation or GitHub review feedback changed the plan.
 
@@ -395,6 +397,12 @@ S5 PR evidence:
     PR: https://github.com/Tony-Passavanti/future-maker-app/pull/170
     Merge commit on feat/starter-prompt-phase-4: 64bf7cd441fd93104370328863bbf5bcc3fa1cc6
     GitHub reviewer signal: no comments, reviews, checks, or reactions after the 15-minute wait window; PR was clean and squash-merged at 2026-05-30T18:48:28Z.
+
+S6 PR evidence:
+
+    PR: https://github.com/Tony-Passavanti/future-maker-app/pull/171
+    Merge commit on feat/starter-prompt-phase-4: f55308f66a8938ce66f1d68e316d84c13f4e1744
+    GitHub reviewer signal: chatgpt-codex-connector[bot] +1 at 2026-05-30T19:29:02Z.
 
 S1 local TDD evidence:
 
@@ -811,3 +819,4 @@ The following are out of scope unless Tony explicitly approves a plan change:
 - 2026-05-30, Codex: Marked Slice S4 complete after PR #169 was reviewed or waited through the required no-signal window and squash-merged into `feat/starter-prompt-phase-4`.
 - 2026-05-30, Codex: Marked Slice S5 complete after PR #170 was reviewed or waited through the required no-signal window and squash-merged into `feat/starter-prompt-phase-4`.
 - 2026-05-30, Codex: Recorded Slice S6 in-progress evidence for arcade checkpoints, runtime retry from the active checkpoint, and the bounded Chatty checkpoint edit.
+- 2026-05-30, Codex: Marked Slice S6 complete after PR #171 was reviewed and squash-merged into `feat/starter-prompt-phase-4`.
