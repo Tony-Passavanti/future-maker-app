@@ -132,6 +132,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
         data-arcade-lives={runtimeView.arcadeLives ?? ""}
         data-arcade-score={runtimeView.arcadeScore ?? ""}
         data-arcade-status={runtimeView.arcadeStatus}
+        data-arcade-timer-ms={runtimeView.arcadeTimerMsRemaining ?? ""}
         data-collected-items={runtimeView.collectedItems.join(",")}
         data-collected-item-count={runtimeView.collectedItemCount}
         data-container-states={runtimeView.containerStates.join(",")}
@@ -161,9 +162,12 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
         </div>
       ) : null}
       {runtimeView.arcadeScore !== null && runtimeView.arcadeLives !== null ? (
-        <div className="pointer-events-none absolute top-3 left-3 flex gap-2 rounded-md bg-slate-950/75 px-3 py-2 text-sm font-semibold text-white shadow-sm">
+        <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-x-3 gap-y-1 rounded-md bg-slate-950/75 px-3 py-2 text-sm font-semibold text-white shadow-sm">
           <span>Score {runtimeView.arcadeScore}</span>
           <span>Lives {runtimeView.arcadeLives}</span>
+          {runtimeView.arcadeTimerMsRemaining !== null ? (
+            <span>Time {formatArcadeTimer(runtimeView.arcadeTimerMsRemaining)}</span>
+          ) : null}
         </div>
       ) : null}
       {runtimeView.arcadeStatus === "game-over" ? (
@@ -207,6 +211,7 @@ const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
   arcadeLives: null,
   arcadeScore: null,
   arcadeStatus: "ready",
+  arcadeTimerMsRemaining: null,
   collectedItems: [],
   collectedItemCount: 0,
   containerStates: [],
@@ -216,3 +221,6 @@ const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
   playerPosition: { x: 0, y: 0 },
   camera: { x: 0, y: 0, width: 0, height: 0 },
 };
+
+const formatArcadeTimer = (timerMsRemaining: number): string =>
+  `${Math.ceil(Math.max(0, timerMsRemaining) / 1000)}s`;

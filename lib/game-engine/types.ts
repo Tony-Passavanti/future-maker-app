@@ -277,6 +277,11 @@ export type GameSystem =
       retry: {
         enabled: true;
       };
+      timer?: {
+        durationMs: number;
+        endBehavior: "complete" | "game-over";
+        warningMs?: number;
+      };
     };
 
 export type GameDocumentIssue = {
@@ -315,6 +320,11 @@ export type GameDocumentOperation =
   | {
       type: "set-arcade-lives";
       lives: number;
+    }
+  | {
+      type: "set-arcade-timer";
+      durationSeconds: number;
+      endBehavior: "complete" | "game-over";
     }
   | {
       type: "add-inventory-item";
@@ -437,6 +447,7 @@ export type GameRuntimeState = {
     score: number;
     lives: number;
     retryCount: number;
+    timerMsRemaining?: number;
   };
 };
 

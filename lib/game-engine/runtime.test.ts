@@ -731,6 +731,130 @@ describe("V1 game runtime state", () => {
     expect(afterRetry.entitiesById["rock-three"].active).toBe(true);
   });
 
+  it("counts down arcade timers and ends the run when time expires", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            timer: {
+              durationMs: 1000,
+              endBehavior: "game-over",
+            },
+          }
+        : system,
+    );
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    expect(runtime).toEqual(
+      expect.objectContaining({
+        status: "ready",
+        arcade: {
+          score: 0,
+          lives: 3,
+          retryCount: 0,
+          timerMsRemaining: 1000,
+        },
+      }),
+    );
+
+    const afterFirstTick = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 400,
+    });
+
+    expect(afterFirstTick.status).toBe("playing");
+    expect(afterFirstTick.arcade?.timerMsRemaining).toBe(900);
+
+    let afterCountdown = afterFirstTick;
+    for (let index = 0; index < 9; index += 1) {
+      afterCountdown = stepRuntime(normalized.document, afterCountdown, {
+        input: {
+          moveX: 0,
+          moveY: 0,
+          interact: false,
+        },
+        deltaMs: 100,
+      });
+    }
+
+    expect(afterCountdown.status).toBe("game-over");
+    expect(afterCountdown.completed).toBe(false);
+    expect(afterCountdown.arcade?.timerMsRemaining).toBe(0);
+
+    const afterRetry = stepRuntime(normalized.document, afterCountdown, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+        retry: true,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterRetry).toEqual(
+      expect.objectContaining({
+        status: "ready",
+        completed: false,
+        arcade: {
+          score: 0,
+          lives: 3,
+          retryCount: 1,
+          timerMsRemaining: 1000,
+        },
+      }),
+    );
+  });
+
+  it("completes arcade runs when a complete timer expires", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            timer: {
+              durationMs: 1000,
+              endBehavior: "complete",
+            },
+          }
+        : system,
+    );
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 10; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: {
+          moveX: 0,
+          moveY: 0,
+          interact: false,
+        },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.status).toBe("completed");
+    expect(runtime.completed).toBe(true);
+    expect(runtime.arcade?.timerMsRemaining).toBe(0);
+  });
+
   it("restarts the player when touching a trigger hazard", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);

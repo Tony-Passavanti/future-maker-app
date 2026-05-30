@@ -5,8 +5,8 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 3 final PR plus Phase 4 Slice S3 arcade lives
-Chatty edits.
+Reflects: starter prompt Phase 3 final PR plus Phase 4 Slice S4 arcade timer
+support and Chatty edits.
 
 ---
 
@@ -226,9 +226,10 @@ The current Pixi JSON editor surface shows:
   structured operations to the live document, saves the new document version,
   and logs the interaction under the active editor session
 - for Pixi arcade documents with an enabled `arcade-loop`, Chatty can change
-  the bounded starting lives count with requests such as "Change lives to 5";
-  accepted edits save a new append-only document version, update the live
-  score/lives HUD, and persist after reload
+  bounded starting lives with requests such as "Change lives to 5" and can set
+  a bounded countdown timer with requests such as "Set the timer to 45
+  seconds"; accepted edits save a new append-only document version, update the
+  live arcade HUD, and persist after reload
 - a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
@@ -247,9 +248,12 @@ The current Pixi JSON editor surface shows:
   a bounded catch/avoid loop: catch objects increase score, avoid objects reduce
   lives, reaching zero lives enters game-over, and Space/Enter/R retries with
   transient score, lives, player position, and falling objects reset
-- the Pixi canvas wrapper exposes arcade score, lives, and status as data
-  attributes and shows a compact score/lives HUD plus a retry prompt when the
-  runtime is in game-over
+- authored Pixi V1 arcade loops can also opt into a bounded countdown timer;
+  the timer counts down only while the runtime is stepping and can end the run
+  as game-over or completed, depending on the document's `endBehavior`
+- the Pixi canvas wrapper exposes arcade score, lives, timer, and status as
+  data attributes and shows a compact score/lives/time HUD plus a retry prompt
+  when the runtime is in game-over
 
 The V1 Chatty path is isolated from the legacy Platformer Chatty implementation.
 It requires active `ai_logging` consent before calling the Pixi model adapter,
@@ -304,9 +308,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   verifies the editor route project loader resolves active-child ownership
   server-side and still rejects another child's project.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
-  submits a V1 Chatty speed request and an arcade lives request, verifies the
-  live preview updates, verifies accepted interaction logging under the active
-  session, and verifies the edits persist after reload.
+  submits a V1 Chatty speed request plus arcade lives and timer requests,
+  verifies the live preview updates, verifies accepted interaction logging
+  under the active session, and verifies the edits persist after reload.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
   submits a V1 Chatty treasure-chest request, verifies the created chest starts
   closed with a nearby Pixi prompt, opens it from the playable preview, and
@@ -333,11 +337,11 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   texture-load warnings.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
-  references, including bounded catch/avoid arcade loop primitives.
+  references, including bounded catch/avoid arcade loop and timer primitives.
 - Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
   walkability blocks boundary and water movement without terrain blocker
-  entities, and verifies catch/avoid arcade runtime score, lives, game-over,
-  and retry behavior.
+  entities, and verifies catch/avoid arcade runtime score, lives, timer,
+  game-over, and retry behavior.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
   frame emits manifest-backed terrain/starter entity asset items and resolves
   player animation frames from the active document asset manifest.
@@ -345,8 +349,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   prompt-panel rendering and that primitive game-world visuals do not create
   Pixi `Graphics` shapes.
 - Component: `npx vitest run components/game-engine/GameCanvas.test.tsx` -
-  verifies the canvas wrapper exposes arcade score/lives/status and displays
-  the retry prompt from runtime updates.
+  verifies the canvas wrapper exposes arcade score/lives/timer/status and
+  displays the retry prompt from runtime updates.
 - Unit: `npx vitest run lib/game-engine/defaultDocument.test.ts` - verifies the
   default starter scene has no primitive entity visuals.
 - Unit: `npx vitest run lib/game-engine/assets.test.ts` - verifies the bundled

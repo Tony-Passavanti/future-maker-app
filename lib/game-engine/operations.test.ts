@@ -169,6 +169,50 @@ describe("V1 game document operations", () => {
     );
   });
 
+  it("sets arcade timers without removing arcade loop fields", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperation(outcome.document, {
+      type: "set-arcade-timer",
+      durationSeconds: 45,
+      endBehavior: "game-over",
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const updatedArcadeSystem = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(updatedArcadeSystem?.id).toBe("arcade-loop");
+    if (updatedArcadeSystem?.id !== "arcade-loop") {
+      throw new Error("Expected arcade system.");
+    }
+
+    expect(updatedArcadeSystem.score).toEqual({
+      start: 0,
+      min: 0,
+      max: 9999,
+      winScore: 50,
+    });
+    expect(updatedArcadeSystem.lives).toEqual({ start: 3, min: 0, max: 3 });
+    expect(updatedArcadeSystem.timer).toEqual({
+      durationMs: 45000,
+      endBehavior: "game-over",
+    });
+    expect(result.summary).toEqual(["Set arcade timer to 45 seconds."]);
+  });
+
   it("applies operations after normalizing older documents with missing new fields", () => {
     const source = createDefaultGameDocument();
     const legacyDocument = {

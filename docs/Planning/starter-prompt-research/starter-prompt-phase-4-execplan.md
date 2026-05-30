@@ -32,6 +32,11 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T13:15:39-04:00) Slice S3 implemented bounded `set-arcade-lives` document/domain/model support and focused E2E coverage for "Change lives to 5".
 - [x] (2026-05-30T13:15:39-04:00) Slice S3 focused domain/operation/model tests, typecheck, and `tests/e2e/pixi-chatty-structured-edit.spec.ts` passed locally.
 - [x] (2026-05-30T13:24:38-04:00) Slice S3 landed the bounded arcade lives Chatty edit via PR #168, squash-merged into `feat/starter-prompt-phase-4`.
+- [x] (2026-05-30T13:35:45-04:00) Slice S4 red test captured the missing arcade timer document/runtime state.
+- [x] (2026-05-30T13:35:45-04:00) Slice S4 implemented bounded arcade timer document/runtime/HUD support and a bounded Chatty timer edit path.
+- [x] (2026-05-30T13:35:45-04:00) Slice S4 focused unit/component tests and focused arcade timer Chatty E2E passed locally.
+- [x] (2026-05-30T13:42:55-04:00) Slice S4 full local gates passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, `git diff --check`, and `tests/e2e/pixi-chatty-structured-edit.spec.ts`.
+- [x] (2026-05-30T13:51:53-04:00) Slice S4 local pre-commit Codex review found a missing `timer.endBehavior: "complete"` runtime test; the test was added and all local gates passed again.
 - [ ] Slice S4 lands timer support.
 - [ ] Slice S5 lands deterministic spawners and difficulty presets.
 - [ ] Slice S6 lands checkpoints.
@@ -427,6 +432,51 @@ S3 local TDD evidence:
 
     npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts
     2 passed
+
+S4 local TDD evidence:
+
+    npx vitest run lib/game-engine/runtime.test.ts -t "counts down arcade timers"
+    Test Files 1 failed (1)
+    Tests 1 failed | 19 skipped (20)
+    AssertionError: expected runtime arcade state to include timerMsRemaining: 1000
+
+    npx vitest run lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/GameCanvas.test.tsx
+    Test Files 6 passed (6)
+    Tests 100 passed (100)
+
+    npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts -g "arcade timer"
+    1 passed
+
+    npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts
+    3 passed
+
+    Local pre-commit Codex review:
+    P3 finding: add coverage for `timer.endBehavior: "complete"`.
+    Resolution: added `lib/game-engine/runtime.test.ts` coverage for completed timer expiry.
+
+    npx vitest run lib/game-engine/runtime.test.ts -t "arcade .*timer|complete timer"
+    Test Files 1 passed (1)
+    Tests 2 passed | 19 skipped (21)
+
+    npx vitest run lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/GameCanvas.test.tsx
+    Test Files 6 passed (6)
+    Tests 101 passed (101)
+
+    npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts
+    3 passed
+
+    npm test
+    Test Files 55 passed (55)
+    Tests 399 passed (399)
+
+    npm run lint
+    eslint exited 0
+
+    npx tsc --noEmit
+    exited 0
+
+    git diff --check
+    exited 0
 
 ## Interfaces and Dependencies
 

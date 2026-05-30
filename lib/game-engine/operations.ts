@@ -13,6 +13,8 @@ import type {
 } from "./types";
 
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const ARCADE_TIMER_MIN_SECONDS = 1;
+const ARCADE_TIMER_MAX_SECONDS = 300;
 
 export const applyGameDocumentOperation = (
   source: GameDocument,
@@ -136,6 +138,14 @@ const applyValidatedOperation = (
         ...arcadeSystem.lives,
         start: operation.lives,
         max: operation.lives,
+      };
+      return;
+    }
+    case "set-arcade-timer": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.timer = {
+        durationMs: operation.durationSeconds * 1000,
+        endBehavior: operation.endBehavior,
       };
       return;
     }
@@ -279,6 +289,17 @@ const validateOperation = (
       return [
         ...validateArcadeLoopSystem(document),
         ...validateIntegerInRange(operation.lives, "lives", 1, 9),
+      ];
+    case "set-arcade-timer":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateIntegerInRange(
+          operation.durationSeconds,
+          "durationSeconds",
+          ARCADE_TIMER_MIN_SECONDS,
+          ARCADE_TIMER_MAX_SECONDS,
+        ),
+        ...validateArcadeTimerEndBehavior(operation.endBehavior, "endBehavior"),
       ];
     case "add-inventory-item":
       return [
@@ -644,6 +665,21 @@ const validateArcadeLoopSystem = (
           path: "type",
           code: "missing_reference",
           message: "Operation requires an enabled arcade loop system.",
+        },
+      ];
+
+const validateArcadeTimerEndBehavior = (
+  value: string,
+  path: string,
+): GameDocumentIssue[] =>
+  value === "complete" || value === "game-over"
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_value",
+          message:
+            "Operation timer endBehavior must be complete or game-over.",
         },
       ];
 
@@ -1051,6 +1087,8 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Set player jump height to ${operation.jumpVisualHeight}.`;
     case "set-arcade-lives":
       return `Set arcade lives to ${operation.lives}.`;
+    case "set-arcade-timer":
+      return `Set arcade timer to ${operation.durationSeconds} seconds.`;
     case "add-inventory-item":
       return `Added inventory item ${operation.itemId}.`;
     case "add-container":
@@ -1195,6 +1233,7 @@ const cloneGameSystem = (system: GameSystem): GameSystem => {
     score: { ...system.score },
     lives: { ...system.lives },
     retry: { ...system.retry },
+    ...(system.timer ? { timer: { ...system.timer } } : {}),
   };
 };
 

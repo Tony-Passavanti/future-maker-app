@@ -27,6 +27,7 @@ export type GameRuntimeView = {
   arcadeLives: number | null;
   arcadeScore: number | null;
   arcadeStatus: GameRuntimeState["status"];
+  arcadeTimerMsRemaining: number | null;
   collectedItems: string[];
   collectedItemCount: number;
   containerStates: string[];
@@ -370,7 +371,10 @@ export class GameRenderer {
       return false;
     }
 
-    return hasActiveFallingMotion(this.currentDocument, this.runtime);
+    return (
+      hasActiveFallingMotion(this.currentDocument, this.runtime) ||
+      hasActiveArcadeTimer(this.currentDocument, this.runtime)
+    );
   }
 
   private syncHostRuntimeView() {
@@ -379,6 +383,8 @@ export class GameRenderer {
     this.host.dataset.arcadeLives = view.arcadeLives?.toString() ?? "";
     this.host.dataset.arcadeScore = view.arcadeScore?.toString() ?? "";
     this.host.dataset.arcadeStatus = view.arcadeStatus;
+    this.host.dataset.arcadeTimerMs =
+      view.arcadeTimerMsRemaining?.toString() ?? "";
     this.host.dataset.collectedItems = view.collectedItems.join(",");
     this.host.dataset.collectedItemCount = view.collectedItemCount.toString();
     this.host.dataset.containerStates = view.containerStates.join(",");
@@ -422,6 +428,7 @@ export const createRuntimeView = (
     arcadeLives: runtime.arcade?.lives ?? null,
     arcadeScore: runtime.arcade?.score ?? null,
     arcadeStatus: runtime.status,
+    arcadeTimerMsRemaining: runtime.arcade?.timerMsRemaining ?? null,
     collectedItems,
     collectedItemCount: collectedItems.length,
     containerStates,
@@ -468,6 +475,18 @@ const hasActiveFallingMotion = (
     }) ?? false
   );
 };
+
+const hasActiveArcadeTimer = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+): boolean =>
+  Boolean(
+    runtime.arcade &&
+      document.systems.some(
+        (system) =>
+          system.id === "arcade-loop" && system.enabled && system.timer,
+      ),
+  );
 
 type RenderDisplayObject = Sprite | Graphics | Text;
 

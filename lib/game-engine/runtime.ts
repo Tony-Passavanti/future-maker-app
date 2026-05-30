@@ -73,6 +73,9 @@ export const createRuntimeState = (
             score: arcadeSystem.score.start,
             lives: arcadeSystem.lives.start,
             retryCount: 0,
+            ...(arcadeSystem.timer
+              ? { timerMsRemaining: arcadeSystem.timer.durationMs }
+              : {}),
           },
         }
       : {}),
@@ -190,6 +193,19 @@ export const stepRuntime = (
   ) {
     return nextRuntime;
   }
+
+  if (nextRuntime.completed) {
+    nextRuntime.player = {
+      ...nextRuntime.player,
+      position: { ...playerRuntimeEntity.position },
+      animationState: "idle",
+      animationElapsedMs: 0,
+      jumpElapsedMs: 0,
+    };
+    return nextRuntime;
+  }
+
+  applyArcadeTimer(document, nextRuntime, deltaMs);
 
   if (nextRuntime.completed) {
     nextRuntime.player = {
@@ -620,6 +636,40 @@ const applyArcadeContact = (
   }
 
   return true;
+};
+
+const applyArcadeTimer = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  deltaMs: number,
+) => {
+  const arcadeSystem = getArcadeLoopSystem(document);
+  if (!arcadeSystem?.timer || !runtime.arcade || runtime.status !== "playing") {
+    return;
+  }
+
+  const timerMsRemaining = Math.max(
+    0,
+    (runtime.arcade.timerMsRemaining ?? arcadeSystem.timer.durationMs) -
+      deltaMs,
+  );
+  runtime.arcade = {
+    ...runtime.arcade,
+    timerMsRemaining,
+  };
+
+  if (timerMsRemaining > 0) {
+    return;
+  }
+
+  if (arcadeSystem.timer.endBehavior === "complete") {
+    runtime.status = "completed";
+    runtime.completed = true;
+    return;
+  }
+
+  runtime.status = "game-over";
+  runtime.completed = false;
 };
 
 const transitionToScene = (

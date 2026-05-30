@@ -78,6 +78,16 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
+            required: ["type", "durationSeconds"],
+            properties: {
+              type: { const: "set-arcade-timer" },
+              durationSeconds: { type: "integer", minimum: 1, maximum: 300 },
+              endBehavior: { enum: ["complete", "game-over"] },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
             required: ["type"],
             properties: {
               type: { const: "add-treasure-chest-containing-gem" },
@@ -166,7 +176,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives for games that already have an arcade loop, add a treasure chest containing a gem, or add a connected night forest scene. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives or arcade timer duration for games that already have an arcade loop, add a treasure chest containing a gem, or add a connected night forest scene. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
       messages: [
         {
           role: "user",
@@ -252,6 +262,11 @@ const fakeOperationFromPrompt = (prompt: string): DomainOperation | null => {
     return { type: "set-arcade-lives", lives: arcadeLives };
   }
 
+  const arcadeTimer = arcadeTimerFromPrompt(prompt);
+  if (arcadeTimer !== null) {
+    return { type: "set-arcade-timer", durationSeconds: arcadeTimer };
+  }
+
   if (prompt.includes("faster") || prompt.includes("speed")) {
     return { type: "make-player-move-faster" };
   }
@@ -276,6 +291,27 @@ const arcadeLivesFromPrompt = (prompt: string): number | null => {
   return digitMatch ? Number(digitMatch[1]) : null;
 };
 
+const arcadeTimerFromPrompt = (prompt: string): number | null => {
+  if (!/\b(timer|time|seconds?|minutes?)\b/.test(prompt)) {
+    return null;
+  }
+
+  const minuteMatch = /\b([1-5])\s*(?:minutes?|mins?)\b/.exec(prompt);
+  if (minuteMatch) {
+    return Number(minuteMatch[1]) * 60;
+  }
+
+  const secondMatch = /\b([1-9][0-9]{0,2})\s*(?:seconds?|secs?)?\b/.exec(
+    prompt,
+  );
+  if (!secondMatch) {
+    return null;
+  }
+
+  const seconds = Number(secondMatch[1]);
+  return seconds >= 1 && seconds <= 300 ? seconds : null;
+};
+
 const replyForOperation = (operation: DomainOperation): string => {
   switch (operation.type) {
     case "make-player-jump-higher":
@@ -284,6 +320,8 @@ const replyForOperation = (operation: DomainOperation): string => {
       return "I made the character move faster.";
     case "set-arcade-lives":
       return `I changed the arcade lives to ${operation.lives}.`;
+    case "set-arcade-timer":
+      return `I changed the arcade timer to ${operation.durationSeconds} seconds.`;
     case "add-treasure-chest-containing-gem":
       return "I added a treasure chest with a gem inside.";
     case "add-night-forest-scene":

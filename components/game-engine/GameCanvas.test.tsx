@@ -126,6 +126,7 @@ describe("GameCanvas", () => {
         arcadeLives: 2,
         arcadeScore: 10,
         arcadeStatus: "game-over",
+        arcadeTimerMsRemaining: 45000,
         collectedItems: [],
         collectedItemCount: 0,
         containerStates: [],
@@ -141,10 +142,12 @@ describe("GameCanvas", () => {
 
     expect(screen.getByText("Score 10")).toBeTruthy();
     expect(screen.getByText("Lives 2")).toBeTruthy();
+    expect(screen.getByText("Time 45s")).toBeTruthy();
     expect(screen.getByText("Try again")).toBeTruthy();
     expect(screen.getByText("Press Space to retry.")).toBeTruthy();
     expect(host.getAttribute("data-arcade-score")).toBe("10");
     expect(host.getAttribute("data-arcade-lives")).toBe("2");
+    expect(host.getAttribute("data-arcade-timer-ms")).toBe("45000");
     expect(host.getAttribute("data-arcade-status")).toBe("game-over");
   });
 });
