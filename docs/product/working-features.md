@@ -5,8 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 3 final PR plus Phase 4 Slice S6 arcade
-checkpoint support.
+Reflects: starter prompt Phase 5 Slice S4 key-door validation feedback.
 
 ---
 
@@ -245,8 +244,10 @@ The current Pixi JSON editor surface shows:
   accepted interaction under the active editor session
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
-  validation message with smaller suggested changes; the live document stays
-  unchanged and no new saved version is appended
+  validation message with smaller suggested changes; if a key-door edit leaves
+  a locked gate without a reachable same-scene key, the feedback explains that
+  the gate needs a visible key; the live document stays unchanged and no new
+  saved version is appended
 - Chatty image-style prompts open the shared generated-image approval dialog; accepting promotes the private preview into public `game-assets` storage, adds a generated Pixi asset manifest entry, and places a decoration entity that references the asset by ID
 - an expandable History panel below Chatty that lists V1 document versions with
   a current marker and deterministic summaries such as "Created first game" or
@@ -352,6 +353,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   submits one valid V1 Chatty scene edit, submits a second invalid scene edit,
   verifies safe validation guidance, and verifies no additional document version
   is saved.
+- Unit: `npx vitest run lib/game-engine/chattyValidationFeedback.test.ts` -
+  verifies missing key-door item-source issues map to child-safe locked-gate
+  guidance while unrelated invalid edits keep the generic validation message.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
   the starter Pixi canvas mounts with the bundled visual assets, uses the
   quarter-map camera viewport, follows player movement, and has no Pixi asset

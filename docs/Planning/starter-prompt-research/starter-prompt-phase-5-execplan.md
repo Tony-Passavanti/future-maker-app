@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this ExecPlan in chat. Slices S1 and S2 have merged into `feat/starter-prompt-phase-5`, and Slice S3 is underway on `feat/phase-5-key-door-chatty-edits`.
+Implementation status: Tony accepted this ExecPlan in chat. Slices S1, S2, and S3 have merged into `feat/starter-prompt-phase-5`, and Slice S4 is underway on `feat/phase-5-key-door-validation-feedback`.
 
 ## Purpose / Big Picture
 
@@ -28,6 +28,8 @@ Phase 5 does not introduce child-authored dialogue, persistent play progress, li
 - [x] (2026-05-30T17:41:30-04:00) Started Slice S2 on `feat/phase-5-key-door-starter-prompts` and added deterministic `pixi-key-door-story-puzzle` classification/generation for narrow key-door prompts plus New Game E2E coverage for the persisted document.
 - [x] (2026-05-30T18:45:27-04:00) Merged Slice S2 PR #175 into `feat/starter-prompt-phase-5` after local verification, follow-up fixes for the GitHub reviewer’s multi-room prompt finding, an explicit Codex review request with no major issues, and no configured GitHub checks.
 - [x] (2026-05-30T18:48:11-04:00) Started Slice S3 on `feat/phase-5-key-door-chatty-edits` and added the first bounded Chatty key-door edit locally: `add-key-door-quest` converts to existing V1 document operations that add a key item, place a visible key pickup, and gate the existing goal.
+- [x] (2026-05-30T19:16:37-04:00) Merged Slice S3 PR #176 into `feat/starter-prompt-phase-5` after local verification, a follow-up fix for occupied key pickup fallback positions, a fresh GitHub reviewer pass with no major issues, and no configured GitHub checks.
+- [x] (2026-05-30T19:25:33-04:00) Started Slice S4 on `feat/phase-5-key-door-validation-feedback` and added key-door-specific validation feedback mapping locally for missing same-scene required key sources.
 
 ## Parallelization Plan
 
@@ -72,7 +74,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
   Working features update: yes.
 
 - Slice S3: Add bounded Chatty edits for key-door story-puzzle documents.
-  Status: serial.
+  Status: merged into `feat/starter-prompt-phase-5` in PR #176.
   Depends on: S2.
   Parallel with: none.
   Target base and PR base: `feat/starter-prompt-phase-5`.
@@ -84,7 +86,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
   Working features update: yes.
 
 - Slice S4: Add story-puzzle validation feedback for broken key-door loops.
-  Status: serial.
+  Status: underway on `feat/phase-5-key-door-validation-feedback`.
   Depends on: S3.
   Parallel with: none.
   Target base and PR base: `feat/starter-prompt-phase-5`.
@@ -362,3 +364,4 @@ Safety and privacy boundaries:
 - 2026-05-30, Codex: Implemented the first S1 primitive layer locally. This slice intentionally added `add-inventory-pickup` and `set-goal-required-item`, but not the higher-level `add-key-door-quest` or `repair-missing-key-for-goal` operations; those remain for later Chatty/repair slices after starter prompt support and validation feedback are in place.
 - 2026-05-30, Codex: Implemented the first S2 deterministic starter path locally. The supported prompt shape is deliberately narrow: one visible key pickup, one item-gated goal, deterministic prompt text, no child-authored dialogue, no arbitrary puzzle rules, and no persistent runtime progress.
 - 2026-05-30, Codex: Implemented the first S3 Chatty edit locally. The supported edit shape is deliberately narrow: a single `add-key-door-quest` domain operation with no freeform labels or dialogue text; it adds one deterministic key item and pickup, gates one existing unlocked goal, and uses a bundled signpost visual for the gate when available.
+- 2026-05-30, Codex: Implemented the first S4 validation feedback mapping locally. Missing same-scene item sources for item-gated goals now map to child-safe key-door guidance instead of generic invalid-edit copy; the slice intentionally does not repair the document or add new key-door mutation paths.

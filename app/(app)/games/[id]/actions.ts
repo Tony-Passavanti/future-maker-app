@@ -20,6 +20,11 @@ import {
   logV1BlockedPrompt,
   logV1ChattyOperations,
 } from "@/lib/game-engine/chattyLogging";
+import {
+  PIXI_CHATTY_INVALID_EDIT_FEEDBACK,
+  pixiChattyValidationFeedbackForIssues,
+  type PixiChattyValidationFeedback,
+} from "@/lib/game-engine/chattyValidationFeedback";
 import { convertDomainOperationsToDocumentOperations } from "@/lib/game-engine/domainOperations";
 import {
   logV1GameSave,
@@ -59,12 +64,9 @@ import { validateActiveSessionForPseudonym } from "@/lib/sessions/validateActive
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
+export type { PixiChattyValidationFeedback } from "@/lib/game-engine/chattyValidationFeedback";
+
 export type LogV1GameEventResult = { ok: true } | { ok: false; error: string };
-export type PixiChattyValidationFeedback = {
-  title: string;
-  message: string;
-  suggestions: string[];
-};
 export type SendPixiChattyMessageResult =
   | {
       ok: true;
@@ -84,16 +86,6 @@ export type SendPixiChattyMessageResult =
       error: string;
       validationFeedback?: PixiChattyValidationFeedback;
     };
-
-const PIXI_CHATTY_INVALID_EDIT_FEEDBACK: PixiChattyValidationFeedback = {
-  title: "That change did not fit this game.",
-  message:
-    "Try a smaller change like changing the player, adding a treasure, or adding a forest path.",
-  suggestions: [
-    "Make the player faster.",
-    "Add a treasure chest with a gem.",
-  ],
-};
 
 export async function generatePixiChattyImagePreview(
   projectId: string,
@@ -383,10 +375,13 @@ export async function sendPixiChattyMessage(
     modelResult.envelope,
   );
   if (!conversion.ok) {
+    const validationFeedback = pixiChattyValidationFeedbackForIssues(
+      conversion.issues,
+    );
     return {
       ok: false,
-      error: PIXI_CHATTY_INVALID_EDIT_FEEDBACK.title,
-      validationFeedback: PIXI_CHATTY_INVALID_EDIT_FEEDBACK,
+      error: validationFeedback.title,
+      validationFeedback,
     };
   }
 
@@ -395,10 +390,13 @@ export async function sendPixiChattyMessage(
     operations: conversion.operations,
   });
   if (!applied.ok) {
+    const validationFeedback = pixiChattyValidationFeedbackForIssues(
+      applied.issues,
+    );
     return {
       ok: false,
-      error: PIXI_CHATTY_INVALID_EDIT_FEEDBACK.title,
-      validationFeedback: PIXI_CHATTY_INVALID_EDIT_FEEDBACK,
+      error: validationFeedback.title,
+      validationFeedback,
     };
   }
 
