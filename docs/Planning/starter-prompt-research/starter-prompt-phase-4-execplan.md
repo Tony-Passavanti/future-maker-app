@@ -37,7 +37,7 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T13:35:45-04:00) Slice S4 focused unit/component tests and focused arcade timer Chatty E2E passed locally.
 - [x] (2026-05-30T13:42:55-04:00) Slice S4 full local gates passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, `git diff --check`, and `tests/e2e/pixi-chatty-structured-edit.spec.ts`.
 - [x] (2026-05-30T13:51:53-04:00) Slice S4 local pre-commit Codex review found a missing `timer.endBehavior: "complete"` runtime test; the test was added and all local gates passed again.
-- [ ] Slice S4 lands timer support.
+- [x] (2026-05-30T14:09:41-04:00) Slice S4 landed bounded arcade timer support via PR #169, squash-merged into `feat/starter-prompt-phase-4`.
 - [ ] Slice S5 lands deterministic spawners and difficulty presets.
 - [ ] Slice S6 lands checkpoints.
 - [ ] Final integration PR from `feat/starter-prompt-phase-4` to `main` is opened, reviewed, fixed or responded to, and left open unmerged for Tony.
@@ -185,6 +185,8 @@ Slice S1 shipped the Pixi V1 catch/avoid arcade foundation: bounded arcade-loop 
 Slice S2 shipped the first supported arcade starter prompt shape. The New Game modal can now create a `pixi-catch-avoid-arcade` Pixi V1 document for "catch falling stars and avoid rocks" and the representative basket/eggs/rocks corpus prompt. The slice added the narrow `arcade-catch-avoid-loop` supported capability, the available arcade template, deterministic starter generation, fixture coverage, and a Playwright golden path that verifies the editor loads the arcade scene and persisted document. It deliberately kept Chatty arcade edits, timers, spawners/difficulty, checkpoints, leaderboards, sharing, live AI starter interpretation, and legacy Platformer behavior deferred. Local validation before merge passed focused starter-prompt tests, `tests/e2e/new-game.spec.ts`, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`; the local pre-commit Codex review had no findings, and the GitHub reviewer bot added `+1` after the latest push with no comments.
 
 Slice S3 shipped the first bounded arcade Chatty edit: changing the starting lives count on existing Pixi arcade-loop documents. The slice added a `set-arcade-lives` document operation, domain operation, closed Chatty tool schema entry, fake adapter mapping, logging summary, focused unit coverage, and a Playwright path that creates an arcade game, changes lives to 5 through Chatty, verifies accepted logging, checks the saved document, and confirms reload persistence. It deliberately kept make easier/harder, timer edits, spawn-rate edits, falling-object speed tuning, checkpoints, generated starter art, live AI in New Game, and legacy Platformer behavior deferred. Local validation before merge passed focused domain/operation/model tests, `tests/e2e/pixi-chatty-structured-edit.spec.ts`, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`; the local pre-commit Codex review had no findings, and the GitHub reviewer bot added `+1` after the latest push with no comments.
+
+Slice S4 shipped bounded arcade timer support. Arcade-loop documents can now include an optional bounded countdown timer with `game-over` or `complete` end behavior; runtime state initializes and decrements the timer while play is stepping, retry resets it, and the Pixi canvas exposes the remaining time through data attributes and the compact arcade HUD. The slice also added a bounded `set-arcade-timer` document/domain/Chatty operation, fake Chatty mapping for requests such as "Set the timer to 45 seconds", logging summaries, focused unit/component coverage, and a Playwright path that verifies the timer edit saves, logs, and persists after reload. It deliberately kept spawners, difficulty presets, make easier/harder, spawn-rate tuning, checkpoints, generated starter art, live AI starter interpretation, and legacy Platformer behavior deferred. Local validation before merge passed focused timer/domain/model/component tests, `tests/e2e/pixi-chatty-structured-edit.spec.ts`, `npm test`, `npm run lint`, `npx tsc --noEmit`, and `git diff --check`; local pre-commit Codex review found a P3 missing `complete` timer test, which was fixed before merge. No GitHub reviewer comments or bot reaction appeared within the required wait window, so PR #169 was squash-merged into the integration branch after more than 15 minutes with no reported checks or comments.
 
 After each slice lands, add a short retrospective entry here naming what shipped, what remained deferred, what tests proved the behavior, and whether any validation or GitHub review feedback changed the plan.
 
@@ -370,6 +372,12 @@ S3 PR evidence:
     PR: https://github.com/Tony-Passavanti/future-maker-app/pull/168
     Merge commit on feat/starter-prompt-phase-4: 23a3556
     GitHub reviewer signal: chatgpt-codex-connector[bot] +1 at 2026-05-30T17:23:42Z
+
+S4 PR evidence:
+
+    PR: https://github.com/Tony-Passavanti/future-maker-app/pull/169
+    Merge commit on feat/starter-prompt-phase-4: 2c373688237935e6f51d8bebf14177bc9b1a9332
+    GitHub reviewer signal: no comments, reviews, checks, or reactions after the 15-minute wait window; PR was clean and squash-merged at 2026-05-30T18:09:17Z.
 
 S1 local TDD evidence:
 
