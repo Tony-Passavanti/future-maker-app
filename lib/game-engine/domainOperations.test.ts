@@ -316,6 +316,45 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("adds arcade checkpoints with a bounded domain operation", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-arcade-checkpoint",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      expect.objectContaining({
+        type: "add-arcade-checkpoint",
+        sceneId: "arcade-field",
+        checkpointId: "arcade-checkpoint-01",
+        spawnId: "arcade-checkpoint-spawn-01",
+        size: { width: 40, height: 40 },
+      }),
+    ]);
+  });
+
   it("makes the character jump higher", () => {
     const result = convertDomainOperationsToDocumentOperations(
       createDefaultGameDocument(),

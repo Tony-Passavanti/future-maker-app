@@ -681,6 +681,157 @@ describe("V1 game document normalization", () => {
     });
   });
 
+  it("normalizes arcade checkpoints", () => {
+    const document = createDefaultGameDocument();
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+      checkpoints: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].spawns.push({
+      id: "arcade-checkpoint-spawn",
+      position: { x: 320, y: 320 },
+      facing: "up",
+    });
+    document.scenes[0].entities.push({
+      id: "arcade-checkpoint",
+      name: "Arcade Checkpoint",
+      kind: "decoration",
+      components: {
+        transform: {
+          position: { x: 320, y: 320 },
+          size: { width: 40, height: 40 },
+          layer: 7,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#22c55e",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        checkpoint: {
+          checkpointId: "arcade-checkpoint",
+          spawnId: "arcade-checkpoint-spawn",
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          checkpoints: { enabled: true },
+        }),
+      ]),
+    );
+    expect(
+      result.document.scenes[0].entities.find(
+        (entity) => entity.id === "arcade-checkpoint",
+      )?.components.checkpoint,
+    ).toEqual({
+      checkpointId: "arcade-checkpoint",
+      spawnId: "arcade-checkpoint-spawn",
+    });
+  });
+
+  it("rejects checkpoint components without enabled arcade checkpoints", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].spawns.push({
+      id: "arcade-checkpoint-spawn",
+      position: { x: 320, y: 320 },
+      facing: "up",
+    });
+    document.scenes[0].entities.push({
+      id: "arcade-checkpoint",
+      name: "Arcade Checkpoint",
+      kind: "decoration",
+      components: {
+        transform: {
+          position: { x: 320, y: 320 },
+          size: { width: 40, height: 40 },
+          layer: 7,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#22c55e",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        checkpoint: {
+          checkpointId: "arcade-checkpoint",
+          spawnId: "arcade-checkpoint-spawn",
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected checkpoint validation to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: `scenes[0].entities[${appendedEntityIndex}].components.checkpoint`,
+          code: "missing_system",
+          message: "Checkpoint data requires enabled arcade checkpoints.",
+        }),
+      ]),
+    );
+  });
+
   it("rejects out-of-bounds arcade loop values", () => {
     const document = createDefaultGameDocument();
     const appendedEntityIndex = document.scenes[0].entities.length;

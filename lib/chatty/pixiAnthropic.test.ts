@@ -164,6 +164,32 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps an arcade checkpoint request to a bounded Pixi domain operation", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Add a checkpoint.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I added an arcade checkpoint.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "add-arcade-checkpoint" }],
+      },
+    });
+  });
+
   it("returns a friendly decline for unsupported code requests", async () => {
     const result = await fakePixiChattyModelClient({
       prompt: "Write custom JavaScript code for the chest.",

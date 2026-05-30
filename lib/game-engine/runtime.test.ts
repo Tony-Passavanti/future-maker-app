@@ -4,6 +4,7 @@ import { createDefaultGameDocument } from "./defaultDocument";
 import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
 import { createRuntimeState, stepRuntime } from "./runtime";
+import type { GameEntity } from "./types";
 
 describe("V1 game runtime state", () => {
   it("starts the player at the scene spawn", () => {
@@ -964,6 +965,124 @@ describe("V1 game runtime state", () => {
         position: expect.objectContaining({ x: 96 }),
       }),
     );
+  });
+
+  it("retries from the active arcade checkpoint", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            checkpoints: {
+              enabled: true,
+            },
+          }
+        : system,
+    );
+    source.scenes[0].spawns.push({
+      id: "midfield-checkpoint-spawn",
+      position: { x: 320, y: 320 },
+      facing: "up",
+    });
+    (source.scenes[0].entities as GameEntity[]).push({
+      id: "midfield-checkpoint",
+      name: "Midfield Checkpoint",
+      kind: "decoration",
+      components: {
+        transform: {
+          position: { x: 320, y: 320 },
+          size: { width: 32, height: 32 },
+          layer: 6,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "circle",
+          color: "#22c55e",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        checkpoint: {
+          checkpointId: "midfield-checkpoint",
+          spawnId: "midfield-checkpoint-spawn",
+        },
+      },
+    });
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 320, y: 320 };
+    const afterCheckpoint = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    afterCheckpoint.entitiesById.player.position = { x: 160, y: 160 };
+    const afterFirstAvoid = stepRuntime(normalized.document, afterCheckpoint, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+    afterFirstAvoid.entitiesById.player.position = { x: 220, y: 160 };
+    const afterSecondAvoid = stepRuntime(normalized.document, afterFirstAvoid, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+    afterSecondAvoid.entitiesById.player.position = { x: 280, y: 160 };
+    const afterGameOver = stepRuntime(normalized.document, afterSecondAvoid, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterGameOver.status).toBe("game-over");
+
+    const afterRetry = stepRuntime(normalized.document, afterGameOver, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+        retry: true,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterRetry).toEqual(
+      expect.objectContaining({
+        status: "ready",
+        completed: false,
+        arcade: expect.objectContaining({
+          score: 0,
+          lives: 3,
+          retryCount: 1,
+        }),
+      }),
+    );
+    expect(afterRetry.player.position).toEqual({ x: 320, y: 320 });
+    expect(afterRetry.entitiesById.player.position).toEqual({ x: 320, y: 320 });
   });
 
   it("restarts the player when touching a trigger hazard", () => {

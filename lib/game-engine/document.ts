@@ -804,6 +804,15 @@ const normalizeComponents = (
           spawner: normalizeSpawner(input.spawner, `${path}.spawner`, issues),
         }
       : {}),
+    ...(input.checkpoint !== undefined
+      ? {
+          checkpoint: normalizeCheckpoint(
+            input.checkpoint,
+            `${path}.checkpoint`,
+            issues,
+          ),
+        }
+      : {}),
     ...(input.interaction !== undefined
       ? {
           interaction: normalizeInteraction(
@@ -1298,6 +1307,25 @@ const readSpawnerObjectRole = (
   return input;
 };
 
+const normalizeCheckpoint = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["checkpoint"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Checkpoint must be an object.");
+    return {
+      checkpointId: "",
+      spawnId: "",
+    };
+  }
+
+  return {
+    checkpointId: readId(input.checkpointId, `${path}.checkpointId`, issues),
+    spawnId: readId(input.spawnId, `${path}.spawnId`, issues),
+  };
+};
+
 const normalizeInteraction = (
   input: unknown,
   path: string,
@@ -1462,6 +1490,15 @@ const normalizeArcadeLoopSystem = (
           difficulty: normalizeArcadeDifficulty(
             input.difficulty,
             `${path}.difficulty`,
+            issues,
+          ),
+        }),
+    ...(input.checkpoints === undefined
+      ? {}
+      : {
+          checkpoints: normalizeArcadeCheckpoints(
+            input.checkpoints,
+            `${path}.checkpoints`,
             issues,
           ),
         }),
@@ -1695,6 +1732,28 @@ const readArcadeDifficultyPreset = (
   return input;
 };
 
+const normalizeArcadeCheckpoints = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+) => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade checkpoints must be an object.",
+    );
+    return {
+      enabled: false,
+    };
+  }
+
+  return {
+    enabled: readBoolean(input.enabled, `${path}.enabled`, issues),
+  };
+};
+
 const validateArcadeBounds = (
   bounds: {
     start: number;
@@ -1780,6 +1839,12 @@ const validateDocumentReferences = (
   const hasEnabledArcadeLoop = document.systems.some(
     (system) => system.id === "arcade-loop" && system.enabled,
   );
+  const hasEnabledArcadeCheckpoints = document.systems.some(
+    (system) =>
+      system.id === "arcade-loop" &&
+      system.enabled &&
+      system.checkpoints?.enabled === true,
+  );
   const inventoryItemIds = new Set(
     document.inventory.items.map((item) => item.id),
   );
@@ -1826,6 +1891,7 @@ const validateDocumentReferences = (
         assetAnimations,
         inventoryItemIds,
         hasEnabledArcadeLoop,
+        hasEnabledArcadeCheckpoints,
         issues,
       );
     });
@@ -1903,6 +1969,7 @@ const validateEntityReferences = (
   assetAnimations: Map<string, Set<string>>,
   inventoryItemIds: Set<string>,
   hasEnabledArcadeLoop: boolean,
+  hasEnabledArcadeCheckpoints: boolean,
   issues: GameDocumentIssue[],
 ) => {
   if (
@@ -2111,6 +2178,43 @@ const validateEntityReferences = (
         );
       }
     });
+  }
+
+  const checkpoint = entity.components.checkpoint;
+  if (checkpoint && !hasEnabledArcadeCheckpoints) {
+    addIssue(
+      issues,
+      `${path}.components.checkpoint`,
+      "missing_system",
+      "Checkpoint data requires enabled arcade checkpoints.",
+    );
+  }
+
+  if (checkpoint && !entity.components.collider) {
+    addIssue(
+      issues,
+      `${path}.components.collider`,
+      "missing_component",
+      "Checkpoint data requires a trigger collider.",
+    );
+  }
+
+  if (checkpoint && entity.components.collider?.isTrigger !== true) {
+    addIssue(
+      issues,
+      `${path}.components.collider.isTrigger`,
+      "invalid_value",
+      "Checkpoint collider must be a trigger.",
+    );
+  }
+
+  if (checkpoint && !spawnIdsBySceneId.get(scene.id)?.has(checkpoint.spawnId)) {
+    addIssue(
+      issues,
+      `${path}.components.checkpoint.spawnId`,
+      "missing_reference",
+      "Checkpoint spawnId must reference a spawn in the same scene.",
+    );
   }
 
   const goal = entity.components.goal;

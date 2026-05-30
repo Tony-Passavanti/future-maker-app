@@ -134,6 +134,12 @@ export const summarizeGameDocumentOperation = (
       return {
         spawn_rate_multiplier: operation.spawnRateMultiplier,
       };
+    case "add-arcade-checkpoint":
+      return {
+        scene_id: operation.sceneId,
+        checkpoint_id: operation.checkpointId,
+        spawn_id: operation.spawnId,
+      };
     case "add-inventory-item":
       return {
         item_id: operation.itemId,

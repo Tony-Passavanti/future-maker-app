@@ -44,6 +44,10 @@ The important product promise remains "say it, play it, change it." Phase 4 does
 - [x] (2026-05-30T14:24:42-04:00) Slice S5 full local gates passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, `git diff --check`, and `tests/e2e/pixi-chatty-structured-edit.spec.ts`.
 - [x] (2026-05-30T14:31:25-04:00) Slice S5 local pre-commit Codex review found the arcade template catalog still said spawners were deferred; the catalog/test were updated and all local gates passed again.
 - [x] (2026-05-30T14:48:48-04:00) Slice S5 landed deterministic spawners and difficulty presets via PR #170, squash-merged into `feat/starter-prompt-phase-4`.
+- [x] (2026-05-30T14:58:13-04:00) Slice S6 red test captured missing retry-from-checkpoint runtime behavior.
+- [x] (2026-05-30T14:58:13-04:00) Slice S6 implemented arcade checkpoint document validation, runtime activation/retry state, and a bounded Chatty checkpoint edit.
+- [x] (2026-05-30T15:00:09-04:00) Slice S6 focused checkpoint Vitest coverage and focused Chatty checkpoint E2E passed locally.
+- [x] (2026-05-30T15:18:40-04:00) Slice S6 full local gates passed: `npm test`, `npm run lint`, `npx tsc --noEmit`, `git diff --check`, and `tests/e2e/pixi-chatty-structured-edit.spec.ts`.
 - [ ] Slice S6 lands checkpoints.
 - [ ] Final integration PR from `feat/starter-prompt-phase-4` to `main` is opened, reviewed, fixed or responded to, and left open unmerged for Tony.
 
@@ -542,6 +546,61 @@ S5 local TDD evidence:
     git diff --check
     exited 0
 
+S6 local TDD evidence:
+
+    npx vitest run lib/game-engine/runtime.test.ts -t "retries from the active arcade checkpoint"
+    Test Files 1 failed (1)
+    Tests 1 failed | 22 skipped (23)
+    AssertionError: expected { x: 96, y: 320 } to deeply equal { x: 320, y: 320 }
+    Failing point: afterRetry.player.position
+
+    npx vitest run lib/game-engine/runtime.test.ts -t "retries from the active arcade checkpoint"
+    Test Files 1 passed (1)
+    Tests 1 passed | 22 skipped (23)
+
+    npx vitest run lib/game-engine/document.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts -t "checkpoint|arcade checkpoint"
+    Test Files 4 passed (4)
+    Tests 4 passed | 78 skipped (82)
+
+    npx vitest run lib/game-engine/document.test.ts -t "checkpoint"
+    Test Files 1 passed (1)
+    Tests 2 passed | 29 skipped (31)
+
+    npx vitest run lib/game-engine/operations.test.ts -t "duplicate arcade checkpoint"
+    Test Files 1 failed (1)
+    Tests 1 failed | 16 skipped (17)
+    Expected duplicate checkpoint error path/message for checkpointId but received path entityId and message "Operation entityId must be unique."
+
+    npx vitest run lib/game-engine/operations.test.ts -t "duplicate arcade checkpoint"
+    Test Files 1 passed (1)
+    Tests 1 passed | 16 skipped (17)
+
+    npx vitest run lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts
+    Test Files 5 passed (5)
+    Tests 107 passed (107)
+
+    npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts
+    5 passed
+
+    npm test
+    Test Files 55 passed (55)
+    Tests 412 passed (412)
+
+    npm run lint
+    eslint exited 0
+
+    npx tsc --noEmit
+    exited 0
+
+    git diff --check
+    exited 0
+
+    Local pre-commit Codex review:
+    P2 finding: `npm test` was not green because an unrelated Supabase-backed Platformer fixture returned "An invalid response was received from the upstream server."
+    Resolution: reran the failing file and full `npm test`; both passed.
+    P3 finding: duplicate checkpoint entity validation reused the generic `entityId` path/message instead of `checkpointId`.
+    Resolution: added focused duplicate-checkpoint validation coverage and fixed `validateUniqueEntityId` to accept a field label.
+
 ## Interfaces and Dependencies
 
 Do not add runtime dependencies in Phase 4 unless a later accepted plan revision proves they are necessary. Use TypeScript, existing Vitest, existing Playwright, existing Pixi.js, existing Supabase helpers, existing document persistence helpers, existing event logging helpers, and existing shadcn/React UI patterns.
@@ -749,3 +808,6 @@ The following are out of scope unless Tony explicitly approves a plan change:
 - 2026-05-30, Codex: Marked Slice S2 complete after PR #167 was reviewed and squash-merged into `feat/starter-prompt-phase-4`.
 - 2026-05-30, Codex: Recorded Slice S3 in-progress evidence for the first bounded arcade Chatty edit, changing lives on existing arcade-loop documents.
 - 2026-05-30, Codex: Marked Slice S3 complete after PR #168 was reviewed and squash-merged into `feat/starter-prompt-phase-4`.
+- 2026-05-30, Codex: Marked Slice S4 complete after PR #169 was reviewed or waited through the required no-signal window and squash-merged into `feat/starter-prompt-phase-4`.
+- 2026-05-30, Codex: Marked Slice S5 complete after PR #170 was reviewed or waited through the required no-signal window and squash-merged into `feat/starter-prompt-phase-4`.
+- 2026-05-30, Codex: Recorded Slice S6 in-progress evidence for arcade checkpoints, runtime retry from the active checkpoint, and the bounded Chatty checkpoint edit.
