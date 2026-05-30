@@ -298,6 +298,11 @@ function buildPixiCatchAvoidArcadeDocument({
         score: { start: 0, min: 0, max: 9999, winScore: 50 },
         lives: { start: 3, min: 0, max: 3 },
         retry: { enabled: true },
+        difficulty: {
+          preset: "normal",
+          speedMultiplier: 1,
+          spawnRateMultiplier: 1,
+        },
       },
     ],
     scenes: [
@@ -833,6 +838,13 @@ function makeArcadeCatchObject(name: string): GameEntity {
         bottomY: 480,
         laneX: 192,
       },
+      spawner: {
+        seed: "catch-a",
+        intervalMs: 900,
+        maxActive: 1,
+        lanes: [128, 224, 320],
+        objectRole: "catch",
+      },
     },
   };
 }
@@ -872,6 +884,13 @@ function makeArcadeAvoidObject(name: string): GameEntity {
         resetY: -64,
         bottomY: 480,
         laneX: 384,
+      },
+      spawner: {
+        seed: "avoid-a",
+        intervalMs: 1200,
+        maxActive: 1,
+        lanes: [192, 384, 448],
+        objectRole: "avoid",
       },
     },
   };

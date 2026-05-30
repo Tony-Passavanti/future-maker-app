@@ -20,7 +20,8 @@ export const STARTER_TEMPLATE_CATALOG = [
     constraints: [
       "Uses the current Pixi V1 top-down engine.",
       "Keeps the first draft to one single-player catch/avoid scene.",
-      "Does not add timers, spawners, leaderboards, or manual game-content editing controls.",
+      "Uses deterministic falling-object spawners.",
+      "Does not add timer-specific starter interpretation, leaderboards, or manual game-content editing controls.",
     ],
   },
   {

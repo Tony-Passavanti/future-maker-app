@@ -122,6 +122,48 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps arcade difficulty and spawn rate requests to bounded Pixi domain operations", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the arcade harder.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I changed the arcade difficulty to hard.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "set-arcade-difficulty", preset: "hard" }],
+      },
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make rocks spawn faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I changed the arcade spawn rate to 1.25.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.25 },
+        ],
+      },
+    });
+  });
+
   it("returns a friendly decline for unsupported code requests", async () => {
     const result = await fakePixiChattyModelClient({
       prompt: "Write custom JavaScript code for the chest.",

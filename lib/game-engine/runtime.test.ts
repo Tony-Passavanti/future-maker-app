@@ -855,6 +855,117 @@ describe("V1 game runtime state", () => {
     expect(runtime.arcade?.timerMsRemaining).toBe(0);
   });
 
+  it("spawns arcade falling objects deterministically with difficulty tuning", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            difficulty: {
+              preset: "hard",
+              speedMultiplier: 2,
+              spawnRateMultiplier: 1,
+            },
+          }
+        : system,
+    );
+    const star = source.scenes[0].entities.find(
+      (entity) => entity.id === "falling-star",
+    );
+    const starComponents = star?.components as
+      | {
+          fallingMotion?: { speedY: number };
+          spawner?: {
+            seed: string;
+            intervalMs: number;
+            maxActive: number;
+            lanes: number[];
+            objectRole: "catch" | "avoid";
+          };
+        }
+      | undefined;
+    if (!starComponents?.fallingMotion) {
+      throw new Error("Expected arcade star with falling motion.");
+    }
+    starComponents.fallingMotion.speedY = 100;
+    starComponents.spawner = {
+      seed: "a",
+      intervalMs: 250,
+      maxActive: 1,
+      lanes: [96, 160],
+      objectRole: "catch",
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    expect(runtime.entitiesById["falling-star"].active).toBe(false);
+
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+    expect(runtime.entitiesById["falling-star"].active).toBe(false);
+
+    for (let index = 0; index < 2; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: {
+          moveX: 0,
+          moveY: 0,
+          interact: false,
+        },
+        deltaMs: 100,
+      });
+    }
+    expect(runtime.entitiesById["falling-star"]).toEqual(
+      expect.objectContaining({
+        active: true,
+        position: expect.objectContaining({ x: 160 }),
+      }),
+    );
+    const firstSpawnY = runtime.entitiesById["falling-star"].position.y;
+
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+    expect(runtime.entitiesById["falling-star"].position.y).toBe(
+      firstSpawnY + 20,
+    );
+
+    runtime.entitiesById["falling-star"].active = false;
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: {
+          moveX: 0,
+          moveY: 0,
+          interact: false,
+        },
+        deltaMs: 100,
+      });
+    }
+    expect(runtime.entitiesById["falling-star"]).toEqual(
+      expect.objectContaining({
+        active: true,
+        position: expect.objectContaining({ x: 96 }),
+      }),
+    );
+  });
+
   it("restarts the player when touching a trigger hazard", () => {
     const normalized = normalizeGameDocument(createDefaultGameDocument());
     expect(normalized.ok).toBe(true);

@@ -126,6 +126,14 @@ export const summarizeGameDocumentOperation = (
         duration_seconds: operation.durationSeconds,
         end_behavior: operation.endBehavior,
       };
+    case "set-arcade-difficulty":
+      return {
+        preset: operation.preset,
+      };
+    case "set-arcade-spawn-rate":
+      return {
+        spawn_rate_multiplier: operation.spawnRateMultiplier,
+      };
     case "add-inventory-item":
       return {
         item_id: operation.itemId,

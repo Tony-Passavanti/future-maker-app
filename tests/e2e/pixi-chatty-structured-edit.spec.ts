@@ -53,6 +53,11 @@ async function loadCurrentGameDocument(projectId: string) {
       id?: string;
       lives?: { start?: number; max?: number };
       timer?: { durationMs?: number; endBehavior?: string };
+      difficulty?: {
+        preset?: string;
+        speedMultiplier?: number;
+        spawnRateMultiplier?: number;
+      };
     }>;
   };
 }
@@ -227,4 +232,68 @@ test("Chatty changes arcade timer for a Pixi catch/avoid game", async ({
     "data-arcade-timer-ms",
     /^[1-4][0-9]{4}$/,
   );
+});
+
+test("Chatty changes arcade difficulty for a Pixi catch/avoid game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-arcade-difficulty-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Hard Star Catcher");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+
+  const previewHost = page.getByTestId("game-engine-canvas-host");
+  await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Make the arcade harder");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I changed the arcade difficulty to hard.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Make the arcade harder")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.systems).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "arcade-loop",
+        difficulty: {
+          preset: "hard",
+          speedMultiplier: 1.25,
+          spawnRateMultiplier: 1.25,
+        },
+      }),
+    ]),
+  );
+
+  await page.reload();
+  await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
 });

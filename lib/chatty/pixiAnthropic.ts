@@ -88,6 +88,24 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
+            required: ["type", "preset"],
+            properties: {
+              type: { const: "set-arcade-difficulty" },
+              preset: { enum: ["easy", "normal", "hard"] },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "spawnRateMultiplier"],
+            properties: {
+              type: { const: "set-arcade-spawn-rate" },
+              spawnRateMultiplier: { type: "number", minimum: 0.5, maximum: 2 },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
             required: ["type"],
             properties: {
               type: { const: "add-treasure-chest-containing-gem" },
@@ -176,7 +194,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives or arcade timer duration for games that already have an arcade loop, add a treasure chest containing a gem, or add a connected night forest scene. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add a treasure chest containing a gem, or add a connected night forest scene. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
       messages: [
         {
           role: "user",
@@ -267,6 +285,19 @@ const fakeOperationFromPrompt = (prompt: string): DomainOperation | null => {
     return { type: "set-arcade-timer", durationSeconds: arcadeTimer };
   }
 
+  const arcadeSpawnRate = arcadeSpawnRateFromPrompt(prompt);
+  if (arcadeSpawnRate !== null) {
+    return {
+      type: "set-arcade-spawn-rate",
+      spawnRateMultiplier: arcadeSpawnRate,
+    };
+  }
+
+  const arcadeDifficulty = arcadeDifficultyFromPrompt(prompt);
+  if (arcadeDifficulty !== null) {
+    return { type: "set-arcade-difficulty", preset: arcadeDifficulty };
+  }
+
   if (prompt.includes("faster") || prompt.includes("speed")) {
     return { type: "make-player-move-faster" };
   }
@@ -312,6 +343,40 @@ const arcadeTimerFromPrompt = (prompt: string): number | null => {
   return seconds >= 1 && seconds <= 300 ? seconds : null;
 };
 
+const arcadeDifficultyFromPrompt = (
+  prompt: string,
+): "easy" | "normal" | "hard" | null => {
+  if (/\b(easier|easy)\b/.test(prompt)) {
+    return "easy";
+  }
+
+  if (/\b(harder|hard)\b/.test(prompt)) {
+    return "hard";
+  }
+
+  if (/\bnormal\b/.test(prompt)) {
+    return "normal";
+  }
+
+  return null;
+};
+
+const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
+  if (!/\b(spawn|spawns|rate)\b/.test(prompt)) {
+    return null;
+  }
+
+  if (/\b(slower|less|fewer)\b/.test(prompt)) {
+    return 0.8;
+  }
+
+  if (/\b(faster|more|increase)\b/.test(prompt)) {
+    return 1.25;
+  }
+
+  return null;
+};
+
 const replyForOperation = (operation: DomainOperation): string => {
   switch (operation.type) {
     case "make-player-jump-higher":
@@ -322,6 +387,10 @@ const replyForOperation = (operation: DomainOperation): string => {
       return `I changed the arcade lives to ${operation.lives}.`;
     case "set-arcade-timer":
       return `I changed the arcade timer to ${operation.durationSeconds} seconds.`;
+    case "set-arcade-difficulty":
+      return `I changed the arcade difficulty to ${operation.preset}.`;
+    case "set-arcade-spawn-rate":
+      return `I changed the arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-treasure-chest-containing-gem":
       return "I added a treasure chest with a gem inside.";
     case "add-night-forest-scene":
