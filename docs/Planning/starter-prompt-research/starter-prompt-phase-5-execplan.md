@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this ExecPlan in chat. Slices S1 through S5 have merged into `feat/starter-prompt-phase-5`, and Slice S6 is underway on `feat/phase-5-safe-support-text`.
+Implementation status: Tony accepted this ExecPlan in chat. Slices S1 through S6 have merged into `feat/starter-prompt-phase-5`, and Slice S7 final integration verification is underway before opening the final PR to `main`.
 
 ## Purpose / Big Picture
 
@@ -37,6 +37,10 @@ Phase 5 does not introduce child-authored dialogue, persistent play progress, li
 - [x] (2026-05-30T23:05:13-04:00) Started Slice S6 on `feat/phase-5-safe-support-text`; the first red test failed because `set-key-door-support-text` was not a supported domain operation.
 - [x] (2026-05-30T23:11:10-04:00) Slice S6 focused unit tests passed for support-text safety, document operations, domain conversion, the Pixi fake/live model adapter boundary, and sanitized Chatty logging summaries.
 - [x] (2026-05-30T23:17:00-04:00) Slice S6 focused Playwright coverage passed for the fake-Chatty key-door support-text save path, including sanitized `edit_delta` logging and persisted guide dialogue lines.
+- [x] (2026-05-30T23:40:54-04:00) Merged Slice S6 PR #179 into `feat/starter-prompt-phase-5` as `1b8d959`, adding bounded key-door guide support text.
+- [x] (2026-05-30T23:46:00-04:00) Started Slice S7 final integration verification on the merged integration branch. The first Playwright matrix run exposed a cold New Game create redirect wait in `tests/e2e/new-game.spec.ts`; no product behavior changed.
+- [x] (2026-05-30T23:48:20-04:00) Updated the New Game E2E post-create URL waits to 15 seconds and reran the Phase 5 Playwright matrix successfully: `tests/e2e/new-game.spec.ts`, `tests/e2e/pixi-chatty-structured-edit.spec.ts`, and `tests/e2e/pixi-validation-feedback.spec.ts` all passed, 13 tests total.
+- [x] (2026-05-30T23:50:05-04:00) Ran final local integration gates on the merged Phase 5 state: `npm test` passed with 57 files and 448 tests, `npm run lint` passed, and `npx tsc --noEmit` passed.
 
 ## Parallelization Plan
 
@@ -117,7 +121,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
   Working features update: yes.
 
 - Slice S6: Add bounded AI-generated support text after the gameplay loop exists.
-  Status: underway on `feat/phase-5-safe-support-text`.
+  Status: merged into `feat/starter-prompt-phase-5` in PR #179.
   Depends on: S5.
   Parallel with: none.
   Target base and PR base: `feat/starter-prompt-phase-5`.
@@ -129,8 +133,8 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
   Working features update: yes.
 
 - Slice S7: Final integration verification and product documentation.
-  Status: serial.
-  Depends on: S1 through S6, or on the last implemented slice if Tony defers S6 before integration.
+  Status: underway on `feat/starter-prompt-phase-5`.
+  Depends on: S1 through S6.
   Parallel with: none.
   Target base and PR base: `feat/starter-prompt-phase-5`.
   Owns: `docs/product/working-features.md`, this ExecPlan's retrospective sections, and integration fixes discovered while validating the combined behavior.
@@ -159,6 +163,9 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
 
 - Observation: the structured-edit Playwright file can hit a cold create-game navigation timeout when run from a fresh dev server.
   Evidence: the S6 run initially left the first story-game test on `/my-games` after the default 5 second `toHaveURL` wait, while all warmed follow-up cases passed; the slice made that file's post-create URL waits explicit at 15 seconds.
+
+- Observation: the New Game Playwright file has the same cold create-game redirect timing risk.
+  Evidence: the first S7 Playwright matrix run left the retry-prompt create test on `/my-games` after the default 5 second `toHaveURL` wait, while the create completed under the longer wait; S7 made the New Game post-create URL waits explicit at 15 seconds.
 
 ## Decision Log
 
@@ -192,7 +199,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
 
 ## Outcomes & Retrospective
 
-Slices S1 through S5 have landed on `feat/starter-prompt-phase-5`, so Phase 5 now has playable key-door primitives, deterministic key-door starter prompt creation, bounded Chatty key-door quest edits, safe key-door validation feedback, and a confirmed missing-key repair flow. Slice S6 is underway locally and adds bounded guide support text without adding child-authored dialogue editing, persistent play progress, live AI New Game interpretation, or a new provider dependency. The final retrospective should be updated after S6 lands and again after the final integration PR to `main` is reviewed.
+Slices S1 through S6 have landed on `feat/starter-prompt-phase-5`, so Phase 5 now has playable key-door primitives, deterministic key-door starter prompt creation, bounded Chatty key-door quest edits, safe key-door validation feedback, a confirmed missing-key repair flow, and bounded key-door guide support text. The phase stayed inside the existing Pixi V1 document/runtime architecture, kept play progress runtime-only, kept live AI out of New Game, and did not introduce child-authored dialogue editing or a new provider dependency. S7 final verification found one test-only cold redirect wait issue in the New Game Playwright spec and fixed it by using the same explicit 15 second post-create wait already needed by the Chatty flow. The final retrospective should be updated again after the final integration PR to `main` is reviewed.
 
 ## Context and Orientation
 
@@ -379,3 +386,4 @@ Safety and privacy boundaries:
 - 2026-05-30, Codex: Implemented the first S4 validation feedback mapping locally. Missing same-scene item sources for item-gated goals now map to child-safe key-door guidance instead of generic invalid-edit copy; the slice intentionally does not repair the document or add new key-door mutation paths.
 - 2026-05-30, Codex: Implemented the first S5 repair operation locally. The repair is intentionally bounded to one item-gated goal, adds one same-scene `collectItem` pickup when no key source exists, optionally creates the missing inventory item from an existing asset, handles dangling same-scene sources for missing items, requires an explicit panel button click before save, and still requires the repaired document to pass normal V1 normalization before it can be saved.
 - 2026-05-30, Codex: Implemented the first S6 bounded support-text path locally. The slice adds one `set-key-door-support-text` domain operation that maps to a `set-dialogue-lines` document operation for an existing guide in a playable key-door scene. Model output is capped at one to three plain-text lines of 80 characters each, unsafe or linked text is rejected before saving, fake Chatty covers the Playwright prompt, and `ai_interaction.edit_delta` stores only text lengths and counts.
+- 2026-05-30, Codex: Started S7 final integration verification after S6 merged. The final Phase 5 Playwright matrix passed after a test-only New Game redirect wait fix, and the full local Vitest, lint, and typecheck gates passed on the merged integration state.

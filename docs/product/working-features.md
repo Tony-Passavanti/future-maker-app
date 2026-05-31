@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 5 Slice S6 bounded key-door support text.
+Reflects: starter prompt Phase 5 integration through Slice S7 final verification.
 
 ---
 

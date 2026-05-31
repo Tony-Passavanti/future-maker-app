@@ -11,6 +11,7 @@ try {
 }
 
 const password = "correct-horse-battery-staple";
+const createGameRedirectTimeoutMs = 15_000;
 
 function adminClient() {
   return createClient(
@@ -101,7 +102,9 @@ test("New Game modal classifies retry prompts and creates supported starter game
     .fill("a fairy adventure where i save a lost teddy bear");
   await dialog.getByRole("button", { name: /create game/i }).click();
 
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
   await page.goto("/my-games");
   await expect(
     page.locator("[data-slot='card-title']").getByText("Teddy Rescue"),
@@ -120,7 +123,9 @@ test("New Game modal creates named V1 projects", async ({ page }) => {
     .getByLabel(/starter prompt/i)
     .fill("a fairy adventure where i save a lost teddy bear");
   await dialog.getByRole("button", { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
 
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
@@ -130,7 +135,9 @@ test("New Game modal creates named V1 projects", async ({ page }) => {
     .getByLabel(/starter prompt/i)
     .fill("a fairy adventure where i save a lost teddy bear");
   await dialog.getByRole("button", { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
 
   await page.goto("/my-games");
   await expect(
@@ -201,7 +208,9 @@ test("New Game modal creates a Pixi arcade catch/avoid starter game", async ({
     .fill("catch falling stars and avoid rocks");
   await dialog.getByRole("button", { name: /create game/i }).click();
 
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
   const projectId = page.url().split("/").at(-1)!;
   const previewHost = page.getByTestId("game-engine-canvas-host");
   await expect(previewHost).toHaveAttribute("data-scene-id", "arcade-field");
@@ -237,7 +246,9 @@ test("New Game modal creates a Pixi key-door story puzzle starter game", async (
     .fill("make a game where I find a key to unlock a door");
   await dialog.getByRole("button", { name: /create game/i }).click();
 
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
   const projectId = page.url().split("/").at(-1)!;
   await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
     "data-scene-id",
