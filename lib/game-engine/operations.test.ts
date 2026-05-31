@@ -157,6 +157,254 @@ describe("V1 game document operations", () => {
     });
   });
 
+  it("repairs an item-gated goal by adding a same-scene key pickup", () => {
+    const source = createDefaultGameDocument();
+    source.inventory.items.push({
+      id: "moon-key",
+      name: "Moon Key",
+      assetId: "gem-01",
+    });
+    const goal = source.scenes[0].entities.find(
+      (entity) => entity.id === "northeast-exit",
+    );
+    if (!goal?.components.goal) {
+      throw new Error("Default document is missing the northeast goal.");
+    }
+    goal.components.goal = {
+      ...goal.components.goal,
+      requiredItemId: "moon-key",
+      lockedPrompt: "The northeast gate needs the Moon Key.",
+    };
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "repair-missing-key-for-goal",
+          sceneId: "forest-crossing",
+          entityId: "northeast-exit",
+          pickupEntityId: "moon-key-pickup",
+          position: { x: 96, y: 1056 },
+          prompt: "Pick up Moon Key",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const repairedScene = result.document.scenes.find(
+      (scene) => scene.id === "forest-crossing",
+    );
+    const pickup = repairedScene?.entities.find(
+      (entity) => entity.id === "moon-key-pickup",
+    );
+
+    expect(pickup).toMatchObject({
+      kind: "item",
+      components: {
+        interaction: {
+          prompt: "Pick up Moon Key",
+          action: "collectItem",
+        },
+        inventoryPickup: {
+          itemId: "moon-key",
+        },
+      },
+    });
+    expect(source.scenes[0].entities).not.toContainEqual(
+      expect.objectContaining({ id: "moon-key-pickup" }),
+    );
+    expect(result.summary).toEqual([
+      "Repaired key source for goal northeast-exit.",
+    ]);
+  });
+
+  it("repairs a missing goal key item by adding the item and pickup", () => {
+    const source = createDefaultGameDocument();
+    const goal = source.scenes[0].entities.find(
+      (entity) => entity.id === "northeast-exit",
+    );
+    if (!goal?.components.goal) {
+      throw new Error("Default document is missing the northeast goal.");
+    }
+    goal.components.goal = {
+      ...goal.components.goal,
+      requiredItemId: "moon-key",
+      lockedPrompt: "The northeast gate needs the Moon Key.",
+    };
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "repair-missing-key-for-goal",
+          sceneId: "forest-crossing",
+          entityId: "northeast-exit",
+          pickupEntityId: "moon-key-pickup",
+          position: { x: 96, y: 1056 },
+          prompt: "Pick up Moon Key",
+          itemName: "Moon Key",
+          assetId: "gem-01",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.document.inventory.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "moon-key",
+          name: "Moon Key",
+          assetId: "gem-01",
+        }),
+      ]),
+    );
+    expect(result.document.scenes[0].entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "moon-key-pickup",
+          components: expect.objectContaining({
+            inventoryPickup: { itemId: "moon-key" },
+          }),
+        }),
+      ]),
+    );
+  });
+
+  it("repairs a missing key item without duplicating an existing pickup", () => {
+    const source = createDefaultGameDocument();
+    const goal = source.scenes[0].entities.find(
+      (entity) => entity.id === "northeast-exit",
+    );
+    if (!goal?.components.goal) {
+      throw new Error("Default document is missing the northeast goal.");
+    }
+    goal.components.goal = {
+      ...goal.components.goal,
+      requiredItemId: "moon-key",
+      lockedPrompt: "The northeast gate needs the Moon Key.",
+    };
+    source.scenes[0].entities.push({
+      id: "existing-moon-key-pickup",
+      name: "Moon Key",
+      kind: "item",
+      components: {
+        transform: {
+          position: { x: 96, y: 1056 },
+          size: { width: 32, height: 32 },
+          layer: 10,
+        },
+        visual: {
+          mode: "asset",
+          assetId: "gem-01",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        interaction: {
+          prompt: "Pick up Moon Key",
+          action: "collectItem",
+        },
+        inventoryPickup: {
+          itemId: "moon-key",
+        },
+      },
+    });
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "repair-missing-key-for-goal",
+          sceneId: "forest-crossing",
+          entityId: "northeast-exit",
+          itemName: "Moon Key",
+          assetId: "gem-01",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.document.inventory.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "moon-key",
+          name: "Moon Key",
+        }),
+      ]),
+    );
+    expect(
+      result.document.scenes[0].entities.filter((entity) =>
+        entity.components.inventoryPickup?.itemId === "moon-key",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("repairs a proposed key-gated goal by setting the gate and adding a key pickup", () => {
+    const source = createDefaultGameDocument();
+    source.inventory.items.push({
+      id: "moon-key",
+      name: "Moon Key",
+      assetId: "gem-01",
+    });
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "repair-missing-key-for-goal",
+          sceneId: "forest-crossing",
+          entityId: "northeast-exit",
+          requiredItemId: "moon-key",
+          lockedPrompt: "The locked gate needs the Moon Key.",
+          successPrompt: "You opened the locked gate.",
+          visualAssetId: "signpost-01",
+          pickupEntityId: "moon-key-pickup",
+          position: { x: 96, y: 1056 },
+          prompt: "Pick up Moon Key",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const goal = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "northeast-exit",
+    );
+    expect(goal?.components.goal).toMatchObject({
+      requiredItemId: "moon-key",
+      lockedPrompt: "The locked gate needs the Moon Key.",
+      successPrompt: "You opened the locked gate.",
+    });
+    expect(result.document.scenes[0].entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "moon-key-pickup",
+          components: expect.objectContaining({
+            inventoryPickup: { itemId: "moon-key" },
+          }),
+        }),
+      ]),
+    );
+  });
+
   it("leaves the source document unchanged when an operation envelope fails", () => {
     const source = createDefaultGameDocument();
 

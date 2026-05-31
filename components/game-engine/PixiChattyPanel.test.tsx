@@ -10,28 +10,29 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import {
-  acceptPixiChattyImagePreview,
-  generatePixiChattyImagePreview,
-  rejectPixiChattyImagePreview,
-  sendPixiChattyMessage,
+import type {
+  RepairPixiKeyDoorQuestResult,
+  SendPixiChattyMessageResult,
 } from "@/app/(app)/games/[id]/actions";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import type { GameDocument } from "@/lib/game-engine/types";
 
 import { PixiChattyPanel } from "./PixiChattyPanel";
 
-vi.mock("@/app/(app)/games/[id]/actions", () => ({
+const actionMocks = vi.hoisted(() => ({
   acceptPixiChattyImagePreview: vi.fn(),
   generatePixiChattyImagePreview: vi.fn(),
   rejectPixiChattyImagePreview: vi.fn(),
+  repairPixiKeyDoorQuest: vi.fn(),
   sendPixiChattyMessage: vi.fn(),
 }));
+
+vi.mock("@/app/(app)/games/[id]/actions", () => actionMocks);
 
 describe("PixiChattyPanel", () => {
   afterEach(() => {
     cleanup();
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   test("presents example prompts outside the conversation log", () => {
@@ -73,7 +74,7 @@ describe("PixiChattyPanel", () => {
   test("labels transcript messages for assistive tech and wraps long text", async () => {
     const longPrompt = `Make-${"speed".repeat(32)}`;
     const longReply = `Done-${"reply".repeat(32)}`;
-    vi.mocked(sendPixiChattyMessage).mockResolvedValueOnce({
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
       ok: true,
       reply: longReply,
       document: createDefaultGameDocument(),
@@ -115,7 +116,7 @@ describe("PixiChattyPanel", () => {
   });
 
   test("moves focus into the image preview dialog and traps tab focus", async () => {
-    vi.mocked(generatePixiChattyImagePreview)
+    actionMocks.generatePixiChattyImagePreview
       .mockResolvedValueOnce({
         ok: true,
         reply: "Review this image before I add it.",
@@ -130,7 +131,7 @@ describe("PixiChattyPanel", () => {
         previewToken: "preview-2",
         revisedPrompt: "A second friendly tree",
       });
-    vi.mocked(rejectPixiChattyImagePreview).mockResolvedValue({
+    actionMocks.rejectPixiChattyImagePreview.mockResolvedValue({
       ok: true,
     });
 
@@ -176,7 +177,9 @@ describe("PixiChattyPanel", () => {
 
     fireEvent.click(tryAgainButton);
     await waitFor(() => {
-      expect(generatePixiChattyImagePreview).toHaveBeenCalledTimes(2);
+      expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledTimes(
+        2,
+      );
     });
 
     const retriedDialog = await screen.findByRole("dialog", {
@@ -205,14 +208,14 @@ describe("PixiChattyPanel", () => {
   });
 
   test("shows image preview action failures inside the dialog", async () => {
-    vi.mocked(generatePixiChattyImagePreview).mockResolvedValueOnce({
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
       ok: true,
       reply: "Review this image before I add it.",
       imageUrl: "data:image/png;base64,abc",
       previewToken: "preview-1",
       revisedPrompt: "A friendly tree",
     });
-    vi.mocked(acceptPixiChattyImagePreview).mockResolvedValueOnce({
+    actionMocks.acceptPixiChattyImagePreview.mockResolvedValueOnce({
       ok: false,
       error: "Could not save the generated image.",
     });
@@ -244,7 +247,7 @@ describe("PixiChattyPanel", () => {
 
   test("shows safe validation feedback for invalid Chatty edits without changing the document", async () => {
     const onDocumentChange = vi.fn();
-    vi.mocked(sendPixiChattyMessage).mockResolvedValueOnce({
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
       ok: false,
       error: "That change did not fit this game.",
       validationFeedback: {
@@ -256,7 +259,7 @@ describe("PixiChattyPanel", () => {
           "Add a treasure chest with a gem.",
         ],
       },
-    } as Awaited<ReturnType<typeof sendPixiChattyMessage>>);
+    } satisfies SendPixiChattyMessageResult);
 
     render(
       <PixiChattyPanel
@@ -288,20 +291,96 @@ describe("PixiChattyPanel", () => {
     expect(onDocumentChange).not.toHaveBeenCalled();
   });
 
+  test(
+    "requires an explicit click before repairing a key-door validation issue",
+    async () => {
+      const currentDocument = createDefaultGameDocument();
+      const repairedDocument = {
+        ...currentDocument,
+        title: "Repaired Key Door",
+      } satisfies GameDocument;
+      const onDocumentChange = vi.fn();
+      actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+        ok: false,
+        error: "The locked gate needs a reachable key.",
+        validationFeedback: {
+          title: "The locked gate needs a reachable key.",
+          message:
+            "The gate can only require a key if that key is placed in the same scene.",
+          suggestions: ["Add one visible key pickup before locking the gate."],
+          repair: {
+            type: "missing-key-for-goal",
+            label: "Add visible key",
+          },
+        },
+      } satisfies SendPixiChattyMessageResult);
+      actionMocks.repairPixiKeyDoorQuest.mockResolvedValueOnce({
+        ok: true,
+        reply: "I added a visible key for the locked gate.",
+        document: repairedDocument,
+        savedVersion: { versionId: "version-2", version: 2 },
+      } satisfies RepairPixiKeyDoorQuestResult);
+
+      render(
+        <PixiChattyPanel
+          projectId="project-1"
+          document={currentDocument}
+          onDocumentChange={onDocumentChange}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("Message Chatty"), {
+        target: { value: "Make this locked gate need a missing key" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+      const repairButton = await screen.findByRole("button", {
+        name: "Add visible key",
+      });
+      await waitFor(() => {
+        expect((repairButton as HTMLButtonElement).disabled).toBe(false);
+      });
+      expect(actionMocks.repairPixiKeyDoorQuest).not.toHaveBeenCalled();
+      expect(onDocumentChange).not.toHaveBeenCalled();
+
+      fireEvent.click(repairButton);
+
+      await waitFor(
+        () => {
+          expect(actionMocks.repairPixiKeyDoorQuest).toHaveBeenCalledWith(
+            "project-1",
+            currentDocument,
+            null,
+            null,
+          );
+        },
+        { timeout: 10000 },
+      );
+      expect(onDocumentChange).toHaveBeenCalledWith(repairedDocument, {
+        versionId: "version-2",
+        version: 2,
+      });
+      expect(
+        await screen.findByText("I added a visible key for the locked gate."),
+      ).toBeTruthy();
+    },
+    15000,
+  );
+
   test("passes saved version metadata after accepting a Pixi image preview", async () => {
     const nextDocument = {
       ...createDefaultGameDocument(),
       title: "Generated Mushroom Garden",
     } satisfies GameDocument;
     const onDocumentChange = vi.fn();
-    vi.mocked(generatePixiChattyImagePreview).mockResolvedValueOnce({
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
       ok: true,
       reply: "Review this image before I add it.",
       imageUrl: "data:image/png;base64,abc",
       previewToken: "preview-1",
       revisedPrompt: "A friendly mushroom",
     });
-    vi.mocked(acceptPixiChattyImagePreview).mockResolvedValueOnce({
+    actionMocks.acceptPixiChattyImagePreview.mockResolvedValueOnce({
       ok: true,
       reply: "I added the image to your Pixi game.",
       document: nextDocument,

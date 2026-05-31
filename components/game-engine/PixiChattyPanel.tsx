@@ -8,6 +8,7 @@ import {
   Send,
   Sparkles,
   User,
+  Wrench,
   X,
 } from "lucide-react";
 import {
@@ -24,10 +25,11 @@ import {
   acceptPixiChattyImagePreview,
   generatePixiChattyImagePreview,
   rejectPixiChattyImagePreview,
+  repairPixiKeyDoorQuest,
   sendPixiChattyMessage,
   type PixiChattyValidationFeedback,
 } from "@/app/(app)/games/[id]/actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { GameDocument } from "@/lib/game-engine/types";
@@ -83,6 +85,7 @@ export function PixiChattyPanel({
   const [validationFeedback, setValidationFeedback] =
     useState<PixiChattyValidationFeedback | null>(null);
   const [imagePreview, setImagePreview] = useState<ImagePreview | null>(null);
+  const [isRepairPending, setIsRepairPending] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [dialogPortalElement] = useState<HTMLDivElement | null>(() => {
     if (typeof globalThis.document === "undefined") {
@@ -289,6 +292,38 @@ export function PixiChattyPanel({
     });
   }
 
+  async function handleRepairKeyDoorQuest() {
+    const repairProposal = validationFeedback?.repair?.proposal ?? null;
+    clearFeedback();
+    setIsRepairPending(true);
+    onPendingChange?.(true);
+    try {
+      const result = await repairPixiKeyDoorQuest(
+        projectId,
+        document,
+        repairProposal,
+        sessionId,
+      );
+      if (!result.ok) {
+        if (result.validationFeedback) {
+          setValidationFeedback(result.validationFeedback);
+        } else {
+          setError(result.error);
+        }
+        return;
+      }
+
+      setMessages((current) => [
+        ...current,
+        { id: crypto.randomUUID(), role: "chatty", text: result.reply },
+      ]);
+      onDocumentChange(result.document, result.savedVersion);
+    } finally {
+      setIsRepairPending(false);
+      onPendingChange?.(false);
+    }
+  }
+
   async function rejectCurrentImagePreview(current: ImagePreview | null) {
     if (!current) {
       return { ok: true } as const;
@@ -414,7 +449,7 @@ export function PixiChattyPanel({
     }
   }
 
-  const isDisabled = isPending || disabledReason !== null;
+  const isDisabled = isPending || isRepairPending || disabledReason !== null;
   const showSuggestedPrompts = prompt.length === 0 && !isDisabled;
   const hasMessages = messages.length > 0;
 
@@ -570,6 +605,21 @@ export function PixiChattyPanel({
                     <li key={suggestion}>{suggestion}</li>
                   ))}
                 </ul>
+                {validationFeedback.repair?.type === "missing-key-for-goal" ? (
+                  <button
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={handleRepairKeyDoorQuest}
+                    className={buttonVariants({
+                      size: "sm",
+                      variant: "outline",
+                      className: "mt-3",
+                    })}
+                  >
+                    <Wrench data-icon="inline-start" />
+                    {validationFeedback.repair.label}
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>

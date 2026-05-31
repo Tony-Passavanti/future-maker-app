@@ -58,6 +58,28 @@ async function versionCountForProject(projectId: string) {
   return data?.length ?? 0;
 }
 
+async function currentDocumentForProject(projectId: string) {
+  const { data: documentRoot, error: documentError } = await adminClient()
+    .from("game_documents")
+    .select("current_version_id")
+    .eq("project_id", projectId)
+    .single();
+  if (documentError) {
+    throw new Error(documentError.message);
+  }
+
+  const { data: version, error: versionError } = await adminClient()
+    .from("game_document_versions")
+    .select("document")
+    .eq("id", documentRoot!.current_version_id)
+    .single();
+  if (versionError) {
+    throw new Error(versionError.message);
+  }
+
+  return JSON.parse(JSON.stringify(version!.document)) as GameDocument;
+}
+
 async function pseudonymForEmail(
   admin: ReturnType<typeof adminClient>,
   email: string,
@@ -98,6 +120,7 @@ async function saveDocumentVersion(
 async function createProject(
   admin: SupabaseClient,
   pseudonymId: string,
+  document: GameDocument = createDefaultGameDocument(),
 ) {
   const { data: project, error: projectError } = await admin
     .from("projects")
@@ -116,7 +139,7 @@ async function createProject(
     admin,
     project!.id,
     pseudonymId,
-    createDefaultGameDocument(),
+    document,
   );
 
   return project!.id as string;
@@ -168,4 +191,63 @@ test("shows safe validation feedback when Chatty cannot apply a Pixi edit", asyn
   await expect(feedback.getByText("operations[0]")).toBeHidden();
   await expect(history.getByText("Version 3")).toBeHidden();
   await expect.poll(() => versionCountForProject(projectId)).toBe(2);
+});
+
+test("repairs an unavailable key-door edit after an explicit click", async ({
+  page,
+}) => {
+  const email = `pixi-key-door-repair-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  const admin = adminClient();
+  const pseudonymId = await pseudonymForEmail(admin, email);
+  const document = createDefaultGameDocument();
+  document.inventory.items.push({
+    id: "moon-key",
+    name: "Moon Key",
+    assetId: "gem-01",
+  });
+  const projectId = await createProject(admin, pseudonymId, document);
+
+  await page.goto(`/games/${projectId}`);
+  await expect(page.getByTestId("editor-session-id")).toHaveAttribute(
+    "data-session-id",
+    /[0-9a-f-]+/,
+  );
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  const history = page.getByRole("region", { name: "Version history" });
+
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Make the locked gate need the missing key");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  const feedback = chatty.getByRole("alert");
+  await expect(
+    feedback.getByText("The locked gate needs a reachable key."),
+  ).toBeVisible();
+  await expect(history.getByText("Version 2")).toBeHidden();
+  await expect.poll(() => versionCountForProject(projectId)).toBe(1);
+
+  const repairButton = feedback.getByRole("button", { name: "Add visible key" });
+  await expect(repairButton).toBeEnabled();
+  await repairButton.click();
+
+  await expect(
+    chatty.getByText("I added a visible key for the locked gate."),
+  ).toBeVisible();
+  await expect(history.getByText("Version 2")).toBeVisible();
+  await expect.poll(() => versionCountForProject(projectId)).toBe(2);
+
+  const repaired = await currentDocumentForProject(projectId);
+  const repairedGoal = repaired.scenes[0].entities.find(
+    (entity) => entity.id === "northeast-exit",
+  );
+  expect(repairedGoal?.components.goal?.requiredItemId).toBe("moon-key");
+  expect(
+    repaired.scenes[0].entities.some(
+      (entity) => entity.components.inventoryPickup?.itemId === "moon-key",
+    ),
+  ).toBe(true);
 });

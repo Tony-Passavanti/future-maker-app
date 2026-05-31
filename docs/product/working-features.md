@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 5 Slice S4 key-door validation feedback.
+Reflects: starter prompt Phase 5 Slice S5 key-door repair operation.
 
 ---
 
@@ -242,6 +242,12 @@ The current Pixi JSON editor surface shows:
   item entry, makes the goal require that key, gives the goal a bundled gate
   visual when available, saves a new append-only document version, and logs the
   accepted interaction under the active editor session
+- Chatty can offer an explicit **Add visible key** repair when a locked goal is
+  missing a same-scene key source; after the child clicks the repair button, the
+  repair adds one visible key pickup when needed, creates the missing key
+  inventory item from an existing asset when needed, validates the repaired
+  document, saves a new append-only document version, and logs only structured
+  operation details
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
   validation message with smaller suggested changes; if a key-door edit leaves
@@ -356,6 +362,10 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - Unit: `npx vitest run lib/game-engine/chattyValidationFeedback.test.ts` -
   verifies missing key-door item-source issues map to child-safe locked-gate
   guidance while unrelated invalid edits keep the generic validation message.
+- Unit/component: `npx vitest run lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/PixiChattyPanel.test.tsx` -
+  verifies the bounded key-door repair operation, domain conversion, fake
+  Chatty does not auto-repair, the closed tool-schema entry, and the explicit
+  repair button confirmation path.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
   the starter Pixi canvas mounts with the bundled visual assets, uses the
   quarter-map camera viewport, follows player movement, and has no Pixi asset

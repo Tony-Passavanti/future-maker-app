@@ -408,6 +408,20 @@ export type GameDocumentOperation =
       visualAssetId?: string;
     }
   | {
+      type: "repair-missing-key-for-goal";
+      sceneId: string;
+      entityId: string;
+      requiredItemId?: string;
+      lockedPrompt?: string;
+      successPrompt?: string;
+      visualAssetId?: string;
+      pickupEntityId?: string;
+      position?: Vector2;
+      prompt?: string;
+      itemName?: string;
+      assetId?: string;
+    }
+  | {
       type: "add-scene-from-template";
       sceneId: string;
       name: string;
