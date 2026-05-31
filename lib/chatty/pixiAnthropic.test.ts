@@ -216,6 +216,52 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps a missing existing key request to a bounded goal lock operation", async () => {
+    const result = await fakePixiChattyModelClient({
+      prompt: "Make the locked gate need the missing key.",
+      document: createDefaultGameDocument(),
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I made the locked gate need an existing key.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "set-goal-required-existing-item" }],
+      },
+    });
+  });
+
+  it("does not automatically repair key-door loops from a Chatty prompt", async () => {
+    const document = createDefaultGameDocument();
+    document.inventory.items.push({
+      id: "moon-key",
+      name: "Moon Key",
+      assetId: "gem-01",
+    });
+    const goal = document.scenes[0].entities.find(
+      (entity) => entity.id === "northeast-exit",
+    );
+    if (!goal?.components.goal) {
+      throw new Error("Default document is missing the northeast goal.");
+    }
+    goal.components.goal = {
+      ...goal.components.goal,
+      requiredItemId: "moon-key",
+      lockedPrompt: "The locked gate needs the Moon Key.",
+    };
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Fix the locked gate key.",
+      document,
+    });
+
+    expect(result).toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
   it("returns a friendly decline for unsupported code requests", async () => {
     const result = await fakePixiChattyModelClient({
       prompt: "Write custom JavaScript code for the chest.",
@@ -242,6 +288,11 @@ describe("fakePixiChattyModelClient", () => {
         expect.objectContaining({
           properties: expect.objectContaining({
             type: { const: "add-key-door-quest" },
+          }),
+        }),
+        expect.objectContaining({
+          properties: expect.objectContaining({
+            type: { const: "set-goal-required-existing-item" },
           }),
         }),
       ]),
@@ -367,6 +418,41 @@ describe("pixiAnthropicChattyModelClient", () => {
     await expect(
       pixiAnthropicChattyModelClient({
         prompt: "Make many changes.",
+        document: createDefaultGameDocument(),
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects repair operations from automatic Chatty tool payloads", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [
+                    {
+                      type: "repair-missing-key-for-goal",
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Fix the locked gate key.",
         document: createDefaultGameDocument(),
       }),
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });

@@ -1,9 +1,14 @@
-import type { GameDocumentIssue } from "./types";
+import type { GameDocumentIssue, GameDocumentOperationEnvelope } from "./types";
 
 export type PixiChattyValidationFeedback = {
   title: string;
   message: string;
   suggestions: string[];
+  repair?: {
+    type: "missing-key-for-goal";
+    label: string;
+    proposal?: GameDocumentOperationEnvelope;
+  };
 };
 
 export const PIXI_CHATTY_INVALID_EDIT_FEEDBACK: PixiChattyValidationFeedback = {
@@ -25,6 +30,10 @@ const PIXI_CHATTY_KEY_DOOR_ITEM_SOURCE_FEEDBACK: PixiChattyValidationFeedback =
       "Add one visible key pickup before locking the gate.",
       "Keep this key-door quest to one key and one gate.",
     ],
+    repair: {
+      type: "missing-key-for-goal",
+      label: "Add visible key",
+    },
   };
 
 export const pixiChattyValidationFeedbackForIssues = (

@@ -138,6 +138,17 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
               type: { const: "add-key-door-quest" },
             },
           },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type"],
+            properties: {
+              type: { const: "set-goal-required-existing-item" },
+              sceneId: { type: "string", minLength: 1, maxLength: 80 },
+              goalEntityId: { type: "string", minLength: 1, maxLength: 80 },
+              itemId: { type: "string", minLength: 1, maxLength: 80 },
+            },
+          },
         ],
       },
     },
@@ -211,7 +222,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add a connected night forest scene, or add one simple key-door quest to a game that already has an unlocked goal. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, or make an existing unlocked goal require an existing inventory item. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
       messages: [
         {
           role: "user",
@@ -332,6 +343,14 @@ const fakeOperationFromPrompt = (prompt: string): DomainOperation | null => {
   }
 
   if (
+    prompt.includes("missing key") ||
+    prompt.includes("spare key") ||
+    prompt.includes("moon key")
+  ) {
+    return { type: "set-goal-required-existing-item" };
+  }
+
+  if (
     /\bkey\b/.test(prompt) &&
     /\b(door|gate|lock|locked|unlock)\b/.test(prompt)
   ) {
@@ -427,6 +446,10 @@ const replyForOperation = (operation: DomainOperation): string => {
       return "I added a night forest level.";
     case "add-key-door-quest":
       return "I added a key-door quest.";
+    case "set-goal-required-existing-item":
+      return "I made the locked gate need an existing key.";
+    case "repair-missing-key-for-goal":
+      return "I repaired the locked gate key.";
   }
 };
 
@@ -441,7 +464,16 @@ const operationsFromToolInput = (input: unknown): DomainOperation[] => {
     throw new PixiChattyInvalidEditError();
   }
 
-  return input.operations as DomainOperation[];
+  const operations = input.operations as DomainOperation[];
+  if (
+    operations.some(
+      (operation) => operation.type === "repair-missing-key-for-goal",
+    )
+  ) {
+    throw new PixiChattyInvalidEditError();
+  }
+
+  return operations;
 };
 
 const textFromContentBlock = (value: unknown) => {

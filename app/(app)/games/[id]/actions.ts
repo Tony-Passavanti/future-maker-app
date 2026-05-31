@@ -25,7 +25,11 @@ import {
   pixiChattyValidationFeedbackForIssues,
   type PixiChattyValidationFeedback,
 } from "@/lib/game-engine/chattyValidationFeedback";
-import { convertDomainOperationsToDocumentOperations } from "@/lib/game-engine/domainOperations";
+import { normalizeGameDocument } from "@/lib/game-engine/document";
+import {
+  convertDomainOperationsToDocumentOperations,
+  type DomainOperationResult,
+} from "@/lib/game-engine/domainOperations";
 import {
   logV1GameSave,
   logV1ManualOperation,
@@ -45,6 +49,7 @@ import {
 import type {
   GameDocument,
   GameDocumentOperation,
+  GameDocumentOperationEnvelope,
 } from "@/lib/game-engine/types";
 import { logEvent } from "@/lib/logEvent";
 import {
@@ -80,6 +85,18 @@ export type SendPixiChattyMessageResult =
       reply: string;
       document: GameDocument;
       responseDisposition: "unsupported";
+    }
+  | {
+      ok: false;
+      error: string;
+      validationFeedback?: PixiChattyValidationFeedback;
+    };
+export type RepairPixiKeyDoorQuestResult =
+  | {
+      ok: true;
+      reply: string;
+      document: GameDocument;
+      savedVersion: { versionId: string; version: number };
     }
   | {
       ok: false;
@@ -375,8 +392,9 @@ export async function sendPixiChattyMessage(
     modelResult.envelope,
   );
   if (!conversion.ok) {
-    const validationFeedback = pixiChattyValidationFeedbackForIssues(
-      conversion.issues,
+    const validationFeedback = pixiChattyValidationFeedbackWithRepairProposal(
+      pixiChattyValidationFeedbackForIssues(conversion.issues),
+      conversion.operations,
     );
     return {
       ok: false,
@@ -390,8 +408,9 @@ export async function sendPixiChattyMessage(
     operations: conversion.operations,
   });
   if (!applied.ok) {
-    const validationFeedback = pixiChattyValidationFeedbackForIssues(
-      applied.issues,
+    const validationFeedback = pixiChattyValidationFeedbackWithRepairProposal(
+      pixiChattyValidationFeedbackForIssues(applied.issues),
+      conversion.operations,
     );
     return {
       ok: false,
@@ -442,10 +461,222 @@ export async function sendPixiChattyMessage(
   };
 }
 
+export async function repairPixiKeyDoorQuest(
+  projectId: string,
+  document: GameDocument,
+  repairProposal: GameDocumentOperationEnvelope | null = null,
+  sessionId: string | null = null,
+): Promise<RepairPixiKeyDoorQuestResult> {
+  const context = await resolveActiveEditorEventContext(projectId, sessionId);
+  if (!context.ok) {
+    return context;
+  }
+
+  const conversion = repairProposal
+    ? convertRepairProposalToDocumentOperations(document, repairProposal)
+    : convertDomainOperationsToDocumentOperations(document, {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "repair-missing-key-for-goal",
+          },
+        ],
+      });
+  if (!conversion.ok) {
+    const validationFeedback = pixiChattyValidationFeedbackForIssues(
+      conversion.issues,
+    );
+    return {
+      ok: false,
+      error: validationFeedback.title,
+      validationFeedback,
+    };
+  }
+
+  const applied = applyGameDocumentOperations(document, {
+    schemaVersion: 1,
+    operations: conversion.operations,
+  });
+  if (!applied.ok) {
+    const validationFeedback = pixiChattyValidationFeedbackForIssues(
+      applied.issues,
+    );
+    return {
+      ok: false,
+      error: validationFeedback.title,
+      validationFeedback,
+    };
+  }
+
+  const saveResult = await saveGameDocumentForUser(context.admin, {
+    authUserId: context.authUserId,
+    activeChildId: context.activeChildId,
+    projectId,
+    document: applied.document,
+  });
+  if (!saveResult.ok) {
+    return saveResult;
+  }
+
+  try {
+    for (const operation of conversion.operations) {
+      await logV1ManualOperation(context.admin, {
+        childProfileId: context.activeChildId,
+        projectId,
+        sessionId: context.sessionId,
+        operation,
+      });
+    }
+    await logV1GameSave(context.admin, {
+      childProfileId: context.activeChildId,
+      sessionId: context.sessionId,
+      projectId,
+      gameDocumentId: saveResult.gameDocumentId,
+      version: saveResult.version,
+    });
+  } catch (error) {
+    console.warn("Failed to log V1 key-door repair:", error);
+  }
+
+  revalidatePath(`/games/${projectId}`);
+  revalidatePath("/my-games");
+  return {
+    ok: true,
+    reply: "I added a visible key for the locked gate.",
+    document: saveResult.document,
+    savedVersion: {
+      versionId: saveResult.versionId,
+      version: saveResult.version,
+    },
+  };
+}
+
+function pixiChattyValidationFeedbackWithRepairProposal(
+  feedback: PixiChattyValidationFeedback,
+  operations?: GameDocumentOperation[],
+): PixiChattyValidationFeedback {
+  const proposal = repairProposalFromOperations(operations);
+  if (!feedback.repair || !proposal) {
+    return feedback;
+  }
+
+  return {
+    ...feedback,
+    repair: {
+      ...feedback.repair,
+      proposal,
+    },
+  };
+}
+
+function repairProposalFromOperations(
+  operations: GameDocumentOperation[] | undefined,
+): GameDocumentOperationEnvelope | null {
+  if (
+    operations?.length !== 1 ||
+    operations[0].type !== "set-goal-required-item"
+  ) {
+    return null;
+  }
+
+  return {
+    schemaVersion: 1,
+    operations,
+  };
+}
+
+function convertRepairProposalToDocumentOperations(
+  document: GameDocument,
+  proposal: GameDocumentOperationEnvelope,
+): DomainOperationResult {
+  const operation =
+    proposal.schemaVersion === 1 && proposal.operations.length === 1
+      ? proposal.operations[0]
+      : null;
+  if (!operation || operation.type !== "set-goal-required-item") {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: "repairProposal",
+          code: "invalid_domain_operation",
+          message: "Repair proposal must be a single key-door goal lock.",
+        },
+      ],
+    };
+  }
+
+  const normalizedSource = normalizeGameDocument(document);
+  if (!normalizedSource.ok) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: "repairProposal",
+          code: "invalid_domain_operation",
+          message:
+            "Repair proposal requires a valid document before the failed key-door edit.",
+        },
+      ],
+    };
+  }
+
+  const proposalValidation = applyGameDocumentOperations(document, {
+    schemaVersion: 1,
+    operations: [operation],
+  });
+  if (
+    proposalValidation.ok ||
+    !proposalValidation.issues.some(isMissingKeyDoorItemSourceIssue)
+  ) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: "repairProposal",
+          code: "invalid_domain_operation",
+          message:
+            "Repair proposal must describe a key-door edit with an unavailable key.",
+        },
+      ],
+    };
+  }
+
+  return convertDomainOperationsToDocumentOperations(document, {
+    schemaVersion: 1,
+    operations: [
+      {
+        type: "repair-missing-key-for-goal",
+        sceneId: operation.sceneId,
+        goalEntityId: operation.entityId,
+        requiredItemId: operation.requiredItemId,
+        lockedPrompt: operation.lockedPrompt,
+        ...(operation.successPrompt === undefined
+          ? {}
+          : { successPrompt: operation.successPrompt }),
+        ...(operation.visualAssetId === undefined
+          ? {}
+          : { visualAssetId: operation.visualAssetId }),
+      },
+    ],
+  });
+}
+
+function isMissingKeyDoorItemSourceIssue(issue: {
+  code: string;
+  path: string;
+}): boolean {
+  return (
+    issue.code === "missing_required_item_source" &&
+    issue.path.includes(".components.goal.requiredItemId")
+  );
+}
+
 type ActiveEditorEventContext =
   | {
       ok: true;
       admin: ReturnType<typeof createAdminClient>;
+      authUserId: string;
       activeChildId: string;
       sessionId: string;
     }
@@ -488,6 +719,7 @@ async function resolveActiveEditorEventContext(
   return {
     ok: true,
     admin,
+    authUserId: userData.user.id,
     activeChildId,
     sessionId: activeSession.sessionId,
   };

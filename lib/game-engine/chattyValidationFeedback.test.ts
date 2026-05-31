@@ -21,6 +21,10 @@ describe("pixiChattyValidationFeedbackForIssues", () => {
         "Add one visible key pickup before locking the gate.",
         "Keep this key-door quest to one key and one gate.",
       ],
+      repair: {
+        type: "missing-key-for-goal",
+        label: "Add visible key",
+      },
     });
   });
 

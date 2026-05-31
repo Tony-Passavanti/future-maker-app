@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this ExecPlan in chat. Slices S1, S2, and S3 have merged into `feat/starter-prompt-phase-5`, and Slice S4 is underway on `feat/phase-5-key-door-validation-feedback`.
+Implementation status: Tony accepted this ExecPlan in chat. Slices S1 through S4 have merged into `feat/starter-prompt-phase-5`, and Slice S5 is underway on `feat/phase-5-key-door-repair`.
 
 ## Purpose / Big Picture
 
@@ -30,6 +30,9 @@ Phase 5 does not introduce child-authored dialogue, persistent play progress, li
 - [x] (2026-05-30T18:48:11-04:00) Started Slice S3 on `feat/phase-5-key-door-chatty-edits` and added the first bounded Chatty key-door edit locally: `add-key-door-quest` converts to existing V1 document operations that add a key item, place a visible key pickup, and gate the existing goal.
 - [x] (2026-05-30T19:16:37-04:00) Merged Slice S3 PR #176 into `feat/starter-prompt-phase-5` after local verification, a follow-up fix for occupied key pickup fallback positions, a fresh GitHub reviewer pass with no major issues, and no configured GitHub checks.
 - [x] (2026-05-30T19:25:33-04:00) Started Slice S4 on `feat/phase-5-key-door-validation-feedback` and added key-door-specific validation feedback mapping locally for missing same-scene required key sources.
+- [x] (2026-05-30T19:47:54-04:00) Merged Slice S4 PR #177 into `feat/starter-prompt-phase-5` after local verification, local Codex review with no findings, no configured GitHub checks, and the required 15-minute GitHub reviewer wait with no comments.
+- [x] (2026-05-30T19:58:51-04:00) Started Slice S5 on `feat/phase-5-key-door-repair` and added the first bounded repair operation locally for missing or unavailable key-door key sources.
+- [x] (2026-05-30T20:10:50-04:00) Addressed local review findings for Slice S5: repair is no longer exposed as an automatic Chatty tool operation, the Pixi Chatty panel requires an explicit `Add visible key` click before saving, and missing inventory item repair now handles existing dangling pickups or rewards that already reference the missing key ID.
 
 ## Parallelization Plan
 
@@ -86,7 +89,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
   Working features update: yes.
 
 - Slice S4: Add story-puzzle validation feedback for broken key-door loops.
-  Status: underway on `feat/phase-5-key-door-validation-feedback`.
+  Status: merged into `feat/starter-prompt-phase-5` in PR #177.
   Depends on: S3.
   Parallel with: none.
   Target base and PR base: `feat/starter-prompt-phase-5`.
@@ -98,7 +101,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
   Working features update: yes.
 
 - Slice S5: Add one bounded repair operation for missing or unavailable key-door references.
-  Status: serial.
+  Status: underway on `feat/phase-5-key-door-repair`.
   Depends on: S4.
   Parallel with: none.
   Target base and PR base: `feat/starter-prompt-phase-5`.
@@ -365,3 +368,4 @@ Safety and privacy boundaries:
 - 2026-05-30, Codex: Implemented the first S2 deterministic starter path locally. The supported prompt shape is deliberately narrow: one visible key pickup, one item-gated goal, deterministic prompt text, no child-authored dialogue, no arbitrary puzzle rules, and no persistent runtime progress.
 - 2026-05-30, Codex: Implemented the first S3 Chatty edit locally. The supported edit shape is deliberately narrow: a single `add-key-door-quest` domain operation with no freeform labels or dialogue text; it adds one deterministic key item and pickup, gates one existing unlocked goal, and uses a bundled signpost visual for the gate when available.
 - 2026-05-30, Codex: Implemented the first S4 validation feedback mapping locally. Missing same-scene item sources for item-gated goals now map to child-safe key-door guidance instead of generic invalid-edit copy; the slice intentionally does not repair the document or add new key-door mutation paths.
+- 2026-05-30, Codex: Implemented the first S5 repair operation locally. The repair is intentionally bounded to one item-gated goal, adds one same-scene `collectItem` pickup when no key source exists, optionally creates the missing inventory item from an existing asset, handles dangling same-scene sources for missing items, requires an explicit panel button click before save, and still requires the repaired document to pass normal V1 normalization before it can be saved.

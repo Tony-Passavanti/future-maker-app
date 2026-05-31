@@ -77,6 +77,21 @@ export type DomainOperation =
     }
   | {
       type: "add-key-door-quest";
+    }
+  | {
+      type: "set-goal-required-existing-item";
+      sceneId?: string;
+      goalEntityId?: string;
+      itemId?: string;
+    }
+  | {
+      type: "repair-missing-key-for-goal";
+      sceneId?: string;
+      goalEntityId?: string;
+      requiredItemId?: string;
+      lockedPrompt?: string;
+      successPrompt?: string;
+      visualAssetId?: string;
     };
 
 export type DomainOperationResult =
@@ -87,24 +102,28 @@ export type DomainOperationResult =
   | {
       ok: false;
       issues: GameDocumentIssue[];
+      operations?: GameDocumentOperation[];
     };
 
 export const convertDomainOperationsToDocumentOperations = (
   document: GameDocument,
   envelope: unknown,
 ): DomainOperationResult => {
-  const normalized = normalizeGameDocument(document);
-  if (!normalized.ok) {
-    return normalized;
-  }
-
   const parsedEnvelope = parseEnvelope(envelope);
   if (!parsedEnvelope.ok) {
     return parsedEnvelope;
   }
 
+  const normalized = normalizeGameDocument(document);
+  if (
+    !normalized.ok &&
+    !isSingleExistingRepairDomainEnvelope(parsedEnvelope.envelope)
+  ) {
+    return normalized;
+  }
+
   const operations: GameDocumentOperation[] = [];
-  let validationDocument = normalized.document;
+  let validationDocument = normalized.ok ? normalized.document : document;
 
   for (const [
     index,
@@ -120,7 +139,10 @@ export const convertDomainOperationsToDocumentOperations = (
       operations: converted.operations,
     });
     if (!validation.ok) {
-      return prefixIssues(validation.issues, `operations[${index}]`);
+      return prefixIssues(validation.issues, `operations[${index}]`, [
+        ...operations,
+        ...converted.operations,
+      ]);
     }
 
     operations.push(...converted.operations);
@@ -352,6 +374,140 @@ const parseDomainOperation = (
           type: operation.type,
         },
       };
+    case "set-goal-required-existing-item": {
+      if ("sceneId" in operation && operation.sceneId !== undefined) {
+        const sceneIdValidation = validateOptionalSceneId(
+          operation.sceneId,
+          `${path}.sceneId`,
+          "sceneId",
+        );
+        if (!sceneIdValidation.ok) {
+          return sceneIdValidation;
+        }
+      }
+
+      if (
+        "goalEntityId" in operation &&
+        operation.goalEntityId !== undefined
+      ) {
+        const goalEntityIdValidation = validateOptionalSceneId(
+          operation.goalEntityId,
+          `${path}.goalEntityId`,
+          "goalEntityId",
+        );
+        if (!goalEntityIdValidation.ok) {
+          return goalEntityIdValidation;
+        }
+      }
+
+      if ("itemId" in operation && operation.itemId !== undefined) {
+        const itemIdValidation = validateOptionalSceneId(
+          operation.itemId,
+          `${path}.itemId`,
+          "itemId",
+        );
+        if (!itemIdValidation.ok) {
+          return itemIdValidation;
+        }
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          ...(typeof operation.sceneId === "string"
+            ? { sceneId: operation.sceneId }
+            : {}),
+          ...(typeof operation.goalEntityId === "string"
+            ? { goalEntityId: operation.goalEntityId }
+            : {}),
+          ...(typeof operation.itemId === "string"
+            ? { itemId: operation.itemId }
+            : {}),
+        },
+      };
+    }
+    case "repair-missing-key-for-goal":
+      if ("sceneId" in operation && operation.sceneId !== undefined) {
+        const sceneIdValidation = validateOptionalSceneId(
+          operation.sceneId,
+          `${path}.sceneId`,
+          "sceneId",
+        );
+        if (!sceneIdValidation.ok) {
+          return sceneIdValidation;
+        }
+      }
+
+      if (
+        "goalEntityId" in operation &&
+        operation.goalEntityId !== undefined
+      ) {
+        const goalEntityIdValidation = validateOptionalSceneId(
+          operation.goalEntityId,
+          `${path}.goalEntityId`,
+          "goalEntityId",
+        );
+        if (!goalEntityIdValidation.ok) {
+          return goalEntityIdValidation;
+        }
+      }
+
+      if (
+        "requiredItemId" in operation &&
+        operation.requiredItemId !== undefined
+      ) {
+        const requiredItemIdValidation = validateOptionalSceneId(
+          operation.requiredItemId,
+          `${path}.requiredItemId`,
+          "requiredItemId",
+        );
+        if (!requiredItemIdValidation.ok) {
+          return requiredItemIdValidation;
+        }
+      }
+
+      for (const fieldName of [
+        "lockedPrompt",
+        "successPrompt",
+        "visualAssetId",
+      ] as const) {
+        if (
+          fieldName in operation &&
+          operation[fieldName] !== undefined &&
+          typeof operation[fieldName] !== "string"
+        ) {
+          return invalidOperation(
+            `${path}.${fieldName}`,
+            `Domain operation ${fieldName} must be a string when provided.`,
+          );
+        }
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          ...(typeof operation.sceneId === "string"
+            ? { sceneId: operation.sceneId }
+            : {}),
+          ...(typeof operation.goalEntityId === "string"
+            ? { goalEntityId: operation.goalEntityId }
+            : {}),
+          ...(typeof operation.requiredItemId === "string"
+            ? { requiredItemId: operation.requiredItemId }
+            : {}),
+          ...(typeof operation.lockedPrompt === "string"
+            ? { lockedPrompt: operation.lockedPrompt }
+            : {}),
+          ...(typeof operation.successPrompt === "string"
+            ? { successPrompt: operation.successPrompt }
+            : {}),
+          ...(typeof operation.visualAssetId === "string"
+            ? { visualAssetId: operation.visualAssetId }
+            : {}),
+        },
+      };
     default:
       return invalidOperation(
         `${path}.type`,
@@ -359,6 +515,13 @@ const parseDomainOperation = (
       );
   }
 };
+
+const isSingleExistingRepairDomainEnvelope = (
+  envelope: DomainOperationEnvelope,
+): boolean =>
+  envelope.operations.length === 1 &&
+  envelope.operations[0].type === "repair-missing-key-for-goal" &&
+  !envelope.operations[0].requiredItemId;
 
 const validateOptionalSceneId = (
   value: unknown,
@@ -483,6 +646,23 @@ const convertDomainOperation = (
       return convertNightForest(document, operation.fromSceneId);
     case "add-key-door-quest":
       return convertKeyDoorQuest(document);
+    case "set-goal-required-existing-item":
+      return convertSetGoalRequiredExistingItem(
+        document,
+        operation.sceneId,
+        operation.goalEntityId,
+        operation.itemId,
+      );
+    case "repair-missing-key-for-goal":
+      return convertRepairMissingKeyForGoal(
+        document,
+        operation.sceneId,
+        operation.goalEntityId,
+        operation.requiredItemId,
+        operation.lockedPrompt,
+        operation.successPrompt,
+        operation.visualAssetId,
+      );
   }
 };
 
@@ -812,6 +992,160 @@ const convertKeyDoorQuest = (document: GameDocument): DomainOperationResult => {
   };
 };
 
+const convertSetGoalRequiredExistingItem = (
+  document: GameDocument,
+  sceneId: string | undefined,
+  goalEntityId: string | undefined,
+  itemId: string | undefined,
+): DomainOperationResult => {
+  const targetScene = sceneId
+    ? document.scenes.find((scene) => scene.id === sceneId)
+    : findStartScene(document);
+  if (!targetScene) {
+    return invalidOperation("sceneId", "Domain operation requires a scene.");
+  }
+
+  const targetGoal = goalEntityId
+    ? targetScene.entities.find((entity) => entity.id === goalEntityId)
+    : targetScene.entities.find(
+        (entity) =>
+          entity.kind === "goal" &&
+          entity.components.goal &&
+          !entity.components.goal.requiredItemId,
+      );
+  if (!targetGoal?.components.goal) {
+    return invalidOperation(
+      "goal",
+      "Domain operation requires an unlocked goal in the scene.",
+    );
+  }
+
+  const item = itemId
+    ? document.inventory.items.find((candidate) => candidate.id === itemId)
+    : document.inventory.items.find(
+        (candidate) => !hasInventoryItemSourceInScene(targetScene, candidate.id),
+      ) ?? document.inventory.items[0];
+  if (!item) {
+    return invalidOperation(
+      "itemId",
+      "Domain operation requires an inventory item.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-goal-required-item",
+        sceneId: targetScene.id,
+        entityId: targetGoal.id,
+        requiredItemId: item.id,
+        lockedPrompt: `The locked gate needs the ${item.name}.`,
+        successPrompt: "You opened the locked gate.",
+        ...(document.assets.some((asset) => asset.id === "signpost-01")
+          ? { visualAssetId: "signpost-01" }
+          : {}),
+      },
+    ],
+  };
+};
+
+const convertRepairMissingKeyForGoal = (
+  document: GameDocument,
+  sceneId: string | undefined,
+  goalEntityId: string | undefined,
+  proposedRequiredItemId: string | undefined = undefined,
+  proposedLockedPrompt: string | undefined = undefined,
+  proposedSuccessPrompt: string | undefined = undefined,
+  proposedVisualAssetId: string | undefined = undefined,
+): DomainOperationResult => {
+  const targetScene = sceneId
+    ? document.scenes.find((scene) => scene.id === sceneId)
+    : findStartScene(document);
+  if (!targetScene) {
+    return invalidOperation("sceneId", "Domain operation requires a scene.");
+  }
+
+  const targetGoal = goalEntityId
+    ? targetScene.entities.find((entity) => entity.id === goalEntityId)
+    : targetScene.entities.find((entity) =>
+        isRepairableMissingKeyGoal(document, targetScene, entity),
+      );
+  const targetRequiredItemId =
+    targetGoal?.components.goal?.requiredItemId ?? proposedRequiredItemId;
+  if (
+    !targetGoal?.components.goal ||
+    !targetRequiredItemId ||
+    (!proposedRequiredItemId &&
+      !isRepairableMissingKeyGoal(document, targetScene, targetGoal))
+  ) {
+    return invalidOperation(
+      "goal",
+      "Domain operation requires an item-gated goal missing a same-scene key source.",
+    );
+  }
+
+  const itemId = targetRequiredItemId;
+  const item = document.inventory.items.find(
+    (candidate) => candidate.id === itemId,
+  );
+  const assetId = item?.assetId ?? chooseQuestKeyAssetId(document);
+  if (!assetId) {
+    return invalidOperation(
+      "assetId",
+      "Domain operation requires an asset for the key.",
+    );
+  }
+  const itemName = item?.name ?? titleFromId(itemId);
+  const hasSameSceneSource = hasInventoryItemSourceInScene(targetScene, itemId);
+
+  const position = hasSameSceneSource
+    ? undefined
+    : chooseKeyPickupPosition(targetScene);
+  if (!hasSameSceneSource && !position) {
+    return invalidOperation(
+      "position",
+      "Domain operation requires a non-overlapping key position.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "repair-missing-key-for-goal",
+        sceneId: targetScene.id,
+        entityId: targetGoal.id,
+        ...(targetGoal.components.goal.requiredItemId
+          ? {}
+          : {
+              requiredItemId: itemId,
+              lockedPrompt:
+                proposedLockedPrompt ?? `The locked gate needs the ${itemName}.`,
+              successPrompt:
+                proposedSuccessPrompt ?? "You opened the locked gate.",
+              ...(proposedVisualAssetId
+                ? { visualAssetId: proposedVisualAssetId }
+                : {}),
+            }),
+        ...(hasSameSceneSource
+          ? {}
+          : {
+              pickupEntityId: nextEntityId(document, "key-pickup"),
+              position,
+              prompt: `Pick up ${itemName}`,
+            }),
+        ...(item
+          ? {}
+          : {
+              itemName,
+              assetId,
+            }),
+      },
+    ],
+  };
+};
+
 const chooseQuestKeyAssetId = (document: GameDocument): string | undefined => {
   if (document.assets.some((asset) => asset.id === "gem-01")) {
     return "gem-01";
@@ -819,6 +1153,40 @@ const chooseQuestKeyAssetId = (document: GameDocument): string | undefined => {
 
   return document.assets[0]?.id;
 };
+
+const isRepairableMissingKeyGoal = (
+  document: GameDocument,
+  scene: GameScene,
+  entity: GameEntity,
+): boolean => {
+  const requiredItemId = entity.components.goal?.requiredItemId;
+  const itemExists = Boolean(
+    requiredItemId &&
+      document.inventory.items.some((item) => item.id === requiredItemId),
+  );
+  return Boolean(
+    entity.kind === "goal" &&
+      requiredItemId &&
+      (!itemExists || !hasInventoryItemSourceInScene(scene, requiredItemId)),
+  );
+};
+
+const titleFromId = (id: string): string =>
+  id
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ") || "Quest Key";
+
+const hasInventoryItemSourceInScene = (
+  scene: GameScene,
+  itemId: string,
+): boolean =>
+  scene.entities.some(
+    (entity) =>
+      entity.components.inventoryPickup?.itemId === itemId ||
+      entity.components.container?.rewardItemIds.includes(itemId),
+  );
 
 const chooseKeyPickupPosition = (scene: GameScene): Vector2 | undefined => {
   const occupiedBounds = scene.entities.flatMap((entity) =>
@@ -1174,12 +1542,14 @@ const nextId = (existingIds: Set<string>, baseId: string): string => {
 const prefixIssues = (
   issues: GameDocumentIssue[],
   pathPrefix: string,
-): { ok: false; issues: GameDocumentIssue[] } => ({
+  operations?: GameDocumentOperation[],
+): { ok: false; issues: GameDocumentIssue[]; operations?: GameDocumentOperation[] } => ({
   ok: false,
   issues: issues.map((issue) => ({
     ...issue,
     path: `${pathPrefix}.${issue.path}`,
   })),
+  ...(operations ? { operations } : {}),
 });
 
 const invalidOperation = (

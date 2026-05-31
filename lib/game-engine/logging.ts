@@ -170,6 +170,22 @@ export const summarizeGameDocumentOperation = (
           ? { success_prompt_length: operation.successPrompt.trim().length }
           : {}),
       };
+    case "repair-missing-key-for-goal":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        ...(operation.requiredItemId
+          ? { required_item_id: operation.requiredItemId, sets_goal_key: true }
+          : {}),
+        ...(operation.pickupEntityId
+          ? { pickup_entity_id: operation.pickupEntityId }
+          : {}),
+        ...(operation.prompt
+          ? { prompt_length: operation.prompt.trim().length }
+          : {}),
+        adds_item: Boolean(operation.itemName && operation.assetId),
+        ...(operation.assetId ? { asset_id: operation.assetId } : {}),
+      };
     case "add-scene-from-template":
       return {
         scene_id: operation.sceneId,
