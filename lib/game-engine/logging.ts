@@ -186,6 +186,19 @@ export const summarizeGameDocumentOperation = (
         adds_item: Boolean(operation.itemName && operation.assetId),
         ...(operation.assetId ? { asset_id: operation.assetId } : {}),
       };
+    case "set-dialogue-lines":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        line_count: operation.lines.length,
+        max_line_length: Math.max(
+          ...operation.lines.map((line) => line.trim().length),
+        ),
+        total_text_length: operation.lines.reduce(
+          (total, line) => total + line.trim().length,
+          0,
+        ),
+      };
     case "add-scene-from-template":
       return {
         scene_id: operation.sceneId,

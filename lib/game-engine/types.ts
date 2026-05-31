@@ -422,6 +422,12 @@ export type GameDocumentOperation =
       assetId?: string;
     }
   | {
+      type: "set-dialogue-lines";
+      sceneId: string;
+      entityId: string;
+      lines: string[];
+    }
+  | {
       type: "add-scene-from-template";
       sceneId: string;
       name: string;

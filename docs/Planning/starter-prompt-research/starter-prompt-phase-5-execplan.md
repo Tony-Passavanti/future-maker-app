@@ -4,7 +4,7 @@ This ExecPlan is a living document. The sections `Progress`, `Surprises & Discov
 
 This document follows `docs/development/PLANS.md`. Each implementation slice inside this plan must still start with the concise slice plan required by `AGENTS.md`: behavior, zone, test level, first failing test, why it fails now, out of scope, and files likely to change.
 
-Implementation status: Tony accepted this ExecPlan in chat. Slices S1 through S4 have merged into `feat/starter-prompt-phase-5`, and Slice S5 is underway on `feat/phase-5-key-door-repair`.
+Implementation status: Tony accepted this ExecPlan in chat. Slices S1 through S5 have merged into `feat/starter-prompt-phase-5`, and Slice S6 is underway on `feat/phase-5-safe-support-text`.
 
 ## Purpose / Big Picture
 
@@ -33,6 +33,10 @@ Phase 5 does not introduce child-authored dialogue, persistent play progress, li
 - [x] (2026-05-30T19:47:54-04:00) Merged Slice S4 PR #177 into `feat/starter-prompt-phase-5` after local verification, local Codex review with no findings, no configured GitHub checks, and the required 15-minute GitHub reviewer wait with no comments.
 - [x] (2026-05-30T19:58:51-04:00) Started Slice S5 on `feat/phase-5-key-door-repair` and added the first bounded repair operation locally for missing or unavailable key-door key sources.
 - [x] (2026-05-30T20:10:50-04:00) Addressed local review findings for Slice S5: repair is no longer exposed as an automatic Chatty tool operation, the Pixi Chatty panel requires an explicit `Add visible key` click before saving, and missing inventory item repair now handles existing dangling pickups or rewards that already reference the missing key ID.
+- [x] (2026-05-30T20:27:00-04:00) Merged Slice S5 PR #178 into `feat/starter-prompt-phase-5` as `c0a4ac9`, adding the confirmed key-door repair flow.
+- [x] (2026-05-30T23:05:13-04:00) Started Slice S6 on `feat/phase-5-safe-support-text`; the first red test failed because `set-key-door-support-text` was not a supported domain operation.
+- [x] (2026-05-30T23:11:10-04:00) Slice S6 focused unit tests passed for support-text safety, document operations, domain conversion, the Pixi fake/live model adapter boundary, and sanitized Chatty logging summaries.
+- [x] (2026-05-30T23:17:00-04:00) Slice S6 focused Playwright coverage passed for the fake-Chatty key-door support-text save path, including sanitized `edit_delta` logging and persisted guide dialogue lines.
 
 ## Parallelization Plan
 
@@ -101,7 +105,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
   Working features update: yes.
 
 - Slice S5: Add one bounded repair operation for missing or unavailable key-door references.
-  Status: underway on `feat/phase-5-key-door-repair`.
+  Status: merged into `feat/starter-prompt-phase-5` in PR #178.
   Depends on: S4.
   Parallel with: none.
   Target base and PR base: `feat/starter-prompt-phase-5`.
@@ -113,7 +117,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
   Working features update: yes.
 
 - Slice S6: Add bounded AI-generated support text after the gameplay loop exists.
-  Status: serial and explicitly after S5.
+  Status: underway on `feat/phase-5-safe-support-text`.
   Depends on: S5.
   Parallel with: none.
   Target base and PR base: `feat/starter-prompt-phase-5`.
@@ -153,6 +157,9 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
 - Observation: the current template catalog already has a planned puzzle room and a constrained simple puzzle capability, but neither is available for generation.
   Evidence: `lib/starter-prompts/templateCatalog.ts` contains `planned-puzzle-room`; `lib/starter-prompts/capabilityRegistry.ts` contains `simple-puzzle-interactions` with `supported_with_constraints`.
 
+- Observation: the structured-edit Playwright file can hit a cold create-game navigation timeout when run from a fresh dev server.
+  Evidence: the S6 run initially left the first story-game test on `/my-games` after the default 5 second `toHaveURL` wait, while all warmed follow-up cases passed; the slice made that file's post-create URL waits explicit at 15 seconds.
+
 ## Decision Log
 
 - Decision: Phase 5 opens with a key-door item quest loop.
@@ -185,7 +192,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
 
 ## Outcomes & Retrospective
 
-No implementation outcome yet. This section should be updated after each slice lands and again after the final integration PR to `main` is reviewed.
+Slices S1 through S5 have landed on `feat/starter-prompt-phase-5`, so Phase 5 now has playable key-door primitives, deterministic key-door starter prompt creation, bounded Chatty key-door quest edits, safe key-door validation feedback, and a confirmed missing-key repair flow. Slice S6 is underway locally and adds bounded guide support text without adding child-authored dialogue editing, persistent play progress, live AI New Game interpretation, or a new provider dependency. The final retrospective should be updated after S6 lands and again after the final integration PR to `main` is reviewed.
 
 ## Context and Orientation
 
@@ -342,6 +349,7 @@ The preferred first document operations are:
     set-goal-required-item
     add-key-door-quest
     repair-missing-key-for-goal
+    set-dialogue-lines
 
 The exact operation names can change during S1/S3 if the failing test shows a clearer local pattern, but the operation set must stay bounded and must not become JSON Patch or arbitrary script execution.
 
@@ -351,6 +359,7 @@ The preferred first domain operations are:
     change-key-door-hint
     rename-key-door-item
     repair-missing-key-for-goal
+    set-key-door-support-text
 
 Every Chatty tool schema entry must use `additionalProperties: false`, bounded text lengths, bounded enum values, and server-side conversion validation. Fake adapter coverage is required before Playwright can rely on a Chatty prompt. Live adapter failures must return safe validation feedback rather than raw model or schema details.
 
@@ -369,3 +378,4 @@ Safety and privacy boundaries:
 - 2026-05-30, Codex: Implemented the first S3 Chatty edit locally. The supported edit shape is deliberately narrow: a single `add-key-door-quest` domain operation with no freeform labels or dialogue text; it adds one deterministic key item and pickup, gates one existing unlocked goal, and uses a bundled signpost visual for the gate when available.
 - 2026-05-30, Codex: Implemented the first S4 validation feedback mapping locally. Missing same-scene item sources for item-gated goals now map to child-safe key-door guidance instead of generic invalid-edit copy; the slice intentionally does not repair the document or add new key-door mutation paths.
 - 2026-05-30, Codex: Implemented the first S5 repair operation locally. The repair is intentionally bounded to one item-gated goal, adds one same-scene `collectItem` pickup when no key source exists, optionally creates the missing inventory item from an existing asset, handles dangling same-scene sources for missing items, requires an explicit panel button click before save, and still requires the repaired document to pass normal V1 normalization before it can be saved.
+- 2026-05-30, Codex: Implemented the first S6 bounded support-text path locally. The slice adds one `set-key-door-support-text` domain operation that maps to a `set-dialogue-lines` document operation for an existing guide in a playable key-door scene. Model output is capped at one to three plain-text lines of 80 characters each, unsafe or linked text is rejected before saving, fake Chatty covers the Playwright prompt, and `ai_interaction.edit_delta` stores only text lengths and counts.
