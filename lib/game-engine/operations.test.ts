@@ -348,8 +348,8 @@ describe("V1 game document operations", () => {
       ]),
     );
     expect(
-      result.document.scenes[0].entities.filter((entity) =>
-        entity.components.inventoryPickup?.itemId === "moon-key",
+      result.document.scenes[0].entities.filter(
+        (entity) => entity.components.inventoryPickup?.itemId === "moon-key",
       ),
     ).toHaveLength(1);
   });
@@ -681,6 +681,58 @@ describe("V1 game document operations", () => {
     expect(result.summary).toEqual([
       "Added arcade checkpoint arcade-checkpoint-01.",
     ]);
+  });
+
+  it("sets bounded dialogue lines on an existing guide", () => {
+    const source = createDefaultGameDocument();
+    const result = applyGameDocumentOperation(source, {
+      type: "set-dialogue-lines",
+      sceneId: "forest-crossing",
+      entityId: "guide-npc",
+      lines: ["Look for the Silver Key.", "Bring it back to the gate."],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      result.document.scenes[0].entities.find(
+        (entity) => entity.id === "guide-npc",
+      )?.components.dialogue?.lines,
+    ).toEqual(["Look for the Silver Key.", "Bring it back to the gate."]);
+    expect(
+      source.scenes[0].entities.find((entity) => entity.id === "guide-npc")
+        ?.components.dialogue?.lines,
+    ).toEqual(["Follow the path, cross the bridge, and find the exit."]);
+    expect(result.summary).toEqual(["Set dialogue lines for guide-npc."]);
+  });
+
+  it("rejects unsafe dialogue support text without mutating the source", () => {
+    const source = createDefaultGameDocument();
+    const result = applyGameDocumentOperation(source, {
+      type: "set-dialogue-lines",
+      sceneId: "forest-crossing",
+      entityId: "guide-npc",
+      lines: ["Visit https://example.com for the key."],
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected unsafe support text to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "unsafe_support_text",
+          path: "lines[0]",
+        }),
+      ]),
+    );
+    expect(
+      source.scenes[0].entities.find((entity) => entity.id === "guide-npc")
+        ?.components.dialogue?.lines,
+    ).toEqual(["Follow the path, cross the bridge, and find the exit."]);
   });
 
   it("rejects duplicate arcade checkpoint ids with checkpoint feedback", () => {

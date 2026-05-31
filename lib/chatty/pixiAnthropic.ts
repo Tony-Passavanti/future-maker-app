@@ -3,6 +3,7 @@ import type {
   DomainOperation,
 } from "@/lib/game-engine/domainOperations";
 import { convertDomainOperationsToDocumentOperations } from "@/lib/game-engine/domainOperations";
+import { parseSupportTextLines } from "@/lib/game-engine/supportText";
 import type { GameDocument } from "@/lib/game-engine/types";
 
 export type PixiChattyModelResult =
@@ -141,6 +142,20 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
+            required: ["type", "lines"],
+            properties: {
+              type: { const: "set-key-door-support-text" },
+              lines: {
+                type: "array",
+                minItems: 1,
+                maxItems: 3,
+                items: { type: "string", minLength: 1, maxLength: 80 },
+              },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
             required: ["type"],
             properties: {
               type: { const: "set-goal-required-existing-item" },
@@ -160,7 +175,7 @@ export const fakePixiChattyModelClient: PixiChattyModelClient = async ({
   document,
 }) => {
   const lowerPrompt = prompt.toLowerCase();
-  const operation = fakeOperationFromPrompt(lowerPrompt);
+  const operation = fakeOperationFromPrompt(lowerPrompt, document);
   if (!operation) {
     return {
       kind: "decline",
@@ -222,7 +237,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, or make an existing unlocked goal require an existing inventory item. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, or arbitrary scripts.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -278,19 +293,26 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     schemaVersion: 1,
     operations,
   };
+  const reply = operations.some(
+    (operation) => operation.type === "set-key-door-support-text",
+  )
+    ? "I added a short guide hint."
+    : (body.content
+        .slice(0, firstToolUseIndex)
+        .map(textFromContentBlock)
+        .find(Boolean) ?? "I updated your game.");
 
   return {
     kind: "operations",
-    reply:
-      body.content
-        .slice(0, firstToolUseIndex)
-        .map(textFromContentBlock)
-        .find(Boolean) ?? "I updated your game.",
+    reply,
     envelope,
   };
 };
 
-const fakeOperationFromPrompt = (prompt: string): DomainOperation | null => {
+const fakeOperationFromPrompt = (
+  prompt: string,
+  document: GameDocument,
+): DomainOperation | null => {
   if (
     ["code", "javascript", "import", "package", "3d", "multiplayer"].some(
       (term) => prompt.includes(term),
@@ -343,6 +365,14 @@ const fakeOperationFromPrompt = (prompt: string): DomainOperation | null => {
   }
 
   if (
+    /\b(hint|guide|support|tip|clue)\b/.test(prompt) &&
+    /\b(key|door|gate|lock|locked|unlock|quest)\b/.test(prompt)
+  ) {
+    const lines = fakeKeyDoorSupportLines(document);
+    return lines ? { type: "set-key-door-support-text", lines } : null;
+  }
+
+  if (
     prompt.includes("missing key") ||
     prompt.includes("spare key") ||
     prompt.includes("moon key")
@@ -358,6 +388,39 @@ const fakeOperationFromPrompt = (prompt: string): DomainOperation | null => {
   }
 
   return null;
+};
+
+const fakeKeyDoorSupportLines = (document: GameDocument): string[] | null => {
+  const startScene = document.scenes.find(
+    (scene) => scene.id === document.startSceneId,
+  );
+  const goal = startScene?.entities.find(
+    (entity) =>
+      entity.kind === "goal" && entity.components.goal?.requiredItemId,
+  );
+  const requiredItemId = goal?.components.goal?.requiredItemId;
+  const item = requiredItemId
+    ? document.inventory.items.find(
+        (candidate) => candidate.id === requiredItemId,
+      )
+    : null;
+  const hasSameSceneSource = Boolean(
+    startScene &&
+    requiredItemId &&
+    startScene.entities.some(
+      (entity) =>
+        entity.components.inventoryPickup?.itemId === requiredItemId ||
+        entity.components.container?.rewardItemIds.includes(requiredItemId),
+    ),
+  );
+  if (!goal || !item || !hasSameSceneSource) {
+    return null;
+  }
+
+  return [
+    `Look for the ${item.name} before the ${goal.name}.`,
+    `Bring it back to open the ${goal.name}.`,
+  ];
 };
 
 const arcadeLivesFromPrompt = (prompt: string): number | null => {
@@ -446,6 +509,8 @@ const replyForOperation = (operation: DomainOperation): string => {
       return "I added a night forest level.";
     case "add-key-door-quest":
       return "I added a key-door quest.";
+    case "set-key-door-support-text":
+      return "I added a short guide hint.";
     case "set-goal-required-existing-item":
       return "I made the locked gate need an existing key.";
     case "repair-missing-key-for-goal":
@@ -464,7 +529,24 @@ const operationsFromToolInput = (input: unknown): DomainOperation[] => {
     throw new PixiChattyInvalidEditError();
   }
 
-  const operations = input.operations as DomainOperation[];
+  const operations = input.operations.map((operation, index) => {
+    if (isRecord(operation) && operation.type === "set-key-door-support-text") {
+      const parsedLines = parseSupportTextLines(
+        operation.lines,
+        `operations[${index}].lines`,
+      );
+      if (!parsedLines.ok) {
+        throw new PixiChattyInvalidEditError();
+      }
+
+      return {
+        type: "set-key-door-support-text",
+        lines: parsedLines.lines,
+      } satisfies DomainOperation;
+    }
+
+    return operation as DomainOperation;
+  });
   if (
     operations.some(
       (operation) => operation.type === "repair-missing-key-for-goal",

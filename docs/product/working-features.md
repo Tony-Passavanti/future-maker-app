@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 5 Slice S5 key-door repair operation.
+Reflects: starter prompt Phase 5 Slice S6 bounded key-door support text.
 
 ---
 
@@ -248,6 +248,11 @@ The current Pixi JSON editor surface shows:
   inventory item from an existing asset when needed, validates the repaired
   document, saves a new append-only document version, and logs only structured
   operation details
+- Chatty can add one to three short AI-generated guide support lines for an
+  existing playable key-door game; the model output is validated for count,
+  length, plain-text safety, and unsafe terms before saving, the existing
+  `ai_logging` and prompt-safety gates still run before the model call, and
+  logging records only structured text lengths rather than raw generated lines
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
   validation message with smaller suggested changes; if a key-door edit leaves
@@ -287,7 +292,9 @@ It requires active `ai_logging` consent before calling the Pixi model adapter,
 runs the deterministic prompt safety filter before model calls, logs blocked
 prompts as encrypted safety events, logs accepted/unsupported responses as
 sanitized `ai_interaction` edit deltas, and persists accepted V1 document edits
-through `game_documents` / `game_document_versions`. Playwright runs with
+through `game_documents` / `game_document_versions`. Bounded key-door support
+text uses the same path and refuses unsafe, linked, oversized, or over-count
+model output before any document mutation or save. Playwright runs with
 `FMS_FAKE_CHATTY=1`, so supported requests such as "Make the character move
 faster" are deterministic and do not call Anthropic. The focused validation
 feedback E2E also sets `FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS=1` so fake-only
@@ -336,9 +343,11 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   server-side and still rejects another child's project.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
   submits a V1 Chatty speed request plus arcade lives, timer, and difficulty
-  requests, plus a key-door quest request for a story game; verifies the live
-  preview or saved document updates, verifies accepted interaction logging under
-  the active session, and verifies the edits persist after reload.
+  requests, plus key-door quest and bounded support-text requests for story
+  games; verifies the live preview or saved document updates, verifies accepted
+  interaction logging under the active session, verifies raw generated support
+  lines are not stored in `edit_delta`, and verifies the edits persist after
+  reload.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
   submits a V1 Chatty treasure-chest request, verifies the created chest starts
   closed with a nearby Pixi prompt, opens it from the playable preview, and
@@ -362,10 +371,10 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - Unit: `npx vitest run lib/game-engine/chattyValidationFeedback.test.ts` -
   verifies missing key-door item-source issues map to child-safe locked-gate
   guidance while unrelated invalid edits keep the generic validation message.
-- Unit/component: `npx vitest run lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/PixiChattyPanel.test.tsx` -
-  verifies the bounded key-door repair operation, domain conversion, fake
-  Chatty does not auto-repair, the closed tool-schema entry, and the explicit
-  repair button confirmation path.
+- Unit/component: `npx vitest run lib/game-engine/supportText.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/PixiChattyPanel.test.tsx` -
+  verifies bounded support-text safety, the bounded key-door repair operation,
+  domain conversion, fake Chatty does not auto-repair, the closed tool-schema
+  entries, and the explicit repair button confirmation path.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
   the starter Pixi canvas mounts with the bundled visual assets, uses the
   quarter-map camera viewport, follows player movement, and has no Pixi asset
@@ -498,7 +507,7 @@ Reached via the **Play** button on `/my-account`. Lists the active child's proje
 
 The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with **Game name** and **Starter prompt** fields. Supported safe top-down story-adventure prompts create the first project with the submitted game name and redirect into the editor at `/games/[id]`; deterministic support covers small rescue, find, collect, help, explore, and return-object variants. Supported story prompts seed a simplified prompt-built V1 document with one prompt-shaped scene, helper NPC, quest item, goal, non-rendered scene exit, and solid edge boundaries instead of carrying forward the old Forest Crossing sample structure.
 
-The first supported key-door story-puzzle prompt shape is narrow: prompts like "make a game where I find a key to unlock a door", "make a fairy quest where I find a silver key and open the garden gate", "make a tiny dungeon where I collect a key and escape", and "make a treasure room with a locked door and a clue" create a `pixi-key-door-story-puzzle` V1 document. The generated starter uses one visible `collectItem` key pickup, one locked goal that requires the runtime-only key, deterministic objective/locked-gate text, and the existing Pixi V1 editor/runtime path. Broader puzzle systems, arbitrary button logic, child-authored dialogue, persistent play progress, and live-AI starter interpretation remain deferred.
+The first supported key-door story-puzzle prompt shape is narrow: prompts like "make a game where I find a key to unlock a door", "make a fairy quest where I find a silver key and open the garden gate", "make a tiny dungeon where I collect a key and escape", and "make a treasure room with a locked door and a clue" create a `pixi-key-door-story-puzzle` V1 document. The generated starter uses one visible `collectItem` key pickup, one locked goal that requires the runtime-only key, deterministic objective/locked-gate text, and the existing Pixi V1 editor/runtime path. After creation, Chatty can add bounded guide support text through the normal consent-gated model path. Broader puzzle systems, arbitrary button logic, child-authored dialogue, persistent play progress, and live-AI starter interpretation remain deferred.
 
 The first supported arcade prompt shape is narrow: prompts like "catch falling stars and avoid rocks" and the representative corpus prompt "make a game where i move a basket to catch eggs but not rocks" create a `pixi-catch-avoid-arcade` V1 document. The generated arcade starter uses the existing Pixi V1 editor/runtime path with an enabled `arcade-loop`, score, lives, retry, normal difficulty, deterministic spawners for one falling catch object and one falling avoid object, and bundled starter assets. Timer-specific starter prompt interpretation, leaderboard, sharing, and live-AI starter interpretation requests still remain deferred; checkpoints are available as a bounded Chatty edit after an arcade game exists.
 

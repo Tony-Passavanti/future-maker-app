@@ -126,12 +126,24 @@ describe("V1 Chatty logging", () => {
           entityId: "player",
           name: "Secret Hero Name",
         },
+        {
+          type: "set-dialogue-lines",
+          sceneId: "forest-crossing",
+          entityId: "guide-npc",
+          lines: ["Secret Guide Hint"],
+        },
       ],
       appliedOperations: [
         {
           type: "renameEntity",
           entityId: "player",
           name: "Secret Hero Name",
+        },
+        {
+          type: "set-dialogue-lines",
+          sceneId: "forest-crossing",
+          entityId: "guide-npc",
+          lines: ["Secret Guide Hint"],
         },
       ],
     });
@@ -157,17 +169,34 @@ describe("V1 Chatty logging", () => {
             entity_id: "player",
             text_length: 16,
           },
+          {
+            scene_id: "forest-crossing",
+            entity_id: "guide-npc",
+            line_count: 1,
+            max_line_length: 17,
+            total_text_length: 17,
+          },
         ],
         applied_operations: [
           {
             entity_id: "player",
             text_length: 16,
           },
+          {
+            scene_id: "forest-crossing",
+            entity_id: "guide-npc",
+            line_count: 1,
+            max_line_length: 17,
+            total_text_length: 17,
+          },
         ],
       },
     });
     expect(JSON.stringify(interaction?.edit_delta)).not.toContain(
       "Secret Hero Name",
+    );
+    expect(JSON.stringify(interaction?.edit_delta)).not.toContain(
+      "Secret Guide Hint",
     );
   });
 

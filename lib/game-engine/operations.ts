@@ -1,4 +1,5 @@
 import { normalizeGameDocument } from "./document";
+import { parseSupportTextLines } from "./supportText";
 import type {
   AssetVisualComponent,
   GameDocument,
@@ -42,7 +43,9 @@ export const applyGameDocumentOperation = (
     return normalizedSource;
   }
 
-  const sourceDocument = normalizedSource.ok ? normalizedSource.document : source;
+  const sourceDocument = normalizedSource.ok
+    ? normalizedSource.document
+    : source;
   const issues = validateOperation(sourceDocument, operation);
   if (issues.length > 0) {
     return {
@@ -367,7 +370,9 @@ const applyValidatedOperation = (
           };
         }
       }
-      if (!document.inventory.items.some((item) => item.id === requiredItemId)) {
+      if (
+        !document.inventory.items.some((item) => item.id === requiredItemId)
+      ) {
         if (!operation.itemName || !operation.assetId) {
           throw new Error("Repair item details were validated but not found.");
         }
@@ -382,7 +387,11 @@ const applyValidatedOperation = (
       if (hasInventoryItemSourceInScene(scene, requiredItemId)) {
         return;
       }
-      if (!operation.pickupEntityId || !operation.position || !operation.prompt) {
+      if (
+        !operation.pickupEntityId ||
+        !operation.position ||
+        !operation.prompt
+      ) {
         throw new Error("Repair pickup details were validated but not found.");
       }
       scene.entities.push({
@@ -414,6 +423,21 @@ const applyValidatedOperation = (
           },
         },
       });
+      return;
+    }
+    case "set-dialogue-lines": {
+      const entity = findEntityInScene(
+        document,
+        operation.sceneId,
+        operation.entityId,
+      );
+      const parsedLines = parseSupportTextLines(operation.lines);
+      if (!parsedLines.ok) {
+        throw new Error("Dialogue lines were validated but not found.");
+      }
+      entity.components.dialogue = {
+        lines: parsedLines.lines,
+      };
       return;
     }
     case "add-scene-from-template":
@@ -619,7 +643,11 @@ const validateOperation = (
           : validateNonEmptyString(operation.successPrompt, "successPrompt")),
         ...(operation.visualAssetId === undefined
           ? []
-          : validateAssetId(document, operation.visualAssetId, "visualAssetId")),
+          : validateAssetId(
+              document,
+              operation.visualAssetId,
+              "visualAssetId",
+            )),
       ];
     case "repair-missing-key-for-goal":
       return [
@@ -641,6 +669,23 @@ const validateOperation = (
           operation,
         ),
       ];
+    case "set-dialogue-lines": {
+      const parsedLines = parseSupportTextLines(operation.lines);
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateEntityIdInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...validateDialogueEntityInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...(parsedLines.ok ? [] : parsedLines.issues),
+      ];
+    }
     case "add-scene-from-template":
       return [
         ...validateUniqueSceneId(document, operation.sceneId),
@@ -932,6 +977,30 @@ const validateGoalEntityInScene = (
       ];
 };
 
+const validateDialogueEntityInScene = (
+  document: GameDocument,
+  sceneId: string,
+  entityId: string,
+): GameDocumentIssue[] => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  const entity = scene?.entities.find((candidate) => candidate.id === entityId);
+  if (!scene || !entity) {
+    return [];
+  }
+
+  return entity.components.dialogue &&
+    entity.components.interaction?.action === "showDialogue"
+    ? []
+    : [
+        {
+          path: "entityId",
+          code: "missing_component",
+          message:
+            "Operation entity must include showDialogue interaction and dialogue.",
+        },
+      ];
+};
+
 const validateRepairGoalRequiredItem = (
   document: GameDocument,
   sceneId: string,
@@ -954,7 +1023,7 @@ const validateRepairGoalRequiredItem = (
       {
         path: "entityId",
         code: "missing_component",
-          message: "Repair goal must include an inventory item.",
+        message: "Repair goal must include an inventory item.",
       },
     ];
   }
@@ -1006,8 +1075,7 @@ const validateRepairGoalRequiredItem = (
       issues.push({
         path: "requiredItemId",
         code: "invalid_value",
-        message:
-          "Repair proposal item must be unavailable in the goal scene.",
+        message: "Repair proposal item must be unavailable in the goal scene.",
       });
     }
   }
@@ -1039,7 +1107,8 @@ const validateRepairGoalRequiredItem = (
             {
               path: "assetId",
               code: "missing_value",
-              message: "Repair assetId is required when the key item is missing.",
+              message:
+                "Repair assetId is required when the key item is missing.",
             } satisfies GameDocumentIssue,
           ]
         : validateAssetId(document, operation.assetId, "assetId")),
@@ -1070,7 +1139,8 @@ const validateRepairGoalRequiredItem = (
             {
               path: "position",
               code: "missing_value",
-              message: "Repair position is required when the key is not placed.",
+              message:
+                "Repair position is required when the key is not placed.",
             } satisfies GameDocumentIssue,
           ]
         : validatePosition(operation.position, "position")),
@@ -1793,6 +1863,8 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Set goal ${operation.entityId} required item.`;
     case "repair-missing-key-for-goal":
       return `Repaired key source for goal ${operation.entityId}.`;
+    case "set-dialogue-lines":
+      return `Set dialogue lines for ${operation.entityId}.`;
     case "add-scene-from-template":
       return `Added scene ${operation.sceneId}.`;
     case "connect-scenes":

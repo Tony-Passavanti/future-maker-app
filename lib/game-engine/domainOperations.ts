@@ -1,5 +1,6 @@
 import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
+import { parseSupportTextLines } from "./supportText";
 import type {
   GameDocument,
   GameEntity,
@@ -83,6 +84,10 @@ export type DomainOperation =
       sceneId?: string;
       goalEntityId?: string;
       itemId?: string;
+    }
+  | {
+      type: "set-key-door-support-text";
+      lines: string[];
     }
   | {
       type: "repair-missing-key-for-goal";
@@ -386,10 +391,7 @@ const parseDomainOperation = (
         }
       }
 
-      if (
-        "goalEntityId" in operation &&
-        operation.goalEntityId !== undefined
-      ) {
+      if ("goalEntityId" in operation && operation.goalEntityId !== undefined) {
         const goalEntityIdValidation = validateOptionalSceneId(
           operation.goalEntityId,
           `${path}.goalEntityId`,
@@ -427,6 +429,23 @@ const parseDomainOperation = (
         },
       };
     }
+    case "set-key-door-support-text": {
+      const parsedLines = parseSupportTextLines(
+        operation.lines,
+        `${path}.lines`,
+      );
+      if (!parsedLines.ok) {
+        return { ok: false, issues: parsedLines.issues };
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          lines: parsedLines.lines,
+        },
+      };
+    }
     case "repair-missing-key-for-goal":
       if ("sceneId" in operation && operation.sceneId !== undefined) {
         const sceneIdValidation = validateOptionalSceneId(
@@ -439,10 +458,7 @@ const parseDomainOperation = (
         }
       }
 
-      if (
-        "goalEntityId" in operation &&
-        operation.goalEntityId !== undefined
-      ) {
+      if ("goalEntityId" in operation && operation.goalEntityId !== undefined) {
         const goalEntityIdValidation = validateOptionalSceneId(
           operation.goalEntityId,
           `${path}.goalEntityId`,
@@ -653,6 +669,8 @@ const convertDomainOperation = (
         operation.goalEntityId,
         operation.itemId,
       );
+    case "set-key-door-support-text":
+      return convertKeyDoorSupportText(document, operation.lines);
     case "repair-missing-key-for-goal":
       return convertRepairMissingKeyForGoal(
         document,
@@ -751,7 +769,8 @@ const convertArcadeTimer = (
       {
         type: "set-arcade-timer",
         durationSeconds,
-        endBehavior: endBehavior ?? arcadeSystem.timer?.endBehavior ?? "game-over",
+        endBehavior:
+          endBehavior ?? arcadeSystem.timer?.endBehavior ?? "game-over",
       },
     ],
   };
@@ -1022,9 +1041,10 @@ const convertSetGoalRequiredExistingItem = (
 
   const item = itemId
     ? document.inventory.items.find((candidate) => candidate.id === itemId)
-    : document.inventory.items.find(
-        (candidate) => !hasInventoryItemSourceInScene(targetScene, candidate.id),
-      ) ?? document.inventory.items[0];
+    : (document.inventory.items.find(
+        (candidate) =>
+          !hasInventoryItemSourceInScene(targetScene, candidate.id),
+      ) ?? document.inventory.items[0]);
   if (!item) {
     return invalidOperation(
       "itemId",
@@ -1121,7 +1141,8 @@ const convertRepairMissingKeyForGoal = (
           : {
               requiredItemId: itemId,
               lockedPrompt:
-                proposedLockedPrompt ?? `The locked gate needs the ${itemName}.`,
+                proposedLockedPrompt ??
+                `The locked gate needs the ${itemName}.`,
               successPrompt:
                 proposedSuccessPrompt ?? "You opened the locked gate.",
               ...(proposedVisualAssetId
@@ -1146,6 +1167,66 @@ const convertRepairMissingKeyForGoal = (
   };
 };
 
+const convertKeyDoorSupportText = (
+  document: GameDocument,
+  lines: string[],
+): DomainOperationResult => {
+  const targetScene = findStartScene(document);
+  if (!targetScene) {
+    return invalidOperation("sceneId", "Domain operation requires a scene.");
+  }
+
+  const keyDoorGoal = targetScene.entities.find(
+    (entity) =>
+      entity.kind === "goal" && entity.components.goal?.requiredItemId,
+  );
+  const requiredItemId = keyDoorGoal?.components.goal?.requiredItemId;
+  const hasRequiredItem = Boolean(
+    requiredItemId &&
+    document.inventory.items.some((item) => item.id === requiredItemId),
+  );
+  const hasSameSceneSource = Boolean(
+    requiredItemId &&
+    hasInventoryItemSourceInScene(targetScene, requiredItemId),
+  );
+  if (
+    !keyDoorGoal ||
+    !requiredItemId ||
+    !hasRequiredItem ||
+    !hasSameSceneSource
+  ) {
+    return invalidOperation(
+      "goal",
+      "Domain operation requires a playable key-door loop in the start scene.",
+    );
+  }
+
+  const targetGuide = targetScene.entities.find(
+    (entity) =>
+      entity.kind === "npc" &&
+      entity.components.interaction?.action === "showDialogue" &&
+      entity.components.dialogue,
+  );
+  if (!targetGuide) {
+    return invalidOperation(
+      "dialogue",
+      "Domain operation requires an existing guide with dialogue.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "set-dialogue-lines",
+        sceneId: targetScene.id,
+        entityId: targetGuide.id,
+        lines,
+      },
+    ],
+  };
+};
+
 const chooseQuestKeyAssetId = (document: GameDocument): string | undefined => {
   if (document.assets.some((asset) => asset.id === "gem-01")) {
     return "gem-01";
@@ -1162,12 +1243,12 @@ const isRepairableMissingKeyGoal = (
   const requiredItemId = entity.components.goal?.requiredItemId;
   const itemExists = Boolean(
     requiredItemId &&
-      document.inventory.items.some((item) => item.id === requiredItemId),
+    document.inventory.items.some((item) => item.id === requiredItemId),
   );
   return Boolean(
     entity.kind === "goal" &&
-      requiredItemId &&
-      (!itemExists || !hasInventoryItemSourceInScene(scene, requiredItemId)),
+    requiredItemId &&
+    (!itemExists || !hasInventoryItemSourceInScene(scene, requiredItemId)),
   );
 };
 
@@ -1302,7 +1383,9 @@ const findStartScenePlayer = (document: GameDocument) =>
 
 const chooseCheckpointPosition = (scene: GameScene): Vector2 | undefined => {
   const position = {
-    x: Math.round(scene.world.size.width / 2 - GENERATED_CHECKPOINT_SIZE.width / 2),
+    x: Math.round(
+      scene.world.size.width / 2 - GENERATED_CHECKPOINT_SIZE.width / 2,
+    ),
     y: Math.round(scene.world.size.height * 0.68),
   };
 
@@ -1543,7 +1626,11 @@ const prefixIssues = (
   issues: GameDocumentIssue[],
   pathPrefix: string,
   operations?: GameDocumentOperation[],
-): { ok: false; issues: GameDocumentIssue[]; operations?: GameDocumentOperation[] } => ({
+): {
+  ok: false;
+  issues: GameDocumentIssue[];
+  operations?: GameDocumentOperation[];
+} => ({
   ok: false,
   issues: issues.map((issue) => ({
     ...issue,

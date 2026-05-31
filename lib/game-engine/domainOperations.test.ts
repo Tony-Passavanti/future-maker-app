@@ -510,6 +510,71 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("sets key-door support text on the existing guide", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Garden Key",
+      prompt:
+        "make a fairy quest where I find a silver key and open the garden gate",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected key-door starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-key-door-support-text",
+            lines: [
+              "Look for the Silver Key near the path.",
+              "Bring it back to the Garden Gate.",
+            ],
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "set-dialogue-lines",
+        sceneId: "key-door-starter",
+        entityId: "key-door-guide",
+        lines: [
+          "Look for the Silver Key near the path.",
+          "Bring it back to the Garden Gate.",
+        ],
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      applied.document.scenes[0].entities.find(
+        (entity) => entity.id === "key-door-guide",
+      )?.components.dialogue?.lines,
+    ).toEqual([
+      "Look for the Silver Key near the path.",
+      "Bring it back to the Garden Gate.",
+    ]);
+  });
+
   it("falls back when fixed key-door quest pickup slots are occupied", () => {
     const document = createDefaultGameDocument();
     const startScene = document.scenes[0];
