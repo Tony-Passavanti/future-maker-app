@@ -405,6 +405,38 @@ describe("V1 game document operations", () => {
     );
   });
 
+  it("rejects a proposed key-gated repair when the key is already reachable", () => {
+    const source = createDefaultGameDocument();
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "repair-missing-key-for-goal",
+          sceneId: "forest-crossing",
+          entityId: "northeast-exit",
+          requiredItemId: "gem-01",
+          lockedPrompt: "The locked gate needs the Gem.",
+          successPrompt: "You opened the locked gate.",
+          visualAssetId: "signpost-01",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected reachable key repair proposal to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: "operations[0].requiredItemId",
+          code: "invalid_value",
+        }),
+      ]),
+    );
+  });
+
   it("leaves the source document unchanged when an operation envelope fails", () => {
     const source = createDefaultGameDocument();
 

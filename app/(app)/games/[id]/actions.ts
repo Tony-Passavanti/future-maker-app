@@ -25,6 +25,7 @@ import {
   pixiChattyValidationFeedbackForIssues,
   type PixiChattyValidationFeedback,
 } from "@/lib/game-engine/chattyValidationFeedback";
+import { normalizeGameDocument } from "@/lib/game-engine/document";
 import {
   convertDomainOperationsToDocumentOperations,
   type DomainOperationResult,
@@ -605,6 +606,42 @@ function convertRepairProposalToDocumentOperations(
     };
   }
 
+  const normalizedSource = normalizeGameDocument(document);
+  if (!normalizedSource.ok) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: "repairProposal",
+          code: "invalid_domain_operation",
+          message:
+            "Repair proposal requires a valid document before the failed key-door edit.",
+        },
+      ],
+    };
+  }
+
+  const proposalValidation = applyGameDocumentOperations(document, {
+    schemaVersion: 1,
+    operations: [operation],
+  });
+  if (
+    proposalValidation.ok ||
+    !proposalValidation.issues.some(isMissingKeyDoorItemSourceIssue)
+  ) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: "repairProposal",
+          code: "invalid_domain_operation",
+          message:
+            "Repair proposal must describe a key-door edit with an unavailable key.",
+        },
+      ],
+    };
+  }
+
   return convertDomainOperationsToDocumentOperations(document, {
     schemaVersion: 1,
     operations: [
@@ -623,6 +660,16 @@ function convertRepairProposalToDocumentOperations(
       },
     ],
   });
+}
+
+function isMissingKeyDoorItemSourceIssue(issue: {
+  code: string;
+  path: string;
+}): boolean {
+  return (
+    issue.code === "missing_required_item_source" &&
+    issue.path.includes(".components.goal.requiredItemId")
+  );
 }
 
 type ActiveEditorEventContext =

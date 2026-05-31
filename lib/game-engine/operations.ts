@@ -1001,6 +1001,17 @@ const validateRepairGoalRequiredItem = (
     requiredItemId,
   );
 
+  if (!existingRequiredItemId && operation.requiredItemId && itemExists) {
+    if (hasSameSceneSource) {
+      issues.push({
+        path: "requiredItemId",
+        code: "invalid_value",
+        message:
+          "Repair proposal item must be unavailable in the goal scene.",
+      });
+    }
+  }
+
   if (existingRequiredItemId && itemExists && hasSameSceneSource) {
     return [
       {

@@ -115,7 +115,10 @@ export const convertDomainOperationsToDocumentOperations = (
   }
 
   const normalized = normalizeGameDocument(document);
-  if (!normalized.ok && !isSingleRepairDomainEnvelope(parsedEnvelope.envelope)) {
+  if (
+    !normalized.ok &&
+    !isSingleExistingRepairDomainEnvelope(parsedEnvelope.envelope)
+  ) {
     return normalized;
   }
 
@@ -513,11 +516,12 @@ const parseDomainOperation = (
   }
 };
 
-const isSingleRepairDomainEnvelope = (
+const isSingleExistingRepairDomainEnvelope = (
   envelope: DomainOperationEnvelope,
 ): boolean =>
   envelope.operations.length === 1 &&
-  envelope.operations[0].type === "repair-missing-key-for-goal";
+  envelope.operations[0].type === "repair-missing-key-for-goal" &&
+  !envelope.operations[0].requiredItemId;
 
 const validateOptionalSceneId = (
   value: unknown,
