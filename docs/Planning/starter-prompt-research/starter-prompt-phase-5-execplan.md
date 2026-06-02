@@ -41,6 +41,7 @@ Phase 5 does not introduce child-authored dialogue, persistent play progress, li
 - [x] (2026-05-30T23:46:00-04:00) Started Slice S7 final integration verification on the merged integration branch. The first Playwright matrix run exposed a cold New Game create redirect wait in `tests/e2e/new-game.spec.ts`; no product behavior changed.
 - [x] (2026-05-30T23:48:20-04:00) Updated the New Game E2E post-create URL waits to 15 seconds and reran the Phase 5 Playwright matrix successfully: `tests/e2e/new-game.spec.ts`, `tests/e2e/pixi-chatty-structured-edit.spec.ts`, and `tests/e2e/pixi-validation-feedback.spec.ts` all passed, 13 tests total.
 - [x] (2026-05-30T23:50:05-04:00) Ran final local integration gates on the merged Phase 5 state: `npm test` passed with 57 files and 448 tests, `npm run lint` passed, and `npx tsc --noEmit` passed.
+- [x] (2026-06-02T08:26:19-04:00) Fixed a manual-test follow-up where `showDialogue` interactions displayed only their prompt label after pressing Enter. Runtime now shows the dialogue lines and keeps them visible while the player remains near the same guide or sign.
 
 ## Parallelization Plan
 
@@ -167,6 +168,9 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
 - Observation: the New Game Playwright file has the same cold create-game redirect timing risk.
   Evidence: the first S7 Playwright matrix run left the retry-prompt create test on `/my-games` after the default 5 second `toHaveURL` wait, while the create completed under the longer wait; S7 made the New Game post-create URL waits explicit at 15 seconds.
 
+- Observation: `showDialogue` interactions were wired as proximity prompts but did not have an Enter/interaction branch.
+  Evidence: manual testing near the key-door guide showed the panel text stayed on `Hint` after pressing Enter; the red unit test expected the guide's dialogue line and received the prompt label instead.
+
 ## Decision Log
 
 - Decision: Phase 5 opens with a key-door item quest loop.
@@ -199,7 +203,7 @@ All implementation slice branches start from `feat/starter-prompt-phase-5`. All 
 
 ## Outcomes & Retrospective
 
-Slices S1 through S6 have landed on `feat/starter-prompt-phase-5`, so Phase 5 now has playable key-door primitives, deterministic key-door starter prompt creation, bounded Chatty key-door quest edits, safe key-door validation feedback, a confirmed missing-key repair flow, and bounded key-door guide support text. The phase stayed inside the existing Pixi V1 document/runtime architecture, kept play progress runtime-only, kept live AI out of New Game, and did not introduce child-authored dialogue editing or a new provider dependency. S7 final verification found one test-only cold redirect wait issue in the New Game Playwright spec and fixed it by using the same explicit 15 second post-create wait already needed by the Chatty flow. The final retrospective should be updated again after the final integration PR to `main` is reviewed.
+Slices S1 through S6 have landed on `feat/starter-prompt-phase-5`, so Phase 5 now has playable key-door primitives, deterministic key-door starter prompt creation, bounded Chatty key-door quest edits, safe key-door validation feedback, a confirmed missing-key repair flow, and bounded key-door guide support text. The phase stayed inside the existing Pixi V1 document/runtime architecture, kept play progress runtime-only, kept live AI out of New Game, and did not introduce child-authored dialogue editing or a new provider dependency. S7 final verification found one test-only cold redirect wait issue in the New Game Playwright spec and fixed it by using the same explicit 15 second post-create wait already needed by the Chatty flow. Manual follow-up testing then found that guide/sign dialogue prompts showed only their prompt label; the runtime now opens and persists the dialogue text while the player stays near the same target. The final retrospective should be updated again after the final integration PR to `main` is reviewed.
 
 ## Context and Orientation
 
@@ -387,3 +391,4 @@ Safety and privacy boundaries:
 - 2026-05-30, Codex: Implemented the first S5 repair operation locally. The repair is intentionally bounded to one item-gated goal, adds one same-scene `collectItem` pickup when no key source exists, optionally creates the missing inventory item from an existing asset, handles dangling same-scene sources for missing items, requires an explicit panel button click before save, and still requires the repaired document to pass normal V1 normalization before it can be saved.
 - 2026-05-30, Codex: Implemented the first S6 bounded support-text path locally. The slice adds one `set-key-door-support-text` domain operation that maps to a `set-dialogue-lines` document operation for an existing guide in a playable key-door scene. Model output is capped at one to three plain-text lines of 80 characters each, unsafe or linked text is rejected before saving, fake Chatty covers the Playwright prompt, and `ai_interaction.edit_delta` stores only text lengths and counts.
 - 2026-05-30, Codex: Started S7 final integration verification after S6 merged. The final Phase 5 Playwright matrix passed after a test-only New Game redirect wait fix, and the full local Vitest, lint, and typecheck gates passed on the merged integration state.
+- 2026-06-02, Codex: Fixed the guide/sign dialogue runtime interaction after Tony's manual test showed Enter kept the on-screen prompt at `Hint`. The runtime now records the opened dialogue target, renders its dialogue lines, and keeps that text visible until the player leaves or targets a different interaction.

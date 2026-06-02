@@ -728,6 +728,96 @@ describe("V1 game runtime state", () => {
     expect(nextRuntime.collectedItemIds.has("gem-01")).toBe(false);
   });
 
+  it("shows dialogue lines when interacting with a dialogue entity", () => {
+    const normalized = normalizeGameDocument(createDefaultGameDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const startScene = normalized.document.scenes[0];
+    const spawn = startScene.spawns[0];
+    const document = {
+      ...normalized.document,
+      scenes: normalized.document.scenes.map((scene) =>
+        scene.id === normalized.document.startSceneId
+          ? {
+              ...scene,
+              entities: scene.entities.map((entity) =>
+                entity.id === "guide-npc"
+                  ? {
+                      ...entity,
+                      components: {
+                        ...entity.components,
+                        transform: {
+                          ...entity.components.transform!,
+                          position: { ...spawn.position },
+                        },
+                      },
+                    }
+                  : entity,
+              ),
+            }
+          : scene,
+      ),
+    };
+
+    const guide = document.scenes[0].entities.find(
+      (entity) => entity.id === "guide-npc",
+    );
+    expect(guide?.components.interaction?.action).toBe("showDialogue");
+    expect(guide?.components.dialogue?.lines).toEqual([
+      "Follow the path, cross the bridge, and find the exit.",
+    ]);
+
+    const runtime = createRuntimeState(document);
+    const promptedRuntime = stepRuntime(document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    expect(promptedRuntime.interactionTargetId).toBe("guide-npc");
+    expect(promptedRuntime.activePrompt).toBe("Talk");
+
+    const dialogueRuntime = stepRuntime(
+      document,
+      promptedRuntime,
+      {
+        input: {
+          moveX: 0,
+          moveY: 0,
+          interact: true,
+        },
+        deltaMs: 16,
+      },
+    );
+
+    expect(dialogueRuntime.interactionTargetId).toBe("guide-npc");
+    expect(dialogueRuntime.activePrompt).toBe(
+      "Follow the path, cross the bridge, and find the exit.",
+    );
+
+    const releasedRuntime = stepRuntime(document, dialogueRuntime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    expect(releasedRuntime.interactionTargetId).toBe("guide-npc");
+    expect(releasedRuntime.activePrompt).toBe(
+      "Follow the path, cross the bridge, and find the exit.",
+    );
+  });
+
   it("tracks score, lives, game over, and retry for catch/avoid arcade loops", () => {
     const normalized = normalizeGameDocument(createCatchAvoidArcadeDocument());
     expect(normalized.ok).toBe(true);

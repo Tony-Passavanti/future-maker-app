@@ -525,6 +525,7 @@ export type GameRuntimeState = {
   collectedItemIds: Set<string>;
   openedInteractionIds: Set<string>;
   interactionTargetId: string | null;
+  activeDialogueTargetId: string | null;
   activePrompt: string | null;
   completed: boolean;
   arcade?: {

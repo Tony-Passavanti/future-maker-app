@@ -232,7 +232,7 @@ The current Pixi JSON editor surface shows:
   rocks spawn faster"; Chatty can add a bounded arcade checkpoint with requests
   such as "Add a checkpoint"; accepted edits save a new append-only document
   version, update the live arcade runtime, and persist after reload
-- a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
+- a playable Pixi preview that exposes nearby interaction prompts, shows guide/sign dialogue lines after Enter, and supports one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - authored Pixi V1 documents can define `collectItem` inventory pickups and
   item-gated goals; collecting the pickup adds its item to transient runtime
   inventory, hides the pickup for that play session, and locked goals show a

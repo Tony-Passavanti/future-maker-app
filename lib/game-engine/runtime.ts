@@ -65,6 +65,7 @@ export const createRuntimeState = (
     collectedItemIds: new Set<string>(),
     openedInteractionIds: new Set<string>(),
     interactionTargetId: null,
+    activeDialogueTargetId: null,
     activePrompt: null,
     completed: false,
     ...(arcadeSystem
@@ -677,6 +678,7 @@ const processTriggers = (
       runtime.status = "ready";
       runtime.completed = false;
       runtime.interactionTargetId = null;
+      runtime.activeDialogueTargetId = null;
       runtime.activePrompt = null;
       return;
     }
@@ -704,12 +706,18 @@ const processTriggers = (
   }
 
   if (!nearestInteraction) {
+    runtime.activeDialogueTargetId = null;
     return;
   }
 
   const interaction = nearestInteraction.entity.components.interaction;
   if (!interaction) {
+    runtime.activeDialogueTargetId = null;
     return;
+  }
+
+  if (runtime.activeDialogueTargetId !== nearestInteraction.entity.id) {
+    runtime.activeDialogueTargetId = null;
   }
 
   if (
@@ -717,6 +725,7 @@ const processTriggers = (
     interaction.action === "openContainer" &&
     nearestInteraction.entity.components.container
   ) {
+    runtime.activeDialogueTargetId = null;
     runtime.openedInteractionIds.add(nearestInteraction.entity.id);
     for (const itemId of nearestInteraction.entity.components.container
       .rewardItemIds) {
@@ -730,6 +739,7 @@ const processTriggers = (
     interaction.action === "collectItem" &&
     nearestInteraction.entity.components.inventoryPickup
   ) {
+    runtime.activeDialogueTargetId = null;
     runtime.collectedEntityIds.add(nearestInteraction.entity.id);
     runtime.collectedItemIds.add(
       nearestInteraction.entity.components.inventoryPickup.itemId,
@@ -741,9 +751,29 @@ const processTriggers = (
     return;
   }
 
+  if (
+    interact &&
+    interaction.action === "showDialogue" &&
+    nearestInteraction.entity.components.dialogue
+  ) {
+    runtime.interactionTargetId = nearestInteraction.entity.id;
+    runtime.activeDialogueTargetId = nearestInteraction.entity.id;
+    runtime.activePrompt = formatDialogueLines(
+      nearestInteraction.entity.components.dialogue.lines,
+    );
+    return;
+  }
+
   runtime.interactionTargetId = nearestInteraction.entity.id;
-  runtime.activePrompt = interaction.prompt;
+  runtime.activePrompt =
+    runtime.activeDialogueTargetId === nearestInteraction.entity.id &&
+    interaction.action === "showDialogue" &&
+    nearestInteraction.entity.components.dialogue
+      ? formatDialogueLines(nearestInteraction.entity.components.dialogue.lines)
+      : interaction.prompt;
 };
+
+const formatDialogueLines = (lines: string[]): string => lines.join("\n");
 
 const applyCheckpointSpawn = (
   document: GameDocument,
@@ -906,6 +936,7 @@ const transitionToScene = (
   runtime.status = "playing";
   runtime.completed = false;
   runtime.interactionTargetId = null;
+  runtime.activeDialogueTargetId = null;
   runtime.activePrompt = null;
   runtime.player = {
     position: { ...targetSpawn.position },
