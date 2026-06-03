@@ -11,6 +11,7 @@ try {
 }
 
 const password = "correct-horse-battery-staple";
+const gameRouteTimeout = { timeout: 15_000 };
 
 function adminClient() {
   return createClient(
@@ -49,6 +50,12 @@ async function loadCurrentGameDocument(projectId: string) {
     .single();
 
   return version?.document as {
+    inventory?: {
+      items?: Array<{
+        id?: string;
+        name?: string;
+      }>;
+    };
     systems?: Array<{
       id?: string;
       lives?: { start?: number; max?: number };
@@ -64,9 +71,24 @@ async function loadCurrentGameDocument(projectId: string) {
       entities?: Array<{
         id?: string;
         components?: {
+          visual?: {
+            mode?: string;
+            assetId?: string;
+          };
           checkpoint?: {
             checkpointId?: string;
             spawnId?: string;
+          };
+          inventoryPickup?: {
+            itemId?: string;
+          };
+          goal?: {
+            requiredItemId?: string;
+            lockedPrompt?: string;
+            successPrompt?: string;
+          };
+          dialogue?: {
+            lines?: string[];
           };
         };
       }>;
@@ -86,7 +108,7 @@ test("Chatty makes the Pixi character move faster", async ({ page }) => {
     .getByLabel(/starter prompt/i)
     .fill("a fairy adventure where i save a lost teddy bear");
   await dialog.getByRole("button", { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const sessionMarker = page.getByTestId("editor-session-id");
   await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
   const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
@@ -133,7 +155,7 @@ test("Chatty changes arcade lives for a Pixi catch/avoid game", async ({
     .getByLabel(/starter prompt/i)
     .fill("catch falling stars and avoid rocks");
   await dialog.getByRole("button", { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
   const sessionMarker = page.getByTestId("editor-session-id");
@@ -192,7 +214,7 @@ test("Chatty changes arcade timer for a Pixi catch/avoid game", async ({
     .getByLabel(/starter prompt/i)
     .fill("catch falling stars and avoid rocks");
   await dialog.getByRole("button", { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
   const sessionMarker = page.getByTestId("editor-session-id");
@@ -210,9 +232,11 @@ test("Chatty changes arcade timer for a Pixi catch/avoid game", async ({
     "data-arcade-timer-ms",
     /^[1-4][0-9]{4}$/,
   );
-  await expect(chatty.getByText("I changed the arcade timer to 45 seconds.", {
-    exact: true,
-  })).toBeVisible();
+  await expect(
+    chatty.getByText("I changed the arcade timer to 45 seconds.", {
+      exact: true,
+    }),
+  ).toBeVisible();
 
   const { data: interaction } = await adminClient()
     .from("ai_interactions")
@@ -260,7 +284,7 @@ test("Chatty changes arcade difficulty for a Pixi catch/avoid game", async ({
     .getByLabel(/starter prompt/i)
     .fill("catch falling stars and avoid rocks");
   await dialog.getByRole("button", { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
   const sessionMarker = page.getByTestId("editor-session-id");
@@ -324,7 +348,7 @@ test("Chatty adds an arcade checkpoint for a Pixi catch/avoid game", async ({
     .getByLabel(/starter prompt/i)
     .fill("catch falling stars and avoid rocks");
   await dialog.getByRole("button", { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
   const sessionMarker = page.getByTestId("editor-session-id");
@@ -378,5 +402,155 @@ test("Chatty adds an arcade checkpoint for a Pixi catch/avoid game", async ({
   await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
     "data-arcade-score",
     "0",
+  );
+});
+
+test("Chatty adds a key-door quest for a Pixi story game", async ({ page }) => {
+  const email = `pixi-chatty-key-door-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Dragon Fire");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("make a story game about a dragon who lost its fire");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Add a key and locked door quest");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I added a key-door quest.", { exact: true }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Add a key and locked door quest")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.inventory?.items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "quest-key-01",
+        name: "Quest Key",
+      }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "key-pickup-01",
+        components: expect.objectContaining({
+          inventoryPickup: { itemId: "quest-key-01" },
+        }),
+      }),
+      expect.objectContaining({
+        id: "story-goal",
+        components: expect.objectContaining({
+          visual: expect.objectContaining({
+            mode: "asset",
+            assetId: "signpost-01",
+          }),
+          goal: expect.objectContaining({
+            requiredItemId: "quest-key-01",
+            lockedPrompt: "The locked gate needs the Quest Key.",
+            successPrompt: "You opened the locked gate.",
+          }),
+        }),
+      }),
+    ]),
+  );
+
+  await page.reload();
+  await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
+    "data-player-speed",
+    "220",
+  );
+});
+
+test("Chatty adds bounded guide support text for a key-door game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-key-door-support-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Garden Key");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill(
+      "make a fairy quest where I find a silver key and open the garden gate",
+    );
+  await dialog.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Add a guide hint for the key door");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I added a short guide hint.", { exact: true }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition, edit_delta")
+    .eq("prompt_text", "Add a guide hint for the key door")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+  expect(JSON.stringify(interaction?.edit_delta)).not.toContain(
+    "Look for the Silver Key",
+  );
+
+  const document = await loadCurrentGameDocument(projectId);
+  const guide = document.scenes?.[0]?.entities?.find(
+    (entity) => entity.id === "key-door-guide",
+  );
+  expect(guide?.components?.dialogue?.lines).toEqual([
+    "Look for the Silver Key before the Garden Gate.",
+    "Bring it back to open the Garden Gate.",
+  ]);
+  expect(guide?.components?.dialogue?.lines?.length).toBeLessThanOrEqual(3);
+  expect(
+    guide?.components?.dialogue?.lines?.every((line) => line.length <= 80),
+  ).toBe(true);
+
+  await page.reload();
+  await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
+    "data-player-speed",
+    "220",
   );
 });

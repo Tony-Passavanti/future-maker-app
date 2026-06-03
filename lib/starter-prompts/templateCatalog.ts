@@ -25,6 +25,29 @@ export const STARTER_TEMPLATE_CATALOG = [
     ],
   },
   {
+    id: "pixi-key-door-story-puzzle",
+    name: "Pixi Key-Door Story Puzzle",
+    availability: "available",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["story-adventure-rpg", "puzzle-logic"],
+    capabilityIds: [
+      "pixi-basic-interaction",
+      "pixi-basic-movement",
+      "pixi-bundled-asset-library",
+      "pixi-key-door-story-puzzle",
+      "pixi-top-down-adventure-shell",
+    ],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a small top-down story puzzle where the player finds one key, opens one locked gate, and finishes the quest.",
+    constraints: [
+      "Uses the current Pixi V1 top-down engine.",
+      "Keeps the first draft to one visible key and one item-gated goal.",
+      "Uses deterministic objective and locked-gate text.",
+      "Does not add child-authored dialogue, arbitrary puzzle rules, or persistent play progress.",
+    ],
+  },
+  {
     id: "pixi-top-down-adventure",
     name: "Pixi Top-Down Adventure",
     availability: "available",

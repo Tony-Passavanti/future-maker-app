@@ -190,6 +190,113 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps a key-door quest request to a bounded Pixi domain operation", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dragon Fire",
+      prompt: "make a story game about a dragon who lost its fire",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected supported starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Add a key and locked door quest.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I added a key-door quest.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "add-key-door-quest" }],
+      },
+    });
+  });
+
+  it("maps a missing existing key request to a bounded goal lock operation", async () => {
+    const result = await fakePixiChattyModelClient({
+      prompt: "Make the locked gate need the missing key.",
+      document: createDefaultGameDocument(),
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I made the locked gate need an existing key.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "set-goal-required-existing-item" }],
+      },
+    });
+  });
+
+  it("maps a key-door hint request to bounded generated support text", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Garden Key",
+      prompt:
+        "make a fairy quest where I find a silver key and open the garden gate",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected key-door starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Add a guide hint for the key door.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I added a short guide hint.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-key-door-support-text",
+            lines: [
+              "Look for the Silver Key before the Garden Gate.",
+              "Bring it back to open the Garden Gate.",
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it("does not automatically repair key-door loops from a Chatty prompt", async () => {
+    const document = createDefaultGameDocument();
+    document.inventory.items.push({
+      id: "moon-key",
+      name: "Moon Key",
+      assetId: "gem-01",
+    });
+    const goal = document.scenes[0].entities.find(
+      (entity) => entity.id === "northeast-exit",
+    );
+    if (!goal?.components.goal) {
+      throw new Error("Default document is missing the northeast goal.");
+    }
+    goal.components.goal = {
+      ...goal.components.goal,
+      requiredItemId: "moon-key",
+      lockedPrompt: "The locked gate needs the Moon Key.",
+    };
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Fix the locked gate key.",
+      document,
+    });
+
+    expect(result).toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
   it("returns a friendly decline for unsupported code requests", async () => {
     const result = await fakePixiChattyModelClient({
       prompt: "Write custom JavaScript code for the chest.",
@@ -209,6 +316,31 @@ describe("fakePixiChattyModelClient", () => {
         (operationSchema) => operationSchema.additionalProperties === false,
       ),
     ).toBe(true);
+    expect(
+      PIXI_CHATTY_OPERATION_TOOL_SCHEMA.properties.operations.items.oneOf,
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          properties: expect.objectContaining({
+            type: { const: "add-key-door-quest" },
+          }),
+        }),
+        expect.objectContaining({
+          properties: expect.objectContaining({
+            type: { const: "set-goal-required-existing-item" },
+          }),
+        }),
+        expect.objectContaining({
+          properties: expect.objectContaining({
+            type: { const: "set-key-door-support-text" },
+            lines: expect.objectContaining({
+              minItems: 1,
+              maxItems: 3,
+            }),
+          }),
+        }),
+      ]),
+    );
   });
 });
 
@@ -330,6 +462,131 @@ describe("pixiAnthropicChattyModelClient", () => {
     await expect(
       pixiAnthropicChattyModelClient({
         prompt: "Make many changes.",
+        document: createDefaultGameDocument(),
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("uses a generic reply for support text tool payloads", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: "Look for the Silver Key before the Garden Gate.",
+              },
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [
+                    {
+                      type: "set-key-door-support-text",
+                      lines: [
+                        "Look for the Silver Key before the Garden Gate.",
+                      ],
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Add a guide hint.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I added a short guide hint.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-key-door-support-text",
+            lines: ["Look for the Silver Key before the Garden Gate."],
+          },
+        ],
+      },
+    });
+  });
+
+  it("rejects repair operations from automatic Chatty tool payloads", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [
+                    {
+                      type: "repair-missing-key-for-goal",
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Fix the locked gate key.",
+        document: createDefaultGameDocument(),
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects unsafe support text from automatic Chatty tool payloads", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [
+                    {
+                      type: "set-key-door-support-text",
+                      lines: ["Visit https://example.com for the key."],
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Add a guide hint.",
         document: createDefaultGameDocument(),
       }),
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });

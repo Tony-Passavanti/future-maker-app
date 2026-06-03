@@ -5,8 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 3 final PR plus Phase 4 Slice S6 arcade
-checkpoint support.
+Reflects: starter prompt Phase 5 integration through Slice S7 final verification.
 
 ---
 
@@ -233,11 +232,33 @@ The current Pixi JSON editor surface shows:
   rocks spawn faster"; Chatty can add a bounded arcade checkpoint with requests
   such as "Add a checkpoint"; accepted edits save a new append-only document
   version, update the live arcade runtime, and persist after reload
-- a playable Pixi preview that exposes nearby interaction prompts and one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
+- a playable Pixi preview that exposes nearby interaction prompts, shows guide/sign dialogue lines after Enter, and supports one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
+- authored Pixi V1 documents can define `collectItem` inventory pickups and
+  item-gated goals; collecting the pickup adds its item to transient runtime
+  inventory, hides the pickup for that play session, and locked goals show a
+  deterministic prompt until the required item has been collected
+- Chatty can add one bounded key-door quest to an existing Pixi story game with
+  an unlocked goal; the edit adds a visible key pickup, adds a short inventory
+  item entry, makes the goal require that key, gives the goal a bundled gate
+  visual when available, saves a new append-only document version, and logs the
+  accepted interaction under the active editor session
+- Chatty can offer an explicit **Add visible key** repair when a locked goal is
+  missing a same-scene key source; after the child clicks the repair button, the
+  repair adds one visible key pickup when needed, creates the missing key
+  inventory item from an existing asset when needed, validates the repaired
+  document, saves a new append-only document version, and logs only structured
+  operation details
+- Chatty can add one to three short AI-generated guide support lines for an
+  existing playable key-door game; the model output is validated for count,
+  length, plain-text safety, and unsafe terms before saving, the existing
+  `ai_logging` and prompt-safety gates still run before the model call, and
+  logging records only structured text lengths rather than raw generated lines
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
-  validation message with smaller suggested changes; the live document stays
-  unchanged and no new saved version is appended
+  validation message with smaller suggested changes; if a key-door edit leaves
+  a locked gate without a reachable same-scene key, the feedback explains that
+  the gate needs a visible key; the live document stays unchanged and no new
+  saved version is appended
 - Chatty image-style prompts open the shared generated-image approval dialog; accepting promotes the private preview into public `game-assets` storage, adds a generated Pixi asset manifest entry, and places a decoration entity that references the asset by ID
 - an expandable History panel below Chatty that lists V1 document versions with
   a current marker and deterministic summaries such as "Created first game" or
@@ -271,7 +292,9 @@ It requires active `ai_logging` consent before calling the Pixi model adapter,
 runs the deterministic prompt safety filter before model calls, logs blocked
 prompts as encrypted safety events, logs accepted/unsupported responses as
 sanitized `ai_interaction` edit deltas, and persists accepted V1 document edits
-through `game_documents` / `game_document_versions`. Playwright runs with
+through `game_documents` / `game_document_versions`. Bounded key-door support
+text uses the same path and refuses unsafe, linked, oversized, or over-count
+model output before any document mutation or save. Playwright runs with
 `FMS_FAKE_CHATTY=1`, so supported requests such as "Make the character move
 faster" are deterministic and do not call Anthropic. The focused validation
 feedback E2E also sets `FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS=1` so fake-only
@@ -320,9 +343,11 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   server-side and still rejects another child's project.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
   submits a V1 Chatty speed request plus arcade lives, timer, and difficulty
-  requests, verifies the live preview or saved document updates, verifies
-  accepted interaction logging under the active session, and verifies the edits
-  persist after reload.
+  requests, plus key-door quest and bounded support-text requests for story
+  games; verifies the live preview or saved document updates, verifies accepted
+  interaction logging under the active session, verifies raw generated support
+  lines are not stored in `edit_delta`, and verifies the edits persist after
+  reload.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
   submits a V1 Chatty treasure-chest request, verifies the created chest starts
   closed with a nearby Pixi prompt, opens it from the playable preview, and
@@ -343,18 +368,30 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   submits one valid V1 Chatty scene edit, submits a second invalid scene edit,
   verifies safe validation guidance, and verifies no additional document version
   is saved.
+- Unit: `npx vitest run lib/game-engine/chattyValidationFeedback.test.ts` -
+  verifies missing key-door item-source issues map to child-safe locked-gate
+  guidance while unrelated invalid edits keep the generic validation message.
+- Unit/component: `npx vitest run lib/game-engine/supportText.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/PixiChattyPanel.test.tsx` -
+  verifies bounded support-text safety, the bounded key-door repair operation,
+  domain conversion, fake Chatty does not auto-repair, the closed tool-schema
+  entries, and the explicit repair button confirmation path.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
   the starter Pixi canvas mounts with the bundled visual assets, uses the
   quarter-map camera viewport, follows player movement, and has no Pixi asset
   texture-load warnings.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
-  references, including bounded catch/avoid arcade loop, timer, spawner, and
-  difficulty primitives.
+  references, including bounded catch/avoid arcade loop, timer, spawner,
+  difficulty primitives, inventory pickup references, and locked-goal item
+  availability validation.
 - Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
   walkability blocks boundary and water movement without terrain blocker
-  entities, and verifies catch/avoid arcade runtime score, lives, timer,
-  deterministic spawners, difficulty tuning, game-over, and retry behavior.
+  entities, verifies catch/avoid arcade runtime score, lives, timer,
+  deterministic spawners, difficulty tuning, game-over, and retry behavior, and
+  verifies locked goals require collected inventory before completion.
+- Unit: `npx vitest run lib/game-engine/operations.test.ts` - verifies V1
+  document operations can atomically add inventory items, inventory pickups, and
+  item-gated goals without mutating the source document.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
   frame emits manifest-backed terrain/starter entity asset items and resolves
   player animation frames from the active document asset manifest.
@@ -470,6 +507,8 @@ Reached via the **Play** button on `/my-account`. Lists the active child's proje
 
 The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with **Game name** and **Starter prompt** fields. Supported safe top-down story-adventure prompts create the first project with the submitted game name and redirect into the editor at `/games/[id]`; deterministic support covers small rescue, find, collect, help, explore, and return-object variants. Supported story prompts seed a simplified prompt-built V1 document with one prompt-shaped scene, helper NPC, quest item, goal, non-rendered scene exit, and solid edge boundaries instead of carrying forward the old Forest Crossing sample structure.
 
+The first supported key-door story-puzzle prompt shape is narrow: prompts like "make a game where I find a key to unlock a door", "make a fairy quest where I find a silver key and open the garden gate", "make a tiny dungeon where I collect a key and escape", and "make a treasure room with a locked door and a clue" create a `pixi-key-door-story-puzzle` V1 document. The generated starter uses one visible `collectItem` key pickup, one locked goal that requires the runtime-only key, deterministic objective/locked-gate text, and the existing Pixi V1 editor/runtime path. After creation, Chatty can add bounded guide support text through the normal consent-gated model path. Broader puzzle systems, arbitrary button logic, child-authored dialogue, persistent play progress, and live-AI starter interpretation remain deferred.
+
 The first supported arcade prompt shape is narrow: prompts like "catch falling stars and avoid rocks" and the representative corpus prompt "make a game where i move a basket to catch eggs but not rocks" create a `pixi-catch-avoid-arcade` V1 document. The generated arcade starter uses the existing Pixi V1 editor/runtime path with an enabled `arcade-loop`, score, lives, retry, normal difficulty, deterministic spawners for one falling catch object and one falling avoid object, and bundled starter assets. Timer-specific starter prompt interpretation, leaderboard, sharing, and live-AI starter interpretation requests still remain deferred; checkpoints are available as a bounded Chatty edit after an arcade game exists.
 
 A constrained or deferred prompt keeps the modal open, displays the starter classification, and lets the user edit the prompt. Each populated card has an **Open editor** link to its project's editor.
@@ -478,8 +517,8 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 
 **How to test**
 
-- Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first catch/avoid arcade prompt shape, prompt-shaped starter documents, and constrained, deferred, blocked, and unknown-safe retry behavior.
-- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, starter-modal classification, supported story starter creation, and supported arcade starter creation cases.
+- Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, the first catch/avoid arcade prompt shape, prompt-shaped starter documents, and constrained, deferred, blocked, and unknown-safe retry behavior.
+- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, starter-modal classification, supported story starter creation, supported key-door starter creation, and supported arcade starter creation cases.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.
 
 ### Event logging - `logEvent` (slices C1 + C2/F1 + C3/F2 + F5)

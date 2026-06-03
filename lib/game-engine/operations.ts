@@ -1,4 +1,5 @@
 import { normalizeGameDocument } from "./document";
+import { parseSupportTextLines } from "./supportText";
 import type {
   AssetVisualComponent,
   GameDocument,
@@ -38,11 +39,14 @@ export const applyGameDocumentOperation = (
   operation: GameDocumentOperation,
 ): GameDocumentResult => {
   const normalizedSource = normalizeGameDocument(source);
-  if (!normalizedSource.ok) {
+  if (!normalizedSource.ok && !isRepairMissingKeyForGoalOperation(operation)) {
     return normalizedSource;
   }
 
-  const issues = validateOperation(normalizedSource.document, operation);
+  const sourceDocument = normalizedSource.ok
+    ? normalizedSource.document
+    : source;
+  const issues = validateOperation(sourceDocument, operation);
   if (issues.length > 0) {
     return {
       ok: false,
@@ -50,7 +54,7 @@ export const applyGameDocumentOperation = (
     };
   }
 
-  const document = cloneGameDocument(normalizedSource.document);
+  const document = cloneGameDocument(sourceDocument);
   applyValidatedOperation(document, operation);
   const normalized = normalizeGameDocument(document);
 
@@ -69,11 +73,6 @@ export const applyGameDocumentOperations = (
   source: GameDocument,
   envelope: GameDocumentOperationEnvelope,
 ): GameDocumentResult => {
-  const normalizedSource = normalizeGameDocument(source);
-  if (!normalizedSource.ok) {
-    return normalizedSource;
-  }
-
   if (envelope.schemaVersion !== 1) {
     return {
       ok: false,
@@ -87,7 +86,12 @@ export const applyGameDocumentOperations = (
     };
   }
 
-  let document = normalizedSource.document;
+  const normalizedSource = normalizeGameDocument(source);
+  if (!normalizedSource.ok && !isSingleRepairEnvelope(envelope)) {
+    return normalizedSource;
+  }
+
+  let document = normalizedSource.ok ? normalizedSource.document : source;
   const summary: string[] = [];
 
   for (const [index, operation] of envelope.operations.entries()) {
@@ -126,6 +130,19 @@ export const applyGameDocumentOperations = (
     summary,
   };
 };
+
+const isSingleRepairEnvelope = (
+  envelope: GameDocumentOperationEnvelope,
+): boolean =>
+  envelope.operations.length === 1 &&
+  isRepairMissingKeyForGoalOperation(envelope.operations[0]);
+
+const isRepairMissingKeyForGoalOperation = (
+  operation: GameDocumentOperation,
+): operation is Extract<
+  GameDocumentOperation,
+  { type: "repair-missing-key-for-goal" }
+> => operation.type === "repair-missing-key-for-goal";
 
 const applyValidatedOperation = (
   document: GameDocument,
@@ -168,7 +185,9 @@ const applyValidatedOperation = (
     }
     case "set-arcade-difficulty": {
       const arcadeSystem = findArcadeLoopSystem(document);
-      arcadeSystem.difficulty = { ...ARCADE_DIFFICULTY_PRESETS[operation.preset] };
+      arcadeSystem.difficulty = {
+        ...ARCADE_DIFFICULTY_PRESETS[operation.preset],
+      };
       return;
     }
     case "set-arcade-spawn-rate": {
@@ -266,6 +285,161 @@ const applyValidatedOperation = (
         },
       });
       return;
+    case "add-inventory-pickup": {
+      const item = findInventoryItem(document, operation.itemId);
+      findScene(document, operation.sceneId).entities.push({
+        id: operation.entityId,
+        name: item.name,
+        kind: "item",
+        components: {
+          transform: {
+            position: { ...operation.position },
+            size: { width: 32, height: 32 },
+            layer: 10,
+          },
+          visual: {
+            mode: "asset",
+            assetId: item.assetId,
+            opacity: 1,
+          },
+          collider: {
+            shape: "rectangle",
+            offset: { x: 0, y: 0 },
+            isTrigger: true,
+          },
+          interaction: {
+            prompt: operation.prompt,
+            action: "collectItem",
+          },
+          inventoryPickup: {
+            itemId: operation.itemId,
+          },
+        },
+      });
+      return;
+    }
+    case "set-goal-required-item": {
+      const goal = findEntityInScene(
+        document,
+        operation.sceneId,
+        operation.entityId,
+      );
+      if (operation.visualAssetId) {
+        goal.components.visual = {
+          mode: "asset",
+          assetId: operation.visualAssetId,
+          opacity: goal.components.visual?.opacity ?? 1,
+        };
+      }
+      goal.components.goal = {
+        ...goal.components.goal,
+        requiredItemId: operation.requiredItemId,
+        lockedPrompt: operation.lockedPrompt,
+        ...(operation.successPrompt === undefined
+          ? {}
+          : { successPrompt: operation.successPrompt }),
+      };
+      return;
+    }
+    case "repair-missing-key-for-goal": {
+      const goal = findEntityInScene(
+        document,
+        operation.sceneId,
+        operation.entityId,
+      );
+      const requiredItemId =
+        operation.requiredItemId ?? goal.components.goal?.requiredItemId;
+      if (!requiredItemId) {
+        throw new Error("Goal required item was validated but not found.");
+      }
+      const scene = findScene(document, operation.sceneId);
+      if (operation.requiredItemId) {
+        goal.components.goal = {
+          ...goal.components.goal,
+          requiredItemId: operation.requiredItemId,
+          lockedPrompt: operation.lockedPrompt,
+          ...(operation.successPrompt === undefined
+            ? {}
+            : { successPrompt: operation.successPrompt }),
+        };
+        if (operation.visualAssetId) {
+          goal.components.visual = {
+            mode: "asset",
+            assetId: operation.visualAssetId,
+            opacity: goal.components.visual?.opacity ?? 1,
+          };
+        }
+      }
+      if (
+        !document.inventory.items.some((item) => item.id === requiredItemId)
+      ) {
+        if (!operation.itemName || !operation.assetId) {
+          throw new Error("Repair item details were validated but not found.");
+        }
+
+        document.inventory.items.push({
+          id: requiredItemId,
+          name: operation.itemName,
+          assetId: operation.assetId,
+        });
+      }
+      const item = findInventoryItem(document, requiredItemId);
+      if (hasInventoryItemSourceInScene(scene, requiredItemId)) {
+        return;
+      }
+      if (
+        !operation.pickupEntityId ||
+        !operation.position ||
+        !operation.prompt
+      ) {
+        throw new Error("Repair pickup details were validated but not found.");
+      }
+      scene.entities.push({
+        id: operation.pickupEntityId,
+        name: item.name,
+        kind: "item",
+        components: {
+          transform: {
+            position: { ...operation.position },
+            size: { width: 32, height: 32 },
+            layer: 10,
+          },
+          visual: {
+            mode: "asset",
+            assetId: item.assetId,
+            opacity: 1,
+          },
+          collider: {
+            shape: "rectangle",
+            offset: { x: 0, y: 0 },
+            isTrigger: true,
+          },
+          interaction: {
+            prompt: operation.prompt,
+            action: "collectItem",
+          },
+          inventoryPickup: {
+            itemId: requiredItemId,
+          },
+        },
+      });
+      return;
+    }
+    case "set-dialogue-lines": {
+      const entity = findEntityInScene(
+        document,
+        operation.sceneId,
+        operation.entityId,
+      );
+      const parsedLines = parseSupportTextLines(operation.lines);
+      if (!parsedLines.ok) {
+        throw new Error("Dialogue lines were validated but not found.");
+      }
+      entity.components.dialogue = {
+        lines: parsedLines.lines,
+      };
+      return;
+    }
     case "add-scene-from-template":
       document.scenes.push(createSceneFromTemplate(document, operation));
       return;
@@ -337,7 +511,16 @@ const validateOperation = (
 ): GameDocumentIssue[] => {
   const normalized = normalizeGameDocument(document);
   if (!normalized.ok) {
-    return normalized.issues;
+    if (!isRepairMissingKeyForGoalOperation(operation)) {
+      return normalized.issues;
+    }
+
+    const blockingIssues = normalized.issues.filter(
+      (issue) => !isRepairableMissingKeyGoalIssue(document, operation, issue),
+    );
+    if (blockingIssues.length > 0) {
+      return normalized.issues;
+    }
   }
 
   switch (operation.type) {
@@ -397,7 +580,11 @@ const validateOperation = (
           "checkpointId",
         ),
         ...validateId(operation.checkpointId, "checkpointId"),
-        ...validateUniqueSpawnId(document, operation.sceneId, operation.spawnId),
+        ...validateUniqueSpawnId(
+          document,
+          operation.sceneId,
+          operation.spawnId,
+        ),
         ...validateId(operation.spawnId, "spawnId"),
         ...validatePosition(operation.position, "position"),
         ...validateSize(operation.size, "size"),
@@ -423,6 +610,82 @@ const validateOperation = (
         ...validateNonEmptyString(operation.prompt, "prompt"),
         ...validateRewardItemIds(document, operation.rewardItemIds),
       ];
+    case "add-inventory-pickup":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateUniqueEntityId(document, operation.entityId),
+        ...validateId(operation.entityId, "entityId"),
+        ...validateInventoryItemId(document, operation.itemId),
+        ...validatePosition(operation.position, "position"),
+        ...validateNonEmptyString(operation.prompt, "prompt"),
+      ];
+    case "set-goal-required-item":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateEntityIdInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...validateGoalEntityInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...validateInventoryItemId(
+          document,
+          operation.requiredItemId,
+          "requiredItemId",
+        ),
+        ...validateNonEmptyString(operation.lockedPrompt, "lockedPrompt"),
+        ...(operation.successPrompt === undefined
+          ? []
+          : validateNonEmptyString(operation.successPrompt, "successPrompt")),
+        ...(operation.visualAssetId === undefined
+          ? []
+          : validateAssetId(
+              document,
+              operation.visualAssetId,
+              "visualAssetId",
+            )),
+      ];
+    case "repair-missing-key-for-goal":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateEntityIdInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...validateGoalEntityInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...validateRepairGoalRequiredItem(
+          document,
+          operation.sceneId,
+          operation.entityId,
+          operation,
+        ),
+      ];
+    case "set-dialogue-lines": {
+      const parsedLines = parseSupportTextLines(operation.lines);
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateEntityIdInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...validateDialogueEntityInScene(
+          document,
+          operation.sceneId,
+          operation.entityId,
+        ),
+        ...(parsedLines.ok ? [] : parsedLines.issues),
+      ];
+    }
     case "add-scene-from-template":
       return [
         ...validateUniqueSceneId(document, operation.sceneId),
@@ -671,6 +934,231 @@ const validateUniqueInventoryItemId = (
       ]
     : [];
 
+const validateInventoryItemId = (
+  document: GameDocument,
+  itemId: string,
+  path = "itemId",
+): GameDocumentIssue[] => {
+  const idIssues = validateId(itemId, path);
+  if (idIssues.length > 0) {
+    return idIssues;
+  }
+
+  return document.inventory.items.some((item) => item.id === itemId)
+    ? []
+    : [
+        {
+          path,
+          code: "missing_reference",
+          message: "Operation item id must reference an inventory item.",
+        },
+      ];
+};
+
+const validateGoalEntityInScene = (
+  document: GameDocument,
+  sceneId: string,
+  entityId: string,
+): GameDocumentIssue[] => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  const entity = scene?.entities.find((candidate) => candidate.id === entityId);
+  if (!scene || !entity) {
+    return [];
+  }
+
+  return entity.components.goal
+    ? []
+    : [
+        {
+          path: "entityId",
+          code: "missing_component",
+          message: "Operation entity must include a goal component.",
+        },
+      ];
+};
+
+const validateDialogueEntityInScene = (
+  document: GameDocument,
+  sceneId: string,
+  entityId: string,
+): GameDocumentIssue[] => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  const entity = scene?.entities.find((candidate) => candidate.id === entityId);
+  if (!scene || !entity) {
+    return [];
+  }
+
+  return entity.components.dialogue &&
+    entity.components.interaction?.action === "showDialogue"
+    ? []
+    : [
+        {
+          path: "entityId",
+          code: "missing_component",
+          message:
+            "Operation entity must include showDialogue interaction and dialogue.",
+        },
+      ];
+};
+
+const validateRepairGoalRequiredItem = (
+  document: GameDocument,
+  sceneId: string,
+  entityId: string,
+  operation: Extract<
+    GameDocumentOperation,
+    { type: "repair-missing-key-for-goal" }
+  >,
+): GameDocumentIssue[] => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  const entity = scene?.entities.find((candidate) => candidate.id === entityId);
+  const existingRequiredItemId = entity?.components.goal?.requiredItemId;
+  const requiredItemId = operation.requiredItemId ?? existingRequiredItemId;
+  if (!scene || !entity || !entity.components.goal) {
+    return [];
+  }
+
+  if (!requiredItemId) {
+    return [
+      {
+        path: "entityId",
+        code: "missing_component",
+        message: "Repair goal must include an inventory item.",
+      },
+    ];
+  }
+
+  const issues: GameDocumentIssue[] = [];
+  if (
+    existingRequiredItemId &&
+    operation.requiredItemId &&
+    operation.requiredItemId !== existingRequiredItemId
+  ) {
+    issues.push({
+      path: "requiredItemId",
+      code: "invalid_value",
+      message: "Repair requiredItemId must match the existing goal item.",
+    });
+  }
+  if (operation.requiredItemId) {
+    issues.push(
+      ...validateId(operation.requiredItemId, "requiredItemId"),
+      ...(operation.lockedPrompt === undefined
+        ? [
+            {
+              path: "lockedPrompt",
+              code: "missing_value",
+              message:
+                "Repair lockedPrompt is required when setting a goal key.",
+            } satisfies GameDocumentIssue,
+          ]
+        : validateNonEmptyString(operation.lockedPrompt, "lockedPrompt")),
+      ...(operation.successPrompt === undefined
+        ? []
+        : validateNonEmptyString(operation.successPrompt, "successPrompt")),
+      ...(operation.visualAssetId === undefined
+        ? []
+        : validateAssetId(document, operation.visualAssetId, "visualAssetId")),
+    );
+  }
+
+  const itemExists = document.inventory.items.some(
+    (item) => item.id === requiredItemId,
+  );
+  const hasSameSceneSource = hasInventoryItemSourceInScene(
+    scene,
+    requiredItemId,
+  );
+
+  if (!existingRequiredItemId && operation.requiredItemId && itemExists) {
+    if (hasSameSceneSource) {
+      issues.push({
+        path: "requiredItemId",
+        code: "invalid_value",
+        message: "Repair proposal item must be unavailable in the goal scene.",
+      });
+    }
+  }
+
+  if (existingRequiredItemId && itemExists && hasSameSceneSource) {
+    return [
+      {
+        path: "entityId",
+        code: "invalid_value",
+        message: "Repair goal already has a same-scene item source.",
+      },
+    ];
+  }
+
+  if (!itemExists) {
+    issues.push(
+      ...(operation.itemName === undefined
+        ? [
+            {
+              path: "itemName",
+              code: "missing_value",
+              message:
+                "Repair itemName is required when the key item is missing.",
+            } satisfies GameDocumentIssue,
+          ]
+        : validateNonEmptyString(operation.itemName, "itemName")),
+      ...(operation.assetId === undefined
+        ? [
+            {
+              path: "assetId",
+              code: "missing_value",
+              message:
+                "Repair assetId is required when the key item is missing.",
+            } satisfies GameDocumentIssue,
+          ]
+        : validateAssetId(document, operation.assetId, "assetId")),
+    );
+  }
+
+  if (!hasSameSceneSource) {
+    issues.push(
+      ...(operation.pickupEntityId === undefined
+        ? [
+            {
+              path: "pickupEntityId",
+              code: "missing_value",
+              message:
+                "Repair pickupEntityId is required when the key is not placed.",
+            } satisfies GameDocumentIssue,
+          ]
+        : [
+            ...validateUniqueEntityId(
+              document,
+              operation.pickupEntityId,
+              "pickupEntityId",
+            ),
+            ...validateId(operation.pickupEntityId, "pickupEntityId"),
+          ]),
+      ...(operation.position === undefined
+        ? [
+            {
+              path: "position",
+              code: "missing_value",
+              message:
+                "Repair position is required when the key is not placed.",
+            } satisfies GameDocumentIssue,
+          ]
+        : validatePosition(operation.position, "position")),
+      ...(operation.prompt === undefined
+        ? [
+            {
+              path: "prompt",
+              code: "missing_value",
+              message: "Repair prompt is required when the key is not placed.",
+            } satisfies GameDocumentIssue,
+          ]
+        : validateNonEmptyString(operation.prompt, "prompt")),
+    );
+  }
+
+  return issues;
+};
+
 const validateRewardItemIds = (
   document: GameDocument,
   rewardItemIds: string[],
@@ -801,8 +1289,7 @@ const validateArcadeTimerEndBehavior = (
         {
           path,
           code: "invalid_value",
-          message:
-            "Operation timer endBehavior must be complete or game-over.",
+          message: "Operation timer endBehavior must be complete or game-over.",
         },
       ];
 
@@ -1203,6 +1690,115 @@ const findEntityInScene = (
   return entity;
 };
 
+const findInventoryItem = (
+  document: GameDocument,
+  itemId: string,
+): GameDocument["inventory"]["items"][number] => {
+  const item = document.inventory.items.find(
+    (candidate) => candidate.id === itemId,
+  );
+  if (!item) {
+    throw new Error(`Inventory item ${itemId} was validated but not found.`);
+  }
+
+  return item;
+};
+
+const isRepairableMissingKeyGoalIssue = (
+  document: GameDocument,
+  operation: Extract<
+    GameDocumentOperation,
+    { type: "repair-missing-key-for-goal" }
+  >,
+  issue: GameDocumentIssue,
+): boolean => {
+  const requiredItemPath = goalRequiredItemPath(
+    document,
+    operation.sceneId,
+    operation.entityId,
+  );
+  const requiredItemId = goalRequiredItemId(
+    document,
+    operation.sceneId,
+    operation.entityId,
+  );
+  const sourceItemPaths = requiredItemId
+    ? inventoryItemSourcePaths(document, operation.sceneId, requiredItemId)
+    : [];
+
+  return (
+    (issue.path === requiredItemPath &&
+      (issue.code === "missing_required_item_source" ||
+        issue.code === "missing_reference")) ||
+    (issue.code === "missing_reference" && sourceItemPaths.includes(issue.path))
+  );
+};
+
+const goalRequiredItemId = (
+  document: GameDocument,
+  sceneId: string,
+  entityId: string,
+): string | null => {
+  const scene = document.scenes.find((candidate) => candidate.id === sceneId);
+  const entity = scene?.entities.find((candidate) => candidate.id === entityId);
+  return entity?.components.goal?.requiredItemId ?? null;
+};
+
+const goalRequiredItemPath = (
+  document: GameDocument,
+  sceneId: string,
+  entityId: string,
+): string | null => {
+  const sceneIndex = document.scenes.findIndex((scene) => scene.id === sceneId);
+  const entityIndex =
+    sceneIndex >= 0
+      ? document.scenes[sceneIndex].entities.findIndex(
+          (entity) => entity.id === entityId,
+        )
+      : -1;
+
+  return sceneIndex >= 0 && entityIndex >= 0
+    ? `scenes[${sceneIndex}].entities[${entityIndex}].components.goal.requiredItemId`
+    : null;
+};
+
+const inventoryItemSourcePaths = (
+  document: GameDocument,
+  sceneId: string,
+  itemId: string,
+): string[] => {
+  const sceneIndex = document.scenes.findIndex((scene) => scene.id === sceneId);
+  if (sceneIndex < 0) {
+    return [];
+  }
+
+  return document.scenes[sceneIndex].entities.flatMap((entity, entityIndex) => [
+    ...(entity.components.inventoryPickup?.itemId === itemId
+      ? [
+          `scenes[${sceneIndex}].entities[${entityIndex}].components.inventoryPickup.itemId`,
+        ]
+      : []),
+    ...(entity.components.container?.rewardItemIds.flatMap(
+      (rewardItemId, rewardIndex) =>
+        rewardItemId === itemId
+          ? [
+              `scenes[${sceneIndex}].entities[${entityIndex}].components.container.rewardItemIds[${rewardIndex}]`,
+            ]
+          : [],
+    ) ?? []),
+  ]);
+};
+
+const hasInventoryItemSourceInScene = (
+  scene: GameScene,
+  itemId: string,
+): boolean =>
+  scene.entities.some(
+    (entity) =>
+      entity.components.inventoryPickup?.itemId === itemId ||
+      entity.components.container?.rewardItemIds.includes(itemId),
+  );
+
 const findPlayerControlEntity = (
   document: GameDocument,
   entityId: string | undefined,
@@ -1261,6 +1857,14 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Added inventory item ${operation.itemId}.`;
     case "add-container":
       return `Added container ${operation.entityId}.`;
+    case "add-inventory-pickup":
+      return `Added inventory pickup ${operation.entityId}.`;
+    case "set-goal-required-item":
+      return `Set goal ${operation.entityId} required item.`;
+    case "repair-missing-key-for-goal":
+      return `Repaired key source for goal ${operation.entityId}.`;
+    case "set-dialogue-lines":
+      return `Set dialogue lines for ${operation.entityId}.`;
     case "add-scene-from-template":
       return `Added scene ${operation.sceneId}.`;
     case "connect-scenes":
@@ -1372,9 +1976,16 @@ const cloneComponents = (
     ? { fallingMotion: { ...components.fallingMotion } }
     : {}),
   ...(components.spawner
-    ? { spawner: { ...components.spawner, lanes: [...components.spawner.lanes] } }
+    ? {
+        spawner: {
+          ...components.spawner,
+          lanes: [...components.spawner.lanes],
+        },
+      }
     : {}),
-  ...(components.checkpoint ? { checkpoint: { ...components.checkpoint } } : {}),
+  ...(components.checkpoint
+    ? { checkpoint: { ...components.checkpoint } }
+    : {}),
   ...(components.interaction
     ? { interaction: { ...components.interaction } }
     : {}),
@@ -1385,6 +1996,9 @@ const cloneComponents = (
           rewardItemIds: [...components.container.rewardItemIds],
         },
       }
+    : {}),
+  ...(components.inventoryPickup
+    ? { inventoryPickup: { ...components.inventoryPickup } }
     : {}),
   ...(components.dialogue
     ? { dialogue: { lines: [...components.dialogue.lines] } }

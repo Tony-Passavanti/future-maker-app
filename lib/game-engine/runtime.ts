@@ -65,6 +65,7 @@ export const createRuntimeState = (
     collectedItemIds: new Set<string>(),
     openedInteractionIds: new Set<string>(),
     interactionTargetId: null,
+    activeDialogueTargetId: null,
     activePrompt: null,
     completed: false,
     ...(arcadeSystem
@@ -421,8 +422,7 @@ const updateArcadeSpawners = (
     return;
   }
 
-  const spawnRateMultiplier =
-    arcadeSystem.difficulty?.spawnRateMultiplier ?? 1;
+  const spawnRateMultiplier = arcadeSystem.difficulty?.spawnRateMultiplier ?? 1;
 
   for (const entity of scene.entities) {
     const spawner = entity.components.spawner;
@@ -476,8 +476,7 @@ const updateFallingMotion = (
     }
 
     const nextY =
-      runtimeEntity.position.y +
-      motion.speedY * speedMultiplier * deltaSeconds;
+      runtimeEntity.position.y + motion.speedY * speedMultiplier * deltaSeconds;
     if (nextY > motion.bottomY) {
       runtimeEntity.position = { x: motion.laneX, y: motion.resetY };
       runtimeEntity.active = entity.components.spawner ? false : true;
@@ -609,6 +608,17 @@ const processTriggers = (
 
     if (entity.components.goal) {
       if (
+        entity.components.goal.requiredItemId &&
+        !runtime.collectedItemIds.has(entity.components.goal.requiredItemId)
+      ) {
+        runtime.interactionTargetId = entity.id;
+        runtime.activePrompt =
+          entity.components.goal.lockedPrompt ??
+          "Find the required item first.";
+        continue;
+      }
+
+      if (
         entity.components.goal.targetSceneId &&
         transitionToScene(
           document,
@@ -668,6 +678,7 @@ const processTriggers = (
       runtime.status = "ready";
       runtime.completed = false;
       runtime.interactionTargetId = null;
+      runtime.activeDialogueTargetId = null;
       runtime.activePrompt = null;
       return;
     }
@@ -695,12 +706,18 @@ const processTriggers = (
   }
 
   if (!nearestInteraction) {
+    runtime.activeDialogueTargetId = null;
     return;
   }
 
   const interaction = nearestInteraction.entity.components.interaction;
   if (!interaction) {
+    runtime.activeDialogueTargetId = null;
     return;
+  }
+
+  if (runtime.activeDialogueTargetId !== nearestInteraction.entity.id) {
+    runtime.activeDialogueTargetId = null;
   }
 
   if (
@@ -708,6 +725,7 @@ const processTriggers = (
     interaction.action === "openContainer" &&
     nearestInteraction.entity.components.container
   ) {
+    runtime.activeDialogueTargetId = null;
     runtime.openedInteractionIds.add(nearestInteraction.entity.id);
     for (const itemId of nearestInteraction.entity.components.container
       .rewardItemIds) {
@@ -716,9 +734,46 @@ const processTriggers = (
     return;
   }
 
+  if (
+    interact &&
+    interaction.action === "collectItem" &&
+    nearestInteraction.entity.components.inventoryPickup
+  ) {
+    runtime.activeDialogueTargetId = null;
+    runtime.collectedEntityIds.add(nearestInteraction.entity.id);
+    runtime.collectedItemIds.add(
+      nearestInteraction.entity.components.inventoryPickup.itemId,
+    );
+    const runtimeEntity = runtime.entitiesById[nearestInteraction.entity.id];
+    if (runtimeEntity) {
+      runtimeEntity.active = false;
+    }
+    return;
+  }
+
+  if (
+    interact &&
+    interaction.action === "showDialogue" &&
+    nearestInteraction.entity.components.dialogue
+  ) {
+    runtime.interactionTargetId = nearestInteraction.entity.id;
+    runtime.activeDialogueTargetId = nearestInteraction.entity.id;
+    runtime.activePrompt = formatDialogueLines(
+      nearestInteraction.entity.components.dialogue.lines,
+    );
+    return;
+  }
+
   runtime.interactionTargetId = nearestInteraction.entity.id;
-  runtime.activePrompt = interaction.prompt;
+  runtime.activePrompt =
+    runtime.activeDialogueTargetId === nearestInteraction.entity.id &&
+    interaction.action === "showDialogue" &&
+    nearestInteraction.entity.components.dialogue
+      ? formatDialogueLines(nearestInteraction.entity.components.dialogue.lines)
+      : interaction.prompt;
 };
+
+const formatDialogueLines = (lines: string[]): string => lines.join("\n");
 
 const applyCheckpointSpawn = (
   document: GameDocument,
@@ -749,7 +804,8 @@ const applyCheckpointSpawn = (
     jumpElapsedMs: 0,
   };
   runtime.entitiesById[player.id] =
-    runtime.entitiesById[player.id] ?? createRuntimeEntityState(scene.id, player);
+    runtime.entitiesById[player.id] ??
+    createRuntimeEntityState(scene.id, player);
   runtime.entitiesById[player.id].position = { ...spawn.position };
   runtime.entitiesById[player.id].active = true;
 
@@ -880,6 +936,7 @@ const transitionToScene = (
   runtime.status = "playing";
   runtime.completed = false;
   runtime.interactionTargetId = null;
+  runtime.activeDialogueTargetId = null;
   runtime.activePrompt = null;
   runtime.player = {
     position: { ...targetSpawn.position },

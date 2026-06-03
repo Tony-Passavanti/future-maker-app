@@ -154,6 +154,51 @@ export const summarizeGameDocumentOperation = (
         open_asset_id: operation.openAssetId,
         reward_count: operation.rewardItemIds.length,
       };
+    case "add-inventory-pickup":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        item_id: operation.itemId,
+      };
+    case "set-goal-required-item":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        required_item_id: operation.requiredItemId,
+        locked_prompt_length: operation.lockedPrompt.trim().length,
+        ...(operation.successPrompt
+          ? { success_prompt_length: operation.successPrompt.trim().length }
+          : {}),
+      };
+    case "repair-missing-key-for-goal":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        ...(operation.requiredItemId
+          ? { required_item_id: operation.requiredItemId, sets_goal_key: true }
+          : {}),
+        ...(operation.pickupEntityId
+          ? { pickup_entity_id: operation.pickupEntityId }
+          : {}),
+        ...(operation.prompt
+          ? { prompt_length: operation.prompt.trim().length }
+          : {}),
+        adds_item: Boolean(operation.itemName && operation.assetId),
+        ...(operation.assetId ? { asset_id: operation.assetId } : {}),
+      };
+    case "set-dialogue-lines":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        line_count: operation.lines.length,
+        max_line_length: Math.max(
+          ...operation.lines.map((line) => line.trim().length),
+        ),
+        total_text_length: operation.lines.reduce(
+          (total, line) => total + line.trim().length,
+          0,
+        ),
+      };
     case "add-scene-from-template":
       return {
         scene_id: operation.sceneId,

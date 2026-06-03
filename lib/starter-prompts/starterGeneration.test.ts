@@ -100,6 +100,204 @@ describe("starter prompt deterministic generation", () => {
     }
   });
 
+  it("creates a key-door story puzzle starter", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Garden Key",
+      prompt:
+        "make a fairy quest where I find a silver key and open the garden gate",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected key-door story prompt to create a document.");
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "story-adventure-rpg",
+        safetyDisposition: "allowed",
+        templateId: "pixi-key-door-story-puzzle",
+        capabilityIds: expect.arrayContaining(["pixi-key-door-story-puzzle"]),
+      }),
+    );
+    expect(outcome.document.metadata.template).toBe(
+      "pixi-key-door-story-puzzle",
+    );
+    expect(JSON.stringify(outcome.document)).not.toContain("find a silver key");
+    expect(outcome.document.inventory.items).toContainEqual(
+      expect.objectContaining({
+        id: "quest-key",
+        name: "Silver Key",
+        assetId: "gem-01",
+      }),
+    );
+
+    const scene = outcome.document.scenes[0];
+    expect(scene?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "key-pickup",
+          kind: "item",
+          name: "Silver Key",
+          components: expect.objectContaining({
+            interaction: {
+              prompt: "Pick up Silver Key",
+              action: "collectItem",
+            },
+            inventoryPickup: {
+              itemId: "quest-key",
+            },
+          }),
+        }),
+        expect.objectContaining({
+          id: "locked-gate",
+          kind: "goal",
+          name: "Garden Gate",
+          components: expect.objectContaining({
+            visual: {
+              mode: "asset",
+              assetId: "signpost-01",
+              opacity: 1,
+            },
+            goal: expect.objectContaining({
+              requiredItemId: "quest-key",
+              lockedPrompt: "The Garden Gate needs the Silver Key.",
+            }),
+          }),
+        }),
+      ]),
+    );
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const lockedRuntime = createRuntimeState(normalized.document);
+    lockedRuntime.entitiesById.player.position = { x: 536, y: 200 };
+
+    const afterLockedGate = stepRuntime(normalized.document, lockedRuntime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterLockedGate.completed).toBe(false);
+    expect(afterLockedGate.activePrompt).toBe(
+      "The Garden Gate needs the Silver Key.",
+    );
+
+    const pickupRuntime = createRuntimeState(normalized.document);
+    pickupRuntime.entitiesById.player.position = { x: 320, y: 224 };
+
+    const afterPickup = stepRuntime(normalized.document, pickupRuntime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: true,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterPickup.collectedItemIds).toEqual(new Set(["quest-key"]));
+    expect(afterPickup.entitiesById["key-pickup"].active).toBe(false);
+
+    afterPickup.entitiesById.player.position = { x: 536, y: 200 };
+    const afterUnlockedGate = stepRuntime(normalized.document, afterPickup, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterUnlockedGate.completed).toBe(true);
+    expect(afterUnlockedGate.status).toBe("completed");
+  });
+
+  it("creates key-door story puzzle starters for narrow prompt variants", () => {
+    const prompts = [
+      "make a game where I find a key to unlock a door",
+      "make a tiny dungeon where I collect a key and escape",
+      "make a treasure room with a locked door and a clue",
+      "make a 1-room dungeon where I find a key to unlock a door",
+      "make a 1 room dungeon where I find a key to unlock a door",
+      "make a 1 scene key door game where I find a key to unlock a door",
+      "make a key door game where I find a key to unlock a door",
+      "make a safe game where I find a key to unlock a door",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Key Quest",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("create");
+      if (outcome.kind !== "create") {
+        throw new Error(`Expected key-door variant to create: ${prompt}`);
+      }
+      expect(outcome.classification).toEqual(
+        expect.objectContaining({
+          supportLevel: "supported_now",
+          primaryCategory: "story-adventure-rpg",
+          templateId: "pixi-key-door-story-puzzle",
+        }),
+      );
+      expect(outcome.document.metadata.template).toBe(
+        "pixi-key-door-story-puzzle",
+      );
+      expect(normalizeGameDocument(outcome.document).ok).toBe(true);
+    }
+  });
+
+  it("keeps broader locked-object and multi-key prompts retryable", () => {
+    const prompts = [
+      "make a game where I find a key to unlock a treasure chest",
+      "make a boss door that needs three keys from different mini dungeons",
+      "make a multi-room dungeon where I find a key to unlock a door",
+      "find a red key and a blue key to unlock the door",
+      "two rooms where I find a key to unlock a door",
+      "unlock a treasure chest and escape",
+      "multiple rooms where I find a key to unlock a door",
+      "several rooms where I find a key to unlock a door",
+      "2-room dungeon where I find a key to unlock a door",
+      "two-room dungeon where I find a key to unlock a door",
+      "find a key and another key to unlock a door",
+      "find a first key and a second key to unlock a door",
+      "find a key to unlock a door and a treasure chest",
+      "find a key, then find a key to unlock a door",
+      "make a dungeon with many rooms where I find a key to unlock a door",
+      "make a dungeon with different rooms where I find a key to unlock a door",
+      "find a key to unlock a treasure chest and a door",
+      "make a dungeon with rooms where I find a key to unlock a door",
+      "find a key to unlock treasure chests and a door",
+      "find a key to unlock a safe and a door",
+      "find a key for the locked safe and open the door",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Too Big Key Quest",
+        prompt,
+        ageBand: "11-13",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      expect("document" in outcome).toBe(false);
+    }
+  });
+
   it("creates a supported catch/avoid arcade Pixi document for falling stars and rocks", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",

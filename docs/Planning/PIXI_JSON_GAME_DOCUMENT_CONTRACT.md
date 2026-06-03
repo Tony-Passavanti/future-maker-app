@@ -296,7 +296,7 @@ export interface SceneEntity {
   visual: VisualComponent;
   collider?: ColliderComponent;
   interaction?: InteractionComponent;
-  inventoryItem?: InventoryItemComponent;
+  inventoryPickup?: InventoryPickupComponent;
   container?: ContainerComponent;
   dialogue?: DialogueComponent;
   solid?: SolidComponent;
@@ -394,6 +394,7 @@ export interface InteractionComponent {
   radius: number;
   action:
     | { type: "open-container"; containerId: string }
+    | { type: "collect-item"; itemId: string }
     | { type: "show-dialogue"; dialogueId: string }
     | { type: "transition-scene"; exitId: string };
 }
@@ -416,7 +417,7 @@ export interface ContainerComponent {
   openedInteractionId: string;
 }
 
-export interface InventoryItemComponent {
+export interface InventoryPickupComponent {
   itemId: string;
 }
 
@@ -438,6 +439,11 @@ Treasure chest behavior:
 - The chest visual starts with `closedAssetId`.
 - When opened, runtime state records `openedInteractionId`.
 - The renderer swaps to `openAssetId`.
+- Inventory pickup behavior:
+  - A pickup uses `interaction.action = collectItem`.
+  - The pickup's `itemId` must reference `inventory.items`.
+  - Collecting it updates transient runtime inventory and hides that pickup for
+    the current play session.
 - Reward item IDs are added to runtime inventory state.
 - Static map data is not mutated by opening the chest.
 
@@ -552,11 +558,30 @@ Supported request examples:
   assetId: string;
   description?: string;
 }
+
+{
+  type: "add-inventory-pickup";
+  sceneId: string;
+  entityId: string;
+  itemId: string;
+  position: Point;
+  prompt: string;
+}
+
+{
+  type: "set-goal-required-item";
+  sceneId: string;
+  entityId: string;
+  requiredItemId: string;
+  lockedPrompt: string;
+  successPrompt?: string;
+}
 ```
 
 Supported request example:
 
 - "Add a treasure chest to the game that has a gem inside."
+- "Add a key near the start and make the gate require it."
 
 Expected operation set:
 
@@ -579,6 +604,38 @@ Expected operation set:
       position: { x: 416, y: 992 },
       prompt: "Press Enter to Open",
       rewardItemIds: ["gem-01"]
+    }
+  ]
+}
+```
+
+A key-door item gate uses the same envelope ordering so the required inventory
+item and pickup exist before the goal is locked:
+
+```ts
+{
+  schemaVersion: 1,
+  operations: [
+    {
+      type: "add-inventory-item",
+      itemId: "moon-key",
+      name: "Moon Key",
+      assetId: "gem-01"
+    },
+    {
+      type: "add-inventory-pickup",
+      sceneId: "forest-crossing",
+      entityId: "moon-key-pickup",
+      itemId: "moon-key",
+      position: { x: 96, y: 1056 },
+      prompt: "Pick up Moon Key"
+    },
+    {
+      type: "set-goal-required-item",
+      sceneId: "forest-crossing",
+      entityId: "northeast-exit",
+      requiredItemId: "moon-key",
+      lockedPrompt: "The gate needs the Moon Key."
     }
   ]
 }
@@ -729,6 +786,10 @@ Required validations:
 - Interaction radius is positive and bounded.
 - Prompt text is non-empty and bounded.
 - Container rewards reference known inventory item definitions.
+- Inventory pickups reference known inventory item definitions and use trigger
+  colliders.
+- Goals that require inventory items reference known inventory item definitions
+  and have a same-scene pickup or container reward source for that item.
 - Open/closed container assets exist and are prop or item compatible.
 - Night/theme IDs are known by the template/theme registry.
 
@@ -754,6 +815,10 @@ export interface PixiRuntimeState {
 Rules:
 
 - Opening a chest changes runtime state, not static scene data.
+- Collecting an inventory pickup changes runtime state, hides the pickup for
+  that play session, and does not mutate the saved game document.
+- Reaching a locked goal without its required item shows the document-defined
+  locked prompt and leaves the run incomplete.
 - Saving progress can later persist runtime state separately from the authored
   game document.
 - Editor document saves should not include transient player position unless a
