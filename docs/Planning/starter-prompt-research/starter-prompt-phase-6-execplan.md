@@ -1,0 +1,456 @@
+# Starter Prompt Phase 6: Asset Warehouse and Safe Customization Foundation
+
+This ExecPlan is a living document. Keep `Progress`, `Surprises & Discoveries`,
+`Decision Log`, and `Outcomes & Retrospective` current as work proceeds.
+
+## Purpose
+
+Phase 6 makes assets first-class enough for safe customization prompts. After
+this phase, a child should be able to use Chatty to place approved visual assets
+from a shared warehouse into a Pixi scene and make one bounded customization,
+such as swapping the player avatar to a compatible catalog character.
+
+This phase deliberately does not build a full dress-up closet, room editor,
+style scoring system, unlock economy, saved looks, public sharing flow, or broad
+generated-everything workflow. It establishes the catalog, provenance, and
+operation boundaries that those later features will depend on.
+
+## Current Status
+
+Implementation status: accepted for implementation. S0 is in progress on the
+integration branch.
+
+## Progress
+
+- [x] 2026-06-02 23:01 America/New_York: Read the required workflow docs:
+  `AGENTS.md`, `Todo.md`, `docs/development/tdd-rules.md`,
+  `docs/development/workflow.md`, and `docs/development/PLANS.md`.
+- [x] 2026-06-02 23:01 America/New_York: Refreshed local repository context
+  from `origin/main`; main includes `docs: add asset factory workflow`.
+- [x] 2026-06-02 23:01 America/New_York: Created docs branch
+  `docs/starter-prompt-phase-6-execplan` from `origin/main`.
+- [x] 2026-06-02 23:01 America/New_York: Inspected Phase 6 planning docs,
+  asset factory docs, current Pixi asset catalog code, Chatty image preview
+  code, and starter prompt capability/template code.
+- [x] 2026-06-02 23:01 America/New_York: Added this initial Phase 6 ExecPlan.
+- [x] 2026-06-02 23:11 America/New_York: Tony accepted the ExecPlan in chat and
+  asked to start implementation.
+- [x] 2026-06-02 23:11 America/New_York: Created integration branch
+  `feat/starter-prompt-phase-6`.
+- [ ] Implement Slice S1.
+- [ ] Implement Slice S2.
+- [ ] Implement Slice S3.
+- [ ] Implement Slice S4.
+- [ ] Implement Slice S5.
+- [ ] Implement Slice S6.
+- [ ] Implement Slice S7.
+- [ ] Open the final integration PR to `main` and leave it unmerged for Tony's
+  final review.
+
+## Context
+
+The recommended architecture lists Phase 6 as "Asset and customization
+foundation." It calls for a curated asset catalog with tags, anchors,
+suitability, dimensions, and compatibility metadata; expanded generated-image
+approval for decorations, items, NPCs, and backgrounds; and eventual support for
+layered sprites, palettes, cosmetic slots, and saved looks.
+
+The customization-style category plan is broader than this first implementation
+phase. It includes room decoration, avatar styling, cosmetics, vehicles,
+scoring, unlocks, editor controls, and generated assets. Phase 6 should not try
+to deliver that full category surface in one pass. The first useful vertical is
+catalog-backed placement plus a compatible avatar swap.
+
+The asset factory docs are now merged into `main`. They define the shared asset
+warehouse contract, license metadata, quality gates, and the distinction between
+system-authored warehouse assets and project-local generated assets. The current
+license file allows internal prototype, planning, fixture, and non-commercial
+demo use after QA and complete metadata. Public or commercial launch still
+requires final approved rights terms recorded in
+`docs/Planning/asset-factory/imagine-gen-license.md`.
+
+Current Pixi documents have an `assets` manifest and visual entities can point
+at asset ids. The bundled catalog lives in `lib/game-engine/assets.ts`, but its
+metadata is lighter than the asset factory contract. Current Chatty generated
+image approval promotes a private preview into public project assets and places
+a generic decoration. It does not yet store a typed role, provenance, catalog
+compatibility metadata, or warehouse/project-local distinction on the document
+asset.
+
+## Definitions
+
+- Shared warehouse asset: a reviewed, system-authored or licensed asset with
+  complete metadata that is safe for reuse across projects.
+- Project-local generated asset: a child or session generated asset accepted
+  into one project. It is not promoted into the shared warehouse by default.
+- Style contract: a rendering compatibility label such as
+  `pixi-top-down-adventure-v1` that lets code match assets to games safely.
+- Role: a catalog classification such as `player-character`, `npc`, `prop`,
+  `item`, `background`, or `ui-panel`.
+- Document asset manifest: the `GameDocument.assets` list used by scenes and
+  entities to reference image assets.
+- Domain operation: a structured Pixi document edit that can be validated,
+  applied, and tested without relying on free-form text mutation.
+
+## Decision Log
+
+- Decision: Use the asset factory catalog schema as the upstream shared
+  warehouse contract.
+  Rationale: Avoids a second asset schema and keeps future factory output
+  compatible with runtime selection.
+
+- Decision: Treat generated warehouse assets as allowed for internal prototype
+  integration after QA and complete metadata.
+  Rationale: Tony moved the previous license blocker for prelaunch work, while
+  public and commercial release remain gated by the license file.
+
+- Decision: Keep child/project generated assets separate from shared warehouse
+  assets.
+  Rationale: Project-local generation has different consent, review,
+  provenance, and reuse expectations.
+
+- Decision: Keep Phase 6 narrow: catalog-backed decoration placement and one
+  compatible avatar swap path.
+  Rationale: This delivers visible customization value while avoiding a broad
+  layered sprite, closet, saved look, unlock, or room editor project.
+
+- Decision: Execute implementation serially on a named integration branch.
+  Rationale: The early slices touch shared schema, catalog, document, and Chatty
+  code that would be high-conflict if split across parallel branches.
+
+## Surprises & Discoveries
+
+- The asset factory docs are merged, but the documented `batch-001` content is a
+  fixture/planning example, not proof of real accepted image files ready for live
+  catalog use.
+- Existing bundled catalog entries use `style` values such as
+  `first-pixi-forest`; they do not yet use the asset factory `styleContract`
+  naming.
+- `ImagePreviewAssetKind` already exists in Chatty generation, but the accepted
+  preview token and document write path still create a generic generated prop.
+- `safe-customization-asset-swaps` already exists in the starter prompt
+  capability registry as `supported_with_constraints`, but no bounded runtime
+  operation implements that behavior yet.
+
+## Parallelization Plan
+
+Implementation should be serial for this phase.
+
+Target integration branch: `feat/starter-prompt-phase-6`.
+
+Each implementation slice should branch from the integration branch and open a
+PR back into the integration branch. After all slice PRs merge, open a final PR
+from `feat/starter-prompt-phase-6` to `main`, complete the required review
+cycle, and leave that final PR unmerged for Tony.
+
+Parallel work is not recommended until after S3 because S1 through S3 define the
+shared asset contract and document persistence behavior. Later slices also share
+Chatty operation and starter prompt files, so serial execution remains the
+safest low-conflict path.
+
+## Plan of Work
+
+### S0: ExecPlan
+
+Behavior: Document the Phase 6 implementation plan.
+
+Zone: documentation-only.
+
+Test level: self-review.
+
+Files likely to change:
+
+- `docs/Planning/starter-prompt-research/starter-prompt-phase-6-execplan.md`
+
+Validation:
+
+- `git diff --check`
+
+### S1: Asset Catalog Contract
+
+Behavior: Shared catalog entries validate against the asset factory contract.
+
+Zone: 1 pure logic.
+
+Test level: unit.
+
+First failing test:
+
+- `lib/game-engine/assetCatalog.test.ts` -
+  `validates bundled catalog entries against the asset factory contract`
+
+Why it fails now:
+
+- The runtime catalog has bundled entries, but there is no shared validator or
+  factory-compatible metadata contract in code.
+
+Files likely to change:
+
+- `lib/game-engine/assetCatalog.ts`
+- `lib/game-engine/assets.ts`
+- `lib/game-engine/assetCatalog.test.ts`
+
+Out of scope:
+
+- Adding new visual art files.
+- Chatty placement operations.
+- Starter prompt routing.
+
+### S2: Shared Warehouse Query and Manifest Copy
+
+Behavior: Approved shared warehouse assets can be queried by role, style
+contract, tag, or alias and copied into a document manifest without duplicates.
+
+Zone: 1 pure logic.
+
+Test level: unit.
+
+First failing test:
+
+- `lib/game-engine/assets.test.ts` -
+  `copies a matching shared warehouse asset into the document manifest once`
+
+Why it fails now:
+
+- Existing helpers copy bundled assets, but they do not expose the asset factory
+  role/style/tag contract or a warehouse-aware selection path.
+
+Files likely to change:
+
+- `lib/game-engine/assets.ts`
+- `lib/game-engine/assetCatalog.ts`
+- `lib/game-engine/assets.test.ts`
+
+Out of scope:
+
+- Treating documented fixture batch output as live production art.
+- Project-local generated image promotion.
+- Editor UI.
+
+### S3: Document Asset Provenance
+
+Behavior: Pixi documents can carry safe asset provenance and reject private
+preview image URLs.
+
+Zone: 1 pure logic.
+
+Test level: unit.
+
+First failing test:
+
+- `lib/game-engine/document.test.ts` -
+  `rejects document assets that reference private image previews`
+
+Why it fails now:
+
+- `GameAsset` has only `id`, `kind`, `src`, and `animations`; document
+  normalization does not distinguish warehouse, bundled, public project-local,
+  or private preview sources.
+
+Files likely to change:
+
+- `lib/game-engine/types.ts`
+- `lib/game-engine/document.ts`
+- `lib/game-engine/document.test.ts`
+
+Out of scope:
+
+- Encrypting prompts or changing consent storage.
+- Promoting project-local generated assets to the shared warehouse.
+
+### S4: Typed Generated Asset Approval
+
+Behavior: Accepting a Pixi generated-image preview saves a typed approved
+project-local asset instead of an untyped generic prop.
+
+Zone: 1 pure logic with existing I/O seams.
+
+Test level: unit plus existing E2E coverage.
+
+First failing test:
+
+- `lib/chatty/imagePreview.test.ts` -
+  `stores accepted Pixi previews with safe project-local asset metadata`
+
+Why it fails now:
+
+- The preview accept path always calls `addGeneratedPixiPropAsset` and writes a
+  generic decoration without preserving safe role or provenance metadata.
+
+Files likely to change:
+
+- `lib/chatty/imagePreview.ts`
+- `lib/chatty/imagePreview.test.ts`
+- `tests/e2e/pixi-chatty-image-accept.spec.ts`
+
+Out of scope:
+
+- Broad generated NPC or background insertion.
+- Shared warehouse promotion.
+- Storing raw prompts in the game document.
+
+### S5: Chatty Catalog Decoration Placement
+
+Behavior: Chatty can add a bounded decoration from the shared catalog by tag or
+alias without generating a new image.
+
+Zone: 1 pure logic with Chatty integration.
+
+Test level: unit plus E2E.
+
+First failing test:
+
+- `lib/game-engine/domainOperations.test.ts` -
+  `places a shared catalog decoration in a safe open location`
+
+Why it fails now:
+
+- There is no domain operation for selecting a catalog decoration, copying its
+  asset into the manifest, and placing a scene entity.
+
+Files likely to change:
+
+- `lib/game-engine/domainOperations.ts`
+- `lib/game-engine/operations.ts`
+- `lib/game-engine/assets.ts`
+- `lib/chatty/pixiAnthropic.ts`
+- `lib/chatty/pixiAnthropic.test.ts`
+- `tests/e2e/pixi-chatty-structured-edit.spec.ts`
+
+Out of scope:
+
+- Drag-and-drop room editing.
+- Multi-item layout solving.
+- Generated-image fallback if no catalog match exists.
+
+### S6: Compatible Player Avatar Swap
+
+Behavior: Chatty can swap the player to a compatible catalog
+`player-character` asset.
+
+Zone: 1 pure logic with Chatty integration.
+
+Test level: unit plus E2E if the UI flow changes.
+
+First failing test:
+
+- `lib/game-engine/domainOperations.test.ts` -
+  `changes the player visual only when the catalog asset is a compatible player character`
+
+Why it fails now:
+
+- Existing color and asset-change operations do not enforce catalog role,
+  style-contract, or animation compatibility for player avatar swaps.
+
+Files likely to change:
+
+- `lib/game-engine/domainOperations.ts`
+- `lib/game-engine/operations.ts`
+- `lib/game-engine/assets.ts`
+- `lib/chatty/pixiAnthropic.ts`
+- `lib/chatty/pixiAnthropic.test.ts`
+
+Out of scope:
+
+- Layered outfits.
+- Body customization.
+- Pronoun or identity inference.
+- Saved looks.
+
+### S7: Narrow Customization Prompt Support and Working Features
+
+Behavior: A narrow customization-style starter prompt creates or routes to a
+supported Pixi customization path.
+
+Zone: 1 pure logic and 3 UI only if the New Game flow needs copy or state
+updates.
+
+Test level: unit plus E2E.
+
+First failing test:
+
+- `lib/starter-prompts/starterGeneration.test.ts` -
+  `creates a bounded customization starter game from a decorate prompt`
+
+Why it fails now:
+
+- `customization-style` templates remain planned and starter generation does
+  not produce a customization-focused Pixi document.
+
+Files likely to change:
+
+- `lib/starter-prompts/capabilityRegistry.ts`
+- `lib/starter-prompts/templateCatalog.ts`
+- `lib/starter-prompts/starterGeneration.ts`
+- `lib/starter-prompts/starterGeneration.test.ts`
+- `tests/e2e/new-game.spec.ts`
+- `docs/product/working-features.md`
+
+Out of scope:
+
+- Full custom room editor.
+- Style scoring.
+- Unlock progression.
+- Public sharing.
+
+## Validation Gates
+
+For S0:
+
+- `git diff --check`
+
+For each code slice:
+
+- The slice-specific first failing test must fail for the predicted reason.
+- The same test must pass after implementation.
+- Run targeted related tests for changed modules.
+- Run `npm test`.
+- Run `npm run lint`.
+- Run `npx tsc --noEmit`.
+- Run Playwright tests when UI or browser-visible Chatty behavior changes.
+- Invoke the local Codex code-review loop before committing non-documentation
+  changes.
+
+For the final integration PR:
+
+- Run the full per-slice verification set again.
+- Wait for required GitHub checks.
+- Poll GitHub reviewer comments and reactions after every push.
+- Treat a `+1` reaction from `chatgpt-codex-connector[bot]` after the latest
+  push as reviewer completion with no findings for that push.
+- Leave the final PR to `main` unmerged for Tony.
+
+## Acceptance Criteria
+
+- Shared asset metadata is represented in code with the asset factory contract
+  fields needed by runtime selection.
+- Current bundled assets either validate against the compatible catalog contract
+  or are adapted through a clear compatibility layer.
+- Pixi documents can persist safe asset source/provenance metadata.
+- Documents reject private preview image URLs.
+- Accepted Chatty generated image previews remain project-local and carry safe
+  typed metadata.
+- Chatty can place at least one shared catalog decoration through a structured
+  operation.
+- Chatty can swap the player visual only to a compatible player-character asset.
+- At least one narrow customization-style starter path is supported or clearly
+  constrained by the updated capability/template registry.
+- `docs/product/working-features.md` reflects the post-merge user-visible
+  behavior.
+- No privacy, consent, pseudonymization, safety logging, or encryption boundary
+  is weakened.
+
+## Recovery Notes
+
+If implementation stalls on generated warehouse files, continue with the current
+bundled assets and the asset factory schema contract. The important Phase 6
+foundation is the metadata and operation boundary; new art can land in a later
+slice once accepted files are present.
+
+If S7 grows beyond a narrow starter path, defer S7 to a follow-up phase and end
+Phase 6 after S6 with working-features documentation updated to describe the new
+Chatty customization abilities.
+
+## Outcomes & Retrospective
+
+To be filled in after implementation.
