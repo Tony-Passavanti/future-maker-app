@@ -17,8 +17,8 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S1 PR review follow-ups are implemented locally. Final
-local review is in progress before the next follow-up commit.
+Implementation status: S1 is merged into the Phase 6 integration branch. S2 is
+next.
 
 ## Progress
 
@@ -130,6 +130,11 @@ local review is in progress before the next follow-up commit.
 - [x] 2026-06-02 23:58 America/New_York: `npm run lint`,
   `npx tsc --noEmit`, and `git diff HEAD --check` passed after the accepted
   status adapter guard.
+- [x] 2026-06-03 00:04 America/New_York: GitHub Codex reviewer gave a `+1`
+  reaction after the latest S1 push. The older inline comments had been fixed
+  and answered.
+- [x] 2026-06-03 00:06 America/New_York: Squash-merged PR #182 into
+  `feat/starter-prompt-phase-6` with commit `c351d64`.
 - [ ] Implement Slice S2.
 - [ ] Implement Slice S3.
 - [ ] Implement Slice S4.
