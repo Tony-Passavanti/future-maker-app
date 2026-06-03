@@ -1,0 +1,1148 @@
+{
+  "batchId": "batch-001",
+  "assets": [
+    {
+      "assetId": "moon-garden-explorer-01",
+      "packId": "moon-garden-adventure-pack",
+      "role": "player-character",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": [
+        "need-001"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Original friendly child explorer, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos, no franchise references."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "human",
+        "canonicalReferenceImagePath": "public/game-engine-assets/characters/moon-garden-explorer-01/idle/down.png",
+        "bodyPlan": "child-sized human explorer with the same proportions in every frame",
+        "skinFurOrSurfaceTone": "warm medium-brown skin tone",
+        "hairHornsEarsOrHeadFeatures": "short dark curly hair under the same small teal explorer cap",
+        "clothingOrCovering": "teal jacket, yellow scarf, dark pants, and brown boots",
+        "accessories": "small round backpack and yellow scarf always present",
+        "palette": [
+          "teal",
+          "yellow",
+          "dark brown",
+          "warm medium brown"
+        ],
+        "silhouette": "small explorer with cap brim, scarf, backpack, and sturdy boots",
+        "nonHumanFeatures": "not applicable",
+        "allowedVariations": [
+          "pose",
+          "facing direction",
+          "walk-cycle limb motion",
+          "jump pose",
+          "crouch pose"
+        ],
+        "forbiddenVariations": [
+          "skin tone changes",
+          "outfit changes",
+          "missing backpack",
+          "missing scarf",
+          "different hairstyle",
+          "different body proportions"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 12,
+          "maxSilhouetteHeightChangePercent": 12,
+          "maxAnchorOffsetPixels": 3
+        }
+      },
+      "description": "Friendly original child explorer for a moonlit garden adventure.",
+      "defaultSize": {
+        "width": 42,
+        "height": 42
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": {
+        "states": [
+          "idle",
+          "walk",
+          "jump",
+          "crouch"
+        ],
+        "directions": [
+          "up",
+          "down",
+          "left",
+          "right",
+          "up-left",
+          "up-right",
+          "down-left",
+          "down-right"
+        ],
+        "framesPerAnimation": {
+          "idle": 1,
+          "walk": 3,
+          "jump": 3,
+          "crouch": 1
+        },
+        "kind": "adventure-character"
+      },
+      "tags": [
+        "child",
+        "explorer",
+        "garden",
+        "friendly",
+        "player"
+      ],
+      "aliases": [
+        "explorer",
+        "main character",
+        "garden hero"
+      ],
+      "safePrompt": "Original friendly child explorer, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos, no franchise references.",
+      "output": {
+        "directory": "public/game-engine-assets/characters/moon-garden-explorer-01",
+        "files": [
+          "idle/up.png",
+          "idle/down.png",
+          "idle/left.png",
+          "idle/right.png",
+          "idle/up-left.png",
+          "idle/up-right.png",
+          "idle/down-left.png",
+          "idle/down-right.png",
+          "walk/up/1.png",
+          "walk/up/2.png",
+          "walk/up/3.png",
+          "walk/down/1.png",
+          "walk/down/2.png",
+          "walk/down/3.png",
+          "walk/left/1.png",
+          "walk/left/2.png",
+          "walk/left/3.png",
+          "walk/right/1.png",
+          "walk/right/2.png",
+          "walk/right/3.png",
+          "walk/up-left/1.png",
+          "walk/up-left/2.png",
+          "walk/up-left/3.png",
+          "walk/up-right/1.png",
+          "walk/up-right/2.png",
+          "walk/up-right/3.png",
+          "walk/down-left/1.png",
+          "walk/down-left/2.png",
+          "walk/down-left/3.png",
+          "walk/down-right/1.png",
+          "walk/down-right/2.png",
+          "walk/down-right/3.png",
+          "jump/up/1.png",
+          "jump/up/2.png",
+          "jump/up/3.png",
+          "jump/down/1.png",
+          "jump/down/2.png",
+          "jump/down/3.png",
+          "jump/left/1.png",
+          "jump/left/2.png",
+          "jump/left/3.png",
+          "jump/right/1.png",
+          "jump/right/2.png",
+          "jump/right/3.png",
+          "jump/up-left/1.png",
+          "jump/up-left/2.png",
+          "jump/up-left/3.png",
+          "jump/up-right/1.png",
+          "jump/up-right/2.png",
+          "jump/up-right/3.png",
+          "jump/down-left/1.png",
+          "jump/down-left/2.png",
+          "jump/down-left/3.png",
+          "jump/down-right/1.png",
+          "jump/down-right/2.png",
+          "jump/down-right/3.png",
+          "crouch/up.png",
+          "crouch/down.png",
+          "crouch/left.png",
+          "crouch/right.png",
+          "crouch/up-left.png",
+          "crouch/up-right.png",
+          "crouch/down-left.png",
+          "crouch/down-right.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-top-down-adventure-v1",
+        "Every required animation frame exists",
+        "Transparent background after normalization",
+        "No text, logos, signatures, or franchise references"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "moon-garden-helper-01",
+      "packId": "moon-garden-adventure-pack",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": [
+        "need-002"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Original friendly gardener guide NPC, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "human",
+        "canonicalReferenceImagePath": "public/game-engine-assets/characters/moon-garden-helper-01/idle/down.png",
+        "bodyPlan": "adult human gardener guide with the same proportions in every frame",
+        "skinFurOrSurfaceTone": "deep warm-brown skin tone",
+        "hairHornsEarsOrHeadFeatures": "gray curly hair tucked under a soft green garden hat",
+        "clothingOrCovering": "leaf-green apron over a lavender shirt and brown garden boots",
+        "accessories": "small seed pouch at the waist",
+        "palette": [
+          "leaf green",
+          "lavender",
+          "gray",
+          "brown",
+          "deep warm brown"
+        ],
+        "silhouette": "friendly gardener with soft hat, apron shape, and waist seed pouch",
+        "nonHumanFeatures": "not applicable",
+        "allowedVariations": [
+          "single idle pose",
+          "minor hand placement for idle readability"
+        ],
+        "forbiddenVariations": [
+          "skin tone changes",
+          "missing hat",
+          "missing apron",
+          "missing seed pouch",
+          "different hairstyle",
+          "different body proportions"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 12,
+          "maxSilhouetteHeightChangePercent": 12,
+          "maxAnchorOffsetPixels": 3
+        }
+      },
+      "description": "Kind gardener helper NPC for a moonlit garden scene.",
+      "defaultSize": {
+        "width": 44,
+        "height": 52
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": {
+        "states": [
+          "idle"
+        ],
+        "directions": [
+          "down"
+        ],
+        "framesPerAnimation": {
+          "idle": 1
+        },
+        "kind": "adventure-character"
+      },
+      "tags": [
+        "gardener",
+        "helper",
+        "npc",
+        "garden",
+        "friendly"
+      ],
+      "aliases": [
+        "gardener",
+        "guide",
+        "helper"
+      ],
+      "safePrompt": "Original friendly gardener guide NPC, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/characters/moon-garden-helper-01",
+        "files": [
+          "idle/down.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Reads clearly as a friendly helper NPC",
+        "Transparent background after normalization",
+        "No text, logos, signatures, or franchise references"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "star-seed-01",
+      "packId": "moon-garden-adventure-pack",
+      "role": "collectible",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": [
+        "need-003"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Small glowing star seed collectible, whimsical game item icon, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Small glowing star seed quest collectible.",
+      "defaultSize": {
+        "width": 28,
+        "height": 28
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": null,
+      "tags": [
+        "star",
+        "seed",
+        "collectible",
+        "magic",
+        "quest"
+      ],
+      "aliases": [
+        "star seed",
+        "magic seed",
+        "quest seed"
+      ],
+      "safePrompt": "Small glowing star seed collectible, whimsical game item icon, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/items",
+        "files": [
+          "star-seed-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Readable at 28 by 28 pixels",
+        "Transparent background after normalization",
+        "Visually distinct from hazards"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "moon-gate-01",
+      "packId": "moon-garden-adventure-pack",
+      "role": "prop",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": [
+        "need-004"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Original glowing crescent moon garden gate, whimsical top-down adventure prop, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Glowing moon gate used as a final return point.",
+      "defaultSize": {
+        "width": 96,
+        "height": 128
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": null,
+      "tags": [
+        "gate",
+        "moon",
+        "portal",
+        "goal",
+        "interactable"
+      ],
+      "aliases": [
+        "moon gate",
+        "portal",
+        "goal gate"
+      ],
+      "safePrompt": "Original glowing crescent moon garden gate, whimsical top-down adventure prop, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/map/props/structures",
+        "files": [
+          "moon-gate-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Bottom-center anchor works in a map scene",
+        "Transparent background after normalization",
+        "No embedded symbols that resemble real brands"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "moon-flower-01",
+      "packId": "moon-garden-adventure-pack",
+      "role": "prop",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": [
+        "need-005"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Small original glowing moon flower prop, whimsical top-down adventure style, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Reusable glowing moon flower decoration.",
+      "defaultSize": {
+        "width": 40,
+        "height": 44
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": null,
+      "tags": [
+        "flower",
+        "moon",
+        "garden",
+        "scenery",
+        "glow"
+      ],
+      "aliases": [
+        "moon flower",
+        "glowing flower",
+        "garden flower"
+      ],
+      "safePrompt": "Small original glowing moon flower prop, whimsical top-down adventure style, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/map/props/plants",
+        "files": [
+          "moon-flower-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Readable as a decorative plant",
+        "Transparent background after normalization",
+        "Safe to place repeatedly"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "crystal-pond-tileset-01",
+      "packId": "moon-garden-adventure-pack",
+      "role": "tileset",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": [
+        "need-006"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Tileable crystal pond terrain set for a whimsical top-down adventure map, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "terrain-scenery-production"
+      },
+      "description": "Crystal pond water and edge terrain tiles for adventure maps.",
+      "defaultSize": {
+        "width": 64,
+        "height": 64
+      },
+      "defaultAnchor": {
+        "x": 0,
+        "y": 0
+      },
+      "animationContract": null,
+      "tags": [
+        "water",
+        "crystal",
+        "pond",
+        "terrain",
+        "tile"
+      ],
+      "aliases": [
+        "crystal pond",
+        "magic water",
+        "pond tiles"
+      ],
+      "safePrompt": "Tileable crystal pond terrain set for a whimsical top-down adventure map, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/map/tiles/crystal-pond",
+        "files": [
+          "crystal-pond-water-01.png",
+          "crystal-pond-bank-n.png",
+          "crystal-pond-bank-e.png",
+          "crystal-pond-bank-s.png",
+          "crystal-pond-bank-w.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Tiles are 64 by 64 pixels",
+        "Edges connect cleanly",
+        "Foreground characters remain readable"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "star-catcher-basket-01",
+      "packId": "star-catcher-arcade-pack",
+      "role": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-007"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Original cheerful star-catching basket arcade player object, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "object-character",
+        "canonicalReferenceImagePath": "public/game-engine-assets/arcade/players/star-catcher-basket-01/idle.png",
+        "bodyPlan": "wide rounded basket catcher with two small handle-like side grips",
+        "skinFurOrSurfaceTone": "warm golden woven basket surface",
+        "hairHornsEarsOrHeadFeatures": "not applicable",
+        "clothingOrCovering": "not applicable",
+        "accessories": "small teal star badge centered on the basket front",
+        "palette": [
+          "warm gold",
+          "teal",
+          "soft brown"
+        ],
+        "silhouette": "rounded basket with open top, side grips, and centered star badge",
+        "nonHumanFeatures": "woven basket texture and object-character proportions",
+        "allowedVariations": [
+          "idle pose",
+          "slight squash for catch frame",
+          "small tilt for hit frame"
+        ],
+        "forbiddenVariations": [
+          "different basket color",
+          "missing star badge",
+          "missing side grips",
+          "turning into a creature",
+          "turning into a vehicle",
+          "changing proportions enough to alter the hitbox"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 10,
+          "maxSilhouetteHeightChangePercent": 8,
+          "maxAnchorOffsetPixels": 2
+        }
+      },
+      "description": "Center-anchored basket catcher for a fixed-screen arcade game.",
+      "defaultSize": {
+        "width": 72,
+        "height": 44
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": {
+        "profile": "arcade-catcher",
+        "states": [
+          "idle",
+          "catch",
+          "hit"
+        ],
+        "directions": [
+          "none"
+        ],
+        "framesPerAnimation": {
+          "idle": 1,
+          "catch": 2,
+          "hit": 2
+        },
+        "kind": "arcade-profile"
+      },
+      "tags": [
+        "catcher",
+        "basket",
+        "arcade",
+        "player",
+        "lane"
+      ],
+      "aliases": [
+        "basket",
+        "catcher",
+        "star catcher"
+      ],
+      "safePrompt": "Original cheerful star-catching basket arcade player object, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/players/star-catcher-basket-01",
+        "files": [
+          "idle.png",
+          "catch/1.png",
+          "catch/2.png",
+          "hit/1.png",
+          "hit/2.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Center anchor works for arcade movement",
+        "Silhouette matches a simple rectangle hitbox",
+        "Transparent background after normalization"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "falling-star-01",
+      "packId": "star-catcher-arcade-pack",
+      "role": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-008"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Bright original falling star arcade collectible, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Bright falling star score object.",
+      "defaultSize": {
+        "width": 34,
+        "height": 34
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": null,
+      "tags": [
+        "star",
+        "falling",
+        "collectible",
+        "score",
+        "arcade"
+      ],
+      "aliases": [
+        "falling star",
+        "score star",
+        "catch star"
+      ],
+      "safePrompt": "Bright original falling star arcade collectible, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/collectibles",
+        "files": [
+          "falling-star-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Readable against starfield background",
+        "Visually positive and distinct from hazards",
+        "Transparent background after normalization"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "falling-rock-01",
+      "packId": "star-catcher-arcade-pack",
+      "role": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-009"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Rounded falling rock arcade hazard, simple readable silhouette, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Readable falling rock avoid object.",
+      "defaultSize": {
+        "width": 42,
+        "height": 42
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": null,
+      "tags": [
+        "rock",
+        "falling",
+        "hazard",
+        "avoid",
+        "arcade"
+      ],
+      "aliases": [
+        "falling rock",
+        "avoid rock",
+        "hazard rock"
+      ],
+      "safePrompt": "Rounded falling rock arcade hazard, simple readable silhouette, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/hazards",
+        "files": [
+          "falling-rock-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Readable as a hazard",
+        "Distinct from falling-star-01",
+        "Transparent background after normalization"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "sparkle-catch-effect-01",
+      "packId": "star-catcher-arcade-pack",
+      "role": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-010"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Four-frame cheerful sparkle effect for catching a star, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Short sparkle effect for successful catches.",
+      "defaultSize": {
+        "width": 48,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": {
+        "states": [
+          "sparkle"
+        ],
+        "directions": [
+          "none"
+        ],
+        "framesPerAnimation": {
+          "sparkle": 4
+        }
+      },
+      "tags": [
+        "sparkle",
+        "effect",
+        "catch",
+        "reward",
+        "arcade"
+      ],
+      "aliases": [
+        "sparkle",
+        "catch effect",
+        "reward effect"
+      ],
+      "safePrompt": "Four-frame cheerful sparkle effect for catching a star, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/effects/sparkle-catch-effect-01",
+        "files": [
+          "1.png",
+          "2.png",
+          "3.png",
+          "4.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Frame padding is consistent",
+        "Effect is readable without hiding gameplay",
+        "Transparent background after normalization"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "soft-starfield-bg-01",
+      "packId": "star-catcher-arcade-pack",
+      "role": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-011"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Soft low-contrast starfield background for a cheerful arcade game, 640 by 480, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "terrain-scenery-production"
+      },
+      "description": "Low-contrast starfield background for fixed-screen arcade play.",
+      "defaultSize": {
+        "width": 640,
+        "height": 480
+      },
+      "defaultAnchor": {
+        "x": 0,
+        "y": 0
+      },
+      "animationContract": null,
+      "tags": [
+        "starfield",
+        "background",
+        "night",
+        "arcade",
+        "sky"
+      ],
+      "aliases": [
+        "starfield",
+        "night sky",
+        "arcade background"
+      ],
+      "safePrompt": "Soft low-contrast starfield background for a cheerful arcade game, 640 by 480, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/backgrounds",
+        "files": [
+          "soft-starfield-bg-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Foreground stars and rocks remain readable",
+        "No text, logos, signatures, or watermarks",
+        "Fits 640 by 480 playfield"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "life-heart-icon-01",
+      "packId": "star-catcher-arcade-pack",
+      "role": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-012"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Small friendly heart life icon for game HUD, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "ui-hud-production"
+      },
+      "description": "Small text-free life icon for arcade HUD.",
+      "defaultSize": {
+        "width": 24,
+        "height": 24
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": null,
+      "tags": [
+        "life",
+        "hud",
+        "icon",
+        "arcade"
+      ],
+      "aliases": [
+        "life icon",
+        "heart icon",
+        "hud heart"
+      ],
+      "safePrompt": "Small friendly heart life icon for game HUD, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/ui",
+        "files": [
+          "life-heart-icon-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Readable at 24 by 24 pixels",
+        "Transparent background after normalization",
+        "No embedded numbers or text"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "lunar-fox-companion-01",
+      "packId": "moon-garden-adventure-pack",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": [
+        "need-013"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Small pale silver lunar fox companion NPC, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "animal",
+        "canonicalReferenceImagePath": "public/game-engine-assets/characters/lunar-fox-companion-01/idle/down.png",
+        "bodyPlan": "small fox companion with four legs, large triangular ears, and compact body proportions",
+        "skinFurOrSurfaceTone": "pale silver fur with soft blue shadow accents",
+        "hairHornsEarsOrHeadFeatures": "large triangular ears, small dark nose, bright blue eyes",
+        "clothingOrCovering": "not applicable",
+        "accessories": "tiny teal moon charm on a collar always present",
+        "palette": [
+          "pale silver",
+          "soft blue",
+          "teal",
+          "dark nose"
+        ],
+        "silhouette": "small fox with pointed ears, fluffy tail, and collar charm",
+        "nonHumanFeatures": "four legs, fluffy tail, fox ears, animal snout",
+        "allowedVariations": [
+          "single idle pose",
+          "minor tail curve for readability"
+        ],
+        "forbiddenVariations": [
+          "fur color changes",
+          "missing collar charm",
+          "missing tail",
+          "different species",
+          "different eye color",
+          "different body proportions"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 12,
+          "maxSilhouetteHeightChangePercent": 12,
+          "maxAnchorOffsetPixels": 3
+        }
+      },
+      "description": "Small lunar fox companion NPC for moonlit garden scenes.",
+      "defaultSize": {
+        "width": 44,
+        "height": 38
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": {
+        "kind": "adventure-character",
+        "states": [
+          "idle"
+        ],
+        "directions": [
+          "down"
+        ],
+        "framesPerAnimation": {
+          "idle": 1
+        }
+      },
+      "tags": [
+        "fox",
+        "animal",
+        "companion",
+        "moon",
+        "npc"
+      ],
+      "aliases": [
+        "lunar fox",
+        "fox companion",
+        "animal helper"
+      ],
+      "safePrompt": "Small pale silver lunar fox companion NPC, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/characters/lunar-fox-companion-01",
+        "files": [
+          "idle/down.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Preserves animal identity lock",
+        "Transparent background after normalization",
+        "Readable as a small friendly fox companion"
+      ],
+      "status": "planned"
+    },
+    {
+      "assetId": "garden-helper-robot-01",
+      "packId": "moon-garden-adventure-pack",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": [
+        "need-014"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": null,
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Small rounded garden helper robot NPC with leaf badge, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": null,
+        "generationRequestIds": [],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "robot",
+        "canonicalReferenceImagePath": "public/game-engine-assets/characters/garden-helper-robot-01/idle/down.png",
+        "bodyPlan": "small rounded helper robot with two arms, two short legs, and dome head",
+        "skinFurOrSurfaceTone": "matte lavender metal chassis with teal joints",
+        "hairHornsEarsOrHeadFeatures": "single small antenna on the dome head and one horizontal visor",
+        "clothingOrCovering": "not applicable",
+        "accessories": "green leaf badge on chest and blue indicator light on antenna",
+        "palette": [
+          "matte lavender",
+          "teal",
+          "green",
+          "blue indicator light"
+        ],
+        "silhouette": "rounded robot with dome head, short limbs, antenna, and chest badge",
+        "nonHumanFeatures": "metal chassis, visible joints, antenna, visor, indicator light",
+        "allowedVariations": [
+          "single idle pose",
+          "minor arm angle for readability"
+        ],
+        "forbiddenVariations": [
+          "chassis color changes",
+          "missing antenna",
+          "missing leaf badge",
+          "different limb count",
+          "different indicator light color",
+          "different body proportions"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 12,
+          "maxSilhouetteHeightChangePercent": 12,
+          "maxAnchorOffsetPixels": 3
+        }
+      },
+      "description": "Small garden helper robot NPC for moonlit garden scenes.",
+      "defaultSize": {
+        "width": 42,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": {
+        "kind": "adventure-character",
+        "states": [
+          "idle"
+        ],
+        "directions": [
+          "down"
+        ],
+        "framesPerAnimation": {
+          "idle": 1
+        }
+      },
+      "tags": [
+        "robot",
+        "helper",
+        "garden",
+        "npc",
+        "friendly"
+      ],
+      "aliases": [
+        "garden robot",
+        "robot helper",
+        "friendly robot"
+      ],
+      "safePrompt": "Small rounded garden helper robot NPC with leaf badge, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/characters/garden-helper-robot-01",
+        "files": [
+          "idle/down.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Preserves robot identity lock",
+        "Transparent background after normalization",
+        "Readable as a small friendly helper robot"
+      ],
+      "status": "planned"
+    }
+  ]
+}

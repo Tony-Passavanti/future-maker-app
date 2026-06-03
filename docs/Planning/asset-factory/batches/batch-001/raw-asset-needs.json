@@ -1,0 +1,258 @@
+{
+  "batchId": "batch-001",
+  "needs": [
+    {
+      "needId": "need-001",
+      "sourceBriefId": "brief-001",
+      "label": "Child explorer player",
+      "role": "player-character",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Friendly original child explorer for an 8-direction adventure map.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "child",
+        "explorer",
+        "adventure",
+        "friendly",
+        "player"
+      ]
+    },
+    {
+      "needId": "need-002",
+      "sourceBriefId": "brief-001",
+      "label": "Gardener NPC",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Kind garden helper NPC who gives the player the objective.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "gardener",
+        "helper",
+        "npc",
+        "garden",
+        "friendly"
+      ]
+    },
+    {
+      "needId": "need-003",
+      "sourceBriefId": "brief-001",
+      "label": "Star seed collectible",
+      "role": "collectible",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Small glowing seed collectible used as the main quest item.",
+      "requiredForGameplay": true,
+      "quantity": 3,
+      "tags": [
+        "star",
+        "seed",
+        "collectible",
+        "magic",
+        "quest"
+      ]
+    },
+    {
+      "needId": "need-004",
+      "sourceBriefId": "brief-001",
+      "label": "Moon gate interactable",
+      "role": "prop",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Glowing gate used as the final return point.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "gate",
+        "moon",
+        "portal",
+        "goal",
+        "interactable"
+      ]
+    },
+    {
+      "needId": "need-005",
+      "sourceBriefId": "brief-001",
+      "label": "Moon flower scenery",
+      "role": "prop",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Decorative glowing flowers for the garden scene.",
+      "requiredForGameplay": false,
+      "quantity": 3,
+      "tags": [
+        "flower",
+        "moon",
+        "garden",
+        "scenery",
+        "glow"
+      ]
+    },
+    {
+      "needId": "need-006",
+      "sourceBriefId": "brief-001",
+      "label": "Crystal pond terrain",
+      "role": "tileset",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Water and crystal edge tiles for a safe magical pond.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": [
+        "water",
+        "crystal",
+        "pond",
+        "terrain",
+        "tile"
+      ]
+    },
+    {
+      "needId": "need-007",
+      "sourceBriefId": "brief-002",
+      "label": "Star catcher player",
+      "role": "player-character",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Center-anchored catcher object that moves across lanes.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "catcher",
+        "basket",
+        "arcade",
+        "player",
+        "lane"
+      ]
+    },
+    {
+      "needId": "need-008",
+      "sourceBriefId": "brief-002",
+      "label": "Falling star collectible",
+      "role": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Bright falling star that increases score when caught.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "star",
+        "falling",
+        "collectible",
+        "score",
+        "arcade"
+      ]
+    },
+    {
+      "needId": "need-009",
+      "sourceBriefId": "brief-002",
+      "label": "Falling rock hazard",
+      "role": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Readable falling rock that costs a life on contact.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "rock",
+        "falling",
+        "hazard",
+        "avoid",
+        "arcade"
+      ]
+    },
+    {
+      "needId": "need-010",
+      "sourceBriefId": "brief-002",
+      "label": "Sparkle catch effect",
+      "role": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Short sparkle effect for successful catches.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": [
+        "sparkle",
+        "effect",
+        "catch",
+        "reward",
+        "arcade"
+      ]
+    },
+    {
+      "needId": "need-011",
+      "sourceBriefId": "brief-002",
+      "label": "Starfield background",
+      "role": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Low-contrast night sky background for fixed-screen arcade play.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": [
+        "starfield",
+        "background",
+        "night",
+        "arcade",
+        "sky"
+      ]
+    },
+    {
+      "needId": "need-012",
+      "sourceBriefId": "brief-002",
+      "label": "Life HUD icon",
+      "role": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Small icon representing remaining lives.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": [
+        "life",
+        "hud",
+        "icon",
+        "arcade"
+      ]
+    },
+    {
+      "needId": "need-013",
+      "sourceBriefId": "brief-001",
+      "label": "Lunar fox companion",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Small animal companion NPC used as a friendly non-human character example.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": [
+        "fox",
+        "animal",
+        "companion",
+        "moon",
+        "npc"
+      ]
+    },
+    {
+      "needId": "need-014",
+      "sourceBriefId": "brief-001",
+      "label": "Garden helper robot",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Small robot helper NPC used as a friendly non-human character example.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": [
+        "robot",
+        "helper",
+        "garden",
+        "npc",
+        "friendly"
+      ]
+    },
+    {
+      "needId": "need-015",
+      "sourceBriefId": "brief-001",
+      "label": "Dialogue message panel",
+      "role": "ui-panel",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Reusable message panel for prompts and short dialogue.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": [
+        "message",
+        "dialogue",
+        "panel",
+        "ui"
+      ]
+    }
+  ]
+}

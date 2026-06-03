@@ -1,0 +1,90 @@
+{
+  "batchId": "batch-001",
+  "packs": [
+    {
+      "packId": "moon-garden-adventure-pack",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "themeTags": [
+        "night",
+        "garden",
+        "magic",
+        "gentle"
+      ],
+      "plannedAssetIds": [
+        "moon-garden-explorer-01",
+        "moon-garden-helper-01",
+        "star-seed-01",
+        "moon-gate-01",
+        "moon-flower-01",
+        "crystal-pond-tileset-01",
+        "lunar-fox-companion-01",
+        "garden-helper-robot-01"
+      ]
+    },
+    {
+      "packId": "star-catcher-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "night",
+        "stars",
+        "arcade",
+        "catch-avoid"
+      ],
+      "plannedAssetIds": [
+        "star-catcher-basket-01",
+        "falling-star-01",
+        "falling-rock-01",
+        "sparkle-catch-effect-01",
+        "soft-starfield-bg-01",
+        "life-heart-icon-01"
+      ]
+    }
+  ],
+  "dedupeDecisions": [
+    {
+      "decisionId": "dedupe-001",
+      "sourceNeedIds": [
+        "need-003",
+        "need-008"
+      ],
+      "plannedAssetIds": [
+        "star-seed-01",
+        "falling-star-01"
+      ],
+      "reason": "Both are star-themed collectibles, but one is a quest item for an adventure map and one is a center-anchored falling arcade object."
+    },
+    {
+      "decisionId": "dedupe-002",
+      "sourceNeedIds": [
+        "need-005"
+      ],
+      "plannedAssetIds": [
+        "moon-flower-01"
+      ],
+      "reason": "One reusable moon flower prop can be placed multiple times with scale, tint, or rotation variations."
+    }
+  ],
+  "reuseCandidates": [
+    {
+      "sourceNeedIds": [
+        "need-009"
+      ],
+      "existingAssetIds": [
+        "rock-small-01",
+        "rock-large-01"
+      ],
+      "decision": "Create falling-rock-01 instead of reusing adventure rocks because overhead arcade needs center anchor, stronger silhouette, and falling-object readability."
+    },
+    {
+      "sourceNeedIds": [
+        "need-015"
+      ],
+      "existingAssetIds": [
+        "message-panel"
+      ],
+      "decision": "reuse-confirmed",
+      "reusedAssetId": "message-panel",
+      "reason": "The existing message-panel bundled asset already satisfies the dialogue prompt panel need for this style contract."
+    }
+  ]
+}

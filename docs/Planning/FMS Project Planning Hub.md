@@ -60,6 +60,10 @@ This timeline is compressed to deliver a functional MVP for a school project dea
 - Progression system (badges, levels, unlockables)
 - Content moderation at scale (use API-level guardrails for now)
 - Full COPPA compliance flow (acceptable for a beta/school project, must address before public launch)
+- Generated asset rights/licensing review before public or commercial launch
+  (tool/model terms, commercial use, redistribution, attribution, retention, and
+  reuse). Current asset-factory decision record:
+  `docs/Planning/asset-factory/imagine-gen-license.md`
 - Curriculum / guided lesson structure
 - Mobile responsiveness (desktop-first for MVP)
 - Multiplayer, sharing, social features
@@ -81,7 +85,7 @@ This is your current phase. With a 4-week deadline, you have about 3 days to mak
 Define what the product actually does, for whom, and what the first version includes vs. what comes later.
 
 - [x] **Define target age range** — Ages 8–13
-- [x] **List core features for MVP** — Game editor (hybrid engine), AI chat (Claude), AI image gen (DALL-E), 2 templates (platformer + top-down), guided first project, save/load, parent-creates-child auth
+- [x] **List core features for MVP** — Game editor (hybrid engine), AI chat (Claude), AI image gen (OpenAI GPT Image), 2 templates (platformer + top-down), guided first project, save/load, parent-creates-child auth
 - [x] **List features explicitly NOT in MVP** — Sharing/gallery, multiplayer, marketplace, mobile app, social features, skill dashboard, progression system, payment
 - [x] **Define user roles and permissions** — Parent account (creates child profiles), child account, admin
 - [ ] **Write 3–5 core user stories** — Next step: draft these based on the decisions above
@@ -95,7 +99,7 @@ As a solo founder using AI-assisted development, your stack should prioritize si
 - [x] **Game engine approach** — Hybrid: custom engine for templates (platformer + top-down), AI-generated HTML5/JS in iframe for freeform
 - [x] **Backend / API** — Next.js API routes + Supabase (BaaS)
 - [x] **Database** — PostgreSQL via Supabase
-- [x] **AI integration** — Claude (Anthropic) for code/logic/chat + OpenAI DALL-E for image generation
+- [x] **AI integration** — Claude (Anthropic) for code/logic/chat + OpenAI GPT Image for image generation
 - [x] **Auth provider** — Supabase Auth (parent account creates child profiles)
 - [x] **Hosting** — Vercel, app deployed at `app.futuremakerstudio.ai`
 - [ ] **Choose asset storage** — For game assets, images: Cloudflare R2 or Supabase Storage (decide during setup)
@@ -238,10 +242,18 @@ All of these feed into the analytics system (Section 3d):
 
 ### The AI Integration — DECIDED
 
-- **AI providers:** Claude (Anthropic) for game logic, code generation, and conversation; OpenAI DALL-E for image generation
+- **AI providers:** Claude (Anthropic) for game logic, code generation, and conversation; OpenAI GPT Image for image generation
 - **Kid interaction model:** Hybrid — guided prompts to start a project (structured questions like "Describe your character", "What's the setting?"), then open chat for iterating and refining
 - **What AI generates:** Both game code AND visual assets. AI generates playable game logic + images for characters/backgrounds from kid descriptions
-- **AI image generation (MVP):** Include if time allows — single images (character portraits, backgrounds) from text descriptions via OpenAI DALL-E API. Pair with a curated asset library as fallback. Cut this first if Week 3 is tight. **Post-MVP:** Evaluate self-hosted open source models (Stable Diffusion, Flux) or lower-cost API services (Replicate, Together AI) to reduce per-image cost before scaling.
+- **AI image generation (MVP):** Include if time allows — single images (character portraits, backgrounds) from text descriptions via OpenAI GPT Image. Pair with a curated asset library as fallback. Cut this first if Week 3 is tight. **Post-MVP:** Evaluate self-hosted open source models (Stable Diffusion, Flux) or lower-cost API services (Replicate, Together AI) to reduce per-image cost before scaling.
+- **Image-generation credential boundary:** user-requested image generation
+  inside the app may use the app's configured OpenAI API key. Asset-factory
+  warehouse generation is separate, runs through Codex-managed image generation
+  access, and must not use app-local runtime credentials.
+- **Generated asset rights/licensing:** Internal prototypes and non-commercial
+  demos may use generated assets after QA. Public or commercial launch requires
+  a final rights/licensing decision for the exact tool and model used, recorded
+  in `docs/Planning/asset-factory/imagine-gen-license.md`.
 - **Content boundaries:** Defined in Section 3e (child safety guardrails). Fantasy, humor, animals, space, sports, puzzles = allowed. Violence, horror, bullying, real people, sexual content = blocked with friendly redirect.
 
 ### Business Model — DECIDED
@@ -264,7 +276,7 @@ All of these feed into the analytics system (Section 3d):
 **Days 1–3: Foundation**
 1. ~~Answer the Key Product Questions~~ ✅ See Section 4
 2. ~~Decide target age range~~ ✅ Ages 8–13
-3. ~~Lock in tech stack~~ ✅ Next.js + Supabase + Vercel + Claude + DALL-E
+3. ~~Lock in tech stack~~ ✅ Next.js + Supabase + Vercel + Claude + OpenAI GPT Image
 4. Set up GitHub repo, Next.js project, and deploy a "hello world" to Vercel.
 5. Write 3–5 core user stories and define beta success metrics (remaining PRD items).
 
