@@ -34,6 +34,15 @@ export type GameAsset = {
   kind: "image";
   src: string;
   animations: GameAssetAnimation[];
+  source?: GameAssetSource;
+};
+
+export type GameAssetSource = {
+  type: "bundled" | "shared-warehouse" | "project-generated";
+  storageBucket?: "game-assets";
+  catalogAssetId?: string;
+  packId?: string;
+  styleContract?: "pixi-top-down-adventure-v1" | "pixi-overhead-arcade-v1";
 };
 
 export type GameAssetAnimation = {

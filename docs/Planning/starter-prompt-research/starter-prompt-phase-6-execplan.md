@@ -17,8 +17,7 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S2 is merged into the Phase 6 integration branch. S3 is
-next.
+Implementation status: S3 is review-clean locally and ready for its slice PR.
 
 ## Progress
 
@@ -174,7 +173,51 @@ next.
   reaction after the latest S2 push. There were no inline comments.
 - [x] 2026-06-03 00:20 America/New_York: Squash-merged PR #183 into
   `feat/starter-prompt-phase-6` with commit `29fddb8`.
-- [ ] Implement Slice S3.
+- [x] 2026-06-03 00:22 America/New_York: Wrote S3 red unit tests for rejecting
+  private `image-previews` asset URLs and preserving safe project-local source
+  metadata.
+- [x] 2026-06-03 00:22 America/New_York: Red output matched the expected
+  missing behavior: private preview URLs were accepted and source metadata was
+  dropped.
+- [x] 2026-06-03 00:23 America/New_York: Implemented optional asset source
+  metadata normalization and private preview URL rejection.
+- [x] 2026-06-03 00:23 America/New_York: Green output for
+  `npm test -- lib/game-engine/document.test.ts`: 1 file passed, 35 tests
+  passed.
+- [x] 2026-06-03 00:24 America/New_York: Related regression output for
+  `npm test -- lib/game-engine/document.test.ts lib/chatty/imagePreview.test.ts`:
+  2 files passed, 54 tests passed.
+- [x] 2026-06-03 00:24 America/New_York: Related regression output for
+  `npm test -- lib/game-engine/defaultDocument.test.ts lib/game-engine/assets.test.ts`:
+  2 files passed, 11 tests passed.
+- [x] 2026-06-03 00:25 America/New_York: Full verification output for
+  `npm test`: 58 files passed, 458 tests passed.
+- [x] 2026-06-03 00:25 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed for S3.
+- [x] 2026-06-03 00:30 America/New_York: Local Codex review found that the
+  first S3 guard rejected private previews in `asset.src`, but not in
+  `animations[].frames[]`.
+- [x] 2026-06-03 00:31 America/New_York: Review follow-up red output for
+  `npm test -- lib/game-engine/document.test.ts`: the new animation-frame test
+  failed because the private preview frame URL was accepted.
+- [x] 2026-06-03 00:31 America/New_York: Added private preview rejection for
+  normalized animation frame URLs.
+- [x] 2026-06-03 00:31 America/New_York: Review follow-up green output for
+  `npm test -- lib/game-engine/document.test.ts`: 1 file passed, 36 tests
+  passed.
+- [x] 2026-06-03 00:31 America/New_York: Related regression output after the
+  review follow-up for
+  `npm test -- lib/game-engine/document.test.ts lib/chatty/imagePreview.test.ts`:
+  2 files passed, 55 tests passed.
+- [x] 2026-06-03 00:31 America/New_York: Related regression output after the
+  review follow-up for
+  `npm test -- lib/game-engine/defaultDocument.test.ts lib/game-engine/assets.test.ts`:
+  2 files passed, 11 tests passed.
+- [x] 2026-06-03 00:32 America/New_York: Full verification output after the
+  review follow-up for `npm test`: 58 files passed, 459 tests passed.
+- [x] 2026-06-03 00:33 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed after the S3 review
+  follow-up.
 - [ ] Implement Slice S4.
 - [ ] Implement Slice S5.
 - [ ] Implement Slice S6.
@@ -297,6 +340,13 @@ asset.
   Rationale: Warehouse-facing callers should use asset factory fields such as
   `styleContract`, not the older bundled `style` compatibility field.
 
+- Decision: Keep asset source metadata optional for existing documents, but
+  require project-generated source metadata to record `storageBucket:
+  "game-assets"` when present.
+  Rationale: Existing documents must continue loading, while accepted
+  project-local generated assets should not be confused with private preview
+  storage.
+
 ## Surprises & Discoveries
 
 - The asset factory docs are merged, but the documented `batch-001` content is a
@@ -321,6 +371,8 @@ asset.
   and would have adapted non-accepted assets.
 - Local review caught that the first S2 shared query leaked the legacy bundled
   `style` field through the warehouse-facing API.
+- Local review caught that the first S3 private-preview guard only checked
+  top-level asset URLs, while animation frame URLs can also load images.
 - `ImagePreviewAssetKind` already exists in Chatty generation, but the accepted
   preview token and document write path still create a generic generated prop.
 - `safe-customization-asset-swaps` already exists in the starter prompt
