@@ -171,10 +171,14 @@ Now also absorbs the deferred Day 4 verifications (see Day 4 above) — Chatty i
 
 - ✅ First slice: OpenAI image-generation preview path from Chatty. Playwright uses `FMS_FAKE_IMAGE_GENERATION=1`; real usage reads `OPENAI_API_KEY`.
 - ✅ Dialog: preview + **Use this** / **Try again** / **Cancel**.
-- DALL-E / GPT Image call from server action; return image data URL for approval.
+- OpenAI GPT Image call from server action; return image data URL for approval.
 - ✅ On preview: store generated image bytes in private Supabase Storage; on accept: verify the signed preview token, promote the image to public storage, and write the public URL into `GameConfig.character.spriteUrl`.
 - ✅ On reject / cancel: cleanup of private preview objects + log attempt as `ai_interaction` with accepted/rejected state.
 - **Ship:** kid generates a dragon sprite, rejects two, accepts one; accepted one appears in the game.
+- **Credential boundary:** the app's `OPENAI_API_KEY` is for user-requested
+  image generation inside the app only. Asset-factory warehouse generation runs
+  through Codex-managed image generation access and must not use the app's local
+  runtime credentials.
 
 **Day 8 follow-ups (deferred from PR #37 / #38 reviews):**
 
@@ -279,6 +283,11 @@ when picked up.
   showing a small cropped portion of the larger map.
 - **Editor-mode playability:** explore allowing the game to be played directly
   from the editor preview instead of requiring full-screen play mode.
+- **Generated asset rights/licensing gate:** before any public or commercial
+  launch, confirm the rights to use, redistribute, and retain generated game
+  assets produced through the Codex image generation tool / GPT Image models.
+  Record the final decision in
+  `docs/Planning/asset-factory/imagine-gen-license.md`.
 
 ## May 3 MVP scope (locked — see `docs/product/mvp-plan.md`)
 

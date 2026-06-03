@@ -1,0 +1,167 @@
+{
+  "batchId": "batch-001",
+  "fixtureData": true,
+  "notes": [
+    "Fixture data only. Real accepted assets must be backed by produced files and pending internal prototype or approved public/commercial Codex image generation license terms."
+  ],
+  "acceptedAssets": [
+    {
+      "assetId": "moon-garden-explorer-01",
+      "packId": "moon-garden-adventure-pack",
+      "role": "player-character",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "src": "/game-engine-assets/characters/moon-garden-explorer-01/idle/down.png",
+      "animations": [
+        {
+          "name": "idle-down",
+          "frames": [
+            "/game-engine-assets/characters/moon-garden-explorer-01/idle/down.png"
+          ],
+          "frameDurationMs": 160
+        }
+      ],
+      "defaultSize": {
+        "width": 42,
+        "height": 42
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "tags": [
+        "child",
+        "explorer",
+        "garden",
+        "friendly",
+        "player"
+      ],
+      "aliases": [
+        "explorer",
+        "main character",
+        "garden hero"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "fixture-model-version",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Original friendly child explorer, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos, no franchise references."
+        ],
+        "generatedAt": "2026-06-03T00:00:00Z",
+        "generationRequestIds": [
+          "fixture-request-moon-garden-explorer-01"
+        ],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "human",
+        "canonicalReferenceImagePath": "public/game-engine-assets/characters/moon-garden-explorer-01/idle/down.png",
+        "bodyPlan": "child-sized human explorer with the same proportions in every frame",
+        "skinFurOrSurfaceTone": "warm medium-brown skin tone",
+        "hairHornsEarsOrHeadFeatures": "short dark curly hair under the same small teal explorer cap",
+        "clothingOrCovering": "teal jacket, yellow scarf, dark pants, and brown boots",
+        "accessories": "small round backpack and yellow scarf always present",
+        "palette": [
+          "teal",
+          "yellow",
+          "dark brown",
+          "warm medium brown"
+        ],
+        "silhouette": "small explorer with cap brim, scarf, backpack, and sturdy boots",
+        "nonHumanFeatures": "not applicable",
+        "allowedVariations": [
+          "pose",
+          "facing direction",
+          "walk-cycle limb motion",
+          "jump pose",
+          "crouch pose"
+        ],
+        "forbiddenVariations": [
+          "skin tone changes",
+          "outfit changes",
+          "missing backpack",
+          "missing scarf",
+          "different hairstyle",
+          "different body proportions"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 12,
+          "maxSilhouetteHeightChangePercent": 12,
+          "maxAnchorOffsetPixels": 3
+        }
+      },
+      "license": {
+        "type": "fixture-codex-image-gen-terms",
+        "notes": "Fixture only. Real accepted assets must use the approved Codex image generation license type."
+      },
+      "source": {
+        "batchId": "batch-001",
+        "sourceNeedIds": [
+          "need-001"
+        ],
+        "generationModel": "gpt-image-2",
+        "generationTool": "codex-image-gen"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "star-seed-01",
+      "packId": "moon-garden-adventure-pack",
+      "role": "collectible",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "src": "/game-engine-assets/items/star-seed-01.png",
+      "animations": [],
+      "defaultSize": {
+        "width": 28,
+        "height": 28
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "star",
+        "seed",
+        "collectible",
+        "magic"
+      ],
+      "aliases": [
+        "star seed",
+        "magic seed",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "fixture-model-version",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "promptsUsed": [
+          "Small glowing star seed collectible, whimsical game item icon, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-03T00:00:00Z",
+        "generationRequestIds": [
+          "fixture-request-star-seed-01"
+        ],
+        "operatorAgent": "prop-production"
+      },
+      "license": {
+        "type": "fixture-codex-image-gen-terms",
+        "notes": "Fixture only. Real accepted assets must use the approved Codex image generation license type."
+      },
+      "source": {
+        "batchId": "batch-001",
+        "sourceNeedIds": [
+          "need-003"
+        ],
+        "generationModel": "gpt-image-2",
+        "generationTool": "codex-image-gen"
+      },
+      "status": "accepted"
+    }
+  ]
+}

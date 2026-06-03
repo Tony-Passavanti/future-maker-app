@@ -1,0 +1,75 @@
+{
+  "batchId": "batch-001",
+  "briefs": [
+    {
+      "briefId": "brief-001",
+      "title": "Moon Garden Rescue",
+      "template": "pixi-top-down-adventure-v1",
+      "ageBand": "8-10",
+      "summary": "A gentle exploration game where a child explorer helps a gardener restore glowing star seeds to a moonlit garden.",
+      "gameplay": {
+        "playerGoal": "Find three star seeds and return them to the moon gate.",
+        "coreLoop": [
+          "explore",
+          "talk",
+          "collect",
+          "unlock"
+        ],
+        "winCondition": "All star seeds are returned to the moon gate.",
+        "failCondition": "None; soft hazards reset the player to the path."
+      },
+      "world": {
+        "setting": "moonlit garden with crystal ponds",
+        "tone": "gentle, magical, safe",
+        "scenes": [
+          "moon garden",
+          "crystal pond"
+        ]
+      },
+      "assetHints": [
+        "child explorer player",
+        "gardener NPC",
+        "star seed collectibles",
+        "moon flower scenery",
+        "crystal pond terrain",
+        "moon gate interactable",
+        "lunar fox companion",
+        "garden helper robot",
+        "dialogue message panel"
+      ]
+    },
+    {
+      "briefId": "brief-002",
+      "title": "Star Catcher Run",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "A fixed-screen arcade game where the player moves a small catcher across lanes to catch falling stars and avoid falling rocks.",
+      "gameplay": {
+        "playerGoal": "Catch enough stars before the timer ends.",
+        "coreLoop": [
+          "move",
+          "catch",
+          "avoid",
+          "score"
+        ],
+        "winCondition": "Reach the target score before time runs out.",
+        "failCondition": "Lose all lives by touching too many rocks."
+      },
+      "world": {
+        "setting": "bright night sky arcade field",
+        "tone": "quick, cheerful, readable",
+        "scenes": [
+          "star field"
+        ]
+      },
+      "assetHints": [
+        "star catcher player",
+        "falling star collectible",
+        "falling rock hazard",
+        "sparkle catch effect",
+        "starfield background",
+        "timer and life HUD icons"
+      ]
+    }
+  ]
+}

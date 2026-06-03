@@ -1,0 +1,28 @@
+{
+  "batchId": "batch-001",
+  "status": "fixture",
+  "owner": "asset-factory-planning",
+  "parentBatchId": null,
+  "startedAt": null,
+  "completedAt": null,
+  "targetCounts": [
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "player-character",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "npc",
+      "targetCount": 3
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "arcade-player-object",
+      "targetCount": 1
+    }
+  ],
+  "notes": [
+    "Fixture batch used to demonstrate handoff files. It does not represent produced assets."
+  ]
+}

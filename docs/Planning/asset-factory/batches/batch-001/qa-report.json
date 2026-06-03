@@ -1,0 +1,73 @@
+{
+  "batchId": "batch-001",
+  "reviewedAt": "2026-06-03T00:00:00Z",
+  "fixtureData": true,
+  "notes": [
+    "Fixture data only. These results illustrate accepted, retry, and rejected QA outcomes before real assets are generated."
+  ],
+  "results": [
+    {
+      "assetId": "moon-garden-explorer-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "garden-helper-robot-01",
+      "status": "needs-retry",
+      "retryAttempt": 1,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": false,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": false
+      },
+      "findings": [
+        "The antenna indicator light changes from blue to green between the canonical frame and the retry frame."
+      ],
+      "retryInstructions": [
+        "Regenerate dependent frames from the canonical reference image and preserve the blue antenna indicator light."
+      ]
+    },
+    {
+      "assetId": "moon-gate-01",
+      "status": "rejected",
+      "retryAttempt": 3,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": false,
+        "identityConsistencyValid": null,
+        "safetyValid": false,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": false
+      },
+      "findings": [
+        "The generated gate included readable text-like markings after three attempts."
+      ],
+      "retryInstructions": []
+    }
+  ]
+}

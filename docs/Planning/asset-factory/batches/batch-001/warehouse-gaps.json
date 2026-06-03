@@ -1,0 +1,43 @@
+{
+  "batchId": "batch-001",
+  "generatedAfterBatchId": "batch-001",
+  "fixtureData": true,
+  "coverageTargets": [
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "player-character",
+      "themeTags": [
+        "forest",
+        "space",
+        "ocean",
+        "city"
+      ],
+      "targetCount": 6,
+      "currentCount": 1,
+      "gapCount": 5
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "arcade-player-object",
+      "themeTags": [
+        "space",
+        "garden",
+        "city",
+        "ocean"
+      ],
+      "targetCount": 6,
+      "currentCount": 1,
+      "gapCount": 5
+    }
+  ],
+  "recommendedNextBriefs": [
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "reason": "Need more center-anchored player objects for catch/avoid and shooter starters."
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "reason": "Need non-forest player-character variety before the first warehouse fill."
+    }
+  ]
+}

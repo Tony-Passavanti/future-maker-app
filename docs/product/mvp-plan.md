@@ -22,7 +22,7 @@ A kid (8–13) picks a **Platformer** template, uses an AI chat ("Chatty") to cu
   - Colors / background
   - Sound bindings to pickup/hurt/win events
 - **Image generation (with approve/retry gate)** — kid can ask Chatty for a custom sprite or background.
-  1. DALL-E generates the image.
+  1. OpenAI GPT Image generates the image.
   2. Image shown to the kid in a preview dialog: **Use it** / **Try again** / **Cancel**.
   3. Only on **Use it** does the image get uploaded to storage and applied to the game config.
   4. Rejected images are discarded (not stored, not applied).
@@ -57,6 +57,20 @@ Kid types: *"Make the character a dragon with purple wings"*
 5. **Cancel** → discard, no change.
 
 Logging: generation attempts logged as `ai_interactions` events. Accepted/rejected state captured. Rejected image bytes are **not** retained.
+
+Credential boundary: this app runtime image-generation path is for
+user-requested images and may use the app's configured OpenAI API key. The
+asset factory is separate warehouse production run through Codex-managed image
+generation access and must not use the app's local API key.
+
+## Pre-launch rights/licensing gate
+
+Internal prototypes, planning fixtures, and non-commercial demos may use
+generated assets after they pass the relevant QA gate. Before the app goes live
+publicly or commercially, generated game assets need a final rights/licensing
+review covering the tool, model, commercial use, redistribution, attribution,
+and retention/reuse terms. The asset-factory record for that decision lives in
+`docs/Planning/asset-factory/imagine-gen-license.md`.
 
 ## Brand pillars covered
 
