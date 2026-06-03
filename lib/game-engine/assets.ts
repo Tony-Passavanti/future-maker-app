@@ -1,7 +1,16 @@
+import type {
+  SharedAssetAnimationContract,
+  SharedAssetCatalogEntry,
+  SharedAssetCatalogRole,
+  SharedAssetStyleContract,
+} from "./assetCatalog";
 import type { GameAsset, Size2, Vector2 } from "./types";
 
 const GAME_ENGINE_ASSET_ROOT = "/game-engine-assets";
 const GAME_ENGINE_SAMPLE_ROOT = "/game-engine-samples";
+const BUNDLED_PIXI_ADVENTURE_PACK_ID = "first-pixi-forest";
+const BUNDLED_PIXI_ADVENTURE_STYLE_CONTRACT =
+  "pixi-top-down-adventure-v1" satisfies SharedAssetStyleContract;
 
 const playerAnimationStates = ["idle", "walk", "jump", "crouch"] as const;
 const playerAnimationDirections = [
@@ -15,15 +24,7 @@ const playerAnimationDirections = [
   "down-right",
 ] as const;
 
-export type BundledAssetRole =
-  | "player-character"
-  | "npc"
-  | "prop"
-  | "container"
-  | "item"
-  | "terrain-tile"
-  | "tileset"
-  | "ui-panel";
+export type BundledAssetRole = SharedAssetCatalogRole;
 
 export type BundledAssetCatalogQuery = {
   role?: BundledAssetRole;
@@ -31,24 +32,16 @@ export type BundledAssetCatalogQuery = {
   aliases?: string[];
 };
 
-export type BundledAssetAnimationContract = {
-  states: string[];
-  directions: string[];
-  animations: string[];
+export type BundledAssetAnimationContract = SharedAssetAnimationContract;
+
+export type BundledAssetCatalogEntry = SharedAssetCatalogEntry & {
+  style: string;
 };
 
-export type BundledAssetCatalogEntry = {
-  id: string;
-  assetIds: string[];
-  roles: BundledAssetRole[];
-  tags: string[];
-  aliases: string[];
-  style: string;
-  defaultSize: Size2;
-  defaultAnchor: Vector2;
-  animationContract?: BundledAssetAnimationContract;
-  setMembers?: Record<string, string | string[]>;
-};
+type InternalBundledAssetCatalogEntry = Omit<
+  BundledAssetCatalogEntry,
+  "packId" | "styleContract"
+>;
 
 type SimpleCatalogAssetDefinition = {
   id: string;
@@ -304,7 +297,7 @@ const bundledCatalogAssets: Record<string, GameAsset> = {
   ),
 };
 
-const bundledAssetCatalogEntries: BundledAssetCatalogEntry[] = [
+const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
   {
     id: "hero-sprite",
     assetIds: ["hero-sprite"],
@@ -315,9 +308,10 @@ const bundledAssetCatalogEntries: BundledAssetCatalogEntry[] = [
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 1 },
     animationContract: {
+      kind: "adventure-character",
       states: [...playerAnimationStates],
       directions: [...playerAnimationDirections],
-      animations: createPlayerAnimationNames(),
+      framesPerAnimation: createPlayerFramesPerAnimation(),
     },
   },
   {
@@ -353,9 +347,10 @@ const bundledAssetCatalogEntries: BundledAssetCatalogEntry[] = [
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 1 },
     animationContract: {
+      kind: "adventure-character",
       states: [...playerAnimationStates],
       directions: [...playerAnimationDirections],
-      animations: createPlayerAnimationNames(),
+      framesPerAnimation: createPlayerFramesPerAnimation(),
     },
   },
   {
@@ -546,10 +541,13 @@ function createDirectionalPlayerAnimations(
   }));
 }
 
-function createPlayerAnimationNames(): string[] {
-  return playerAnimationStates.flatMap((state) =>
-    playerAnimationDirections.map((direction) => `${state}-${direction}`),
-  );
+function createPlayerFramesPerAnimation(): Record<string, number> {
+  return {
+    idle: 1,
+    walk: 3,
+    jump: 3,
+    crouch: 1,
+  };
 }
 
 function createTerrainTileDefinition(
@@ -570,7 +568,7 @@ function createTerrainTileDefinition(
 
 function createSimpleCatalogEntry(
   definition: SimpleCatalogAssetDefinition,
-): BundledAssetCatalogEntry {
+): InternalBundledAssetCatalogEntry {
   return {
     id: definition.id,
     assetIds: [definition.id],
@@ -592,7 +590,7 @@ function sampleAssetPath(relativePath: string): string {
 }
 
 const matchesRole = (
-  entry: BundledAssetCatalogEntry,
+  entry: InternalBundledAssetCatalogEntry,
   role: BundledAssetRole | undefined,
 ): boolean => role === undefined || entry.roles.includes(role);
 
@@ -615,9 +613,11 @@ function normalizeTerms(terms: string[]): string[] {
 }
 
 const cloneCatalogEntry = (
-  entry: BundledAssetCatalogEntry,
+  entry: InternalBundledAssetCatalogEntry,
 ): BundledAssetCatalogEntry => ({
   ...entry,
+  packId: getBundledPackId(entry.style),
+  styleContract: getBundledStyleContract(entry.style),
   assetIds: [...entry.assetIds],
   roles: [...entry.roles],
   tags: [...entry.tags],
@@ -626,11 +626,7 @@ const cloneCatalogEntry = (
   defaultAnchor: { ...entry.defaultAnchor },
   ...(entry.animationContract
     ? {
-        animationContract: {
-          states: [...entry.animationContract.states],
-          directions: [...entry.animationContract.directions],
-          animations: [...entry.animationContract.animations],
-        },
+        animationContract: cloneAnimationContract(entry.animationContract),
       }
     : {}),
   ...(entry.setMembers
@@ -644,6 +640,45 @@ const cloneCatalogEntry = (
       }
     : {}),
 });
+
+function cloneAnimationContract(
+  animationContract: BundledAssetAnimationContract,
+): BundledAssetAnimationContract {
+  const base = {
+    states: [...animationContract.states],
+    directions: [...animationContract.directions],
+    framesPerAnimation: { ...animationContract.framesPerAnimation },
+  };
+
+  if (animationContract.kind === "arcade-profile") {
+    return {
+      ...base,
+      kind: "arcade-profile",
+      profile: animationContract.profile,
+    };
+  }
+
+  return {
+    ...base,
+    kind: "adventure-character",
+  };
+}
+
+function getBundledPackId(style: string): string {
+  if (style === BUNDLED_PIXI_ADVENTURE_PACK_ID) {
+    return BUNDLED_PIXI_ADVENTURE_PACK_ID;
+  }
+
+  throw new Error(`Unknown bundled asset style: ${style}`);
+}
+
+function getBundledStyleContract(style: string): SharedAssetStyleContract {
+  if (style === BUNDLED_PIXI_ADVENTURE_PACK_ID) {
+    return BUNDLED_PIXI_ADVENTURE_STYLE_CONTRACT;
+  }
+
+  throw new Error(`Unknown bundled asset style: ${style}`);
+}
 
 const cloneAsset = (asset: GameAsset): GameAsset => ({
   ...asset,
