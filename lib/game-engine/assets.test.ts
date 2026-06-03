@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   copyBundledCatalogAssetToManifest,
+  copyMatchingSharedCatalogAssetToManifest,
   createBundledStarterAssets,
   findBundledAssetCatalogEntries,
+  findSharedAssetCatalogEntries,
   resolveBundledCatalogAsset,
   resolveBundledStarterAsset,
 } from "./assets";
@@ -128,6 +130,53 @@ describe("V1 bundled starter assets", () => {
         existsSync(join(process.cwd(), "public", asset.src.slice(1))),
       ).toBe(true);
     }
+  });
+
+  it("copies a matching shared warehouse asset into the document manifest once", () => {
+    const [treeEntry] = findSharedAssetCatalogEntries({
+      role: "prop",
+      styleContract: "pixi-top-down-adventure-v1",
+      tags: ["tree"],
+      aliases: ["large tree"],
+    });
+    const manifestWithTree = copyMatchingSharedCatalogAssetToManifest(
+      [resolveBundledStarterAsset("gem-01")],
+      {
+        role: "prop",
+        styleContract: "pixi-top-down-adventure-v1",
+        tags: ["tree"],
+        aliases: ["large tree"],
+      },
+    );
+    const manifestAfterSecondCopy = copyMatchingSharedCatalogAssetToManifest(
+      manifestWithTree,
+      {
+        role: "prop",
+        styleContract: "pixi-top-down-adventure-v1",
+        tags: ["tree"],
+        aliases: ["large tree"],
+      },
+    );
+
+    expect(treeEntry).toEqual(
+      expect.objectContaining({
+        id: "tree-large-01",
+        assetIds: ["tree-large-base-01", "tree-large-canopy-01"],
+        roles: ["prop"],
+        styleContract: "pixi-top-down-adventure-v1",
+      }),
+    );
+    expect(treeEntry).not.toHaveProperty("style");
+    expect(manifestWithTree.map((asset) => asset.id)).toEqual([
+      "gem-01",
+      "tree-large-base-01",
+      "tree-large-canopy-01",
+    ]);
+    expect(manifestAfterSecondCopy.map((asset) => asset.id)).toEqual([
+      "gem-01",
+      "tree-large-base-01",
+      "tree-large-canopy-01",
+    ]);
   });
 
   it("describes the migrated player animation frames in numeric order", () => {

@@ -1,6 +1,7 @@
 import type {
   SharedAssetAnimationContract,
   SharedAssetCatalogEntry,
+  SharedAssetCatalogQuery,
   SharedAssetCatalogRole,
   SharedAssetStyleContract,
 } from "./assetCatalog";
@@ -426,6 +427,19 @@ export const findBundledAssetCatalogEntries = (
     .filter((entry) => matchesTerms(entry.aliases, query.aliases))
     .map(cloneCatalogEntry);
 
+export const findSharedAssetCatalogEntries = (
+  query: SharedAssetCatalogQuery,
+): SharedAssetCatalogEntry[] =>
+  findBundledAssetCatalogEntries({
+    role: query.role,
+    tags: query.tags,
+    aliases: query.aliases,
+  })
+    .filter((entry) =>
+      matchesStyleContract(entry.styleContract, query.styleContract),
+    )
+    .map(cloneSharedCatalogEntry);
+
 export const resolveBundledCatalogAsset = (entryId: string): GameAsset[] => {
   const entry = bundledAssetCatalogEntries.find(
     (candidate) => candidate.id === entryId,
@@ -452,6 +466,19 @@ export const copyBundledCatalogAssetToManifest = (
   }
 
   return nextManifest;
+};
+
+export const copyMatchingSharedCatalogAssetToManifest = (
+  manifest: GameAsset[],
+  query: SharedAssetCatalogQuery,
+): GameAsset[] => {
+  const [entry] = findSharedAssetCatalogEntries(query);
+
+  if (!entry) {
+    throw new Error("No shared catalog asset matched the query.");
+  }
+
+  return copyBundledCatalogAssetToManifest(manifest, entry.id);
 };
 
 export const resolveBundledStarterAsset = (assetId: string): GameAsset => {
@@ -594,6 +621,12 @@ const matchesRole = (
   role: BundledAssetRole | undefined,
 ): boolean => role === undefined || entry.roles.includes(role);
 
+const matchesStyleContract = (
+  entryStyleContract: SharedAssetStyleContract,
+  queryStyleContract: SharedAssetStyleContract | undefined,
+): boolean =>
+  queryStyleContract === undefined || entryStyleContract === queryStyleContract;
+
 const matchesTerms = (
   candidateTerms: string[],
   queryTerms: string[] | undefined,
@@ -622,6 +655,35 @@ const cloneCatalogEntry = (
   roles: [...entry.roles],
   tags: [...entry.tags],
   aliases: [...entry.aliases],
+  defaultSize: { ...entry.defaultSize },
+  defaultAnchor: { ...entry.defaultAnchor },
+  ...(entry.animationContract
+    ? {
+        animationContract: cloneAnimationContract(entry.animationContract),
+      }
+    : {}),
+  ...(entry.setMembers
+    ? {
+        setMembers: Object.fromEntries(
+          Object.entries(entry.setMembers).map(([key, value]) => [
+            key,
+            Array.isArray(value) ? [...value] : value,
+          ]),
+        ),
+      }
+    : {}),
+});
+
+const cloneSharedCatalogEntry = (
+  entry: SharedAssetCatalogEntry,
+): SharedAssetCatalogEntry => ({
+  id: entry.id,
+  assetIds: [...entry.assetIds],
+  packId: entry.packId,
+  roles: [...entry.roles],
+  tags: [...entry.tags],
+  aliases: [...entry.aliases],
+  styleContract: entry.styleContract,
   defaultSize: { ...entry.defaultSize },
   defaultAnchor: { ...entry.defaultAnchor },
   ...(entry.animationContract
