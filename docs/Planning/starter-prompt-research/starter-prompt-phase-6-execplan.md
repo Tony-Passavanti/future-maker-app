@@ -17,8 +17,8 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S1 is implemented locally. Final local review is in
-progress after a review follow-up fix.
+Implementation status: S1 PR review follow-ups are implemented locally. Final
+local review is in progress before the follow-up commit.
 
 ## Progress
 
@@ -62,6 +62,41 @@ progress after a review follow-up fix.
   `npm test`: 58 files passed, 452 tests passed.
 - [x] 2026-06-02 23:28 America/New_York: `npm run lint`,
   `npx tsc --noEmit`, and `git diff HEAD --check` passed.
+- [x] 2026-06-02 23:33 America/New_York: Opened PR #182 from
+  `feat/asset-catalog-contract` to `feat/starter-prompt-phase-6`.
+- [x] 2026-06-02 23:35 America/New_York: GitHub Codex review found one P2
+  issue: the animation contract used runtime animation names instead of the
+  asset factory `framesPerAnimation` shape.
+- [x] 2026-06-02 23:35 America/New_York: Wrote PR-review follow-up red
+  assertion for `framesPerAnimation`; it failed because entries still exposed
+  `animations`.
+- [x] 2026-06-02 23:36 America/New_York: Implemented asset-factory-shaped
+  animation contracts with `framesPerAnimation` and future arcade profile
+  support. Green output for `npm test -- lib/game-engine/assetCatalog.test.ts`:
+  1 file passed, 3 tests passed.
+- [x] 2026-06-02 23:36 America/New_York: Regression output for
+  `npm test -- lib/game-engine/assets.test.ts`: 1 file passed, 7 tests passed.
+- [x] 2026-06-02 23:38 America/New_York: Full verification output for rerun
+  `npm test`: 58 files passed, 452 tests passed. A prior full run had one
+  unrelated Chatty DB timeout and was rerun successfully.
+- [x] 2026-06-02 23:39 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed after the PR-review
+  follow-up.
+- [x] 2026-06-02 23:41 America/New_York: Second local Codex review found one
+  P3 issue: `framesPerAnimation` accepted extra keys not listed in `states`.
+- [x] 2026-06-02 23:42 America/New_York: Wrote review follow-up red test
+  `reports frame counts for unknown animation states`; it failed because
+  validation returned no `unknown_state_frame_count` issue.
+- [x] 2026-06-02 23:42 America/New_York: Implemented unknown-state frame-count
+  validation. Green output for `npm test -- lib/game-engine/assetCatalog.test.ts`:
+  1 file passed, 4 tests passed.
+- [x] 2026-06-02 23:42 America/New_York: Regression output for
+  `npm test -- lib/game-engine/assets.test.ts`: 1 file passed, 7 tests passed.
+- [x] 2026-06-02 23:43 America/New_York: Full verification output for
+  `npm test`: 58 files passed, 453 tests passed.
+- [x] 2026-06-02 23:44 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed after the
+  unknown-state validator fix.
 - [ ] Implement Slice S2.
 - [ ] Implement Slice S3.
 - [ ] Implement Slice S4.
@@ -154,6 +189,16 @@ asset.
   Rationale: Later query and placement slices resolve catalog entries by ID, so
   duplicate IDs would make behavior order-dependent.
 
+- Decision: Model shared catalog animation contracts with the asset factory
+  `framesPerAnimation` fields instead of a derived runtime animation-name list.
+  Rationale: Future accepted factory manifests should validate without a schema
+  rewrite before they are adapted into runtime animation frame URLs.
+
+- Decision: Require every `framesPerAnimation` key to match a declared
+  animation state.
+  Rationale: Extra frame-count keys would create unvalidated animation metadata
+  for future factory manifest ingestion and runtime adapters.
+
 ## Surprises & Discoveries
 
 - The asset factory docs are merged, but the documented `batch-001` content is a
@@ -166,6 +211,11 @@ asset.
   not asset IDs. The validator should require referenced member values to exist
   in `assetIds`, but should not require the label keys themselves to use
   kebab-case asset ID formatting.
+- GitHub Codex review caught that the first S1 implementation modeled animation
+  contracts as runtime animation names. The asset factory schema expects
+  `framesPerAnimation`, with arcade contracts carrying a profile value.
+- Local review caught that the first `framesPerAnimation` validator accepted
+  extra keys not listed in `states`.
 - `ImagePreviewAssetKind` already exists in Chatty generation, but the accepted
   preview token and document write path still create a generic generated prop.
 - `safe-customization-asset-swaps` already exists in the starter prompt

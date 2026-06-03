@@ -19,6 +19,15 @@ describe("shared asset catalog contract", () => {
           packId: "first-pixi-forest",
           roles: ["player-character"],
           styleContract: "pixi-top-down-adventure-v1",
+          animationContract: expect.objectContaining({
+            kind: "adventure-character",
+            framesPerAnimation: {
+              idle: 1,
+              walk: 3,
+              jump: 3,
+              crouch: 1,
+            },
+          }),
         }),
       ]),
     );
@@ -81,6 +90,33 @@ describe("shared asset catalog contract", () => {
         expect.objectContaining({
           path: "[1].id",
           code: "duplicate_entry_id",
+        }),
+      ]),
+    );
+  });
+
+  it("reports frame counts for unknown animation states", () => {
+    const [entry] = findBundledAssetCatalogEntries({
+      role: "player-character",
+    });
+    const invalidEntry: SharedAssetCatalogEntry = {
+      ...entry,
+      animationContract: {
+        kind: "adventure-character",
+        states: ["idle"],
+        directions: ["down"],
+        framesPerAnimation: {
+          idle: 1,
+          walk: 3,
+        },
+      },
+    };
+
+    expect(validateSharedAssetCatalogEntries([invalidEntry])).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: "[0].animationContract.framesPerAnimation.walk",
+          code: "unknown_state_frame_count",
         }),
       ]),
     );

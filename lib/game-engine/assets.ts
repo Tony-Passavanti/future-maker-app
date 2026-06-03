@@ -311,7 +311,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
       kind: "adventure-character",
       states: [...playerAnimationStates],
       directions: [...playerAnimationDirections],
-      animations: createPlayerAnimationNames(),
+      framesPerAnimation: createPlayerFramesPerAnimation(),
     },
   },
   {
@@ -350,7 +350,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
       kind: "adventure-character",
       states: [...playerAnimationStates],
       directions: [...playerAnimationDirections],
-      animations: createPlayerAnimationNames(),
+      framesPerAnimation: createPlayerFramesPerAnimation(),
     },
   },
   {
@@ -541,10 +541,13 @@ function createDirectionalPlayerAnimations(
   }));
 }
 
-function createPlayerAnimationNames(): string[] {
-  return playerAnimationStates.flatMap((state) =>
-    playerAnimationDirections.map((direction) => `${state}-${direction}`),
-  );
+function createPlayerFramesPerAnimation(): Record<string, number> {
+  return {
+    idle: 1,
+    walk: 3,
+    jump: 3,
+    crouch: 1,
+  };
 }
 
 function createTerrainTileDefinition(
@@ -623,12 +626,7 @@ const cloneCatalogEntry = (
   defaultAnchor: { ...entry.defaultAnchor },
   ...(entry.animationContract
     ? {
-        animationContract: {
-          kind: entry.animationContract.kind,
-          states: [...entry.animationContract.states],
-          directions: [...entry.animationContract.directions],
-          animations: [...entry.animationContract.animations],
-        },
+        animationContract: cloneAnimationContract(entry.animationContract),
       }
     : {}),
   ...(entry.setMembers
@@ -642,6 +640,29 @@ const cloneCatalogEntry = (
       }
     : {}),
 });
+
+function cloneAnimationContract(
+  animationContract: BundledAssetAnimationContract,
+): BundledAssetAnimationContract {
+  const base = {
+    states: [...animationContract.states],
+    directions: [...animationContract.directions],
+    framesPerAnimation: { ...animationContract.framesPerAnimation },
+  };
+
+  if (animationContract.kind === "arcade-profile") {
+    return {
+      ...base,
+      kind: "arcade-profile",
+      profile: animationContract.profile,
+    };
+  }
+
+  return {
+    ...base,
+    kind: "adventure-character",
+  };
+}
 
 function getBundledPackId(style: string): string {
   if (style === BUNDLED_PIXI_ADVENTURE_PACK_ID) {

@@ -28,12 +28,26 @@ export const sharedAssetStyleContracts = [
 export type SharedAssetStyleContract =
   (typeof sharedAssetStyleContracts)[number];
 
-export type SharedAssetAnimationContract = {
-  kind: "adventure-character" | "arcade-profile";
-  states: string[];
-  directions: string[];
-  animations: string[];
-};
+export type SharedAssetArcadeProfile =
+  | "arcade-static"
+  | "arcade-thrust"
+  | "arcade-shooter"
+  | "arcade-catcher";
+
+export type SharedAssetAnimationContract =
+  | {
+      kind: "adventure-character";
+      states: string[];
+      directions: string[];
+      framesPerAnimation: Record<string, number>;
+    }
+  | {
+      kind: "arcade-profile";
+      profile: SharedAssetArcadeProfile;
+      states: string[];
+      directions: string[];
+      framesPerAnimation: Record<string, number>;
+    };
 
 export type SharedAssetCatalogEntry = {
   id: string;
@@ -325,12 +339,90 @@ const validateAnimationContract = (
     "missing_animation_directions",
     issues,
   );
-  validateTerms(
-    animationContract.animations,
-    `${path}.animations`,
-    "missing_animation_names",
+  if (animationContract.kind === "arcade-profile") {
+    validateArcadeProfile(animationContract.profile, `${path}.profile`, issues);
+  }
+
+  validateFramesPerAnimation(
+    animationContract.framesPerAnimation,
+    animationContract.states,
+    `${path}.framesPerAnimation`,
     issues,
   );
+};
+
+const validateArcadeProfile = (
+  profile: SharedAssetArcadeProfile,
+  path: string,
+  issues: AssetCatalogValidationIssue[],
+): void => {
+  if (
+    profile !== "arcade-static" &&
+    profile !== "arcade-thrust" &&
+    profile !== "arcade-shooter" &&
+    profile !== "arcade-catcher"
+  ) {
+    issues.push({
+      path,
+      code: "invalid_arcade_profile",
+      message: "Expected a supported arcade animation profile.",
+    });
+  }
+};
+
+const validateFramesPerAnimation = (
+  framesPerAnimation: Record<string, number>,
+  states: readonly string[],
+  path: string,
+  issues: AssetCatalogValidationIssue[],
+): void => {
+  const entries = Object.entries(framesPerAnimation);
+  const stateSet = new Set(states);
+
+  if (entries.length === 0) {
+    issues.push({
+      path,
+      code: "missing_frames_per_animation",
+      message: "Expected frame counts for at least one animation state.",
+    });
+    return;
+  }
+
+  for (const [state, frameCount] of entries) {
+    if (state.trim() === "" || state !== state.trim().toLowerCase()) {
+      issues.push({
+        path: `${path}.${state}`,
+        code: "invalid_animation_state",
+        message: "Expected animation frame keys to match normalized states.",
+      });
+    }
+
+    if (!Number.isInteger(frameCount) || frameCount <= 0) {
+      issues.push({
+        path: `${path}.${state}`,
+        code: "invalid_frame_count",
+        message: "Expected frame counts to be positive integers.",
+      });
+    }
+
+    if (!stateSet.has(state)) {
+      issues.push({
+        path: `${path}.${state}`,
+        code: "unknown_state_frame_count",
+        message: "Expected every frame-count key to be listed in states.",
+      });
+    }
+  }
+
+  for (const state of states) {
+    if (!Object.prototype.hasOwnProperty.call(framesPerAnimation, state)) {
+      issues.push({
+        path: `${path}.${state}`,
+        code: "missing_state_frame_count",
+        message: "Expected every animation state to define a frame count.",
+      });
+    }
+  }
 };
 
 const validateSetMembers = (
