@@ -17,8 +17,8 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S2 is implemented locally. Final local review is in
-progress after a review follow-up fix.
+Implementation status: S2 is merged into the Phase 6 integration branch. S3 is
+next.
 
 ## Progress
 
@@ -168,6 +168,12 @@ progress after a review follow-up fix.
 - [x] 2026-06-03 00:15 America/New_York: `npm run lint`,
   `npx tsc --noEmit`, and `git diff HEAD --check` passed after the shared
   field-leak fix.
+- [x] 2026-06-03 00:18 America/New_York: Opened PR #183 from
+  `feat/shared-warehouse-query` to `feat/starter-prompt-phase-6`.
+- [x] 2026-06-03 00:19 America/New_York: GitHub Codex reviewer gave a `+1`
+  reaction after the latest S2 push. There were no inline comments.
+- [x] 2026-06-03 00:20 America/New_York: Squash-merged PR #183 into
+  `feat/starter-prompt-phase-6` with commit `29fddb8`.
 - [ ] Implement Slice S3.
 - [ ] Implement Slice S4.
 - [ ] Implement Slice S5.
