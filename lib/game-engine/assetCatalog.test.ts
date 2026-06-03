@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  adaptFactoryAssetCatalogEntry,
   validateSharedAssetCatalogEntries,
+  type FactoryAssetCatalogEntry,
   type SharedAssetCatalogEntry,
 } from "./assetCatalog";
 import { findBundledAssetCatalogEntries } from "./assets";
@@ -119,6 +121,55 @@ describe("shared asset catalog contract", () => {
           code: "unknown_state_frame_count",
         }),
       ]),
+    );
+  });
+
+  it("adapts accepted factory manifest entries into shared catalog entries", () => {
+    const factoryEntry: FactoryAssetCatalogEntry = {
+      assetId: "star-seed-01",
+      packId: "moon-garden-adventure-pack",
+      role: "collectible",
+      styleContract: "pixi-top-down-adventure-v1",
+      src: "/game-engine-assets/items/star-seed-01.png",
+      animations: [],
+      defaultSize: { width: 28, height: 28 },
+      defaultAnchor: { x: 0.5, y: 0.5 },
+      tags: ["star", "seed", "collectible", "magic"],
+      aliases: ["star seed", "magic seed", "collectible"],
+      status: "accepted",
+    };
+
+    const entry = adaptFactoryAssetCatalogEntry(factoryEntry);
+
+    expect(entry).toEqual(
+      expect.objectContaining({
+        id: "star-seed-01",
+        assetIds: ["star-seed-01"],
+        packId: "moon-garden-adventure-pack",
+        roles: ["collectible"],
+        styleContract: "pixi-top-down-adventure-v1",
+      }),
+    );
+    expect(validateSharedAssetCatalogEntries([entry])).toEqual([]);
+  });
+
+  it("rejects factory manifest entries that are not accepted", () => {
+    const factoryEntry: FactoryAssetCatalogEntry = {
+      assetId: "star-seed-01",
+      packId: "moon-garden-adventure-pack",
+      role: "collectible",
+      styleContract: "pixi-top-down-adventure-v1",
+      src: "/game-engine-assets/items/star-seed-01.png",
+      animations: [],
+      defaultSize: { width: 28, height: 28 },
+      defaultAnchor: { x: 0.5, y: 0.5 },
+      tags: ["star", "seed", "collectible", "magic"],
+      aliases: ["star seed", "magic seed", "collectible"],
+      status: "needs-retry",
+    };
+
+    expect(() => adaptFactoryAssetCatalogEntry(factoryEntry)).toThrow(
+      "Cannot adapt non-accepted factory asset: star-seed-01",
     );
   });
 });

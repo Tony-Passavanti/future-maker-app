@@ -1,4 +1,4 @@
-import type { Size2, Vector2 } from "./types";
+import type { GameAssetAnimation, Size2, Vector2 } from "./types";
 
 export const sharedAssetCatalogRoles = [
   "player-character",
@@ -63,6 +63,29 @@ export type SharedAssetCatalogEntry = {
   setMembers?: Record<string, string | string[]>;
 };
 
+export type FactoryAssetCatalogStatus =
+  | "planned"
+  | "in-production"
+  | "needs-retry"
+  | "accepted"
+  | "rejected"
+  | "blocked";
+
+export type FactoryAssetCatalogEntry = {
+  assetId: string;
+  packId: string;
+  role: SharedAssetCatalogRole;
+  styleContract: SharedAssetStyleContract;
+  src: string;
+  animations: GameAssetAnimation[];
+  defaultSize: Size2;
+  defaultAnchor: Vector2;
+  tags: string[];
+  aliases: string[];
+  animationContract?: SharedAssetAnimationContract;
+  status: FactoryAssetCatalogStatus;
+};
+
 export type AssetCatalogValidationIssue = {
   path: string;
   code: string;
@@ -83,6 +106,56 @@ export const validateSharedAssetCatalogEntries = (
       validateSharedAssetCatalogEntry(entry, index),
     ),
   ];
+
+export const adaptFactoryAssetCatalogEntry = (
+  entry: FactoryAssetCatalogEntry,
+): SharedAssetCatalogEntry => {
+  if (entry.status !== "accepted") {
+    throw new Error(`Cannot adapt non-accepted factory asset: ${entry.assetId}`);
+  }
+
+  return {
+    id: entry.assetId,
+    assetIds: [entry.assetId],
+    packId: entry.packId,
+    roles: [entry.role],
+    tags: [...entry.tags],
+    aliases: [...entry.aliases],
+    styleContract: entry.styleContract,
+    defaultSize: { ...entry.defaultSize },
+    defaultAnchor: { ...entry.defaultAnchor },
+    ...(entry.animationContract
+      ? {
+          animationContract: cloneSharedAnimationContract(
+            entry.animationContract,
+          ),
+        }
+      : {}),
+  };
+};
+
+const cloneSharedAnimationContract = (
+  animationContract: SharedAssetAnimationContract,
+): SharedAssetAnimationContract => {
+  const base = {
+    states: [...animationContract.states],
+    directions: [...animationContract.directions],
+    framesPerAnimation: { ...animationContract.framesPerAnimation },
+  };
+
+  if (animationContract.kind === "arcade-profile") {
+    return {
+      ...base,
+      kind: "arcade-profile",
+      profile: animationContract.profile,
+    };
+  }
+
+  return {
+    ...base,
+    kind: "adventure-character",
+  };
+};
 
 const validateUniqueEntryIds = (
   entries: readonly SharedAssetCatalogEntry[],

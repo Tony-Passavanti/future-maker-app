@@ -18,7 +18,7 @@ operation boundaries that those later features will depend on.
 ## Current Status
 
 Implementation status: S1 PR review follow-ups are implemented locally. Final
-local review is in progress before the follow-up commit.
+local review is in progress before the next follow-up commit.
 
 ## Progress
 
@@ -97,6 +97,39 @@ local review is in progress before the follow-up commit.
 - [x] 2026-06-02 23:44 America/New_York: `npm run lint`,
   `npx tsc --noEmit`, and `git diff HEAD --check` passed after the
   unknown-state validator fix.
+- [x] 2026-06-02 23:50 America/New_York: GitHub Codex review found one P2
+  issue on the follow-up commit: accepted factory manifests use `assetId` and
+  singular `role`, while the runtime shared catalog shape uses `id`, `assetIds`,
+  and `roles`.
+- [x] 2026-06-02 23:52 America/New_York: Wrote PR-review follow-up red test
+  `adapts accepted factory manifest entries into shared catalog entries`; it
+  failed because `adaptFactoryAssetCatalogEntry` was not implemented.
+- [x] 2026-06-02 23:53 America/New_York: Implemented factory-manifest adapter.
+  Green output for `npm test -- lib/game-engine/assetCatalog.test.ts`: 1 file
+  passed, 5 tests passed.
+- [x] 2026-06-02 23:53 America/New_York: Regression output for
+  `npm test -- lib/game-engine/assets.test.ts`: 1 file passed, 7 tests passed.
+- [x] 2026-06-02 23:53 America/New_York: Full verification output for
+  `npm test`: 58 files passed, 454 tests passed.
+- [x] 2026-06-02 23:54 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed after the factory
+  adapter fix.
+- [x] 2026-06-02 23:56 America/New_York: Local Codex review found one P2 issue:
+  the factory adapter adapted non-accepted statuses and dropped the lifecycle
+  status.
+- [x] 2026-06-02 23:57 America/New_York: Wrote review follow-up red test
+  `rejects factory manifest entries that are not accepted`; it failed because
+  the adapter did not throw for `needs-retry`.
+- [x] 2026-06-02 23:57 America/New_York: Implemented accepted-status adapter
+  guard. Green output for `npm test -- lib/game-engine/assetCatalog.test.ts`:
+  1 file passed, 6 tests passed.
+- [x] 2026-06-02 23:57 America/New_York: Regression output for
+  `npm test -- lib/game-engine/assets.test.ts`: 1 file passed, 7 tests passed.
+- [x] 2026-06-02 23:57 America/New_York: Full verification output for
+  `npm test`: 58 files passed, 455 tests passed.
+- [x] 2026-06-02 23:58 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed after the accepted
+  status adapter guard.
 - [ ] Implement Slice S2.
 - [ ] Implement Slice S3.
 - [ ] Implement Slice S4.
@@ -199,6 +232,17 @@ asset.
   Rationale: Extra frame-count keys would create unvalidated animation metadata
   for future factory manifest ingestion and runtime adapters.
 
+- Decision: Add an adapter from accepted factory manifest entries to the runtime
+  shared catalog entry shape.
+  Rationale: Factory files use `assetId` and singular `role`, while current
+  runtime catalog callers use `id`, `assetIds`, and `roles`; S2 should be able
+  to ingest accepted manifests without rewriting their schema.
+
+- Decision: The factory-manifest adapter only adapts entries with
+  `status: "accepted"`.
+  Rationale: Planned, rejected, blocked, or retry-needed assets must not become
+  queryable or placeable shared catalog entries.
+
 ## Surprises & Discoveries
 
 - The asset factory docs are merged, but the documented `batch-001` content is a
@@ -216,6 +260,11 @@ asset.
   `framesPerAnimation`, with arcade contracts carrying a profile value.
 - Local review caught that the first `framesPerAnimation` validator accepted
   extra keys not listed in `states`.
+- GitHub Codex review caught that the shared runtime catalog shape needed a
+  first-class adapter for accepted factory manifest entries that use `assetId`
+  and singular `role`.
+- Local review caught that the first factory adapter dropped lifecycle status
+  and would have adapted non-accepted assets.
 - `ImagePreviewAssetKind` already exists in Chatty generation, but the accepted
   preview token and document write path still create a generic generated prop.
 - `safe-customization-asset-swaps` already exists in the starter prompt
