@@ -17,8 +17,8 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S1 is merged into the Phase 6 integration branch. S2 is
-next.
+Implementation status: S2 is implemented locally. Final local review is in
+progress after a review follow-up fix.
 
 ## Progress
 
@@ -135,7 +135,39 @@ next.
   and answered.
 - [x] 2026-06-03 00:06 America/New_York: Squash-merged PR #182 into
   `feat/starter-prompt-phase-6` with commit `c351d64`.
-- [ ] Implement Slice S2.
+- [x] 2026-06-03 00:08 America/New_York: Wrote S2 red unit test
+  `copies a matching shared warehouse asset into the document manifest once`.
+- [x] 2026-06-03 00:08 America/New_York: Red output matched the expected
+  missing-code path: `findSharedAssetCatalogEntries` was not implemented.
+- [x] 2026-06-03 00:09 America/New_York: Implemented shared catalog query and
+  matching manifest-copy helpers over the current static bundled catalog.
+- [x] 2026-06-03 00:09 America/New_York: Green output for
+  `npm test -- lib/game-engine/assets.test.ts`: 1 file passed, 8 tests passed.
+- [x] 2026-06-03 00:09 America/New_York: Regression output for
+  `npm test -- lib/game-engine/assetCatalog.test.ts`: 1 file passed, 6 tests
+  passed.
+- [x] 2026-06-03 00:10 America/New_York: Full verification output for rerun
+  `npm test`: 58 files passed, 456 tests passed. A prior full run had one
+  unrelated RLS seed failure and was rerun successfully.
+- [x] 2026-06-03 00:10 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed for S2.
+- [x] 2026-06-03 00:13 America/New_York: Local Codex review found one P3 issue:
+  the warehouse-facing shared query leaked the legacy bundled-only `style`
+  field.
+- [x] 2026-06-03 00:14 America/New_York: Wrote review follow-up red assertion
+  that shared query results do not expose `style`; it failed because `style`
+  was present.
+- [x] 2026-06-03 00:14 America/New_York: Fixed shared catalog cloning to return
+  only shared catalog fields. Green output for
+  `npm test -- lib/game-engine/assets.test.ts`: 1 file passed, 8 tests passed.
+- [x] 2026-06-03 00:14 America/New_York: Regression output for
+  `npm test -- lib/game-engine/assetCatalog.test.ts`: 1 file passed, 6 tests
+  passed.
+- [x] 2026-06-03 00:14 America/New_York: Full verification output for
+  `npm test`: 58 files passed, 456 tests passed.
+- [x] 2026-06-03 00:15 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed after the shared
+  field-leak fix.
 - [ ] Implement Slice S3.
 - [ ] Implement Slice S4.
 - [ ] Implement Slice S5.
@@ -248,6 +280,17 @@ asset.
   Rationale: Planned, rejected, blocked, or retry-needed assets must not become
   queryable or placeable shared catalog entries.
 
+- Decision: Implement S2 shared catalog query and copy as a thin warehouse-facing
+  layer over the current static bundled catalog.
+  Rationale: The asset factory docs identify `lib/game-engine/assets.ts` as the
+  static catalog source until a registry exists, and S2 should not treat fixture
+  batch files as live art.
+
+- Decision: Do not expose legacy bundled-only fields from shared catalog query
+  results.
+  Rationale: Warehouse-facing callers should use asset factory fields such as
+  `styleContract`, not the older bundled `style` compatibility field.
+
 ## Surprises & Discoveries
 
 - The asset factory docs are merged, but the documented `batch-001` content is a
@@ -270,6 +313,8 @@ asset.
   and singular `role`.
 - Local review caught that the first factory adapter dropped lifecycle status
   and would have adapted non-accepted assets.
+- Local review caught that the first S2 shared query leaked the legacy bundled
+  `style` field through the warehouse-facing API.
 - `ImagePreviewAssetKind` already exists in Chatty generation, but the accepted
   preview token and document write path still create a generic generated prop.
 - `safe-customization-asset-swaps` already exists in the starter prompt

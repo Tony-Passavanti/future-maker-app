@@ -63,6 +63,13 @@ export type SharedAssetCatalogEntry = {
   setMembers?: Record<string, string | string[]>;
 };
 
+export type SharedAssetCatalogQuery = {
+  role?: SharedAssetCatalogRole;
+  styleContract?: SharedAssetStyleContract;
+  tags?: string[];
+  aliases?: string[];
+};
+
 export type FactoryAssetCatalogStatus =
   | "planned"
   | "in-production"
