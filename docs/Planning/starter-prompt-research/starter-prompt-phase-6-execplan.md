@@ -17,8 +17,8 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: accepted for implementation. S0 is in progress on the
-integration branch.
+Implementation status: S1 is implemented locally. Final local review is in
+progress after a review follow-up fix.
 
 ## Progress
 
@@ -37,7 +37,31 @@ integration branch.
   asked to start implementation.
 - [x] 2026-06-02 23:11 America/New_York: Created integration branch
   `feat/starter-prompt-phase-6`.
-- [ ] Implement Slice S1.
+- [x] 2026-06-02 23:14 America/New_York: Wrote S1 red unit test
+  `lib/game-engine/assetCatalog.test.ts` for the shared asset catalog contract.
+- [x] 2026-06-02 23:14 America/New_York: Red output matched the expected
+  missing-code path: Vitest could not import `./assetCatalog`.
+- [x] 2026-06-02 23:17 America/New_York: Implemented S1 catalog contract
+  validation and bundled catalog compatibility metadata.
+- [x] 2026-06-02 23:17 America/New_York: Green output for
+  `npm test -- lib/game-engine/assetCatalog.test.ts`: 1 file passed, 2 tests
+  passed.
+- [x] 2026-06-02 23:17 America/New_York: Regression output for
+  `npm test -- lib/game-engine/assets.test.ts`: 1 file passed, 7 tests passed.
+- [x] 2026-06-02 23:25 America/New_York: Local Codex review found one P3 issue:
+  the validator did not reject duplicate catalog entry IDs.
+- [x] 2026-06-02 23:26 America/New_York: Wrote review follow-up red test
+  `reports duplicate catalog entry ids`; it failed because validation returned
+  no `duplicate_entry_id` issue.
+- [x] 2026-06-02 23:26 America/New_York: Implemented duplicate entry ID
+  validation. Green output for `npm test -- lib/game-engine/assetCatalog.test.ts`:
+  1 file passed, 3 tests passed.
+- [x] 2026-06-02 23:26 America/New_York: Regression output for
+  `npm test -- lib/game-engine/assets.test.ts`: 1 file passed, 7 tests passed.
+- [x] 2026-06-02 23:27 America/New_York: Full verification output for
+  `npm test`: 58 files passed, 452 tests passed.
+- [x] 2026-06-02 23:28 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed.
 - [ ] Implement Slice S2.
 - [ ] Implement Slice S3.
 - [ ] Implement Slice S4.
@@ -118,6 +142,18 @@ asset.
   Rationale: The early slices touch shared schema, catalog, document, and Chatty
   code that would be high-conflict if split across parallel branches.
 
+- Decision: Expose factory-compatible `packId` and `styleContract` through the
+  bundled catalog compatibility layer instead of rewriting every internal
+  bundled catalog entry in S1.
+  Rationale: The existing `style` field still supports current runtime behavior,
+  while public catalog callers can now validate against the asset factory
+  contract.
+
+- Decision: Treat duplicate catalog entry IDs as a catalog-level validation
+  issue.
+  Rationale: Later query and placement slices resolve catalog entries by ID, so
+  duplicate IDs would make behavior order-dependent.
+
 ## Surprises & Discoveries
 
 - The asset factory docs are merged, but the documented `batch-001` content is a
@@ -126,6 +162,10 @@ asset.
 - Existing bundled catalog entries use `style` values such as
   `first-pixi-forest`; they do not yet use the asset factory `styleContract`
   naming.
+- Existing tileset `setMembers` keys are local labels such as `forestFloor`,
+  not asset IDs. The validator should require referenced member values to exist
+  in `assetIds`, but should not require the label keys themselves to use
+  kebab-case asset ID formatting.
 - `ImagePreviewAssetKind` already exists in Chatty generation, but the accepted
   preview token and document write path still create a generic generated prop.
 - `safe-customization-asset-swaps` already exists in the starter prompt
