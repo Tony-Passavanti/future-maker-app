@@ -18,7 +18,9 @@ operation boundaries that those later features will depend on.
 ## Current Status
 
 Implementation status: S5 is merged into the Phase 6 integration branch. S6 is
-next.
+implemented locally on `feat/player-avatar-catalog-swap` and is pending local
+review, PR creation, GitHub reviewer polling, and merge into the integration
+branch.
 
 ## Progress
 
@@ -383,7 +385,82 @@ next.
   reaction after the latest S5 push. There were no review threads.
 - [x] 2026-06-06 10:32 America/New_York: Squash-merged PR #186 into
   `feat/starter-prompt-phase-6` with commit `a9947dd`.
-- [ ] Implement Slice S6.
+- [x] 2026-06-06 10:39 America/New_York: Wrote S6 red unit test
+  `changes the player visual only when the catalog asset is a compatible player character`.
+- [x] 2026-06-06 10:39 America/New_York: Red output matched the expected
+  missing behavior: the domain converter returned `ok: false` for
+  `change-player-avatar-from-catalog` where the test expected a bounded player
+  avatar swap.
+- [x] 2026-06-06 10:43 America/New_York: Implemented the bounded player avatar
+  catalog domain operation. The operation queries only
+  `player-character` entries with `pixi-top-down-adventure-v1`, requires a
+  single adventure-character asset compatible with the current player
+  animation, copies the shared catalog asset into the manifest, and emits the
+  existing `changeEntityAsset` document operation for the player.
+- [x] 2026-06-06 10:43 America/New_York: Green output for
+  `npm test -- lib/game-engine/domainOperations.test.ts -t "changes the player visual only when the catalog asset is a compatible player character"`:
+  1 file passed, 1 test passed with 30 skipped.
+- [x] 2026-06-06 10:44 America/New_York: Wrote S6 Chatty red unit tests
+  `maps a player avatar catalog request to a bounded Pixi domain operation`
+  and `requires a tag or alias for player avatar catalog tool calls`.
+- [x] 2026-06-06 10:44 America/New_York: Chatty red output matched the
+  expected missing behavior: fake Chatty returned the friendly decline for the
+  player avatar prompt, and the tool schema rejected valid
+  `change-player-avatar-from-catalog` payloads.
+- [x] 2026-06-06 10:46 America/New_York: Implemented Pixi Chatty schema,
+  system prompt guidance, fake prompt mapping, and reply text for the compatible
+  player avatar swap.
+- [x] 2026-06-06 10:46 America/New_York: Green output for
+  `npm test -- lib/chatty/pixiAnthropic.test.ts -t "maps a player avatar catalog request"`:
+  1 file passed, 1 test passed with 24 skipped.
+- [x] 2026-06-06 10:46 America/New_York: Green output for
+  `npm test -- lib/chatty/pixiAnthropic.test.ts -t "requires a tag or alias for player avatar catalog tool calls"`:
+  1 file passed, 1 test passed with 24 skipped.
+- [x] 2026-06-06 10:49 America/New_York: Related regression output for
+  `npm test -- lib/game-engine/domainOperations.test.ts`: 1 file passed, 31
+  tests passed.
+- [x] 2026-06-06 10:49 America/New_York: Related regression output for
+  `npm test -- lib/game-engine/operations.test.ts`: 1 file passed, 25 tests
+  passed.
+- [x] 2026-06-06 10:49 America/New_York: Related regression output for
+  `npm test -- lib/game-engine/assets.test.ts`: 1 file passed, 9 tests passed.
+- [x] 2026-06-06 10:49 America/New_York: Related regression output for
+  `npm test -- lib/chatty/pixiAnthropic.test.ts`: 1 file passed, 25 tests
+  passed.
+- [x] 2026-06-06 10:51 America/New_York: Targeted E2E first run caught a test
+  fixture mismatch: story starter documents use `helper-npc`, while the default
+  document uses `guide-npc`. The implementation had already changed only the
+  player visual.
+- [x] 2026-06-06 10:52 America/New_York: Targeted E2E output after fixing the
+  assertion for
+  `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts -g "Chatty swaps the player avatar"`:
+  1 test passed.
+- [x] 2026-06-06 10:52 America/New_York: Updated
+  `docs/product/working-features.md` for the user-visible S6 Chatty player
+  avatar swap behavior.
+- [x] 2026-06-06 10:53 America/New_York: Full verification output for
+  `npm test`: 58 files passed, 468 tests passed.
+- [x] 2026-06-06 10:54 America/New_York: `npx tsc --noEmit` and
+  `git diff HEAD --check` passed for S6.
+- [x] 2026-06-06 10:54 America/New_York: `npm run lint` initially caught a
+  relative import-order issue in `lib/game-engine/domainOperations.ts`; moved
+  the `./assetCatalog` type import before `./assets`.
+- [x] 2026-06-06 10:54 America/New_York: `npm run lint` and
+  `git diff HEAD --check` passed after the import-order fix.
+- [x] 2026-06-06 11:06 America/New_York: Local Codex review returned no
+  findings for the S6 diff. Residual risk: the reviewer did not rerun
+  verification commands and noted that broader partial-rig animation
+  compatibility should remain a later slice if the catalog starts accepting
+  partial player-character rigs.
+- [x] 2026-06-06 11:08 America/New_York: Post-review verification passed.
+  `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts -g "Chatty swaps the player avatar"`:
+  1 test passed. `npx tsc --noEmit` and `git diff HEAD --check` passed.
+  `npm test` initially hit a transient existing admin session test timeout, and
+  `npm run lint` initially raced with Playwright `test-results` cleanup because
+  they were run in parallel; sequential reruns passed with `npm test`: 58 files
+  passed, 468 tests passed, and `npm run lint`: passed.
+- [ ] Complete S6 local Codex review, PR creation, GitHub reviewer polling, and
+  merge into `feat/starter-prompt-phase-6`.
 - [ ] Implement Slice S7.
 - [ ] Open the final integration PR to `main` and leave it unmerged for Tony's
   final review.
@@ -523,6 +600,13 @@ asset.
   solving layered or multi-part prop layout. Existing manifest assets are
   stamped with shared-warehouse source metadata when copied through the S5
   operation.
+- Decision: S6 swaps the player avatar through a new domain operation that
+  emits existing manifest-copy and `changeEntityAsset` document operations.
+  Rationale: This keeps customization bounded at the catalog-selection boundary
+  instead of adding another low-level document mutation path. The domain
+  converter enforces shared catalog role, Pixi style contract, single-asset
+  shape, and current-animation compatibility before the generic asset-change
+  operation can run.
 
 ## Surprises & Discoveries
 
@@ -566,6 +650,10 @@ asset.
 - `safe-customization-asset-swaps` already exists in the starter prompt
   capability registry as `supported_with_constraints`, but no bounded runtime
   operation implements that behavior yet.
+- Story starter documents use `helper-npc` for the guide character, while the
+  default document uses `guide-npc`. S6's E2E assertion needed to check the
+  story starter fixture shape after confirming the implementation changed only
+  the player visual.
 
 ## Parallelization Plan
 
@@ -889,3 +977,10 @@ Chatty customization abilities.
 ## Outcomes & Retrospective
 
 To be filled in after implementation.
+
+## Revision Notes
+
+- 2026-06-06, Codex: Recorded S6 local implementation progress, validation
+  evidence, the compatible-player-avatar domain operation decision, and the E2E
+  story starter fixture discovery so the next agent can resume at the local
+  review and PR loop without rediscovering the work.

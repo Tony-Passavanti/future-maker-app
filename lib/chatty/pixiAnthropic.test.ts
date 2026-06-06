@@ -239,6 +239,28 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps a player avatar catalog request to a bounded Pixi domain operation", async () => {
+    const result = await fakePixiChattyModelClient({
+      prompt: "Change the player avatar to a girl.",
+      document: createDefaultGameDocument(),
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I changed the player avatar to the girl avatar.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-player-avatar-from-catalog",
+            tags: ["girl"],
+            aliases: ["girl avatar"],
+          },
+        ],
+      },
+    });
+  });
+
   it("maps a missing existing key request to a bounded goal lock operation", async () => {
     const result = await fakePixiChattyModelClient({
       prompt: "Make the locked gate need the missing key.",
@@ -368,6 +390,19 @@ describe("fakePixiChattyModelClient", () => {
         }),
         expect.objectContaining({
           properties: expect.objectContaining({
+            type: { const: "change-player-avatar-from-catalog" },
+            tags: expect.objectContaining({
+              minItems: 1,
+              maxItems: 3,
+            }),
+            aliases: expect.objectContaining({
+              minItems: 1,
+              maxItems: 3,
+            }),
+          }),
+        }),
+        expect.objectContaining({
+          properties: expect.objectContaining({
             type: { const: "set-key-door-support-text" },
             lines: expect.objectContaining({
               minItems: 1,
@@ -407,6 +442,40 @@ describe("fakePixiChattyModelClient", () => {
           {
             type: "add-shared-catalog-decoration",
             aliases: ["mushroom"],
+          },
+        ],
+      }),
+    ).toBe(true);
+  });
+
+  it("requires a tag or alias for player avatar catalog tool calls", () => {
+    const ajv = new Ajv();
+    const validate = ajv.compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
+
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [{ type: "change-player-avatar-from-catalog" }],
+      }),
+    ).toBe(false);
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-player-avatar-from-catalog",
+            tags: ["girl"],
+          },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-player-avatar-from-catalog",
+            aliases: ["girl avatar"],
           },
         ],
       }),

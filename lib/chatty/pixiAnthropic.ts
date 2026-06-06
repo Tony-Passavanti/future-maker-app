@@ -164,6 +164,27 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
+            required: ["type"],
+            anyOf: [{ required: ["tags"] }, { required: ["aliases"] }],
+            properties: {
+              type: { const: "change-player-avatar-from-catalog" },
+              tags: {
+                type: "array",
+                minItems: 1,
+                maxItems: 3,
+                items: { type: "string", minLength: 1, maxLength: 40 },
+              },
+              aliases: {
+                type: "array",
+                minItems: 1,
+                maxItems: 3,
+                items: { type: "string", minLength: 1, maxLength: 40 },
+              },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
             required: ["type", "lines"],
             properties: {
               type: { const: "set-key-door-support-text" },
@@ -259,7 +280,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add one shared catalog decoration by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; do not generate a new image for this operation. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -382,6 +403,11 @@ const fakeOperationFromPrompt = (
     return { type: "add-treasure-chest-containing-gem" };
   }
 
+  const playerAvatar = playerAvatarFromPrompt(prompt);
+  if (playerAvatar) {
+    return playerAvatar;
+  }
+
   const catalogDecoration = catalogDecorationFromPrompt(prompt);
   if (catalogDecoration) {
     return catalogDecoration;
@@ -412,6 +438,30 @@ const fakeOperationFromPrompt = (
     /\b(door|gate|lock|locked|unlock)\b/.test(prompt)
   ) {
     return { type: "add-key-door-quest" };
+  }
+
+  return null;
+};
+
+const playerAvatarFromPrompt = (
+  prompt: string,
+): Extract<
+  DomainOperation,
+  { type: "change-player-avatar-from-catalog" }
+> | null => {
+  if (
+    !/\b(change|swap|set|make|turn)\b/.test(prompt) ||
+    !/\b(player|character|avatar|hero)\b/.test(prompt)
+  ) {
+    return null;
+  }
+
+  if (/\b(girl|heroine)\b/.test(prompt) || prompt.includes("girl avatar")) {
+    return {
+      type: "change-player-avatar-from-catalog",
+      tags: ["girl"],
+      aliases: ["girl avatar"],
+    };
   }
 
   return null;
@@ -516,7 +566,10 @@ const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
 
 const catalogDecorationFromPrompt = (
   prompt: string,
-): Extract<DomainOperation, { type: "add-shared-catalog-decoration" }> | null => {
+): Extract<
+  DomainOperation,
+  { type: "add-shared-catalog-decoration" }
+> | null => {
   if (!/\b(add|place|put)\b/.test(prompt)) {
     return null;
   }
@@ -561,6 +614,12 @@ const replyForOperation = (operation: DomainOperation): string => {
       return label
         ? `I added a ${label} decoration.`
         : "I added a catalog decoration.";
+    }
+    case "change-player-avatar-from-catalog": {
+      const [label] = operation.aliases ?? operation.tags ?? [];
+      return label
+        ? `I changed the player avatar to the ${label}.`
+        : "I changed the player avatar.";
     }
     case "set-key-door-support-text":
       return "I added a short guide hint.";
