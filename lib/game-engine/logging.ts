@@ -160,6 +160,17 @@ export const summarizeGameDocumentOperation = (
         entity_id: operation.entityId,
         item_id: operation.itemId,
       };
+    case "copy-shared-catalog-asset":
+      return {
+        catalog_entry_id: operation.catalogEntryId,
+      };
+    case "add-asset-decoration":
+      return {
+        scene_id: operation.sceneId,
+        entity_id: operation.entityId,
+        asset_id: operation.assetId,
+        text_length: operation.name.trim().length,
+      };
     case "set-goal-required-item":
       return {
         scene_id: operation.sceneId,

@@ -1,3 +1,4 @@
+import Ajv from "ajv";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
@@ -216,6 +217,28 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps a catalog decoration request to a bounded Pixi domain operation", async () => {
+    const result = await fakePixiChattyModelClient({
+      prompt: "Place a mushroom decoration in the forest.",
+      document: createDefaultGameDocument(),
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I added a mushroom decoration.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-shared-catalog-decoration",
+            tags: ["mushroom"],
+            aliases: ["mushroom"],
+          },
+        ],
+      },
+    });
+  });
+
   it("maps a missing existing key request to a bounded goal lock operation", async () => {
     const result = await fakePixiChattyModelClient({
       prompt: "Make the locked gate need the missing key.",
@@ -332,6 +355,19 @@ describe("fakePixiChattyModelClient", () => {
         }),
         expect.objectContaining({
           properties: expect.objectContaining({
+            type: { const: "add-shared-catalog-decoration" },
+            tags: expect.objectContaining({
+              minItems: 1,
+              maxItems: 3,
+            }),
+            aliases: expect.objectContaining({
+              minItems: 1,
+              maxItems: 3,
+            }),
+          }),
+        }),
+        expect.objectContaining({
+          properties: expect.objectContaining({
             type: { const: "set-key-door-support-text" },
             lines: expect.objectContaining({
               minItems: 1,
@@ -341,6 +377,40 @@ describe("fakePixiChattyModelClient", () => {
         }),
       ]),
     );
+  });
+
+  it("requires a tag or alias for shared catalog decoration tool calls", () => {
+    const ajv = new Ajv();
+    const validate = ajv.compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
+
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [{ type: "add-shared-catalog-decoration" }],
+      }),
+    ).toBe(false);
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-shared-catalog-decoration",
+            tags: ["mushroom"],
+          },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-shared-catalog-decoration",
+            aliases: ["mushroom"],
+          },
+        ],
+      }),
+    ).toBe(true);
   });
 });
 

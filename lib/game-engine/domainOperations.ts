@@ -1,3 +1,4 @@
+import { findSharedAssetCatalogEntries } from "./assets";
 import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
 import { parseSupportTextLines } from "./supportText";
@@ -33,6 +34,15 @@ const KEY_PICKUP_CANDIDATE_POSITIONS = [
   { x: 384, y: 288 },
   { x: 224, y: 160 },
   { x: 448, y: 160 },
+] as const;
+const CATALOG_DECORATION_CANDIDATE_POSITIONS = [
+  { x: 352, y: 896 },
+  { x: 480, y: 896 },
+  { x: 608, y: 896 },
+  { x: 736, y: 896 },
+  { x: 416, y: 768 },
+  { x: 544, y: 768 },
+  { x: 672, y: 768 },
 ] as const;
 
 export type DomainOperationEnvelope = {
@@ -78,6 +88,12 @@ export type DomainOperation =
     }
   | {
       type: "add-key-door-quest";
+    }
+  | {
+      type: "add-shared-catalog-decoration";
+      sceneId?: string;
+      tags?: string[];
+      aliases?: string[];
     }
   | {
       type: "set-goal-required-existing-item";
@@ -379,6 +395,62 @@ const parseDomainOperation = (
           type: operation.type,
         },
       };
+    case "add-shared-catalog-decoration": {
+      if ("sceneId" in operation && operation.sceneId !== undefined) {
+        const sceneIdValidation = validateOptionalSceneId(
+          operation.sceneId,
+          `${path}.sceneId`,
+          "sceneId",
+        );
+        if (!sceneIdValidation.ok) {
+          return sceneIdValidation;
+        }
+      }
+
+      const tagsValidation = validateOptionalTerms(
+        operation.tags,
+        `${path}.tags`,
+        "tags",
+      );
+      if (!tagsValidation.ok) {
+        return tagsValidation;
+      }
+
+      const aliasesValidation = validateOptionalTerms(
+        operation.aliases,
+        `${path}.aliases`,
+        "aliases",
+      );
+      if (!aliasesValidation.ok) {
+        return aliasesValidation;
+      }
+
+      if (
+        tagsValidation.terms.length === 0 &&
+        aliasesValidation.terms.length === 0
+      ) {
+        return invalidOperation(
+          path,
+          "Domain operation requires at least one decoration tag or alias.",
+        );
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          ...(typeof operation.sceneId === "string"
+            ? { sceneId: operation.sceneId }
+            : {}),
+          ...(tagsValidation.terms.length > 0
+            ? { tags: tagsValidation.terms }
+            : {}),
+          ...(aliasesValidation.terms.length > 0
+            ? { aliases: aliasesValidation.terms }
+            : {}),
+        },
+      };
+    }
     case "set-goal-required-existing-item": {
       if ("sceneId" in operation && operation.sceneId !== undefined) {
         const sceneIdValidation = validateOptionalSceneId(
@@ -561,6 +633,37 @@ const validateOptionalSceneId = (
   return { ok: true };
 };
 
+const validateOptionalTerms = (
+  value: unknown,
+  path: string,
+  fieldName: string,
+): { ok: true; terms: string[] } | { ok: false; issues: GameDocumentIssue[] } => {
+  if (value === undefined) {
+    return { ok: true, terms: [] };
+  }
+
+  if (!Array.isArray(value)) {
+    return invalidOperation(
+      path,
+      `Domain operation ${fieldName} must be an array of strings when provided.`,
+    );
+  }
+
+  const terms: string[] = [];
+  for (const [index, term] of value.entries()) {
+    if (typeof term !== "string" || term.trim().length === 0) {
+      return invalidOperation(
+        `${path}[${index}]`,
+        `Domain operation ${fieldName} must contain non-blank strings.`,
+      );
+    }
+
+    terms.push(term.trim());
+  }
+
+  return { ok: true, terms };
+};
+
 const validateIntegerInRange = (
   value: unknown,
   path: string,
@@ -662,6 +765,13 @@ const convertDomainOperation = (
       return convertNightForest(document, operation.fromSceneId);
     case "add-key-door-quest":
       return convertKeyDoorQuest(document);
+    case "add-shared-catalog-decoration":
+      return convertSharedCatalogDecoration(
+        document,
+        operation.sceneId,
+        operation.tags,
+        operation.aliases,
+      );
     case "set-goal-required-existing-item":
       return convertSetGoalRequiredExistingItem(
         document,
@@ -1011,6 +1121,71 @@ const convertKeyDoorQuest = (document: GameDocument): DomainOperationResult => {
   };
 };
 
+const convertSharedCatalogDecoration = (
+  document: GameDocument,
+  sceneId: string | undefined,
+  tags: string[] | undefined,
+  aliases: string[] | undefined,
+): DomainOperationResult => {
+  const targetScene = sceneId
+    ? document.scenes.find((scene) => scene.id === sceneId)
+    : findStartScene(document);
+  if (!targetScene) {
+    return invalidOperation("sceneId", "Domain operation requires a scene.");
+  }
+
+  const entry = findSharedAssetCatalogEntries({
+    role: "prop",
+    styleContract: "pixi-top-down-adventure-v1",
+    tags,
+    aliases,
+  }).find((candidate) => candidate.assetIds.length === 1);
+  if (!entry) {
+    return invalidOperation(
+      "catalog",
+      "Domain operation requires a matching single-image shared prop asset.",
+    );
+  }
+
+  const position = chooseCatalogDecorationPosition(
+    targetScene,
+    entry.defaultSize,
+  );
+  if (!position) {
+    return invalidOperation(
+      "position",
+      "Domain operation requires a non-overlapping decoration position.",
+    );
+  }
+
+  const [assetId] = entry.assetIds;
+  if (!assetId) {
+    return invalidOperation(
+      "assetId",
+      "Domain operation requires a catalog asset id.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: entry.id,
+      },
+      {
+        type: "add-asset-decoration",
+        sceneId: targetScene.id,
+        entityId: nextEntityId(document, `${entry.id}-decoration`),
+        assetId,
+        name: titleFromCatalogEntryId(entry.id),
+        position,
+        size: { ...entry.defaultSize },
+      },
+    ],
+  };
+};
+
 const convertSetGoalRequiredExistingItem = (
   document: GameDocument,
   sceneId: string | undefined,
@@ -1259,6 +1434,9 @@ const titleFromId = (id: string): string =>
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ") || "Quest Key";
 
+const titleFromCatalogEntryId = (id: string): string =>
+  titleFromId(id.replace(/-\d+$/, ""));
+
 const hasInventoryItemSourceInScene = (
   scene: GameScene,
   itemId: string,
@@ -1329,6 +1507,50 @@ const keyPickupPositionFromSceneRatio = (
     Math.max(0, scene.world.size.height - GENERATED_KEY_PICKUP_SIZE.height),
   ),
 });
+
+const chooseCatalogDecorationPosition = (
+  scene: GameScene,
+  size: Size2,
+): Vector2 | undefined => {
+  const occupiedBounds = scene.entities.flatMap((entity) =>
+    getDecorationPlacementBlocker(entity),
+  );
+
+  return catalogDecorationCandidatePositions(scene, size).find(
+    (position) =>
+      rectangleFitsWithinScene({ position, size }, scene) &&
+      !occupiedBounds.some((bounds) =>
+        rectanglesOverlap({ position, size }, bounds),
+      ),
+  );
+};
+
+const catalogDecorationCandidatePositions = (
+  scene: GameScene,
+  size: Size2,
+): Vector2[] => {
+  const gridPositions: Vector2[] = [];
+  for (
+    let y = 128;
+    y <= Math.max(128, scene.world.size.height - size.height);
+    y += 64
+  ) {
+    for (
+      let x = 128;
+      x <= Math.max(128, scene.world.size.width - size.width);
+      x += 64
+    ) {
+      gridPositions.push({ x, y });
+    }
+  }
+
+  return uniquePositions([
+    ...CATALOG_DECORATION_CANDIDATE_POSITIONS,
+    ...gridPositions,
+  ]).filter((position) =>
+    rectangleFitsWithinScene({ position, size }, scene),
+  );
+};
 
 const convertNightForest = (
   document: GameDocument,
@@ -1512,6 +1734,10 @@ const getKeyPickupPlacementBlocker = (
 
   return getEntityPlacementBounds(entity);
 };
+
+const getDecorationPlacementBlocker = (
+  entity: GameEntity,
+): { position: Vector2; size: Size2 }[] => getEntityPlacementBounds(entity);
 
 const getEntityPlacementBounds = (
   entity: GameEntity,

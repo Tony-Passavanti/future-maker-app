@@ -1,3 +1,7 @@
+import {
+  copySharedCatalogAssetToManifest,
+  resolveSharedAssetCatalogEntry,
+} from "./assets";
 import { normalizeGameDocument } from "./document";
 import { parseSupportTextLines } from "./supportText";
 import type {
@@ -318,6 +322,31 @@ const applyValidatedOperation = (
       });
       return;
     }
+    case "copy-shared-catalog-asset":
+      document.assets = copySharedCatalogAssetToManifest(
+        document.assets,
+        operation.catalogEntryId,
+      );
+      return;
+    case "add-asset-decoration":
+      findScene(document, operation.sceneId).entities.push({
+        id: operation.entityId,
+        name: operation.name,
+        kind: "decoration",
+        components: {
+          transform: {
+            position: { ...operation.position },
+            size: { ...operation.size },
+            layer: 8,
+          },
+          visual: {
+            mode: "asset",
+            assetId: operation.assetId,
+            opacity: 1,
+          },
+        },
+      });
+      return;
     case "set-goal-required-item": {
       const goal = findEntityInScene(
         document,
@@ -619,6 +648,18 @@ const validateOperation = (
         ...validatePosition(operation.position, "position"),
         ...validateNonEmptyString(operation.prompt, "prompt"),
       ];
+    case "copy-shared-catalog-asset":
+      return validateSharedCatalogEntryId(operation.catalogEntryId);
+    case "add-asset-decoration":
+      return [
+        ...validateSceneId(document, operation.sceneId),
+        ...validateUniqueEntityId(document, operation.entityId),
+        ...validateId(operation.entityId, "entityId"),
+        ...validateAssetId(document, operation.assetId, "assetId"),
+        ...validateNonEmptyString(operation.name, "name"),
+        ...validatePosition(operation.position, "position"),
+        ...validateSize(operation.size, "size"),
+      ];
     case "set-goal-required-item":
       return [
         ...validateSceneId(document, operation.sceneId),
@@ -918,6 +959,28 @@ const validateAssetId = (
             "Operation asset id must reference an asset in the manifest.",
         },
       ];
+};
+
+const validateSharedCatalogEntryId = (
+  catalogEntryId: string,
+): GameDocumentIssue[] => {
+  const idIssues = validateId(catalogEntryId, "catalogEntryId");
+  if (idIssues.length > 0) {
+    return idIssues;
+  }
+
+  try {
+    resolveSharedAssetCatalogEntry(catalogEntryId);
+    return [];
+  } catch {
+    return [
+      {
+        path: "catalogEntryId",
+        code: "missing_reference",
+        message: "Operation catalogEntryId must reference a shared asset.",
+      },
+    ];
+  }
 };
 
 const validateUniqueInventoryItemId = (
@@ -1859,6 +1922,10 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Added container ${operation.entityId}.`;
     case "add-inventory-pickup":
       return `Added inventory pickup ${operation.entityId}.`;
+    case "copy-shared-catalog-asset":
+      return `Copied shared catalog asset ${operation.catalogEntryId}.`;
+    case "add-asset-decoration":
+      return `Added decoration ${operation.entityId}.`;
     case "set-goal-required-item":
       return `Set goal ${operation.entityId} required item.`;
     case "repair-missing-key-for-goal":
@@ -1897,6 +1964,7 @@ const cloneGameDocument = (document: GameDocument): GameDocument => ({
   metadata: { ...document.metadata },
   assets: document.assets.map((asset) => ({
     ...asset,
+    ...(asset.source ? { source: { ...asset.source } } : {}),
     animations: asset.animations.map((animation) => ({
       ...animation,
       frames: [...animation.frames],

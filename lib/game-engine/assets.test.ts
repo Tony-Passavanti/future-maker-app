@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   copyBundledCatalogAssetToManifest,
+  copySharedCatalogAssetToManifest,
   copyMatchingSharedCatalogAssetToManifest,
   createBundledStarterAssets,
   findBundledAssetCatalogEntries,
@@ -176,6 +177,40 @@ describe("V1 bundled starter assets", () => {
       "gem-01",
       "tree-large-base-01",
       "tree-large-canopy-01",
+    ]);
+  });
+
+  it("replaces stale manifest assets when copying shared warehouse assets", () => {
+    const manifest = copySharedCatalogAssetToManifest(
+      [
+        {
+          id: "mushroom-cluster-01",
+          kind: "image",
+          src: "/tampered/mushroom.png",
+          animations: [
+            {
+              name: "idle",
+              frames: ["/tampered/frame.png"],
+              frameDurationMs: 100,
+            },
+          ],
+        },
+      ],
+      "mushroom-cluster-01",
+    );
+
+    expect(manifest).toEqual([
+      expect.objectContaining({
+        id: "mushroom-cluster-01",
+        src: "/game-engine-assets/map/props/plants/mushroom-cluster-01.png",
+        animations: [],
+        source: expect.objectContaining({
+          type: "shared-warehouse",
+          catalogAssetId: "mushroom-cluster-01",
+          role: "prop",
+          styleContract: "pixi-top-down-adventure-v1",
+        }),
+      }),
     ]);
   });
 
