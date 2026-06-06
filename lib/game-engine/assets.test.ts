@@ -141,7 +141,15 @@ describe("V1 bundled starter assets", () => {
       aliases: ["large tree"],
     });
     const manifestWithTree = copyMatchingSharedCatalogAssetToManifest(
-      [resolveBundledStarterAsset("gem-01")],
+      [
+        resolveBundledStarterAsset("gem-01"),
+        {
+          id: "tree-large-base-01",
+          kind: "image",
+          src: "/tampered/tree-base.png",
+          animations: [],
+        },
+      ],
       {
         role: "prop",
         styleContract: "pixi-top-down-adventure-v1",
@@ -173,6 +181,29 @@ describe("V1 bundled starter assets", () => {
       "tree-large-base-01",
       "tree-large-canopy-01",
     ]);
+    expect(manifestWithTree).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "tree-large-base-01",
+          src: expect.stringMatching(/^\/game-engine-assets\//),
+          source: expect.objectContaining({
+            type: "shared-warehouse",
+            catalogAssetId: "tree-large-01",
+            role: "prop",
+            styleContract: "pixi-top-down-adventure-v1",
+          }),
+        }),
+        expect.objectContaining({
+          id: "tree-large-canopy-01",
+          source: expect.objectContaining({
+            type: "shared-warehouse",
+            catalogAssetId: "tree-large-01",
+            role: "prop",
+            styleContract: "pixi-top-down-adventure-v1",
+          }),
+        }),
+      ]),
+    );
     expect(manifestAfterSecondCopy.map((asset) => asset.id)).toEqual([
       "gem-01",
       "tree-large-base-01",

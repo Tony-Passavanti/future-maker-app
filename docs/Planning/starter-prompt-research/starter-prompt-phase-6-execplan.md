@@ -534,6 +534,20 @@ is open and must be reviewed, then left unmerged for Tony.
 - [x] 2026-06-06 12:26 America/New_York: Opened final integration PR #189 from
   `feat/starter-prompt-phase-6` to `main`; it must be left unmerged for Tony's
   final review.
+- [x] 2026-06-06 14:01 America/New_York: GitHub Codex review on PR #189 found
+  that `copyMatchingSharedCatalogAssetToManifest` delegated to the bundled copy
+  helper, so query-matched shared catalog assets could lose `shared-warehouse`
+  provenance and keep stale same-id manifest data.
+- [x] 2026-06-06 14:02 America/New_York: Wrote review follow-up red coverage in
+  `copies a matching shared warehouse asset into the document manifest once`;
+  the focused test failed because the tampered tree asset stayed in the manifest
+  and shared provenance was missing. Changed the query-matched copy helper to
+  delegate to `copySharedCatalogAssetToManifest`.
+- [x] 2026-06-06 14:03 America/New_York: PR #189 review follow-up verification
+  passed: focused assets test passed, related asset/domain/document tests passed
+  with 77 tests, related Pixi Anthropic tests passed with 25 tests, full
+  `npm test` passed with 58 files and 470 tests, `npm run lint` passed, and
+  `npx tsc --noEmit` passed.
 
 ## Context
 

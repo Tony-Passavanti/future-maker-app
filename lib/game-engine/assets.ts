@@ -478,7 +478,7 @@ export const copyMatchingSharedCatalogAssetToManifest = (
     throw new Error("No shared catalog asset matched the query.");
   }
 
-  return copyBundledCatalogAssetToManifest(manifest, entry.id);
+  return copySharedCatalogAssetToManifest(manifest, entry.id);
 };
 
 export const resolveSharedAssetCatalogEntry = (
