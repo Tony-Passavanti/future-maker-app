@@ -25,6 +25,28 @@ export const STARTER_TEMPLATE_CATALOG = [
     ],
   },
   {
+    id: "pixi-customization-room",
+    name: "Pixi Customization Room",
+    availability: "available",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["customization-style"],
+    capabilityIds: [
+      "pixi-basic-movement",
+      "pixi-bundled-asset-library",
+      "pixi-top-down-adventure-shell",
+      "safe-customization-asset-swaps",
+    ],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a small top-down decoration room using one compatible player avatar and one shared catalog decoration.",
+    constraints: [
+      "Uses the current Pixi V1 top-down engine.",
+      "Keeps the first draft to one single-player decoration room.",
+      "Uses approved shared catalog assets only.",
+      "Does not add manual placement controls, body customization, saved looks, or unlock progression.",
+    ],
+  },
+  {
     id: "pixi-key-door-story-puzzle",
     name: "Pixi Key-Door Story Puzzle",
     availability: "available",

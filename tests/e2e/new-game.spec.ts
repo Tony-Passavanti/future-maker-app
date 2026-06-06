@@ -51,6 +51,15 @@ async function loadCurrentGameDocument(projectId: string) {
 
   return version?.document as {
     metadata?: { template?: string };
+    assets?: Array<{
+      id?: string;
+      source?: {
+        type?: string;
+        catalogAssetId?: string;
+        role?: string;
+        styleContract?: string;
+      };
+    }>;
     systems?: Array<{ id?: string; mode?: string }>;
     inventory?: {
       items?: Array<{ id?: string; name?: string; assetId?: string }>;
@@ -64,6 +73,12 @@ async function loadCurrentGameDocument(projectId: string) {
           interaction?: { action?: string; prompt?: string };
           inventoryPickup?: { itemId?: string };
           goal?: { requiredItemId?: string; lockedPrompt?: string };
+          visual?: {
+            mode?: string;
+            assetId?: string;
+            animation?: string;
+            opacity?: number;
+          };
         };
       }>;
     }>;
@@ -191,6 +206,85 @@ test("New Game modal creates named V1 projects", async ({ page }) => {
   expect(
     documents?.every((document) => document.current_version_id !== null),
   ).toBe(true);
+});
+
+test("New Game modal creates a bounded Pixi customization starter game", async ({
+  page,
+}) => {
+  const email = `e6-customization-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Mushroom Makeover");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill(
+      "make a forest room where I decorate with mushrooms and choose a girl avatar",
+    );
+  await dialog.getByRole("button", { name: /create game/i }).click();
+
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
+  const projectId = page.url().split("/").at(-1)!;
+  await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
+    "data-scene-id",
+    "customization-room",
+  );
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.metadata?.template).toBe("pixi-customization-room");
+  expect(document.assets).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "girl-avatar-sprite",
+        source: expect.objectContaining({
+          type: "shared-warehouse",
+          catalogAssetId: "girl-avatar-sprite",
+          role: "player-character",
+          styleContract: "pixi-top-down-adventure-v1",
+        }),
+      }),
+      expect.objectContaining({
+        id: "mushroom-cluster-01",
+        source: expect.objectContaining({
+          type: "shared-warehouse",
+          catalogAssetId: "mushroom-cluster-01",
+          role: "prop",
+          styleContract: "pixi-top-down-adventure-v1",
+        }),
+      }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "player",
+        kind: "player",
+        components: expect.objectContaining({
+          visual: {
+            mode: "asset",
+            assetId: "girl-avatar-sprite",
+            animation: "idle-down",
+            opacity: 1,
+          },
+        }),
+      }),
+      expect.objectContaining({
+        id: "starter-mushroom-decoration",
+        kind: "decoration",
+        components: expect.objectContaining({
+          visual: {
+            mode: "asset",
+            assetId: "mushroom-cluster-01",
+            opacity: 1,
+          },
+        }),
+      }),
+    ]),
+  );
 });
 
 test("New Game modal creates a Pixi arcade catch/avoid starter game", async ({
