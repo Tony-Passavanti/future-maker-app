@@ -526,6 +526,112 @@ describe("V1 domain operation helpers", () => {
     ).toBe(false);
   });
 
+  it("changes the player visual only when the catalog asset is a compatible player character", () => {
+    const document = createDefaultGameDocument();
+    document.assets = document.assets.filter(
+      (asset) => asset.id !== "girl-avatar-sprite",
+    );
+
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "change-player-avatar-from-catalog",
+          tags: ["girl"],
+          aliases: ["girl avatar"],
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: "girl-avatar-sprite",
+      },
+      {
+        type: "changeEntityAsset",
+        entityId: "player",
+        assetId: "girl-avatar-sprite",
+        animation: "idle-down",
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(applied.document.assets).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "girl-avatar-sprite",
+          source: expect.objectContaining({
+            type: "shared-warehouse",
+            catalogAssetId: "girl-avatar-sprite",
+            role: "player-character",
+            styleContract: "pixi-top-down-adventure-v1",
+          }),
+        }),
+      ]),
+    );
+
+    const startScene = applied.document.scenes.find(
+      (scene) => scene.id === "forest-crossing",
+    );
+    const player = startScene?.entities.find(
+      (entity) => entity.kind === "player",
+    );
+    const guide = startScene?.entities.find(
+      (entity) => entity.id === "guide-npc",
+    );
+    expect(player?.components.visual).toEqual({
+      mode: "asset",
+      assetId: "girl-avatar-sprite",
+      animation: "idle-down",
+      opacity: 1,
+    });
+    expect(guide?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "hero-sprite",
+      }),
+    );
+
+    const rejected = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "change-player-avatar-from-catalog",
+          tags: ["mushroom"],
+          aliases: ["mushroom"],
+        },
+      ],
+    });
+
+    expect(rejected.ok).toBe(false);
+    if (rejected.ok) {
+      throw new Error("Expected prop catalog assets to be rejected.");
+    }
+    expect(rejected.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].catalog",
+        }),
+      ]),
+    );
+  });
+
   it("adds a key-door quest with a bounded domain operation", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Dragon Fire",

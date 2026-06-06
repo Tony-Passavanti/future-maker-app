@@ -83,6 +83,8 @@ async function loadCurrentGameDocument(projectId: string) {
           visual?: {
             mode?: string;
             assetId?: string;
+            animation?: string;
+            opacity?: number;
           };
           transform?: {
             position?: { x?: number; y?: number };
@@ -574,6 +576,97 @@ test("Chatty places a shared catalog decoration for a Pixi story game", async ({
         }),
       }),
     ]),
+  );
+});
+
+test("Chatty swaps the player avatar to a shared catalog character for a Pixi story game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-player-avatar-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Avatar Grove");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("a fairy adventure where i save a lost teddy bear");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Change the player avatar to a girl");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I changed the player avatar to the girl avatar.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Change the player avatar to a girl")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.assets).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "girl-avatar-sprite",
+        source: expect.objectContaining({
+          type: "shared-warehouse",
+          catalogAssetId: "girl-avatar-sprite",
+          role: "player-character",
+          styleContract: "pixi-top-down-adventure-v1",
+        }),
+      }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "player",
+        components: expect.objectContaining({
+          visual: {
+            mode: "asset",
+            assetId: "girl-avatar-sprite",
+            animation: "idle-down",
+            opacity: 1,
+          },
+        }),
+      }),
+      expect.objectContaining({
+        id: "helper-npc",
+        components: expect.objectContaining({
+          visual: expect.objectContaining({
+            mode: "asset",
+            assetId: "hero-sprite",
+          }),
+        }),
+      }),
+    ]),
+  );
+
+  await page.reload();
+  await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
+    "data-player-speed",
+    "220",
   );
 });
 

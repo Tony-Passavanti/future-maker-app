@@ -1,3 +1,4 @@
+import type { SharedAssetCatalogEntry } from "./assetCatalog";
 import { findSharedAssetCatalogEntries } from "./assets";
 import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
@@ -20,6 +21,7 @@ const ARCADE_TIMER_MIN_SECONDS = 1;
 const ARCADE_TIMER_MAX_SECONDS = 300;
 const ARCADE_SPAWN_RATE_MIN = 0.5;
 const ARCADE_SPAWN_RATE_MAX = 2;
+const DEFAULT_PLAYER_AVATAR_ANIMATION = "idle-down";
 const TREASURE_CHEST_CANDIDATE_POSITIONS = [
   { x: 544, y: 992 },
   { x: 608, y: 992 },
@@ -92,6 +94,11 @@ export type DomainOperation =
   | {
       type: "add-shared-catalog-decoration";
       sceneId?: string;
+      tags?: string[];
+      aliases?: string[];
+    }
+  | {
+      type: "change-player-avatar-from-catalog";
       tags?: string[];
       aliases?: string[];
     }
@@ -451,6 +458,48 @@ const parseDomainOperation = (
         },
       };
     }
+    case "change-player-avatar-from-catalog": {
+      const tagsValidation = validateOptionalTerms(
+        operation.tags,
+        `${path}.tags`,
+        "tags",
+      );
+      if (!tagsValidation.ok) {
+        return tagsValidation;
+      }
+
+      const aliasesValidation = validateOptionalTerms(
+        operation.aliases,
+        `${path}.aliases`,
+        "aliases",
+      );
+      if (!aliasesValidation.ok) {
+        return aliasesValidation;
+      }
+
+      if (
+        tagsValidation.terms.length === 0 &&
+        aliasesValidation.terms.length === 0
+      ) {
+        return invalidOperation(
+          path,
+          "Domain operation requires at least one player avatar tag or alias.",
+        );
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          ...(tagsValidation.terms.length > 0
+            ? { tags: tagsValidation.terms }
+            : {}),
+          ...(aliasesValidation.terms.length > 0
+            ? { aliases: aliasesValidation.terms }
+            : {}),
+        },
+      };
+    }
     case "set-goal-required-existing-item": {
       if ("sceneId" in operation && operation.sceneId !== undefined) {
         const sceneIdValidation = validateOptionalSceneId(
@@ -637,7 +686,9 @@ const validateOptionalTerms = (
   value: unknown,
   path: string,
   fieldName: string,
-): { ok: true; terms: string[] } | { ok: false; issues: GameDocumentIssue[] } => {
+):
+  | { ok: true; terms: string[] }
+  | { ok: false; issues: GameDocumentIssue[] } => {
   if (value === undefined) {
     return { ok: true, terms: [] };
   }
@@ -772,6 +823,12 @@ const convertDomainOperation = (
         operation.tags,
         operation.aliases,
       );
+    case "change-player-avatar-from-catalog":
+      return convertPlayerAvatarFromCatalog(
+        document,
+        operation.tags,
+        operation.aliases,
+      );
     case "set-goal-required-existing-item":
       return convertSetGoalRequiredExistingItem(
         document,
@@ -792,6 +849,65 @@ const convertDomainOperation = (
         operation.visualAssetId,
       );
   }
+};
+
+const convertPlayerAvatarFromCatalog = (
+  document: GameDocument,
+  tags: string[] | undefined,
+  aliases: string[] | undefined,
+): DomainOperationResult => {
+  const player = findStartScenePlayer(document);
+  if (!player?.components.playerControl) {
+    return invalidOperation("player", "Domain operation requires a player.");
+  }
+
+  if (player.components.visual?.mode !== "asset") {
+    return invalidOperation(
+      "player",
+      "Domain operation requires an asset-backed player visual.",
+    );
+  }
+
+  const animation =
+    player.components.visual.animation ?? DEFAULT_PLAYER_AVATAR_ANIMATION;
+  const entry = findSharedAssetCatalogEntries({
+    role: "player-character",
+    styleContract: "pixi-top-down-adventure-v1",
+    tags,
+    aliases,
+  }).find((candidate) =>
+    isCompatiblePlayerAvatarCatalogEntry(candidate, animation),
+  );
+  if (!entry) {
+    return invalidOperation(
+      "catalog",
+      "Domain operation requires a matching compatible shared player-character asset.",
+    );
+  }
+
+  const [assetId] = entry.assetIds;
+  if (!assetId) {
+    return invalidOperation(
+      "assetId",
+      "Domain operation requires a catalog asset id.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: entry.id,
+      },
+      {
+        type: "changeEntityAsset",
+        entityId: player.id,
+        assetId,
+        animation,
+      },
+    ],
+  };
 };
 
 const convertPlayerSpeed = (document: GameDocument): DomainOperationResult => {
@@ -1547,9 +1663,7 @@ const catalogDecorationCandidatePositions = (
   return uniquePositions([
     ...CATALOG_DECORATION_CANDIDATE_POSITIONS,
     ...gridPositions,
-  ]).filter((position) =>
-    rectangleFitsWithinScene({ position, size }, scene),
-  );
+  ]).filter((position) => rectangleFitsWithinScene({ position, size }, scene));
 };
 
 const convertNightForest = (
@@ -1602,6 +1716,31 @@ const findStartScene = (document: GameDocument) =>
 
 const findStartScenePlayer = (document: GameDocument) =>
   findStartScene(document)?.entities.find((entity) => entity.kind === "player");
+
+const isCompatiblePlayerAvatarCatalogEntry = (
+  entry: SharedAssetCatalogEntry,
+  animationName: string,
+): boolean => {
+  if (
+    entry.assetIds.length !== 1 ||
+    !entry.roles.includes("player-character") ||
+    entry.styleContract !== "pixi-top-down-adventure-v1"
+  ) {
+    return false;
+  }
+
+  const contract = entry.animationContract;
+  if (!contract || contract.kind !== "adventure-character") {
+    return false;
+  }
+
+  const [state, ...directionParts] = animationName.split("-");
+  const direction = directionParts.join("-");
+
+  return (
+    contract.states.includes(state) && contract.directions.includes(direction)
+  );
+};
 
 const chooseCheckpointPosition = (scene: GameScene): Vector2 | undefined => {
   const position = {
