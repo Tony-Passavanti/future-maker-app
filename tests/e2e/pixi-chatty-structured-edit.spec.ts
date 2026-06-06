@@ -50,6 +50,15 @@ async function loadCurrentGameDocument(projectId: string) {
     .single();
 
   return version?.document as {
+    assets?: Array<{
+      id?: string;
+      source?: {
+        type?: string;
+        catalogAssetId?: string;
+        role?: string;
+        styleContract?: string;
+      };
+    }>;
     inventory?: {
       items?: Array<{
         id?: string;
@@ -74,6 +83,10 @@ async function loadCurrentGameDocument(projectId: string) {
           visual?: {
             mode?: string;
             assetId?: string;
+          };
+          transform?: {
+            position?: { x?: number; y?: number };
+            size?: { width?: number; height?: number };
           };
           checkpoint?: {
             checkpointId?: string;
@@ -484,6 +497,83 @@ test("Chatty adds a key-door quest for a Pixi story game", async ({ page }) => {
   await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
     "data-player-speed",
     "220",
+  );
+});
+
+test("Chatty places a shared catalog decoration for a Pixi story game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-catalog-decoration-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Mushroom Grove");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("a fairy adventure where i save a lost teddy bear");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Place a mushroom decoration in the forest");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I added a mushroom decoration.", { exact: true }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Place a mushroom decoration in the forest")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.assets).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "mushroom-cluster-01",
+        source: expect.objectContaining({
+          type: "shared-warehouse",
+          catalogAssetId: "mushroom-cluster-01",
+          role: "prop",
+          styleContract: "pixi-top-down-adventure-v1",
+        }),
+      }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "mushroom-cluster-01-decoration-01",
+        kind: "decoration",
+        components: expect.objectContaining({
+          visual: {
+            mode: "asset",
+            assetId: "mushroom-cluster-01",
+            opacity: 1,
+          },
+          transform: expect.objectContaining({
+            size: { width: 48, height: 40 },
+          }),
+        }),
+      }),
+    ]),
   );
 });
 

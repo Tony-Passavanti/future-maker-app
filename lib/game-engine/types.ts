@@ -426,6 +426,19 @@ export type GameDocumentOperation =
       prompt: string;
     }
   | {
+      type: "copy-shared-catalog-asset";
+      catalogEntryId: string;
+    }
+  | {
+      type: "add-asset-decoration";
+      sceneId: string;
+      entityId: string;
+      assetId: string;
+      name: string;
+      position: Vector2;
+      size: Size2;
+    }
+  | {
       type: "set-goal-required-item";
       sceneId: string;
       entityId: string;

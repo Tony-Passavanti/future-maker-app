@@ -17,8 +17,7 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S4 is merged into the Phase 6 integration branch. S5 is
-next.
+Implementation status: S5 is review-clean locally and ready for its slice PR.
 
 ## Progress
 
@@ -284,7 +283,99 @@ next.
   reaction after the latest S4 push. There were no review threads.
 - [x] 2026-06-06 09:37 America/New_York: Squash-merged PR #185 into
   `feat/starter-prompt-phase-6` with commit `8fb3610`.
-- [ ] Implement Slice S5.
+- [x] 2026-06-06 09:43 America/New_York: Wrote S5 red unit test
+  `places a shared catalog decoration in a safe open location`.
+- [x] 2026-06-06 09:43 America/New_York: Red output matched the expected
+  missing behavior: the domain converter returned `ok: false` for the
+  unsupported `add-shared-catalog-decoration` operation.
+- [x] 2026-06-06 09:49 America/New_York: Implemented shared catalog prop
+  selection, manifest copy with shared-warehouse source metadata, and bounded
+  decoration placement operations.
+- [x] 2026-06-06 09:49 America/New_York: Green output for
+  `npm test -- lib/game-engine/domainOperations.test.ts -t "places a shared catalog decoration in a safe open location"`:
+  1 file passed, 1 test passed with 29 skipped.
+- [x] 2026-06-06 09:50 America/New_York: Regression output for
+  `npm test -- lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts`:
+  2 files passed, 55 tests passed.
+- [x] 2026-06-06 09:50 America/New_York: Regression output for
+  `npm test -- lib/game-engine/assets.test.ts lib/game-engine/document.test.ts`:
+  2 files passed, 45 tests passed.
+- [x] 2026-06-06 09:51 America/New_York: Wrote S5 Chatty red unit test
+  `maps a catalog decoration request to a bounded Pixi domain operation`.
+- [x] 2026-06-06 09:51 America/New_York: Chatty red output matched the expected
+  missing behavior: fake Chatty returned the friendly decline for the catalog
+  decoration prompt.
+- [x] 2026-06-06 09:52 America/New_York: Implemented Pixi Chatty schema,
+  system prompt guidance, fake prompt mapping, and reply text for shared
+  catalog decoration placement.
+- [x] 2026-06-06 09:52 America/New_York: Green output for
+  `npm test -- lib/chatty/pixiAnthropic.test.ts -t "maps a catalog decoration request"`:
+  1 file passed, 1 test passed with 21 skipped.
+- [x] 2026-06-06 09:52 America/New_York: Regression output for
+  `npm test -- lib/chatty/pixiAnthropic.test.ts`: 1 file passed, 22 tests
+  passed.
+- [x] 2026-06-06 09:54 America/New_York: Targeted E2E output for
+  `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts -g "Chatty places a shared catalog decoration"`:
+  1 test passed.
+- [x] 2026-06-06 09:56 America/New_York: Typecheck found that
+  `lib/game-engine/logging.ts` needed safe summaries for the new operation
+  types; added those summaries.
+- [x] 2026-06-06 09:56 America/New_York: Regression output for
+  `npm test -- lib/game-engine/logging.test.ts`: 1 file passed, 2 tests
+  passed.
+- [x] 2026-06-06 09:57 America/New_York: Full verification output after the
+  logging summary fix for `npm test`: 58 files passed, 463 tests passed.
+- [x] 2026-06-06 09:57 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed for S5.
+- [x] 2026-06-06 09:59 America/New_York: Updated
+  `docs/product/working-features.md` for the user-visible S5 Chatty catalog
+  decoration placement behavior.
+- [x] 2026-06-06 10:08 America/New_York: Local Codex review found two S5
+  issues: shared catalog copy stamped provenance on stale same-ID manifest
+  assets, and the Pixi tool schema allowed catalog decoration calls without
+  tags or aliases.
+- [x] 2026-06-06 10:09 America/New_York: Review follow-up red output for
+  `npm test -- lib/game-engine/assets.test.ts -t "replaces stale manifest assets"`:
+  the stale manifest asset kept its tampered `src` and animation frames.
+- [x] 2026-06-06 10:10 America/New_York: Replaced same-ID manifest entries with
+  trusted shared catalog assets before stamping shared-warehouse provenance.
+- [x] 2026-06-06 10:10 America/New_York: Review follow-up green output for
+  `npm test -- lib/game-engine/assets.test.ts -t "replaces stale manifest assets"`:
+  1 file passed, 1 test passed with 8 skipped.
+- [x] 2026-06-06 10:10 America/New_York: Review follow-up red output for
+  `npm test -- lib/chatty/pixiAnthropic.test.ts -t "requires a tag or alias"`:
+  the tool schema accepted an `add-shared-catalog-decoration` call with neither
+  tags nor aliases.
+- [x] 2026-06-06 10:11 America/New_York: Added `anyOf` schema coverage so the
+  catalog decoration tool call must include `tags` or `aliases`.
+- [x] 2026-06-06 10:11 America/New_York: Review follow-up green output for
+  `npm test -- lib/chatty/pixiAnthropic.test.ts -t "requires a tag or alias"`:
+  1 file passed, 1 test passed with 22 skipped.
+- [x] 2026-06-06 10:11 America/New_York: Related regression output after the
+  review follow-ups for
+  `npm test -- lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts`:
+  2 files passed, 55 tests passed.
+- [x] 2026-06-06 10:11 America/New_York: Related regression output after the
+  review follow-ups for
+  `npm test -- lib/game-engine/assets.test.ts lib/game-engine/document.test.ts`:
+  2 files passed, 46 tests passed.
+- [x] 2026-06-06 10:11 America/New_York: Related regression output after the
+  review follow-ups for `npm test -- lib/chatty/pixiAnthropic.test.ts`: 1 file
+  passed, 23 tests passed.
+- [x] 2026-06-06 10:11 America/New_York: Related regression output after the
+  review follow-ups for `npm test -- lib/game-engine/logging.test.ts`: 1 file
+  passed, 2 tests passed.
+- [x] 2026-06-06 10:12 America/New_York: Full verification output after the
+  review follow-ups for `npm test`: 58 files passed, 465 tests passed.
+- [x] 2026-06-06 10:13 America/New_York: Targeted E2E output after the review
+  follow-ups for
+  `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts -g "Chatty places a shared catalog decoration"`:
+  1 test passed.
+- [x] 2026-06-06 10:14 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed after fixing the Ajv
+  import order from the review-follow-up test.
+- [x] 2026-06-06 10:17 America/New_York: Second local Codex review returned no
+  findings for the updated S5 diff.
 - [ ] Implement Slice S6.
 - [ ] Implement Slice S7.
 - [ ] Open the final integration PR to `main` and leave it unmerged for Tony's
@@ -420,6 +511,12 @@ asset.
   storing raw prompts or promoting project-local generated assets into the
   shared warehouse.
 
+- Decision: S5 places only single-image shared catalog prop entries.
+  Rationale: This delivers bounded catalog-backed decoration placement without
+  solving layered or multi-part prop layout. Existing manifest assets are
+  stamped with shared-warehouse source metadata when copied through the S5
+  operation.
+
 ## Surprises & Discoveries
 
 - The asset factory docs are merged, but the documented `batch-001` content is a
@@ -452,6 +549,13 @@ asset.
   preview token and document write path still create a generic generated prop.
 - A full S4 test run hit one transient local Supabase upstream response error
   in `saveDocument.test.ts`; an immediate full-suite rerun passed.
+- The default starter manifest already includes many simple prop assets. S5's
+  shared copy operation updates matching existing assets with safe provenance
+  metadata instead of only adding missing assets.
+- Local review caught that S5 needed to replace same-ID manifest entries with
+  trusted catalog assets before stamping provenance.
+- Local review caught that S5's tool schema needed to require at least one
+  catalog decoration tag or alias instead of relying only on domain validation.
 - `safe-customization-asset-swaps` already exists in the starter prompt
   capability registry as `supported_with_constraints`, but no bounded runtime
   operation implements that behavior yet.

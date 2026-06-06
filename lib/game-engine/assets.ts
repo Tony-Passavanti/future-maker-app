@@ -481,6 +481,52 @@ export const copyMatchingSharedCatalogAssetToManifest = (
   return copyBundledCatalogAssetToManifest(manifest, entry.id);
 };
 
+export const resolveSharedAssetCatalogEntry = (
+  entryId: string,
+): SharedAssetCatalogEntry => {
+  const entry = bundledAssetCatalogEntries.find(
+    (candidate) => candidate.id === entryId,
+  );
+  if (!entry) {
+    throw new Error(`Unknown shared catalog asset: ${entryId}`);
+  }
+
+  return cloneSharedCatalogEntry(cloneCatalogEntry(entry));
+};
+
+export const copySharedCatalogAssetToManifest = (
+  manifest: GameAsset[],
+  entryId: string,
+): GameAsset[] => {
+  const entry = resolveSharedAssetCatalogEntry(entryId);
+  const assetSource = sharedCatalogAssetSource(entry);
+  const trustedAssetsById = new Map(
+    resolveBundledCatalogAsset(entry.id).map((asset) => [
+      asset.id,
+      cloneAsset({ ...asset, source: assetSource }),
+    ]),
+  );
+  const nextManifest = manifest.map((asset) => {
+    const trustedAsset = trustedAssetsById.get(asset.id);
+    if (trustedAsset) {
+      trustedAssetsById.delete(asset.id);
+      return cloneAsset(trustedAsset);
+    }
+
+    return cloneAsset(asset);
+  });
+  const existingAssetIds = new Set(nextManifest.map((asset) => asset.id));
+
+  for (const asset of trustedAssetsById.values()) {
+    if (!existingAssetIds.has(asset.id)) {
+      nextManifest.push(cloneAsset(asset));
+      existingAssetIds.add(asset.id);
+    }
+  }
+
+  return nextManifest;
+};
+
 export const resolveBundledStarterAsset = (assetId: string): GameAsset => {
   if (!isBundledStarterAssetId(assetId)) {
     throw new Error(`Unknown bundled starter asset: ${assetId}`);
@@ -744,8 +790,26 @@ function getBundledStyleContract(style: string): SharedAssetStyleContract {
 
 const cloneAsset = (asset: GameAsset): GameAsset => ({
   ...asset,
+  ...(asset.source ? { source: { ...asset.source } } : {}),
   animations: asset.animations.map((animation) => ({
     ...animation,
     frames: [...animation.frames],
   })),
 });
+
+const sharedCatalogAssetSource = (
+  entry: SharedAssetCatalogEntry,
+): NonNullable<GameAsset["source"]> => {
+  const [role] = entry.roles;
+  if (!role) {
+    throw new Error(`Shared catalog asset ${entry.id} has no role.`);
+  }
+
+  return {
+    type: "shared-warehouse",
+    catalogAssetId: entry.id,
+    packId: entry.packId,
+    role,
+    styleContract: entry.styleContract,
+  };
+};

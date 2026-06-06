@@ -142,6 +142,28 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
+            required: ["type"],
+            anyOf: [{ required: ["tags"] }, { required: ["aliases"] }],
+            properties: {
+              type: { const: "add-shared-catalog-decoration" },
+              sceneId: { type: "string", minLength: 1, maxLength: 80 },
+              tags: {
+                type: "array",
+                minItems: 1,
+                maxItems: 3,
+                items: { type: "string", minLength: 1, maxLength: 40 },
+              },
+              aliases: {
+                type: "array",
+                minItems: 1,
+                maxItems: 3,
+                items: { type: "string", minLength: 1, maxLength: 40 },
+              },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
             required: ["type", "lines"],
             properties: {
               type: { const: "set-key-door-support-text" },
@@ -237,7 +259,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add one shared catalog decoration by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; do not generate a new image for this operation. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -358,6 +380,11 @@ const fakeOperationFromPrompt = (
 
   if (prompt.includes("chest") && prompt.includes("gem")) {
     return { type: "add-treasure-chest-containing-gem" };
+  }
+
+  const catalogDecoration = catalogDecorationFromPrompt(prompt);
+  if (catalogDecoration) {
+    return catalogDecoration;
   }
 
   if (prompt.includes("night") && prompt.includes("forest")) {
@@ -487,6 +514,26 @@ const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
   return null;
 };
 
+const catalogDecorationFromPrompt = (
+  prompt: string,
+): Extract<DomainOperation, { type: "add-shared-catalog-decoration" }> | null => {
+  if (!/\b(add|place|put)\b/.test(prompt)) {
+    return null;
+  }
+
+  for (const term of ["mushroom", "bush", "rock", "tree", "sign", "bridge"]) {
+    if (prompt.includes(term)) {
+      return {
+        type: "add-shared-catalog-decoration",
+        tags: [term],
+        aliases: [term],
+      };
+    }
+  }
+
+  return null;
+};
+
 const replyForOperation = (operation: DomainOperation): string => {
   switch (operation.type) {
     case "make-player-jump-higher":
@@ -509,6 +556,12 @@ const replyForOperation = (operation: DomainOperation): string => {
       return "I added a night forest level.";
     case "add-key-door-quest":
       return "I added a key-door quest.";
+    case "add-shared-catalog-decoration": {
+      const [label] = operation.aliases ?? operation.tags ?? [];
+      return label
+        ? `I added a ${label} decoration.`
+        : "I added a catalog decoration.";
+    }
     case "set-key-door-support-text":
       return "I added a short guide hint.";
     case "set-goal-required-existing-item":
