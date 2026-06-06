@@ -8,6 +8,7 @@ import type {
   GameDocumentResult,
   GameEntity,
   GameEntityKind,
+  GameAssetSource,
   GameScene,
   GameSceneTerrain,
   TerrainKind,
@@ -25,6 +26,10 @@ const ARCADE_TIMER_MIN_DURATION_MS = 1000;
 const ARCADE_TIMER_MAX_DURATION_MS = 300000;
 const ARCADE_SPAWNER_MIN_INTERVAL_MS = 250;
 const ARCADE_SPAWNER_MAX_INTERVAL_MS = 5000;
+const PRIVATE_IMAGE_PREVIEW_SRC_PATTERNS = [
+  "/storage/v1/object/sign/image-previews/",
+  "/image-previews/",
+];
 const COMPONENTS_BY_KIND: Record<
   GameEntityKind,
   Array<keyof EntityComponents>
@@ -231,17 +236,124 @@ const normalizeAssets = (
       issues,
     );
 
+    const src = readNonEmptyString(assetInput.src, `${assetPath}.src`, issues);
+    if (isPrivateImagePreviewSrc(src)) {
+      addIssue(
+        issues,
+        `${assetPath}.src`,
+        "private_preview_asset",
+        "Asset src must not reference a private image preview.",
+      );
+    }
+
     return {
       id,
       kind,
-      src: readNonEmptyString(assetInput.src, `${assetPath}.src`, issues),
+      src,
       animations: normalizeAssetAnimations(
         assetInput.animations,
         `${assetPath}.animations`,
         issues,
       ),
+      ...(assetInput.source === undefined
+        ? {}
+        : {
+            source: normalizeAssetSource(
+              assetInput.source,
+              `${assetPath}.source`,
+              issues,
+            ),
+          }),
     };
   });
+};
+
+const normalizeAssetSource = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameAssetSource => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Asset source must be an object.");
+    return { type: "bundled" };
+  }
+
+  const sourceType = readAssetSourceType(input.type, `${path}.type`, issues);
+  const storageBucket =
+    input.storageBucket === undefined
+      ? undefined
+      : readGameAssetStorageBucket(
+          input.storageBucket,
+          `${path}.storageBucket`,
+          issues,
+        );
+  if (sourceType === "project-generated" && storageBucket !== "game-assets") {
+    addIssue(
+      issues,
+      `${path}.storageBucket`,
+      "missing_source_storage_bucket",
+      "Project-generated assets must record the public game-assets bucket.",
+    );
+  }
+
+  return {
+    type: sourceType,
+    ...(storageBucket === undefined ? {} : { storageBucket }),
+    ...(input.catalogAssetId === undefined
+      ? {}
+      : {
+          catalogAssetId: readId(
+            input.catalogAssetId,
+            `${path}.catalogAssetId`,
+            issues,
+          ),
+        }),
+    ...(input.packId === undefined
+      ? {}
+      : { packId: readId(input.packId, `${path}.packId`, issues) }),
+    ...(input.styleContract === undefined
+      ? {}
+      : {
+          styleContract: readAssetStyleContract(
+            input.styleContract,
+            `${path}.styleContract`,
+            issues,
+          ),
+        }),
+  };
+};
+
+const isPrivateImagePreviewSrc = (src: string): boolean =>
+  collectDecodedSrcCandidates(src).some((candidate) =>
+    PRIVATE_IMAGE_PREVIEW_SRC_PATTERNS.some((pattern) =>
+      candidate.includes(pattern),
+    ),
+  );
+
+const collectDecodedSrcCandidates = (src: string): string[] => {
+  const candidates = new Set([src]);
+
+  addDecodedSrcCandidate(candidates, src);
+  try {
+    const pathname = new URL(src, "https://future-maker.local").pathname;
+    candidates.add(pathname);
+    addDecodedSrcCandidate(candidates, pathname);
+  } catch {
+    // Keep the raw string checks when URL parsing is unavailable for the input.
+  }
+
+  return [...candidates];
+};
+
+const addDecodedSrcCandidate = (
+  candidates: Set<string>,
+  value: string,
+): void => {
+  try {
+    candidates.add(decodeURIComponent(value));
+  } catch {
+    candidates.add(value);
+  }
 };
 
 const normalizeAssetAnimations = (
@@ -279,13 +391,22 @@ const normalizeAssetAnimations = (
       };
     }
 
+    const framesPath = `${animationPath}.frames`;
+    const frames = readStringArray(animationInput.frames, framesPath, issues);
+    frames.forEach((frame, frameIndex) => {
+      if (isPrivateImagePreviewSrc(frame)) {
+        addIssue(
+          issues,
+          `${framesPath}[${frameIndex}]`,
+          "private_preview_asset",
+          "Asset animation frame must not reference a private image preview.",
+        );
+      }
+    });
+
     return {
       name: readId(animationInput.name, `${animationPath}.name`, issues),
-      frames: readStringArray(
-        animationInput.frames,
-        `${animationPath}.frames`,
-        issues,
-      ),
+      frames,
       frameDurationMs: readNumberInRange(
         animationInput.frameDurationMs,
         `${animationPath}.frameDurationMs`,
@@ -2490,6 +2611,62 @@ const readEntityKind = (
 
   addIssue(issues, path, "invalid_value", "Entity kind is not supported.");
   return "decoration";
+};
+
+const readAssetSourceType = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): GameAssetSource["type"] => {
+  if (
+    input === "bundled" ||
+    input === "shared-warehouse" ||
+    input === "project-generated"
+  ) {
+    return input;
+  }
+
+  addIssue(issues, path, "invalid_value", "Asset source type is not supported.");
+  return "bundled";
+};
+
+const readGameAssetStorageBucket = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): NonNullable<GameAssetSource["storageBucket"]> => {
+  if (input === "game-assets") {
+    return input;
+  }
+
+  addIssue(
+    issues,
+    path,
+    "invalid_value",
+    "Asset storage bucket must be game-assets.",
+  );
+  return "game-assets";
+};
+
+const readAssetStyleContract = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): NonNullable<GameAssetSource["styleContract"]> => {
+  if (
+    input === "pixi-top-down-adventure-v1" ||
+    input === "pixi-overhead-arcade-v1"
+  ) {
+    return input;
+  }
+
+  addIssue(
+    issues,
+    path,
+    "invalid_value",
+    "Asset style contract is not supported.",
+  );
+  return "pixi-top-down-adventure-v1";
 };
 
 const readId = (

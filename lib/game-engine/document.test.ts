@@ -381,6 +381,129 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("rejects document assets that reference private image previews", () => {
+    const document = createDefaultGameDocument();
+    document.assets[0] = {
+      ...document.assets[0],
+      src: "https://example.supabase.co/storage/v1/object/sign/image-previews/previews/project-1/sprite.svg?token=preview",
+    };
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected private image preview URLs to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "private_preview_asset",
+          path: "assets[0].src",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects document asset animation frames that reference private image previews", () => {
+    const document = createDefaultGameDocument();
+    document.assets[0] = {
+      ...document.assets[0],
+      animations: document.assets[0].animations.map((animation, index) =>
+        index === 0
+          ? {
+              ...animation,
+              frames: [
+                "https://example.supabase.co/storage/v1/object/sign/image-previews/previews/project-1/idle-1.png?token=preview",
+              ],
+            }
+          : animation,
+      ),
+    };
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected private animation frame URLs to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "private_preview_asset",
+          path: "assets[0].animations[0].frames[0]",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects encoded private image preview asset URLs", () => {
+    const document = createDefaultGameDocument();
+    document.assets[0] = {
+      ...document.assets[0],
+      src: "https://example.supabase.co/storage/v1/object/sign/image%2Dpreviews/previews/project-1/sprite.svg?token=preview",
+      animations: document.assets[0].animations.map((animation, index) =>
+        index === 0
+          ? {
+              ...animation,
+              frames: [
+                "https://example.supabase.co/storage/v1/object/sign/image%2Dpreviews/previews/project-1/idle-1.png?token=preview",
+              ],
+            }
+          : animation,
+      ),
+    };
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected encoded private preview URLs to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "private_preview_asset",
+          path: "assets[0].src",
+        }),
+        expect.objectContaining({
+          code: "private_preview_asset",
+          path: "assets[0].animations[0].frames[0]",
+        }),
+      ]),
+    );
+  });
+
+  it("preserves safe project-local asset source metadata", () => {
+    const document = createDefaultGameDocument();
+    document.assets[0] = {
+      ...document.assets[0],
+      src: "https://example.supabase.co/storage/v1/object/public/game-assets/projects/project-1/sprite.svg",
+      source: {
+        type: "project-generated",
+        storageBucket: "game-assets",
+      },
+    };
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.document.assets[0]).toEqual(
+      expect.objectContaining({
+        source: {
+          type: "project-generated",
+          storageBucket: "game-assets",
+        },
+      }),
+    );
+  });
+
   it("seeds starter documents from copied first-pixi asset entries", () => {
     const result = normalizeGameDocument(createDefaultGameDocument());
 
