@@ -17,7 +17,8 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S4 is review-clean locally and ready for its slice PR.
+Implementation status: S4 is merged into the Phase 6 integration branch. S5 is
+next.
 
 ## Progress
 
@@ -277,6 +278,12 @@ Implementation status: S4 is review-clean locally and ready for its slice PR.
   `npx tsc --noEmit`, and `git diff HEAD --check` passed for S4.
 - [x] 2026-06-06 09:25 America/New_York: Local Codex review returned no
   findings for the S4 diff.
+- [x] 2026-06-06 09:28 America/New_York: Opened PR #185 from
+  `feat/typed-generated-asset-approval` to `feat/starter-prompt-phase-6`.
+- [x] 2026-06-06 09:34 America/New_York: GitHub Codex reviewer gave a `+1`
+  reaction after the latest S4 push. There were no review threads.
+- [x] 2026-06-06 09:37 America/New_York: Squash-merged PR #185 into
+  `feat/starter-prompt-phase-6` with commit `8fb3610`.
 - [ ] Implement Slice S5.
 - [ ] Implement Slice S6.
 - [ ] Implement Slice S7.
