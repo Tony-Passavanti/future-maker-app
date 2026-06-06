@@ -438,6 +438,44 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("rejects encoded private image preview asset URLs", () => {
+    const document = createDefaultGameDocument();
+    document.assets[0] = {
+      ...document.assets[0],
+      src: "https://example.supabase.co/storage/v1/object/sign/image%2Dpreviews/previews/project-1/sprite.svg?token=preview",
+      animations: document.assets[0].animations.map((animation, index) =>
+        index === 0
+          ? {
+              ...animation,
+              frames: [
+                "https://example.supabase.co/storage/v1/object/sign/image%2Dpreviews/previews/project-1/idle-1.png?token=preview",
+              ],
+            }
+          : animation,
+      ),
+    };
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected encoded private preview URLs to be invalid.");
+    }
+
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "private_preview_asset",
+          path: "assets[0].src",
+        }),
+        expect.objectContaining({
+          code: "private_preview_asset",
+          path: "assets[0].animations[0].frames[0]",
+        }),
+      ]),
+    );
+  });
+
   it("preserves safe project-local asset source metadata", () => {
     const document = createDefaultGameDocument();
     document.assets[0] = {

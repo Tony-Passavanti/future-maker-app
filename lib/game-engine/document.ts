@@ -324,7 +324,37 @@ const normalizeAssetSource = (
 };
 
 const isPrivateImagePreviewSrc = (src: string): boolean =>
-  PRIVATE_IMAGE_PREVIEW_SRC_PATTERNS.some((pattern) => src.includes(pattern));
+  collectDecodedSrcCandidates(src).some((candidate) =>
+    PRIVATE_IMAGE_PREVIEW_SRC_PATTERNS.some((pattern) =>
+      candidate.includes(pattern),
+    ),
+  );
+
+const collectDecodedSrcCandidates = (src: string): string[] => {
+  const candidates = new Set([src]);
+
+  addDecodedSrcCandidate(candidates, src);
+  try {
+    const pathname = new URL(src, "https://future-maker.local").pathname;
+    candidates.add(pathname);
+    addDecodedSrcCandidate(candidates, pathname);
+  } catch {
+    // Keep the raw string checks when URL parsing is unavailable for the input.
+  }
+
+  return [...candidates];
+};
+
+const addDecodedSrcCandidate = (
+  candidates: Set<string>,
+  value: string,
+): void => {
+  try {
+    candidates.add(decodeURIComponent(value));
+  } catch {
+    candidates.add(value);
+  }
+};
 
 const normalizeAssetAnimations = (
   input: unknown,

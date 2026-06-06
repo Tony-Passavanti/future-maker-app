@@ -17,7 +17,8 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S3 is review-clean locally and ready for its slice PR.
+Implementation status: S3 PR #184 has a GitHub reviewer follow-up implemented
+locally for encoded private preview URLs.
 
 ## Progress
 
@@ -218,6 +219,28 @@ Implementation status: S3 is review-clean locally and ready for its slice PR.
 - [x] 2026-06-03 00:33 America/New_York: `npm run lint`,
   `npx tsc --noEmit`, and `git diff HEAD --check` passed after the S3 review
   follow-up.
+- [x] 2026-06-06 08:40 America/New_York: GitHub Codex review on PR #184 found
+  that percent-encoded private `image-previews` bucket paths could bypass the
+  raw URL substring check.
+- [x] 2026-06-06 08:41 America/New_York: GitHub review follow-up red output for
+  `npm test -- lib/game-engine/document.test.ts`: the encoded private preview
+  URL test failed because the document normalized successfully.
+- [x] 2026-06-06 08:42 America/New_York: Updated private preview detection to
+  parse and decode URL/path candidates before matching the private bucket.
+- [x] 2026-06-06 08:42 America/New_York: GitHub review follow-up green output
+  for `npm test -- lib/game-engine/document.test.ts`: 1 file passed, 37 tests
+  passed.
+- [x] 2026-06-06 08:45 America/New_York: After starting Docker Desktop and
+  confirming local Supabase status, related regression output for
+  `npm test -- lib/game-engine/document.test.ts lib/chatty/imagePreview.test.ts`:
+  2 files passed, 56 tests passed.
+- [x] 2026-06-06 08:42 America/New_York: Related regression output for
+  `npm test -- lib/game-engine/defaultDocument.test.ts lib/game-engine/assets.test.ts`:
+  2 files passed, 11 tests passed.
+- [x] 2026-06-06 08:45 America/New_York: Full verification output after the
+  GitHub review follow-up for `npm test`: 58 files passed, 460 tests passed.
+- [x] 2026-06-06 08:45 America/New_York: `npm run lint` and
+  `npx tsc --noEmit` passed after the GitHub review follow-up.
 - [ ] Implement Slice S4.
 - [ ] Implement Slice S5.
 - [ ] Implement Slice S6.
@@ -373,6 +396,8 @@ asset.
   `style` field through the warehouse-facing API.
 - Local review caught that the first S3 private-preview guard only checked
   top-level asset URLs, while animation frame URLs can also load images.
+- GitHub Codex review caught that the S3 private-preview guard also needed to
+  decode percent-encoded URL paths before matching the private bucket.
 - `ImagePreviewAssetKind` already exists in Chatty generation, but the accepted
   preview token and document write path still create a generic generated prop.
 - `safe-customization-asset-swaps` already exists in the starter prompt
