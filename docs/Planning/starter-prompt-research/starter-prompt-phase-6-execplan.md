@@ -17,8 +17,8 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S3 PR #184 has a GitHub reviewer follow-up implemented
-locally for encoded private preview URLs.
+Implementation status: S3 is merged into the Phase 6 integration branch. S4 is
+next.
 
 ## Progress
 
@@ -219,6 +219,8 @@ locally for encoded private preview URLs.
 - [x] 2026-06-03 00:33 America/New_York: `npm run lint`,
   `npx tsc --noEmit`, and `git diff HEAD --check` passed after the S3 review
   follow-up.
+- [x] 2026-06-03 00:35 America/New_York: Opened PR #184 from
+  `feat/document-asset-provenance` to `feat/starter-prompt-phase-6`.
 - [x] 2026-06-06 08:40 America/New_York: GitHub Codex review on PR #184 found
   that percent-encoded private `image-previews` bucket paths could bypass the
   raw URL substring check.
@@ -241,6 +243,12 @@ locally for encoded private preview URLs.
   GitHub review follow-up for `npm test`: 58 files passed, 460 tests passed.
 - [x] 2026-06-06 08:45 America/New_York: `npm run lint` and
   `npx tsc --noEmit` passed after the GitHub review follow-up.
+- [x] 2026-06-06 08:52 America/New_York: Replied to and resolved the GitHub
+  review thread on PR #184 after pushing the encoded URL fix.
+- [x] 2026-06-06 08:53 America/New_York: GitHub Codex reviewer gave a `+1`
+  reaction after the latest S3 push. There were no unresolved review threads.
+- [x] 2026-06-06 08:56 America/New_York: Squash-merged PR #184 into
+  `feat/starter-prompt-phase-6` with commit `641b539`.
 - [ ] Implement Slice S4.
 - [ ] Implement Slice S5.
 - [ ] Implement Slice S6.
