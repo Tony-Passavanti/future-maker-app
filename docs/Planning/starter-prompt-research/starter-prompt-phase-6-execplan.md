@@ -17,10 +17,10 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S6 is merged into the Phase 6 integration branch. S7 is
-implemented locally on `feat/customization-starter-path` and is pending local
-review, PR creation, GitHub reviewer polling, and merge into the integration
-branch.
+Implementation status: All Phase 6 slices are merged into the Phase 6
+integration branch. The final integration PR from
+`feat/starter-prompt-phase-6` to `main` must be opened, reviewed, and left
+unmerged for Tony.
 
 ## Progress
 
@@ -520,8 +520,14 @@ branch.
   guard tests passed, `npm test -- lib/starter-prompts/starterGeneration.test.ts`
   passed with 26 tests, related contract/catalog tests passed with 43 tests, and
   the targeted New Game Playwright customization test passed.
-- [ ] Complete S7 local Codex review, PR creation, GitHub reviewer polling, and
-  merge into `feat/starter-prompt-phase-6`.
+- [x] 2026-06-06 12:17 America/New_York: Final local Codex review for S7
+  returned no findings.
+- [x] 2026-06-06 12:18 America/New_York: Opened PR #188 from
+  `feat/customization-starter-path` to `feat/starter-prompt-phase-6`.
+- [x] 2026-06-06 12:21 America/New_York: GitHub Codex reviewer gave a `+1`
+  reaction after the latest S7 push. There were no review threads.
+- [x] 2026-06-06 12:22 America/New_York: Squash-merged PR #188 into
+  `feat/starter-prompt-phase-6` with commit `306e681`.
 - [ ] Open the final integration PR to `main` and leave it unmerged for Tony's
   final review.
 
