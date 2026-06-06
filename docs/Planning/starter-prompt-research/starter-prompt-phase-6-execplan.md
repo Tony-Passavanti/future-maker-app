@@ -17,10 +17,8 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S5 is merged into the Phase 6 integration branch. S6 is
-implemented locally on `feat/player-avatar-catalog-swap` and is pending local
-review, PR creation, GitHub reviewer polling, and merge into the integration
-branch.
+Implementation status: S6 is merged into the Phase 6 integration branch. S7 is
+next.
 
 ## Progress
 
@@ -459,8 +457,12 @@ branch.
   `npm run lint` initially raced with Playwright `test-results` cleanup because
   they were run in parallel; sequential reruns passed with `npm test`: 58 files
   passed, 468 tests passed, and `npm run lint`: passed.
-- [ ] Complete S6 local Codex review, PR creation, GitHub reviewer polling, and
-  merge into `feat/starter-prompt-phase-6`.
+- [x] 2026-06-06 11:11 America/New_York: Opened PR #187 from
+  `feat/player-avatar-catalog-swap` to `feat/starter-prompt-phase-6`.
+- [x] 2026-06-06 11:13 America/New_York: GitHub Codex reviewer gave a `+1`
+  reaction after the latest S6 push. There were no review threads.
+- [x] 2026-06-06 11:14 America/New_York: Squash-merged PR #187 into
+  `feat/starter-prompt-phase-6` with commit `7ca0f52`.
 - [ ] Implement Slice S7.
 - [ ] Open the final integration PR to `main` and leave it unmerged for Tony's
   final review.
