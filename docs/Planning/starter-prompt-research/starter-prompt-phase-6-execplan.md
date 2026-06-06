@@ -17,7 +17,8 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S5 is review-clean locally and ready for its slice PR.
+Implementation status: S5 is merged into the Phase 6 integration branch. S6 is
+next.
 
 ## Progress
 
@@ -376,6 +377,12 @@ Implementation status: S5 is review-clean locally and ready for its slice PR.
   import order from the review-follow-up test.
 - [x] 2026-06-06 10:17 America/New_York: Second local Codex review returned no
   findings for the updated S5 diff.
+- [x] 2026-06-06 10:20 America/New_York: Opened PR #186 from
+  `feat/catalog-decoration-placement` to `feat/starter-prompt-phase-6`.
+- [x] 2026-06-06 10:28 America/New_York: GitHub Codex reviewer gave a `+1`
+  reaction after the latest S5 push. There were no review threads.
+- [x] 2026-06-06 10:32 America/New_York: Squash-merged PR #186 into
+  `feat/starter-prompt-phase-6` with commit `a9947dd`.
 - [ ] Implement Slice S6.
 - [ ] Implement Slice S7.
 - [ ] Open the final integration PR to `main` and leave it unmerged for Tony's
