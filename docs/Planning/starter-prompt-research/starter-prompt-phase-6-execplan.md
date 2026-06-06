@@ -528,6 +528,10 @@ unmerged for Tony.
   reaction after the latest S7 push. There were no review threads.
 - [x] 2026-06-06 12:22 America/New_York: Squash-merged PR #188 into
   `feat/starter-prompt-phase-6` with commit `306e681`.
+- [x] 2026-06-06 12:25 America/New_York: Final integration-branch local
+  verification passed before opening the PR to `main`: `npm test` passed with 58
+  files and 470 tests, `npm run lint` passed, `npx tsc --noEmit` passed, and
+  `git diff HEAD --check` passed.
 - [ ] Open the final integration PR to `main` and leave it unmerged for Tony's
   final review.
 
