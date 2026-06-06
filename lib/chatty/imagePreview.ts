@@ -5,7 +5,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
-import type { GameDocument, GameScene, Vector2 } from "@/lib/game-engine/types";
+import type {
+  GameAssetSource,
+  GameDocument,
+  GameScene,
+  Vector2,
+} from "@/lib/game-engine/types";
 import {
   generateImagePreview,
   type ImagePreviewAssetKind,
@@ -80,6 +85,12 @@ const AI_LOGGING_CONSENT_ERROR =
   "Chatty is disabled until AI logging consent is granted.";
 const GENERATED_PIXI_PROP_SIZE = 64;
 const GENERATED_PIXI_PROP_FALLBACK_POSITION = { x: 352, y: 896 } as const;
+const GENERATED_PIXI_PROP_SOURCE = {
+  type: "project-generated",
+  storageBucket: "game-assets",
+  role: "prop",
+  styleContract: "pixi-top-down-adventure-v1",
+} as const satisfies GameAssetSource;
 
 type PreviewTokenPayload = {
   version: typeof PREVIEW_TOKEN_VERSION;
@@ -89,6 +100,7 @@ type PreviewTokenPayload = {
   storagePath: string;
   contentType: string;
   prompt: string;
+  assetKind?: ImagePreviewAssetKind;
   expiresAt: number;
 };
 
@@ -181,6 +193,8 @@ function verifyPreviewToken({
       typeof payload.storagePath === "string" &&
       typeof payload.contentType === "string" &&
       typeof payload.prompt === "string" &&
+      (payload.assetKind === undefined ||
+        isImagePreviewAssetKind(payload.assetKind)) &&
       typeof payload.expiresAt === "number" &&
       payload.expiresAt > Date.now();
     return isValid ? (payload as PreviewTokenPayload) : null;
@@ -188,6 +202,11 @@ function verifyPreviewToken({
     return null;
   }
 }
+
+const isImagePreviewAssetKind = (
+  value: unknown,
+): value is ImagePreviewAssetKind =>
+  value === "character" || value === "pixi-prop";
 
 type ImageGenerationReservationResult =
   | { ok: true }
@@ -346,9 +365,8 @@ export async function generateChattyImagePreviewForUser(
   }
 
   try {
-    const preview = await generateImagePreview(trimmedPrompt, {
-      assetKind: input.assetKind,
-    });
+    const assetKind = input.assetKind ?? "character";
+    const preview = await generateImagePreview(trimmedPrompt, { assetKind });
     const storedPreview = await storeGeneratedImagePreview({
       admin,
       projectId: project.id,
@@ -369,6 +387,7 @@ export async function generateChattyImagePreviewForUser(
         storagePath: storedPreview.storagePath,
         contentType: storedPreview.contentType,
         prompt: trimmedPrompt,
+        ...(input.assetKind === undefined ? {} : { assetKind }),
         expiresAt: Date.now() + PREVIEW_TOKEN_TTL_MS,
       }),
       revisedPrompt: preview.revisedPrompt,
@@ -577,9 +596,15 @@ export async function acceptPixiChattyImagePreviewForUser(
     return revokedConsent;
   }
 
+  const pixiAssetSource = pixiGeneratedAssetSource(verifiedPreview.assetKind);
+  if (!pixiAssetSource.ok) {
+    return pixiAssetSource;
+  }
+
   const appliedAsset = addGeneratedPixiPropAsset(
     input.document,
     "pending-generated-asset",
+    pixiAssetSource.source,
   );
   const normalized = normalizeGameDocument(appliedAsset.document);
   if (!normalized.ok) {
@@ -599,6 +624,7 @@ export async function acceptPixiChattyImagePreviewForUser(
   const savedAsset = addGeneratedPixiPropAsset(
     input.document,
     storedImage.publicUrl,
+    pixiAssetSource.source,
   );
   const saveResult = await saveGameDocumentForUser(admin, {
     authUserId: userData.user.id,
@@ -656,6 +682,19 @@ export async function acceptPixiChattyImagePreviewForUser(
     },
   };
 }
+
+const pixiGeneratedAssetSource = (
+  assetKind: ImagePreviewAssetKind | undefined,
+): { ok: true; source: GameAssetSource } | { ok: false; error: string } => {
+  if (assetKind === undefined || assetKind === "pixi-prop") {
+    return { ok: true, source: GENERATED_PIXI_PROP_SOURCE };
+  }
+
+  return {
+    ok: false,
+    error: "Generated image preview is not a Pixi prop.",
+  };
+};
 
 export async function rejectChattyImagePreviewForUser(
   supabase: SupabaseClient,
@@ -728,6 +767,7 @@ export async function rejectChattyImagePreviewForUser(
 const addGeneratedPixiPropAsset = (
   document: GameDocument,
   publicUrl: string,
+  source: GameAssetSource,
 ): { document: GameDocument; assetId: string } => {
   const assetId = nextGeneratedPixiAssetId(document);
   const scene = document.scenes.find(
@@ -745,6 +785,7 @@ const addGeneratedPixiPropAsset = (
           kind: "image",
           src: publicUrl,
           animations: [],
+          source,
         },
       ],
       scenes: document.scenes.map((candidate) =>

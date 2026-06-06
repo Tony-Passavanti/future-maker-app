@@ -299,6 +299,9 @@ const normalizeAssetSource = (
   return {
     type: sourceType,
     ...(storageBucket === undefined ? {} : { storageBucket }),
+    ...(input.role === undefined
+      ? {}
+      : { role: readAssetSourceRole(input.role, `${path}.role`, issues) }),
     ...(input.catalogAssetId === undefined
       ? {}
       : {
@@ -2667,6 +2670,35 @@ const readAssetStyleContract = (
     "Asset style contract is not supported.",
   );
   return "pixi-top-down-adventure-v1";
+};
+
+const readAssetSourceRole = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): NonNullable<GameAssetSource["role"]> => {
+  if (
+    input === "player-character" ||
+    input === "arcade-player-object" ||
+    input === "npc" ||
+    input === "prop" ||
+    input === "container" ||
+    input === "item" ||
+    input === "collectible" ||
+    input === "hazard" ||
+    input === "terrain-tile" ||
+    input === "tileset" ||
+    input === "background" ||
+    input === "projectile" ||
+    input === "effect" ||
+    input === "ui-icon" ||
+    input === "ui-panel"
+  ) {
+    return input;
+  }
+
+  addIssue(issues, path, "invalid_value", "Asset source role is not supported.");
+  return "prop";
 };
 
 const readId = (

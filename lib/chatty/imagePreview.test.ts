@@ -448,6 +448,51 @@ describe("generateChattyImagePreviewForUser", () => {
     });
   });
 
+  test("stores accepted Pixi previews with safe project-local asset metadata", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+    });
+    if (!saved.ok) {
+      throw new Error(`save document failed: ${saved.error}`);
+    }
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+      assetKind: "pixi-prop",
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: saved.document,
+    });
+    if (!result.ok) {
+      throw new Error(`accept failed: ${result.error}`);
+    }
+
+    const generatedAsset = result.document.assets.find((asset) =>
+      asset.id.startsWith("generated-prop-"),
+    );
+    expect(generatedAsset).toMatchObject({
+      id: "generated-prop-01",
+      source: {
+        type: "project-generated",
+        storageBucket: "game-assets",
+        role: "prop",
+        styleContract: "pixi-top-down-adventure-v1",
+      },
+    });
+  });
+
   test("places accepted Pixi image props inside prompt-built starter worlds", async () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);

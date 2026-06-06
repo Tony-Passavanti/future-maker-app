@@ -17,8 +17,7 @@ operation boundaries that those later features will depend on.
 
 ## Current Status
 
-Implementation status: S3 is merged into the Phase 6 integration branch. S4 is
-next.
+Implementation status: S4 is review-clean locally and ready for its slice PR.
 
 ## Progress
 
@@ -249,7 +248,35 @@ next.
   reaction after the latest S3 push. There were no unresolved review threads.
 - [x] 2026-06-06 08:56 America/New_York: Squash-merged PR #184 into
   `feat/starter-prompt-phase-6` with commit `641b539`.
-- [ ] Implement Slice S4.
+- [x] 2026-06-06 09:15 America/New_York: Wrote S4 red unit test
+  `stores accepted Pixi previews with safe project-local asset metadata`.
+- [x] 2026-06-06 09:15 America/New_York: Red output matched the expected
+  missing behavior: the accepted generated Pixi asset had no `source`
+  metadata.
+- [x] 2026-06-06 09:18 America/New_York: Implemented signed preview
+  `assetKind` metadata, project-local Pixi prop source metadata, and document
+  source role normalization.
+- [x] 2026-06-06 09:18 America/New_York: Green output for
+  `npm test -- lib/chatty/imagePreview.test.ts -t "stores accepted Pixi previews with safe project-local asset metadata"`:
+  1 file passed, 1 test passed with 19 skipped.
+- [x] 2026-06-06 09:19 America/New_York: Regression output for
+  `npm test -- lib/chatty/imagePreview.test.ts`: 1 file passed, 20 tests
+  passed.
+- [x] 2026-06-06 09:19 America/New_York: Regression output for
+  `npm test -- lib/game-engine/document.test.ts`: 1 file passed, 37 tests
+  passed.
+- [x] 2026-06-06 09:20 America/New_York: Targeted E2E output for
+  `npx playwright test tests/e2e/pixi-chatty-image-accept.spec.ts`: 1 test
+  passed.
+- [x] 2026-06-06 09:21 America/New_York: First full `npm test` run had one
+  Supabase-backed `saveDocument.test.ts` upstream response error while 57 files
+  passed; the suite was rerun.
+- [x] 2026-06-06 09:23 America/New_York: Full verification output for rerun
+  `npm test`: 58 files passed, 461 tests passed.
+- [x] 2026-06-06 09:23 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed for S4.
+- [x] 2026-06-06 09:25 America/New_York: Local Codex review returned no
+  findings for the S4 diff.
 - [ ] Implement Slice S5.
 - [ ] Implement Slice S6.
 - [ ] Implement Slice S7.
@@ -378,6 +405,14 @@ asset.
   project-local generated assets should not be confused with private preview
   storage.
 
+- Decision: Record only safe preview classification in S4 tokens and documents.
+  S4 stores explicit Pixi prop approvals as `role: "prop"` project-generated
+  assets in the public `game-assets` bucket, while preserving compatibility for
+  older Pixi preview tokens that had no `assetKind`.
+  Rationale: The game document needs typed placement/provenance metadata without
+  storing raw prompts or promoting project-local generated assets into the
+  shared warehouse.
+
 ## Surprises & Discoveries
 
 - The asset factory docs are merged, but the documented `batch-001` content is a
@@ -408,6 +443,8 @@ asset.
   decode percent-encoded URL paths before matching the private bucket.
 - `ImagePreviewAssetKind` already exists in Chatty generation, but the accepted
   preview token and document write path still create a generic generated prop.
+- A full S4 test run hit one transient local Supabase upstream response error
+  in `saveDocument.test.ts`; an immediate full-suite rerun passed.
 - `safe-customization-asset-swaps` already exists in the starter prompt
   capability registry as `supported_with_constraints`, but no bounded runtime
   operation implements that behavior yet.
