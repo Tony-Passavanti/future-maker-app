@@ -56,7 +56,16 @@ async function currentPixiDocument(projectId: string) {
   }
 
   return version.document as {
-    assets: Array<{ id: string; src: string }>;
+    assets: Array<{
+      id: string;
+      src: string;
+      source?: {
+        type?: string;
+        storageBucket?: string;
+        role?: string;
+        styleContract?: string;
+      };
+    }>;
     scenes: Array<{
       entities: Array<{
         id: string;
@@ -121,6 +130,12 @@ test("accepts a generated Pixi prop asset and applies it to the document", async
   expect(generatedAsset?.src).toMatch(
     /\/storage\/v1\/object\/public\/game-assets\//,
   );
+  expect(generatedAsset?.source).toMatchObject({
+    type: "project-generated",
+    storageBucket: "game-assets",
+    role: "prop",
+    styleContract: "pixi-top-down-adventure-v1",
+  });
   expect(player?.components?.playerControl?.speed).toBe(220);
   expect(generatedAsset?.src).not.toContain("/image-previews/");
   expect(

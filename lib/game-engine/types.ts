@@ -40,10 +40,28 @@ export type GameAsset = {
 export type GameAssetSource = {
   type: "bundled" | "shared-warehouse" | "project-generated";
   storageBucket?: "game-assets";
+  role?: GameAssetSourceRole;
   catalogAssetId?: string;
   packId?: string;
   styleContract?: "pixi-top-down-adventure-v1" | "pixi-overhead-arcade-v1";
 };
+
+export type GameAssetSourceRole =
+  | "player-character"
+  | "arcade-player-object"
+  | "npc"
+  | "prop"
+  | "container"
+  | "item"
+  | "collectible"
+  | "hazard"
+  | "terrain-tile"
+  | "tileset"
+  | "background"
+  | "projectile"
+  | "effect"
+  | "ui-icon"
+  | "ui-panel";
 
 export type GameAssetAnimation = {
   name: string;
