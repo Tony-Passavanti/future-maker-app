@@ -18,9 +18,8 @@ operation boundaries that those later features will depend on.
 ## Current Status
 
 Implementation status: All Phase 6 slices are merged into the Phase 6
-integration branch. The final integration PR from
-`feat/starter-prompt-phase-6` to `main` must be opened, reviewed, and left
-unmerged for Tony.
+integration branch. Final PR #189 from `feat/starter-prompt-phase-6` to `main`
+is open and must be reviewed, then left unmerged for Tony.
 
 ## Progress
 
@@ -532,7 +531,8 @@ unmerged for Tony.
   verification passed before opening the PR to `main`: `npm test` passed with 58
   files and 470 tests, `npm run lint` passed, `npx tsc --noEmit` passed, and
   `git diff HEAD --check` passed.
-- [ ] Open the final integration PR to `main` and leave it unmerged for Tony's
+- [x] 2026-06-06 12:26 America/New_York: Opened final integration PR #189 from
+  `feat/starter-prompt-phase-6` to `main`; it must be left unmerged for Tony's
   final review.
 
 ## Context
