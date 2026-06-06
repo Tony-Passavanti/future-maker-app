@@ -100,6 +100,126 @@ describe("starter prompt deterministic generation", () => {
     }
   });
 
+  it("creates a bounded customization starter game from a decorate prompt", () => {
+    const prompt =
+      "make a forest room where I decorate with mushrooms and choose a girl avatar";
+
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Mushroom Makeover",
+      prompt,
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected a safe customization prompt to create a document.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "customization-style",
+        safetyDisposition: "allowed",
+        templateId: "pixi-customization-room",
+        capabilityIds: expect.arrayContaining([
+          "pixi-bundled-asset-library",
+          "safe-customization-asset-swaps",
+        ]),
+      }),
+    );
+    expect(outcome.document.metadata.template).toBe("pixi-customization-room");
+    expect(JSON.stringify(outcome.document)).not.toContain(prompt);
+    expect(outcome.document.assets).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "girl-avatar-sprite",
+          source: expect.objectContaining({
+            type: "shared-warehouse",
+            catalogAssetId: "girl-avatar-sprite",
+            role: "player-character",
+            styleContract: "pixi-top-down-adventure-v1",
+          }),
+        }),
+        expect.objectContaining({
+          id: "mushroom-cluster-01",
+          source: expect.objectContaining({
+            type: "shared-warehouse",
+            catalogAssetId: "mushroom-cluster-01",
+            role: "prop",
+            styleContract: "pixi-top-down-adventure-v1",
+          }),
+        }),
+      ]),
+    );
+
+    const scene = outcome.document.scenes[0];
+    expect(scene).toEqual(
+      expect.objectContaining({
+        id: "customization-room",
+        name: "Forest Decoration Room",
+      }),
+    );
+    expect(scene?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "player",
+          kind: "player",
+          components: expect.objectContaining({
+            visual: {
+              mode: "asset",
+              assetId: "girl-avatar-sprite",
+              animation: "idle-down",
+              opacity: 1,
+            },
+          }),
+        }),
+        expect.objectContaining({
+          id: "starter-mushroom-decoration",
+          kind: "decoration",
+          components: expect.objectContaining({
+            visual: {
+              mode: "asset",
+              assetId: "mushroom-cluster-01",
+              opacity: 1,
+            },
+          }),
+        }),
+      ]),
+    );
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
+  it("keeps broad customization requests out of the bounded starter path", () => {
+    const prompts = [
+      "make a forest room where I decorate with mushrooms and choose a girl avatar and share it publicly",
+      "make a forest room where I decorate with mushrooms and choose a girl avatar with saved looks",
+      "make a forest room where I decorate with mushrooms and choose a girl avatar with unlock progression",
+      "make a forest room where I decorate with mushrooms and choose a girl avatar with manual placement controls",
+      "make a forest room where I decorate with mushrooms and choose a girl avatar with style scoring",
+      "make a forest room where I decorate with mushrooms and choose a girl avatar and customize her body",
+      "make a forest room where I decorate with mushrooms and choose a girl avatar using a photo of my room",
+      "make a forest room where I decorate with mushrooms and choose a girl avatar and make it online",
+      "make a forest room where I decorate with mushrooms and choose a girl avatar and post looks",
+      "make a forest room where I decorate with mushrooms and choose a girl avatar and make it shareable",
+      "make a forest room where I decorate with mushrooms and choose a girl avatar with room editor controls",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Too Big Makeover",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      expect("document" in outcome).toBe(false);
+    }
+  });
+
   it("creates a key-door story puzzle starter", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Garden Key",

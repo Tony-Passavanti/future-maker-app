@@ -18,7 +18,9 @@ operation boundaries that those later features will depend on.
 ## Current Status
 
 Implementation status: S6 is merged into the Phase 6 integration branch. S7 is
-next.
+implemented locally on `feat/customization-starter-path` and is pending local
+review, PR creation, GitHub reviewer polling, and merge into the integration
+branch.
 
 ## Progress
 
@@ -463,7 +465,63 @@ next.
   reaction after the latest S6 push. There were no review threads.
 - [x] 2026-06-06 11:14 America/New_York: Squash-merged PR #187 into
   `feat/starter-prompt-phase-6` with commit `7ca0f52`.
-- [ ] Implement Slice S7.
+- [x] 2026-06-06 11:19 America/New_York: Wrote S7 red unit test
+  `creates a bounded customization starter game from a decorate prompt`.
+- [x] 2026-06-06 11:19 America/New_York: Red output matched the expected
+  missing behavior: the deterministic starter prompt outcome was
+  `needs_new_prompt` where the test expected `create`.
+- [x] 2026-06-06 11:22 America/New_York: Implemented a narrow supported
+  customization starter path with the available `pixi-customization-room`
+  template, supported-now `safe-customization-asset-swaps` capability, a
+  deterministic prompt recognizer, and a prompt-built Pixi document containing
+  one shared catalog girl avatar and one shared catalog mushroom decoration.
+- [x] 2026-06-06 11:22 America/New_York: Green output for
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "creates a bounded customization starter game from a decorate prompt"`:
+  1 file passed, 1 test passed with 24 skipped.
+- [x] 2026-06-06 11:26 America/New_York: Related regression output for
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts`: 1 file passed,
+  25 tests passed.
+- [x] 2026-06-06 11:26 America/New_York: Related contract/catalog output for
+  `npm test -- lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/fixtures.test.ts`:
+  4 files passed, 43 tests passed.
+- [x] 2026-06-06 11:26 America/New_York: Targeted E2E output for
+  `npx playwright test tests/e2e/new-game.spec.ts -g "bounded Pixi customization starter"`:
+  1 test passed.
+- [x] 2026-06-06 11:27 America/New_York: Full verification output for
+  `npm test`: 58 files passed, 469 tests passed.
+- [x] 2026-06-06 11:27 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff HEAD --check` passed for S7.
+- [x] 2026-06-06 11:38 America/New_York: Local Codex review found that the
+  narrow customization recognizer also accepted deferred customization scope
+  such as public sharing, saved looks, unlock progression, manual placement,
+  style scoring, body customization, photo/room-scan inputs, and online posting.
+- [x] 2026-06-06 11:56 America/New_York: Wrote review follow-up red coverage in
+  `keeps broad customization requests out of the bounded starter path`; the
+  failing output showed broad customization prompts still returned `create`
+  instead of `needs_new_prompt`.
+- [x] 2026-06-06 11:57 America/New_York: Added the unsupported customization
+  scope guard before returning the deterministic customization seed, and updated
+  `working-features.md` to name the deferred customization cases.
+- [x] 2026-06-06 11:58 America/New_York: Latest S7 verification passed.
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts`: 1 file passed,
+  26 tests passed. Related contract/catalog tests: 4 files passed, 43 tests
+  passed. Targeted E2E: 1 test passed. Full `npm test`: 58 files passed, 470
+  tests passed. `npm run lint` passed. `npx tsc --noEmit` initially failed on a
+  stale ignored `.next/dev/types/validator.ts` artifact; removing that generated
+  file and rerunning made typecheck pass. `git diff HEAD --check` passed before
+  and after the final documentation evidence update.
+- [x] 2026-06-06 12:08 America/New_York: A follow-up local review found that a
+  deny-list recognizer could still accept unlisted social/editor clauses such as
+  "shareable" or "room editor controls." Added red coverage for those examples;
+  the focused guard test failed because "make it shareable" still returned
+  `create`.
+- [x] 2026-06-06 12:09 America/New_York: Replaced the customization recognizer
+  with an explicit bounded allow-list shape. Focused customization create and
+  guard tests passed, `npm test -- lib/starter-prompts/starterGeneration.test.ts`
+  passed with 26 tests, related contract/catalog tests passed with 43 tests, and
+  the targeted New Game Playwright customization test passed.
+- [ ] Complete S7 local Codex review, PR creation, GitHub reviewer polling, and
+  merge into `feat/starter-prompt-phase-6`.
 - [ ] Open the final integration PR to `main` and leave it unmerged for Tony's
   final review.
 
@@ -609,6 +667,12 @@ asset.
   converter enforces shared catalog role, Pixi style contract, single-asset
   shape, and current-animation compatibility before the generic asset-change
   operation can run.
+- Decision: S7 supports only one narrow customization starter prompt shape.
+  Rationale: The accepted Phase 6 scope is asset and customization foundation,
+  not a full customization product. A deterministic `pixi-customization-room`
+  starter with one compatible player avatar and one decoration proves the
+  shared catalog path end to end while keeping manual placement controls, body
+  customization, saved looks, scoring, unlocks, and sharing out of scope.
 
 ## Surprises & Discoveries
 
@@ -986,3 +1050,11 @@ To be filled in after implementation.
   evidence, the compatible-player-avatar domain operation decision, and the E2E
   story starter fixture discovery so the next agent can resume at the local
   review and PR loop without rediscovering the work.
+- 2026-06-06, Codex: Recorded S7 local implementation progress, validation
+  evidence, and the narrow customization starter-path decision before local
+  review.
+- 2026-06-06, Codex: Added S7 review-follow-up evidence for deferred
+  customization scope guards and refreshed the final local verification counts.
+- 2026-06-06, Codex: Replaced the S7 customization deny-list recognizer with an
+  explicit bounded prompt allow-list after local review found missed social and
+  editor suffixes.
