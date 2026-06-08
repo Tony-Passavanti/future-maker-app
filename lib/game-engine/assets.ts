@@ -12,8 +12,10 @@ const GAME_ENGINE_SAMPLE_ROOT = "/game-engine-samples";
 const BUNDLED_PIXI_ADVENTURE_PACK_ID = "first-pixi-forest";
 const BUNDLED_PIXI_ADVENTURE_STYLE_CONTRACT =
   "pixi-top-down-adventure-v1" satisfies SharedAssetStyleContract;
-const ASSET_FACTORY_TOP_DOWN_PACK_ID = "asset-factory-top-down-adventure";
-const ASSET_FACTORY_OVERHEAD_ARCADE_PACK_ID = "asset-factory-overhead-arcade";
+const MOON_GARDEN_ADVENTURE_PACK_ID = "moon-garden-adventure-pack";
+const CORAL_COVE_ADVENTURE_PACK_ID = "coral-cove-adventure-pack";
+const STAR_CATCHER_ARCADE_PACK_ID = "star-catcher-arcade-pack";
+const BUBBLE_REEF_ARCADE_PACK_ID = "bubble-reef-arcade-pack";
 const ASSET_FACTORY_OVERHEAD_ARCADE_STYLE_CONTRACT =
   "pixi-overhead-arcade-v1" satisfies SharedAssetStyleContract;
 
@@ -45,7 +47,7 @@ export type BundledAssetCatalogEntry = SharedAssetCatalogEntry & {
 
 type InternalBundledAssetCatalogEntry = Omit<
   BundledAssetCatalogEntry,
-  "packId" | "styleContract"
+  "styleContract"
 >;
 
 type SimpleCatalogAssetDefinition = {
@@ -54,6 +56,7 @@ type SimpleCatalogAssetDefinition = {
   roles: BundledAssetRole[];
   tags: string[];
   aliases: string[];
+  packId?: string;
   style?: string;
   defaultSize: Size2;
   defaultAnchor: Vector2;
@@ -178,6 +181,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["collectible"],
     tags: ["star", "seed", "collectible", "magic", "moon", "garden"],
     aliases: ["star seed", "magic seed", "collectible"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 28, height: 28 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -188,6 +192,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["gardener", "helper", "npc", "garden", "friendly", "moon"],
     aliases: ["gardener", "guide", "helper"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 44, height: 52 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -198,6 +203,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["fox", "companion", "npc", "moon", "garden", "friendly"],
     aliases: ["lunar fox", "fox companion", "moon fox"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 44, height: 38 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -208,6 +214,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["robot", "helper", "npc", "garden", "friendly", "moon"],
     aliases: ["garden robot", "robot helper", "helper bot"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 42, height: 48 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -218,6 +225,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["prop"],
     tags: ["moon", "garden", "flower", "plant", "glowing"],
     aliases: ["moon flower", "glowing flower", "flower"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 40, height: 44 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -228,6 +236,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["prop"],
     tags: ["moon", "garden", "gate", "structure", "portal"],
     aliases: ["moon gate", "garden gate", "portal"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 96, height: 128 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -238,6 +247,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["collectible"],
     tags: ["star", "falling", "collectible", "arcade", "catch"],
     aliases: ["falling star", "star", "catchable star"],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 34, height: 34 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -248,6 +258,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["hazard"],
     tags: ["rock", "falling", "hazard", "arcade", "obstacle"],
     aliases: ["falling rock", "rock", "hazard"],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -258,6 +269,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["background"],
     tags: ["starfield", "space", "background", "arcade", "soft"],
     aliases: ["starfield", "space background", "stars"],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 640, height: 480 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -268,6 +280,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["ui-icon"],
     tags: ["life", "heart", "hud", "icon", "arcade"],
     aliases: ["life icon", "heart icon", "hud heart"],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 24, height: 24 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -278,6 +291,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["collectible"],
     tags: ["pearl", "shell", "collectible", "reef", "quest", "coral"],
     aliases: ["pearl shell", "shell collectible", "quest shell"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 28, height: 28 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -288,6 +302,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["guide", "marine", "npc", "reef", "friendly", "coral"],
     aliases: ["marine guide", "reef guide", "cove guide"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 44, height: 52 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -298,6 +313,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["turtle", "animal", "companion", "reef", "npc", "friendly"],
     aliases: ["sea turtle", "turtle companion", "reef companion"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 44, height: 38 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -308,6 +324,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["crab", "animal", "helper", "reef", "npc", "friendly"],
     aliases: ["helper crab", "reef crab", "crab NPC"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 44, height: 36 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -318,6 +335,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["prop"],
     tags: ["door", "coral", "arch", "goal", "interactable", "reef"],
     aliases: ["tide door", "coral door", "reef gate"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 96, height: 128 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -328,6 +346,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["prop"],
     tags: ["coral", "lantern", "reef", "scenery", "glow"],
     aliases: ["coral lantern", "reef lantern", "glowing coral"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 40, height: 44 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -338,6 +357,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["collectible"],
     tags: ["bubble", "air", "collectible", "score", "arcade", "reef"],
     aliases: ["air bubble", "score bubble", "oxygen bubble"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 34, height: 34 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -348,6 +368,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["hazard"],
     tags: ["jellyfish", "hazard", "avoid", "reef", "arcade"],
     aliases: ["jellyfish", "avoid jellyfish", "reef hazard"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -358,6 +379,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["background"],
     tags: ["reef", "background", "ocean", "arcade", "water"],
     aliases: ["reef depth", "underwater background", "arcade reef background"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 640, height: 480 },
     defaultAnchor: { x: 0, y: 0 },
@@ -368,6 +390,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["ui-icon"],
     tags: ["oxygen", "hud", "icon", "arcade", "reef"],
     aliases: ["oxygen icon", "tank icon", "hud tank"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 24, height: 24 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -378,6 +401,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
       `map/tiles/crystal-pond/${id}.png`,
       ["crystal", "pond", "water", "moon", "garden"],
       "pixi-top-down-adventure-v1",
+      MOON_GARDEN_ADVENTURE_PACK_ID,
     ),
   ),
   ...reefLagoonTiles.map((id) =>
@@ -386,6 +410,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
       `map/tiles/reef-lagoon/${id}.png`,
       ["reef", "lagoon", "water", "coral", "cove"],
       "pixi-top-down-adventure-v1",
+      CORAL_COVE_ADVENTURE_PACK_ID,
     ),
   ),
   {
@@ -636,6 +661,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["player-character"],
     tags: ["hero", "character", "player", "kid", "top-down", "forest"],
     aliases: ["character", "avatar", "hero", "kid", "player"],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -675,6 +701,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
       "kid",
       "child avatar",
     ],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -703,6 +730,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
       "human",
     ],
     aliases: ["reef diver", "main diver", "coral cove hero"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -719,6 +747,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["container"],
     tags: ["treasure", "chest", "container", "reward", "forest"],
     aliases: ["chest", "treasure box", "box"],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 56, height: 40 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -733,6 +762,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["prop"],
     tags: ["tree", "large", "forest", "layered"],
     aliases: ["tree", "large tree", "forest tree"],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 160, height: 144 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -753,6 +783,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["tileset"],
     tags: ["terrain", "tileset", "forest", "grass", "water", "path", "bridge"],
     aliases: ["terrain", "tiles", "forest floor", "map tiles"],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 64, height: 64 },
     defaultAnchor: { x: 0, y: 0 },
@@ -770,6 +801,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["tileset"],
     tags: ["crystal", "pond", "tileset", "water", "moon", "garden"],
     aliases: ["crystal pond", "pond tiles", "moon pond"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 64, height: 64 },
     defaultAnchor: { x: 0, y: 0 },
@@ -789,6 +821,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["tileset"],
     tags: ["reef", "lagoon", "tileset", "water", "coral", "cove"],
     aliases: ["reef lagoon", "lagoon tiles", "coral bank tiles"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 64, height: 64 },
     defaultAnchor: { x: 0, y: 0 },
@@ -808,6 +841,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["arcade-player-object"],
     tags: ["basket", "catcher", "player", "arcade", "star"],
     aliases: ["basket", "star catcher", "catcher"],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 72, height: 44 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -829,6 +863,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["arcade-player-object"],
     tags: ["submarine", "player", "arcade", "catcher", "reef"],
     aliases: ["mini submarine", "bubble sub", "arcade submarine"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 72, height: 48 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -850,6 +885,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["effect"],
     tags: ["sparkle", "catch", "effect", "arcade", "star"],
     aliases: ["sparkle", "catch sparkle", "star effect"],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 48, height: 48 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -860,6 +896,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["effect"],
     tags: ["bubble", "effect", "collect", "reward", "arcade", "reef"],
     aliases: ["bubble pop", "collect effect", "reward bubble"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 48, height: 48 },
     defaultAnchor: { x: 0.5, y: 0.5 },
@@ -871,6 +908,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["terrain-tile"],
     tags: ["forest-floor", "ground", "forest", "tile"],
     aliases: ["forest floor", "ground tile"],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 64, height: 64 },
     defaultAnchor: { x: 0, y: 0 },
@@ -1098,6 +1136,7 @@ function createTerrainTileDefinition(
   relativePath: string,
   terrainTags: string[],
   style = "first-pixi-forest",
+  packId = BUNDLED_PIXI_ADVENTURE_PACK_ID,
 ): SimpleCatalogAssetDefinition {
   return {
     id,
@@ -1105,6 +1144,7 @@ function createTerrainTileDefinition(
     roles: ["terrain-tile"],
     tags: [...terrainTags, "tile", id],
     aliases: [id.replaceAll("-", " "), "tile"],
+    packId,
     style,
     defaultSize: { width: 64, height: 64 },
     defaultAnchor: { x: 0, y: 0 },
@@ -1120,6 +1160,7 @@ function createSimpleCatalogEntry(
     roles: [...definition.roles],
     tags: normalizeTerms(definition.tags),
     aliases: normalizeTerms(definition.aliases),
+    packId: definition.packId ?? BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: definition.style ?? "first-pixi-forest",
     defaultSize: { ...definition.defaultSize },
     defaultAnchor: { ...definition.defaultAnchor },
@@ -1167,7 +1208,7 @@ const cloneCatalogEntry = (
   entry: InternalBundledAssetCatalogEntry,
 ): BundledAssetCatalogEntry => ({
   ...entry,
-  packId: getBundledPackId(entry.style),
+  packId: entry.packId,
   styleContract: getBundledStyleContract(entry.style),
   assetIds: [...entry.assetIds],
   roles: [...entry.roles],
@@ -1242,22 +1283,6 @@ function cloneAnimationContract(
     ...base,
     kind: "adventure-character",
   };
-}
-
-function getBundledPackId(style: string): string {
-  if (style === BUNDLED_PIXI_ADVENTURE_PACK_ID) {
-    return BUNDLED_PIXI_ADVENTURE_PACK_ID;
-  }
-
-  if (style === BUNDLED_PIXI_ADVENTURE_STYLE_CONTRACT) {
-    return ASSET_FACTORY_TOP_DOWN_PACK_ID;
-  }
-
-  if (style === ASSET_FACTORY_OVERHEAD_ARCADE_STYLE_CONTRACT) {
-    return ASSET_FACTORY_OVERHEAD_ARCADE_PACK_ID;
-  }
-
-  throw new Error(`Unknown bundled asset style: ${style}`);
 }
 
 function getBundledStyleContract(style: string): SharedAssetStyleContract {

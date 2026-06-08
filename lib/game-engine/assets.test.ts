@@ -13,6 +13,7 @@ import {
   resolveBundledCatalogAsset,
   resolveBundledStarterAsset,
 } from "./assets";
+import type { GameAsset } from "./types";
 
 describe("V1 bundled starter assets", () => {
   it("resolves bundled starter assets from the manifest", () => {
@@ -358,6 +359,41 @@ describe("V1 bundled starter assets", () => {
         existsSync(join(process.cwd(), "public", asset.src.slice(1))),
       ).toBe(true);
     }
+  });
+
+  it("copies accepted factory pack ids into shared warehouse sources", () => {
+    const manifest = [
+      "moon-flower-01",
+      "coral-cove-diver-01",
+      "star-catcher-basket-01",
+      "bubble-submarine-01",
+    ].reduce<GameAsset[]>(
+      (assetManifest, entryId) =>
+        copySharedCatalogAssetToManifest(assetManifest, entryId),
+      [],
+    );
+    const assetsById = new Map(manifest.map((asset) => [asset.id, asset]));
+
+    expect(assetsById.get("moon-flower-01")?.source).toEqual(
+      expect.objectContaining({
+        packId: "moon-garden-adventure-pack",
+      }),
+    );
+    expect(assetsById.get("coral-cove-diver-01")?.source).toEqual(
+      expect.objectContaining({
+        packId: "coral-cove-adventure-pack",
+      }),
+    );
+    expect(assetsById.get("star-catcher-basket-01")?.source).toEqual(
+      expect.objectContaining({
+        packId: "star-catcher-arcade-pack",
+      }),
+    );
+    expect(assetsById.get("bubble-submarine-01")?.source).toEqual(
+      expect.objectContaining({
+        packId: "bubble-reef-arcade-pack",
+      }),
+    );
   });
 
   it("describes the migrated player animation frames in numeric order", () => {
