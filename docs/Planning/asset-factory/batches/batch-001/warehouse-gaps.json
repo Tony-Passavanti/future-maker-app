@@ -1,43 +1,94 @@
 {
   "batchId": "batch-001",
   "generatedAfterBatchId": "batch-001",
-  "fixtureData": true,
+  "fixtureData": false,
   "coverageTargets": [
     {
       "styleContract": "pixi-top-down-adventure-v1",
       "role": "player-character",
-      "themeTags": [
-        "forest",
-        "space",
-        "ocean",
-        "city"
-      ],
-      "targetCount": 6,
+      "targetCount": 1,
+      "currentCount": 0,
+      "gapCount": 1
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "npc",
+      "targetCount": 3,
+      "currentCount": 3,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "collectible",
+      "targetCount": 1,
       "currentCount": 1,
-      "gapCount": 5
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "prop",
+      "targetCount": 2,
+      "currentCount": 2,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "tileset",
+      "targetCount": 1,
+      "currentCount": 1,
+      "gapCount": 0
     },
     {
       "styleContract": "pixi-overhead-arcade-v1",
       "role": "arcade-player-object",
-      "themeTags": [
-        "space",
-        "garden",
-        "city",
-        "ocean"
-      ],
-      "targetCount": 6,
+      "targetCount": 1,
       "currentCount": 1,
-      "gapCount": 5
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "collectible",
+      "targetCount": 1,
+      "currentCount": 1,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "hazard",
+      "targetCount": 1,
+      "currentCount": 1,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "effect",
+      "targetCount": 1,
+      "currentCount": 1,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "background",
+      "targetCount": 1,
+      "currentCount": 1,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "ui-icon",
+      "targetCount": 1,
+      "currentCount": 1,
+      "gapCount": 0
     }
   ],
   "recommendedNextBriefs": [
     {
-      "styleContract": "pixi-overhead-arcade-v1",
-      "reason": "Need more center-anchored player objects for catch/avoid and shooter starters."
+      "styleContract": "pixi-top-down-adventure-v1",
+      "reason": "Retry the moon garden player character with separate state sheets before expanding this pack."
     },
     {
-      "styleContract": "pixi-top-down-adventure-v1",
-      "reason": "Need non-forest player-character variety before the first warehouse fill."
+      "styleContract": "pixi-overhead-arcade-v1",
+      "reason": "Generate another arcade object pack after the star-catcher set is exercised in a starter game."
     }
   ]
 }

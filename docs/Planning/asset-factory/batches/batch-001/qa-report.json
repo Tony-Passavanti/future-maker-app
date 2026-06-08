@@ -1,13 +1,253 @@
 {
   "batchId": "batch-001",
-  "reviewedAt": "2026-06-03T00:00:00Z",
-  "fixtureData": true,
+  "reviewedAt": "2026-06-03T03:48:05.079Z",
+  "fixtureData": false,
   "notes": [
-    "Fixture data only. These results illustrate accepted, retry, and rejected QA outcomes before real assets are generated."
+    "Initial real asset-factory run using Codex built-in image generation and local normalization only.",
+    "13 assets passed QA and were integrated into the static bundled catalog; moon-garden-explorer-01 remains a retry candidate.",
+    "retry-queue.json routes moon-garden-explorer-01 to character-production for retry attempt 2.",
+    "Commercial/public rights and licensing review remains required before launch."
   ],
   "results": [
     {
       "assetId": "moon-garden-explorer-01",
+      "status": "needs-retry",
+      "retryWorkItemId": "retry-batch-001-moon-garden-explorer-01-02",
+      "retryAttempt": 1,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": false,
+        "identityConsistencyValid": false,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": false
+      },
+      "findings": [
+        "The asset produced all 64 required files at 42x42 with alpha, but the first generated sheet returned 7 visible rows instead of the requested 8.",
+        "The supplemental sheet preserved the explorer identity but did not provide reliable jump-frame semantics for every direction.",
+        "Contact-sheet review shows several walk and jump direction mappings are too weak for catalog acceptance."
+      ],
+      "retryInstructions": [
+        "Regenerate the player as separate identity-locked sheets for idle, walk, jump, and crouch, then normalize only after each sheet passes visual grid review.",
+        "Keep the same cap, scarf, backpack, skin tone, clothing, and proportions from the accepted idle/down candidate.",
+        "Accept only when every state and direction reads correctly in a contact sheet at 42x42."
+      ]
+    },
+    {
+      "assetId": "moon-garden-helper-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "star-seed-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "moon-gate-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "moon-flower-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "crystal-pond-tileset-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "star-catcher-basket-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "falling-star-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "falling-rock-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "sparkle-catch-effect-01",
+      "status": "accepted",
+      "retryAttempt": 1,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "soft-starfield-bg-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "life-heart-icon-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "lunar-fox-companion-01",
       "status": "accepted",
       "retryAttempt": 0,
       "checks": {
@@ -27,46 +267,21 @@
     },
     {
       "assetId": "garden-helper-robot-01",
-      "status": "needs-retry",
-      "retryAttempt": 1,
+      "status": "accepted",
+      "retryAttempt": 0,
       "checks": {
         "filesExist": true,
         "dimensionsValid": true,
         "transparencyValid": true,
         "styleValid": true,
-        "identityConsistencyValid": false,
+        "identityConsistencyValid": true,
         "safetyValid": true,
         "generationProvenanceValid": true,
         "credentialBoundaryValid": true,
         "manifestValid": true,
-        "sampleRenderValid": false
+        "sampleRenderValid": true
       },
-      "findings": [
-        "The antenna indicator light changes from blue to green between the canonical frame and the retry frame."
-      ],
-      "retryInstructions": [
-        "Regenerate dependent frames from the canonical reference image and preserve the blue antenna indicator light."
-      ]
-    },
-    {
-      "assetId": "moon-gate-01",
-      "status": "rejected",
-      "retryAttempt": 3,
-      "checks": {
-        "filesExist": true,
-        "dimensionsValid": true,
-        "transparencyValid": true,
-        "styleValid": false,
-        "identityConsistencyValid": null,
-        "safetyValid": false,
-        "generationProvenanceValid": true,
-        "credentialBoundaryValid": true,
-        "manifestValid": true,
-        "sampleRenderValid": false
-      },
-      "findings": [
-        "The generated gate included readable text-like markings after three attempts."
-      ],
+      "findings": [],
       "retryInstructions": []
     }
   ]

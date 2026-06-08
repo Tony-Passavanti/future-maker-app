@@ -8,6 +8,7 @@ icons, timer icons, score icons, prompt panels, and small status elements.
 ## Input
 
 - `production-manifest.json`
+- `retry-queue.json` for retry work, when present
 - `docs/development/brand.md` when any UI asset has role `ui-panel` or appears
   outside the game canvas
 - target style contract for in-game UI
@@ -15,7 +16,8 @@ icons, timer icons, score icons, prompt panels, and small status elements.
 ## Output
 
 Codex image generation tool outputs for UI/HUD image files plus updated
-production status for owned asset IDs.
+production status for owned asset IDs. For retry work, update the owned retry
+queue item status as work moves from `queued` to `in-production` to `qa-ready`.
 
 ## Process
 
@@ -27,6 +29,9 @@ production status for owned asset IDs.
    model.
 5. Normalize sizes, transparency, and contrast.
 6. Check legibility at intended runtime size.
+7. For retry work, read the matching retry queue item, preserve the original
+   manifest contract, append new generation provenance, and return the asset
+   through normalization and QA.
 
 ## Hard Constraints
 
@@ -37,6 +42,8 @@ production status for owned asset IDs.
 - Do not create production art with Python, Pillow, SVG, canvas, procedural
   drawing, screenshots, manual pixel work, or any non-model image construction
   process.
+- Do not perform retry work that is not represented by a `retry-queue.json`
+  item.
 - App chrome must follow `docs/development/brand.md` when it is relevant.
 - Game-canvas HUD assets must not reduce text accessibility or contrast.
 - Do not produce decorative UI assets that obscure gameplay.
@@ -44,6 +51,8 @@ production status for owned asset IDs.
 ## Acceptance Criteria
 
 - Icons read clearly at 16 to 32 pixels.
+- Retried assets have a matching retry queue item and preserve the original
+  asset ID, role, style contract, and output paths.
 - Panels leave space for app-rendered text.
 - Assets have transparent backgrounds after normalization unless the manifest
   says otherwise.

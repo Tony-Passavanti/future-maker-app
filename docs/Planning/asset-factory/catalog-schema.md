@@ -95,6 +95,17 @@ profile such as `arcade-static`, `arcade-thrust`, `arcade-shooter`, or
 - `rejected`
 - `blocked`
 
+`retryQueueStatus` values:
+
+- `queued`
+- `in-production`
+- `normalized`
+- `qa-ready`
+- `accepted-after-retry`
+- `deferred`
+- `rejected`
+- `blocked`
+
 ## Static Catalog Source
 
 Until the database registry migration, the current shared catalog source of
@@ -143,7 +154,12 @@ Shape:
         "tone": "gentle, magical, safe",
         "scenes": ["moon garden", "crystal pond"]
       },
-      "assetHints": ["child explorer", "gardener NPC", "star seeds", "moon flowers"]
+      "assetHints": [
+        "child explorer",
+        "gardener NPC",
+        "star seeds",
+        "moon flowers"
+      ]
     }
   ]
 }
@@ -261,7 +277,9 @@ Shape:
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
-        "promptsUsed": ["Original friendly gardener guide NPC, whimsical game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."],
+        "promptsUsed": [
+          "Original friendly gardener guide NPC, whimsical game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
         "generatedAt": null,
         "generationRequestIds": [],
         "operatorAgent": "character-production"
@@ -274,11 +292,27 @@ Shape:
         "hairHornsEarsOrHeadFeatures": "gray curly hair tucked under a soft green garden hat",
         "clothingOrCovering": "leaf-green apron over a lavender shirt and brown garden boots",
         "accessories": "small seed pouch at the waist",
-        "palette": ["leaf green", "lavender", "gray", "brown", "deep warm brown"],
+        "palette": [
+          "leaf green",
+          "lavender",
+          "gray",
+          "brown",
+          "deep warm brown"
+        ],
         "silhouette": "friendly gardener with soft hat, apron shape, and waist seed pouch",
         "nonHumanFeatures": "not applicable",
-        "allowedVariations": ["single idle pose", "minor hand placement for idle readability"],
-        "forbiddenVariations": ["skin tone changes", "missing hat", "missing apron", "missing seed pouch", "different hairstyle", "different body proportions"],
+        "allowedVariations": [
+          "single idle pose",
+          "minor hand placement for idle readability"
+        ],
+        "forbiddenVariations": [
+          "skin tone changes",
+          "missing hat",
+          "missing apron",
+          "missing seed pouch",
+          "different hairstyle",
+          "different body proportions"
+        ],
         "tolerances": {
           "maxSilhouetteWidthChangePercent": 12,
           "maxSilhouetteHeightChangePercent": 12,
@@ -327,7 +361,9 @@ Shape:
   "results": [
     {
       "assetId": "moon-garden-explorer-01",
-      "status": "blocked",
+      "status": "needs-retry",
+      "retryWorkItemId": "retry-batch-001-moon-garden-explorer-01-01",
+      "retryAttempt": 0,
       "checks": {
         "filesExist": false,
         "dimensionsValid": false,
@@ -341,7 +377,9 @@ Shape:
         "sampleRenderValid": false
       },
       "findings": ["Production files have not been generated yet."],
-      "retryInstructions": ["Generate all frames named in the animation contract."]
+      "retryInstructions": [
+        "Generate all frames named in the animation contract."
+      ]
     }
   ]
 }
@@ -349,6 +387,59 @@ Shape:
 
 When QA has not run yet, `reviewedAt` should be `null` and `results` may be an
 empty array. Once QA runs, every production asset should have a result.
+
+For every `needs-retry` result, QA must create or update a matching
+`retry-queue.json` item and set `retryWorkItemId` on the QA result. A
+`needs-retry` result without a retry queue item is incomplete QA handoff, not a
+routed retry.
+
+## `retry-queue.json`
+
+Purpose: durable handoff from QA back to the owning specialist production agent.
+This file distinguishes "QA wrote retry instructions" from "retry work has been
+queued and assigned."
+
+Shape:
+
+```json
+{
+  "batchId": "batch-001",
+  "updatedAt": "2026-06-03T00:00:00Z",
+  "items": [
+    {
+      "retryWorkItemId": "retry-batch-001-moon-garden-explorer-01-02",
+      "assetId": "moon-garden-explorer-01",
+      "owningAgent": "character-production",
+      "status": "queued",
+      "retryAttempt": 2,
+      "sourceQaResult": {
+        "reviewedAt": "2026-06-03T00:00:00Z",
+        "status": "needs-retry",
+        "findings": ["Animation direction mappings failed contact-sheet QA."]
+      },
+      "instructions": [
+        "Regenerate separate identity-locked sheets for idle, walk, jump, and crouch.",
+        "Preserve the existing character identity lock."
+      ],
+      "requiredGates": [
+        "Every manifest-required file exists.",
+        "Every state and direction reads correctly in a 42x42 contact sheet.",
+        "The retried asset returns through normalization and QA."
+      ],
+      "createdAt": "2026-06-03T00:00:00Z",
+      "startedAt": null,
+      "completedAt": null
+    }
+  ]
+}
+```
+
+`retryAttempt` is the next specialist retry attempt to execute. It must be
+greater than the attempt count recorded in the source QA result. Queue items
+stay open until the owning specialist has produced new model-generated source
+art, the normalizer has prepared outputs, and QA has re-reviewed the asset. If
+the team chooses not to retry during the current batch, mark the item
+`deferred` and keep the asset out of `accepted-catalog-manifest.json`.
 
 ## `accepted-catalog-manifest.json`
 
@@ -378,7 +469,9 @@ Shape:
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
-        "promptsUsed": ["Small glowing star seed collectible, whimsical game item icon, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."],
+        "promptsUsed": [
+          "Small glowing star seed collectible, whimsical game item icon, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
         "generatedAt": "2026-06-03T00:00:00Z",
         "generationRequestIds": ["fixture-request-star-seed-01"],
         "operatorAgent": "prop-production"
@@ -413,7 +506,9 @@ Shape:
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
-        "promptsUsed": ["Original friendly child explorer, whimsical game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."],
+        "promptsUsed": [
+          "Original friendly child explorer, whimsical game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
         "generatedAt": "2026-06-03T00:00:00Z",
         "generationRequestIds": ["fixture-request-moon-garden-explorer-01"],
         "operatorAgent": "character-production"
@@ -429,8 +524,21 @@ Shape:
         "palette": ["teal", "yellow", "dark brown", "warm medium brown"],
         "silhouette": "small explorer with cap brim, scarf, backpack, and sturdy boots",
         "nonHumanFeatures": "not applicable",
-        "allowedVariations": ["pose", "facing direction", "walk-cycle limb motion", "jump pose", "crouch pose"],
-        "forbiddenVariations": ["skin tone changes", "outfit changes", "missing backpack", "missing scarf", "different hairstyle", "different body proportions"],
+        "allowedVariations": [
+          "pose",
+          "facing direction",
+          "walk-cycle limb motion",
+          "jump pose",
+          "crouch pose"
+        ],
+        "forbiddenVariations": [
+          "skin tone changes",
+          "outfit changes",
+          "missing backpack",
+          "missing scarf",
+          "different hairstyle",
+          "different body proportions"
+        ],
         "tolerances": {
           "maxSilhouetteWidthChangePercent": 12,
           "maxSilhouetteHeightChangePercent": 12,

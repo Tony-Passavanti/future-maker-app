@@ -12,10 +12,12 @@ and sample runtime fit.
 - produced image files
 - target style contracts
 - current static catalog entries enumerated from `lib/game-engine/assets.ts`
+- existing `retry-queue.json`, when present
 
 ## Output
 
-Write `qa-report.json`.
+Write `qa-report.json` and create or update `retry-queue.json` for every
+asset marked `needs-retry`.
 
 ## Process
 
@@ -31,6 +33,10 @@ Write `qa-report.json`.
 8. Check metadata completeness.
 9. Render representative accepted candidates in a sample scene when possible.
 10. Mark each asset `accepted`, `needs-retry`, `rejected`, or `blocked`.
+11. For every `needs-retry` asset, create or update a retry queue item that
+    names the owning specialist, next retry attempt, source findings,
+    production instructions, and required gates.
+12. Set `retryWorkItemId` on the matching QA result.
 
 ## Hard Constraints
 
@@ -54,6 +60,10 @@ Write `qa-report.json`.
 - Do not accept blank, corrupt, or mostly empty files.
 - Do not accept assets that require undocumented runtime behavior.
 - Do not weaken safety standards to salvage a batch.
+- Do not mark an asset `needs-retry` without creating or updating its durable
+  retry queue item.
+- Do not count a retry as routed only because the QA result contains
+  `retryInstructions`.
 
 ## Acceptance Criteria
 
@@ -66,6 +76,8 @@ Write `qa-report.json`.
   its `characterIdentityLock`.
 - Every `needs-retry` asset includes retry instructions and a retry attempt
   count.
+- Every `needs-retry` QA result has a matching `retryWorkItemId` in
+  `retry-queue.json`.
 - Every non-accepted asset has clear retry or rejection reasons.
 - Accepted assets are ready for static catalog integration.
 - QA findings distinguish production defects from manifest defects.

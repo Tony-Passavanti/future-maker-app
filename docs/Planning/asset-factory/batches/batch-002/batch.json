@@ -1,0 +1,72 @@
+{
+  "batchId": "batch-002",
+  "status": "qa-complete",
+  "owner": "codex-asset-factory-planning",
+  "parentBatchId": "batch-001",
+  "startedAt": "2026-06-06T14:38:51.986Z",
+  "completedAt": "2026-06-06T14:38:51.986Z",
+  "targetCounts": [
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "player-character",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "npc",
+      "targetCount": 3
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "collectible",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "prop",
+      "targetCount": 2
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "tileset",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "arcade-player-object",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "collectible",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "hazard",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "effect",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "background",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "ui-icon",
+      "targetCount": 1
+    }
+  ],
+  "notes": [
+    "Limited second run completed from the updated retry-aware workflow.",
+    "14 catalog assets and 88 PNG files were generated, normalized, and QA-reviewed for the coral cove and reef arcade packs.",
+    "All production used Codex built-in image generation with Codex-managed credentials; the app runtime API key was not used.",
+    "No batch-002 assets required retry. The queued batch-001 moon-garden-explorer-01 retry remains separate.",
+    "Assets are intended for internal prototype/non-commercial game use pending final rights/licensing review before public or commercial launch."
+  ]
+}

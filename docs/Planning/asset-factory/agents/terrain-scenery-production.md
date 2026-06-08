@@ -8,13 +8,16 @@ large environmental elements from the production manifest.
 ## Input
 
 - `production-manifest.json`
+- `retry-queue.json` for retry work, when present
 - target style contract
 - current terrain and background examples
 
 ## Output
 
 Codex image generation tool outputs for terrain, scenery, and background files
-plus updated production status for owned asset IDs.
+plus updated production status for owned asset IDs. For retry work, update the
+owned retry queue item status as work moves from `queued` to `in-production` to
+`qa-ready`.
 
 ## Process
 
@@ -25,6 +28,9 @@ plus updated production status for owned asset IDs.
    Codex-supported GPT Image model.
 4. Normalize seams, transparency, and contrast.
 5. Record palette and walkability assumptions when relevant.
+6. For retry work, read the matching retry queue item, preserve the original
+   manifest contract, append new generation provenance, and return the asset
+   through normalization and QA.
 
 ## Hard Constraints
 
@@ -39,10 +45,14 @@ plus updated production status for owned asset IDs.
 - Terrain tiles must tile cleanly when the manifest requires tileability.
 - Adventure terrain should fit map movement readability.
 - Arcade backgrounds should stay lower contrast than foreground gameplay assets.
+- Do not perform retry work that is not represented by a `retry-queue.json`
+  item.
 
 ## Acceptance Criteria
 
 - Tiles repeat without obvious seams.
+- Retried assets have a matching retry queue item and preserve the original
+  asset ID, role, style contract, and output paths.
 - Backgrounds support foreground readability.
 - Scenery matches the target style contract.
 - Terrain palette entries can map to walkable or blocked gameplay.

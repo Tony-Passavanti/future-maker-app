@@ -1,0 +1,41 @@
+{
+  "batchId": "batch-001",
+  "updatedAt": "2026-06-06T00:00:00Z",
+  "items": [
+    {
+      "retryWorkItemId": "retry-batch-001-moon-garden-explorer-01-02",
+      "assetId": "moon-garden-explorer-01",
+      "owningAgent": "character-production",
+      "status": "queued",
+      "retryAttempt": 2,
+      "sourceQaResult": {
+        "qaReportPath": "docs/Planning/asset-factory/batches/batch-001/qa-report.json",
+        "reviewedAt": "2026-06-03T03:48:05.079Z",
+        "status": "needs-retry",
+        "retryAttempt": 1,
+        "findings": [
+          "The asset produced all 64 required files at 42x42 with alpha, but the first generated sheet returned 7 visible rows instead of the requested 8.",
+          "The supplemental sheet preserved the explorer identity but did not provide reliable jump-frame semantics for every direction.",
+          "Contact-sheet review shows several walk and jump direction mappings are too weak for catalog acceptance."
+        ]
+      },
+      "instructions": [
+        "Regenerate the player as separate identity-locked sheets for idle, walk, jump, and crouch.",
+        "Preserve the same cap, scarf, backpack, skin tone, clothing, and proportions from the accepted idle/down candidate.",
+        "Normalize only after each generated sheet passes visual grid review.",
+        "Accept only when every state and direction reads correctly in a 42x42 contact sheet."
+      ],
+      "requiredGates": [
+        "Every manifest-required output file exists.",
+        "Every output frame is 42x42 with alpha and nonblank subject pixels.",
+        "The full animation contact sheet has correct state and direction semantics.",
+        "The retried asset preserves the original characterIdentityLock.",
+        "New generation metadata is appended with Codex-managed request IDs.",
+        "The retried asset returns through normalization and QA before catalog integration."
+      ],
+      "createdAt": "2026-06-06T00:00:00Z",
+      "startedAt": null,
+      "completedAt": null
+    }
+  ]
+}

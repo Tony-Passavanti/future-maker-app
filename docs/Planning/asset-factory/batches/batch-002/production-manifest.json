@@ -1,0 +1,973 @@
+{
+  "batchId": "batch-002",
+  "assets": [
+    {
+      "assetId": "coral-cove-diver-01",
+      "packId": "coral-cove-adventure-pack",
+      "role": "player-character",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": ["need-001"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Original friendly child reef diver, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos, no franchise references."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a2428eaaae08190918252babe724117",
+          "ig_0b8021c187444ae4016a24294450e8819080ec3b98090c5386",
+          "ig_0b8021c187444ae4016a24299a35d48190aeb5dd18dc9de7eb",
+          "ig_0b8021c187444ae4016a242a04c024819088849cd5eb407c57"
+        ],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "human",
+        "canonicalReferenceImagePath": "public/game-engine-assets/characters/coral-cove-diver-01/idle/down.png",
+        "bodyPlan": "child-sized human reef diver with the same compact proportions in every frame",
+        "skinFurOrSurfaceTone": "medium olive-brown skin tone",
+        "hairHornsEarsOrHeadFeatures": "short dark hair tucked under the same coral-orange swim cap and aqua goggles",
+        "clothingOrCovering": "teal short-sleeve wetsuit, coral-orange flotation vest, navy leggings, and aqua reef boots",
+        "accessories": "small shell satchel worn across the body and aqua goggles always present",
+        "palette": [
+          "teal",
+          "coral orange",
+          "navy",
+          "aqua",
+          "medium olive brown"
+        ],
+        "silhouette": "small diver with swim cap, goggles, flotation vest, shell satchel, and compact reef boots",
+        "nonHumanFeatures": "not applicable",
+        "allowedVariations": [
+          "pose",
+          "facing direction",
+          "walk-cycle limb motion",
+          "jump pose",
+          "crouch pose"
+        ],
+        "forbiddenVariations": [
+          "skin tone changes",
+          "missing swim cap",
+          "missing goggles",
+          "missing flotation vest",
+          "missing shell satchel",
+          "outfit color changes",
+          "different body proportions"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 12,
+          "maxSilhouetteHeightChangePercent": 12,
+          "maxAnchorOffsetPixels": 3
+        }
+      },
+      "description": "Friendly original child reef diver for an 8-direction coral cove adventure.",
+      "defaultSize": {
+        "width": 42,
+        "height": 42
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": {
+        "kind": "adventure-character",
+        "states": ["idle", "walk", "jump", "crouch"],
+        "directions": [
+          "up",
+          "down",
+          "left",
+          "right",
+          "up-left",
+          "up-right",
+          "down-left",
+          "down-right"
+        ],
+        "framesPerAnimation": {
+          "idle": 1,
+          "walk": 3,
+          "jump": 3,
+          "crouch": 1
+        }
+      },
+      "tags": ["child", "diver", "reef", "adventure", "player"],
+      "aliases": ["reef diver", "main diver", "coral cove hero"],
+      "safePrompt": "Original friendly child reef diver, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos, no franchise references.",
+      "output": {
+        "directory": "public/game-engine-assets/characters/coral-cove-diver-01",
+        "files": [
+          "idle/up.png",
+          "idle/down.png",
+          "idle/left.png",
+          "idle/right.png",
+          "idle/up-left.png",
+          "idle/up-right.png",
+          "idle/down-left.png",
+          "idle/down-right.png",
+          "walk/up/1.png",
+          "walk/up/2.png",
+          "walk/up/3.png",
+          "walk/down/1.png",
+          "walk/down/2.png",
+          "walk/down/3.png",
+          "walk/left/1.png",
+          "walk/left/2.png",
+          "walk/left/3.png",
+          "walk/right/1.png",
+          "walk/right/2.png",
+          "walk/right/3.png",
+          "walk/up-left/1.png",
+          "walk/up-left/2.png",
+          "walk/up-left/3.png",
+          "walk/up-right/1.png",
+          "walk/up-right/2.png",
+          "walk/up-right/3.png",
+          "walk/down-left/1.png",
+          "walk/down-left/2.png",
+          "walk/down-left/3.png",
+          "walk/down-right/1.png",
+          "walk/down-right/2.png",
+          "walk/down-right/3.png",
+          "jump/up/1.png",
+          "jump/up/2.png",
+          "jump/up/3.png",
+          "jump/down/1.png",
+          "jump/down/2.png",
+          "jump/down/3.png",
+          "jump/left/1.png",
+          "jump/left/2.png",
+          "jump/left/3.png",
+          "jump/right/1.png",
+          "jump/right/2.png",
+          "jump/right/3.png",
+          "jump/up-left/1.png",
+          "jump/up-left/2.png",
+          "jump/up-left/3.png",
+          "jump/up-right/1.png",
+          "jump/up-right/2.png",
+          "jump/up-right/3.png",
+          "jump/down-left/1.png",
+          "jump/down-left/2.png",
+          "jump/down-left/3.png",
+          "jump/down-right/1.png",
+          "jump/down-right/2.png",
+          "jump/down-right/3.png",
+          "crouch/up.png",
+          "crouch/down.png",
+          "crouch/left.png",
+          "crouch/right.png",
+          "crouch/up-left.png",
+          "crouch/up-right.png",
+          "crouch/down-left.png",
+          "crouch/down-right.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-top-down-adventure-v1",
+        "Every required animation frame exists",
+        "Every frame preserves skin tone, cap, goggles, vest, satchel, and outfit colors",
+        "Transparent background after normalization",
+        "No text, logos, signatures, or franchise references"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "coral-cove-guide-01",
+      "packId": "coral-cove-adventure-pack",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": ["need-002"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Original friendly marine guide NPC in a blue-green field jacket and tan sun hat, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242a571eb481908bc1c04b28a69a85"
+        ],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "human",
+        "canonicalReferenceImagePath": "public/game-engine-assets/characters/coral-cove-guide-01/idle/down.png",
+        "bodyPlan": "adult human marine guide with steady upright proportions",
+        "skinFurOrSurfaceTone": "deep brown skin tone",
+        "hairHornsEarsOrHeadFeatures": "short gray curls visible below a tan sun hat",
+        "clothingOrCovering": "blue-green field jacket, sand shirt, dark teal pants, and brown boots",
+        "accessories": "small rope belt and round shell badge always present",
+        "palette": ["blue-green", "tan", "sand", "dark teal", "deep brown"],
+        "silhouette": "upright guide with broad sun hat, field jacket, rope belt, and shell badge",
+        "nonHumanFeatures": "not applicable",
+        "allowedVariations": [
+          "single idle pose",
+          "minor hand placement for readability"
+        ],
+        "forbiddenVariations": [
+          "skin tone changes",
+          "missing hat",
+          "missing shell badge",
+          "missing field jacket",
+          "different hairstyle",
+          "different body proportions"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 12,
+          "maxSilhouetteHeightChangePercent": 12,
+          "maxAnchorOffsetPixels": 3
+        }
+      },
+      "description": "Kind marine guide NPC who gives the coral cove objective.",
+      "defaultSize": {
+        "width": 44,
+        "height": 52
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": {
+        "kind": "adventure-character",
+        "states": ["idle"],
+        "directions": ["down"],
+        "framesPerAnimation": {
+          "idle": 1
+        }
+      },
+      "tags": ["guide", "marine", "npc", "reef", "friendly"],
+      "aliases": ["marine guide", "reef guide", "cove guide"],
+      "safePrompt": "Original friendly marine guide NPC in a blue-green field jacket and tan sun hat, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/characters/coral-cove-guide-01",
+        "files": ["idle/down.png"]
+      },
+      "acceptanceCriteria": [
+        "Preserves human identity lock",
+        "Transparent background after normalization",
+        "Readable as a friendly guide NPC",
+        "No text, logos, signatures, or franchise references"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "turtle-companion-01",
+      "packId": "coral-cove-adventure-pack",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": ["need-003"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Small friendly sea turtle companion NPC with turquoise shell markings, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242ab85ad8819098b4a32e21408802"
+        ],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "animal",
+        "canonicalReferenceImagePath": "public/game-engine-assets/characters/turtle-companion-01/idle/down.png",
+        "bodyPlan": "small sea turtle companion with four flippers, rounded shell, and compact body proportions",
+        "skinFurOrSurfaceTone": "soft green skin with a warm brown shell",
+        "hairHornsEarsOrHeadFeatures": "small turtle head with dark eyes and no hair",
+        "clothingOrCovering": "not applicable",
+        "accessories": "turquoise shell markings and tiny coral charm on one front flipper always present",
+        "palette": ["soft green", "warm brown", "turquoise", "coral"],
+        "silhouette": "small rounded turtle with shell, four flippers, and short head",
+        "nonHumanFeatures": "shell, four flippers, small turtle head, animal proportions",
+        "allowedVariations": [
+          "single idle pose",
+          "minor flipper angle for readability"
+        ],
+        "forbiddenVariations": [
+          "shell color changes",
+          "missing turquoise markings",
+          "missing coral charm",
+          "different species",
+          "missing flippers",
+          "different body proportions"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 12,
+          "maxSilhouetteHeightChangePercent": 12,
+          "maxAnchorOffsetPixels": 3
+        }
+      },
+      "description": "Small sea turtle companion NPC for coral cove scenes.",
+      "defaultSize": {
+        "width": 44,
+        "height": 38
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": {
+        "kind": "adventure-character",
+        "states": ["idle"],
+        "directions": ["down"],
+        "framesPerAnimation": {
+          "idle": 1
+        }
+      },
+      "tags": ["turtle", "animal", "companion", "reef", "npc"],
+      "aliases": ["sea turtle", "turtle companion", "reef companion"],
+      "safePrompt": "Small friendly sea turtle companion NPC with turquoise shell markings, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/characters/turtle-companion-01",
+        "files": ["idle/down.png"]
+      },
+      "acceptanceCriteria": [
+        "Preserves animal identity lock",
+        "Transparent background after normalization",
+        "Readable as a small friendly sea turtle",
+        "No text, logos, signatures, or franchise references"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "reef-helper-crab-01",
+      "packId": "coral-cove-adventure-pack",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": ["need-004"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Small friendly reef crab helper NPC with a tiny blue tool band, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242b0febcc8190838994b432225341"
+        ],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "animal",
+        "canonicalReferenceImagePath": "public/game-engine-assets/characters/reef-helper-crab-01/idle/down.png",
+        "bodyPlan": "small round crab helper with two claws, six small walking legs, and compact proportions",
+        "skinFurOrSurfaceTone": "warm coral-red shell surface",
+        "hairHornsEarsOrHeadFeatures": "small raised eyes on short stalks",
+        "clothingOrCovering": "not applicable",
+        "accessories": "tiny blue tool band on the left claw always present",
+        "palette": ["coral red", "blue", "cream", "dark eye dots"],
+        "silhouette": "round crab with raised eyes, two claws, small legs, and one tool band",
+        "nonHumanFeatures": "shell, claws, eye stalks, multiple legs, crab proportions",
+        "allowedVariations": [
+          "single idle pose",
+          "minor claw angle for readability"
+        ],
+        "forbiddenVariations": [
+          "shell color changes",
+          "missing tool band",
+          "missing claws",
+          "different species",
+          "different body proportions"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 12,
+          "maxSilhouetteHeightChangePercent": 12,
+          "maxAnchorOffsetPixels": 3
+        }
+      },
+      "description": "Small reef crab helper NPC used as a friendly non-human character example.",
+      "defaultSize": {
+        "width": 44,
+        "height": 36
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": {
+        "kind": "adventure-character",
+        "states": ["idle"],
+        "directions": ["down"],
+        "framesPerAnimation": {
+          "idle": 1
+        }
+      },
+      "tags": ["crab", "animal", "helper", "reef", "npc"],
+      "aliases": ["helper crab", "reef crab", "crab NPC"],
+      "safePrompt": "Small friendly reef crab helper NPC with a tiny blue tool band, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/characters/reef-helper-crab-01",
+        "files": ["idle/down.png"]
+      },
+      "acceptanceCriteria": [
+        "Preserves animal identity lock",
+        "Transparent background after normalization",
+        "Readable as a small friendly crab helper",
+        "No text, logos, signatures, or franchise references"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "pearl-shell-01",
+      "packId": "coral-cove-adventure-pack",
+      "role": "collectible",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": ["need-005"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Small pearly shell collectible with soft aqua highlight, whimsical game item icon, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242b6a36148190b646394ebb487442"
+        ],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Small pearly shell quest collectible.",
+      "defaultSize": {
+        "width": 28,
+        "height": 28
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": null,
+      "tags": ["pearl", "shell", "collectible", "reef", "quest"],
+      "aliases": ["pearl shell", "shell collectible", "quest shell"],
+      "safePrompt": "Small pearly shell collectible with soft aqua highlight, whimsical game item icon, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/items",
+        "files": ["pearl-shell-01.png"]
+      },
+      "acceptanceCriteria": [
+        "Readable at 28 by 28 pixels",
+        "Transparent background after normalization",
+        "Visually distinct from hazards",
+        "No text, logos, signatures, or franchise references"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "tide-door-01",
+      "packId": "coral-cove-adventure-pack",
+      "role": "prop",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": ["need-006"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Original coral arch tide door with rounded reef stones and a pearl latch, whimsical top-down adventure prop, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242ba1915c81909457506353cb186d"
+        ],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Coral arch tide door used as an unlockable return point.",
+      "defaultSize": {
+        "width": 96,
+        "height": 128
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": null,
+      "tags": ["door", "coral", "arch", "goal", "interactable"],
+      "aliases": ["tide door", "coral door", "reef gate"],
+      "safePrompt": "Original coral arch tide door with rounded reef stones and a pearl latch, whimsical top-down adventure prop, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/map/props/structures",
+        "files": ["tide-door-01.png"]
+      },
+      "acceptanceCriteria": [
+        "Bottom-center anchor works in a map scene",
+        "Transparent background after normalization",
+        "Readable as an unlockable doorway",
+        "No embedded symbols that resemble real brands"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "coral-lantern-01",
+      "packId": "coral-cove-adventure-pack",
+      "role": "prop",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": ["need-007"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Small original coral lantern plant with soft sea-glow bulb, whimsical top-down adventure scenery prop, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242c41c87c8190a93918a49879f254"
+        ],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Reusable glowing coral lantern decoration.",
+      "defaultSize": {
+        "width": 40,
+        "height": 44
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "animationContract": null,
+      "tags": ["coral", "lantern", "reef", "scenery", "glow"],
+      "aliases": ["coral lantern", "reef lantern", "glowing coral"],
+      "safePrompt": "Small original coral lantern plant with soft sea-glow bulb, whimsical top-down adventure scenery prop, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/map/props/plants",
+        "files": ["coral-lantern-01.png"]
+      },
+      "acceptanceCriteria": [
+        "Readable as a decorative reef plant",
+        "Transparent background after normalization",
+        "Safe to place repeatedly",
+        "No text, logos, signatures, or franchise references"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "reef-lagoon-tileset-01",
+      "packId": "coral-cove-adventure-pack",
+      "role": "tileset",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "sourceNeedIds": ["need-008"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Tileable reef lagoon terrain set for a whimsical top-down adventure map, shallow aqua water with coral bank edges, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242c7dd2ac8190979538afc127f5c9"
+        ],
+        "operatorAgent": "terrain-scenery-production"
+      },
+      "description": "Reef lagoon water and bank terrain tiles for adventure maps.",
+      "defaultSize": {
+        "width": 64,
+        "height": 64
+      },
+      "defaultAnchor": {
+        "x": 0,
+        "y": 0
+      },
+      "animationContract": null,
+      "tags": ["water", "lagoon", "coral", "terrain", "tile"],
+      "aliases": ["reef lagoon", "lagoon tiles", "coral bank tiles"],
+      "safePrompt": "Tileable reef lagoon terrain set for a whimsical top-down adventure map, shallow aqua water with coral bank edges, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/map/tiles/reef-lagoon",
+        "files": [
+          "reef-lagoon-water-01.png",
+          "reef-lagoon-bank-n.png",
+          "reef-lagoon-bank-e.png",
+          "reef-lagoon-bank-s.png",
+          "reef-lagoon-bank-w.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Tiles are 64 by 64 pixels",
+        "Edges connect cleanly",
+        "Foreground characters remain readable",
+        "No text, logos, signatures, or franchise references"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "bubble-submarine-01",
+      "packId": "bubble-reef-arcade-pack",
+      "role": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": ["need-009"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Original rounded yellow mini-submarine arcade player object with blue circular window, coral-red tail fin, and two teal side lights, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242cd723688190b6f3053bb9eff490"
+        ],
+        "operatorAgent": "character-production"
+      },
+      "characterIdentityLock": {
+        "subjectKind": "vehicle",
+        "canonicalReferenceImagePath": "public/game-engine-assets/arcade/players/bubble-submarine-01/idle.png",
+        "bodyPlan": "wide rounded mini-submarine with stable horizontal profile",
+        "skinFurOrSurfaceTone": "bright yellow painted hull",
+        "hairHornsEarsOrHeadFeatures": "not applicable",
+        "clothingOrCovering": "not applicable",
+        "accessories": "blue circular window, coral-red tail fin, two teal side lights, and small top periscope always present",
+        "palette": ["yellow", "blue", "coral red", "teal"],
+        "silhouette": "rounded mini-submarine with circular window, tail fin, side lights, and top periscope",
+        "nonHumanFeatures": "vehicle hull, tail fin, periscope, circular window, arcade object proportions",
+        "allowedVariations": [
+          "idle pose",
+          "slight squash for collect frame",
+          "small tilt for hit frame"
+        ],
+        "forbiddenVariations": [
+          "hull color changes",
+          "missing circular window",
+          "missing tail fin",
+          "missing side lights",
+          "missing periscope",
+          "turning into a creature",
+          "changing proportions enough to alter the hitbox"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 10,
+          "maxSilhouetteHeightChangePercent": 8,
+          "maxAnchorOffsetPixels": 2
+        }
+      },
+      "description": "Center-anchored mini-submarine player object for a fixed-screen arcade game.",
+      "defaultSize": {
+        "width": 72,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": {
+        "profile": "arcade-catcher",
+        "states": ["idle", "collect", "hit"],
+        "directions": ["none"],
+        "framesPerAnimation": {
+          "idle": 1,
+          "collect": 2,
+          "hit": 2
+        },
+        "kind": "arcade-profile"
+      },
+      "tags": ["submarine", "arcade", "player", "catcher", "reef"],
+      "aliases": ["mini submarine", "bubble sub", "arcade submarine"],
+      "safePrompt": "Original rounded yellow mini-submarine arcade player object with blue circular window, coral-red tail fin, and two teal side lights, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/players/bubble-submarine-01",
+        "files": [
+          "idle.png",
+          "collect/1.png",
+          "collect/2.png",
+          "hit/1.png",
+          "hit/2.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Center anchor works for arcade movement",
+        "Silhouette matches a simple horizontal hitbox",
+        "All variants preserve submarine identity lock",
+        "Transparent background after normalization"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "air-bubble-01",
+      "packId": "bubble-reef-arcade-pack",
+      "role": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": ["need-010"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Bright original air bubble arcade collectible with white highlight and aqua rim, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242d1b558c81908a704674a4dc88a4"
+        ],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Bright air bubble score object.",
+      "defaultSize": {
+        "width": 34,
+        "height": 34
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": null,
+      "tags": ["bubble", "air", "collectible", "score", "arcade"],
+      "aliases": ["air bubble", "score bubble", "oxygen bubble"],
+      "safePrompt": "Bright original air bubble arcade collectible with white highlight and aqua rim, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/collectibles",
+        "files": ["air-bubble-01.png"]
+      },
+      "acceptanceCriteria": [
+        "Readable against reef-depth background",
+        "Visually positive and distinct from hazards",
+        "Transparent background after normalization"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "jellyfish-hazard-01",
+      "packId": "bubble-reef-arcade-pack",
+      "role": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": ["need-011"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Rounded purple jellyfish arcade hazard with short readable tentacles and gentle warning colors, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242d52d9a8819099fe0848785c26dd"
+        ],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Readable jellyfish avoid object.",
+      "defaultSize": {
+        "width": 42,
+        "height": 42
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": null,
+      "tags": ["jellyfish", "hazard", "avoid", "reef", "arcade"],
+      "aliases": ["jellyfish", "avoid jellyfish", "reef hazard"],
+      "safePrompt": "Rounded purple jellyfish arcade hazard with short readable tentacles and gentle warning colors, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/hazards",
+        "files": ["jellyfish-hazard-01.png"]
+      },
+      "acceptanceCriteria": [
+        "Readable as a hazard",
+        "Distinct from air-bubble-01",
+        "Transparent background after normalization",
+        "No frightening or sharp gore-like details"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "bubble-pop-effect-01",
+      "packId": "bubble-reef-arcade-pack",
+      "role": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": ["need-012"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Four-frame cheerful bubble pop effect for collecting an air bubble, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242d931f7481908aeddc3996ef541a"
+        ],
+        "operatorAgent": "prop-production"
+      },
+      "description": "Short bubble pop effect for successful catches.",
+      "defaultSize": {
+        "width": 48,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": {
+        "states": ["pop"],
+        "directions": ["none"],
+        "framesPerAnimation": {
+          "pop": 4
+        }
+      },
+      "tags": ["bubble", "effect", "collect", "reward", "arcade"],
+      "aliases": ["bubble pop", "collect effect", "reward bubble"],
+      "safePrompt": "Four-frame cheerful bubble pop effect for collecting an air bubble, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/effects/bubble-pop-effect-01",
+        "files": ["1.png", "2.png", "3.png", "4.png"]
+      },
+      "acceptanceCriteria": [
+        "Frame padding is consistent",
+        "Effect is readable without hiding gameplay",
+        "Transparent background after normalization",
+        "No text, logos, signatures, or franchise references"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "reef-depth-bg-01",
+      "packId": "bubble-reef-arcade-pack",
+      "role": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": ["need-013"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Low-contrast reef depth background for a cheerful overhead arcade game, 640 by 480, soft aqua water, distant coral silhouettes, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242dd82a3c8190b0daee68cbc5f7ff"
+        ],
+        "operatorAgent": "terrain-scenery-production"
+      },
+      "description": "Low-contrast reef depth background for fixed-screen arcade play.",
+      "defaultSize": {
+        "width": 640,
+        "height": 480
+      },
+      "defaultAnchor": {
+        "x": 0,
+        "y": 0
+      },
+      "animationContract": null,
+      "tags": ["reef", "background", "ocean", "arcade", "water"],
+      "aliases": [
+        "reef depth",
+        "underwater background",
+        "arcade reef background"
+      ],
+      "safePrompt": "Low-contrast reef depth background for a cheerful overhead arcade game, 640 by 480, soft aqua water, distant coral silhouettes, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/backgrounds",
+        "files": ["reef-depth-bg-01.png"]
+      },
+      "acceptanceCriteria": [
+        "Foreground bubbles and jellyfish remain readable",
+        "No text, logos, signatures, or watermarks",
+        "Fits 640 by 480 playfield",
+        "Background may be opaque and should not require alpha"
+      ],
+      "status": "accepted"
+    },
+    {
+      "assetId": "oxygen-tank-icon-01",
+      "packId": "bubble-reef-arcade-pack",
+      "role": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": ["need-014"],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-06",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Small friendly oxygen tank life icon for game HUD, simple readable silhouette, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
+        ],
+        "generatedAt": "2026-06-06T14:38:51.986Z",
+        "generationRequestIds": [
+          "ig_0b8021c187444ae4016a242e5414908190bf168cbc5edba8a2"
+        ],
+        "operatorAgent": "ui-hud-production"
+      },
+      "description": "Small text-free oxygen tank icon for arcade HUD.",
+      "defaultSize": {
+        "width": 24,
+        "height": 24
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "animationContract": null,
+      "tags": ["oxygen", "hud", "icon", "arcade"],
+      "aliases": ["oxygen icon", "tank icon", "hud tank"],
+      "safePrompt": "Small friendly oxygen tank life icon for game HUD, simple readable silhouette, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/ui",
+        "files": ["oxygen-tank-icon-01.png"]
+      },
+      "acceptanceCriteria": [
+        "Readable at 24 by 24 pixels",
+        "Transparent background after normalization",
+        "No embedded numbers or text",
+        "No logos, signatures, or watermarks"
+      ],
+      "status": "accepted"
+    }
+  ]
+}

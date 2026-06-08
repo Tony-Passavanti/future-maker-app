@@ -52,9 +52,7 @@ describe("V1 bundled starter assets", () => {
       tags: ["tree"],
     });
 
-    expect(
-      playerMatches.find((entry) => entry.id === "hero-sprite"),
-    ).toEqual(
+    expect(playerMatches.find((entry) => entry.id === "hero-sprite")).toEqual(
       expect.objectContaining({
         id: "hero-sprite",
         assetIds: ["hero-sprite"],
@@ -245,6 +243,123 @@ describe("V1 bundled starter assets", () => {
     ]);
   });
 
+  it("resolves accepted asset factory batch entries into manifest assets", () => {
+    const moonGardenProps = findBundledAssetCatalogEntries({
+      role: "prop",
+      tags: ["moon", "garden"],
+    });
+    const starSeedAssets = resolveBundledCatalogAsset("star-seed-01");
+    const crystalPondAssets = resolveBundledCatalogAsset(
+      "crystal-pond-tileset-01",
+    );
+    const basketAssets = resolveBundledCatalogAsset("star-catcher-basket-01");
+    const sparkleAssets = resolveBundledCatalogAsset("sparkle-catch-effect-01");
+
+    expect(moonGardenProps.map((entry) => entry.id)).toEqual(
+      expect.arrayContaining(["moon-flower-01", "moon-gate-01"]),
+    );
+    expect(starSeedAssets).toEqual([
+      expect.objectContaining({
+        id: "star-seed-01",
+        src: "/game-engine-assets/items/star-seed-01.png",
+      }),
+    ]);
+    expect(crystalPondAssets.map((asset) => asset.id)).toEqual([
+      "crystal-pond-water-01",
+      "crystal-pond-bank-n",
+      "crystal-pond-bank-e",
+      "crystal-pond-bank-s",
+      "crystal-pond-bank-w",
+    ]);
+    expect(
+      basketAssets[0]?.animations.map((animation) => animation.name),
+    ).toEqual(["idle", "catch", "hit"]);
+    expect(sparkleAssets[0]?.animations[0]?.frames).toEqual([
+      "/game-engine-assets/arcade/effects/sparkle-catch-effect-01/1.png",
+      "/game-engine-assets/arcade/effects/sparkle-catch-effect-01/2.png",
+      "/game-engine-assets/arcade/effects/sparkle-catch-effect-01/3.png",
+      "/game-engine-assets/arcade/effects/sparkle-catch-effect-01/4.png",
+    ]);
+
+    for (const asset of [
+      ...starSeedAssets,
+      ...crystalPondAssets,
+      ...basketAssets,
+      ...sparkleAssets,
+    ]) {
+      expect(
+        existsSync(join(process.cwd(), "public", asset.src.slice(1))),
+      ).toBe(true);
+    }
+  });
+
+  it("resolves second asset factory batch entries into manifest assets", () => {
+    const coralProps = findBundledAssetCatalogEntries({
+      role: "prop",
+      tags: ["coral", "reef"],
+    });
+    const diverAssets = resolveBundledCatalogAsset("coral-cove-diver-01");
+    const reefLagoonAssets = resolveBundledCatalogAsset(
+      "reef-lagoon-tileset-01",
+    );
+    const submarineAssets = resolveBundledCatalogAsset("bubble-submarine-01");
+    const bubbleEffectAssets = resolveBundledCatalogAsset(
+      "bubble-pop-effect-01",
+    );
+
+    expect(coralProps.map((entry) => entry.id)).toEqual(
+      expect.arrayContaining(["tide-door-01", "coral-lantern-01"]),
+    );
+    expect(
+      findBundledAssetCatalogEntries({
+        role: "npc",
+        tags: ["reef", "friendly"],
+      }).map((entry) => entry.id),
+    ).toEqual(
+      expect.arrayContaining([
+        "coral-cove-guide-01",
+        "turtle-companion-01",
+        "reef-helper-crab-01",
+      ]),
+    );
+    expect(
+      diverAssets[0]?.animations.find(
+        (animation) => animation.name === "walk-down",
+      )?.frames,
+    ).toEqual([
+      "/game-engine-assets/characters/coral-cove-diver-01/walk/down/1.png",
+      "/game-engine-assets/characters/coral-cove-diver-01/walk/down/2.png",
+      "/game-engine-assets/characters/coral-cove-diver-01/walk/down/3.png",
+    ]);
+    expect(reefLagoonAssets.map((asset) => asset.id)).toEqual([
+      "reef-lagoon-water-01",
+      "reef-lagoon-bank-n",
+      "reef-lagoon-bank-e",
+      "reef-lagoon-bank-s",
+      "reef-lagoon-bank-w",
+    ]);
+    expect(
+      submarineAssets[0]?.animations.map((animation) => animation.name),
+    ).toEqual(["idle", "collect", "hit"]);
+    expect(bubbleEffectAssets[0]?.animations[0]?.frames).toEqual([
+      "/game-engine-assets/arcade/effects/bubble-pop-effect-01/1.png",
+      "/game-engine-assets/arcade/effects/bubble-pop-effect-01/2.png",
+      "/game-engine-assets/arcade/effects/bubble-pop-effect-01/3.png",
+      "/game-engine-assets/arcade/effects/bubble-pop-effect-01/4.png",
+    ]);
+
+    for (const asset of [
+      ...diverAssets,
+      ...reefLagoonAssets,
+      ...submarineAssets,
+      ...bubbleEffectAssets,
+    ]) {
+      expect(
+        existsSync(join(process.cwd(), "public", asset.src.slice(1))),
+      ).toBe(true);
+    }
+  });
+
   it("describes the migrated player animation frames in numeric order", () => {
     const [playerAsset] = resolveBundledCatalogAsset("hero-sprite");
     const animationNames = playerAsset.animations.map(
@@ -400,6 +515,20 @@ describe("V1 bundled starter assets", () => {
       "map/props/rocks/rock-large-01.png",
       "map/props/structures/bridge-crossing-01.png",
       "map/props/trees/tree-small-01.png",
+      "map/props/plants/moon-flower-01.png",
+      "map/props/structures/moon-gate-01.png",
+      "map/props/plants/coral-lantern-01.png",
+      "map/props/structures/tide-door-01.png",
+      "map/tiles/crystal-pond/crystal-pond-water-01.png",
+      "map/tiles/crystal-pond/crystal-pond-bank-n.png",
+      "map/tiles/crystal-pond/crystal-pond-bank-e.png",
+      "map/tiles/crystal-pond/crystal-pond-bank-s.png",
+      "map/tiles/crystal-pond/crystal-pond-bank-w.png",
+      "map/tiles/reef-lagoon/reef-lagoon-water-01.png",
+      "map/tiles/reef-lagoon/reef-lagoon-bank-n.png",
+      "map/tiles/reef-lagoon/reef-lagoon-bank-e.png",
+      "map/tiles/reef-lagoon/reef-lagoon-bank-s.png",
+      "map/tiles/reef-lagoon/reef-lagoon-bank-w.png",
       "ui/messages/message-panel-01.png",
     ];
 
@@ -407,14 +536,13 @@ describe("V1 bundled starter assets", () => {
       expect(existsSync(join(assetRoot, assetPath))).toBe(true);
     }
 
-    const originalPixiRuntimeAssets = ["map", "player", "ui"].flatMap(
-      (rootFolder) =>
-        listRuntimeAssetFiles(join(assetRoot, rootFolder)).map(
-          (assetPath) => `${rootFolder}/${assetPath}`,
-        ),
+    const pixiRuntimeAssets = ["map", "player", "ui"].flatMap((rootFolder) =>
+      listRuntimeAssetFiles(join(assetRoot, rootFolder)).map(
+        (assetPath) => `${rootFolder}/${assetPath}`,
+      ),
     );
 
-    expect(originalPixiRuntimeAssets).toHaveLength(140);
+    expect(pixiRuntimeAssets).toHaveLength(154);
     expect(existsSync(join(assetRoot, "source"))).toBe(false);
     expect(existsSync(join(assetRoot, "dist"))).toBe(false);
   });

@@ -9,13 +9,15 @@ character variants.
 ## Input
 
 - `production-manifest.json`
+- `retry-queue.json` for retry work, when present
 - target style contract
 - current character examples from the static catalog
 
 ## Output
 
 Codex image generation tool outputs plus updated production status for owned
-character asset IDs.
+character asset IDs. For retry work, update the owned retry queue item status
+as work moves from `queued` to `in-production` to `qa-ready`.
 
 ## Process
 
@@ -31,6 +33,19 @@ character asset IDs.
    model using the canonical reference image.
 6. Normalize frame size, padding, transparency, and naming.
 7. Mark missing or inconsistent frames as `needs-retry`.
+
+For retry work:
+
+1. Select only retry queue items whose `owningAgent` is
+   `character-production` and whose status is `queued` or `in-production`.
+2. Read the source QA findings and retry instructions before generating any
+   new image.
+3. Preserve the original `assetId`, source need IDs, pack ID, role, style
+   contract, output paths, and `characterIdentityLock`.
+4. Append new Codex image generation request provenance to the production
+   manifest instead of replacing prior provenance.
+5. Return the retried asset through normalization and QA; do not mark the queue
+   item complete yourself.
 
 ## Character Identity Lock
 
@@ -64,15 +79,15 @@ generation.
 
 Subject-kind guidance:
 
-| subjectKind | Required trait specifics |
-| --- | --- |
-| `human` | skin tone, hair, clothing, accessories, proportions |
-| `animal` | species, fur/scale pattern, ear/tail shape, eye color, body proportions |
-| `alien` | limb count, skin pigment, antenna/eye count, costume or covering |
-| `robot` | chassis material, joint count, indicator light color, antenna/sensor placement |
-| `vehicle` | chassis shape, wheel/tread count, decal pattern, color trim |
-| `object-character` | base form, surface texture, badges/markings, side features |
-| `fantasy-creature` | species, horn/wing/tail features, magical glow color, palette |
+| subjectKind        | Required trait specifics                                                       |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `human`            | skin tone, hair, clothing, accessories, proportions                            |
+| `animal`           | species, fur/scale pattern, ear/tail shape, eye color, body proportions        |
+| `alien`            | limb count, skin pigment, antenna/eye count, costume or covering               |
+| `robot`            | chassis material, joint count, indicator light color, antenna/sensor placement |
+| `vehicle`          | chassis shape, wheel/tread count, decal pattern, color trim                    |
+| `object-character` | base form, surface texture, badges/markings, side features                     |
+| `fantasy-creature` | species, horn/wing/tail features, magical glow color, palette                  |
 
 ## Hard Constraints
 
@@ -86,6 +101,8 @@ Subject-kind guidance:
 - Do not include text, signatures, logos, or watermarks.
 - Do not label partial NPC frames as full player-character assets.
 - Do not change the manifest contract silently.
+- Do not perform retry work that is not represented by a `retry-queue.json`
+  item.
 - Do not generate non-canonical frames before the canonical reference frame
   exists.
 - Do not change skin tone, fur color, surface material, body plan, clothing,
@@ -99,6 +116,8 @@ Subject-kind guidance:
 
 - Every required frame exists.
 - The canonical reference frame exists before dependent frames are produced.
+- Retried assets have a matching retry queue item and preserve the original
+  asset identity and manifest contract.
 - Frames align visually without popping between animation frames.
 - Every frame preserves the `characterIdentityLock`.
 - Direction names match the style contract.

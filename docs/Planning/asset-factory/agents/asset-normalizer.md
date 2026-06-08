@@ -13,6 +13,7 @@ composite, or invent production art.
 ## Input
 
 - `production-manifest.json`
+- `retry-queue.json` for retry work, when present
 - produced image files
 - target style contracts
 
@@ -32,6 +33,8 @@ QA findings when issues remain.
    generated subject exactly.
 7. Preserve transparency for sprites, props, items, effects, and HUD icons.
 8. Record any asset that cannot be normalized without changing the art.
+9. For retry queue items, leave the item open and mark the normalized outputs
+   ready for QA; do not mark a retry item accepted.
 
 ## Hard Constraints
 
@@ -45,6 +48,8 @@ QA findings when issues remain.
 - Do not upscale tiny unusable art and mark it valid.
 - Do not flatten transparency unless the asset is a background.
 - Do not rename an asset ID to avoid a manifest mismatch.
+- Do not move a retry item to QA without normalized outputs for every manifest
+  path named in the retry instructions and production manifest.
 
 ## Acceptance Criteria
 
