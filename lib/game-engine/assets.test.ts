@@ -5,8 +5,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   copyBundledCatalogAssetToManifest,
+  copySharedCatalogAssetToManifest,
+  copyMatchingSharedCatalogAssetToManifest,
   createBundledStarterAssets,
   findBundledAssetCatalogEntries,
+  findSharedAssetCatalogEntries,
   resolveBundledCatalogAsset,
   resolveBundledStarterAsset,
 } from "./assets";
@@ -128,6 +131,118 @@ describe("V1 bundled starter assets", () => {
         existsSync(join(process.cwd(), "public", asset.src.slice(1))),
       ).toBe(true);
     }
+  });
+
+  it("copies a matching shared warehouse asset into the document manifest once", () => {
+    const [treeEntry] = findSharedAssetCatalogEntries({
+      role: "prop",
+      styleContract: "pixi-top-down-adventure-v1",
+      tags: ["tree"],
+      aliases: ["large tree"],
+    });
+    const manifestWithTree = copyMatchingSharedCatalogAssetToManifest(
+      [
+        resolveBundledStarterAsset("gem-01"),
+        {
+          id: "tree-large-base-01",
+          kind: "image",
+          src: "/tampered/tree-base.png",
+          animations: [],
+        },
+      ],
+      {
+        role: "prop",
+        styleContract: "pixi-top-down-adventure-v1",
+        tags: ["tree"],
+        aliases: ["large tree"],
+      },
+    );
+    const manifestAfterSecondCopy = copyMatchingSharedCatalogAssetToManifest(
+      manifestWithTree,
+      {
+        role: "prop",
+        styleContract: "pixi-top-down-adventure-v1",
+        tags: ["tree"],
+        aliases: ["large tree"],
+      },
+    );
+
+    expect(treeEntry).toEqual(
+      expect.objectContaining({
+        id: "tree-large-01",
+        assetIds: ["tree-large-base-01", "tree-large-canopy-01"],
+        roles: ["prop"],
+        styleContract: "pixi-top-down-adventure-v1",
+      }),
+    );
+    expect(treeEntry).not.toHaveProperty("style");
+    expect(manifestWithTree.map((asset) => asset.id)).toEqual([
+      "gem-01",
+      "tree-large-base-01",
+      "tree-large-canopy-01",
+    ]);
+    expect(manifestWithTree).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "tree-large-base-01",
+          src: expect.stringMatching(/^\/game-engine-assets\//),
+          source: expect.objectContaining({
+            type: "shared-warehouse",
+            catalogAssetId: "tree-large-01",
+            role: "prop",
+            styleContract: "pixi-top-down-adventure-v1",
+          }),
+        }),
+        expect.objectContaining({
+          id: "tree-large-canopy-01",
+          source: expect.objectContaining({
+            type: "shared-warehouse",
+            catalogAssetId: "tree-large-01",
+            role: "prop",
+            styleContract: "pixi-top-down-adventure-v1",
+          }),
+        }),
+      ]),
+    );
+    expect(manifestAfterSecondCopy.map((asset) => asset.id)).toEqual([
+      "gem-01",
+      "tree-large-base-01",
+      "tree-large-canopy-01",
+    ]);
+  });
+
+  it("replaces stale manifest assets when copying shared warehouse assets", () => {
+    const manifest = copySharedCatalogAssetToManifest(
+      [
+        {
+          id: "mushroom-cluster-01",
+          kind: "image",
+          src: "/tampered/mushroom.png",
+          animations: [
+            {
+              name: "idle",
+              frames: ["/tampered/frame.png"],
+              frameDurationMs: 100,
+            },
+          ],
+        },
+      ],
+      "mushroom-cluster-01",
+    );
+
+    expect(manifest).toEqual([
+      expect.objectContaining({
+        id: "mushroom-cluster-01",
+        src: "/game-engine-assets/map/props/plants/mushroom-cluster-01.png",
+        animations: [],
+        source: expect.objectContaining({
+          type: "shared-warehouse",
+          catalogAssetId: "mushroom-cluster-01",
+          role: "prop",
+          styleContract: "pixi-top-down-adventure-v1",
+        }),
+      }),
+    ]);
   });
 
   it("describes the migrated player animation frames in numeric order", () => {

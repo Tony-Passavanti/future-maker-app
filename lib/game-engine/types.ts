@@ -34,7 +34,34 @@ export type GameAsset = {
   kind: "image";
   src: string;
   animations: GameAssetAnimation[];
+  source?: GameAssetSource;
 };
+
+export type GameAssetSource = {
+  type: "bundled" | "shared-warehouse" | "project-generated";
+  storageBucket?: "game-assets";
+  role?: GameAssetSourceRole;
+  catalogAssetId?: string;
+  packId?: string;
+  styleContract?: "pixi-top-down-adventure-v1" | "pixi-overhead-arcade-v1";
+};
+
+export type GameAssetSourceRole =
+  | "player-character"
+  | "arcade-player-object"
+  | "npc"
+  | "prop"
+  | "container"
+  | "item"
+  | "collectible"
+  | "hazard"
+  | "terrain-tile"
+  | "tileset"
+  | "background"
+  | "projectile"
+  | "effect"
+  | "ui-icon"
+  | "ui-panel";
 
 export type GameAssetAnimation = {
   name: string;
@@ -397,6 +424,19 @@ export type GameDocumentOperation =
       itemId: string;
       position: Vector2;
       prompt: string;
+    }
+  | {
+      type: "copy-shared-catalog-asset";
+      catalogEntryId: string;
+    }
+  | {
+      type: "add-asset-decoration";
+      sceneId: string;
+      entityId: string;
+      assetId: string;
+      name: string;
+      position: Vector2;
+      size: Size2;
     }
   | {
       type: "set-goal-required-item";

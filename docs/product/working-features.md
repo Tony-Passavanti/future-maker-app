@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 5 integration through Slice S7 final verification.
+Reflects: starter prompt Phase 6 through Slice S7.
 
 ---
 
@@ -253,6 +253,17 @@ The current Pixi JSON editor surface shows:
   length, plain-text safety, and unsafe terms before saving, the existing
   `ai_logging` and prompt-safety gates still run before the model call, and
   logging records only structured text lengths rather than raw generated lines
+- Chatty can place one approved shared-catalog decoration by safe tag or alias
+  with prompts such as "Place a mushroom decoration in the forest"; the edit
+  copies the matching shared asset into the Pixi document manifest with
+  `shared-warehouse` provenance, places a bounded non-overlapping decoration
+  entity, saves a new document version, and does not generate a new image
+- Chatty can swap the player avatar to one compatible shared-catalog
+  player-character asset by safe tag or alias with prompts such as "Change the
+  player avatar to a girl"; the edit copies `girl-avatar-sprite` into the Pixi
+  document manifest with `shared-warehouse` provenance, preserves the
+  compatible `idle-down` player animation, and leaves non-player entities using
+  their existing visuals
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
   validation message with smaller suggested changes; if a key-door edit leaves
@@ -343,11 +354,11 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   server-side and still rejects another child's project.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
   submits a V1 Chatty speed request plus arcade lives, timer, and difficulty
-  requests, plus key-door quest and bounded support-text requests for story
-  games; verifies the live preview or saved document updates, verifies accepted
-  interaction logging under the active session, verifies raw generated support
-  lines are not stored in `edit_delta`, and verifies the edits persist after
-  reload.
+  requests, plus shared-catalog decoration, player-avatar swap, key-door quest,
+  and bounded support-text requests for story games; verifies the live preview
+  or saved document updates, verifies accepted interaction logging under the
+  active session, verifies raw generated support lines are not stored in
+  `edit_delta`, and verifies the edits persist after reload.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
   submits a V1 Chatty treasure-chest request, verifies the created chest starts
   closed with a nearby Pixi prompt, opens it from the playable preview, and
@@ -373,8 +384,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   guidance while unrelated invalid edits keep the generic validation message.
 - Unit/component: `npx vitest run lib/game-engine/supportText.test.ts lib/game-engine/operations.test.ts lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/PixiChattyPanel.test.tsx` -
   verifies bounded support-text safety, the bounded key-door repair operation,
-  domain conversion, fake Chatty does not auto-repair, the closed tool-schema
-  entries, and the explicit repair button confirmation path.
+  shared-catalog decoration placement, compatible player-avatar swaps, domain
+  conversion, fake Chatty does not auto-repair, the closed tool-schema entries,
+  and the explicit repair button confirmation path.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
   the starter Pixi canvas mounts with the bundled visual assets, uses the
   quarter-map camera viewport, follows player movement, and has no Pixi asset
@@ -511,6 +523,8 @@ The first supported key-door story-puzzle prompt shape is narrow: prompts like "
 
 The first supported arcade prompt shape is narrow: prompts like "catch falling stars and avoid rocks" and the representative corpus prompt "make a game where i move a basket to catch eggs but not rocks" create a `pixi-catch-avoid-arcade` V1 document. The generated arcade starter uses the existing Pixi V1 editor/runtime path with an enabled `arcade-loop`, score, lives, retry, normal difficulty, deterministic spawners for one falling catch object and one falling avoid object, and bundled starter assets. Timer-specific starter prompt interpretation, leaderboard, sharing, and live-AI starter interpretation requests still remain deferred; checkpoints are available as a bounded Chatty edit after an arcade game exists.
 
+The first supported customization prompt shape is narrow: prompts like "make a forest room where I decorate with mushrooms and choose a girl avatar" create a `pixi-customization-room` V1 document. The generated customization starter uses one compatible shared-catalog player avatar, one shared-catalog mushroom decoration, top-down movement, and the existing Pixi V1 editor/runtime path. Manual placement controls, body customization, style scoring, unlock progression, saved looks, public sharing, online posting, and photo or room-scan based customization remain deferred.
+
 A constrained or deferred prompt keeps the modal open, displays the starter classification, and lets the user edit the prompt. Each populated card has an **Open editor** link to its project's editor.
 
 Route-level loading skeletons render with G7 app-card chrome while `/my-games` and `/games/[id]` stream in during client-side navigation.
@@ -519,6 +533,8 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 
 - Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, the first catch/avoid arcade prompt shape, prompt-shaped starter documents, and constrained, deferred, blocked, and unknown-safe retry behavior.
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, starter-modal classification, supported story starter creation, supported key-door starter creation, and supported arcade starter creation cases.
+- Focused customization: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "creates a bounded customization starter game from a decorate prompt"` and `npx playwright test tests/e2e/new-game.spec.ts -g "bounded Pixi customization starter"` - cover the new customization starter prompt shape.
+- Focused customization guard: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "keeps broad customization requests out of the bounded starter path"` - covers deferred customization scope staying retryable.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.
 
 ### Event logging - `logEvent` (slices C1 + C2/F1 + C3/F2 + F5)

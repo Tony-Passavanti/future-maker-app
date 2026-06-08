@@ -247,13 +247,12 @@ export const STARTER_PROMPT_CAPABILITIES = [
   {
     id: "safe-customization-asset-swaps",
     name: "Safe customization asset swaps",
-    status: "supported_with_constraints",
+    status: "supported_now",
     categoryIds: ["customization-style"],
     requiredRuntimeSystems: ["approved-assets", "bounded-visual-options"],
     rationale:
-      "Starter customization can choose from safe bounded assets without adding manual game-content editing controls.",
-    childFacingSubstitute:
-      "Pick a safe look from approved starter assets instead of opening a manual editor.",
+      "Pixi V1 can now choose from safe bounded shared catalog assets without adding manual game-content editing controls.",
+    childFacingSubstitute: null,
   },
   {
     id: "safe-item-trading",

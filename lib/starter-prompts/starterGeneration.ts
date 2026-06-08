@@ -1,5 +1,8 @@
 import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
-import { createBundledStarterAssets } from "@/lib/game-engine/assets";
+import {
+  copySharedCatalogAssetToManifest,
+  createBundledStarterAssets,
+} from "@/lib/game-engine/assets";
 import type {
   ExitTrigger,
   GameDocument,
@@ -70,6 +73,12 @@ const PIXI_KEY_DOOR_STORY_PUZZLE_CAPABILITY_IDS = [
   "pixi-key-door-story-puzzle",
   "pixi-top-down-adventure-shell",
 ];
+const PIXI_CUSTOMIZATION_ROOM_CAPABILITY_IDS = [
+  "pixi-basic-movement",
+  "pixi-bundled-asset-library",
+  "pixi-top-down-adventure-shell",
+  "safe-customization-asset-swaps",
+];
 const PROMPT_WORLD_SIZE = { width: 640, height: 480 };
 const PROMPT_BOUNDARY_THICKNESS = 32;
 const UNSUPPORTED_STORY_ADVENTURE_TERMS =
@@ -119,6 +128,13 @@ type ArcadeCatchAvoidSeed = {
   objectiveLabel: string;
 };
 
+type CustomizationStyleSeed = {
+  themeLabel: string;
+  objectiveLabel: string;
+  avatarLabel: string;
+  decorationLabel: string;
+};
+
 export function classifyStarterPrompt(input: {
   prompt: string;
   ageBand: StarterPromptAgeBand;
@@ -144,6 +160,15 @@ export function classifyStarterPrompt(input: {
       prompt,
       ageBand: input.ageBand,
       seed: keyDoorStoryPuzzleSeed,
+    });
+  }
+
+  const customizationStyleSeed = buildCustomizationStyleSeed(prompt);
+  if (customizationStyleSeed) {
+    return createSupportedCustomizationStylePlan({
+      prompt,
+      ageBand: input.ageBand,
+      seed: customizationStyleSeed,
     });
   }
 
@@ -214,6 +239,9 @@ function buildPixiStarterDocument({
   }
   if (plan.templateId === "pixi-key-door-story-puzzle") {
     return buildPixiKeyDoorStoryPuzzleDocument({ gameName, plan });
+  }
+  if (plan.templateId === "pixi-customization-room") {
+    return buildPixiCustomizationRoomDocument({ gameName, plan });
   }
 
   const title = sanitizeGameName(gameName);
@@ -453,6 +481,70 @@ function buildPixiKeyDoorStoryPuzzleDocument({
   };
 }
 
+function buildPixiCustomizationRoomDocument({
+  gameName,
+  plan,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+}): GameDocument {
+  const seed = buildCustomizationStyleSeed(plan.sourcePrompt) ?? {
+    themeLabel: "forest decoration room",
+    objectiveLabel: "Decorate a forest room with safe catalog assets.",
+    avatarLabel: "girl avatar",
+    decorationLabel: "mushrooms",
+  };
+  const title = sanitizeGameName(gameName);
+
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "prompt-built-starter",
+    title,
+    startSceneId: "customization-room",
+    metadata: {
+      createdBy: "system",
+      template: plan.templateId,
+      documentVersion: 1,
+    },
+    assets: createCustomizationRoomAssets(),
+    inventory: {
+      items: [],
+    },
+    systems: [{ id: "top-down-movement", enabled: true }],
+    scenes: [
+      {
+        id: "customization-room",
+        name: toTitleLabel(seed.themeLabel),
+        themeId: "day-forest",
+        world: {
+          size: PROMPT_WORLD_SIZE,
+          backgroundColor: "#8fcf7a",
+          grid: {
+            cellSize: 64,
+            visible: false,
+          },
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 96, y: 224 },
+            facing: "right",
+          },
+        ],
+        exits: [],
+        entities: [
+          makeCustomizationPlayer(seed.avatarLabel),
+          makeCustomizationGuide(seed.objectiveLabel),
+          makeStarterMushroomDecoration(seed.decorationLabel),
+          ...makeBoundarySolids(),
+        ],
+      },
+    ],
+  };
+}
+
 function classificationFromPlan(
   plan: StarterPromptPlan,
 ): StarterPromptClassification {
@@ -474,6 +566,9 @@ function classificationFromPlan(
 function childFacingSummaryForPlan(plan: StarterPromptPlan): string {
   switch (plan.supportLevel) {
     case "supported_now":
+      if (plan.templateId === "pixi-customization-room") {
+        return "I can make this as a small decoration room with safe catalog assets.";
+      }
       if (plan.templateId === "pixi-catch-avoid-arcade") {
         return "I can make this as a small arcade game with score, lives, and retry.";
       }
@@ -652,6 +747,50 @@ function createSupportedStoryAdventurePlan({
   };
 }
 
+function createSupportedCustomizationStylePlan({
+  prompt,
+  ageBand,
+  seed,
+}: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  seed: CustomizationStyleSeed;
+}): StarterPromptPlan {
+  const summary = `I can make this as a small decoration room: ${seed.objectiveLabel}`;
+
+  return {
+    promptId: "deterministic-customization-room",
+    sourcePrompt: prompt,
+    ageBand,
+    supportLevel: "supported_now",
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand,
+      primaryCategory: "customization-style",
+      secondaryFacets: [],
+      theme: seed.themeLabel,
+      playerRole: seed.avatarLabel,
+      environment: "small forest decoration room",
+      mechanics: [...PIXI_CUSTOMIZATION_ROOM_CAPABILITY_IDS],
+      objective: seed.objectiveLabel,
+      requestedAssets: [seed.avatarLabel, seed.decorationLabel],
+      socialOrPersistenceRequests: [],
+      safetyNotes: [],
+      constraints: [
+        "Create one small single-player decoration room.",
+        "Use one compatible player avatar and one shared catalog decoration.",
+        "Do not add manual placement controls, saved looks, or unlock progression.",
+      ],
+      contradictions: [],
+    },
+    templateId: "pixi-customization-room",
+    capabilityIds: [...PIXI_CUSTOMIZATION_ROOM_CAPABILITY_IDS],
+    childFacingSummary: summary,
+    deferredRequests: [],
+    blockedReasons: [],
+  };
+}
+
 function createSupportedKeyDoorStoryPuzzlePlan({
   prompt,
   ageBand,
@@ -786,6 +925,28 @@ function buildStoryAdventureSeed(prompt: string): StoryAdventureSeed | null {
     keyItemLabel,
     sceneLabel,
   };
+}
+
+function buildCustomizationStyleSeed(
+  prompt: string,
+): CustomizationStyleSeed | null {
+  const normalizedPrompt = normalizePrompt(prompt);
+  if (!isAcceptedCustomizationStyleShape(normalizedPrompt)) {
+    return null;
+  }
+
+  return {
+    themeLabel: "forest decoration room",
+    objectiveLabel: "Decorate a forest room with mushrooms and a girl avatar.",
+    avatarLabel: "girl avatar",
+    decorationLabel: "mushrooms",
+  };
+}
+
+function isAcceptedCustomizationStyleShape(normalizedPrompt: string): boolean {
+  return [
+    /^make a forest room where i decorate with mushrooms and choose a girl avatar\.?$/,
+  ].some((pattern) => pattern.test(normalizedPrompt));
 }
 
 function buildArcadeCatchAvoidSeed(
@@ -1037,6 +1198,18 @@ function makePlayer(playerRoleLabel: string): GameEntity {
   };
 }
 
+function makeCustomizationPlayer(playerRoleLabel: string): GameEntity {
+  const player = makePlayer(playerRoleLabel);
+  player.components.visual = {
+    mode: "asset",
+    assetId: "girl-avatar-sprite",
+    animation: "idle-down",
+    opacity: 1,
+  };
+
+  return player;
+}
+
 function makeArcadePlayer(playerRoleLabel: string): GameEntity {
   return {
     id: "player",
@@ -1158,6 +1331,70 @@ function makeArcadeAvoidObject(name: string): GameEntity {
       },
     },
   };
+}
+
+function makeCustomizationGuide(objectiveLabel: string): GameEntity {
+  return {
+    id: "customization-guide",
+    name: "Guide",
+    kind: "npc",
+    components: {
+      transform: {
+        position: { x: 216, y: 196 },
+        size: { width: 44, height: 52 },
+        layer: 10,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "hero-sprite",
+        animation: "idle-down",
+        tint: "#8b6ad9",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      interaction: {
+        prompt: "Look",
+        action: "showDialogue",
+      },
+      dialogue: {
+        lines: [objectiveLabel],
+      },
+    },
+  };
+}
+
+function makeStarterMushroomDecoration(name: string): GameEntity {
+  return {
+    id: "starter-mushroom-decoration",
+    name: toTitleLabel(name),
+    kind: "decoration",
+    components: {
+      transform: {
+        position: { x: 352, y: 248 },
+        size: { width: 48, height: 40 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "mushroom-cluster-01",
+        opacity: 1,
+      },
+    },
+  };
+}
+
+function createCustomizationRoomAssets() {
+  return copySharedCatalogAssetToManifest(
+    copySharedCatalogAssetToManifest(
+      createBundledStarterAssets(),
+      "girl-avatar-sprite",
+    ),
+    "mushroom-cluster-01",
+  );
 }
 
 function helperLabelForPlan(plan: StarterPromptPlan): string {

@@ -414,6 +414,224 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("places a shared catalog decoration in a safe open location", () => {
+    const document = createDefaultGameDocument();
+    document.assets = document.assets.filter(
+      (asset) => asset.id !== "mushroom-cluster-01",
+    );
+    document.scenes = document.scenes.map((scene) => ({
+      ...scene,
+      entities: scene.entities.filter(
+        (entity) =>
+          entity.components.visual?.mode !== "asset" ||
+          entity.components.visual.assetId !== "mushroom-cluster-01",
+      ),
+    }));
+
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-shared-catalog-decoration",
+          tags: ["mushroom"],
+          aliases: ["mushroom"],
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: "mushroom-cluster-01",
+      },
+      expect.objectContaining({
+        type: "add-asset-decoration",
+        sceneId: "forest-crossing",
+        entityId: "mushroom-cluster-01-decoration-01",
+        assetId: "mushroom-cluster-01",
+        name: "Mushroom Cluster",
+        size: { width: 48, height: 40 },
+      }),
+    ]);
+
+    const applied = applyGameDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(applied.document.assets).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "mushroom-cluster-01",
+          source: expect.objectContaining({
+            type: "shared-warehouse",
+            catalogAssetId: "mushroom-cluster-01",
+            role: "prop",
+            styleContract: "pixi-top-down-adventure-v1",
+          }),
+        }),
+      ]),
+    );
+
+    const startScene = applied.document.scenes.find(
+      (scene) => scene.id === "forest-crossing",
+    );
+    const decoration = startScene?.entities.find(
+      (entity) => entity.id === "mushroom-cluster-01-decoration-01",
+    );
+    expect(decoration).toEqual(
+      expect.objectContaining({
+        kind: "decoration",
+        components: expect.objectContaining({
+          visual: {
+            mode: "asset",
+            assetId: "mushroom-cluster-01",
+            opacity: 1,
+          },
+        }),
+      }),
+    );
+    const transform = decoration?.components.transform;
+    expect(transform).toBeDefined();
+    expect(transform!.position.x).toBeGreaterThanOrEqual(0);
+    expect(transform!.position.y).toBeGreaterThanOrEqual(0);
+    expect(transform!.position.x + transform!.size.width).toBeLessThanOrEqual(
+      startScene!.world.size.width,
+    );
+    expect(transform!.position.y + transform!.size.height).toBeLessThanOrEqual(
+      startScene!.world.size.height,
+    );
+    expect(
+      startScene!.entities
+        .filter((entity) => entity.id !== decoration!.id)
+        .some((entity) =>
+          rectanglesOverlap(
+            transform!,
+            entity.components.transform ?? {
+              position: { x: 0, y: 0 },
+              size: { width: 0, height: 0 },
+            },
+          ),
+        ),
+    ).toBe(false);
+  });
+
+  it("changes the player visual only when the catalog asset is a compatible player character", () => {
+    const document = createDefaultGameDocument();
+    document.assets = document.assets.filter(
+      (asset) => asset.id !== "girl-avatar-sprite",
+    );
+
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "change-player-avatar-from-catalog",
+          tags: ["girl"],
+          aliases: ["girl avatar"],
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: "girl-avatar-sprite",
+      },
+      {
+        type: "changeEntityAsset",
+        entityId: "player",
+        assetId: "girl-avatar-sprite",
+        animation: "idle-down",
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(applied.document.assets).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "girl-avatar-sprite",
+          source: expect.objectContaining({
+            type: "shared-warehouse",
+            catalogAssetId: "girl-avatar-sprite",
+            role: "player-character",
+            styleContract: "pixi-top-down-adventure-v1",
+          }),
+        }),
+      ]),
+    );
+
+    const startScene = applied.document.scenes.find(
+      (scene) => scene.id === "forest-crossing",
+    );
+    const player = startScene?.entities.find(
+      (entity) => entity.kind === "player",
+    );
+    const guide = startScene?.entities.find(
+      (entity) => entity.id === "guide-npc",
+    );
+    expect(player?.components.visual).toEqual({
+      mode: "asset",
+      assetId: "girl-avatar-sprite",
+      animation: "idle-down",
+      opacity: 1,
+    });
+    expect(guide?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "hero-sprite",
+      }),
+    );
+
+    const rejected = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "change-player-avatar-from-catalog",
+          tags: ["mushroom"],
+          aliases: ["mushroom"],
+        },
+      ],
+    });
+
+    expect(rejected.ok).toBe(false);
+    if (rejected.ok) {
+      throw new Error("Expected prop catalog assets to be rejected.");
+    }
+    expect(rejected.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_domain_operation",
+          path: "operations[0].catalog",
+        }),
+      ]),
+    );
+  });
+
   it("adds a key-door quest with a bounded domain operation", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Dragon Fire",

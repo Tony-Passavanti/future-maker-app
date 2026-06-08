@@ -1,7 +1,17 @@
+import type {
+  SharedAssetAnimationContract,
+  SharedAssetCatalogEntry,
+  SharedAssetCatalogQuery,
+  SharedAssetCatalogRole,
+  SharedAssetStyleContract,
+} from "./assetCatalog";
 import type { GameAsset, Size2, Vector2 } from "./types";
 
 const GAME_ENGINE_ASSET_ROOT = "/game-engine-assets";
 const GAME_ENGINE_SAMPLE_ROOT = "/game-engine-samples";
+const BUNDLED_PIXI_ADVENTURE_PACK_ID = "first-pixi-forest";
+const BUNDLED_PIXI_ADVENTURE_STYLE_CONTRACT =
+  "pixi-top-down-adventure-v1" satisfies SharedAssetStyleContract;
 
 const playerAnimationStates = ["idle", "walk", "jump", "crouch"] as const;
 const playerAnimationDirections = [
@@ -15,15 +25,7 @@ const playerAnimationDirections = [
   "down-right",
 ] as const;
 
-export type BundledAssetRole =
-  | "player-character"
-  | "npc"
-  | "prop"
-  | "container"
-  | "item"
-  | "terrain-tile"
-  | "tileset"
-  | "ui-panel";
+export type BundledAssetRole = SharedAssetCatalogRole;
 
 export type BundledAssetCatalogQuery = {
   role?: BundledAssetRole;
@@ -31,24 +33,16 @@ export type BundledAssetCatalogQuery = {
   aliases?: string[];
 };
 
-export type BundledAssetAnimationContract = {
-  states: string[];
-  directions: string[];
-  animations: string[];
+export type BundledAssetAnimationContract = SharedAssetAnimationContract;
+
+export type BundledAssetCatalogEntry = SharedAssetCatalogEntry & {
+  style: string;
 };
 
-export type BundledAssetCatalogEntry = {
-  id: string;
-  assetIds: string[];
-  roles: BundledAssetRole[];
-  tags: string[];
-  aliases: string[];
-  style: string;
-  defaultSize: Size2;
-  defaultAnchor: Vector2;
-  animationContract?: BundledAssetAnimationContract;
-  setMembers?: Record<string, string | string[]>;
-};
+type InternalBundledAssetCatalogEntry = Omit<
+  BundledAssetCatalogEntry,
+  "packId" | "styleContract"
+>;
 
 type SimpleCatalogAssetDefinition = {
   id: string;
@@ -304,7 +298,7 @@ const bundledCatalogAssets: Record<string, GameAsset> = {
   ),
 };
 
-const bundledAssetCatalogEntries: BundledAssetCatalogEntry[] = [
+const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
   {
     id: "hero-sprite",
     assetIds: ["hero-sprite"],
@@ -315,9 +309,10 @@ const bundledAssetCatalogEntries: BundledAssetCatalogEntry[] = [
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 1 },
     animationContract: {
+      kind: "adventure-character",
       states: [...playerAnimationStates],
       directions: [...playerAnimationDirections],
-      animations: createPlayerAnimationNames(),
+      framesPerAnimation: createPlayerFramesPerAnimation(),
     },
   },
   {
@@ -353,9 +348,10 @@ const bundledAssetCatalogEntries: BundledAssetCatalogEntry[] = [
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 1 },
     animationContract: {
+      kind: "adventure-character",
       states: [...playerAnimationStates],
       directions: [...playerAnimationDirections],
-      animations: createPlayerAnimationNames(),
+      framesPerAnimation: createPlayerFramesPerAnimation(),
     },
   },
   {
@@ -431,6 +427,19 @@ export const findBundledAssetCatalogEntries = (
     .filter((entry) => matchesTerms(entry.aliases, query.aliases))
     .map(cloneCatalogEntry);
 
+export const findSharedAssetCatalogEntries = (
+  query: SharedAssetCatalogQuery,
+): SharedAssetCatalogEntry[] =>
+  findBundledAssetCatalogEntries({
+    role: query.role,
+    tags: query.tags,
+    aliases: query.aliases,
+  })
+    .filter((entry) =>
+      matchesStyleContract(entry.styleContract, query.styleContract),
+    )
+    .map(cloneSharedCatalogEntry);
+
 export const resolveBundledCatalogAsset = (entryId: string): GameAsset[] => {
   const entry = bundledAssetCatalogEntries.find(
     (candidate) => candidate.id === entryId,
@@ -452,6 +461,65 @@ export const copyBundledCatalogAssetToManifest = (
   for (const asset of resolveBundledCatalogAsset(entryId)) {
     if (!existingAssetIds.has(asset.id)) {
       nextManifest.push(asset);
+      existingAssetIds.add(asset.id);
+    }
+  }
+
+  return nextManifest;
+};
+
+export const copyMatchingSharedCatalogAssetToManifest = (
+  manifest: GameAsset[],
+  query: SharedAssetCatalogQuery,
+): GameAsset[] => {
+  const [entry] = findSharedAssetCatalogEntries(query);
+
+  if (!entry) {
+    throw new Error("No shared catalog asset matched the query.");
+  }
+
+  return copySharedCatalogAssetToManifest(manifest, entry.id);
+};
+
+export const resolveSharedAssetCatalogEntry = (
+  entryId: string,
+): SharedAssetCatalogEntry => {
+  const entry = bundledAssetCatalogEntries.find(
+    (candidate) => candidate.id === entryId,
+  );
+  if (!entry) {
+    throw new Error(`Unknown shared catalog asset: ${entryId}`);
+  }
+
+  return cloneSharedCatalogEntry(cloneCatalogEntry(entry));
+};
+
+export const copySharedCatalogAssetToManifest = (
+  manifest: GameAsset[],
+  entryId: string,
+): GameAsset[] => {
+  const entry = resolveSharedAssetCatalogEntry(entryId);
+  const assetSource = sharedCatalogAssetSource(entry);
+  const trustedAssetsById = new Map(
+    resolveBundledCatalogAsset(entry.id).map((asset) => [
+      asset.id,
+      cloneAsset({ ...asset, source: assetSource }),
+    ]),
+  );
+  const nextManifest = manifest.map((asset) => {
+    const trustedAsset = trustedAssetsById.get(asset.id);
+    if (trustedAsset) {
+      trustedAssetsById.delete(asset.id);
+      return cloneAsset(trustedAsset);
+    }
+
+    return cloneAsset(asset);
+  });
+  const existingAssetIds = new Set(nextManifest.map((asset) => asset.id));
+
+  for (const asset of trustedAssetsById.values()) {
+    if (!existingAssetIds.has(asset.id)) {
+      nextManifest.push(cloneAsset(asset));
       existingAssetIds.add(asset.id);
     }
   }
@@ -546,10 +614,13 @@ function createDirectionalPlayerAnimations(
   }));
 }
 
-function createPlayerAnimationNames(): string[] {
-  return playerAnimationStates.flatMap((state) =>
-    playerAnimationDirections.map((direction) => `${state}-${direction}`),
-  );
+function createPlayerFramesPerAnimation(): Record<string, number> {
+  return {
+    idle: 1,
+    walk: 3,
+    jump: 3,
+    crouch: 1,
+  };
 }
 
 function createTerrainTileDefinition(
@@ -570,7 +641,7 @@ function createTerrainTileDefinition(
 
 function createSimpleCatalogEntry(
   definition: SimpleCatalogAssetDefinition,
-): BundledAssetCatalogEntry {
+): InternalBundledAssetCatalogEntry {
   return {
     id: definition.id,
     assetIds: [definition.id],
@@ -592,9 +663,15 @@ function sampleAssetPath(relativePath: string): string {
 }
 
 const matchesRole = (
-  entry: BundledAssetCatalogEntry,
+  entry: InternalBundledAssetCatalogEntry,
   role: BundledAssetRole | undefined,
 ): boolean => role === undefined || entry.roles.includes(role);
+
+const matchesStyleContract = (
+  entryStyleContract: SharedAssetStyleContract,
+  queryStyleContract: SharedAssetStyleContract | undefined,
+): boolean =>
+  queryStyleContract === undefined || entryStyleContract === queryStyleContract;
 
 const matchesTerms = (
   candidateTerms: string[],
@@ -615,9 +692,11 @@ function normalizeTerms(terms: string[]): string[] {
 }
 
 const cloneCatalogEntry = (
-  entry: BundledAssetCatalogEntry,
+  entry: InternalBundledAssetCatalogEntry,
 ): BundledAssetCatalogEntry => ({
   ...entry,
+  packId: getBundledPackId(entry.style),
+  styleContract: getBundledStyleContract(entry.style),
   assetIds: [...entry.assetIds],
   roles: [...entry.roles],
   tags: [...entry.tags],
@@ -626,11 +705,7 @@ const cloneCatalogEntry = (
   defaultAnchor: { ...entry.defaultAnchor },
   ...(entry.animationContract
     ? {
-        animationContract: {
-          states: [...entry.animationContract.states],
-          directions: [...entry.animationContract.directions],
-          animations: [...entry.animationContract.animations],
-        },
+        animationContract: cloneAnimationContract(entry.animationContract),
       }
     : {}),
   ...(entry.setMembers
@@ -645,10 +720,96 @@ const cloneCatalogEntry = (
     : {}),
 });
 
+const cloneSharedCatalogEntry = (
+  entry: SharedAssetCatalogEntry,
+): SharedAssetCatalogEntry => ({
+  id: entry.id,
+  assetIds: [...entry.assetIds],
+  packId: entry.packId,
+  roles: [...entry.roles],
+  tags: [...entry.tags],
+  aliases: [...entry.aliases],
+  styleContract: entry.styleContract,
+  defaultSize: { ...entry.defaultSize },
+  defaultAnchor: { ...entry.defaultAnchor },
+  ...(entry.animationContract
+    ? {
+        animationContract: cloneAnimationContract(entry.animationContract),
+      }
+    : {}),
+  ...(entry.setMembers
+    ? {
+        setMembers: Object.fromEntries(
+          Object.entries(entry.setMembers).map(([key, value]) => [
+            key,
+            Array.isArray(value) ? [...value] : value,
+          ]),
+        ),
+      }
+    : {}),
+});
+
+function cloneAnimationContract(
+  animationContract: BundledAssetAnimationContract,
+): BundledAssetAnimationContract {
+  const base = {
+    states: [...animationContract.states],
+    directions: [...animationContract.directions],
+    framesPerAnimation: { ...animationContract.framesPerAnimation },
+  };
+
+  if (animationContract.kind === "arcade-profile") {
+    return {
+      ...base,
+      kind: "arcade-profile",
+      profile: animationContract.profile,
+    };
+  }
+
+  return {
+    ...base,
+    kind: "adventure-character",
+  };
+}
+
+function getBundledPackId(style: string): string {
+  if (style === BUNDLED_PIXI_ADVENTURE_PACK_ID) {
+    return BUNDLED_PIXI_ADVENTURE_PACK_ID;
+  }
+
+  throw new Error(`Unknown bundled asset style: ${style}`);
+}
+
+function getBundledStyleContract(style: string): SharedAssetStyleContract {
+  if (style === BUNDLED_PIXI_ADVENTURE_PACK_ID) {
+    return BUNDLED_PIXI_ADVENTURE_STYLE_CONTRACT;
+  }
+
+  throw new Error(`Unknown bundled asset style: ${style}`);
+}
+
 const cloneAsset = (asset: GameAsset): GameAsset => ({
   ...asset,
+  ...(asset.source ? { source: { ...asset.source } } : {}),
   animations: asset.animations.map((animation) => ({
     ...animation,
     frames: [...animation.frames],
   })),
 });
+
+const sharedCatalogAssetSource = (
+  entry: SharedAssetCatalogEntry,
+): NonNullable<GameAsset["source"]> => {
+  const [role] = entry.roles;
+  if (!role) {
+    throw new Error(`Shared catalog asset ${entry.id} has no role.`);
+  }
+
+  return {
+    type: "shared-warehouse",
+    catalogAssetId: entry.id,
+    packId: entry.packId,
+    role,
+    styleContract: entry.styleContract,
+  };
+};
