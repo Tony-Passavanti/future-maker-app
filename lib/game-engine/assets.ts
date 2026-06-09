@@ -554,6 +554,7 @@ const bundledCatalogAssets: Record<string, GameAsset> = {
   "coral-cove-diver-01": createPlayerAsset(
     "coral-cove-diver-01",
     "characters/coral-cove-diver-01",
+    "up",
   ),
   ...Object.fromEntries(
     simpleCatalogAssetDefinitions.map((definition) => [
@@ -1127,11 +1128,15 @@ function createAnimatedImageAsset(
   };
 }
 
-function createPlayerAsset(id: string, assetRoot: string): GameAsset {
+function createPlayerAsset(
+  id: string,
+  assetRoot: string,
+  primaryIdleDirection: (typeof playerAnimationDirections)[number] = "down",
+): GameAsset {
   return {
     id,
     kind: "image",
-    src: bundledAssetPath(`${assetRoot}/idle/down.png`),
+    src: bundledAssetPath(`${assetRoot}/idle/${primaryIdleDirection}.png`),
     animations: [
       ...createDirectionalPlayerAnimations(assetRoot, "idle", 160),
       ...createDirectionalPlayerAnimations(assetRoot, "walk", 120),

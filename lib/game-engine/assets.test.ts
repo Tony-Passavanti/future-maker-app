@@ -443,6 +443,21 @@ describe("V1 bundled starter assets", () => {
     }
   });
 
+  it("preserves accepted player source frames in runtime assets", () => {
+    const manifest = copySharedCatalogAssetToManifest(
+      [],
+      "coral-cove-diver-01",
+    );
+
+    expect(
+      manifest.find((asset) => asset.id === "coral-cove-diver-01"),
+    ).toEqual(
+      expect.objectContaining({
+        src: "/game-engine-assets/characters/coral-cove-diver-01/idle/up.png",
+      }),
+    );
+  });
+
   it("describes the migrated player animation frames in numeric order", () => {
     const [playerAsset] = resolveBundledCatalogAsset("hero-sprite");
     const animationNames = playerAsset.animations.map(
