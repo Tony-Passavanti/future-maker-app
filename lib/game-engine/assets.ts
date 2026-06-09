@@ -272,7 +272,7 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     packId: STAR_CATCHER_ARCADE_PACK_ID,
     style: "pixi-overhead-arcade-v1",
     defaultSize: { width: 640, height: 480 },
-    defaultAnchor: { x: 0.5, y: 0.5 },
+    defaultAnchor: { x: 0, y: 0 },
   },
   {
     id: "life-heart-icon-01",

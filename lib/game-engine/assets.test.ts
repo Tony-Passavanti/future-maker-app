@@ -396,6 +396,24 @@ describe("V1 bundled starter assets", () => {
     );
   });
 
+  it("keeps accepted factory background anchors in shared catalog metadata", () => {
+    const backgroundEntries = findSharedAssetCatalogEntries({
+      role: "background",
+    });
+    const entriesById = new Map(
+      backgroundEntries.map((entry) => [entry.id, entry]),
+    );
+
+    expect(entriesById.get("soft-starfield-bg-01")?.defaultAnchor).toEqual({
+      x: 0,
+      y: 0,
+    });
+    expect(entriesById.get("reef-depth-bg-01")?.defaultAnchor).toEqual({
+      x: 0,
+      y: 0,
+    });
+  });
+
   it("describes the migrated player animation frames in numeric order", () => {
     const [playerAsset] = resolveBundledCatalogAsset("hero-sprite");
     const animationNames = playerAsset.animations.map(
