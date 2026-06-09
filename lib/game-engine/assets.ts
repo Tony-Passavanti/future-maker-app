@@ -56,6 +56,7 @@ type SimpleCatalogAssetDefinition = {
   roles: BundledAssetRole[];
   tags: string[];
   aliases: string[];
+  animations?: GameAsset["animations"];
   packId?: string;
   style?: string;
   defaultSize: Size2;
@@ -192,6 +193,9 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["gardener", "helper", "npc", "garden", "friendly", "moon"],
     aliases: ["gardener", "guide", "helper"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/moon-garden-helper-01/idle/down.png"),
+    ),
     packId: MOON_GARDEN_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 44, height: 52 },
@@ -203,6 +207,9 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["fox", "companion", "npc", "moon", "garden", "friendly"],
     aliases: ["lunar fox", "fox companion", "moon fox"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/lunar-fox-companion-01/idle/down.png"),
+    ),
     packId: MOON_GARDEN_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 44, height: 38 },
@@ -214,6 +221,9 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["robot", "helper", "npc", "garden", "friendly", "moon"],
     aliases: ["garden robot", "robot helper", "helper bot"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/garden-helper-robot-01/idle/down.png"),
+    ),
     packId: MOON_GARDEN_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 42, height: 48 },
@@ -302,6 +312,9 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["guide", "marine", "npc", "reef", "friendly", "coral"],
     aliases: ["marine guide", "reef guide", "cove guide"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/coral-cove-guide-01/idle/down.png"),
+    ),
     packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 44, height: 52 },
@@ -313,6 +326,9 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["turtle", "animal", "companion", "reef", "npc", "friendly"],
     aliases: ["sea turtle", "turtle companion", "reef companion"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/turtle-companion-01/idle/down.png"),
+    ),
     packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 44, height: 38 },
@@ -324,6 +340,9 @@ const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
     roles: ["npc"],
     tags: ["crab", "animal", "helper", "reef", "npc", "friendly"],
     aliases: ["helper crab", "reef crab", "crab NPC"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/reef-helper-crab-01/idle/down.png"),
+    ),
     packId: CORAL_COVE_ADVENTURE_PACK_ID,
     style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 44, height: 36 },
@@ -539,7 +558,7 @@ const bundledCatalogAssets: Record<string, GameAsset> = {
   ...Object.fromEntries(
     simpleCatalogAssetDefinitions.map((definition) => [
       definition.id,
-      createImageAsset(definition.id, definition.src),
+      createImageAsset(definition.id, definition.src, definition.animations),
     ]),
   ),
   "treasure-chest-closed": createImageAsset(
@@ -1069,13 +1088,30 @@ const isBundledStarterAssetId = (
 ): assetId is BundledStarterAssetId =>
   bundledStarterAssetIds.some((candidate) => candidate === assetId);
 
-function createImageAsset(id: string, src: string): GameAsset {
+function createImageAsset(
+  id: string,
+  src: string,
+  animations: GameAsset["animations"] = [],
+): GameAsset {
   return {
     id,
     kind: "image",
     src,
-    animations: [],
+    animations: animations.map((animation) => ({
+      ...animation,
+      frames: [...animation.frames],
+    })),
   };
+}
+
+function createIdleDownAnimation(src: string): GameAsset["animations"] {
+  return [
+    {
+      name: "idle-down",
+      frames: [src],
+      frameDurationMs: 160,
+    },
+  ];
 }
 
 function createAnimatedImageAsset(

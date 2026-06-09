@@ -414,6 +414,35 @@ describe("V1 bundled starter assets", () => {
     });
   });
 
+  it("preserves accepted NPC idle animations in runtime assets", () => {
+    const npcAssetIds = [
+      "moon-garden-helper-01",
+      "lunar-fox-companion-01",
+      "garden-helper-robot-01",
+      "coral-cove-guide-01",
+      "turtle-companion-01",
+      "reef-helper-crab-01",
+    ];
+    const manifest = npcAssetIds.reduce<GameAsset[]>(
+      (assetManifest, entryId) =>
+        copySharedCatalogAssetToManifest(assetManifest, entryId),
+      [],
+    );
+    const assetsById = new Map(manifest.map((asset) => [asset.id, asset]));
+
+    for (const assetId of npcAssetIds) {
+      const asset = assetsById.get(assetId);
+
+      expect(asset?.animations).toEqual([
+        {
+          name: "idle-down",
+          frames: [asset?.src],
+          frameDurationMs: 160,
+        },
+      ]);
+    }
+  });
+
   it("describes the migrated player animation frames in numeric order", () => {
     const [playerAsset] = resolveBundledCatalogAsset("hero-sprite");
     const animationNames = playerAsset.animations.map(
