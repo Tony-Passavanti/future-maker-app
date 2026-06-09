@@ -361,6 +361,17 @@ describe("V1 bundled starter assets", () => {
     }
   });
 
+  it("preserves accepted star seed quest metadata in catalog search", () => {
+    const questSeedEntries = findSharedAssetCatalogEntries({
+      role: "collectible",
+      styleContract: "pixi-top-down-adventure-v1",
+      tags: ["quest"],
+      aliases: ["quest seed"],
+    });
+
+    expect(questSeedEntries.map((entry) => entry.id)).toEqual(["star-seed-01"]);
+  });
+
   it("copies accepted factory pack ids into shared warehouse sources", () => {
     const manifest = [
       "moon-flower-01",
