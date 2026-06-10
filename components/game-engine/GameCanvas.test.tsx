@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
@@ -12,12 +19,14 @@ import { GameCanvas } from "./GameCanvas";
 
 const mount = vi.fn();
 const destroy = vi.fn();
+const retryArcadeRun = vi.fn();
 
 vi.mock("@/lib/game-engine/GameRenderer", () => ({
   GameRenderer: vi.fn(function MockGameRenderer() {
     return {
       mount,
       destroy,
+      retryArcadeRun,
     };
   }),
 }));
@@ -143,11 +152,43 @@ describe("GameCanvas", () => {
     expect(screen.getByText("Score 10")).toBeTruthy();
     expect(screen.getByText("Lives 2")).toBeTruthy();
     expect(screen.getByText("Time 45s")).toBeTruthy();
-    expect(screen.getByText("Try again")).toBeTruthy();
-    expect(screen.getByText("Press Space to retry.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.getByText("Press Space, Enter, or R to retry.")).toBeTruthy();
     expect(host.getAttribute("data-arcade-score")).toBe("10");
     expect(host.getAttribute("data-arcade-lives")).toBe("2");
     expect(host.getAttribute("data-arcade-timer-ms")).toBe("45000");
     expect(host.getAttribute("data-arcade-status")).toBe("game-over");
+  });
+
+  it("retries arcade game-over runs from the visible control", () => {
+    render(<GameCanvas document={createDefaultGameDocument()} mode="play" />);
+    const rendererOptions = vi.mocked(GameRenderer).mock.calls.at(-1)?.[0];
+    const onRuntimeUpdate = rendererOptions?.onRuntimeUpdate;
+    if (!onRuntimeUpdate) {
+      throw new Error("Expected GameCanvas to subscribe to runtime updates.");
+    }
+
+    act(() => {
+      onRuntimeUpdate({
+        activePrompt: "",
+        arcadeLives: 0,
+        arcadeScore: 20,
+        arcadeStatus: "game-over",
+        arcadeTimerMsRemaining: null,
+        collectedItems: [],
+        collectedItemCount: 0,
+        containerStates: [],
+        openedInteractionIds: [],
+        sceneBackground: "#8fcf7a",
+        sceneId: "forest-crossing",
+        playerPosition: { x: 96, y: 320 },
+        camera: { x: 0, y: 0, width: 960, height: 640 },
+      } satisfies GameRuntimeView);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(retryArcadeRun).toHaveBeenCalledOnce();
+    expect(screen.getByText("Press Space, Enter, or R to retry.")).toBeTruthy();
   });
 });

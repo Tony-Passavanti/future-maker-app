@@ -144,6 +144,31 @@ export class GameRenderer {
     this.app = null;
   }
 
+  async retryArcadeRun() {
+    if (this.runtime.status !== "game-over") {
+      return;
+    }
+
+    const previousInput = this.input;
+    this.input = {
+      ...previousInput,
+      retry: true,
+    };
+
+    try {
+      await this.stepAndRender(16);
+    } finally {
+      this.input = {
+        ...previousInput,
+        retry: false,
+      };
+    }
+
+    if (this.shouldTickWithoutInput()) {
+      this.startAnimationLoop();
+    }
+  }
+
   private async renderFrame(frame: RenderFrame) {
     if (this.destroyed) {
       return;
