@@ -32,9 +32,9 @@ as a new version, and restore an older version if the child dislikes the edit.
 
 ## Current Status
 
-Implementation status: Tony accepted this plan in chat on 2026-06-09 and S1 is
-in progress on slice branch `feat/arcade-s1-contract-roadmap`, targeting the
-integration branch `feat/arcade-game-creation-v1`.
+Implementation status: Tony accepted this plan in chat on 2026-06-09. S1
+merged into the integration branch `feat/arcade-game-creation-v1` on
+2026-06-10, and S2 is the next planned slice.
 
 Current relevant facts:
 
@@ -126,7 +126,9 @@ Current relevant facts:
   no findings. Residual risks were limited to the local Supabase test
   environment blocker, the S12 working-features deferral, and the fact that S1
   only locks metadata and fixtures for future arcade runtime/editor slices.
-- [ ] Complete S1 local Codex review, commit, push, PR, and reviewer cycle.
+- [x] 2026-06-10 00:02 America/New_York: PR #191 merged S1 into
+  `feat/arcade-game-creation-v1` after the GitHub reviewer window completed
+  with no comments, reviews, or reported checks.
 
 ## Parallelization Plan
 
@@ -388,8 +390,12 @@ consent, pseudonymization, safety logging, and encryption code.
 
 ## Outcomes & Retrospective
 
-No implementation outcomes yet. This section must be updated after each major
-milestone and after the final integration PR completes review.
+S1 established the arcade contract roadmap. The starter prompt contract now
+keeps `pixi-catch-avoid-arcade` as the only available arcade template while
+tracking planned deferred kits for dodge/collect, flappy/runner, soft-shooter,
+maze/dot collector, and physics toy prompts. Future runtime and editor slices
+can now implement those kits against explicit template, capability, and corpus
+fixture IDs.
 
 ## Context and Orientation
 
