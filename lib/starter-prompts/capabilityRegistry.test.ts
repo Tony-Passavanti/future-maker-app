@@ -123,4 +123,63 @@ describe("starter prompt capability registry", () => {
     expect(isCapabilitySupportedNow("arcade-score-timer-loop")).toBe(false);
     expect(isCapabilitySupportedNow("child-safe-social-sharing")).toBe(false);
   });
+
+  it("tracks planned arcade family capabilities separately from supported catch/avoid", () => {
+    expect(getCapabilityById("arcade-dodge-collect-loop")).toEqual(
+      expect.objectContaining({
+        status: "deferred",
+        requiredRuntimeSystems: expect.arrayContaining([
+          "moving-hazards",
+          "optional-collectibles",
+          "survival-goals",
+        ]),
+      }),
+    );
+    expect(getCapabilityById("arcade-flappy-runner-loop")).toEqual(
+      expect.objectContaining({
+        status: "deferred",
+        requiredRuntimeSystems: expect.arrayContaining([
+          "side-scroll-motion",
+          "timing-obstacles",
+          "lane-or-flight-controls",
+        ]),
+      }),
+    );
+    expect(getCapabilityById("arcade-soft-shooter-loop")).toEqual(
+      expect.objectContaining({
+        status: "deferred",
+        requiredRuntimeSystems: expect.arrayContaining([
+          "projectiles",
+          "wave-spawning",
+          "safe-hit-outcomes",
+        ]),
+      }),
+    );
+    expect(getCapabilityById("arcade-maze-dot-loop")).toEqual(
+      expect.objectContaining({
+        status: "deferred",
+        requiredRuntimeSystems: expect.arrayContaining([
+          "grid-validation",
+          "dot-collection",
+          "patrol-hazards",
+        ]),
+      }),
+    );
+    expect(getCapabilityById("arcade-physics-toy-loop")).toEqual(
+      expect.objectContaining({
+        status: "deferred",
+        requiredRuntimeSystems: expect.arrayContaining([
+          "bounded-physics",
+          "aim-or-balance-controls",
+          "fairness-validation",
+        ]),
+      }),
+    );
+
+    expect(isCapabilitySupportedNow("arcade-dodge-collect-loop")).toBe(false);
+    expect(isCapabilitySupportedNow("arcade-flappy-runner-loop")).toBe(false);
+    expect(isCapabilitySupportedNow("arcade-soft-shooter-loop")).toBe(false);
+    expect(isCapabilitySupportedNow("arcade-maze-dot-loop")).toBe(false);
+    expect(isCapabilitySupportedNow("arcade-physics-toy-loop")).toBe(false);
+  });
 });

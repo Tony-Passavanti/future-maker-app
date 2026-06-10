@@ -1,0 +1,762 @@
+# Arcade Game Creation and Editing V1
+
+This ExecPlan is a living document. Keep `Progress`, `Surprises & Discoveries`,
+`Decision Log`, and `Outcomes & Retrospective` current as work proceeds.
+
+This plan follows `docs/development/PLANS.md`. Every implementation slice that
+uses this plan must also follow `AGENTS.md`, `Todo.md`,
+`docs/development/tdd-rules.md`, and `docs/development/workflow.md`.
+
+## Purpose / Big Picture
+
+The goal is to make Future Maker Studio feel strong at arcade-style game
+creation from chat prompts alone. A child should be able to type a short idea
+such as "make a rocket dodge asteroids and collect space gems," get a playable
+arcade game, play it immediately, then keep changing it by asking Chatty for
+edits such as "make it easier," "add more lives," "change the gems to
+cupcakes," or "add a second level."
+
+At completion, arcade creation should feel like a coherent product experience,
+not a technical demo. The app should support a small family of reliable arcade
+starter kits on the existing Pixi JSON engine: catch/avoid first,
+dodge/collect survival second, safe soft-shooter waves third, and a smaller
+maze/dot-collector path later. The work must preserve the current safety,
+privacy, consent, pseudonymization, generated-asset approval, append-only event
+logging, and versioned-document boundaries.
+
+The user-visible proof is a demo path: sign in as a parent, choose the active
+child, click New Game, type an arcade prompt, land in the game editor with a
+playable arcade game, press Play, see score/lives/retry behavior, return to
+edit mode, ask Chatty for arcade-specific changes, see the changed game saved
+as a new version, and restore an older version if the child dislikes the edit.
+
+## Current Status
+
+Implementation status: Tony accepted this plan in chat on 2026-06-09 and S1 is
+in progress on slice branch `feat/arcade-s1-contract-roadmap`, targeting the
+integration branch `feat/arcade-game-creation-v1`.
+
+Current relevant facts:
+
+- `docs/Planning/starter-prompt-research/arcade-first-priority-audit.md`
+  records the decision that arcade should be the first fully fleshed starter
+  game family. Arcade is 389 of 1500 prompts, or 25.9 percent.
+- `lib/starter-prompts/templateCatalog.ts` already exposes
+  `pixi-catch-avoid-arcade` as an available template.
+- `lib/starter-prompts/capabilityRegistry.ts` already marks
+  `arcade-catch-avoid-loop` as `supported_now`.
+- `lib/starter-prompts/starterGeneration.ts` can create a catch/avoid arcade
+  document for narrow prompts such as "catch falling stars and avoid rocks" and
+  the corpus fixture "make a game where i move a basket to catch eggs but not
+  rocks."
+- `lib/game-engine/types.ts` already has an `arcade-loop` system with score,
+  lives, retry, optional timer, difficulty, and checkpoint support.
+- `lib/game-engine/types.ts` already has `arcadeObject`, `fallingMotion`, and
+  `spawner` components for catch/avoid falling objects.
+- `lib/game-engine/runtime.ts`, `lib/game-engine/GameRenderer.ts`, and
+  `components/game-engine/GameCanvas.tsx` already have arcade score, lives,
+  retry, and rendering paths.
+- `app/(app)/my-games/NewGameStarterModal.tsx` already has a starter prompt UI,
+  but it exposes technical classification details that should become
+  child-facing creation feedback for the arcade experience.
+- `components/game-engine/PixiChattyPanel.tsx` already supports Chatty edits
+  and image-generation approval, but suggested prompts and edit operations need
+  arcade-specific depth.
+
+## Progress
+
+- [x] 2026-06-09 08:25 America/New_York: Read the required workflow docs,
+  including `docs/development/PLANS.md`.
+- [x] 2026-06-09 08:25 America/New_York: Created branch
+  `docs/arcade-game-plan` for the docs-only planning work.
+- [x] 2026-06-09 08:25 America/New_York: Confirmed the current code already
+  supports a narrow Pixi catch/avoid arcade starter and runtime loop.
+- [x] 2026-06-09 08:25 America/New_York: Added this initial ExecPlan.
+- [x] 2026-06-09 23:17 America/New_York: Tony accepted the implementation
+  plan in chat and asked to start S1.
+- [x] 2026-06-09 23:17 America/New_York: Fetched updated `origin/main`,
+  which advanced from `d7b6231` to `2e07278`.
+- [x] 2026-06-09 23:17 America/New_York: Created integration branch
+  `feat/arcade-game-creation-v1` from updated `origin/main`.
+- [x] 2026-06-09 23:17 America/New_York: Installed dependencies with
+  `npm ci` after the first red test attempt failed because `node_modules` was
+  absent and `vitest/config` could not resolve.
+- [x] 2026-06-09 23:17 America/New_York: Wrote S1 red tests for planned arcade
+  templates, capabilities, and representative corpus fixtures.
+- [x] 2026-06-09 23:17 America/New_York: Red output matched the expected
+  missing contract metadata after dependency install: planned
+  dodge/collect, soft-shooter, and maze/dot capabilities and fixtures were
+  missing, and `pixi-top-down-adventure` was still categorized as an available
+  arcade template.
+- [x] 2026-06-09 23:17 America/New_York: Implemented S1 starter prompt
+  contract metadata: planned arcade capabilities, planned templates,
+  representative fixtures, and catch/avoid as the only available arcade
+  template.
+- [x] 2026-06-09 23:17 America/New_York: Green output for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts`:
+  4 files passed, 46 tests passed.
+- [x] 2026-06-09 23:17 America/New_York: Regression output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 26 tests passed.
+- [x] 2026-06-09 23:20 America/New_York: After a type-only test assertion fix,
+  green output for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 72 tests passed.
+- [x] 2026-06-09 23:20 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed.
+- [x] 2026-06-09 23:30 America/New_York: Local Codex review found that S1
+  needed to move from the integration branch onto a slice branch and that the
+  roadmap fixture contract still needed flappy/runner and physics-toy coverage.
+- [x] 2026-06-09 23:30 America/New_York: Created slice branch
+  `feat/arcade-s1-contract-roadmap` targeting
+  `feat/arcade-game-creation-v1`.
+- [x] 2026-06-09 23:34 America/New_York: Added planned flappy/runner and
+  physics-toy arcade capabilities, templates, and corpus fixtures to complete
+  the S1 roadmap contract.
+- [x] 2026-06-09 23:34 America/New_York: Green output for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 72 tests passed.
+- [x] 2026-06-09 23:34 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the review follow-up.
+- [x] 2026-06-09 23:34 America/New_York: Full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 39 files and 390 tests passed before the
+  19 environment-blocked suites failed at import.
+- [x] 2026-06-09 23:44 America/New_York: Second local Codex review passed with
+  no findings. Residual risks were limited to the local Supabase test
+  environment blocker, the S12 working-features deferral, and the fact that S1
+  only locks metadata and fixtures for future arcade runtime/editor slices.
+- [ ] Complete S1 local Codex review, commit, push, PR, and reviewer cycle.
+
+## Parallelization Plan
+
+This initiative can use an integration branch and some parallel work, but only
+after the first prompt-corpus and contract slice lands. The target integration
+branch is `feat/arcade-game-creation-v1`. Slice branches start from that branch
+and target PRs back to that branch. After all slice PRs merge into the
+integration branch, open a final PR from `feat/arcade-game-creation-v1` to
+`main`, run required checks and the GitHub PR reviewer cycle, resolve or
+respond to findings, and leave that final PR unmerged for Tony's final review.
+
+Shared-risk files are serialized unless this plan explicitly assigns them:
+`package.json`, `package-lock.json`, Supabase migrations, generated database
+types, `docs/product/working-features.md`, broad routing/layout files, auth,
+consent, pseudonymization, safety logging, and encryption code.
+
+- Slice S1: Expand arcade prompt fixtures and support contract.
+  Status: serial.
+  Depends on: plan acceptance.
+  Parallel with: none.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: `lib/starter-prompts/fixtures.ts`,
+  `lib/starter-prompts/fixtures.test.ts`,
+  `lib/starter-prompts/capabilityRegistry.ts`,
+  `lib/starter-prompts/capabilityRegistry.test.ts`,
+  `lib/starter-prompts/templateCatalog.ts`,
+  `lib/starter-prompts/templateCatalog.test.ts`,
+  `docs/Planning/starter-prompt-research/**`.
+  Avoids: runtime, editor UI, database, package files.
+  Shared-risk locks: starter prompt contract files.
+  Dev server: none.
+  Validation: focused starter prompt tests, `npm test`, `npm run lint`,
+  `npx tsc --noEmit`, `git diff --check`.
+  Working features update: deferred to S12.
+
+- Slice S2: Broaden catch/avoid prompt-to-game generation.
+  Status: parallel-eligible after S1.
+  Depends on: S1.
+  Parallel with: S3 when file ownership does not overlap.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: `lib/starter-prompts/starterGeneration.ts`,
+  `lib/starter-prompts/starterGeneration.test.ts`.
+  Avoids: `components/**`, `app/**`, `lib/game-engine/runtime.ts`,
+  `lib/game-engine/GameRenderer.ts`.
+  Shared-risk locks: none beyond owned starter generation files.
+  Dev server: none.
+  Validation: starter generation tests, starter prompt contract tests,
+  `npm test`, `npm run lint`, `npx tsc --noEmit`, `git diff --check`.
+  Working features update: deferred to S12.
+
+- Slice S3: Harden catch/avoid runtime and canvas UX.
+  Status: parallel-eligible after S1.
+  Depends on: S1.
+  Parallel with: S2 and S5 if ownership remains disjoint.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: `lib/game-engine/runtime.ts`, `lib/game-engine/runtime.test.ts`,
+  `lib/game-engine/GameRenderer.ts`, `lib/game-engine/GameRenderer.test.ts`,
+  `components/game-engine/GameCanvas.tsx`,
+  `components/game-engine/GameCanvas.test.tsx`.
+  Avoids: starter prompt files, app route files, database files.
+  Shared-risk locks: none.
+  Dev server: optional, use port 3001 if browser verification is needed.
+  Validation: runtime and renderer tests, component tests, Playwright smoke if
+  UI behavior changes, full verification commands.
+  Working features update: deferred to S12.
+
+- Slice S4: Add arcade-specific Chatty patch operations.
+  Status: serial after S2 and S3 because it depends on stable document shapes
+  and runtime semantics.
+  Depends on: S2, S3.
+  Parallel with: none.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: `lib/game-engine/domainOperations.ts`,
+  `lib/game-engine/domainOperations.test.ts`,
+  `lib/game-engine/operations.ts`, `lib/game-engine/operations.test.ts`,
+  `lib/game-engine/logging.ts`, `lib/game-engine/logging.test.ts`,
+  relevant server actions in `app/(app)/games/[id]/actions.ts` only as needed.
+  Avoids: New Game modal UX and asset generation files.
+  Shared-risk locks: game document operation contract.
+  Dev server: none unless a UI bug requires browser verification.
+  Validation: operation tests, logging tests, starter generation regression,
+  full verification commands.
+  Working features update: deferred to S12.
+
+- Slice S5: Improve the New Game and editor arcade UX.
+  Status: parallel-eligible after S2; must not overlap S3 files.
+  Depends on: S2.
+  Parallel with: S3 if coordinated.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: `app/(app)/my-games/NewGameStarterModal.tsx`,
+  `app/(app)/my-games/actions.ts`,
+  `app/(app)/my-games/starterActionState.ts`,
+  `app/(app)/my-games/*.test.ts`,
+  `components/game-engine/PixiChattyPanel.tsx`,
+  `components/game-engine/PixiChattyPanel.test.tsx`,
+  `tests/e2e/arcade-starter.spec.ts`.
+  Avoids: runtime internals except through existing props and actions.
+  Shared-risk locks: none.
+  Dev server: port 3001 for Playwright.
+  Validation: focused action/component tests, Playwright arcade starter E2E,
+  full verification commands.
+  Working features update: deferred to S12.
+
+- Slice S6: Add arcade play telemetry and balancing observations.
+  Status: parallel-eligible after S3 if it uses existing `events` payloads and
+  does not add migrations; serial if schema changes become necessary.
+  Depends on: S3.
+  Parallel with: S5 if no shared files overlap.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: event payload assembly near play-mode logging, targeted tests, and
+  admin display only if needed.
+  Avoids: migrations unless Tony explicitly accepts a schema slice.
+  Shared-risk locks: event logging and admin surfaces if touched.
+  Dev server: optional port 3001.
+  Validation: event logging tests, consent gating regression, full verification.
+  Working features update: deferred to S12.
+
+- Slice S7: Add dodge/collect survival starter kit.
+  Status: serial after S2, S3, and S4.
+  Depends on: S2, S3, S4.
+  Parallel with: none for the first pass because it touches shared engine,
+  starter, and operation contracts.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: starter prompt templates/capabilities, `lib/game-engine/types.ts`,
+  document validation, runtime, renderer, starter generation, and tests needed
+  for the new kit.
+  Avoids: soft-shooter and maze work.
+  Shared-risk locks: game document schema and arcade-loop mode contract.
+  Dev server: port 3001 for browser verification.
+  Validation: new red/green tests at starter, document, runtime, renderer, and
+  E2E levels; full verification.
+  Working features update: deferred to S12.
+
+- Slice S8: Add arcade asset personalization.
+  Status: parallel-eligible after S4, but serialize with S7 if both need the
+  same asset roles or visual contracts.
+  Depends on: S4.
+  Parallel with: S6 if disjoint.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: asset role metadata, arcade-safe asset prompts, image preview accept
+  flow tests, and Chatty image affordances for arcade object roles.
+  Avoids: database migrations and unrelated asset catalog refactors.
+  Shared-risk locks: generated asset approval path if touched.
+  Dev server: port 3001 for image approval E2E if UI changes.
+  Validation: asset catalog tests, image preview tests with
+  `FMS_FAKE_IMAGE_GENERATION=1`, Playwright image approval path if changed,
+  full verification.
+  Working features update: deferred to S12.
+
+- Slice S9: Add safe soft-shooter wave starter kit.
+  Status: serial after S7 and S8.
+  Depends on: S7, S8.
+  Parallel with: none for first pass.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: projectile components, cooldown rules, wave spawners, safe encounter
+  transformations, starter templates, runtime, renderer, operations, and tests.
+  Avoids: maze/dot collector and online/social features.
+  Shared-risk locks: game document schema and safe-combat boundary.
+  Dev server: port 3001 for browser verification.
+  Validation: unit tests, renderer tests, Playwright soft-shooter starter path,
+  safety prompt fixtures, full verification.
+  Working features update: deferred to S12.
+
+- Slice S10: Add smaller maze/dot collector starter kit.
+  Status: serial after S7; may run before or after S9 based on product
+  priority, but should not run in parallel with S9 on the same engine files.
+  Depends on: S7.
+  Parallel with: none for first pass.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: grid or maze validation, pellet pickups, simple patrol hazards,
+  starter templates, runtime and renderer tests.
+  Avoids: full Pac-Man clone behavior, complex enemy AI, public leaderboards.
+  Shared-risk locks: game document schema and terrain/grid validation.
+  Dev server: port 3001 for browser verification.
+  Validation: document validation, runtime tests, Playwright maze starter path,
+  full verification.
+  Working features update: deferred to S12.
+
+- Slice S11: Polish, accessibility, and age-fit pass.
+  Status: serial after S7 and at least one of S9 or S10.
+  Depends on: S7 and either S9 or S10.
+  Parallel with: none.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: UI copy, suggested prompts, difficulty presets, reduced-motion and
+  readability settings, Playwright coverage for mobile and desktop viewports.
+  Avoids: adding new game types.
+  Shared-risk locks: visible UX strings and editor surfaces.
+  Dev server: port 3001.
+  Validation: Playwright desktop/mobile, component tests, full verification.
+  Working features update: deferred to S12.
+
+- Slice S12: Integration, working features, and release-readiness docs.
+  Status: serial final slice.
+  Depends on: S1 through S11 as selected for the release.
+  Parallel with: none.
+  Target base and PR base: `feat/arcade-game-creation-v1`.
+  Owns: `docs/product/working-features.md`, final plan updates, final
+  regression fixes discovered while validating the combined behavior.
+  Avoids: new feature scope.
+  Shared-risk locks: `docs/product/working-features.md`.
+  Dev server: port 3001 for final E2E.
+  Validation: `npm test`, `npm run lint`, `npx tsc --noEmit`, relevant
+  Playwright suites, manual smoke path.
+  Working features update: owns the combined update.
+
+## Surprises & Discoveries
+
+- Observation: the app already has more arcade functionality than the older
+  final architecture recommendation implied.
+  Evidence: `lib/starter-prompts/templateCatalog.ts` exposes
+  `pixi-catch-avoid-arcade`, `lib/starter-prompts/capabilityRegistry.ts` marks
+  `arcade-catch-avoid-loop` as `supported_now`, and `lib/game-engine/types.ts`
+  has `arcade-loop`, `arcadeObject`, `fallingMotion`, and `spawner`.
+
+- Observation: the current catch/avoid prompt interpretation is intentionally
+  narrow.
+  Evidence: `buildArcadeCatchAvoidSeed` in
+  `lib/starter-prompts/starterGeneration.ts` currently recognizes exact
+  examples rather than the broader arcade prompt family in the corpus.
+
+- Observation: full `npm test` cannot run in this worktree until local
+  Supabase test environment variables are configured.
+  Evidence: `npm test` failed before DB-backed suites ran because
+  `createAdminClient` threw "Missing NEXT_PUBLIC_SUPABASE_URL or
+  SUPABASE_SERVICE_ROLE_KEY"; the latest run reported 19 failed suites,
+  39 passed suites, and 390 passed tests before the environment-blocked suites
+  failed at import. `.env.local` is absent and `supabase` is not installed in
+  this shell.
+
+## Decision Log
+
+- Decision: build arcade functionality on the existing Pixi V1 game document
+  and runtime rather than a separate arcade engine.
+  Rationale: one engine keeps validation, versioning, Chatty operations,
+  generated asset approval, consent-aware logging, and safety checks in one
+  path.
+  Date/Author: 2026-06-09, Codex.
+
+- Decision: make catch/avoid the first polished arcade kit, then
+  dodge/collect survival, then safe soft-shooter waves.
+  Rationale: catch/avoid already exists and has the lowest complexity;
+  dodge/collect reuses most of the same systems; soft-shooter is the best
+  Galaga-like fit but adds projectiles, waves, and safe combat framing.
+  Date/Author: 2026-06-09, Codex.
+
+- Decision: defer Pac-Man-like maze chase until after grid validation and
+  simple patrol hazards exist.
+  Rationale: full Pac-Man-like behavior needs grid maps, pellet validation,
+  chase behavior, power states, and level layout validation, which should not
+  block the first arcade UX.
+  Date/Author: 2026-06-09, Codex.
+
+- Decision: keep the user experience chat-first and do not introduce a manual
+  arcade game-content editor.
+  Rationale: the product promise is that children direct Chatty and see bounded
+  validated changes. Manual controls should stay limited to play, retry,
+  restore, approve, and repair flows unless a later accepted plan changes that.
+  Date/Author: 2026-06-09, Codex.
+
+## Outcomes & Retrospective
+
+No implementation outcomes yet. This section must be updated after each major
+milestone and after the final integration PR completes review.
+
+## Context and Orientation
+
+Future Maker Studio uses Next.js for the app shell, React for editor UI, and a
+Pixi-based game engine for rendering and runtime behavior. A game document is a
+structured JSON-like object saved in Supabase through `game_documents` and
+`game_document_versions`. The game document is the source of truth for authored
+game content. Runtime play state, such as the current score or current lives in
+one play session, is separate from the authored document.
+
+Chatty is the child-facing assistant inside the editor. Chatty must not write
+arbitrary source code. It should produce bounded domain operations. A domain
+operation is a typed request such as "set arcade lives to 5" that the server
+converts into lower-level document operations, validates, saves as a new
+version, and logs. If validation fails, the saved document must remain
+unchanged.
+
+The New Game flow lives in `app/(app)/my-games/NewGameStarterModal.tsx` and
+server actions in `app/(app)/my-games/actions.ts`. Starter prompt
+classification and document generation live under `lib/starter-prompts/**`.
+The core game document types, validation, operations, runtime, and rendering
+live under `lib/game-engine/**`. The editor UI lives under
+`components/game-engine/**`. E2E tests live in `tests/e2e/**`.
+
+The current catch/avoid arcade model means: the player moves a catcher object,
+good objects fall into the field, bad objects also fall, touching a good object
+adds score, touching a bad object removes a life, reaching the win score
+completes the game, reaching zero lives ends the game, and retry resets runtime
+state without rewriting the authored document.
+
+The desired arcade V1 family means:
+
+- Catch/avoid: falling good and bad objects.
+- Dodge/collect survival: the player moves in a bounded field while hazards
+  move around and optional rewards are collected.
+- Safe soft-shooter waves: the player fires harmless projectiles such as
+  bubbles, paint, stars, or snowballs at simple incoming objects.
+- Maze/dot collector: the player collects dots or themed pickups in a simple
+  maze with patrol hazards, not full Pac-Man clone behavior.
+
+Every slice must keep parent-only auth, pseudonymization, COPPA-gated raw AI
+text, append-only events and consent records, encrypted safety trigger content,
+and generated-asset approval intact.
+
+## Desired User Experience
+
+The finished arcade experience should feel like this:
+
+1. On `/my-games`, the child opens New Game and types a natural prompt. The
+   prompt can be short, misspelled, theme-heavy, or reference a familiar genre.
+2. The app chooses the closest supported arcade starter kit without asking a
+   questionnaire. It asks one clarifying question only when two materially
+   different first games are equally likely or when the prompt cannot be safely
+   reduced.
+3. If the prompt is supported, the child lands in the editor with a playable
+   game and a child-facing summary such as "I made a space arcade game where
+   you move the rocket, catch moon cheese, avoid asteroids, and retry if you
+   lose all your hearts."
+4. If the prompt is too broad, unsupported, branded, social, or safety
+   sensitive, the app gives a constrained alternative or a safety block without
+   mutating a document.
+5. The editor shows Play and Chatty as the main controls. The child can play,
+   lose, retry, win, and return to editing.
+6. Chatty suggested prompts are arcade-aware: "make it easier," "add a heart,"
+   "make the falling things slower," "change the gems," "add a second round,"
+   or "make the hazards friendlier."
+7. Every accepted Chatty edit saves a new document version and shows what
+   changed. The child can restore an earlier version.
+8. Image generation remains approval-gated: generated sprites or backgrounds do
+   not become saved game assets until the child chooses Use this.
+9. The app logs structured outcomes tied to the active session without storing
+   raw child text when `ai_logging` consent is off.
+
+## Plan of Work
+
+Milestone 1 establishes evidence and routing. At the end, the codebase should
+have representative arcade fixtures for catch/avoid, dodge/collect,
+soft-shooter, maze/dot collector, and unsupported arcade-adjacent prompts. The
+capability registry and template catalog should clearly say which templates are
+available now and which are planned. This enables future agents to add behavior
+against a stable contract instead of arguing about priority again.
+
+Milestone 2 deepens catch/avoid creation. At the end, common prompt variants
+from the corpus should create playable catch/avoid games, not just exact
+strings. Examples include "a cloud catches raindrops and avoids lightning,"
+"catch tacos but avoid peppers," and "rocket gets moon cheese but avoids
+asteroids." The visible result is still one simple arcade scene, but it should
+preserve the child's theme in title, summary, player, collectible, hazard, and
+objective labels.
+
+Milestone 3 polishes the catch/avoid play loop. At the end, the runtime and
+canvas should make score, lives, win, game over, and retry obvious on desktop
+and mobile-sized viewports. Keyboard and touch or pointer control should feel
+fair. Younger children should get generous hitboxes and slower defaults.
+Older children should be able to ask for harder difficulty.
+
+Milestone 4 makes Chatty a credible arcade editor. At the end, Chatty should
+support arcade-specific patch prompts without replacing the whole game. The
+minimum edit set is lives, difficulty, spawn rate, player speed, timer, and
+themed object changes. Each edit should produce a clear summary and a new
+document version.
+
+Milestone 5 improves the New Game and editor UX around arcade. At the end, the
+New Game modal should show child-facing support feedback instead of raw
+technical classification details, and the editor should present arcade-aware
+suggested prompts and summaries. This is where the experience starts to feel
+like a product rather than an internal contract tester.
+
+Milestone 6 adds dodge/collect survival. At the end, prompts about dodging
+asteroids, laser walls, clouds, cubes, classroom fans, or similar moving
+hazards can become a playable field-survival game. This kit should reuse the
+arcade-loop score/lives/retry model but add moving hazards and optional
+collectibles that are not simply falling straight down.
+
+Milestone 7 adds arcade asset personalization. At the end, a child can ask for
+safe visual changes to the player, collectible, hazard, or background, approve
+or reject generated previews, and see accepted assets fit the arcade scene.
+This must reuse the existing private preview, Use this, Try again, Cancel,
+promotion, and cleanup flow.
+
+Milestone 8 adds safe soft-shooter waves. At the end, Galaga-like prompts can
+be transformed into a safe original game where the player shoots harmless
+projectiles at incoming objects or targets. The game should avoid realistic
+weapons, injury, or punitive framing. It should support waves, cooldowns, hit
+effects, score, lives, retry, and clear child-facing language.
+
+Milestone 9 adds the smaller maze/dot collector. At the end, Pac-Man-like
+requests can become an original dot-collector maze with simple patrol hazards.
+This is not a clone and should not include complex enemy AI at first. The first
+version should prove grid validation, pickups, simple hazards, and retry.
+
+Milestone 10 integrates, documents, and verifies the whole arcade V1
+experience. At the end, `docs/product/working-features.md` should explain the
+post-merge arcade behavior and how to test it. The final integration PR should
+be reviewed and left open for Tony before any merge to `main`.
+
+## Concrete Steps
+
+Before implementation, create the integration branch:
+
+    cd C:\Users\Tony Passavanti\.codex\worktrees\bc80\future-maker-app
+    git fetch origin
+    git switch main
+    git pull --ff-only
+    git switch -c feat/arcade-game-creation-v1
+
+For each implementation slice, create a slice branch from the integration
+branch. Example:
+
+    git switch feat/arcade-game-creation-v1
+    git pull --ff-only
+    git switch -c feat/arcade-catch-avoid-prompts
+
+Each code slice must begin with the `AGENTS.md` slice plan:
+
+- Behavior: one sentence with one behavior.
+- Zone: 1 pure logic, 2 DB, 3 UI, or 4 auth.
+- Test level: unit, integration, or E2E.
+- First failing test: file path and test name.
+- Why it fails now: missing code path.
+- Out of scope.
+- Files likely to change.
+
+The usual red/green/refactor loop applies. For docs-only edits, tests are
+exempt but `git diff --check` still runs. For non-documentation changes, run a
+local Codex code review before committing, then use the GitHub PR reviewer loop
+after pushing.
+
+## Slice Details
+
+S1 enables reliable planning. Add arcade fixture prompts that represent
+catch/avoid, dodge/collect, soft-shooter, maze/dot collector, flappy/runner,
+physics toy, leaderboard/social, and voice-chat cases. Keep exact prompt text
+copied from `docs/Planning/starter-prompt-research/prompts/all-prompts.md`.
+Update template and capability tests so only the current catch/avoid kit is
+available now, while planned kits are explicit and cannot be selected for
+`supported_now` plans.
+
+S2 enables broader creation of the first arcade kit. Extend
+`buildArcadeCatchAvoidSeed` or replace it with a small deterministic extractor
+that recognizes common catch/avoid phrasing without becoming a general AI
+planner. It should extract a player label, good object label, bad object label,
+theme label, and objective label. When it is unsure, it should return a
+retryable classification rather than inventing a misleading game.
+
+S3 enables a better first play. Improve the runtime and canvas UX for the
+existing catch/avoid loop. Verify that score and lives update, spawned objects
+are readable, retry works by keyboard and visible control where appropriate,
+and the canvas does not overlap UI on small screens. This slice should also
+define fairness caps for age bands, such as lower starting speed and larger
+hitboxes for ages 5-7.
+
+S4 enables chat-only arcade editing. Add or harden domain operations for the
+edits kids naturally ask for: set lives, set difficulty, set spawn rate, set
+timer, make player faster or slower, change collectible label or asset, change
+hazard label or asset, and add an arcade checkpoint only when the selected
+template supports it. Reject operations that would corrupt the game, such as
+avoid objects awarding score or catch objects removing lives.
+
+S5 enables product-quality creation feedback. Replace technical classification
+output in the New Game modal with child-facing support feedback. Keep technical
+data in tests and logs, not as the primary child UI. Add arcade-aware suggested
+prompts in `PixiChattyPanel` when `document.metadata.template` is an arcade
+template. Add an E2E test for creating an arcade game, playing it, editing it
+with Chatty, and seeing the version history update.
+
+S6 enables learning from play without over-collecting. Add minimal structured
+play outcome metadata such as template ID, completed true/false, retry count,
+final score, lives remaining, and elapsed play time. Do not store raw prompts
+unless `ai_logging` allows it. If existing `events` payloads can carry this
+metadata safely, do not add a migration. If a migration becomes necessary,
+pause and update this plan with the schema design before implementation.
+
+S7 enables the second arcade kit. Add a `pixi-dodge-collect-arcade` planned
+then available template and `arcade-dodge-collect-loop` capability. Extend the
+game document and runtime with bounded moving hazards or patrol motion. Keep
+the first version to one field, one player, one collectible type, one hazard
+type, lives, retry, and optional win score or survival timer.
+
+S8 enables arcade visual personalization. Add asset role handling for
+`arcade-player-object`, `collectible`, `hazard`, `projectile`, `effect`, and
+`background` where needed. Use generated image previews only behind the
+existing approve/retry/cancel gate. Normalize accepted assets so their
+dimensions, anchor assumptions, and style contract fit `pixi-overhead-arcade-v1`.
+
+S9 enables Galaga-like requests safely. Add a `pixi-soft-shooter-arcade`
+template and `arcade-soft-shooter-loop` capability. Introduce harmless
+projectiles, cooldowns, target hit outcomes, simple waves, and safe copy. The
+first implementation should support one projectile type and one incoming
+object type. It should not include real weapons, enemy injury, online
+leaderboards, or complex boss phases.
+
+S10 enables a smaller Pac-Man-like substitute. Add a
+`pixi-maze-dot-collector` template and `arcade-maze-dot-loop` capability.
+Represent the maze as validated grid or terrain data with clear walkable and
+blocked cells. Add pellets or themed pickups, simple patrol hazards, and retry.
+Do not implement full chase/scatter AI, exact Pac-Man layouts, or power-state
+copying in V1.
+
+S11 enables age-fit polish. Tune difficulty, copy, hitboxes, animation intensity,
+sound toggles, reduced motion, readable colors, and suggested prompts by age
+band. Ensure older children can ask for more precision without seeing raw JSON
+or code. Ensure younger children get short summaries and forgiving defaults.
+
+S12 enables release readiness. Update `docs/product/working-features.md`,
+refresh this ExecPlan with actual outcomes, run full verification, manually
+exercise the demo flow, open the final integration PR to `main`, complete the
+review loop, and leave the PR unmerged for Tony.
+
+## Validation and Acceptance
+
+Every code slice must run the targeted test that was red first, then the
+verification commands required by the repo unless the slice plan explicitly
+justifies a narrower docs-only validation.
+
+Common commands:
+
+    npm test
+    npm run lint
+    npx tsc --noEmit
+    git diff --check
+
+Focused starter prompt command:
+
+    npx vitest run lib/starter-prompts/fixtures.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts
+
+Focused game engine commands will vary by slice, but typical examples are:
+
+    npx vitest run lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts lib/game-engine/GameRenderer.test.ts
+    npx vitest run lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/logging.test.ts
+
+For UI slices, start the dev server on a slice-specific port and run Playwright:
+
+    npm run dev -- -p 3001
+    npx playwright test tests/e2e/arcade-starter.spec.ts
+
+Overall acceptance for arcade V1:
+
+- A supported catch/avoid prompt creates a playable arcade game from the New
+  Game modal.
+- The game opens in the editor and can be played immediately.
+- Score, lives, win, game-over, and retry are visible and correct.
+- Chatty can make bounded arcade edits without replacing the whole game.
+- Every accepted edit saves a new document version and can be restored.
+- Unsupported or unsafe arcade-adjacent prompts return constrained or blocked
+  responses without mutating a saved document.
+- Generated arcade assets require approval before they affect the saved game.
+- Play events and AI interactions remain pseudonymized and consent-aware.
+- The app passes `npm test`, `npm run lint`, `npx tsc --noEmit`, and the
+  arcade E2E test suite selected for the release.
+
+## Idempotence and Recovery
+
+All implementation slices should be additive and retryable. If a generated
+starter plan is invalid, the server must return validation guidance without
+creating or mutating a saved document. If saving a new project fails after
+inserting the project row, `app/(app)/my-games/actions.ts` already follows the
+pattern of deleting the incomplete project; preserve that behavior.
+
+Do not run destructive git commands. Do not reset or discard user work. If
+parallel slices collide on a shared-risk file, stop and update this ExecPlan
+before continuing. If a slice discovers that a database migration is required,
+pause, add a migration-specific slice with Zone 2 integration tests, and
+serialize that work.
+
+If a planned arcade template proves too complex, keep the previous template
+stable and mark the new template as planned or deferred in
+`lib/starter-prompts/templateCatalog.ts` and
+`lib/starter-prompts/capabilityRegistry.ts`. Do not expose a template as
+available until generation, validation, runtime, rendering, Chatty copy, and
+tests all work.
+
+## Interfaces and Dependencies
+
+No new npm dependency is planned. Use existing Next.js, React, Pixi, Vitest,
+Playwright, Supabase, and shadcn/lucide tooling.
+
+Expected template IDs by the end of the initiative:
+
+- `pixi-catch-avoid-arcade`: available first and hardened.
+- `pixi-dodge-collect-arcade`: available after S7.
+- `pixi-soft-shooter-arcade`: available after S9.
+- `pixi-maze-dot-collector`: available after S10 if included in V1.
+
+Expected capability IDs:
+
+- `arcade-catch-avoid-loop`: already supported now.
+- `arcade-dodge-collect-loop`: planned, then supported now after S7.
+- `arcade-soft-shooter-loop`: planned, then supported now after S9.
+- `arcade-maze-dot-loop`: planned, then supported now after S10.
+
+Expected game document direction:
+
+- Extend the existing `arcade-loop` system instead of adding a parallel
+  arcade-only document root.
+- Add new arcade modes only when each mode has validation and runtime behavior.
+- Keep authored document state separate from runtime play state.
+- Keep generated asset references limited to bundled, shared warehouse, or
+  approved project-generated assets.
+
+Expected Chatty operation direction:
+
+- Domain operations remain bounded and typed.
+- The server converts domain operations into validated document operations.
+- Invalid operation batches do not mutate saved documents.
+- Operation summaries stay child-facing and avoid raw schema terms.
+
+## Artifacts and Notes
+
+The prompt corpus evidence lives in
+`docs/Planning/starter-prompt-research/arcade-first-priority-audit.md`.
+
+Key current code paths:
+
+    lib/starter-prompts/templateCatalog.ts
+    lib/starter-prompts/capabilityRegistry.ts
+    lib/starter-prompts/starterGeneration.ts
+    lib/game-engine/types.ts
+    lib/game-engine/document.ts
+    lib/game-engine/runtime.ts
+    lib/game-engine/GameRenderer.ts
+    components/game-engine/GameCanvas.tsx
+    components/game-engine/PixiChattyPanel.tsx
+    app/(app)/my-games/NewGameStarterModal.tsx
+    app/(app)/my-games/actions.ts
+    app/(app)/games/[id]/actions.ts
+
+Revision note, 2026-06-09: Initial ExecPlan created to turn the arcade-first
+research decision into an implementation roadmap with slice order,
+parallelization, validation gates, and user-visible acceptance criteria.

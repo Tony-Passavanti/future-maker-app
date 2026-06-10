@@ -47,6 +47,37 @@ export const STARTER_TEMPLATE_CATALOG = [
     ],
   },
   {
+    id: "pixi-dodge-collect-arcade",
+    name: "Pixi Dodge/Collect Arcade",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["arcade-action"],
+    capabilityIds: ["arcade-dodge-collect-loop"],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a small arcade game where the player dodges moving hazards, collects optional rewards, and survives to a clear goal.",
+    constraints: [
+      "Not available for live generation until moving hazards and survival goals exist.",
+      "Use the catch/avoid arcade starter as the current substitute.",
+    ],
+  },
+  {
+    id: "pixi-flappy-runner-arcade",
+    name: "Pixi Flappy/Runner Arcade",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["arcade-action"],
+    capabilityIds: ["arcade-flappy-runner-loop"],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a small timing arcade game where the player flies, hops, or switches lanes through obstacles and earns score.",
+    constraints: [
+      "Not available for live generation until side-scroll motion and timing obstacle rules exist.",
+      "Use the catch/avoid arcade starter as the current substitute.",
+      "Does not copy protected runner or flappy game layouts.",
+    ],
+  },
+  {
     id: "pixi-key-door-story-puzzle",
     name: "Pixi Key-Door Story Puzzle",
     availability: "available",
@@ -70,16 +101,59 @@ export const STARTER_TEMPLATE_CATALOG = [
     ],
   },
   {
+    id: "pixi-maze-dot-collector",
+    name: "Pixi Maze Dot Collector",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["arcade-action"],
+    capabilityIds: ["arcade-maze-dot-loop"],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a small maze arcade game where the player collects dots or themed pickups while avoiding simple patrol hazards.",
+    constraints: [
+      "Not available for live generation until grid validation and patrol hazards exist.",
+      "Use the catch/avoid arcade starter as the current substitute.",
+      "Does not copy protected maze layouts or full chase behavior.",
+    ],
+  },
+  {
+    id: "pixi-physics-toy-arcade",
+    name: "Pixi Physics Toy Arcade",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["arcade-action"],
+    capabilityIds: ["arcade-physics-toy-loop"],
+    ageBands: ["8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a small arcade physics toy with bounded aiming, balancing, grabbing, or bouncing rules.",
+    constraints: [
+      "Not available for live generation until bounded physics and fairness validation exist.",
+      "Use the catch/avoid arcade starter as the current substitute.",
+      "Keeps physics small and predictable rather than simulating an open sandbox.",
+    ],
+  },
+  {
+    id: "pixi-soft-shooter-arcade",
+    name: "Pixi Soft-Shooter Arcade",
+    availability: "planned",
+    engine: "pixi-top-down-v1",
+    categoryIds: ["arcade-action"],
+    capabilityIds: ["arcade-soft-shooter-loop"],
+    ageBands: ["5-7", "8-10", "11-13", "14-17"],
+    summaryPattern:
+      "Make a small safe arcade shooter where the player fires harmless projectiles at incoming objects and clears simple waves.",
+    constraints: [
+      "Not available for live generation until projectiles, waves, and safe hit outcomes exist.",
+      "Use the catch/avoid arcade starter as the current substitute.",
+      "Must avoid realistic weapons, injury, gore, and punitive framing.",
+    ],
+  },
+  {
     id: "pixi-top-down-adventure",
     name: "Pixi Top-Down Adventure",
     availability: "available",
     engine: "pixi-top-down-v1",
-    categoryIds: [
-      "arcade-action",
-      "platformer-obstacle",
-      "puzzle-logic",
-      "story-adventure-rpg",
-    ],
+    categoryIds: ["platformer-obstacle", "puzzle-logic", "story-adventure-rpg"],
     capabilityIds: [
       "pixi-basic-collection",
       "pixi-basic-interaction",

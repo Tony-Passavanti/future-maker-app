@@ -29,6 +29,30 @@ Ages 11-13 often ask for more formal game-maker behavior. They want high scores,
 
 Ages 14-17 provide fewer prompts in this category but push complexity. They ask for neon dodge games, delivery drones, polarity switching, physics-rich claw machines, accessibility options, trick controls, challenge lanes, cosmetic rewards, tactical grids, and safe top-down variants of more complex multiplayer/action games. They will notice shallow mechanics and need clear constraints rather than babyish simplification.
 
+## Arcade-First Priority Update
+
+The 2026-06-09 corpus audit confirms that arcade action should be the first
+fully fleshed starter-game family. Arcade action is 389 of 1500 prompts, or
+25.9 percent, and leads the 5-7, 8-10, and 11-13 age bands.
+
+The implementation priority should be:
+
+1. Catch/avoid hardening. This starts from the existing
+   `pixi-catch-avoid-arcade` template and `arcade-catch-avoid-loop`
+   capability.
+2. Dodge/collect survival. This reuses movement, collision, score, lives,
+   hazards, spawners, and difficulty without requiring projectiles or maze AI.
+3. Safe soft-shooter waves. This is the best Galaga-like fit, but it needs
+   projectile rules, waves, cooldowns, and safe combat framing.
+4. Snake/maze/dot collector. This is the Pac-Man-like path, but should wait
+   for grid validation and simple hazard routines.
+5. Flappy/runner, brick-breaker, and physics/carnival toys. These are valuable
+   later slices because they need side-view feel, paddle physics, or more
+   specialized motion tuning.
+
+Top-down adventure remains a follow-on family on the same Pixi V1 foundation,
+not the first fully fleshed game type.
+
 ## Required Product Behaviors
 
 - Convert a vague starter prompt into a playable arcade draft without asking for details unless the request is unsafe, impossible, or internally blocking.
@@ -149,18 +173,20 @@ The schema should favor reusable verbs such as `move`, `jump`, `collect`, `avoid
 
 ## Proposed Implementation Slices
 
-1. Arcade template vocabulary and document schema: define the bounded arcade loop types, entities, rules, spawners, scoring, controls, accessibility settings, and validation rules.
-2. Catch/avoid vertical slice: generate a playable game from a prompt like "catch stars but avoid rocks," including scoring, hearts, retry, and save/version behavior.
-3. Chatty arcade create operation: add structured prompt-to-document creation for a new arcade game with safe defaults and concise explanation.
-4. Chatty arcade patch operations: support small edits for speed, lives, player theme, collectibles, hazards, score rule, and level difficulty without replacing the game.
-5. Runtime input and collision foundation: implement reusable keyboard/touch input, collision groups, simple physics, pause/retry, and deterministic spawners.
-6. Asset pipeline integration: generate player, collectible, hazard, and background image previews with approve/retry and document-safe asset normalization.
-7. Difficulty and accessibility controls: add easy mode, reduced motion, sound toggle, readable color choices, large hitbox option, and instruction read-aloud hooks.
-8. Version history and undo: expose before/after summaries, undo/redo, restore version, and "what changed" explanations.
-9. Additional arcade templates: add flappy, snake, breakout, dodge survival, tap target, top-down soft shooter, stacker, and slingshot as separate small slices.
-10. Scope constraint responses: add safe fallback handling for multiplayer, voice chat, VR, 3D, infinite generation, and brand-clone requests.
-11. Playtest telemetry: log minimal pseudonymized play outcomes tied to sessions so difficulty and completion can be evaluated without raw text.
-12. Parent-approved sharing preview: only after the core arcade loop is stable, add a constrained private share path if aligned with broader product plans.
+1. Catch/avoid prompt coverage: broaden fixtures and interpretation for falling collectibles and hazards beyond the current narrow examples.
+2. Catch/avoid UX hardening: polish score, lives, retry, touch/keyboard feel, difficulty defaults, child-facing summaries, and play telemetry.
+3. Arcade create operation hardening: ensure Chatty creates arcade documents through structured operations with safe defaults and concise explanation.
+4. Arcade patch operations: support small edits for speed, lives, player theme, collectibles, hazards, score rule, and level difficulty without replacing the game.
+5. Dodge/collect survival template: add moving hazards, optional rewards, survival goals, and bounded difficulty scaling.
+6. Runtime input and collision foundation: keep reusable keyboard/touch input, collision groups, pause/retry, deterministic spawners, and simple motion shared across arcade kits.
+7. Asset pipeline integration: generate player, collectible, hazard, and background image previews with approve/retry and document-safe asset normalization.
+8. Difficulty and accessibility controls: add easy mode, reduced motion, sound toggle, readable color choices, large hitbox option, and instruction read-aloud hooks.
+9. Safe soft-shooter waves: add non-graphic projectiles, waves, cooldowns, hit outcomes, and safe encounter framing for Galaga-like requests.
+10. Snake/maze/dot collector: add grid or maze validation, pickups, simple patrol hazards, and clear fallback language for full Pac-Man-like requests.
+11. Additional arcade templates: add flappy/runner, brick-breaker, tap target, stacker, slingshot, and physics toys as separate small slices.
+12. Scope constraint responses: add safe fallback handling for multiplayer, voice chat, VR, 3D, infinite generation, and brand-clone requests.
+13. Playtest telemetry: log minimal pseudonymized play outcomes tied to sessions so difficulty and completion can be evaluated without raw text.
+14. Parent-approved sharing preview: only after the core arcade loop is stable, add a constrained private share path if aligned with broader product plans.
 
 ## Validation Strategy
 
