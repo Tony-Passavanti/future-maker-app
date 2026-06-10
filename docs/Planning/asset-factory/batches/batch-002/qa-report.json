@@ -1,0 +1,279 @@
+{
+  "batchId": "batch-002",
+  "reviewedAt": "2026-06-06T14:38:51.986Z",
+  "fixtureData": false,
+  "notes": [
+    "Real asset-factory run using Codex built-in image generation and local normalization only.",
+    "All 14 assets passed file, dimension, transparency, provenance, credential-boundary, and contact-sheet QA.",
+    "The coral-cove-diver-01 generated source columns placed front/down before back/up; normalization remapped those columns to semantic engine direction names before QA acceptance.",
+    "Commercial/public rights and licensing review remains required before launch."
+  ],
+  "results": [
+    {
+      "assetId": "coral-cove-diver-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "coral-cove-guide-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "turtle-companion-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "reef-helper-crab-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "pearl-shell-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "tide-door-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "coral-lantern-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "reef-lagoon-tileset-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "bubble-submarine-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "air-bubble-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "jellyfish-hazard-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "bubble-pop-effect-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "reef-depth-bg-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    },
+    {
+      "assetId": "oxygen-tank-icon-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "findings": [],
+      "retryInstructions": []
+    }
+  ]
+}

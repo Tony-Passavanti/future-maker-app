@@ -12,6 +12,12 @@ const GAME_ENGINE_SAMPLE_ROOT = "/game-engine-samples";
 const BUNDLED_PIXI_ADVENTURE_PACK_ID = "first-pixi-forest";
 const BUNDLED_PIXI_ADVENTURE_STYLE_CONTRACT =
   "pixi-top-down-adventure-v1" satisfies SharedAssetStyleContract;
+const MOON_GARDEN_ADVENTURE_PACK_ID = "moon-garden-adventure-pack";
+const CORAL_COVE_ADVENTURE_PACK_ID = "coral-cove-adventure-pack";
+const STAR_CATCHER_ARCADE_PACK_ID = "star-catcher-arcade-pack";
+const BUBBLE_REEF_ARCADE_PACK_ID = "bubble-reef-arcade-pack";
+const ASSET_FACTORY_OVERHEAD_ARCADE_STYLE_CONTRACT =
+  "pixi-overhead-arcade-v1" satisfies SharedAssetStyleContract;
 
 const playerAnimationStates = ["idle", "walk", "jump", "crouch"] as const;
 const playerAnimationDirections = [
@@ -41,7 +47,7 @@ export type BundledAssetCatalogEntry = SharedAssetCatalogEntry & {
 
 type InternalBundledAssetCatalogEntry = Omit<
   BundledAssetCatalogEntry,
-  "packId" | "styleContract"
+  "styleContract"
 >;
 
 type SimpleCatalogAssetDefinition = {
@@ -50,6 +56,9 @@ type SimpleCatalogAssetDefinition = {
   roles: BundledAssetRole[];
   tags: string[];
   aliases: string[];
+  animations?: GameAsset["animations"];
+  packId?: string;
+  style?: string;
   defaultSize: Size2;
   defaultAnchor: Vector2;
 };
@@ -126,6 +135,22 @@ const waterTiles = [
   "water-corner-sw",
 ] as const;
 
+const crystalPondTiles = [
+  "crystal-pond-water-01",
+  "crystal-pond-bank-n",
+  "crystal-pond-bank-e",
+  "crystal-pond-bank-s",
+  "crystal-pond-bank-w",
+] as const;
+
+const reefLagoonTiles = [
+  "reef-lagoon-water-01",
+  "reef-lagoon-bank-n",
+  "reef-lagoon-bank-e",
+  "reef-lagoon-bank-s",
+  "reef-lagoon-bank-w",
+] as const;
+
 export const bundledStarterAssetIds = [
   "hero-sprite",
   "gem-01",
@@ -151,6 +176,290 @@ export const bundledStarterAssetIds = [
 export type BundledStarterAssetId = (typeof bundledStarterAssetIds)[number];
 
 const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
+  {
+    id: "star-seed-01",
+    src: bundledAssetPath("items/star-seed-01.png"),
+    roles: ["collectible"],
+    tags: ["star", "seed", "collectible", "magic", "quest", "moon", "garden"],
+    aliases: ["star seed", "magic seed", "quest seed", "collectible"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 28, height: 28 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+  },
+  {
+    id: "moon-garden-helper-01",
+    src: bundledAssetPath("characters/moon-garden-helper-01/idle/down.png"),
+    roles: ["npc"],
+    tags: ["gardener", "helper", "npc", "garden", "friendly", "moon"],
+    aliases: ["gardener", "guide", "helper"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/moon-garden-helper-01/idle/down.png"),
+    ),
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 44, height: 52 },
+    defaultAnchor: { x: 0.5, y: 1 },
+  },
+  {
+    id: "lunar-fox-companion-01",
+    src: bundledAssetPath("characters/lunar-fox-companion-01/idle/down.png"),
+    roles: ["npc"],
+    tags: ["fox", "animal", "companion", "moon", "npc", "garden", "friendly"],
+    aliases: ["lunar fox", "fox companion", "animal helper", "moon fox"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/lunar-fox-companion-01/idle/down.png"),
+    ),
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 44, height: 38 },
+    defaultAnchor: { x: 0.5, y: 1 },
+  },
+  {
+    id: "garden-helper-robot-01",
+    src: bundledAssetPath("characters/garden-helper-robot-01/idle/down.png"),
+    roles: ["npc"],
+    tags: ["robot", "helper", "npc", "garden", "friendly", "moon"],
+    aliases: ["garden robot", "robot helper", "friendly robot", "helper bot"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/garden-helper-robot-01/idle/down.png"),
+    ),
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 42, height: 48 },
+    defaultAnchor: { x: 0.5, y: 1 },
+  },
+  {
+    id: "moon-flower-01",
+    src: bundledAssetPath("map/props/plants/moon-flower-01.png"),
+    roles: ["prop"],
+    tags: ["flower", "moon", "garden", "scenery", "glow", "plant", "glowing"],
+    aliases: ["moon flower", "glowing flower", "garden flower", "flower"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 40, height: 44 },
+    defaultAnchor: { x: 0.5, y: 1 },
+  },
+  {
+    id: "moon-gate-01",
+    src: bundledAssetPath("map/props/structures/moon-gate-01.png"),
+    roles: ["prop"],
+    tags: [
+      "gate",
+      "moon",
+      "portal",
+      "goal",
+      "interactable",
+      "garden",
+      "structure",
+    ],
+    aliases: ["moon gate", "portal", "goal gate", "garden gate"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 96, height: 128 },
+    defaultAnchor: { x: 0.5, y: 1 },
+  },
+  {
+    id: "falling-star-01",
+    src: bundledAssetPath("arcade/collectibles/falling-star-01.png"),
+    roles: ["collectible"],
+    tags: ["star", "falling", "collectible", "score", "arcade", "catch"],
+    aliases: [
+      "falling star",
+      "score star",
+      "catch star",
+      "star",
+      "catchable star",
+    ],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 34, height: 34 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+  },
+  {
+    id: "falling-rock-01",
+    src: bundledAssetPath("arcade/hazards/falling-rock-01.png"),
+    roles: ["hazard"],
+    tags: ["rock", "falling", "hazard", "avoid", "arcade", "obstacle"],
+    aliases: ["falling rock", "avoid rock", "hazard rock", "rock", "hazard"],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 42, height: 42 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+  },
+  {
+    id: "soft-starfield-bg-01",
+    src: bundledAssetPath("arcade/backgrounds/soft-starfield-bg-01.png"),
+    roles: ["background"],
+    tags: [
+      "starfield",
+      "background",
+      "night",
+      "arcade",
+      "sky",
+      "space",
+      "soft",
+    ],
+    aliases: [
+      "starfield",
+      "night sky",
+      "arcade background",
+      "space background",
+      "stars",
+    ],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 640, height: 480 },
+    defaultAnchor: { x: 0, y: 0 },
+  },
+  {
+    id: "life-heart-icon-01",
+    src: bundledAssetPath("arcade/ui/life-heart-icon-01.png"),
+    roles: ["ui-icon"],
+    tags: ["life", "heart", "hud", "icon", "arcade"],
+    aliases: ["life icon", "heart icon", "hud heart"],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 24, height: 24 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+  },
+  {
+    id: "pearl-shell-01",
+    src: bundledAssetPath("items/pearl-shell-01.png"),
+    roles: ["collectible"],
+    tags: ["pearl", "shell", "collectible", "reef", "quest", "coral"],
+    aliases: ["pearl shell", "shell collectible", "quest shell"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 28, height: 28 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+  },
+  {
+    id: "coral-cove-guide-01",
+    src: bundledAssetPath("characters/coral-cove-guide-01/idle/down.png"),
+    roles: ["npc"],
+    tags: ["guide", "marine", "npc", "reef", "friendly", "coral"],
+    aliases: ["marine guide", "reef guide", "cove guide"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/coral-cove-guide-01/idle/down.png"),
+    ),
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 44, height: 52 },
+    defaultAnchor: { x: 0.5, y: 1 },
+  },
+  {
+    id: "turtle-companion-01",
+    src: bundledAssetPath("characters/turtle-companion-01/idle/down.png"),
+    roles: ["npc"],
+    tags: ["turtle", "animal", "companion", "reef", "npc", "friendly"],
+    aliases: ["sea turtle", "turtle companion", "reef companion"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/turtle-companion-01/idle/down.png"),
+    ),
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 44, height: 38 },
+    defaultAnchor: { x: 0.5, y: 1 },
+  },
+  {
+    id: "reef-helper-crab-01",
+    src: bundledAssetPath("characters/reef-helper-crab-01/idle/down.png"),
+    roles: ["npc"],
+    tags: ["crab", "animal", "helper", "reef", "npc", "friendly"],
+    aliases: ["helper crab", "reef crab", "crab NPC"],
+    animations: createIdleDownAnimation(
+      bundledAssetPath("characters/reef-helper-crab-01/idle/down.png"),
+    ),
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 44, height: 36 },
+    defaultAnchor: { x: 0.5, y: 1 },
+  },
+  {
+    id: "tide-door-01",
+    src: bundledAssetPath("map/props/structures/tide-door-01.png"),
+    roles: ["prop"],
+    tags: ["door", "coral", "arch", "goal", "interactable", "reef"],
+    aliases: ["tide door", "coral door", "reef gate"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 96, height: 128 },
+    defaultAnchor: { x: 0.5, y: 1 },
+  },
+  {
+    id: "coral-lantern-01",
+    src: bundledAssetPath("map/props/plants/coral-lantern-01.png"),
+    roles: ["prop"],
+    tags: ["coral", "lantern", "reef", "scenery", "glow"],
+    aliases: ["coral lantern", "reef lantern", "glowing coral"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 40, height: 44 },
+    defaultAnchor: { x: 0.5, y: 1 },
+  },
+  {
+    id: "air-bubble-01",
+    src: bundledAssetPath("arcade/collectibles/air-bubble-01.png"),
+    roles: ["collectible"],
+    tags: ["bubble", "air", "collectible", "score", "arcade", "reef"],
+    aliases: ["air bubble", "score bubble", "oxygen bubble"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 34, height: 34 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+  },
+  {
+    id: "jellyfish-hazard-01",
+    src: bundledAssetPath("arcade/hazards/jellyfish-hazard-01.png"),
+    roles: ["hazard"],
+    tags: ["jellyfish", "hazard", "avoid", "reef", "arcade"],
+    aliases: ["jellyfish", "avoid jellyfish", "reef hazard"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 42, height: 42 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+  },
+  {
+    id: "reef-depth-bg-01",
+    src: bundledAssetPath("arcade/backgrounds/reef-depth-bg-01.png"),
+    roles: ["background"],
+    tags: ["reef", "background", "ocean", "arcade", "water"],
+    aliases: ["reef depth", "underwater background", "arcade reef background"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 640, height: 480 },
+    defaultAnchor: { x: 0, y: 0 },
+  },
+  {
+    id: "oxygen-tank-icon-01",
+    src: bundledAssetPath("arcade/ui/oxygen-tank-icon-01.png"),
+    roles: ["ui-icon"],
+    tags: ["oxygen", "hud", "icon", "arcade", "reef"],
+    aliases: ["oxygen icon", "tank icon", "hud tank"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 24, height: 24 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+  },
+  ...crystalPondTiles.map((id) =>
+    createTerrainTileDefinition(
+      id,
+      `map/tiles/crystal-pond/${id}.png`,
+      ["crystal", "pond", "water", "moon", "garden"],
+      "pixi-top-down-adventure-v1",
+      MOON_GARDEN_ADVENTURE_PACK_ID,
+    ),
+  ),
+  ...reefLagoonTiles.map((id) =>
+    createTerrainTileDefinition(
+      id,
+      `map/tiles/reef-lagoon/${id}.png`,
+      ["reef", "lagoon", "water", "coral", "cove"],
+      "pixi-top-down-adventure-v1",
+      CORAL_COVE_ADVENTURE_PACK_ID,
+    ),
+  ),
   {
     id: "gem-01",
     src: sampleAssetPath("gem.png"),
@@ -270,10 +579,15 @@ const bundledCatalogAssets: Record<string, GameAsset> = {
     "girl-avatar-sprite",
     "characters/girl-avatar",
   ),
+  "coral-cove-diver-01": createPlayerAsset(
+    "coral-cove-diver-01",
+    "characters/coral-cove-diver-01",
+    "up",
+  ),
   ...Object.fromEntries(
     simpleCatalogAssetDefinitions.map((definition) => [
       definition.id,
-      createImageAsset(definition.id, definition.src),
+      createImageAsset(definition.id, definition.src, definition.animations),
     ]),
   ),
   "treasure-chest-closed": createImageAsset(
@@ -296,6 +610,96 @@ const bundledCatalogAssets: Record<string, GameAsset> = {
     "forest-ground-tile",
     bundledAssetPath("map/tiles/ground/forest-floor-01.png"),
   ),
+  "star-catcher-basket-01": createAnimatedImageAsset(
+    "star-catcher-basket-01",
+    bundledAssetPath("arcade/players/star-catcher-basket-01/idle.png"),
+    [
+      {
+        name: "idle",
+        frames: [
+          bundledAssetPath("arcade/players/star-catcher-basket-01/idle.png"),
+        ],
+        frameDurationMs: 160,
+      },
+      {
+        name: "catch",
+        frames: [1, 2].map((frame) =>
+          bundledAssetPath(
+            `arcade/players/star-catcher-basket-01/catch/${frame}.png`,
+          ),
+        ),
+        frameDurationMs: 120,
+      },
+      {
+        name: "hit",
+        frames: [1, 2].map((frame) =>
+          bundledAssetPath(
+            `arcade/players/star-catcher-basket-01/hit/${frame}.png`,
+          ),
+        ),
+        frameDurationMs: 120,
+      },
+    ],
+  ),
+  "bubble-submarine-01": createAnimatedImageAsset(
+    "bubble-submarine-01",
+    bundledAssetPath("arcade/players/bubble-submarine-01/idle.png"),
+    [
+      {
+        name: "idle",
+        frames: [
+          bundledAssetPath("arcade/players/bubble-submarine-01/idle.png"),
+        ],
+        frameDurationMs: 160,
+      },
+      {
+        name: "collect",
+        frames: [1, 2].map((frame) =>
+          bundledAssetPath(
+            `arcade/players/bubble-submarine-01/collect/${frame}.png`,
+          ),
+        ),
+        frameDurationMs: 120,
+      },
+      {
+        name: "hit",
+        frames: [1, 2].map((frame) =>
+          bundledAssetPath(
+            `arcade/players/bubble-submarine-01/hit/${frame}.png`,
+          ),
+        ),
+        frameDurationMs: 120,
+      },
+    ],
+  ),
+  "sparkle-catch-effect-01": createAnimatedImageAsset(
+    "sparkle-catch-effect-01",
+    bundledAssetPath("arcade/effects/sparkle-catch-effect-01/1.png"),
+    [
+      {
+        name: "sparkle",
+        frames: [1, 2, 3, 4].map((frame) =>
+          bundledAssetPath(
+            `arcade/effects/sparkle-catch-effect-01/${frame}.png`,
+          ),
+        ),
+        frameDurationMs: 80,
+      },
+    ],
+  ),
+  "bubble-pop-effect-01": createAnimatedImageAsset(
+    "bubble-pop-effect-01",
+    bundledAssetPath("arcade/effects/bubble-pop-effect-01/1.png"),
+    [
+      {
+        name: "pop",
+        frames: [1, 2, 3, 4].map((frame) =>
+          bundledAssetPath(`arcade/effects/bubble-pop-effect-01/${frame}.png`),
+        ),
+        frameDurationMs: 80,
+      },
+    ],
+  ),
 };
 
 const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
@@ -305,6 +709,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["player-character"],
     tags: ["hero", "character", "player", "kid", "top-down", "forest"],
     aliases: ["character", "avatar", "hero", "kid", "player"],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -344,7 +749,37 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
       "kid",
       "child avatar",
     ],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
+    defaultSize: { width: 42, height: 42 },
+    defaultAnchor: { x: 0.5, y: 1 },
+    animationContract: {
+      kind: "adventure-character",
+      states: [...playerAnimationStates],
+      directions: [...playerAnimationDirections],
+      framesPerAnimation: createPlayerFramesPerAnimation(),
+    },
+  },
+  {
+    id: "coral-cove-diver-01",
+    assetIds: ["coral-cove-diver-01"],
+    roles: ["player-character"],
+    tags: [
+      "child",
+      "diver",
+      "reef",
+      "adventure",
+      "player",
+      "coral",
+      "cove",
+      "top-down",
+      "eight-direction",
+      "friendly",
+      "human",
+    ],
+    aliases: ["reef diver", "main diver", "coral cove hero"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
     defaultSize: { width: 42, height: 42 },
     defaultAnchor: { x: 0.5, y: 1 },
     animationContract: {
@@ -360,6 +795,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["container"],
     tags: ["treasure", "chest", "container", "reward", "forest"],
     aliases: ["chest", "treasure box", "box"],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 56, height: 40 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -374,6 +810,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["prop"],
     tags: ["tree", "large", "forest", "layered"],
     aliases: ["tree", "large tree", "forest tree"],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 160, height: 144 },
     defaultAnchor: { x: 0.5, y: 1 },
@@ -394,6 +831,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["tileset"],
     tags: ["terrain", "tileset", "forest", "grass", "water", "path", "bridge"],
     aliases: ["terrain", "tiles", "forest floor", "map tiles"],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 64, height: 64 },
     defaultAnchor: { x: 0, y: 0 },
@@ -405,6 +843,136 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
       bridge: "bridge-horizontal",
     },
   },
+  {
+    id: "crystal-pond-tileset-01",
+    assetIds: [...crystalPondTiles],
+    roles: ["tileset"],
+    tags: [
+      "water",
+      "crystal",
+      "pond",
+      "terrain",
+      "tile",
+      "tileset",
+      "moon",
+      "garden",
+    ],
+    aliases: ["crystal pond", "magic water", "pond tiles", "moon pond"],
+    packId: MOON_GARDEN_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 64, height: 64 },
+    defaultAnchor: { x: 0, y: 0 },
+    setMembers: {
+      water: "crystal-pond-water-01",
+      banks: [
+        "crystal-pond-bank-n",
+        "crystal-pond-bank-e",
+        "crystal-pond-bank-s",
+        "crystal-pond-bank-w",
+      ],
+    },
+  },
+  {
+    id: "reef-lagoon-tileset-01",
+    assetIds: [...reefLagoonTiles],
+    roles: ["tileset"],
+    tags: [
+      "water",
+      "lagoon",
+      "coral",
+      "terrain",
+      "tile",
+      "reef",
+      "tileset",
+      "cove",
+    ],
+    aliases: ["reef lagoon", "lagoon tiles", "coral bank tiles"],
+    packId: CORAL_COVE_ADVENTURE_PACK_ID,
+    style: "pixi-top-down-adventure-v1",
+    defaultSize: { width: 64, height: 64 },
+    defaultAnchor: { x: 0, y: 0 },
+    setMembers: {
+      water: "reef-lagoon-water-01",
+      banks: [
+        "reef-lagoon-bank-n",
+        "reef-lagoon-bank-e",
+        "reef-lagoon-bank-s",
+        "reef-lagoon-bank-w",
+      ],
+    },
+  },
+  {
+    id: "star-catcher-basket-01",
+    assetIds: ["star-catcher-basket-01"],
+    roles: ["arcade-player-object"],
+    tags: ["catcher", "basket", "arcade", "player", "lane", "star"],
+    aliases: ["basket", "star catcher", "catcher"],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 72, height: 44 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+    animationContract: {
+      kind: "arcade-profile",
+      profile: "arcade-catcher",
+      states: ["idle", "catch", "hit"],
+      directions: ["none"],
+      framesPerAnimation: {
+        idle: 1,
+        catch: 2,
+        hit: 2,
+      },
+    },
+  },
+  {
+    id: "bubble-submarine-01",
+    assetIds: ["bubble-submarine-01"],
+    roles: ["arcade-player-object"],
+    tags: ["submarine", "player", "arcade", "catcher", "reef"],
+    aliases: ["mini submarine", "bubble sub", "arcade submarine"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 72, height: 48 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+    animationContract: {
+      kind: "arcade-profile",
+      profile: "arcade-catcher",
+      states: ["idle", "collect", "hit"],
+      directions: ["none"],
+      framesPerAnimation: {
+        idle: 1,
+        collect: 2,
+        hit: 2,
+      },
+    },
+  },
+  {
+    id: "sparkle-catch-effect-01",
+    assetIds: ["sparkle-catch-effect-01"],
+    roles: ["effect"],
+    tags: ["sparkle", "effect", "catch", "reward", "arcade", "star"],
+    aliases: [
+      "sparkle",
+      "catch effect",
+      "reward effect",
+      "catch sparkle",
+      "star effect",
+    ],
+    packId: STAR_CATCHER_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 48, height: 48 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+  },
+  {
+    id: "bubble-pop-effect-01",
+    assetIds: ["bubble-pop-effect-01"],
+    roles: ["effect"],
+    tags: ["bubble", "effect", "collect", "reward", "arcade", "reef"],
+    aliases: ["bubble pop", "collect effect", "reward bubble"],
+    packId: BUBBLE_REEF_ARCADE_PACK_ID,
+    style: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 48, height: 48 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+  },
   ...simpleCatalogAssetDefinitions.map(createSimpleCatalogEntry),
   {
     id: "forest-ground-tile",
@@ -412,6 +980,7 @@ const bundledAssetCatalogEntries: InternalBundledAssetCatalogEntry[] = [
     roles: ["terrain-tile"],
     tags: ["forest-floor", "ground", "forest", "tile"],
     aliases: ["forest floor", "ground tile"],
+    packId: BUNDLED_PIXI_ADVENTURE_PACK_ID,
     style: "first-pixi-forest",
     defaultSize: { width: 64, height: 64 },
     defaultAnchor: { x: 0, y: 0 },
@@ -572,20 +1141,54 @@ const isBundledStarterAssetId = (
 ): assetId is BundledStarterAssetId =>
   bundledStarterAssetIds.some((candidate) => candidate === assetId);
 
-function createImageAsset(id: string, src: string): GameAsset {
+function createImageAsset(
+  id: string,
+  src: string,
+  animations: GameAsset["animations"] = [],
+): GameAsset {
   return {
     id,
     kind: "image",
     src,
-    animations: [],
+    animations: animations.map((animation) => ({
+      ...animation,
+      frames: [...animation.frames],
+    })),
   };
 }
 
-function createPlayerAsset(id: string, assetRoot: string): GameAsset {
+function createIdleDownAnimation(src: string): GameAsset["animations"] {
+  return [
+    {
+      name: "idle-down",
+      frames: [src],
+      frameDurationMs: 160,
+    },
+  ];
+}
+
+function createAnimatedImageAsset(
+  id: string,
+  src: string,
+  animations: GameAsset["animations"],
+): GameAsset {
   return {
     id,
     kind: "image",
-    src: bundledAssetPath(`${assetRoot}/idle/down.png`),
+    src,
+    animations,
+  };
+}
+
+function createPlayerAsset(
+  id: string,
+  assetRoot: string,
+  primaryIdleDirection: (typeof playerAnimationDirections)[number] = "down",
+): GameAsset {
+  return {
+    id,
+    kind: "image",
+    src: bundledAssetPath(`${assetRoot}/idle/${primaryIdleDirection}.png`),
     animations: [
       ...createDirectionalPlayerAnimations(assetRoot, "idle", 160),
       ...createDirectionalPlayerAnimations(assetRoot, "walk", 120),
@@ -606,9 +1209,7 @@ function createDirectionalPlayerAnimations(
       state === "idle" || state === "crouch"
         ? [bundledAssetPath(`${assetRoot}/${state}/${direction}.png`)]
         : [1, 2, 3].map((frame) =>
-            bundledAssetPath(
-              `${assetRoot}/${state}/${direction}/${frame}.png`,
-            ),
+            bundledAssetPath(`${assetRoot}/${state}/${direction}/${frame}.png`),
           ),
     frameDurationMs,
   }));
@@ -627,6 +1228,8 @@ function createTerrainTileDefinition(
   id: string,
   relativePath: string,
   terrainTags: string[],
+  style = "first-pixi-forest",
+  packId = BUNDLED_PIXI_ADVENTURE_PACK_ID,
 ): SimpleCatalogAssetDefinition {
   return {
     id,
@@ -634,6 +1237,8 @@ function createTerrainTileDefinition(
     roles: ["terrain-tile"],
     tags: [...terrainTags, "tile", id],
     aliases: [id.replaceAll("-", " "), "tile"],
+    packId,
+    style,
     defaultSize: { width: 64, height: 64 },
     defaultAnchor: { x: 0, y: 0 },
   };
@@ -648,7 +1253,8 @@ function createSimpleCatalogEntry(
     roles: [...definition.roles],
     tags: normalizeTerms(definition.tags),
     aliases: normalizeTerms(definition.aliases),
-    style: "first-pixi-forest",
+    packId: definition.packId ?? BUNDLED_PIXI_ADVENTURE_PACK_ID,
+    style: definition.style ?? "first-pixi-forest",
     defaultSize: { ...definition.defaultSize },
     defaultAnchor: { ...definition.defaultAnchor },
   };
@@ -695,7 +1301,7 @@ const cloneCatalogEntry = (
   entry: InternalBundledAssetCatalogEntry,
 ): BundledAssetCatalogEntry => ({
   ...entry,
-  packId: getBundledPackId(entry.style),
+  packId: entry.packId,
   styleContract: getBundledStyleContract(entry.style),
   assetIds: [...entry.assetIds],
   roles: [...entry.roles],
@@ -772,17 +1378,17 @@ function cloneAnimationContract(
   };
 }
 
-function getBundledPackId(style: string): string {
-  if (style === BUNDLED_PIXI_ADVENTURE_PACK_ID) {
-    return BUNDLED_PIXI_ADVENTURE_PACK_ID;
-  }
-
-  throw new Error(`Unknown bundled asset style: ${style}`);
-}
-
 function getBundledStyleContract(style: string): SharedAssetStyleContract {
   if (style === BUNDLED_PIXI_ADVENTURE_PACK_ID) {
     return BUNDLED_PIXI_ADVENTURE_STYLE_CONTRACT;
+  }
+
+  if (style === BUNDLED_PIXI_ADVENTURE_STYLE_CONTRACT) {
+    return BUNDLED_PIXI_ADVENTURE_STYLE_CONTRACT;
+  }
+
+  if (style === ASSET_FACTORY_OVERHEAD_ARCADE_STYLE_CONTRACT) {
+    return ASSET_FACTORY_OVERHEAD_ARCADE_STYLE_CONTRACT;
   }
 
   throw new Error(`Unknown bundled asset style: ${style}`);

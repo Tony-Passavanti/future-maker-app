@@ -1,10 +1,10 @@
 {
   "batchId": "batch-001",
-  "status": "fixture",
-  "owner": "asset-factory-planning",
+  "status": "qa-complete",
+  "owner": "codex-asset-factory-run",
   "parentBatchId": null,
-  "startedAt": null,
-  "completedAt": null,
+  "startedAt": "2026-06-03T03:13:38.283Z",
+  "completedAt": "2026-06-03T03:48:05.079Z",
   "targetCounts": [
     {
       "styleContract": "pixi-top-down-adventure-v1",
@@ -17,12 +17,57 @@
       "targetCount": 3
     },
     {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "collectible",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "prop",
+      "targetCount": 2
+    },
+    {
+      "styleContract": "pixi-top-down-adventure-v1",
+      "role": "tileset",
+      "targetCount": 1
+    },
+    {
       "styleContract": "pixi-overhead-arcade-v1",
       "role": "arcade-player-object",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "collectible",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "hazard",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "effect",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "background",
+      "targetCount": 1
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "ui-icon",
       "targetCount": 1
     }
   ],
   "notes": [
-    "Fixture batch used to demonstrate handoff files. It does not represent produced assets."
+    "Initial real run of the asset factory from the starter batch manifest.",
+    "13 assets accepted and integrated into the static bundled catalog.",
+    "moon-garden-explorer-01 produced files but remains needs-retry because animation semantics did not pass contact-sheet QA.",
+    "retry-queue.json now routes moon-garden-explorer-01 back to character-production for retry attempt 2.",
+    "Assets were generated through Codex built-in image generation with Codex-managed credentials; the app runtime API key was not used.",
+    "Rights/licensing review is required before public or commercial launch."
   ]
 }

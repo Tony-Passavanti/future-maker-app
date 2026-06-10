@@ -6,21 +6,23 @@
       "packId": "moon-garden-adventure-pack",
       "role": "player-character",
       "styleContract": "pixi-top-down-adventure-v1",
-      "sourceNeedIds": [
-        "need-001"
-      ],
+      "sourceNeedIds": ["need-001"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
-          "Original friendly child explorer, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos, no franchise references."
+          "Original friendly child explorer, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos, no franchise references.",
+          "Supplemental identity-locked 4-row by 8-column idle/jump sheet for the same moon garden explorer after the first generated sheet returned only 7 visible rows."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:32:59.670Z",
+        "generationRequestIds": [
+          "ig_0e4a3ba699bbc710016a1fa0235a2c819086c08dfb3ed074b7",
+          "ig_00c90ab5c48bdbaa016a1f9d83ba40819498f492bb4e0ac9f5"
+        ],
         "operatorAgent": "character-production"
       },
       "characterIdentityLock": {
@@ -31,12 +33,7 @@
         "hairHornsEarsOrHeadFeatures": "short dark curly hair under the same small teal explorer cap",
         "clothingOrCovering": "teal jacket, yellow scarf, dark pants, and brown boots",
         "accessories": "small round backpack and yellow scarf always present",
-        "palette": [
-          "teal",
-          "yellow",
-          "dark brown",
-          "warm medium brown"
-        ],
+        "palette": ["teal", "yellow", "dark brown", "warm medium brown"],
         "silhouette": "small explorer with cap brim, scarf, backpack, and sturdy boots",
         "nonHumanFeatures": "not applicable",
         "allowedVariations": [
@@ -70,12 +67,7 @@
         "y": 1
       },
       "animationContract": {
-        "states": [
-          "idle",
-          "walk",
-          "jump",
-          "crouch"
-        ],
+        "states": ["idle", "walk", "jump", "crouch"],
         "directions": [
           "up",
           "down",
@@ -94,18 +86,8 @@
         },
         "kind": "adventure-character"
       },
-      "tags": [
-        "child",
-        "explorer",
-        "garden",
-        "friendly",
-        "player"
-      ],
-      "aliases": [
-        "explorer",
-        "main character",
-        "garden hero"
-      ],
+      "tags": ["child", "explorer", "garden", "friendly", "player"],
+      "aliases": ["explorer", "main character", "garden hero"],
       "safePrompt": "Original friendly child explorer, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos, no franchise references.",
       "output": {
         "directory": "public/game-engine-assets/characters/moon-garden-explorer-01",
@@ -182,28 +164,28 @@
         "Transparent background after normalization",
         "No text, logos, signatures, or franchise references"
       ],
-      "status": "planned"
+      "status": "needs-retry"
     },
     {
       "assetId": "moon-garden-helper-01",
       "packId": "moon-garden-adventure-pack",
       "role": "npc",
       "styleContract": "pixi-top-down-adventure-v1",
-      "sourceNeedIds": [
-        "need-002"
-      ],
+      "sourceNeedIds": ["need-002"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Original friendly gardener guide NPC, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:23:58.982Z",
+        "generationRequestIds": [
+          "ig_0935b51a9fbcc015016a1f9df9f86881978b533c0e43e685c3"
+        ],
         "operatorAgent": "character-production"
       },
       "characterIdentityLock": {
@@ -251,63 +233,47 @@
         "y": 1
       },
       "animationContract": {
-        "states": [
-          "idle"
-        ],
-        "directions": [
-          "down"
-        ],
+        "states": ["idle"],
+        "directions": ["down"],
         "framesPerAnimation": {
           "idle": 1
         },
         "kind": "adventure-character"
       },
-      "tags": [
-        "gardener",
-        "helper",
-        "npc",
-        "garden",
-        "friendly"
-      ],
-      "aliases": [
-        "gardener",
-        "guide",
-        "helper"
-      ],
+      "tags": ["gardener", "helper", "npc", "garden", "friendly"],
+      "aliases": ["gardener", "guide", "helper"],
       "safePrompt": "Original friendly gardener guide NPC, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/characters/moon-garden-helper-01",
-        "files": [
-          "idle/down.png"
-        ]
+        "files": ["idle/down.png"]
       },
       "acceptanceCriteria": [
         "Reads clearly as a friendly helper NPC",
         "Transparent background after normalization",
         "No text, logos, signatures, or franchise references"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "star-seed-01",
       "packId": "moon-garden-adventure-pack",
       "role": "collectible",
       "styleContract": "pixi-top-down-adventure-v1",
-      "sourceNeedIds": [
-        "need-003"
-      ],
+      "sourceNeedIds": ["need-003"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Small glowing star seed collectible, whimsical game item icon, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:13:38.283Z",
+        "generationRequestIds": [
+          "ig_00c90ab5c48bdbaa016a1f9b983cb88194b0c8250741ec8d61"
+        ],
         "operatorAgent": "prop-production"
       },
       "description": "Small glowing star seed quest collectible.",
@@ -320,52 +286,40 @@
         "y": 0.5
       },
       "animationContract": null,
-      "tags": [
-        "star",
-        "seed",
-        "collectible",
-        "magic",
-        "quest"
-      ],
-      "aliases": [
-        "star seed",
-        "magic seed",
-        "quest seed"
-      ],
+      "tags": ["star", "seed", "collectible", "magic", "quest"],
+      "aliases": ["star seed", "magic seed", "quest seed"],
       "safePrompt": "Small glowing star seed collectible, whimsical game item icon, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/items",
-        "files": [
-          "star-seed-01.png"
-        ]
+        "files": ["star-seed-01.png"]
       },
       "acceptanceCriteria": [
         "Readable at 28 by 28 pixels",
         "Transparent background after normalization",
         "Visually distinct from hazards"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "moon-gate-01",
       "packId": "moon-garden-adventure-pack",
       "role": "prop",
       "styleContract": "pixi-top-down-adventure-v1",
-      "sourceNeedIds": [
-        "need-004"
-      ],
+      "sourceNeedIds": ["need-004"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Original glowing crescent moon garden gate, whimsical top-down adventure prop, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:22:54.919Z",
+        "generationRequestIds": [
+          "ig_0ce306ebf96e8859016a1f9def34908197b865f3e01fecc7cc"
+        ],
         "operatorAgent": "prop-production"
       },
       "description": "Glowing moon gate used as a final return point.",
@@ -378,52 +332,40 @@
         "y": 1
       },
       "animationContract": null,
-      "tags": [
-        "gate",
-        "moon",
-        "portal",
-        "goal",
-        "interactable"
-      ],
-      "aliases": [
-        "moon gate",
-        "portal",
-        "goal gate"
-      ],
+      "tags": ["gate", "moon", "portal", "goal", "interactable"],
+      "aliases": ["moon gate", "portal", "goal gate"],
       "safePrompt": "Original glowing crescent moon garden gate, whimsical top-down adventure prop, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/map/props/structures",
-        "files": [
-          "moon-gate-01.png"
-        ]
+        "files": ["moon-gate-01.png"]
       },
       "acceptanceCriteria": [
         "Bottom-center anchor works in a map scene",
         "Transparent background after normalization",
         "No embedded symbols that resemble real brands"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "moon-flower-01",
       "packId": "moon-garden-adventure-pack",
       "role": "prop",
       "styleContract": "pixi-top-down-adventure-v1",
-      "sourceNeedIds": [
-        "need-005"
-      ],
+      "sourceNeedIds": ["need-005"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Small original glowing moon flower prop, whimsical top-down adventure style, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:17:28.270Z",
+        "generationRequestIds": [
+          "ig_00c90ab5c48bdbaa016a1f9c9cd294819497edd69df3dbc828"
+        ],
         "operatorAgent": "prop-production"
       },
       "description": "Reusable glowing moon flower decoration.",
@@ -436,52 +378,40 @@
         "y": 1
       },
       "animationContract": null,
-      "tags": [
-        "flower",
-        "moon",
-        "garden",
-        "scenery",
-        "glow"
-      ],
-      "aliases": [
-        "moon flower",
-        "glowing flower",
-        "garden flower"
-      ],
+      "tags": ["flower", "moon", "garden", "scenery", "glow"],
+      "aliases": ["moon flower", "glowing flower", "garden flower"],
       "safePrompt": "Small original glowing moon flower prop, whimsical top-down adventure style, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/map/props/plants",
-        "files": [
-          "moon-flower-01.png"
-        ]
+        "files": ["moon-flower-01.png"]
       },
       "acceptanceCriteria": [
         "Readable as a decorative plant",
         "Transparent background after normalization",
         "Safe to place repeatedly"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "crystal-pond-tileset-01",
       "packId": "moon-garden-adventure-pack",
       "role": "tileset",
       "styleContract": "pixi-top-down-adventure-v1",
-      "sourceNeedIds": [
-        "need-006"
-      ],
+      "sourceNeedIds": ["need-006"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Tileable crystal pond terrain set for a whimsical top-down adventure map, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:24:00.483Z",
+        "generationRequestIds": [
+          "ig_07198841145d5ce9016a1f9e22af988193bfb1c62ffa57d12f"
+        ],
         "operatorAgent": "terrain-scenery-production"
       },
       "description": "Crystal pond water and edge terrain tiles for adventure maps.",
@@ -494,18 +424,8 @@
         "y": 0
       },
       "animationContract": null,
-      "tags": [
-        "water",
-        "crystal",
-        "pond",
-        "terrain",
-        "tile"
-      ],
-      "aliases": [
-        "crystal pond",
-        "magic water",
-        "pond tiles"
-      ],
+      "tags": ["water", "crystal", "pond", "terrain", "tile"],
+      "aliases": ["crystal pond", "magic water", "pond tiles"],
       "safePrompt": "Tileable crystal pond terrain set for a whimsical top-down adventure map, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/map/tiles/crystal-pond",
@@ -522,28 +442,28 @@
         "Edges connect cleanly",
         "Foreground characters remain readable"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "star-catcher-basket-01",
       "packId": "star-catcher-arcade-pack",
       "role": "arcade-player-object",
       "styleContract": "pixi-overhead-arcade-v1",
-      "sourceNeedIds": [
-        "need-007"
-      ],
+      "sourceNeedIds": ["need-007"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Original cheerful star-catching basket arcade player object, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:28:55.183Z",
+        "generationRequestIds": [
+          "ig_0935b51a9fbcc015016a1f9f3c501481978467e75e59fb28b6"
+        ],
         "operatorAgent": "character-production"
       },
       "characterIdentityLock": {
@@ -554,11 +474,7 @@
         "hairHornsEarsOrHeadFeatures": "not applicable",
         "clothingOrCovering": "not applicable",
         "accessories": "small teal star badge centered on the basket front",
-        "palette": [
-          "warm gold",
-          "teal",
-          "soft brown"
-        ],
+        "palette": ["warm gold", "teal", "soft brown"],
         "silhouette": "rounded basket with open top, side grips, and centered star badge",
         "nonHumanFeatures": "woven basket texture and object-character proportions",
         "allowedVariations": [
@@ -591,14 +507,8 @@
       },
       "animationContract": {
         "profile": "arcade-catcher",
-        "states": [
-          "idle",
-          "catch",
-          "hit"
-        ],
-        "directions": [
-          "none"
-        ],
+        "states": ["idle", "catch", "hit"],
+        "directions": ["none"],
         "framesPerAnimation": {
           "idle": 1,
           "catch": 2,
@@ -606,18 +516,8 @@
         },
         "kind": "arcade-profile"
       },
-      "tags": [
-        "catcher",
-        "basket",
-        "arcade",
-        "player",
-        "lane"
-      ],
-      "aliases": [
-        "basket",
-        "catcher",
-        "star catcher"
-      ],
+      "tags": ["catcher", "basket", "arcade", "player", "lane"],
+      "aliases": ["basket", "catcher", "star catcher"],
       "safePrompt": "Original cheerful star-catching basket arcade player object, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/arcade/players/star-catcher-basket-01",
@@ -634,28 +534,28 @@
         "Silhouette matches a simple rectangle hitbox",
         "Transparent background after normalization"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "falling-star-01",
       "packId": "star-catcher-arcade-pack",
       "role": "collectible",
       "styleContract": "pixi-overhead-arcade-v1",
-      "sourceNeedIds": [
-        "need-008"
-      ],
+      "sourceNeedIds": ["need-008"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Bright original falling star arcade collectible, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:24:50.077Z",
+        "generationRequestIds": [
+          "ig_0ce306ebf96e8859016a1f9e446d308197b5168f376977cc0f"
+        ],
         "operatorAgent": "prop-production"
       },
       "description": "Bright falling star score object.",
@@ -668,52 +568,40 @@
         "y": 0.5
       },
       "animationContract": null,
-      "tags": [
-        "star",
-        "falling",
-        "collectible",
-        "score",
-        "arcade"
-      ],
-      "aliases": [
-        "falling star",
-        "score star",
-        "catch star"
-      ],
+      "tags": ["star", "falling", "collectible", "score", "arcade"],
+      "aliases": ["falling star", "score star", "catch star"],
       "safePrompt": "Bright original falling star arcade collectible, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/arcade/collectibles",
-        "files": [
-          "falling-star-01.png"
-        ]
+        "files": ["falling-star-01.png"]
       },
       "acceptanceCriteria": [
         "Readable against starfield background",
         "Visually positive and distinct from hazards",
         "Transparent background after normalization"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "falling-rock-01",
       "packId": "star-catcher-arcade-pack",
       "role": "hazard",
       "styleContract": "pixi-overhead-arcade-v1",
-      "sourceNeedIds": [
-        "need-009"
-      ],
+      "sourceNeedIds": ["need-009"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Rounded falling rock arcade hazard, simple readable silhouette, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:26:15.394Z",
+        "generationRequestIds": [
+          "ig_0ce306ebf96e8859016a1f9e9068588197a653d777dc3baf12"
+        ],
         "operatorAgent": "prop-production"
       },
       "description": "Readable falling rock avoid object.",
@@ -726,52 +614,43 @@
         "y": 0.5
       },
       "animationContract": null,
-      "tags": [
-        "rock",
-        "falling",
-        "hazard",
-        "avoid",
-        "arcade"
-      ],
-      "aliases": [
-        "falling rock",
-        "avoid rock",
-        "hazard rock"
-      ],
+      "tags": ["rock", "falling", "hazard", "avoid", "arcade"],
+      "aliases": ["falling rock", "avoid rock", "hazard rock"],
       "safePrompt": "Rounded falling rock arcade hazard, simple readable silhouette, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/arcade/hazards",
-        "files": [
-          "falling-rock-01.png"
-        ]
+        "files": ["falling-rock-01.png"]
       },
       "acceptanceCriteria": [
         "Readable as a hazard",
         "Distinct from falling-star-01",
         "Transparent background after normalization"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "sparkle-catch-effect-01",
       "packId": "star-catcher-arcade-pack",
       "role": "effect",
       "styleContract": "pixi-overhead-arcade-v1",
-      "sourceNeedIds": [
-        "need-010"
-      ],
+      "sourceNeedIds": ["need-010"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Four-frame cheerful sparkle effect for catching a star, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:31:14.292Z",
+        "generationRequestIds": [
+          "ig_0ce306ebf96e8859016a1f9ef14b788197b69dd52433cf1a1e",
+          "ig_0ce306ebf96e8859016a1f9f1eded0819782055ddcdf19ef11",
+          "ig_0ce306ebf96e8859016a1f9f4f0204819788ba25aa189f8f9c",
+          "ig_0ce306ebf96e8859016a1f9fc88b208197b49b40ea0cb3586e"
+        ],
         "operatorAgent": "prop-production"
       },
       "description": "Short sparkle effect for successful catches.",
@@ -784,65 +663,46 @@
         "y": 0.5
       },
       "animationContract": {
-        "states": [
-          "sparkle"
-        ],
-        "directions": [
-          "none"
-        ],
+        "states": ["sparkle"],
+        "directions": ["none"],
         "framesPerAnimation": {
           "sparkle": 4
         }
       },
-      "tags": [
-        "sparkle",
-        "effect",
-        "catch",
-        "reward",
-        "arcade"
-      ],
-      "aliases": [
-        "sparkle",
-        "catch effect",
-        "reward effect"
-      ],
+      "tags": ["sparkle", "effect", "catch", "reward", "arcade"],
+      "aliases": ["sparkle", "catch effect", "reward effect"],
       "safePrompt": "Four-frame cheerful sparkle effect for catching a star, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/arcade/effects/sparkle-catch-effect-01",
-        "files": [
-          "1.png",
-          "2.png",
-          "3.png",
-          "4.png"
-        ]
+        "files": ["1.png", "2.png", "3.png", "4.png"]
       },
       "acceptanceCriteria": [
         "Frame padding is consistent",
         "Effect is readable without hiding gameplay",
         "Transparent background after normalization"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "soft-starfield-bg-01",
       "packId": "star-catcher-arcade-pack",
       "role": "background",
       "styleContract": "pixi-overhead-arcade-v1",
-      "sourceNeedIds": [
-        "need-011"
-      ],
+      "sourceNeedIds": ["need-011"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Soft low-contrast starfield background for a cheerful arcade game, 640 by 480, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:24:39.840Z",
+        "generationRequestIds": [
+          "ig_07198841145d5ce9016a1f9e51fcd88193b92f9999226c776b"
+        ],
         "operatorAgent": "terrain-scenery-production"
       },
       "description": "Low-contrast starfield background for fixed-screen arcade play.",
@@ -855,52 +715,40 @@
         "y": 0
       },
       "animationContract": null,
-      "tags": [
-        "starfield",
-        "background",
-        "night",
-        "arcade",
-        "sky"
-      ],
-      "aliases": [
-        "starfield",
-        "night sky",
-        "arcade background"
-      ],
+      "tags": ["starfield", "background", "night", "arcade", "sky"],
+      "aliases": ["starfield", "night sky", "arcade background"],
       "safePrompt": "Soft low-contrast starfield background for a cheerful arcade game, 640 by 480, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/arcade/backgrounds",
-        "files": [
-          "soft-starfield-bg-01.png"
-        ]
+        "files": ["soft-starfield-bg-01.png"]
       },
       "acceptanceCriteria": [
         "Foreground stars and rocks remain readable",
         "No text, logos, signatures, or watermarks",
         "Fits 640 by 480 playfield"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "life-heart-icon-01",
       "packId": "star-catcher-arcade-pack",
       "role": "ui-icon",
       "styleContract": "pixi-overhead-arcade-v1",
-      "sourceNeedIds": [
-        "need-012"
-      ],
+      "sourceNeedIds": ["need-012"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Small friendly heart life icon for game HUD, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:37:36.929Z",
+        "generationRequestIds": [
+          "ig_0e4a3ba699bbc710016a1fa156593481909aea70bb4c876f6d"
+        ],
         "operatorAgent": "ui-hud-production"
       },
       "description": "Small text-free life icon for arcade HUD.",
@@ -913,51 +761,40 @@
         "y": 0.5
       },
       "animationContract": null,
-      "tags": [
-        "life",
-        "hud",
-        "icon",
-        "arcade"
-      ],
-      "aliases": [
-        "life icon",
-        "heart icon",
-        "hud heart"
-      ],
+      "tags": ["life", "hud", "icon", "arcade"],
+      "aliases": ["life icon", "heart icon", "hud heart"],
       "safePrompt": "Small friendly heart life icon for game HUD, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/arcade/ui",
-        "files": [
-          "life-heart-icon-01.png"
-        ]
+        "files": ["life-heart-icon-01.png"]
       },
       "acceptanceCriteria": [
         "Readable at 24 by 24 pixels",
         "Transparent background after normalization",
         "No embedded numbers or text"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "lunar-fox-companion-01",
       "packId": "moon-garden-adventure-pack",
       "role": "npc",
       "styleContract": "pixi-top-down-adventure-v1",
-      "sourceNeedIds": [
-        "need-013"
-      ],
+      "sourceNeedIds": ["need-013"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Small pale silver lunar fox companion NPC, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:25:09.982Z",
+        "generationRequestIds": [
+          "ig_0935b51a9fbcc015016a1f9e5eed8c81979521e9ee0ee56fe8"
+        ],
         "operatorAgent": "character-production"
       },
       "characterIdentityLock": {
@@ -968,12 +805,7 @@
         "hairHornsEarsOrHeadFeatures": "large triangular ears, small dark nose, bright blue eyes",
         "clothingOrCovering": "not applicable",
         "accessories": "tiny teal moon charm on a collar always present",
-        "palette": [
-          "pale silver",
-          "soft blue",
-          "teal",
-          "dark nose"
-        ],
+        "palette": ["pale silver", "soft blue", "teal", "dark nose"],
         "silhouette": "small fox with pointed ears, fluffy tail, and collar charm",
         "nonHumanFeatures": "four legs, fluffy tail, fox ears, animal snout",
         "allowedVariations": [
@@ -1005,62 +837,46 @@
       },
       "animationContract": {
         "kind": "adventure-character",
-        "states": [
-          "idle"
-        ],
-        "directions": [
-          "down"
-        ],
+        "states": ["idle"],
+        "directions": ["down"],
         "framesPerAnimation": {
           "idle": 1
         }
       },
-      "tags": [
-        "fox",
-        "animal",
-        "companion",
-        "moon",
-        "npc"
-      ],
-      "aliases": [
-        "lunar fox",
-        "fox companion",
-        "animal helper"
-      ],
+      "tags": ["fox", "animal", "companion", "moon", "npc"],
+      "aliases": ["lunar fox", "fox companion", "animal helper"],
       "safePrompt": "Small pale silver lunar fox companion NPC, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/characters/lunar-fox-companion-01",
-        "files": [
-          "idle/down.png"
-        ]
+        "files": ["idle/down.png"]
       },
       "acceptanceCriteria": [
         "Preserves animal identity lock",
         "Transparent background after normalization",
         "Readable as a small friendly fox companion"
       ],
-      "status": "planned"
+      "status": "accepted"
     },
     {
       "assetId": "garden-helper-robot-01",
       "packId": "moon-garden-adventure-pack",
       "role": "npc",
       "styleContract": "pixi-top-down-adventure-v1",
-      "sourceNeedIds": [
-        "need-014"
-      ],
+      "sourceNeedIds": ["need-014"],
       "generation": {
         "tool": "codex-image-gen",
         "model": "gpt-image-2",
-        "modelVersion": null,
+        "modelVersion": "codex-built-in-gpt-image-2-2026-06-03",
         "credentialSource": "codex-managed",
         "appRuntimeApiKeyUsed": false,
         "manualImageConstructionAllowed": false,
         "promptsUsed": [
           "Small rounded garden helper robot NPC with leaf badge, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos."
         ],
-        "generatedAt": null,
-        "generationRequestIds": [],
+        "generatedAt": "2026-06-03T03:27:56.516Z",
+        "generationRequestIds": [
+          "ig_0935b51a9fbcc015016a1f9e959af48197a4801a216c7dbe08"
+        ],
         "operatorAgent": "character-production"
       },
       "characterIdentityLock": {
@@ -1071,12 +887,7 @@
         "hairHornsEarsOrHeadFeatures": "single small antenna on the dome head and one horizontal visor",
         "clothingOrCovering": "not applicable",
         "accessories": "green leaf badge on chest and blue indicator light on antenna",
-        "palette": [
-          "matte lavender",
-          "teal",
-          "green",
-          "blue indicator light"
-        ],
+        "palette": ["matte lavender", "teal", "green", "blue indicator light"],
         "silhouette": "rounded robot with dome head, short limbs, antenna, and chest badge",
         "nonHumanFeatures": "metal chassis, visible joints, antenna, visor, indicator light",
         "allowedVariations": [
@@ -1108,41 +919,25 @@
       },
       "animationContract": {
         "kind": "adventure-character",
-        "states": [
-          "idle"
-        ],
-        "directions": [
-          "down"
-        ],
+        "states": ["idle"],
+        "directions": ["down"],
         "framesPerAnimation": {
           "idle": 1
         }
       },
-      "tags": [
-        "robot",
-        "helper",
-        "garden",
-        "npc",
-        "friendly"
-      ],
-      "aliases": [
-        "garden robot",
-        "robot helper",
-        "friendly robot"
-      ],
+      "tags": ["robot", "helper", "garden", "npc", "friendly"],
+      "aliases": ["garden robot", "robot helper", "friendly robot"],
       "safePrompt": "Small rounded garden helper robot NPC with leaf badge, whimsical top-down adventure game sprite, isolated on a simple solid background for non-creative alpha extraction, no text, no logos.",
       "output": {
         "directory": "public/game-engine-assets/characters/garden-helper-robot-01",
-        "files": [
-          "idle/down.png"
-        ]
+        "files": ["idle/down.png"]
       },
       "acceptanceCriteria": [
         "Preserves robot identity lock",
         "Transparent background after normalization",
         "Readable as a small friendly helper robot"
       ],
-      "status": "planned"
+      "status": "accepted"
     }
   ]
 }

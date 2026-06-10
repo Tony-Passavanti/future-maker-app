@@ -1,0 +1,48 @@
+{
+  "batchId": "batch-002",
+  "packs": [
+    {
+      "packId": "coral-cove-adventure-pack",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "themeTags": ["coral", "reef", "lagoon", "gentle"],
+      "plannedAssetIds": [
+        "coral-cove-diver-01",
+        "coral-cove-guide-01",
+        "turtle-companion-01",
+        "reef-helper-crab-01",
+        "pearl-shell-01",
+        "tide-door-01",
+        "coral-lantern-01",
+        "reef-lagoon-tileset-01"
+      ]
+    },
+    {
+      "packId": "bubble-reef-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": ["reef", "arcade", "underwater", "catch-avoid"],
+      "plannedAssetIds": [
+        "bubble-submarine-01",
+        "air-bubble-01",
+        "jellyfish-hazard-01",
+        "bubble-pop-effect-01",
+        "reef-depth-bg-01",
+        "oxygen-tank-icon-01"
+      ]
+    }
+  ],
+  "dedupeDecisions": [
+    {
+      "decisionId": "dedupe-001",
+      "sourceNeedIds": ["need-005", "need-010"],
+      "plannedAssetIds": ["pearl-shell-01", "air-bubble-01"],
+      "reason": "Both are positive collectibles, but one is a quest item for an adventure map and one is a center-anchored falling arcade object."
+    },
+    {
+      "decisionId": "dedupe-002",
+      "sourceNeedIds": ["need-007"],
+      "plannedAssetIds": ["coral-lantern-01"],
+      "reason": "One reusable coral lantern prop can be placed multiple times with scale, tint, or rotation variations."
+    }
+  ],
+  "reuseCandidates": []
+}

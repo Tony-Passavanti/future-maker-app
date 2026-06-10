@@ -1,0 +1,159 @@
+{
+  "batchId": "batch-002",
+  "needs": [
+    {
+      "needId": "need-001",
+      "sourceBriefId": "brief-001",
+      "label": "Child reef diver player",
+      "role": "player-character",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Friendly original child reef diver for an 8-direction adventure map.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": ["child", "diver", "reef", "adventure", "player"]
+    },
+    {
+      "needId": "need-002",
+      "sourceBriefId": "brief-001",
+      "label": "Marine guide NPC",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Kind marine guide NPC who gives the player the objective.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": ["guide", "marine", "npc", "reef", "friendly"]
+    },
+    {
+      "needId": "need-003",
+      "sourceBriefId": "brief-001",
+      "label": "Sea turtle companion",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Small sea turtle companion NPC used as a friendly non-human character example.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": ["turtle", "animal", "companion", "reef", "npc"]
+    },
+    {
+      "needId": "need-004",
+      "sourceBriefId": "brief-001",
+      "label": "Reef helper crab",
+      "role": "npc",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Small reef crab helper NPC used as a friendly non-human character example.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": ["crab", "animal", "helper", "reef", "npc"]
+    },
+    {
+      "needId": "need-005",
+      "sourceBriefId": "brief-001",
+      "label": "Pearl shell collectible",
+      "role": "collectible",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Small pearly shell collectible used as the main quest item.",
+      "requiredForGameplay": true,
+      "quantity": 3,
+      "tags": ["pearl", "shell", "collectible", "reef", "quest"]
+    },
+    {
+      "needId": "need-006",
+      "sourceBriefId": "brief-001",
+      "label": "Tide door interactable",
+      "role": "prop",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Coral arch tide door used as the final unlock point.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": ["door", "coral", "arch", "goal", "interactable"]
+    },
+    {
+      "needId": "need-007",
+      "sourceBriefId": "brief-001",
+      "label": "Coral lantern scenery",
+      "role": "prop",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Decorative glowing coral lanterns for reef scenes.",
+      "requiredForGameplay": false,
+      "quantity": 3,
+      "tags": ["coral", "lantern", "reef", "scenery", "glow"]
+    },
+    {
+      "needId": "need-008",
+      "sourceBriefId": "brief-001",
+      "label": "Reef lagoon terrain",
+      "role": "tileset",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "description": "Water and coral bank edge tiles for a safe reef lagoon.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": ["water", "lagoon", "coral", "terrain", "tile"]
+    },
+    {
+      "needId": "need-009",
+      "sourceBriefId": "brief-002",
+      "label": "Mini-submarine player",
+      "role": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Center-anchored mini-submarine object that moves across lanes.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": ["submarine", "arcade", "player", "catcher", "reef"]
+    },
+    {
+      "needId": "need-010",
+      "sourceBriefId": "brief-002",
+      "label": "Air bubble collectible",
+      "role": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Bright air bubble that increases score when collected.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": ["bubble", "air", "collectible", "score", "arcade"]
+    },
+    {
+      "needId": "need-011",
+      "sourceBriefId": "brief-002",
+      "label": "Jellyfish hazard",
+      "role": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Readable jellyfish that costs oxygen on contact.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": ["jellyfish", "hazard", "avoid", "reef", "arcade"]
+    },
+    {
+      "needId": "need-012",
+      "sourceBriefId": "brief-002",
+      "label": "Bubble pop effect",
+      "role": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Short bubble pop effect for successful air bubble collection.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": ["bubble", "effect", "collect", "reward", "arcade"]
+    },
+    {
+      "needId": "need-013",
+      "sourceBriefId": "brief-002",
+      "label": "Reef depth background",
+      "role": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Low-contrast underwater background for fixed-screen arcade play.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": ["reef", "background", "ocean", "arcade", "water"]
+    },
+    {
+      "needId": "need-014",
+      "sourceBriefId": "brief-002",
+      "label": "Oxygen HUD icon",
+      "role": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Small icon representing remaining oxygen or lives.",
+      "requiredForGameplay": false,
+      "quantity": 1,
+      "tags": ["oxygen", "hud", "icon", "arcade"]
+    }
+  ]
+}

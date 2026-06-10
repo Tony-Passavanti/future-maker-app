@@ -1,0 +1,59 @@
+{
+  "batchId": "batch-002",
+  "briefs": [
+    {
+      "briefId": "brief-001",
+      "title": "Coral Cove Rescue",
+      "template": "pixi-top-down-adventure-v1",
+      "ageBand": "8-10",
+      "summary": "A gentle exploration game where a child reef diver helps a marine guide recover pearl shells and reopen a coral tide door.",
+      "gameplay": {
+        "playerGoal": "Find three pearl shells and bring them to the tide door.",
+        "coreLoop": ["explore", "talk", "collect", "unlock"],
+        "winCondition": "All pearl shells are returned and the tide door opens.",
+        "failCondition": "None; soft obstacles redirect the player to the lagoon path."
+      },
+      "world": {
+        "setting": "sunlit coral cove with reef lagoon paths",
+        "tone": "gentle, bright, safe",
+        "scenes": ["coral cove", "reef lagoon"]
+      },
+      "assetHints": [
+        "child reef diver player",
+        "marine guide NPC",
+        "sea turtle companion",
+        "reef helper crab",
+        "pearl shell collectibles",
+        "coral lantern scenery",
+        "reef lagoon terrain",
+        "tide door interactable"
+      ]
+    },
+    {
+      "briefId": "brief-002",
+      "title": "Bubble Reef Dash",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "A fixed-screen overhead arcade game where the player pilots a mini-submarine to collect air bubbles and avoid drifting jellyfish.",
+      "gameplay": {
+        "playerGoal": "Collect enough air bubbles before oxygen runs out.",
+        "coreLoop": ["move", "collect", "avoid", "score"],
+        "winCondition": "Reach the target bubble score before time runs out.",
+        "failCondition": "Lose all oxygen by touching too many jellyfish."
+      },
+      "world": {
+        "setting": "bright underwater reef arcade field",
+        "tone": "quick, cheerful, readable",
+        "scenes": ["reef depth"]
+      },
+      "assetHints": [
+        "mini-submarine player object",
+        "air bubble collectible",
+        "jellyfish hazard",
+        "bubble pop effect",
+        "reef depth background",
+        "oxygen HUD icon"
+      ]
+    }
+  ]
+}

@@ -9,6 +9,7 @@ only integrate assets that have passed QA and have complete metadata.
 
 - `production-manifest.json`
 - `qa-report.json`
+- `retry-queue.json`, when any QA result is `needs-retry`
 - produced image files
 - current static catalog entries enumerated from `lib/game-engine/assets.ts`
 
@@ -26,10 +27,13 @@ that manifest to update static runtime catalog code and public asset files.
 5. Verify the license type against
    `docs/Planning/asset-factory/imagine-gen-license.md`.
 6. Record rejected or retry assets outside the accepted manifest.
+7. Verify every `needs-retry` QA result has a matching retry queue item.
 
 ## Hard Constraints
 
 - Do not integrate assets that did not pass QA.
+- Do not integrate queued, in-progress, deferred, rejected, or blocked retry
+  items into `accepted-catalog-manifest.json`.
 - Do not integrate new image content without Codex image generation provenance,
   including `generation.tool` and `generation.model`.
 - Do not integrate factory assets whose provenance indicates app runtime API key
@@ -44,6 +48,8 @@ that manifest to update static runtime catalog code and public asset files.
 ## Acceptance Criteria
 
 - `accepted-catalog-manifest.json` contains only accepted assets.
+- Every non-accepted `needs-retry` asset has a durable retry queue item or a
+  clear defer/reject/block state.
 - Every accepted asset has stable ID, role, style contract, src, default size,
   default anchor, tags, aliases, license, generation provenance, source, and
   status.

@@ -49,12 +49,16 @@ unless a future policy explicitly allows shared reuse.
    padding, transparency, and naming rules.
 6. QA Review validates style fit, safety, dimensions, nonblank output,
    animation contracts, tags, anchors, and sample rendering.
-7. Retry Pass routes `needs-retry` assets back to the owning specialist while
-   preserving the original asset ID.
-8. Catalog Integration adds accepted assets to the static catalog manifest and
+7. Retry Queue writes a durable handoff for every `needs-retry` asset, naming
+   the owning specialist, retry attempt, source QA finding, and required
+   production work.
+8. Retry Pass routes queued retry work back to the owning specialist while
+   preserving the original asset ID, then returns the asset through
+   normalization and QA again.
+9. Catalog Integration adds accepted assets to the static catalog manifest and
    records rejected assets with retry reasons.
-9. Gap Reporting compares accepted catalog coverage against target role, theme,
-   and style counts so the next batch can focus on real warehouse gaps.
+10. Gap Reporting compares accepted catalog coverage against target role, theme,
+    and style counts so the next batch can focus on real warehouse gaps.
 
 ## Source Files
 
@@ -67,6 +71,8 @@ The batch files are:
 - `catalog-plan.json`: deduped warehouse plan and pack organization
 - `production-manifest.json`: source of truth for production agents
 - `qa-report.json`: validation results and retry instructions
+- `retry-queue.json`: explicit handoffs for assets that must be retried by
+  owning specialist agents
 - `accepted-catalog-manifest.json`: accepted assets ready to integrate
 - `warehouse-gaps.json`: coverage report for the next batch
 - `batch.json`: batch owner, status, target counts, and timestamps
@@ -86,8 +92,10 @@ Use the agents in this order:
 4. one or more specialist production agents
 5. `asset-normalizer.md`
 6. `qa-reviewer.md`
-7. the owning specialist production agents for any retry pass
-8. `catalog-integrator.md`
+7. the owning specialist production agents for any `retry-queue.json` item
+8. `asset-normalizer.md` for retried outputs
+9. `qa-reviewer.md` for retried outputs
+10. `catalog-integrator.md`
 
 The specialist agents may run in parallel after the catalog planner creates a
 production manifest, as long as each agent owns separate asset IDs and output
@@ -206,17 +214,37 @@ report instead of guessing.
 ## Retry Rules
 
 QA may mark an asset `needs-retry` when the concept is acceptable but production
-or normalization failed. The owning specialist agent must read `qa-report.json`,
-regenerate the asset with the Codex image generation tool using the latest
-Codex-supported GPT Image model, preserve the original `assetId`, append new
-generation request provenance, and return the asset through normalization and
-QA again.
+or normalization failed. When QA marks any asset `needs-retry`, QA must also
+create or update `retry-queue.json`. A retry is not considered routed merely
+because `qa-report.json` contains `retryInstructions`.
+
+Each retry queue item must name:
+
+- retry work item ID
+- asset ID
+- owning specialist agent
+- current status
+- next retry attempt number
+- source QA result or finding
+- instructions the specialist must execute
+- required output gates before the item can leave retry
+
+The owning specialist agent must read `retry-queue.json`, regenerate the asset
+with the Codex image generation tool using the latest Codex-supported GPT Image
+model, preserve the original `assetId`, append new generation request
+provenance, and return the asset through normalization and QA again.
 
 Each asset gets at most three retry attempts per batch. After three failed
 attempts, QA must mark the asset `rejected` or `blocked` with a clear reason.
 Retry attempts may change prompts, pose instructions, or framing, but they must
 not change the asset ID, source need IDs, pack ID, role, style contract, or
 character identity lock without sending the item back to Catalog Planning.
+
+Catalog Integration may proceed for accepted assets in the same batch, but it
+must not treat a `needs-retry` asset as fully handled unless the corresponding
+retry queue item is either `accepted-after-retry`, `deferred`, `rejected`, or
+`blocked`. A queued or in-progress retry asset must remain out of
+`accepted-catalog-manifest.json`.
 
 ## QA Gates
 
