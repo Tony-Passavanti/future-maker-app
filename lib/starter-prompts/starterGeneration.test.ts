@@ -643,6 +643,14 @@ describe("starter prompt deterministic generation", () => {
         avoidName: "Spicy Peppers",
       },
       {
+        gameName: "Star Basket",
+        prompt: "make a game where I catch stars and avoid rocks",
+        ageBand: "8-10" as const,
+        playerName: "Basket",
+        catchName: "Stars",
+        avoidName: "Rocks",
+      },
+      {
         gameName: "Magic Sparks",
         prompt:
           "make a game where a wizard catches magic sparks and avoids rain clouds",

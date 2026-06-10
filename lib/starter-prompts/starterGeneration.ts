@@ -1051,11 +1051,14 @@ function buildGenericArcadeCatchAvoidSeed(
     /\b(?:make\s+)?(?:a|an|the)\s+([a-z][a-z -]*?)\s+catch\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
   );
   if (actorCatchesBaseVerb) {
-    return createArcadeCatchAvoidSeed({
+    const seed = createArcadeCatchAvoidSeed({
       playerRoleLabel: actorCatchesBaseVerb[1],
       catchLabel: actorCatchesBaseVerb[2],
       avoidLabel: actorCatchesBaseVerb[3],
     });
+    if (seed) {
+      return seed;
+    }
   }
 
   const playerGetsAndAvoids = normalizedPrompt.match(

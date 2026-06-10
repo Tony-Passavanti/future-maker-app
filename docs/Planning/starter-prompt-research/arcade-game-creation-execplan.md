@@ -718,6 +718,28 @@ Current relevant facts:
   in this worktree because Supabase-backed suites require missing local test
   environment variables; 39 files and 394 tests passed before the same 19
   environment-blocked suites failed at import.
+- [x] 2026-06-10 11:09 America/New_York: GitHub PR review for #192 found that
+  malformed actor-catch matches could suppress supported direct catch prompts
+  such as `make a game where I catch stars and avoid rocks`.
+- [x] 2026-06-10 11:09 America/New_York: Added a red regression for the direct
+  catch prompt; red output showed it returned `needs_new_prompt` instead of
+  `create`.
+- [x] 2026-06-10 11:10 America/New_York: Let invalid base-verb actor catch
+  matches fall through to the direct catch/avoid fallback while preserving
+  valid actor prompts.
+- [x] 2026-06-10 11:10 America/New_York: Green output after the GitHub review
+  fix for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1
+  file passed, 30 tests passed.
+- [x] 2026-06-10 11:10 America/New_York: Green output after the GitHub review
+  fix for `npx vitest run lib/starter-prompts`: 5 files passed, 76 tests
+  passed.
+- [x] 2026-06-10 11:10 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the GitHub review
+  fix.
+- [x] 2026-06-10 11:11 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
 
 ## Parallelization Plan
 
