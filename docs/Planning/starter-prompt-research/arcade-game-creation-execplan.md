@@ -34,7 +34,8 @@ as a new version, and restore an older version if the child dislikes the edit.
 
 Implementation status: Tony accepted this plan in chat on 2026-06-09. S1
 merged into the integration branch `feat/arcade-game-creation-v1` on
-2026-06-10, and S2 is the next planned slice.
+2026-06-10, and S2 is in progress on slice branch
+`feat/arcade-s2-catch-avoid-prompts`.
 
 Current relevant facts:
 
@@ -129,6 +130,616 @@ Current relevant facts:
 - [x] 2026-06-10 00:02 America/New_York: PR #191 merged S1 into
   `feat/arcade-game-creation-v1` after the GitHub reviewer window completed
   with no comments, reviews, or reported checks.
+- [x] 2026-06-10 07:09 America/New_York: Wrote the S2 red test
+  `lib/starter-prompts/starterGeneration.test.ts` ->
+  `creates catch/avoid arcade documents for common corpus phrasing variants`;
+  red output showed the first broader cloud/raindrops/lightning prompt returned
+  `needs_new_prompt` instead of `create`.
+- [x] 2026-06-10 07:11 America/New_York: Implemented the S2 deterministic
+  catch/avoid extractor for clear catch/get plus avoid phrasing while keeping
+  broader movement, social, and unsupported genre terms out of the live arcade
+  starter path.
+- [x] 2026-06-10 07:12 America/New_York: Green output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 27 tests passed.
+- [x] 2026-06-10 07:12 America/New_York: Green output for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 73 tests passed.
+- [x] 2026-06-10 07:13 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed for S2.
+- [x] 2026-06-10 07:13 America/New_York: Full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 39 files and 391 tests passed before the
+  same 19 environment-blocked suites failed at import.
+- [x] 2026-06-10 07:20 America/New_York: Local Codex review found that the
+  generic collect/get plus avoid regex could steal Pac-Man-style dot/ghost
+  prompts from the deferred maze/dot starter path.
+- [x] 2026-06-10 07:21 America/New_York: Added a red regression test for
+  Pac-Man and dot/pellet plus ghost shorthand; red output showed the prompt
+  incorrectly returned `create`.
+- [x] 2026-06-10 07:21 America/New_York: Added a targeted maze/dot shorthand
+  guard so Pac-Man, dot/pellet, and ghost prompts remain out of the live
+  catch/avoid starter.
+- [x] 2026-06-10 07:21 America/New_York: Green output after the review fix for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 28 tests passed.
+- [x] 2026-06-10 07:21 America/New_York: Green output after the review fix for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 74 tests passed.
+- [x] 2026-06-10 07:22 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the review fix.
+- [x] 2026-06-10 07:22 America/New_York: Full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 39 files and 392 tests passed before the
+  same 19 environment-blocked suites failed at import.
+- [x] 2026-06-10 07:29 America/New_York: Second local Codex review found that
+  the generic actor regex still misparsed first-person collection prompts such
+  as "make a game where I collect apples and avoid bombs" with `where i` as the
+  player label.
+- [x] 2026-06-10 07:30 America/New_York: Added a red regression case for
+  first-person collect/avoid wording and actor-after-where collect/avoid
+  wording; red output showed `where i` was incorrectly used as the player.
+- [x] 2026-06-10 07:31 America/New_York: Added explicit first-person and
+  actor-after-where collect/get/grab plus avoid extraction before the generic
+  actor regex, plus a framing-label guard.
+- [x] 2026-06-10 07:31 America/New_York: Green output after the second review
+  fix for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1
+  file passed, 28 tests passed.
+- [x] 2026-06-10 07:31 America/New_York: Green output after the second review
+  fix for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 74 tests passed.
+- [x] 2026-06-10 07:32 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the second review
+  fix.
+- [x] 2026-06-10 07:32 America/New_York: Full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 39 files and 392 tests passed before the
+  same 19 environment-blocked suites failed at import.
+- [x] 2026-06-10 07:36 America/New_York: Third local Codex review found that
+  movement and social modifiers such as "flying game" and "with friends" could
+  still slip into live catch/avoid generation.
+- [x] 2026-06-10 07:37 America/New_York: Added a red regression test for
+  movement and social catch/avoid variants; red output showed "make a flying
+  game where I collect stars and avoid rocks" incorrectly returned `create`.
+- [x] 2026-06-10 07:38 America/New_York: Expanded the catch/avoid unsupported
+  guard to include movement and social terms such as fly/flying,
+  swim/swimming, drive/driving, friends, siblings, and teams.
+- [x] 2026-06-10 07:38 America/New_York: Green output after the third review
+  fix for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1
+  file passed, 29 tests passed.
+- [x] 2026-06-10 07:38 America/New_York: Green output after the third review
+  fix for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 75 tests passed.
+- [x] 2026-06-10 07:38 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the third review
+  fix.
+- [x] 2026-06-10 07:38 America/New_York: Full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 39 files and 393 tests passed before the
+  same 19 environment-blocked suites failed at import.
+- [x] 2026-06-10 07:44 America/New_York: Fourth local Codex review found that
+  mixed collect/avoid plus shooting language could still enter the live
+  catch/avoid starter, and first-person collect/avoid without `where` could
+  still produce a bad player label.
+- [x] 2026-06-10 07:45 America/New_York: Added red regressions for mixed
+  collect/avoid plus shooting/firing prompts and for first-person collect/avoid
+  wording without `where`.
+- [x] 2026-06-10 07:46 America/New_York: Added no-`where` first-person
+  collect/get/grab plus avoid extraction, rejected raw framing labels in the
+  fallback seed builder, and expanded the unsupported guard for soft-shooter
+  verbs such as shoot, fire, throw, projectile, laser, and weapon.
+- [x] 2026-06-10 07:51 America/New_York: Green output after the fourth review
+  fix for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1
+  file passed, 29 tests passed.
+- [x] 2026-06-10 07:51 America/New_York: Green output after the fourth review
+  fix for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 75 tests passed.
+- [x] 2026-06-10 07:51 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the fourth review
+  fix.
+- [x] 2026-06-10 07:51 America/New_York: Full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 39 files and 393 tests passed before the
+  same 19 environment-blocked suites failed at import.
+- [x] 2026-06-10 07:59 America/New_York: Final local Codex review found that
+  deferred arcade shorthand and unsupported scope suffixes such as Galaga,
+  flappy, runner, open world, shop, ads, and timer still entered live
+  catch/avoid generation.
+- [x] 2026-06-10 08:00 America/New_York: Added a red regression test for
+  deferred arcade shorthand and scope add-ons; red output showed the Galaga
+  shorthand prompt incorrectly returned `create`.
+- [x] 2026-06-10 08:01 America/New_York: Expanded the unsupported catch/avoid
+  guard to include deferred arcade family names and scope add-ons, including
+  Galaga, flappy, runner, brick-breaker, breakout, claw machine, open world,
+  shop, ads, paid purchases, and timer/time-limit language.
+- [x] 2026-06-10 08:01 America/New_York: Green output after the deferred
+  shorthand guard for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`:
+  1 file passed, 30 tests passed.
+- [x] 2026-06-10 08:01 America/New_York: Green output after the deferred
+  shorthand guard for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 08:01 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the deferred
+  shorthand guard.
+- [x] 2026-06-10 08:01 America/New_York: Full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 39 files and 394 tests passed before the
+  same 19 environment-blocked suites failed at import.
+- [x] 2026-06-10 08:08 America/New_York: Follow-up local Codex review found
+  additional deferred branded, school, social, and hyphenated time-limit
+  prompts such as Mario, Minecraft, school/bullies, brother, and `time-limit`
+  could still enter live catch/avoid generation.
+- [x] 2026-06-10 08:09 America/New_York: Added red regressions for the
+  additional branded, school, social, and hyphenated time-limit variants; red
+  output showed the Mario prompt incorrectly returned `create`.
+- [x] 2026-06-10 08:10 America/New_York: Expanded the unsupported catch/avoid
+  guard to reject those remaining deferred terms while preserving the S2
+  positive catch/avoid examples.
+- [x] 2026-06-10 08:14 America/New_York: Green output after the follow-up guard
+  expansion for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`:
+  1 file passed, 30 tests passed.
+- [x] 2026-06-10 08:14 America/New_York: Green output after the follow-up guard
+  expansion for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 08:14 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the follow-up guard
+  expansion.
+- [x] 2026-06-10 08:15 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 08:24 America/New_York: Final local Codex review found that
+  additional social/branded terms such as cousin, mom, dad, Zelda, and Stardew,
+  plus trailing `with` / `while` clauses in extracted labels, could still enter
+  live catch/avoid generation.
+- [x] 2026-06-10 08:25 America/New_York: Added red regressions for the
+  additional social/branded terms and trailing-clause labels; red output showed
+  `make a game where i collect stars and avoid rocks with my cousin`
+  incorrectly returned `create`.
+- [x] 2026-06-10 08:26 America/New_York: Expanded the unsupported catch/avoid
+  guard for the remaining social/branded terms and rejected extracted labels
+  containing `with` or `while` trailing clauses.
+- [x] 2026-06-10 08:26 America/New_York: Green output after the final guard fix
+  for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 30 tests passed.
+- [x] 2026-06-10 08:26 America/New_York: Green output after the final guard fix
+  for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 08:27 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the final guard fix.
+- [x] 2026-06-10 08:31 America/New_York: Post-fix local Codex review found
+  trailing `and has/add levels` scope clauses could still be absorbed into the
+  avoid label, and `catch X in a basket and avoid Y` still fell through to a
+  fallback that treated `X in basket` as the collectible.
+- [x] 2026-06-10 08:33 America/New_York: Added red regressions for the trailing
+  level scope clauses and the `in a basket and avoid` container phrasing; red
+  output showed `tacos in basket` as the collectible and a trailing
+  `and has three levels` prompt incorrectly returned `create`.
+- [x] 2026-06-10 08:34 America/New_York: Allowed `and avoid` in the
+  first-person container extractor and rejected extracted catch/avoid labels
+  containing trailing scope markers such as `and`, `has`, `add`, or `level`.
+- [x] 2026-06-10 08:34 America/New_York: Green output after the post-fix review
+  changes for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1
+  file passed, 30 tests passed.
+- [x] 2026-06-10 08:35 America/New_York: Green output after the post-fix review
+  changes for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 08:35 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the post-fix review
+  changes.
+- [x] 2026-06-10 08:36 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 08:42 America/New_York: Final pre-commit local Codex review
+  found that prefix scope clauses such as `with three levels` could still be
+  skipped by the mid-prompt extractor, and `but not` actor phrasing was not yet
+  supported outside the legacy exact basket prompt.
+- [x] 2026-06-10 08:44 America/New_York: Added red regressions for prefix level
+  scope wording and `where a cloud catches raindrops but not lightning`; red
+  output showed the `but not` prompt returned `needs_new_prompt`, while the
+  prefix level prompt incorrectly returned `create`.
+- [x] 2026-06-10 08:45 America/New_York: Added whole-prompt level/scope guard
+  detection and allowed `but not` across the generic catch/get/collect/grab
+  catch/avoid extractors.
+- [x] 2026-06-10 08:45 America/New_York: Green output after the prefix scope and
+  `but not` fixes for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`:
+  1 file passed, 30 tests passed.
+- [x] 2026-06-10 08:46 America/New_York: Green output after the prefix scope and
+  `but not` fixes for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 08:46 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the prefix scope and
+  `but not` fixes.
+- [x] 2026-06-10 08:46 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 08:53 America/New_York: Post-fix local Codex review found
+  `move a <player> to catch <good> and avoid <bad>` still fell through to the
+  direct catch/avoid fallback and lost the requested player, and `two player`
+  / `2 player` social-scope prompts could still enter live catch/avoid
+  generation.
+- [x] 2026-06-10 08:54 America/New_York: Added red regressions for
+  `move a rocket to catch stars and avoid comets`, `two player`, and `2 player`
+  wording; red output showed the move prompt used `basket` instead of `rocket`
+  and the `two player` prompt incorrectly returned `create`.
+- [x] 2026-06-10 08:54 America/New_York: Allowed `and avoid` in the
+  move-container extractor and rejected spelled or numeric multi-player
+  social-scope phrases.
+- [x] 2026-06-10 08:56 America/New_York: Added one more red regression for
+  `multiple players` social-scope wording; red output showed it incorrectly
+  returned `create`.
+- [x] 2026-06-10 08:56 America/New_York: Expanded the same social-scope guard to
+  reject `many`, `multiple`, and `several` player phrasing.
+- [x] 2026-06-10 08:56 America/New_York: Green output after the social-scope and
+  move-container fixes for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`:
+  1 file passed, 30 tests passed.
+- [x] 2026-06-10 08:57 America/New_York: Green output after the social-scope and
+  move-container fixes for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 08:57 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the social-scope and
+  move-container fixes.
+- [x] 2026-06-10 08:58 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 09:03 America/New_York: Post-fix local Codex review found
+  `multi player` / `multi-player` social-scope prompts could still enter live
+  catch/avoid generation, and no-`where` actor-catches phrasing such as
+  `a cloud catches raindrops and avoids lightning` was still a false negative.
+- [x] 2026-06-10 09:05 America/New_York: Added red regressions for
+  no-`where` actor-catches prompts and `multi player` / `multi-player`
+  social-scope wording; red output showed the cloud prompt returned
+  `needs_new_prompt` and the `multi player` prompt incorrectly returned
+  `create`.
+- [x] 2026-06-10 09:05 America/New_York: Added an anchored no-`where`
+  actor-catches extractor for the accepted clear shape and expanded the
+  social-scope guard to reject `multi[-\s]+player` phrasing.
+- [x] 2026-06-10 09:05 America/New_York: Green output after the no-`where`
+  actor-catches and `multi player` fixes for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 30 tests passed.
+- [x] 2026-06-10 09:06 America/New_York: Green output after the no-`where`
+  actor-catches and `multi player` fixes for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 09:06 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the no-`where`
+  actor-catches and `multi player` fixes.
+- [x] 2026-06-10 09:07 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 09:14 America/New_York: Post-fix local Codex review found
+  timer/speedrun variants such as `before time runs out`, `before the clock
+  runs out`, `against the clock`, `countdown`, and `speedrun` could still enter
+  live catch/avoid generation.
+- [x] 2026-06-10 09:15 America/New_York: Added red regressions for the timer,
+  clock, countdown, and speedrun variants; red output showed `make a game where
+  i collect stars and avoid rocks before time runs out` incorrectly returned
+  `create`.
+- [x] 2026-06-10 09:16 America/New_York: Expanded whole-prompt timer/speedrun
+  guard detection and rejected extracted labels containing timer-style trailing
+  clauses.
+- [x] 2026-06-10 09:16 America/New_York: Green output after the timer/speedrun
+  guard fix for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`:
+  1 file passed, 30 tests passed.
+- [x] 2026-06-10 09:16 America/New_York: Green output after the timer/speedrun
+  guard fix for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 09:17 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the timer/speedrun
+  guard fix.
+- [x] 2026-06-10 09:18 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 09:22 America/New_York: Post-fix local Codex review found
+  spaced/hyphenated speed-run and duration phrases such as `in one minute` or
+  `in thirty seconds` could still enter live catch/avoid generation.
+- [x] 2026-06-10 09:23 America/New_York: Added red regressions for
+  `speed run`, `speed-run`, `in one minute`, `for two minutes`, and
+  `in thirty seconds`; red output showed the `speed run` prompt incorrectly
+  returned `create`.
+- [x] 2026-06-10 09:24 America/New_York: Expanded timer/speedrun guard detection
+  for spaced/hyphenated speed-run and minute/second duration phrases.
+- [x] 2026-06-10 09:24 America/New_York: Green output after the duration
+  timing-scope guard fix for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 30 tests passed.
+- [x] 2026-06-10 09:24 America/New_York: Green output after the duration
+  timing-scope guard fix for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 09:24 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the duration
+  timing-scope guard fix.
+- [x] 2026-06-10 09:25 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 09:32 America/New_York: Post-fix local Codex review found
+  trailing difficulty and location clauses such as `that gets faster`,
+  `that speed up`, and `in space` could still be absorbed into avoid labels.
+- [x] 2026-06-10 09:33 America/New_York: Added red regressions for trailing
+  difficulty and location clauses; red output showed `make a game where i
+  collect stars and avoid rocks that gets faster` incorrectly returned
+  `create`.
+- [x] 2026-06-10 09:33 America/New_York: Expanded the extracted-label clause
+  guard to reject trailing difficulty and location terms instead of preserving
+  them as collectible or hazard names.
+- [x] 2026-06-10 09:33 America/New_York: Green output after the trailing-clause
+  guard fix for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`:
+  1 file passed, 30 tests passed.
+- [x] 2026-06-10 09:34 America/New_York: Green output after the trailing-clause
+  guard fix for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 09:34 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the trailing-clause
+  guard fix.
+- [x] 2026-06-10 09:35 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 09:40 America/New_York: Post-fix local Codex review found
+  platform/side-scroller variants and additive `plus bosses` scope could still
+  enter live catch/avoid generation, while `must avoid` catch phrasing was still
+  a false negative.
+- [x] 2026-06-10 09:42 America/New_York: Added red regressions for side-scroller,
+  platform game, `plus bosses`, and `must avoid` catch/container phrasing; red
+  output showed the `must avoid` prompt returned `needs_new_prompt`, while
+  side-scroller and `plus bosses` prompts incorrectly returned `create`.
+- [x] 2026-06-10 09:43 America/New_York: Added optional `must` support to
+  catch-based extractors and expanded unsupported guards for platform,
+  side-scroller, plural bosses, and additive `plus` clauses.
+- [x] 2026-06-10 09:43 America/New_York: Green output after the platform/additive
+  scope and `must avoid` fixes for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 30 tests passed.
+- [x] 2026-06-10 09:44 America/New_York: Green output after the platform/additive
+  scope and `must avoid` fixes for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 09:44 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the
+  platform/additive scope and `must avoid` fixes.
+- [x] 2026-06-10 09:45 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 09:51 America/New_York: Post-fix local Codex review found
+  `co op` / `coop` social-scope spellings could still enter live catch/avoid
+  generation, and the corpus-clear UFO prompt `abducts cows for points but must
+  avoid farmer spotlights` was still a false negative.
+- [x] 2026-06-10 09:53 America/New_York: Added red regressions for `co op`,
+  `coop`, and the UFO/cows/spotlights corpus prompt; red output showed the UFO
+  prompt returned `needs_new_prompt` and the `co op` prompt incorrectly returned
+  `create`.
+- [x] 2026-06-10 09:53 America/New_York: Added a narrow UFO abduct-for-points
+  catch/avoid extractor and expanded the co-op social-scope guard to
+  `co[-\s]?op`.
+- [x] 2026-06-10 09:53 America/New_York: Green output after the co-op and UFO
+  fixes for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1
+  file passed, 30 tests passed.
+- [x] 2026-06-10 09:54 America/New_York: Green output after the co-op and UFO
+  fixes for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 09:54 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the co-op and UFO
+  fixes.
+- [x] 2026-06-10 09:55 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 10:01 America/New_York: Post-fix local Codex review found
+  `cooperative` social-scope wording and trailing `together` clauses could still
+  enter live catch/avoid generation.
+- [x] 2026-06-10 10:02 America/New_York: Added red regressions for
+  `cooperative` and trailing `together` social-scope wording; red output showed
+  the `cooperative` prompt incorrectly returned `create`.
+- [x] 2026-06-10 10:02 America/New_York: Expanded unsupported guards for
+  `cooperative` and extracted labels containing `together`.
+- [x] 2026-06-10 10:02 America/New_York: Green output after the cooperative /
+  together social-scope guard fix for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 30 tests passed.
+- [x] 2026-06-10 10:03 America/New_York: Green output after the cooperative /
+  together social-scope guard fix for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 10:03 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the cooperative /
+  together social-scope guard fix.
+- [x] 2026-06-10 10:04 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 10:09 America/New_York: Post-fix local Codex review found
+  cooperative adverb wording and counted participant phrases such as
+  `for two people` could still enter live catch/avoid generation, while
+  possessive container phrasing such as `in my basket` was still a false
+  negative.
+- [x] 2026-06-10 10:10 America/New_York: Added red regressions for
+  `cooperatively`, `for two people`, `for two kids`, and `in my basket`; red
+  output showed the `in my basket` prompt returned `needs_new_prompt` and the
+  cooperative prompt incorrectly returned `create`.
+- [x] 2026-06-10 10:11 America/New_York: Allowed possessive `my` / `your`
+  container determiners and expanded social-scope guards for cooperative
+  adverbs and counted people/kids/children phrases.
+- [x] 2026-06-10 10:11 America/New_York: Green output after the cooperative
+  adverb / counted participant / possessive container fixes for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 30 tests passed.
+- [x] 2026-06-10 10:12 America/New_York: Green output after the cooperative
+  adverb / counted participant / possessive container fixes for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 10:12 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the cooperative
+  adverb / counted participant / possessive container fixes.
+- [x] 2026-06-10 10:13 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 10:18 America/New_York: Post-fix local Codex review found
+  counted participant social-scope wording such as `two person`, `two-kid`, and
+  `3 children` could still enter live catch/avoid generation when used as a
+  game prefix.
+- [x] 2026-06-10 10:20 America/New_York: Added red regressions for prefix /
+  hyphenated counted participant wording; red output showed `make a two person
+  game where i collect stars and avoid rocks` incorrectly returned `create`.
+- [x] 2026-06-10 10:20 America/New_York: Expanded the counted participant guard
+  for `person`, `people`, `kid`, and `children` prefix forms.
+- [x] 2026-06-10 10:20 America/New_York: Green output after the counted
+  participant prefix guard fix for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 30 tests passed.
+- [x] 2026-06-10 10:21 America/New_York: Green output after the counted
+  participant prefix guard fix for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 10:21 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the counted
+  participant prefix guard fix.
+- [x] 2026-06-10 10:21 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 10:27 America/New_York: Post-fix local Codex review found the
+  extracted-label `space` guard caused false negatives for valid labels such as
+  `space gems`, and duration scope detection still missed broader spelled
+  number phrases such as `in twenty seconds`.
+- [x] 2026-06-10 10:28 America/New_York: Added red regressions for
+  `space gems` and `in twenty seconds`; red output showed the space-gems prompt
+  returned `needs_new_prompt`, while the twenty-seconds prompt incorrectly
+  returned `create`.
+- [x] 2026-06-10 10:29 America/New_York: Narrowed the `space` label guard to
+  avoid blocking valid object labels and expanded minute/second duration guards
+  to more spelled-number phrases.
+- [x] 2026-06-10 10:29 America/New_York: Green output after the space-label and
+  duration-number fixes for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 30 tests passed.
+- [x] 2026-06-10 10:29 America/New_York: Green output after the space-label and
+  duration-number fixes for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 10:30 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the space-label and
+  duration-number fixes.
+- [x] 2026-06-10 10:30 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 10:35 America/New_York: Post-fix local Codex review found
+  natural duration wording such as `for a minute` and compound spelled numbers
+  such as `in twenty five seconds` could still enter live catch/avoid
+  generation when phrased before the catch/avoid clause.
+- [x] 2026-06-10 10:37 America/New_York: Added regressions for suffix and prefix
+  natural duration wording; suffix forms were already covered by the label
+  guard, and the prefix red output showed `make a game for a minute where i
+  collect stars and avoid rocks` incorrectly returned `create`.
+- [x] 2026-06-10 10:38 America/New_York: Expanded the whole-prompt duration guard
+  to cover `a` / `an` duration phrases and up to two spelled or numeric number
+  tokens before minute/second units.
+- [x] 2026-06-10 10:38 America/New_York: Green output after the natural-duration
+  guard fix for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`:
+  1 file passed, 30 tests passed.
+- [x] 2026-06-10 10:38 America/New_York: Green output after the natural-duration
+  guard fix for
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 76 tests passed.
+- [x] 2026-06-10 10:39 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the natural-duration
+  guard fix.
+- [x] 2026-06-10 10:39 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 10:46 America/New_York: Post-fix local Codex review found
+  base-verb actor catch phrasing such as `make a rocket catch stars and avoid
+  comets` still lost the requested player, survival wording could still enter
+  live catch/avoid generation, and hyphenated compound duration wording such as
+  `twenty-five seconds` was still not rejected.
+- [x] 2026-06-10 10:47 America/New_York: Added red regressions for the
+  base-verb actor catch, survival, and hyphenated duration cases; red output
+  showed the rocket prompt used `basket` instead of `rocket`, while the
+  survival and `twenty-five seconds` prompts incorrectly returned `create`.
+- [x] 2026-06-10 10:47 America/New_York: Added a narrow base-verb actor catch
+  extractor, rejected survival/survive wording, and allowed hyphenated tokens
+  in the whole-prompt duration guard.
+- [x] 2026-06-10 10:48 America/New_York: Green output after the base-verb actor
+  catch, survival, and hyphenated-duration fixes for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 30 tests passed.
+- [x] 2026-06-10 10:48 America/New_York: Green output after the base-verb actor
+  catch, survival, and hyphenated-duration fixes for
+  `npx vitest run lib/starter-prompts`: 5 files passed, 76 tests passed.
+- [x] 2026-06-10 10:48 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the base-verb actor
+  catch, survival, and hyphenated-duration fixes.
+- [x] 2026-06-10 10:49 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 10:56 America/New_York: Follow-up local Codex review found
+  common `for points` score phrasing could still be absorbed into collectible
+  or hazard labels, producing names such as `stars for points`.
+- [x] 2026-06-10 10:57 America/New_York: Added red regressions for
+  `collect stars for points and avoid rocks` and
+  `collect stars and avoid rocks for points`; red output showed requested
+  assets included `stars for points` instead of `stars`.
+- [x] 2026-06-10 10:57 America/New_York: Stripped explicit `for point(s)`
+  score phrases from extracted arcade prompt labels before document creation.
+- [x] 2026-06-10 10:57 America/New_York: Green output after the score-phrase
+  label cleanup for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`:
+  1 file passed, 30 tests passed.
+- [x] 2026-06-10 10:57 America/New_York: Green output after the score-phrase
+  label cleanup for `npx vitest run lib/starter-prompts`: 5 files passed,
+  76 tests passed.
+- [x] 2026-06-10 10:58 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the score-phrase
+  label cleanup.
+- [x] 2026-06-10 10:59 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 11:09 America/New_York: GitHub PR review for #192 found that
+  malformed actor-catch matches could suppress supported direct catch prompts
+  such as `make a game where I catch stars and avoid rocks`.
+- [x] 2026-06-10 11:09 America/New_York: Added a red regression for the direct
+  catch prompt; red output showed it returned `needs_new_prompt` instead of
+  `create`.
+- [x] 2026-06-10 11:10 America/New_York: Let invalid base-verb actor catch
+  matches fall through to the direct catch/avoid fallback while preserving
+  valid actor prompts.
+- [x] 2026-06-10 11:10 America/New_York: Green output after the GitHub review
+  fix for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1
+  file passed, 30 tests passed.
+- [x] 2026-06-10 11:10 America/New_York: Green output after the GitHub review
+  fix for `npx vitest run lib/starter-prompts`: 5 files passed, 76 tests
+  passed.
+- [x] 2026-06-10 11:10 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the GitHub review
+  fix.
+- [x] 2026-06-10 11:11 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
 
 ## Parallelization Plan
 
@@ -354,7 +965,7 @@ consent, pseudonymization, safety logging, and encryption code.
   Evidence: `npm test` failed before DB-backed suites ran because
   `createAdminClient` threw "Missing NEXT_PUBLIC_SUPABASE_URL or
   SUPABASE_SERVICE_ROLE_KEY"; the latest run reported 19 failed suites,
-  39 passed suites, and 390 passed tests before the environment-blocked suites
+  39 passed suites, and 394 passed tests before the environment-blocked suites
   failed at import. `.env.local` is absent and `supabase` is not installed in
   this shell.
 
