@@ -458,6 +458,102 @@ describe("GameRenderer", () => {
     }
   });
 
+  it("publishes reset arcade state when retrying from the visible control", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.systems.push({
+        id: "arcade-loop",
+        enabled: true,
+        mode: "catch-avoid",
+        score: { start: 0, min: 0, max: 9999 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      });
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        terrain: undefined,
+        entities: [
+          ...scene.entities.filter((entity) => entity.id === "player"),
+          {
+            id: "retry-test-rock",
+            name: "Retry Test Rock",
+            kind: "hazard" as const,
+            components: {
+              transform: {
+                position: { x: 96, y: 1056 },
+                size: { width: 42, height: 42 },
+                layer: 8,
+              },
+              visual: {
+                mode: "primitive" as const,
+                shape: "rectangle" as const,
+                color: "#64748b",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle" as const,
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              hazard: {
+                effect: "lose-life" as const,
+              },
+              arcadeObject: {
+                role: "avoid" as const,
+                scoreDelta: 0,
+                lifeDelta: -3,
+                resetOnContact: false,
+              },
+            },
+          },
+        ],
+      }));
+      const onRuntimeUpdate = vi.fn();
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+        onRuntimeUpdate,
+      });
+
+      await renderer.mount(document);
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowRight" }));
+      frames.shift()?.(100);
+      await vi.waitFor(() => {
+        expect(onRuntimeUpdate).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            arcadeLives: 0,
+            arcadeScore: 0,
+            arcadeStatus: "game-over",
+          }),
+        );
+      });
+
+      await renderer.retryArcadeRun();
+
+      expect(onRuntimeUpdate).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          arcadeLives: 3,
+          arcadeScore: 0,
+          arcadeStatus: "ready",
+        }),
+      );
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
   it("offsets the Pixi scene by the active camera viewport", async () => {
     pixiMocks.createdContainers.length = 0;
     const document = createDefaultGameDocument();

@@ -32,10 +32,10 @@ as a new version, and restore an older version if the child dislikes the edit.
 
 ## Current Status
 
-Implementation status: Tony accepted this plan in chat on 2026-06-09. S1
-merged into the integration branch `feat/arcade-game-creation-v1` on
-2026-06-10, and S2 is in progress on slice branch
-`feat/arcade-s2-catch-avoid-prompts`.
+Implementation status: Tony accepted this plan in chat on 2026-06-09. S1 and
+S2 merged into the integration branch `feat/arcade-game-creation-v1` on
+2026-06-10, and S3 is in progress on slice branch
+`feat/arcade-s3-runtime-canvas-ux`.
 
 Current relevant facts:
 
@@ -739,6 +739,63 @@ Current relevant facts:
 - [x] 2026-06-10 11:11 America/New_York: Full `npm test` still cannot complete
   in this worktree because Supabase-backed suites require missing local test
   environment variables; 39 files and 394 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 11:30 America/New_York: PR #192 squash-merged S2 into
+  `feat/arcade-game-creation-v1` after the GitHub reviewer loop completed, the
+  reviewer P2 direct-catch finding was fixed, no new findings arrived after the
+  follow-up push, and no GitHub check runs were configured.
+- [x] 2026-06-10 18:59 America/New_York: Tony clarified that future slices
+  should continue merging into the single feature integration branch instead of
+  `main`, which matches the existing branch policy in this plan and
+  `docs/development/workflow.md`.
+- [x] 2026-06-10 19:01 America/New_York: Created S3 slice branch
+  `feat/arcade-s3-runtime-canvas-ux` from `feat/arcade-game-creation-v1`.
+- [x] 2026-06-10 19:04 America/New_York: Wrote the S3 red component test
+  `components/game-engine/GameCanvas.test.tsx` ->
+  `retries arcade game-over runs from the visible control`; red output showed
+  no accessible button named `Try again` because the game-over overlay only
+  rendered static text.
+- [x] 2026-06-10 19:05 America/New_York: Added `GameRenderer.retryArcadeRun`
+  and wired the game-over overlay to a visible Retry button with keyboard help
+  for Space, Enter, and R.
+- [x] 2026-06-10 19:05 America/New_York: Green output for
+  `npx vitest run components/game-engine/GameCanvas.test.tsx`: 1 file passed,
+  8 tests passed.
+- [x] 2026-06-10 19:06 America/New_York: Green output for
+  `npx vitest run lib/game-engine/runtime.test.ts lib/game-engine/GameRenderer.test.ts components/game-engine/GameCanvas.test.tsx`:
+  3 files passed, 49 tests passed.
+- [x] 2026-06-10 19:07 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed for S3.
+- [x] 2026-06-10 19:08 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 395 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 19:12 America/New_York: Local Codex review found that the new
+  visible retry button only proved a mocked `retryArcadeRun` call and needed
+  renderer-level coverage for the actual runtime reset path.
+- [x] 2026-06-10 19:16 America/New_York: Added renderer coverage for
+  `GameRenderer.retryArcadeRun` that drives a real arcade runtime into
+  game-over, calls the public retry method, and verifies the emitted runtime
+  view returns to ready with score 0 and restored lives.
+- [x] 2026-06-10 19:16 America/New_York: Green output after the renderer
+  coverage addition for `npx vitest run lib/game-engine/GameRenderer.test.ts`:
+  1 file passed, 17 tests passed.
+- [x] 2026-06-10 19:16 America/New_York: Green output after the renderer
+  coverage addition for
+  `npx vitest run lib/game-engine/runtime.test.ts lib/game-engine/GameRenderer.test.ts components/game-engine/GameCanvas.test.tsx`:
+  3 files passed, 50 tests passed.
+- [x] 2026-06-10 19:18 America/New_York: Playwright/browser smoke for the
+  visible retry overlay is blocked in this worktree because
+  `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are not present.
+  The narrow S3 UI behavior is covered by a jsdom component test for the
+  visible button and a non-mocked renderer test for the runtime retry reset;
+  the full arcade creation E2E path remains assigned to S5 and S12.
+- [x] 2026-06-10 19:19 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the renderer retry
+  coverage addition.
+- [x] 2026-06-10 19:20 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 396 tests passed before the same 19
   environment-blocked suites failed at import.
 
 ## Parallelization Plan

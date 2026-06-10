@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { normalizeGameDocument } from "@/lib/game-engine/document";
@@ -50,6 +51,11 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
         transformOrigin: mode === "play" ? "center center" : "top center",
       }
     : undefined;
+
+  const handleArcadeRetry = () => {
+    void rendererRef.current?.retryArcadeRun();
+    rootRef.current?.focus();
+  };
 
   useEffect(() => {
     if (mode !== "play") {
@@ -171,9 +177,18 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
         </div>
       ) : null}
       {runtimeView.arcadeStatus === "game-over" ? (
-        <div className="pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2 rounded-lg bg-slate-950/85 px-4 py-3 text-center text-white shadow-lg">
-          <p className="text-base font-semibold">Try again</p>
-          <p className="mt-1 text-sm text-slate-200">Press Space to retry.</p>
+        <div className="absolute inset-x-4 top-1/2 flex -translate-y-1/2 flex-col items-center gap-2 rounded-lg bg-slate-950/85 px-4 py-3 text-center text-white shadow-lg">
+          <button
+            type="button"
+            onClick={handleArcadeRetry}
+            className="inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-950 shadow-sm transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
+          >
+            <RotateCcw className="size-4" aria-hidden="true" />
+            <span>Try again</span>
+          </button>
+          <p className="text-sm text-slate-200">
+            Press Space, Enter, or R to retry.
+          </p>
         </div>
       ) : null}
     </div>
