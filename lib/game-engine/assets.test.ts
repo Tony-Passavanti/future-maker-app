@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import type { SharedAssetCatalogQuery } from "./assetCatalog";
 import {
   copyBundledCatalogAssetToManifest,
   copySharedCatalogAssetToManifest,
@@ -14,6 +15,8 @@ import {
   resolveBundledStarterAsset,
 } from "./assets";
 import type { GameAsset } from "./types";
+import batch001AcceptedCatalog from "../../docs/Planning/asset-factory/batches/batch-001/accepted-catalog-manifest.json";
+import batch002AcceptedCatalog from "../../docs/Planning/asset-factory/batches/batch-002/accepted-catalog-manifest.json";
 
 describe("V1 bundled starter assets", () => {
   it("resolves bundled starter assets from the manifest", () => {
@@ -361,15 +364,22 @@ describe("V1 bundled starter assets", () => {
     }
   });
 
-  it("preserves accepted star seed quest metadata in catalog search", () => {
-    const questSeedEntries = findSharedAssetCatalogEntries({
-      role: "collectible",
-      styleContract: "pixi-top-down-adventure-v1",
-      tags: ["quest"],
-      aliases: ["quest seed"],
-    });
+  it("preserves accepted factory tags and aliases in catalog search", () => {
+    const acceptedAssets = [
+      ...batch001AcceptedCatalog.acceptedAssets,
+      ...batch002AcceptedCatalog.acceptedAssets,
+    ];
 
-    expect(questSeedEntries.map((entry) => entry.id)).toEqual(["star-seed-01"]);
+    for (const acceptedAsset of acceptedAssets) {
+      const matches = findSharedAssetCatalogEntries({
+        role: acceptedAsset.role,
+        styleContract: acceptedAsset.styleContract,
+        tags: acceptedAsset.tags,
+        aliases: acceptedAsset.aliases,
+      } as SharedAssetCatalogQuery);
+
+      expect(matches.map((entry) => entry.id)).toContain(acceptedAsset.assetId);
+    }
   });
 
   it("copies accepted factory pack ids into shared warehouse sources", () => {
