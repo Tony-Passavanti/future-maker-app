@@ -117,4 +117,58 @@ describe("starter prompt fixtures", () => {
       expect(fixture.notes.trim()).not.toBe("");
     }
   });
+
+  it("represents the arcade starter kit roadmap with corpus fixtures", () => {
+    const arcadeFixturesByTemplate = new Map(
+      STARTER_PROMPT_FIXTURES.filter(
+        ({ expectedCategory }) => expectedCategory === "arcade-action",
+      ).map((fixture) => [fixture.expectedTemplateId, fixture]),
+    );
+
+    expect(arcadeFixturesByTemplate.get("pixi-catch-avoid-arcade")).toEqual(
+      expect.objectContaining({
+        promptId: "age-8-10-018",
+        expectedSupportLevel: "supported_now",
+        expectedCapabilityIds: expect.arrayContaining([
+          "arcade-catch-avoid-loop",
+        ]),
+      }),
+    );
+    expect(arcadeFixturesByTemplate.get("pixi-dodge-collect-arcade")).toEqual(
+      expect.objectContaining({
+        promptId: "age-5-7-061",
+        expectedSupportLevel: "deferred_with_substitute",
+        expectedCapabilityIds: ["arcade-dodge-collect-loop"],
+      }),
+    );
+    expect(arcadeFixturesByTemplate.get("pixi-flappy-runner-arcade")).toEqual(
+      expect.objectContaining({
+        promptId: "age-5-7-123",
+        expectedSupportLevel: "deferred_with_substitute",
+        expectedSafetyDisposition: "transformed_for_safety",
+        expectedCapabilityIds: ["arcade-flappy-runner-loop"],
+      }),
+    );
+    expect(arcadeFixturesByTemplate.get("pixi-soft-shooter-arcade")).toEqual(
+      expect.objectContaining({
+        promptId: "age-8-10-004",
+        expectedSupportLevel: "deferred_with_substitute",
+        expectedCapabilityIds: ["arcade-soft-shooter-loop"],
+      }),
+    );
+    expect(arcadeFixturesByTemplate.get("pixi-maze-dot-collector")).toEqual(
+      expect.objectContaining({
+        promptId: "age-5-7-020",
+        expectedSupportLevel: "deferred_with_substitute",
+        expectedCapabilityIds: ["arcade-maze-dot-loop"],
+      }),
+    );
+    expect(arcadeFixturesByTemplate.get("pixi-physics-toy-arcade")).toEqual(
+      expect.objectContaining({
+        promptId: "age-8-10-045",
+        expectedSupportLevel: "deferred_with_substitute",
+        expectedCapabilityIds: ["arcade-physics-toy-loop"],
+      }),
+    );
+  });
 });

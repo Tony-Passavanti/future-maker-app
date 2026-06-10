@@ -93,6 +93,59 @@ describe("starter template catalog", () => {
     );
   });
 
+  it("tracks the arcade starter kit roadmap without exposing planned kits as available", () => {
+    const arcadeTemplates = STARTER_TEMPLATE_CATALOG.filter(({ categoryIds }) =>
+      (categoryIds as readonly string[]).includes("arcade-action"),
+    );
+
+    expect(
+      arcadeTemplates
+        .filter(({ availability }) => availability === "available")
+        .map(({ id }) => id),
+    ).toEqual(["pixi-catch-avoid-arcade"]);
+    expect(arcadeTemplates.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([
+        "pixi-catch-avoid-arcade",
+        "pixi-dodge-collect-arcade",
+        "pixi-flappy-runner-arcade",
+        "pixi-maze-dot-collector",
+        "pixi-physics-toy-arcade",
+        "pixi-soft-shooter-arcade",
+      ]),
+    );
+
+    expect(getStarterTemplateById("pixi-dodge-collect-arcade")).toEqual(
+      expect.objectContaining({
+        availability: "planned",
+        capabilityIds: ["arcade-dodge-collect-loop"],
+      }),
+    );
+    expect(getStarterTemplateById("pixi-flappy-runner-arcade")).toEqual(
+      expect.objectContaining({
+        availability: "planned",
+        capabilityIds: ["arcade-flappy-runner-loop"],
+      }),
+    );
+    expect(getStarterTemplateById("pixi-soft-shooter-arcade")).toEqual(
+      expect.objectContaining({
+        availability: "planned",
+        capabilityIds: ["arcade-soft-shooter-loop"],
+      }),
+    );
+    expect(getStarterTemplateById("pixi-maze-dot-collector")).toEqual(
+      expect.objectContaining({
+        availability: "planned",
+        capabilityIds: ["arcade-maze-dot-loop"],
+      }),
+    );
+    expect(getStarterTemplateById("pixi-physics-toy-arcade")).toEqual(
+      expect.objectContaining({
+        availability: "planned",
+        capabilityIds: ["arcade-physics-toy-loop"],
+      }),
+    );
+  });
+
   it("uses valid Pixi V1 template metadata", () => {
     const templateIds = STARTER_TEMPLATE_CATALOG.map(({ id }) => id);
 

@@ -12,19 +12,20 @@ the server validates and applies those operations to a versioned game document,
 and the Pixi runtime renders the result.
 
 The three consolidated recommendations agree on the major architecture. The
-best final path is to extend the current `pixi-top-down-v1` foundation first
-because it already exists in the product, already uses versioned
-`game_documents` and append-only `game_document_versions`, and can cover many
-starter prompt categories with reusable systems: scenes, movement,
-interactions, inventory, goals, dialogue, collectibles, safe encounters,
-customization, and simple simulation loops.
+best final path is to keep the current `pixi-top-down-v1` document/runtime
+foundation because it already exists in the product, already uses versioned
+`game_documents` and append-only `game_document_versions`, and can host several
+starter families without creating separate engines.
 
-The prompt corpus is arcade-heavy, and that matters. Arcade action is the
-largest category, but it should influence the next reusable runtime systems
-rather than force a separate arcade engine ahead of the Pixi V1 path. The first
-architecture milestone should make top-down prompt-to-play solid, then add
-high-frequency loop modules such as collect, dodge, score, timer, lives,
-spawners, checkpoints, pet care, customization, and puzzle rules.
+The prompt corpus is arcade-heavy, and that now sets the first fully fleshed
+starter-game priority. Arcade action is the largest category at 389 of 1500
+prompts, or 25.9 percent. The product should deepen arcade-style starter kits
+on the Pixi V1 foundation before treating top-down adventure as the first
+polished game family. The first arcade path should stay narrow and playable:
+catch/avoid first, then dodge/collect survival, then safe soft-shooter waves.
+Top-down adventure, story, puzzle, pet, customization, and simulation systems
+remain important follow-on families that reuse the same validated document,
+operation, persistence, safety, and logging layers.
 
 The product promise should be: "Say it, play it, change it." A child types a
 rough idea, gets a bounded playable draft quickly, sees what the app made and
@@ -100,22 +101,23 @@ the most flexible fit for the current engine path and can cover story, puzzle,
 pet, customization, safe combat, sandbox-lite, racing-lite, and management-lite
 prompts.
 
-Resolution: keep Pixi top-down as the first production starter surface, then
-use the arcade-heavy corpus to prioritize the next runtime modules inside the
-same document architecture. This avoids abandoning the current V1 work while
-still respecting the data that many kids ask for fast reflex games. Early
-arcade support should be expressed as reusable goals, scoring, timers,
-hazards, collectibles, lives, retries, and spawners, not as a disconnected
-engine.
+Resolution: keep Pixi V1 as the first production engine foundation, but make
+arcade the first fully fleshed starter family. This avoids abandoning the
+current V1 work while still respecting the data that many kids ask for fast
+reflex games. Early arcade support should be expressed as reusable goals,
+scoring, timers, hazards, collectibles, lives, retries, and spawners, not as a
+disconnected engine.
 
 The second disagreement is whether the first broad milestone should be a
 general top-down framework or a set of category-specific starter kits.
 
-Resolution: ship one broad top-down starter framework with a small template
-catalog. The framework is shared; the starter kits are thin presets on top.
-For example, a story adventure, puzzle room, pet room, safe arena, simple shop,
-checkpoint route, and customization room can all be small documents using the
-same scene, entity, interaction, asset, objective, and operation primitives.
+Resolution: ship one shared Pixi starter framework with a small template
+catalog, but use arcade templates as the first polished presets. The framework
+is shared; the starter kits are thin presets on top. For example, catch/avoid,
+dodge/collect, soft-shooter waves, story adventure, puzzle room, pet room, safe
+arena, simple shop, checkpoint route, and customization room can all be small
+documents using the same scene, entity, interaction, asset, objective, and
+operation primitives as each capability lands.
 
 The third disagreement is how soon to expose specialized genres such as
 platformers, rhythm games, racing physics, and tycoon simulations.
@@ -377,10 +379,11 @@ Editor requirements:
   restore, and repair confirmation flows.
 - Raw JSON editing remains out of scope for children.
 
-The first production expansion should keep the V1 top-down adventure editor as
-the base and add systems in this order: objectives/inventory/dialogue, prompt
-starter generation, undo/version summaries, arcade loop primitives,
-customization/assets, creature care, and simple simulation.
+The first production expansion should keep the V1 Pixi editor/runtime as the
+base and add systems in this order: arcade catch/avoid hardening, arcade
+dodge/collect survival, arcade soft-shooter waves, authoring recovery,
+story/puzzle interactions, customization/assets, creature care, and simple
+simulation.
 
 ## Safety/Privacy/Consent Requirements
 
@@ -480,6 +483,10 @@ later if large sandbox documents make snapshot size a real issue.
 Phase 0: Planning artifacts and evaluation corpus.
 
 - Treat the 1500 prompt set as a regression corpus.
+- Use `arcade-first-priority-audit.md` as the current priority decision for
+  first fully fleshed starter-game family.
+- Use `arcade-game-creation-execplan.md` as the living implementation roadmap
+  for the arcade-first game creation experience.
 - Define expected category, secondary facets, support level, and starter
   template for a representative subset.
 - Define the capability registry and template catalog contracts.
@@ -493,11 +500,12 @@ Phase 1: Prompt interpretation contract.
 - Ensure unsupported requests produce constrained alternatives without document
   mutation.
 
-Phase 2: Top-down starter generation on the existing Pixi V1 path.
+Phase 2: Arcade starter generation on the existing Pixi V1 path.
 
 - Use the current `game_documents` and `game_document_versions` persistence.
-- Generate small top-down starter documents with one or two scenes, one goal,
-  clear controls, and bounded assets.
+- Start from the available `pixi-catch-avoid-arcade` template.
+- Generate small arcade starter documents with one scene, one goal, clear
+  controls, score/lives/retry, and bounded assets.
 - Save the generated draft as a new version and log the operation outcome.
 - Show the child-facing "I made..." summary and suggested next edits.
 
@@ -507,12 +515,14 @@ Phase 3: Authoring recovery and trust.
 - Add validation issue display and repair operations.
 - Make failed operations leave the saved document unchanged.
 
-Phase 4: High-frequency shared game systems.
+Phase 4: Arcade family expansion and shared game systems.
 
 - Extend the document/runtime with objectives, score, timers, lives, retries,
   collectibles, hazards, spawners, checkpoints, and difficulty presets.
-- Support arcade-like catch, dodge, collect, and score loops inside the shared
-  architecture.
+- Harden catch/avoid, add dodge/collect survival, and then add safe
+  soft-shooter waves inside the shared architecture.
+- Use the resulting systems as the foundation for later racing, combat,
+  puzzle, and story minigames.
 
 Phase 5: Story, puzzle, and interaction depth.
 
@@ -614,11 +624,10 @@ Product validation:
   `blocked_for_safety`?
 - Which representative prompts from the 1500-prompt corpus should become the
   first committed fixture set?
-- What is the first template catalog scope: one top-down adventure starter plus
-  variants, or several thin presets such as puzzle room, pet room, safe arena,
-  and simple shop?
-- Which arcade-loop primitive ships first after top-down generation: collect
-  score, dodge hazards, timer challenge, lives/retry, or spawners?
+- What is the first post-audit arcade catalog scope: catch/avoid hardening
+  only, or catch/avoid plus planned dodge/collect metadata?
+- Which second arcade starter kit should follow catch/avoid: dodge/collect
+  survival or safe soft-shooter waves?
 - What document budget limits should V1 enforce for scenes, entities, assets,
   dialogue nodes, active effects, and generated operations?
 - What exact `game_assets` metadata belongs in a new table versus in document
