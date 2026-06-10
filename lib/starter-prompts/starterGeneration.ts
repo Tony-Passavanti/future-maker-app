@@ -982,7 +982,240 @@ function buildArcadeCatchAvoidSeed(
     };
   }
 
+  return buildGenericArcadeCatchAvoidSeed(normalizedPrompt);
+}
+
+function buildGenericArcadeCatchAvoidSeed(
+  normalizedPrompt: string,
+): ArcadeCatchAvoidSeed | null {
+  if (hasUnsupportedCatchAvoidArcadeTerms(normalizedPrompt)) {
+    return null;
+  }
+
+  const whereActorCatches = normalizedPrompt.match(
+    /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+catches\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (whereActorCatches) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: whereActorCatches[1],
+      catchLabel: whereActorCatches[2],
+      avoidLabel: whereActorCatches[3],
+    });
+  }
+
+  const actorCatches = normalizedPrompt.match(
+    /^(?:make\s+(?:a|an)\s+(?:arcade\s+)?game\s+)?(?:a|an|the)\s+([a-z][a-z -]*?)\s+catches\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (actorCatches) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: actorCatches[1],
+      catchLabel: actorCatches[2],
+      avoidLabel: actorCatches[3],
+    });
+  }
+
+  const whereActorGetsPointsAndAvoids = normalizedPrompt.match(
+    /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+abducts?\s+([a-z][a-z -]*?)\s+for\s+points\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (whereActorGetsPointsAndAvoids) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: whereActorGetsPointsAndAvoids[1],
+      catchLabel: whereActorGetsPointsAndAvoids[2],
+      avoidLabel: whereActorGetsPointsAndAvoids[3],
+    });
+  }
+
+  const playerCatchesInContainer = normalizedPrompt.match(
+    /\b(?:i|you|we)\s+catch(?:es)?\s+([a-z][a-z -]*?)\s+in\s+(?:a|an|the|my|your)\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (playerCatchesInContainer) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: playerCatchesInContainer[2],
+      catchLabel: playerCatchesInContainer[1],
+      avoidLabel: playerCatchesInContainer[3],
+    });
+  }
+
+  const movingContainerCatches = normalizedPrompt.match(
+    /\bmove\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+to\s+catch\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (movingContainerCatches) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: movingContainerCatches[1],
+      catchLabel: movingContainerCatches[2],
+      avoidLabel: movingContainerCatches[3],
+    });
+  }
+
+  const actorCatchesBaseVerb = normalizedPrompt.match(
+    /\b(?:make\s+)?(?:a|an|the)\s+([a-z][a-z -]*?)\s+catch\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (actorCatchesBaseVerb) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: actorCatchesBaseVerb[1],
+      catchLabel: actorCatchesBaseVerb[2],
+      avoidLabel: actorCatchesBaseVerb[3],
+    });
+  }
+
+  const playerGetsAndAvoids = normalizedPrompt.match(
+    /\b(?:make\s+a\s+game\s+)?(?:i|you|we)\s+(?:get|gets|collect|collects|grab|grabs)\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (playerGetsAndAvoids) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: "basket",
+      catchLabel: playerGetsAndAvoids[1],
+      avoidLabel: playerGetsAndAvoids[2],
+    });
+  }
+
+  const wherePlayerGetsAndAvoids = normalizedPrompt.match(
+    /\bwhere\s+(?:i|you|we)\s+(?:get|gets|collect|collects|grab|grabs)\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (wherePlayerGetsAndAvoids) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: "basket",
+      catchLabel: wherePlayerGetsAndAvoids[1],
+      avoidLabel: wherePlayerGetsAndAvoids[2],
+    });
+  }
+
+  const whereActorGetsAndAvoids = normalizedPrompt.match(
+    /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+(?:gets?|collects?|grabs?)\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (whereActorGetsAndAvoids) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: whereActorGetsAndAvoids[1],
+      catchLabel: whereActorGetsAndAvoids[2],
+      avoidLabel: whereActorGetsAndAvoids[3],
+    });
+  }
+
+  const actorGetsAndAvoids = normalizedPrompt.match(
+    /\b(?:make\s+)?(?:a|an|the)?\s*([a-z][a-z -]*?)\s+(?:gets?|collects?|grabs?)\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (actorGetsAndAvoids) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: actorGetsAndAvoids[1],
+      catchLabel: actorGetsAndAvoids[2],
+      avoidLabel: actorGetsAndAvoids[3],
+    });
+  }
+
+  const directCatchAvoid = normalizedPrompt.match(
+    /\bcatch\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (directCatchAvoid) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: "basket",
+      catchLabel: directCatchAvoid[1],
+      avoidLabel: directCatchAvoid[2],
+    });
+  }
+
   return null;
+}
+
+function createArcadeCatchAvoidSeed({
+  playerRoleLabel,
+  catchLabel,
+  avoidLabel,
+}: {
+  playerRoleLabel: string;
+  catchLabel: string;
+  avoidLabel: string;
+}): ArcadeCatchAvoidSeed | null {
+  if (/\b(game|where)\b/.test(playerRoleLabel)) {
+    return null;
+  }
+
+  const cleanPlayerLabel = cleanArcadePromptLabel(playerRoleLabel);
+  const cleanCatchLabel = cleanArcadePromptLabel(catchLabel);
+  const cleanAvoidLabel = cleanArcadePromptLabel(avoidLabel);
+
+  if (
+    !cleanCatchLabel ||
+    !cleanAvoidLabel ||
+    /^(?:i|you|we)$/.test(cleanPlayerLabel) ||
+    /\b(where|while|with)\b/.test(cleanPlayerLabel) ||
+    hasUnsupportedCatchAvoidLabelClause(cleanCatchLabel) ||
+    hasUnsupportedCatchAvoidLabelClause(cleanAvoidLabel)
+  ) {
+    return null;
+  }
+
+  return {
+    catchLabel: cleanCatchLabel,
+    avoidLabel: cleanAvoidLabel,
+    playerRoleLabel: cleanPlayerLabel || "basket",
+    themeLabel: `${cleanPlayerLabel || cleanCatchLabel} catch arcade`,
+    objectiveLabel: `Catch ${cleanCatchLabel} and avoid ${cleanAvoidLabel}.`,
+  };
+}
+
+function cleanArcadePromptLabel(value: string): string {
+  return cleanDerivedLabel(value)
+    .replace(/[.?!]+$/g, "")
+    .replace(/\bfor\s+points?\b/g, "")
+    .replace(/\b(?:falling|incoming)\b/g, "")
+    .replace(/\b(?:a|an|the|my|your)\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function hasUnsupportedCatchAvoidLabelClause(label: string): boolean {
+  return /\b(?:add|adds|against|and|around|before|children|clock|cooperatively|countdown|faster|get|gets|getting|has|have|having|in|inside|kids?|level|levels|minutes?|on|over|people|plus|seconds?|speed|speeds|speeding|speed[-\s]?run|that|then|through|together|under|when|where|which|while|with)\b/.test(
+    label,
+  );
+}
+
+function hasUnsupportedCatchAvoidArcadeTerms(
+  normalizedPrompt: string,
+): boolean {
+  if (
+    isMazeDotCollectorShorthand(normalizedPrompt) ||
+    hasUnsupportedCatchAvoidScopeClause(normalizedPrompt)
+  ) {
+    return true;
+  }
+
+  return /\b(3[-\s]?d|ads?|aunts?|battle|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|dialogue|dodge|dodging|drift|drifting|drive|driving|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|huge|infinite|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|projectiles?|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|survival|survive|surviving|swim|swimming|talking|teachers?|teams?|timer|timed|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
+    normalizedPrompt,
+  );
+}
+
+function hasUnsupportedCatchAvoidScopeClause(normalizedPrompt: string): boolean {
+  return (
+    /\b(?:levels?|stages?|worlds?)\b/.test(normalizedPrompt) ||
+    /\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)[-\s]+players?\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)[-\s]+(?:children|kids?|people|persons?)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:many|multiple|several)[-\s]+players?\b/.test(normalizedPrompt) ||
+    /\bmulti[-\s]+players?\b/.test(normalizedPrompt) ||
+    /\b(?:for|with)\s+(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)\s+)?(?:children|kids?|people)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:against\s+the\s+clock|before\s+(?:the\s+)?(?:clock|time)\s+runs?\s+out|clock|countdown|speed[-\s]?run|time\s+runs?\s+out)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:in|for)\s+(?:(?:(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|[1-9]\d*)[-\s]+){0,2})?(?:minutes?|seconds?)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|timers?|upgrades?|worlds?)\b/.test(
+      normalizedPrompt,
+    )
+  );
+}
+
+function isMazeDotCollectorShorthand(normalizedPrompt: string): boolean {
+  return (
+    /\bpac[-\s]?man\b/.test(normalizedPrompt) ||
+    (/\b(?:dots?|pellets?)\b/.test(normalizedPrompt) &&
+      /\bghosts?\b/.test(normalizedPrompt))
+  );
 }
 
 function detectStoryAdventureIntent(
