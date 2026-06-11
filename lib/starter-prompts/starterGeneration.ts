@@ -312,16 +312,28 @@ function buildPixiStarterDocument({
   plan: StarterPromptPlan;
 }): GameDocument {
   if (plan.templateId === "pixi-catch-avoid-arcade") {
-    return buildPixiCatchAvoidArcadeDocument({ gameName, plan });
+    return applyArcadeAgeFitProfile(
+      buildPixiCatchAvoidArcadeDocument({ gameName, plan }),
+      plan.ageBand,
+    );
   }
   if (plan.templateId === "pixi-dodge-collect-arcade") {
-    return buildPixiDodgeCollectArcadeDocument({ gameName, plan });
+    return applyArcadeAgeFitProfile(
+      buildPixiDodgeCollectArcadeDocument({ gameName, plan }),
+      plan.ageBand,
+    );
   }
   if (plan.templateId === "pixi-soft-shooter-arcade") {
-    return buildPixiSoftShooterArcadeDocument({ gameName, plan });
+    return applyArcadeAgeFitProfile(
+      buildPixiSoftShooterArcadeDocument({ gameName, plan }),
+      plan.ageBand,
+    );
   }
   if (plan.templateId === "pixi-maze-dot-collector") {
-    return buildPixiMazeDotArcadeDocument({ gameName, plan });
+    return applyArcadeAgeFitProfile(
+      buildPixiMazeDotArcadeDocument({ gameName, plan }),
+      plan.ageBand,
+    );
   }
   if (plan.templateId === "pixi-key-door-story-puzzle") {
     return buildPixiKeyDoorStoryPuzzleDocument({ gameName, plan });
@@ -399,6 +411,98 @@ function buildPixiStarterDocument({
         ],
       },
     ],
+  };
+}
+
+type ArcadeAgeFitProfile = {
+  difficulty: {
+    preset: "easy" | "normal" | "hard";
+    speedMultiplier: number;
+    spawnRateMultiplier: number;
+  };
+  playerSpeed?: number;
+  catchHitboxScale: number;
+  avoidHitboxScale: number;
+};
+
+const NORMAL_ARCADE_AGE_FIT_PROFILE: ArcadeAgeFitProfile = {
+  difficulty: {
+    preset: "normal",
+    speedMultiplier: 1,
+    spawnRateMultiplier: 1,
+  },
+  catchHitboxScale: 1,
+  avoidHitboxScale: 1,
+};
+
+const YOUNG_ARCADE_AGE_FIT_PROFILE: ArcadeAgeFitProfile = {
+  difficulty: {
+    preset: "easy",
+    speedMultiplier: 0.75,
+    spawnRateMultiplier: 0.8,
+  },
+  playerSpeed: 220,
+  catchHitboxScale: 1.3,
+  avoidHitboxScale: 0.82,
+};
+
+function applyArcadeAgeFitProfile(
+  document: GameDocument,
+  ageBand: StarterPromptAgeBand,
+): GameDocument {
+  const profile = arcadeAgeFitProfileFor(ageBand);
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (!arcadeSystem || arcadeSystem.id !== "arcade-loop") {
+    return document;
+  }
+
+  arcadeSystem.difficulty = { ...profile.difficulty };
+
+  for (const scene of document.scenes) {
+    for (const entity of scene.entities) {
+      if (entity.kind === "player" && entity.components.playerControl) {
+        if (profile.playerSpeed !== undefined) {
+          entity.components.playerControl = {
+            ...entity.components.playerControl,
+            speed: profile.playerSpeed,
+          };
+        }
+      }
+
+      const transform = entity.components.transform;
+      const arcadeRole = entity.components.arcadeObject?.role;
+      if (!transform || !arcadeRole) {
+        continue;
+      }
+
+      if (arcadeRole === "catch") {
+        transform.size = scaleSize(transform.size, profile.catchHitboxScale);
+      } else if (arcadeRole === "avoid") {
+        transform.size = scaleSize(transform.size, profile.avoidHitboxScale);
+      }
+    }
+  }
+
+  return document;
+}
+
+function arcadeAgeFitProfileFor(
+  ageBand: StarterPromptAgeBand,
+): ArcadeAgeFitProfile {
+  return ageBand === "5-7"
+    ? YOUNG_ARCADE_AGE_FIT_PROFILE
+    : NORMAL_ARCADE_AGE_FIT_PROFILE;
+}
+
+function scaleSize(
+  size: { width: number; height: number },
+  scale: number,
+): { width: number; height: number } {
+  return {
+    width: Math.max(8, Math.round(size.width * scale)),
+    height: Math.max(8, Math.round(size.height * scale)),
   };
 }
 

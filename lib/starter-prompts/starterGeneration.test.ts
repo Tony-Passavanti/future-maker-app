@@ -517,6 +517,113 @@ describe("starter prompt deterministic generation", () => {
     expect(normalized.ok).toBe(true);
   });
 
+  it("applies age-fit arcade defaults to generated starter documents", () => {
+    const young = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "5-7",
+    });
+    const older = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "11-13",
+    });
+
+    expect(young.kind).toBe("create");
+    expect(older.kind).toBe("create");
+    if (young.kind !== "create" || older.kind !== "create") {
+      throw new Error("Expected age-fit arcade prompts to create documents.");
+    }
+
+    const youngArcadeSystem = young.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const olderArcadeSystem = older.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const youngPlayer = young.document.scenes[0]?.entities.find(
+      (entity) => entity.id === "player",
+    );
+    const olderPlayer = older.document.scenes[0]?.entities.find(
+      (entity) => entity.id === "player",
+    );
+    const youngCatch = young.document.scenes[0]?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "catch",
+    );
+    const olderCatch = older.document.scenes[0]?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "catch",
+    );
+    const youngAvoid = young.document.scenes[0]?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "avoid",
+    );
+    const olderAvoid = older.document.scenes[0]?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "avoid",
+    );
+
+    expect(youngArcadeSystem).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "easy",
+          speedMultiplier: 0.75,
+          spawnRateMultiplier: 0.8,
+        },
+      }),
+    );
+    expect(olderArcadeSystem).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "normal",
+          speedMultiplier: 1,
+          spawnRateMultiplier: 1,
+        },
+      }),
+    );
+    expect(youngPlayer?.components.playerControl?.speed).toBeLessThan(
+      olderPlayer?.components.playerControl?.speed ?? 0,
+    );
+    expect(youngCatch?.components.transform?.size.width).toBeGreaterThan(
+      olderCatch?.components.transform?.size.width ?? 0,
+    );
+    expect(youngAvoid?.components.transform?.size.width).toBeLessThan(
+      olderAvoid?.components.transform?.size.width ?? 0,
+    );
+
+    expect(normalizeGameDocument(young.document).ok).toBe(true);
+    expect(normalizeGameDocument(older.document).ok).toBe(true);
+  });
+
+  it("keeps existing normal defaults for older maze-dot starters", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Tiny Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected older maze-dot prompt to create a document.");
+    }
+
+    const arcadeSystem = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const player = outcome.document.scenes[0]?.entities.find(
+      (entity) => entity.id === "player",
+    );
+
+    expect(arcadeSystem).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "normal",
+          speedMultiplier: 1,
+          spawnRateMultiplier: 1,
+        },
+      }),
+    );
+    expect(player?.components.playerControl?.speed).toBe(220);
+    expect(normalizeGameDocument(outcome.document).ok).toBe(true);
+  });
+
   it("creates the supported corpus catch/avoid arcade fixture", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Egg Basket",
