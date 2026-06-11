@@ -191,6 +191,38 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps arcade object label requests to bounded Pixi domain operations", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Make the stars be cupcakes.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I renamed the catch objects to Cupcakes.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Cupcakes",
+          },
+        ],
+      },
+    });
+  });
+
   it("maps a key-door quest request to a bounded Pixi domain operation", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Dragon Fire",
@@ -476,6 +508,30 @@ describe("fakePixiChattyModelClient", () => {
           {
             type: "change-player-avatar-from-catalog",
             aliases: ["girl avatar"],
+          },
+        ],
+      }),
+    ).toBe(true);
+  });
+
+  it("validates arcade object label tool calls", () => {
+    const ajv = new Ajv();
+    const validate = ajv.compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
+
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [{ type: "set-arcade-object-label" }],
+      }),
+    ).toBe(false);
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Cupcakes",
           },
         ],
       }),

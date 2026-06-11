@@ -21,6 +21,7 @@ const ARCADE_TIMER_MIN_SECONDS = 1;
 const ARCADE_TIMER_MAX_SECONDS = 300;
 const ARCADE_SPAWN_RATE_MIN = 0.5;
 const ARCADE_SPAWN_RATE_MAX = 2;
+const ARCADE_OBJECT_LABEL_MAX_LENGTH = 40;
 const DEFAULT_PLAYER_AVATAR_ANIMATION = "idle-down";
 const TREASURE_CHEST_CANDIDATE_POSITIONS = [
   { x: 544, y: 992 },
@@ -79,6 +80,11 @@ export type DomainOperation =
   | {
       type: "add-arcade-checkpoint";
       sceneId?: string;
+    }
+  | {
+      type: "set-arcade-object-label";
+      role: "catch" | "avoid";
+      label: string;
     }
   | {
       type: "add-treasure-chest-containing-gem";
@@ -353,6 +359,33 @@ const parseDomainOperation = (
             : {}),
         },
       };
+    case "set-arcade-object-label": {
+      const roleValidation = validateArcadeObjectRole(
+        operation.role,
+        `${path}.role`,
+      );
+      if (!roleValidation.ok) {
+        return roleValidation;
+      }
+      const labelValidation = validateLabel(
+        operation.label,
+        `${path}.label`,
+        "label",
+        ARCADE_OBJECT_LABEL_MAX_LENGTH,
+      );
+      if (!labelValidation.ok) {
+        return labelValidation;
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          role: roleValidation.role,
+          label: labelValidation.value,
+        },
+      };
+    }
     case "add-treasure-chest-containing-gem":
       if ("sceneId" in operation && operation.sceneId !== undefined) {
         const sceneIdValidation = validateOptionalSceneId(
@@ -759,6 +792,32 @@ const validateNumberInRange = (
   return { ok: true };
 };
 
+const validateLabel = (
+  value: unknown,
+  path: string,
+  fieldName: string,
+  maxLength: number,
+):
+  | { ok: true; value: string }
+  | { ok: false; issues: GameDocumentIssue[] } => {
+  if (typeof value !== "string") {
+    return invalidOperation(
+      path,
+      `Domain operation ${fieldName} must be a string.`,
+    );
+  }
+
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > maxLength) {
+    return invalidOperation(
+      path,
+      `Domain operation ${fieldName} must be between 1 and ${maxLength} characters.`,
+    );
+  }
+
+  return { ok: true, value: trimmed };
+};
+
 const validateOptionalArcadeTimerEndBehavior = (
   value: unknown,
   path: string,
@@ -787,6 +846,22 @@ const validateArcadeDifficultyPreset = (
   );
 };
 
+const validateArcadeObjectRole = (
+  value: unknown,
+  path: string,
+):
+  | { ok: true; role: "catch" | "avoid" }
+  | { ok: false; issues: GameDocumentIssue[] } => {
+  if (value === "catch" || value === "avoid") {
+    return { ok: true, role: value };
+  }
+
+  return invalidOperation(
+    path,
+    "Domain operation arcade object role must be catch or avoid.",
+  );
+};
+
 const convertDomainOperation = (
   document: GameDocument,
   operation: DomainOperation,
@@ -810,6 +885,12 @@ const convertDomainOperation = (
       return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
     case "add-arcade-checkpoint":
       return convertArcadeCheckpoint(document, operation.sceneId);
+    case "set-arcade-object-label":
+      return convertArcadeObjectLabel(
+        document,
+        operation.role,
+        operation.label,
+      );
     case "add-treasure-chest-containing-gem":
       return convertTreasureChest(document, operation.sceneId);
     case "add-night-forest-scene":
@@ -1091,6 +1172,43 @@ const convertArcadeCheckpoint = (
         spawnId: nextSpawnId(targetScene, "arcade-checkpoint-spawn"),
         position,
         size: { ...GENERATED_CHECKPOINT_SIZE },
+      },
+    ],
+  };
+};
+
+const convertArcadeObjectLabel = (
+  document: GameDocument,
+  role: "catch" | "avoid",
+  label: string,
+): DomainOperationResult => {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!hasArcadeLoop) {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  const target = document.scenes
+    .flatMap((scene) => scene.entities)
+    .find((entity) => entity.components.arcadeObject?.role === role);
+  if (!target) {
+    return invalidOperation(
+      "arcadeObject",
+      `Domain operation requires an arcade ${role} object.`,
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [
+      {
+        type: "renameEntity",
+        entityId: target.id,
+        name: label,
       },
     ],
   };
