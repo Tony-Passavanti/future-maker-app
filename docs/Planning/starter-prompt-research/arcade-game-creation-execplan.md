@@ -882,6 +882,63 @@ Current relevant facts:
 - [x] 2026-06-10 20:50 America/New_York: `npm run lint`,
   `npx tsc --noEmit`, and `git diff --check` passed after the GitHub review
   fix.
+- [x] 2026-06-10 22:19 America/New_York: Created S6 slice branch
+  `feat/arcade-s6-play-telemetry` from updated
+  `feat/arcade-game-creation-v1`.
+- [x] 2026-06-10 22:19 America/New_York: Wrote the S6 red component test
+  `components/game-engine/GameEditor.test.tsx` ->
+  `logs sanitized arcade outcome metadata when full-screen play ends`; red
+  output showed `v1_play_ended` was called with only project id, event type,
+  and session id.
+- [x] 2026-06-10 22:20 America/New_York: Wrote the S6 red unit test
+  `lib/game-engine/loggingPayload.test.ts` ->
+  `includes sanitized arcade outcome metadata for play-ended events`; red
+  output showed `buildV1PlayEventPayload` did not exist.
+- [x] 2026-06-10 22:24 America/New_York: Implemented S6 without a schema
+  migration by using the existing JSON `events.payload`; `GameCanvas` now
+  reports runtime snapshots upward, `GameRenderer` includes arcade retry count
+  in runtime views, and `v1_play_ended` accepts a bounded outcome object.
+- [x] 2026-06-10 22:25 America/New_York: Green focused output for
+  `npm test -- components/game-engine/GameEditor.test.tsx`: 1 file passed, 13
+  tests passed.
+- [x] 2026-06-10 22:25 America/New_York: Green focused output for
+  `npm test -- lib/game-engine/loggingPayload.test.ts components/game-engine/GameCanvas.test.tsx`:
+  2 files passed, 9 tests passed.
+- [x] 2026-06-10 22:25 America/New_York: Green renderer regression output for
+  `npm test -- lib/game-engine/GameRenderer.test.ts`: 1 file passed, 17 tests
+  passed.
+- [x] 2026-06-10 22:26 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed for S6.
+- [x] 2026-06-10 22:26 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 40 files and 403 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 22:37 America/New_York: Local Codex review found that S6
+  telemetry should not trust arbitrary client-provided `templateId` text and
+  should add a DB-backed persisted-payload regression.
+- [x] 2026-06-10 22:37 America/New_York: Added the red privacy regression
+  `lib/game-engine/loggingPayload.test.ts` ->
+  `does not log unknown template ids as child text`; red output showed the
+  raw sentence was still copied into `play_outcome.template_id`.
+- [x] 2026-06-10 22:38 America/New_York: Fixed S6 telemetry to allowlist known
+  safe template ids and map unknown values to `unknown`.
+- [x] 2026-06-10 22:38 America/New_York: Added the Supabase-backed regression
+  `lib/game-engine/logging.test.ts` ->
+  `logs play-ended arcade outcomes without storing raw prompt-like text`;
+  local execution is blocked at import by the missing Supabase test env vars.
+- [x] 2026-06-10 22:38 America/New_York: Green review-fix output for
+  `npm test -- lib/game-engine/loggingPayload.test.ts`: 1 file passed, 2 tests
+  passed.
+- [x] 2026-06-10 22:38 America/New_York: Green review-fix output for
+  `npm test -- components/game-engine/GameEditor.test.tsx components/game-engine/GameCanvas.test.tsx lib/game-engine/GameRenderer.test.ts`:
+  3 files passed, 38 tests passed.
+- [x] 2026-06-10 22:39 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the S6 review
+  fixes.
+- [x] 2026-06-10 22:39 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 40 files and 404 tests passed before the same 19
+  environment-blocked suites failed at import.
 
 ## Parallelization Plan
 
@@ -1106,10 +1163,15 @@ consent, pseudonymization, safety logging, and encryption code.
   Supabase test environment variables are configured.
   Evidence: `npm test` failed before DB-backed suites ran because
   `createAdminClient` threw "Missing NEXT_PUBLIC_SUPABASE_URL or
-  SUPABASE_SERVICE_ROLE_KEY"; the latest run reported 19 failed suites,
-  39 passed suites, and 394 passed tests before the environment-blocked suites
-  failed at import. `.env.local` is absent and `supabase` is not installed in
-  this shell.
+  SUPABASE_SERVICE_ROLE_KEY"; the latest S6 run reported 19 failed suites,
+  40 passed suites, and 404 passed tests before the environment-blocked suites
+  failed at import.
+
+- Observation: S6 play outcome telemetry does not need a database migration.
+  Evidence: `logV1PlayEvent` already writes structured JSON to
+  `events.payload`; `buildV1PlayEventPayload` now adds bounded
+  `play_outcome` keys there and `lib/game-engine/loggingPayload.test.ts`
+  verifies raw prompt-like fields are not copied.
 
 ## Decision Log
 
@@ -1140,6 +1202,20 @@ consent, pseudonymization, safety logging, and encryption code.
   validated changes. Manual controls should stay limited to play, retry,
   restore, approve, and repair flows unless a later accepted plan changes that.
   Date/Author: 2026-06-09, Codex.
+
+- Decision: record S6 arcade play outcomes in the existing event JSON payload
+  instead of adding tables or columns.
+  Rationale: the needed data is small, structured, and observational; using the
+  existing append-only event payload avoids a schema slice while preserving the
+  privacy boundary by whitelisting template id, completion, retries, score,
+  lives, and elapsed milliseconds only.
+  Date/Author: 2026-06-10, Codex.
+
+- Decision: treat play-outcome template ids as a closed safe vocabulary.
+  Rationale: document metadata is ultimately client-provided, so telemetry must
+  not copy arbitrary strings into event payloads where raw child text could
+  bypass consent filtering.
+  Date/Author: 2026-06-10, Codex.
 
 ## Outcomes & Retrospective
 
@@ -1519,3 +1595,11 @@ Key current code paths:
 Revision note, 2026-06-09: Initial ExecPlan created to turn the arcade-first
 research decision into an implementation roadmap with slice order,
 parallelization, validation gates, and user-visible acceptance criteria.
+
+Revision note, 2026-06-10: S6 progress, validation output, and the event-payload
+telemetry decision were recorded after implementing arcade play-ended outcome
+metadata without a schema migration.
+
+Revision note, 2026-06-10: S6 local review findings were recorded, including
+the safe template-id allowlist and the added Supabase-backed persisted payload
+regression.

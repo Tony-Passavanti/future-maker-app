@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanupChild, seedChild, type SeededChild } from "@/lib/test/seed";
 import { createAdminClient } from "@/lib/test/supabaseAdmin";
 
-import { logV1GameSave, logV1ManualOperation } from "./logging";
+import { logV1GameSave, logV1ManualOperation, logV1PlayEvent } from "./logging";
 
 const admin = createAdminClient();
 
@@ -114,6 +114,53 @@ describe("V1 game engine logging", () => {
     });
     expect(JSON.stringify(event?.payload)).not.toContain(
       "My Secret Player Name",
+    );
+  });
+
+  it("logs play-ended arcade outcomes without storing raw prompt-like text", async () => {
+    const outcomeWithRawPrompt = {
+      templateId: "pixi-catch-avoid-arcade",
+      completed: true,
+      retryCount: 2,
+      finalScore: 42,
+      livesRemaining: 1,
+      elapsedMs: 12345,
+      activePrompt: "Do not store this raw play prompt",
+    };
+
+    const result = await logV1PlayEvent(admin, {
+      childProfileId: seeded.childProfileId,
+      projectId,
+      sessionId,
+      eventType: "v1_play_ended",
+      outcome: outcomeWithRawPrompt,
+    });
+
+    const { data: event, error } = await admin
+      .from("events")
+      .select("event_type, session_id, payload")
+      .eq("event_id", result.eventId)
+      .single();
+
+    expect(error).toBeNull();
+    expect(event).toMatchObject({
+      event_type: "v1_play_ended",
+      session_id: sessionId,
+      payload: {
+        project_id: projectId,
+        engine: "new-engine-v1",
+        play_outcome: {
+          template_id: "pixi-catch-avoid-arcade",
+          completed: true,
+          retry_count: 2,
+          final_score: 42,
+          lives_remaining: 1,
+          elapsed_ms: 12345,
+        },
+      },
+    });
+    expect(JSON.stringify(event?.payload)).not.toContain(
+      "raw play prompt",
     );
   });
 });

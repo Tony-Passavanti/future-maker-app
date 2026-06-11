@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import {
@@ -14,9 +14,14 @@ import type { GameDocument } from "@/lib/game-engine/types";
 type GameCanvasProps = {
   document: GameDocument;
   mode?: "edit" | "play";
+  onRuntimeViewChange?: (view: GameRuntimeView) => void;
 };
 
-export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
+export function GameCanvas({
+  document,
+  mode = "edit",
+  onRuntimeViewChange,
+}: GameCanvasProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<GameRenderer | null>(null);
@@ -56,6 +61,13 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
     void rendererRef.current?.retryArcadeRun();
     rootRef.current?.focus();
   };
+  const handleRuntimeUpdate = useCallback(
+    (view: GameRuntimeView) => {
+      setRuntimeView(view);
+      onRuntimeViewChange?.(view);
+    },
+    [onRuntimeViewChange],
+  );
 
   useEffect(() => {
     if (mode !== "play") {
@@ -98,7 +110,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
       host,
       document: normalized.document,
       interactive: mode === "play",
-      onRuntimeUpdate: setRuntimeView,
+      onRuntimeUpdate: handleRuntimeUpdate,
     });
     let disposed = false;
     rendererRef.current = renderer;
@@ -115,7 +127,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
       renderer.destroy();
       rendererRef.current = null;
     };
-  }, [document, mode]);
+  }, [document, handleRuntimeUpdate, mode]);
 
   return (
     <div
@@ -138,6 +150,7 @@ export function GameCanvas({ document, mode = "edit" }: GameCanvasProps) {
         data-arcade-lives={runtimeView.arcadeLives ?? ""}
         data-arcade-score={runtimeView.arcadeScore ?? ""}
         data-arcade-status={runtimeView.arcadeStatus}
+        data-arcade-retry-count={runtimeView.arcadeRetryCount ?? ""}
         data-arcade-timer-ms={runtimeView.arcadeTimerMsRemaining ?? ""}
         data-collected-items={runtimeView.collectedItems.join(",")}
         data-collected-item-count={runtimeView.collectedItemCount}
@@ -226,6 +239,7 @@ const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
   arcadeLives: null,
   arcadeScore: null,
   arcadeStatus: "ready",
+  arcadeRetryCount: null,
   arcadeTimerMsRemaining: null,
   collectedItems: [],
   collectedItemCount: 0,

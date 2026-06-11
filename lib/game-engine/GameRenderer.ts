@@ -27,6 +27,7 @@ export type GameRuntimeView = {
   arcadeLives: number | null;
   arcadeScore: number | null;
   arcadeStatus: GameRuntimeState["status"];
+  arcadeRetryCount: number | null;
   arcadeTimerMsRemaining: number | null;
   collectedItems: string[];
   collectedItemCount: number;
@@ -409,6 +410,8 @@ export class GameRenderer {
     this.host.dataset.arcadeLives = view.arcadeLives?.toString() ?? "";
     this.host.dataset.arcadeScore = view.arcadeScore?.toString() ?? "";
     this.host.dataset.arcadeStatus = view.arcadeStatus;
+    this.host.dataset.arcadeRetryCount =
+      view.arcadeRetryCount?.toString() ?? "";
     this.host.dataset.arcadeTimerMs =
       view.arcadeTimerMsRemaining?.toString() ?? "";
     this.host.dataset.collectedItems = view.collectedItems.join(",");
@@ -454,6 +457,7 @@ export const createRuntimeView = (
     arcadeLives: runtime.arcade?.lives ?? null,
     arcadeScore: runtime.arcade?.score ?? null,
     arcadeStatus: runtime.status,
+    arcadeRetryCount: runtime.arcade?.retryCount ?? null,
     arcadeTimerMsRemaining: runtime.arcade?.timerMsRemaining ?? null,
     collectedItems,
     collectedItemCount: collectedItems.length,
