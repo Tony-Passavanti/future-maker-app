@@ -785,18 +785,14 @@ describe("V1 game runtime state", () => {
     expect(promptedRuntime.interactionTargetId).toBe("guide-npc");
     expect(promptedRuntime.activePrompt).toBe("Talk");
 
-    const dialogueRuntime = stepRuntime(
-      document,
-      promptedRuntime,
-      {
-        input: {
-          moveX: 0,
-          moveY: 0,
-          interact: true,
-        },
-        deltaMs: 16,
+    const dialogueRuntime = stepRuntime(document, promptedRuntime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: true,
       },
-    );
+      deltaMs: 16,
+    });
 
     expect(dialogueRuntime.interactionTargetId).toBe("guide-npc");
     expect(dialogueRuntime.activePrompt).toBe(
@@ -1145,6 +1141,56 @@ describe("V1 game runtime state", () => {
     expect(afterCollect.completed).toBe(false);
     expect(afterCollect.arcade?.score).toBe(10);
     expect(afterCollect.arcade?.timerMsRemaining).toBe(999);
+  });
+
+  it("fires harmless projectiles on cooldown and clears soft-shooter targets", () => {
+    const normalized = normalizeGameDocument(createSoftShooterArcadeDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById["incoming-asteroid"].active = true;
+    runtime.entitiesById["incoming-asteroid"].position = { x: 176, y: 250 };
+
+    const afterFire = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+        fire: true,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterFire.entitiesById["sparkle-shot"]).toEqual(
+      expect.objectContaining({
+        active: true,
+        position: expect.objectContaining({
+          x: 186,
+          y: expect.closeTo(290.56, 2),
+        }),
+      }),
+    );
+
+    const afterHit = stepRuntime(normalized.document, afterFire, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+        fire: false,
+      },
+      deltaMs: 50,
+    });
+
+    expect(afterHit.entitiesById["sparkle-shot"].active).toBe(false);
+    expect(afterHit.entitiesById["incoming-asteroid"].active).toBe(false);
+    expect(afterHit.arcade?.score).toBe(10);
+    expect(afterHit.arcade?.lives).toBe(3);
+    expect(afterHit.status).toBe("completed");
   });
 
   it("spawns arcade falling objects deterministically with difficulty tuning", () => {
@@ -1640,6 +1686,153 @@ function createCatchAvoidArcadeDocument() {
             x: 280,
             y: 160,
           }),
+        ],
+      },
+    ],
+  };
+}
+
+function createSoftShooterArcadeDocument() {
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "soft-shooter-runtime-test",
+    title: "Bubble Patrol",
+    startSceneId: "shooter-field",
+    metadata: {
+      createdBy: "system",
+      template: "pixi-soft-shooter-arcade",
+      documentVersion: 1,
+    },
+    assets: [],
+    inventory: { items: [] },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      {
+        id: "arcade-loop",
+        enabled: true,
+        mode: "soft-shooter",
+        score: { start: 0, min: 0, max: 9999, winScore: 10 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      },
+    ],
+    scenes: [
+      {
+        id: "shooter-field",
+        name: "Bubble Patrol",
+        themeId: "arcade-space",
+        world: {
+          size: { width: 384, height: 384 },
+          backgroundColor: "#172554",
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 176, y: 320 },
+            facing: "up",
+          },
+        ],
+        exits: [],
+        entities: [
+          {
+            id: "player",
+            name: "Spaceship",
+            kind: "player",
+            components: {
+              transform: {
+                position: { x: 176, y: 320 },
+                size: { width: 32, height: 32 },
+                layer: 10,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "rectangle",
+                color: "#38bdf8",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle",
+                offset: { x: 0, y: 0 },
+                isTrigger: false,
+              },
+              playerControl: { speed: 220 },
+            },
+          },
+          {
+            id: "sparkle-shot",
+            name: "Sparkle Shot",
+            kind: "decoration",
+            components: {
+              transform: {
+                position: { x: 0, y: -64 },
+                size: { width: 12, height: 20 },
+                layer: 9,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "circle",
+                color: "#fef08a",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle",
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              projectileMotion: {
+                speedY: -340,
+                cooldownMs: 350,
+                spawnOffset: { x: 10, y: -24 },
+                maxActive: 1,
+                targetRole: "avoid",
+              },
+            },
+          },
+          {
+            id: "incoming-asteroid",
+            name: "Incoming Asteroid",
+            kind: "hazard",
+            components: {
+              transform: {
+                position: { x: 176, y: 250 },
+                size: { width: 32, height: 32 },
+                layer: 8,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "rectangle",
+                color: "#94a3b8",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle",
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              hazard: { effect: "lose-life" },
+              arcadeObject: {
+                role: "avoid",
+                scoreDelta: 10,
+                lifeDelta: -1,
+                resetOnContact: true,
+              },
+              fallingMotion: {
+                speedY: 90,
+                resetY: -64,
+                bottomY: 384,
+                laneX: 176,
+              },
+              spawner: {
+                seed: "soft-shooter-target",
+                intervalMs: 1000,
+                maxActive: 1,
+                lanes: [96, 176, 256],
+                objectRole: "avoid",
+              },
+            },
+          },
         ],
       },
     ],

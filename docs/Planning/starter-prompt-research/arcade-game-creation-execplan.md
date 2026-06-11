@@ -1048,6 +1048,114 @@ Current relevant facts:
   in this worktree because Supabase-backed suites require missing local test
   environment variables; 41 files and 414 tests passed before the same 19
   environment-blocked suites failed at import.
+- [x] 2026-06-11 00:53 America/New_York: S9 red output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts -t "creates safe soft-shooter arcade documents for Galaga-like prompts"`:
+  1 failed, expected `create` but received `needs_new_prompt`.
+- [x] 2026-06-11 00:55 America/New_York: S9 runtime red output for
+  `npx vitest run lib/game-engine/runtime.test.ts -t "fires harmless projectiles on cooldown and clears soft-shooter targets"`:
+  1 failed, `normalizeGameDocument` rejected the missing soft-shooter and
+  projectile contract.
+- [x] 2026-06-11 01:05 America/New_York: Added the S9 safe soft-shooter starter
+  kit: `arcade-loop.mode = "soft-shooter"`, bounded `projectileMotion`,
+  projectile cooldown runtime state, harmless projectile hit scoring, keyboard
+  fire input, the `pixi-soft-shooter-arcade` template, and the
+  `arcade-soft-shooter-loop` supported capability.
+- [x] 2026-06-11 01:05 America/New_York: Green output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts -t "creates safe soft-shooter arcade documents for Galaga-like prompts"`:
+  1 file passed, 1 test passed, 34 skipped.
+- [x] 2026-06-11 01:05 America/New_York: Green output for
+  `npx vitest run lib/game-engine/runtime.test.ts -t "fires harmless projectiles on cooldown and clears soft-shooter targets"`:
+  1 file passed, 1 test passed, 27 skipped.
+- [x] 2026-06-11 01:05 America/New_York: Green output for
+  `npx vitest run lib/game-engine/GameRenderer.test.ts -t "fires a soft-shooter projectile on Space without jumping the player"`:
+  1 file passed, 1 test passed, 17 skipped.
+- [x] 2026-06-11 01:05 America/New_York: Focused S9 suite green output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts`:
+  4 files passed, 60 tests passed.
+- [x] 2026-06-11 01:05 America/New_York: Focused S9 engine suite green output
+  for
+  `npx vitest run lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/GameRenderer.test.ts`:
+  3 files passed, 83 tests passed.
+- [x] 2026-06-11 01:08 America/New_York: Added a focused Playwright creation
+  path for the soft-shooter starter in `tests/e2e/new-game.spec.ts`.
+- [x] 2026-06-11 01:08 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed for S9.
+- [x] 2026-06-11 01:08 America/New_York: Full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 41 files and 417 tests passed before the
+  same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 01:12 America/New_York: Focused Playwright command
+  `npx playwright test tests/e2e/new-game.spec.ts -g "soft-shooter"` could not
+  start the dev server because this worktree has no `.env.local`; Next proxy
+  threw "Your project's URL and Key are required to create a Supabase client"
+  while waiting for `http://localhost:3000`.
+- [x] 2026-06-11 01:16 America/New_York: Local self-review found that
+  soft-shooter prompts with destruction or injury wording such as "destroy
+  them" could still enter live generation.
+- [x] 2026-06-11 01:17 America/New_York: Added the red regression
+  `lib/starter-prompts/starterGeneration.test.ts` ->
+  `keeps unsafe soft-shooter outcome wording out of live generation`; red
+  output showed the `destroy them` prompt incorrectly returned `create`.
+- [x] 2026-06-11 01:17 America/New_York: Expanded the soft-shooter unsupported
+  guard to reject destroy, defeat, hurt, and injury wording.
+- [x] 2026-06-11 01:18 America/New_York: Green output after the safety guard
+  for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts`:
+  4 files passed, 61 tests passed.
+- [x] 2026-06-11 01:18 America/New_York: Post-fix
+  `npx vitest run lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/GameRenderer.test.ts`,
+  `npm run lint`, `npx tsc --noEmit`, and `git diff --check` passed.
+- [x] 2026-06-11 01:18 America/New_York: Post-fix full `npm test` still
+  cannot complete in this worktree because Supabase-backed suites require
+  missing local test environment variables; 41 files and 418 tests passed
+  before the same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 01:23 America/New_York: Required local code-review subagent
+  found two issues: unsafe soft-shooter wording such as "paint bullets at
+  enemies" could still enter live generation, and `KeyF` accidentally became a
+  hidden jump key for non-shooter documents.
+- [x] 2026-06-11 01:24 America/New_York: Added red review-fix regressions for
+  enemy / weapon-adjacent soft-shooter prompts and non-shooter `KeyF` input;
+  red output showed both reported issues reproduced.
+- [x] 2026-06-11 01:25 America/New_York: Fixed review findings by rejecting
+  enemy, bullet, missile, and bomb wording in soft-shooter prompts, and by
+  scoping `fire` input to soft-shooter documents while keeping non-shooter
+  jumps Space-only.
+- [x] 2026-06-11 01:25 America/New_York: Final S9 focused verification passed:
+  starter suite 4 files / 61 tests, engine suite 3 files / 84 tests,
+  `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] 2026-06-11 01:25 America/New_York: Final S9 full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 41 files and 419 tests passed before the
+  same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 01:44 America/New_York: GitHub reviewer on PR #199 found that
+  first-person soft-shooter variants such as "where I shoot bubbles at comets"
+  still returned `needs_new_prompt`; added a red regression and a narrow
+  first-person soft-shooter parser.
+- [x] 2026-06-11 01:45 America/New_York: PR #199 review-fix verification
+  passed: starter suite 4 files / 62 tests, engine suite 3 files / 84 tests,
+  `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] 2026-06-11 02:04 America/New_York: GitHub reviewer on PR #199 found
+  that document operations cloned soft-shooter entities without
+  `projectileMotion`; added the red regression
+  `lib/game-engine/operations.test.ts` ->
+  `preserves projectile motion components when applying document operations`,
+  which failed with `updatedProjectile` undefined.
+- [x] 2026-06-11 02:05 America/New_York: Preserved `projectileMotion` and
+  copied its `spawnOffset` in `cloneComponents`. Green output for
+  `npx vitest run lib/game-engine/operations.test.ts -t "preserves projectile motion components when applying document operations"`:
+  1 file passed, 1 test passed, 25 skipped.
+- [x] 2026-06-11 02:05 America/New_York: Focused S9 review-fix suite green
+  output for
+  `npx vitest run lib/game-engine/operations.test.ts lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/GameRenderer.test.ts`:
+  8 files passed, 172 tests passed.
+- [x] 2026-06-11 02:09 America/New_York: S9 review-fix `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed; `git diff --check`
+  reported only the existing ExecPlan CRLF normalization warning. Full
+  `npm test` still cannot complete in this worktree because Supabase-backed
+  suites require missing local test environment variables; 41 files and 421
+  tests passed before the same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 02:09 America/New_York: Required local code-review subagent
+  reported no findings for the S9 review-fix diff.
 
 ## Parallelization Plan
 

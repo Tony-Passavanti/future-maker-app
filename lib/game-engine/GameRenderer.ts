@@ -318,13 +318,20 @@ export class GameRenderer {
       (this.pressedKeys.has("Space") ||
         this.pressedKeys.has("Enter") ||
         this.pressedKeys.has("KeyR"));
+    const isSoftShooter = hasSoftShooterArcadeLoop(this.currentDocument);
+    const fire =
+      isSoftShooter &&
+      this.runtime.status !== "game-over" &&
+      (this.pressedKeys.has("Space") || this.pressedKeys.has("KeyF"));
+    const jump = !isSoftShooter && this.pressedKeys.has("Space");
 
     this.input = {
       moveX: (right ? 1 : 0) - (left ? 1 : 0),
       moveY: (down ? 1 : 0) - (up ? 1 : 0),
       interact: this.pressedKeys.has("Enter") || this.pressedKeys.has("KeyE"),
-      jump: this.pressedKeys.has("Space"),
+      jump,
       retry,
+      fire,
     };
   }
 
@@ -383,6 +390,7 @@ export class GameRenderer {
         this.input.interact ||
         this.input.jump === true ||
         this.input.retry === true ||
+        this.input.fire === true ||
         this.runtime.player.animationState === "jump" ||
         this.shouldTickWithoutInput())
     );
@@ -483,12 +491,21 @@ const isGameInputCode = (code: string): boolean => {
     case "Enter":
     case "KeyE":
     case "Space":
+    case "KeyF":
     case "KeyR":
       return true;
     default:
       return false;
   }
 };
+
+const hasSoftShooterArcadeLoop = (document: GameDocument): boolean =>
+  document.systems.some(
+    (system) =>
+      system.id === "arcade-loop" &&
+      system.enabled &&
+      system.mode === "soft-shooter",
+  );
 
 const hasActiveFallingMotion = (
   document: GameDocument,
@@ -512,10 +529,9 @@ const hasActiveArcadeTimer = (
 ): boolean =>
   Boolean(
     runtime.arcade &&
-      document.systems.some(
-        (system) =>
-          system.id === "arcade-loop" && system.enabled && system.timer,
-      ),
+    document.systems.some(
+      (system) => system.id === "arcade-loop" && system.enabled && system.timer,
+    ),
   );
 
 const hasArcadeSpawner = (

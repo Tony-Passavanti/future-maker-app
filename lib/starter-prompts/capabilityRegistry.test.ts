@@ -89,6 +89,7 @@ describe("starter prompt capability registry", () => {
       expect.arrayContaining([
         "arcade-catch-avoid-loop",
         "arcade-dodge-collect-loop",
+        "arcade-soft-shooter-loop",
         "pixi-approved-generated-prop-assets",
         "pixi-basic-collection",
         "pixi-basic-interaction",
@@ -148,10 +149,11 @@ describe("starter prompt capability registry", () => {
     );
     expect(getCapabilityById("arcade-soft-shooter-loop")).toEqual(
       expect.objectContaining({
-        status: "deferred",
+        status: "supported_now",
         requiredRuntimeSystems: expect.arrayContaining([
           "projectiles",
           "wave-spawning",
+          "cooldowns",
           "safe-hit-outcomes",
         ]),
       }),
@@ -179,7 +181,7 @@ describe("starter prompt capability registry", () => {
 
     expect(isCapabilitySupportedNow("arcade-dodge-collect-loop")).toBe(true);
     expect(isCapabilitySupportedNow("arcade-flappy-runner-loop")).toBe(false);
-    expect(isCapabilitySupportedNow("arcade-soft-shooter-loop")).toBe(false);
+    expect(isCapabilitySupportedNow("arcade-soft-shooter-loop")).toBe(true);
     expect(isCapabilitySupportedNow("arcade-maze-dot-loop")).toBe(false);
     expect(isCapabilitySupportedNow("arcade-physics-toy-loop")).toBe(false);
   });
