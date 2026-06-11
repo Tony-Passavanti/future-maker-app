@@ -468,7 +468,7 @@ function buildPixiDodgeCollectArcadeDocument({
         id: "arcade-loop",
         enabled: true,
         mode: "dodge-collect",
-        score: { start: 0, min: 0, max: 9999, winScore: 40 },
+        score: { start: 0, min: 0, max: 9999 },
         lives: { start: 3, min: 0, max: 3 },
         retry: { enabled: true },
         timer: {

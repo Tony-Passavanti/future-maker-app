@@ -989,6 +989,31 @@ Current relevant facts:
   in this worktree because Supabase-backed suites require missing local test
   environment variables; 40 files and 409 tests passed before the same 19
   environment-blocked suites failed at import.
+- [x] 2026-06-10 23:31 America/New_York: GitHub review for S7 PR #197 found
+  that the dodge/collect starter's `winScore: 40` allowed four crystal pickups
+  to complete the run before the survival timer, contradicting the intended
+  timer-completion goal.
+- [x] 2026-06-10 23:32 America/New_York: Added a red S7 review regression by
+  changing `lib/starter-prompts/starterGeneration.test.ts` ->
+  `creates dodge/collect arcade documents for survival prompts` to expect no
+  dodge/collect `winScore`; red output showed `winScore: 40` was still present.
+- [x] 2026-06-10 23:33 America/New_York: Removed `winScore` from the
+  dodge/collect starter and added `lib/game-engine/runtime.test.ts` ->
+  `keeps dodge/collect runs active after collecting score before the survival
+  timer`.
+- [x] 2026-06-10 23:33 America/New_York: Green GitHub-review-fix output for
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts`:
+  4 files passed, 59 tests passed.
+- [x] 2026-06-10 23:33 America/New_York: Green GitHub-review-fix output for
+  `npm test -- lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts`:
+  2 files passed, 64 tests passed.
+- [x] 2026-06-10 23:33 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the GitHub review
+  fix.
+- [x] 2026-06-10 23:33 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 40 files and 410 tests passed before the same 19
+  environment-blocked suites failed at import.
 
 ## Parallelization Plan
 

@@ -1106,6 +1106,47 @@ describe("V1 game runtime state", () => {
     expect(runtime.arcade?.timerMsRemaining).toBe(0);
   });
 
+  it("keeps dodge/collect runs active after collecting score before the survival timer", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.metadata.template = "pixi-dodge-collect-arcade";
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            mode: "dodge-collect",
+            score: { start: 0, min: 0, max: 9999 },
+            timer: {
+              durationMs: 1000,
+              endBehavior: "complete",
+            },
+          }
+        : system,
+    );
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 96, y: 160 };
+    const afterCollect = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 1,
+    });
+
+    expect(afterCollect.status).toBe("playing");
+    expect(afterCollect.completed).toBe(false);
+    expect(afterCollect.arcade?.score).toBe(10);
+    expect(afterCollect.arcade?.timerMsRemaining).toBe(999);
+  });
+
   it("spawns arcade falling objects deterministically with difficulty tuning", () => {
     const source = createCatchAvoidArcadeDocument();
     source.systems = source.systems.map((system) =>
