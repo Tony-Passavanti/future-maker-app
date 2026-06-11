@@ -75,7 +75,7 @@ const ARCADE_SUGGESTED_PROMPT_TEMPLATE = [
   "Make the arcade easier",
   "Add 5 lives",
   "Make {catchObject} be cupcakes",
-  "Make rocks spawn slower",
+  "Make {avoidObject} spawn slower",
 ] as const;
 
 export function PixiChattyPanel({
@@ -720,9 +720,7 @@ const suggestedPromptsForDocument = (document: GameDocument): string[] =>
   document.systems.some(
     (system) => system.id === "arcade-loop" && system.enabled,
   )
-    ? ARCADE_SUGGESTED_PROMPT_TEMPLATE.map((suggestedPrompt) =>
-        suggestedPrompt.replace("{catchObject}", arcadeCatchObjectName(document)),
-      )
+    ? arcadeSuggestedPromptsForDocument(document)
     : DEFAULT_SUGGESTED_PROMPTS;
 
 const arcadeCatchObjectName = (document: GameDocument): string =>
@@ -730,6 +728,19 @@ const arcadeCatchObjectName = (document: GameDocument): string =>
     .flatMap((scene) => scene.entities)
     .find((entity) => entity.components.arcadeObject?.role === "catch")?.name ??
   "catch objects";
+
+const arcadeAvoidObjectName = (document: GameDocument): string =>
+  document.scenes
+    .flatMap((scene) => scene.entities)
+    .find((entity) => entity.components.arcadeObject?.role === "avoid")?.name ??
+  "avoid objects";
+
+const arcadeSuggestedPromptsForDocument = (document: GameDocument): string[] =>
+  ARCADE_SUGGESTED_PROMPT_TEMPLATE.map((suggestedPrompt) =>
+    suggestedPrompt
+      .replace("{catchObject}", arcadeCatchObjectName(document))
+      .replace("{avoidObject}", arcadeAvoidObjectName(document)),
+  );
 
 const FOCUSABLE_DIALOG_SELECTOR = [
   "a[href]",

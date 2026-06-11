@@ -870,6 +870,18 @@ Current relevant facts:
   2 files passed, 36 tests passed.
 - [x] 2026-06-10 20:39 America/New_York: `npm run lint`,
   `npx tsc --noEmit`, and `git diff --check` passed after the review fix.
+- [x] 2026-06-10 20:48 America/New_York: GitHub PR review for #195 found that
+  the spawn-rate example still hard-coded `rocks`, which would be wrong for
+  other S2-supported avoid objects such as peppers.
+- [x] 2026-06-10 20:49 America/New_York: Derived the spawn-rate example from
+  the current document's avoid object and expanded the non-rock regression.
+- [x] 2026-06-10 20:49 America/New_York: Green output after the GitHub review
+  fix for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/pixiAnthropic.test.ts`:
+  2 files passed, 36 tests passed.
+- [x] 2026-06-10 20:50 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the GitHub review
+  fix.
 
 ## Parallelization Plan
 

@@ -157,8 +157,18 @@ describe("PixiChattyPanel", () => {
       }),
     ).toBeTruthy();
     expect(
+      within(examples).getByRole("button", {
+        name: "Make Peppers spawn slower",
+      }),
+    ).toBeTruthy();
+    expect(
       within(examples).queryByRole("button", {
         name: "Make Stars be cupcakes",
+      }),
+    ).toBeNull();
+    expect(
+      within(examples).queryByRole("button", {
+        name: "Make rocks spawn slower",
       }),
     ).toBeNull();
   });
