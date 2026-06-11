@@ -141,6 +141,7 @@ export type EntityComponents = {
   fallingMotion?: FallingMotionComponent;
   spawner?: SpawnerComponent;
   projectileMotion?: ProjectileMotionComponent;
+  patrolMotion?: PatrolMotionComponent;
   checkpoint?: CheckpointComponent;
   interaction?: InteractionComponent;
   container?: ContainerComponent;
@@ -241,6 +242,13 @@ export type ProjectileMotionComponent = {
   targetRole: "catch" | "avoid";
 };
 
+export type PatrolMotionComponent = {
+  axis: "horizontal" | "vertical";
+  speed: number;
+  min: number;
+  max: number;
+};
+
 export type CheckpointComponent = {
   checkpointId: string;
   spawnId: string;
@@ -321,7 +329,7 @@ export type GameSystem =
   | {
       id: "arcade-loop";
       enabled: boolean;
-      mode: "catch-avoid" | "dodge-collect" | "soft-shooter";
+      mode: "catch-avoid" | "dodge-collect" | "soft-shooter" | "maze-dot";
       score: {
         start: number;
         min: number;
@@ -593,6 +601,12 @@ export type GameRuntimeState = {
       string,
       {
         cooldownMsRemaining: number;
+      }
+    >;
+    patrols?: Record<
+      string,
+      {
+        direction: 1 | -1;
       }
     >;
     activeCheckpoint?: {

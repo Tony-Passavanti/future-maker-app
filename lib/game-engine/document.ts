@@ -30,6 +30,8 @@ const ARCADE_PROJECTILE_MIN_SPEED_Y = -800;
 const ARCADE_PROJECTILE_MAX_SPEED_Y = -30;
 const ARCADE_PROJECTILE_MIN_COOLDOWN_MS = 100;
 const ARCADE_PROJECTILE_MAX_COOLDOWN_MS = 2000;
+const ARCADE_PATROL_MIN_SPEED = 10;
+const ARCADE_PATROL_MAX_SPEED = 300;
 const PRIVATE_IMAGE_PREVIEW_SRC_PATTERNS = [
   "/storage/v1/object/sign/image-previews/",
   "/image-previews/",
@@ -941,6 +943,15 @@ const normalizeComponents = (
           ),
         }
       : {}),
+    ...(input.patrolMotion !== undefined
+      ? {
+          patrolMotion: normalizePatrolMotion(
+            input.patrolMotion,
+            `${path}.patrolMotion`,
+            issues,
+          ),
+        }
+      : {}),
     ...(input.checkpoint !== undefined
       ? {
           checkpoint: normalizeCheckpoint(
@@ -1575,6 +1586,64 @@ const readProjectileTargetRole = (
   return input;
 };
 
+const normalizePatrolMotion = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["patrolMotion"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Patrol motion must be an object.");
+    return {
+      axis: "horizontal",
+      speed: ARCADE_PATROL_MIN_SPEED,
+      min: 0,
+      max: 1,
+    };
+  }
+
+  const min = readNumberInRange(input.min, `${path}.min`, -10000, 10000, issues);
+  const max = readNumberInRange(input.max, `${path}.max`, -10000, 10000, issues);
+  if (min >= max) {
+    addIssue(
+      issues,
+      `${path}.max`,
+      "invalid_range",
+      "Patrol motion max must be greater than min.",
+    );
+  }
+
+  return {
+    axis: readPatrolAxis(input.axis, `${path}.axis`, issues),
+    speed: readNumberInRange(
+      input.speed,
+      `${path}.speed`,
+      ARCADE_PATROL_MIN_SPEED,
+      ARCADE_PATROL_MAX_SPEED,
+      issues,
+    ),
+    min,
+    max,
+  };
+};
+
+const readPatrolAxis = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "horizontal" | "vertical" => {
+  if (input !== "horizontal" && input !== "vertical") {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Patrol axis must be horizontal or vertical.",
+    );
+    return "horizontal";
+  }
+
+  return input;
+};
+
 const normalizeCheckpoint = (
   input: unknown,
   path: string,
@@ -1799,11 +1868,12 @@ const readArcadeLoopMode = (
   value: unknown,
   path: string,
   issues: GameDocumentIssue[],
-): "catch-avoid" | "dodge-collect" | "soft-shooter" => {
+): "catch-avoid" | "dodge-collect" | "soft-shooter" | "maze-dot" => {
   if (
     value === "catch-avoid" ||
     value === "dodge-collect" ||
-    value === "soft-shooter"
+    value === "soft-shooter" ||
+    value === "maze-dot"
   ) {
     return value;
   }
@@ -1812,7 +1882,7 @@ const readArcadeLoopMode = (
     issues,
     path,
     "invalid_value",
-    "Arcade mode must be catch-avoid, dodge-collect, or soft-shooter.",
+    "Arcade mode must be catch-avoid, dodge-collect, soft-shooter, or maze-dot.",
   );
   return "catch-avoid";
 };
@@ -2288,7 +2358,12 @@ const validateEntityReferences = (
   assetAnimations: Map<string, Set<string>>,
   inventoryItemIds: Set<string>,
   hasEnabledArcadeLoop: boolean,
-  arcadeLoopMode: "catch-avoid" | "dodge-collect" | "soft-shooter" | undefined,
+  arcadeLoopMode:
+    | "catch-avoid"
+    | "dodge-collect"
+    | "soft-shooter"
+    | "maze-dot"
+    | undefined,
   hasEnabledArcadeCheckpoints: boolean,
   issues: GameDocumentIssue[],
 ) => {
@@ -2547,6 +2622,52 @@ const validateEntityReferences = (
       `${path}.components.collider.isTrigger`,
       "invalid_value",
       "Projectile motion collider must be a trigger.",
+    );
+  }
+
+  const patrolMotion = entity.components.patrolMotion;
+  if (patrolMotion && !hasEnabledArcadeLoop) {
+    addIssue(
+      issues,
+      `${path}.components.patrolMotion`,
+      "missing_system",
+      "Patrol motion requires an enabled arcade loop system.",
+    );
+  }
+
+  if (patrolMotion && arcadeLoopMode !== "maze-dot") {
+    addIssue(
+      issues,
+      `${path}.components.patrolMotion`,
+      "invalid_value",
+      "Patrol motion requires a maze-dot arcade loop.",
+    );
+  }
+
+  if (patrolMotion && !entity.components.arcadeObject) {
+    addIssue(
+      issues,
+      `${path}.components.arcadeObject`,
+      "missing_component",
+      "Patrol motion requires arcade contact data.",
+    );
+  }
+
+  if (patrolMotion && !entity.components.collider) {
+    addIssue(
+      issues,
+      `${path}.components.collider`,
+      "missing_component",
+      "Patrol motion requires a trigger collider.",
+    );
+  }
+
+  if (patrolMotion && entity.components.collider?.isTrigger !== true) {
+    addIssue(
+      issues,
+      `${path}.components.collider.isTrigger`,
+      "invalid_value",
+      "Patrol motion collider must be a trigger.",
     );
   }
 

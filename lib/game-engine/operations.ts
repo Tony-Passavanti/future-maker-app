@@ -2051,6 +2051,9 @@ const cloneComponents = (
         },
       }
     : {}),
+  ...(components.patrolMotion
+    ? { patrolMotion: { ...components.patrolMotion } }
+    : {}),
   ...(components.spawner
     ? {
         spawner: {

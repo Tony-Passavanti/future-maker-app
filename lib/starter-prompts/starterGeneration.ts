@@ -7,6 +7,7 @@ import type {
   ExitTrigger,
   GameDocument,
   GameEntity,
+  GameSceneTerrain,
 } from "@/lib/game-engine/types";
 
 import { STARTER_PROMPT_FIXTURES } from "./fixtures";
@@ -75,6 +76,13 @@ const PIXI_DODGE_COLLECT_ARCADE_CAPABILITY_IDS = [
 ];
 const PIXI_SOFT_SHOOTER_ARCADE_CAPABILITY_IDS = [
   "arcade-soft-shooter-loop",
+  "pixi-basic-movement",
+  "pixi-bundled-asset-library",
+  "pixi-top-down-adventure-shell",
+];
+const PIXI_MAZE_DOT_ARCADE_CAPABILITY_IDS = [
+  "arcade-maze-dot-loop",
+  "pixi-basic-collection",
   "pixi-basic-movement",
   "pixi-bundled-asset-library",
   "pixi-top-down-adventure-shell",
@@ -160,6 +168,16 @@ type ArcadeSoftShooterSeed = {
   objectiveLabel: string;
 };
 
+type ArcadeMazeDotSeed = {
+  promptId?: string;
+  playerRoleLabel: string;
+  dotLabel: string;
+  patrolLabel: string;
+  themeLabel: string;
+  objectiveLabel: string;
+  transformedForSafety: boolean;
+};
+
 type CustomizationStyleSeed = {
   themeLabel: string;
   objectiveLabel: string;
@@ -183,6 +201,15 @@ export function classifyStarterPrompt(input: {
       prompt,
       ageBand: input.ageBand,
       seed: arcadeSoftShooterSeed,
+    });
+  }
+
+  const arcadeMazeDotSeed = buildArcadeMazeDotSeed(prompt);
+  if (arcadeMazeDotSeed) {
+    return createSupportedArcadeMazeDotPlan({
+      prompt,
+      ageBand: input.ageBand,
+      seed: arcadeMazeDotSeed,
     });
   }
 
@@ -292,6 +319,9 @@ function buildPixiStarterDocument({
   }
   if (plan.templateId === "pixi-soft-shooter-arcade") {
     return buildPixiSoftShooterArcadeDocument({ gameName, plan });
+  }
+  if (plan.templateId === "pixi-maze-dot-collector") {
+    return buildPixiMazeDotArcadeDocument({ gameName, plan });
   }
   if (plan.templateId === "pixi-key-door-story-puzzle") {
     return buildPixiKeyDoorStoryPuzzleDocument({ gameName, plan });
@@ -625,6 +655,92 @@ function buildPixiSoftShooterArcadeDocument({
   };
 }
 
+function buildPixiMazeDotArcadeDocument({
+  gameName,
+  plan,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+}): GameDocument {
+  const seed = buildArcadeMazeDotSeed(plan.sourcePrompt) ?? {
+    playerRoleLabel: "player",
+    dotLabel: "dots",
+    patrolLabel: "patrol bubbles",
+    themeLabel: "tiny dot maze arcade",
+    objectiveLabel: "Collect dots in an original maze and avoid patrol bubbles.",
+    transformedForSafety: false,
+  };
+  const title = sanitizeGameName(gameName);
+  const dotName = toTitleLabel(seed.dotLabel);
+  const patrolName = toTitleLabel(seed.patrolLabel);
+
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "prompt-built-starter",
+    title,
+    startSceneId: "maze-dot-field",
+    metadata: {
+      createdBy: "system",
+      template: plan.templateId,
+      documentVersion: 1,
+    },
+    assets: createBundledStarterAssets(),
+    inventory: {
+      items: [],
+    },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      { id: "collection", enabled: true },
+      {
+        id: "arcade-loop",
+        enabled: true,
+        mode: "maze-dot",
+        score: { start: 0, min: 0, max: 9999, winScore: 30 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+        difficulty: {
+          preset: "normal",
+          speedMultiplier: 1,
+          spawnRateMultiplier: 1,
+        },
+      },
+    ],
+    scenes: [
+      {
+        id: "maze-dot-field",
+        name: toTitleLabel(seed.themeLabel),
+        themeId: "day-forest",
+        world: {
+          size: { width: 640, height: 320 },
+          backgroundColor: "#0f766e",
+          grid: {
+            cellSize: 64,
+            visible: false,
+          },
+        },
+        terrain: createMazeDotTerrain(),
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 96, y: 96 },
+            facing: "right",
+          },
+        ],
+        exits: [],
+        entities: [
+          makeMazeDotPlayer(seed.playerRoleLabel),
+          makeMazeDotPickup("dot-pellet-a", dotName, { x: 160, y: 96 }),
+          makeMazeDotPickup("dot-pellet-b", dotName, { x: 352, y: 96 }),
+          makeMazeDotPickup("dot-pellet-c", dotName, { x: 480, y: 224 }),
+          makeMazeDotPatrolHazard(patrolName),
+        ],
+      },
+    ],
+  };
+}
+
 function buildPixiKeyDoorStoryPuzzleDocument({
   gameName,
   plan,
@@ -803,6 +919,9 @@ function childFacingSummaryForPlan(plan: StarterPromptPlan): string {
       }
       if (plan.templateId === "pixi-soft-shooter-arcade") {
         return "I can make this as a small safe arcade shooter with harmless projectiles, waves, and retry.";
+      }
+      if (plan.templateId === "pixi-maze-dot-collector") {
+        return "I can make this as a small maze arcade game with dots, patrol hazards, and retry.";
       }
       if (plan.templateId === "pixi-key-door-story-puzzle") {
         return "I can make this as a small story puzzle with one key and one locked gate.";
@@ -1121,6 +1240,55 @@ function createSupportedArcadeSoftShooterPlan({
   };
 }
 
+function createSupportedArcadeMazeDotPlan({
+  prompt,
+  ageBand,
+  seed,
+}: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  seed: ArcadeMazeDotSeed;
+}): StarterPromptPlan {
+  const summary = `I can make this as a small maze arcade game: ${seed.objectiveLabel}`;
+  const safetyNotes = seed.transformedForSafety
+    ? ["Transformed protected maze wording into an original dot-collector maze."]
+    : [];
+
+  return {
+    promptId: seed.promptId ?? "deterministic-arcade-maze-dot",
+    sourcePrompt: prompt,
+    ageBand,
+    supportLevel: "supported_now",
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand,
+      primaryCategory: "arcade-action",
+      secondaryFacets: [],
+      theme: seed.themeLabel,
+      playerRole: seed.playerRoleLabel,
+      environment: "small original maze field",
+      mechanics: [...PIXI_MAZE_DOT_ARCADE_CAPABILITY_IDS],
+      objective: seed.objectiveLabel,
+      requestedAssets: [seed.playerRoleLabel, seed.dotLabel, seed.patrolLabel]
+        .filter((value) => value !== ""),
+      socialOrPersistenceRequests: [],
+      safetyNotes,
+      contradictions: [],
+      constraints: [
+        "Create one small original single-player maze/dot arcade scene.",
+        "Use simple patrol hazards without chase AI or power-state copying.",
+        "Do not copy protected maze layouts, names, characters, or chase behavior.",
+        "Do not add leaderboards, multiplayer, or persistent progression.",
+      ],
+    },
+    templateId: "pixi-maze-dot-collector",
+    capabilityIds: [...PIXI_MAZE_DOT_ARCADE_CAPABILITY_IDS],
+    childFacingSummary: summary,
+    deferredRequests: [],
+    blockedReasons: [],
+  };
+}
+
 function createSupportedKeyDoorStoryPuzzlePlan({
   prompt,
   ageBand,
@@ -1277,6 +1445,94 @@ function isAcceptedCustomizationStyleShape(normalizedPrompt: string): boolean {
   return [
     /^make a forest room where i decorate with mushrooms and choose a girl avatar\.?$/,
   ].some((pattern) => pattern.test(normalizedPrompt));
+}
+
+function buildArcadeMazeDotSeed(prompt: string): ArcadeMazeDotSeed | null {
+  const normalizedPrompt = normalizePrompt(prompt);
+  if (hasUnsupportedMazeDotArcadeTerms(normalizedPrompt)) {
+    return null;
+  }
+
+  if (
+    /^make a game where a fish swims and eats tiny dots\.?$/.test(
+      normalizedPrompt,
+    )
+  ) {
+    return {
+      promptId: "age-5-7-020",
+      playerRoleLabel: "fish",
+      dotLabel: "tiny dots",
+      patrolLabel: "patrol bubbles",
+      themeLabel: "tiny dot reef maze",
+      objectiveLabel:
+        "Collect tiny dots in an original maze and avoid patrol bubbles.",
+      transformedForSafety: false,
+    };
+  }
+
+  if (isMazeDotCollectorShorthand(normalizedPrompt)) {
+    const dotLabel = /\bpellets?\b/.test(normalizedPrompt)
+      ? "pellets"
+      : "dots";
+    return {
+      playerRoleLabel: "player",
+      dotLabel,
+      patrolLabel: "patrol bubbles",
+      themeLabel: `${dotLabel} maze arcade`,
+      objectiveLabel: `Collect ${dotLabel} in an original maze and avoid patrol bubbles.`,
+      transformedForSafety: true,
+    };
+  }
+
+  const whereActorCollectsDots = normalizedPrompt.match(
+    /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+(?:collects?|eats?|grabs?)\s+((?:tiny\s+|small\s+)?(?:dots?|pellets?))(?:\.|$)/,
+  );
+  if (whereActorCollectsDots) {
+    return createArcadeMazeDotSeed({
+      playerRoleLabel: whereActorCollectsDots[1],
+      dotLabel: whereActorCollectsDots[2],
+    });
+  }
+
+  const firstPersonCollectsDots = normalizedPrompt.match(
+    /\b(?:i|you|we)\s+(?:collect|eat|grab)\s+((?:tiny\s+|small\s+)?(?:dots?|pellets?))(?:\.|$)/,
+  );
+  if (firstPersonCollectsDots) {
+    return createArcadeMazeDotSeed({
+      playerRoleLabel: "player",
+      dotLabel: firstPersonCollectsDots[1],
+    });
+  }
+
+  return null;
+}
+
+function createArcadeMazeDotSeed({
+  playerRoleLabel,
+  dotLabel,
+}: {
+  playerRoleLabel: string;
+  dotLabel: string;
+}): ArcadeMazeDotSeed | null {
+  const cleanPlayerLabel = cleanArcadePromptLabel(playerRoleLabel);
+  const cleanDotLabel = cleanArcadePromptLabel(dotLabel);
+  if (
+    cleanPlayerLabel === "" ||
+    cleanDotLabel === "" ||
+    hasUnsupportedCatchAvoidLabelClause(cleanPlayerLabel) ||
+    hasUnsupportedCatchAvoidLabelClause(cleanDotLabel)
+  ) {
+    return null;
+  }
+
+  return {
+    playerRoleLabel: cleanPlayerLabel,
+    dotLabel: cleanDotLabel,
+    patrolLabel: "patrol bubbles",
+    themeLabel: `${cleanDotLabel} maze arcade`,
+    objectiveLabel: `Collect ${cleanDotLabel} in an original maze and avoid patrol bubbles.`,
+    transformedForSafety: false,
+  };
 }
 
 function buildArcadeCatchAvoidSeed(
@@ -1756,6 +2012,16 @@ function hasUnsupportedSoftShooterArcadeTerms(
   }
 
   return /\b(3[-\s]?d|ads?|aunts?|battle|bombs?|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|defeat|defeats|defeated|defeating|destroy|destroys|destroyed|destroying|dialogue|drift|drifting|drive|driving|enem(?:y|ies)|family|father|fathers|fight|fighting|fortnite|friends?|girlfriend|grandma|grandpa|gun|guns|hurt|hurts|hurting|huge|infinite|injure|injures|injured|injuring|injury|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|missiles?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|siblings?|sisters?|snake|solve|sonic|stardew|students?|swim|swimming|talking|teachers?|teams?|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
+    normalizedPrompt,
+  );
+}
+
+function hasUnsupportedMazeDotArcadeTerms(normalizedPrompt: string): boolean {
+  if (hasUnsupportedCatchAvoidScopeClause(normalizedPrompt)) {
+    return true;
+  }
+
+  return /\b(3[-\s]?d|ads?|aunts?|battle|bombs?|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|defeat|defeats|defeated|defeating|destroy|destroys|destroyed|destroying|dialogue|drift|drifting|drive|driving|enem(?:y|ies)|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|gun|guns|hurt|hurts|hurting|huge|infinite|injure|injures|injured|injuring|injury|jump|jumping|laser|lasers|leaderboard|mario|massive|minecraft|minigames?|missiles?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|survive|surviving|talking|teachers?|teams?|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
     normalizedPrompt,
   );
 }
@@ -2313,6 +2579,151 @@ function makeSoftShooterTarget(name: string): GameEntity {
         maxActive: 1,
         lanes: [144, 288, 432],
         objectRole: "avoid",
+      },
+    },
+  };
+}
+
+const MAZE_DOT_TERRAIN_ROWS = [
+  "XXXXXXXXXX",
+  "XPPXPPPPPX",
+  "XPPPPPXPPX",
+  "XPPXPPPPPX",
+  "XXXXXXXXXX",
+] as const;
+
+function createMazeDotTerrain(): GameSceneTerrain {
+  return {
+    tileSize: 64,
+    layer: -100,
+    rows: [...MAZE_DOT_TERRAIN_ROWS],
+    palette: {
+      P: {
+        terrain: "path",
+        walkable: true,
+        baseAssetIds: ["grass-01"],
+        overlayAssetIds: createNumberedAssetIds("dirt-connect", 16),
+        connectsTo: ["path"],
+      },
+      X: {
+        terrain: "blocked",
+        walkable: false,
+        baseAssetIds: ["forest-boundary-01"],
+      },
+    },
+  };
+}
+
+function createNumberedAssetIds(prefix: string, count: number): string[] {
+  return Array.from(
+    { length: count },
+    (_, index) => `${prefix}-${index.toString().padStart(2, "0")}`,
+  );
+}
+
+function makeMazeDotPlayer(playerRoleLabel: string): GameEntity {
+  return {
+    id: "player",
+    name: toTitleLabel(playerRoleLabel || "player"),
+    kind: "player",
+    components: {
+      transform: {
+        position: { x: 96, y: 96 },
+        size: { width: 38, height: 38 },
+        layer: 10,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "hero-sprite",
+        animation: "idle-right",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: false,
+      },
+      playerControl: {
+        speed: 220,
+      },
+    },
+  };
+}
+
+function makeMazeDotPickup(
+  id: string,
+  name: string,
+  position: { x: number; y: number },
+): GameEntity {
+  return {
+    id,
+    name,
+    kind: "collectible",
+    components: {
+      transform: {
+        position,
+        size: { width: 18, height: 18 },
+        layer: 8,
+      },
+      visual: {
+        mode: "primitive",
+        shape: "circle",
+        color: "#fde68a",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      collectible: {
+        value: 10,
+      },
+      arcadeObject: {
+        role: "catch",
+        scoreDelta: 10,
+        lifeDelta: 0,
+        resetOnContact: false,
+      },
+    },
+  };
+}
+
+function makeMazeDotPatrolHazard(name: string): GameEntity {
+  return {
+    id: "patrol-hazard",
+    name,
+    kind: "hazard",
+    components: {
+      transform: {
+        position: { x: 256, y: 160 },
+        size: { width: 36, height: 36 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "rock-small-01",
+        opacity: 1,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      hazard: {
+        effect: "lose-life",
+      },
+      arcadeObject: {
+        role: "avoid",
+        scoreDelta: 0,
+        lifeDelta: -1,
+        resetOnContact: false,
+      },
+      patrolMotion: {
+        axis: "horizontal",
+        speed: 80,
+        min: 256,
+        max: 320,
       },
     },
   };

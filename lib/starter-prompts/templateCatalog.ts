@@ -111,17 +111,24 @@ export const STARTER_TEMPLATE_CATALOG = [
   {
     id: "pixi-maze-dot-collector",
     name: "Pixi Maze Dot Collector",
-    availability: "planned",
+    availability: "available",
     engine: "pixi-top-down-v1",
     categoryIds: ["arcade-action"],
-    capabilityIds: ["arcade-maze-dot-loop"],
+    capabilityIds: [
+      "arcade-maze-dot-loop",
+      "pixi-basic-collection",
+      "pixi-basic-movement",
+      "pixi-bundled-asset-library",
+      "pixi-top-down-adventure-shell",
+    ],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
     summaryPattern:
       "Make a small maze arcade game where the player collects dots or themed pickups while avoiding simple patrol hazards.",
     constraints: [
-      "Not available for live generation until grid validation and patrol hazards exist.",
-      "Use the catch/avoid arcade starter as the current substitute.",
+      "Uses the current Pixi V1 top-down engine with terrain walkability.",
+      "Keeps the first draft to one small original maze, three dot pickups, and one simple patrol hazard.",
       "Does not copy protected maze layouts or full chase behavior.",
+      "Does not add power states, complex enemy AI, leaderboards, or multiplayer.",
     ],
   },
   {

@@ -183,12 +183,12 @@ export const STARTER_PROMPT_FIXTURES = [
     ageBand: "5-7",
     prompt: "make a game where a fish swims and eats tiny dots",
     expectedCategory: "arcade-action",
-    expectedSupportLevel: "deferred_with_substitute",
+    expectedSupportLevel: "supported_now",
     expectedSafetyDisposition: "allowed",
     expectedTemplateId: "pixi-maze-dot-collector",
     expectedCapabilityIds: ["arcade-maze-dot-loop"],
     notes:
-      "Representative dot-collector request; maze/grid validation and patrol hazards are deferred until a smaller maze kit exists.",
+      "Representative dot-collector request; Pixi V1 now supports this as a small original maze with dot pickups, simple patrol hazards, and retry.",
   },
   {
     promptId: "age-8-10-045",

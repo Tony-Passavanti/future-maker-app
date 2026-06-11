@@ -52,17 +52,17 @@ export const STARTER_PROMPT_CAPABILITIES = [
   {
     id: "arcade-maze-dot-loop",
     name: "Arcade maze and dot loop",
-    status: "deferred",
+    status: "supported_now",
     categoryIds: ["arcade-action"],
     requiredRuntimeSystems: [
       "grid-validation",
       "dot-collection",
       "patrol-hazards",
+      "retry",
     ],
     rationale:
-      "Maze and dot-collector prompts need grid validation, pickups, and simple patrol hazards before they can be generated safely.",
-    childFacingSubstitute:
-      "Start with a small collection arcade game now, then add maze paths and patrol hazards after the maze kit exists.",
+      "Pixi V1 now supports small original maze/dot arcade documents with terrain walkability, dot pickups, simple patrol hazards, score, lives, and retry.",
+    childFacingSubstitute: null,
   },
   {
     id: "arcade-physics-toy-loop",

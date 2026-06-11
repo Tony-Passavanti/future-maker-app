@@ -79,6 +79,7 @@ export const createRuntimeState = (
               : {}),
             ...createRuntimeSpawnerState(document),
             ...createRuntimeProjectileState(document),
+            ...createRuntimePatrolState(document),
           },
         }
       : {}),
@@ -154,6 +155,25 @@ const createRuntimeProjectileState = (
   );
 
   return Object.keys(projectiles).length > 0 ? { projectiles } : {};
+};
+
+const createRuntimePatrolState = (
+  document: GameDocument,
+): Pick<NonNullable<GameRuntimeState["arcade"]>, "patrols"> => {
+  const patrols = Object.fromEntries(
+    document.scenes.flatMap((scene) =>
+      scene.entities
+        .filter((entity) => entity.components.patrolMotion)
+        .map((entity) => [
+          entity.id,
+          {
+            direction: 1 as const,
+          },
+        ]),
+    ),
+  );
+
+  return Object.keys(patrols).length > 0 ? { patrols } : {};
 };
 
 export const stepRuntime = (
@@ -242,6 +262,7 @@ export const stepRuntime = (
   );
   updateFallingMotion(document, scene, nextRuntime, deltaSeconds);
   updateProjectileMotion(scene, nextRuntime, deltaSeconds);
+  updatePatrolMotion(document, scene, nextRuntime, deltaSeconds);
   processArcadeProjectileHits(document, scene, nextRuntime);
   if (nextRuntime.completed) {
     nextRuntime.player = {
@@ -617,6 +638,44 @@ const updateProjectileMotion = (
   }
 };
 
+const updatePatrolMotion = (
+  document: GameDocument,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  deltaSeconds: number,
+) => {
+  const speedMultiplier =
+    getArcadeLoopSystem(document)?.difficulty?.speedMultiplier ?? 1;
+  for (const entity of scene.entities) {
+    const patrolMotion = entity.components.patrolMotion;
+    const runtimeEntity = runtime.entitiesById[entity.id];
+    const patrolState = runtime.arcade?.patrols?.[entity.id];
+    if (!patrolMotion || !runtimeEntity?.active || !patrolState) {
+      continue;
+    }
+
+    const coordinate = patrolMotion.axis === "horizontal" ? "x" : "y";
+    const nextPosition = { ...runtimeEntity.position };
+    let nextDirection = patrolState.direction;
+    nextPosition[coordinate] +=
+      patrolState.direction *
+      patrolMotion.speed *
+      speedMultiplier *
+      deltaSeconds;
+
+    if (nextPosition[coordinate] > patrolMotion.max) {
+      nextPosition[coordinate] = patrolMotion.max;
+      nextDirection = -1;
+    } else if (nextPosition[coordinate] < patrolMotion.min) {
+      nextPosition[coordinate] = patrolMotion.min;
+      nextDirection = 1;
+    }
+
+    runtimeEntity.position = nextPosition;
+    patrolState.direction = nextDirection;
+  }
+};
+
 const processArcadeProjectileHits = (
   document: GameDocument,
   scene: GameScene,
@@ -761,7 +820,16 @@ const processTriggers = (
     }
 
     if (entity.components.collectible) {
-      if (applyArcadeContact(document, runtime, runtimeEntity, entity)) {
+      if (
+        applyArcadeContact(
+          document,
+          scene,
+          runtime,
+          playerRuntimeEntity,
+          runtimeEntity,
+          entity,
+        )
+      ) {
         if (runtime.status === "game-over" || runtime.completed) {
           return;
         }
@@ -804,9 +872,22 @@ const processTriggers = (
 
     if (
       entity.components.arcadeObject &&
-      applyArcadeContact(document, runtime, runtimeEntity, entity)
+      applyArcadeContact(
+        document,
+        scene,
+        runtime,
+        playerRuntimeEntity,
+        runtimeEntity,
+        entity,
+      )
     ) {
       if (runtime.status === "game-over" || runtime.completed) {
+        return;
+      }
+      if (
+        entity.components.arcadeObject.role === "avoid" &&
+        entity.components.patrolMotion
+      ) {
         return;
       }
       continue;
@@ -981,7 +1062,9 @@ const applyCheckpointSpawn = (
 
 const applyArcadeContact = (
   document: GameDocument,
+  scene: GameScene,
   runtime: GameRuntimeState,
+  playerRuntimeEntity: RuntimeEntityState,
   runtimeEntity: RuntimeEntityState,
   entity: GameEntity,
 ): boolean => {
@@ -1010,6 +1093,11 @@ const applyArcadeContact = (
     runtime.collectedEntityIds.add(entity.id);
   }
 
+  const isPatrolHazardContact =
+    arcadeSystem.mode === "maze-dot" &&
+    arcadeObject.role === "avoid" &&
+    entity.components.patrolMotion;
+
   if (entity.components.spawner && entity.components.fallingMotion) {
     runtimeEntity.position = {
       x: entity.components.fallingMotion.laneX,
@@ -1021,6 +1109,9 @@ const applyArcadeContact = (
       x: entity.components.fallingMotion.laneX,
       y: entity.components.fallingMotion.resetY,
     };
+  } else if (isPatrolHazardContact) {
+    runtimeEntity.active = true;
+    respawnPlayerAtSceneSpawn(scene, runtime, playerRuntimeEntity);
   } else {
     runtimeEntity.active = false;
   }
@@ -1039,6 +1130,30 @@ const applyArcadeContact = (
   }
 
   return true;
+};
+
+const respawnPlayerAtSceneSpawn = (
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  playerRuntimeEntity: RuntimeEntityState,
+) => {
+  const spawn = scene.spawns[0];
+  if (!spawn) {
+    return;
+  }
+
+  playerRuntimeEntity.position = { ...spawn.position };
+  runtime.player = {
+    ...runtime.player,
+    position: { ...spawn.position },
+    facing: spawn.facing,
+    animationState: "idle",
+    animationElapsedMs: 0,
+    jumpElapsedMs: 0,
+  };
+  runtime.interactionTargetId = null;
+  runtime.activeDialogueTargetId = null;
+  runtime.activePrompt = null;
 };
 
 const scoreDeltaForPlayerArcadeContact = (
@@ -1240,6 +1355,16 @@ const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
                   Object.entries(runtime.arcade.projectiles).map(
                     ([id, state]) => [id, { ...state }],
                   ),
+                ),
+              }
+            : {}),
+          ...(runtime.arcade.patrols
+            ? {
+                patrols: Object.fromEntries(
+                  Object.entries(runtime.arcade.patrols).map(([id, state]) => [
+                    id,
+                    { ...state },
+                  ]),
                 ),
               }
             : {}),
