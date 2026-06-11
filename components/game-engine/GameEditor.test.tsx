@@ -30,7 +30,30 @@ vi.mock("@/components/sessions/EditorSessionProvider", () => ({
 }));
 
 vi.mock("./GameCanvas", () => ({
-  GameCanvas: ({ document }: { document: GameDocument }) => {
+  GameCanvas: ({
+    document,
+    mode = "edit",
+    onRuntimeViewChange,
+  }: {
+    document: GameDocument;
+    mode?: "edit" | "play";
+    onRuntimeViewChange?: (view: {
+      activePrompt: string;
+      arcadeLives: number | null;
+      arcadeScore: number | null;
+      arcadeStatus: "ready" | "playing" | "completed" | "game-over";
+      arcadeRetryCount: number | null;
+      arcadeTimerMsRemaining: number | null;
+      collectedItems: string[];
+      collectedItemCount: number;
+      containerStates: string[];
+      openedInteractionIds: string[];
+      sceneBackground: string;
+      sceneId: string;
+      playerPosition: { x: number; y: number };
+      camera: { x: number; y: number; width: number; height: number };
+    }) => void;
+  }) => {
     const player = document.scenes
       .flatMap((scene) => scene.entities)
       .find((entity) => entity.kind === "player");
@@ -38,6 +61,25 @@ vi.mock("./GameCanvas", () => ({
     const control = player?.components.playerControl;
     const playerColor =
       visual?.mode === "primitive" ? visual.color : (visual?.tint ?? "");
+
+    function finishArcadeRun() {
+      onRuntimeViewChange?.({
+        activePrompt: "Do not log this raw prompt",
+        arcadeLives: 1,
+        arcadeScore: 42,
+        arcadeStatus: "completed",
+        arcadeRetryCount: 2,
+        arcadeTimerMsRemaining: null,
+        collectedItems: [],
+        collectedItemCount: 0,
+        containerStates: [],
+        openedInteractionIds: [],
+        sceneBackground: "#8fcf7a",
+        sceneId: "forest-crossing",
+        playerPosition: { x: 96, y: 320 },
+        camera: { x: 0, y: 0, width: 960, height: 640 },
+      });
+    }
 
     return (
       <div
@@ -47,6 +89,11 @@ vi.mock("./GameCanvas", () => ({
         data-player-jump-height={control?.jumpVisualHeight ?? 64}
       >
         Playable Pixi game preview
+        {mode === "play" ? (
+          <button type="button" onClick={finishArcadeRun}>
+            Finish arcade run
+          </button>
+        ) : null}
       </div>
     );
   },
@@ -471,6 +518,39 @@ describe("GameEditor", () => {
       "project-1",
       "v1_play_ended",
       "session-1",
+    );
+  });
+
+  it("logs sanitized arcade outcome metadata when full-screen play ends", () => {
+    const document = createDefaultGameDocument();
+    document.metadata.template = "pixi-catch-avoid-arcade";
+    render(<GameEditor projectId="project-1" initialDocument={document} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish arcade run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to editor" }));
+
+    const playEventCalls = vi.mocked(logV1PlayModeEvent).mock
+      .calls as unknown[][];
+    const endedCall = playEventCalls.find(
+      (call) => call[1] === "v1_play_ended",
+    );
+
+    expect(endedCall).toEqual([
+      "project-1",
+      "v1_play_ended",
+      "session-1",
+      {
+        templateId: "pixi-catch-avoid-arcade",
+        completed: true,
+        retryCount: 2,
+        finalScore: 42,
+        livesRemaining: 1,
+        elapsedMs: expect.any(Number),
+      },
+    ]);
+    expect(JSON.stringify(endedCall?.[3])).not.toContain(
+      "Do not log this raw prompt",
     );
   });
 
