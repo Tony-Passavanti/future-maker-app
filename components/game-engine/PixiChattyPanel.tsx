@@ -32,6 +32,7 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { ImagePreviewAssetKind } from "@/lib/chatty/imageAssetKinds";
 import type { GameDocument } from "@/lib/game-engine/types";
 
 type ChatMessage = {
@@ -44,6 +45,7 @@ type ImagePreview = {
   imageUrl: string;
   previewToken: string;
   prompt: string;
+  assetKind: ImagePreviewAssetKind;
   revisedPrompt?: string;
 };
 
@@ -214,10 +216,12 @@ export function PixiChattyPanel({
     startTransition(async () => {
       try {
         if (isImagePrompt(trimmedPrompt)) {
+          const assetKind = imageAssetKindForPrompt(document, trimmedPrompt);
           const result = await generatePixiChattyImagePreview(
             projectId,
             trimmedPrompt,
             sessionId,
+            assetKind,
           );
           if (!result.ok) {
             setError(result.error);
@@ -228,6 +232,7 @@ export function PixiChattyPanel({
             imageUrl: result.imageUrl,
             previewToken: result.previewToken,
             prompt: trimmedPrompt,
+            assetKind,
             revisedPrompt: result.revisedPrompt,
           });
           return;
@@ -368,6 +373,7 @@ export function PixiChattyPanel({
           projectId,
           current.prompt,
           sessionId,
+          current.assetKind,
         );
         if (!result.ok) {
           requestFocusRestoreAfterImagePreviewCloses();
@@ -380,6 +386,7 @@ export function PixiChattyPanel({
           imageUrl: result.imageUrl,
           previewToken: result.previewToken,
           prompt: current.prompt,
+          assetKind: current.assetKind,
           revisedPrompt: result.revisedPrompt,
         });
       } finally {
@@ -716,12 +723,52 @@ export function PixiChattyPanel({
 const isImagePrompt = (prompt: string): boolean =>
   /\b(draw|image|picture|sprite|prop|asset)\b/i.test(prompt);
 
+const imageAssetKindForPrompt = (
+  document: GameDocument,
+  prompt: string,
+): ImagePreviewAssetKind => {
+  if (!isArcadeDocument(document)) {
+    return "pixi-prop";
+  }
+
+  const normalizedPrompt = prompt.toLowerCase();
+  if (/\b(background|backdrop|sky)\b/.test(normalizedPrompt)) {
+    return "background";
+  }
+  if (
+    /\b(hazard|avoid|rock|asteroid|meteor|obstacle|bad thing|enemy)\b/.test(
+      normalizedPrompt,
+    )
+  ) {
+    return "hazard";
+  }
+  if (
+    /\b(collectible|pickup|gem|crystal|star|coin|taco|cupcake|catch object|good thing)\b/.test(
+      normalizedPrompt,
+    )
+  ) {
+    return "collectible";
+  }
+  if (
+    /\b(player|character|hero|avatar|rocket|ship|basket|catcher|runner)\b/.test(
+      normalizedPrompt,
+    )
+  ) {
+    return "arcade-player-object";
+  }
+
+  return "pixi-prop";
+};
+
 const suggestedPromptsForDocument = (document: GameDocument): string[] =>
-  document.systems.some(
-    (system) => system.id === "arcade-loop" && system.enabled,
-  )
+  isArcadeDocument(document)
     ? arcadeSuggestedPromptsForDocument(document)
     : DEFAULT_SUGGESTED_PROMPTS;
+
+const isArcadeDocument = (document: GameDocument): boolean =>
+  document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
 
 const arcadeCatchObjectName = (document: GameDocument): string =>
   document.scenes

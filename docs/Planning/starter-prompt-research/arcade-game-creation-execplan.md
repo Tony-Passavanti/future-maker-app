@@ -1014,6 +1014,40 @@ Current relevant facts:
   in this worktree because Supabase-backed suites require missing local test
   environment variables; 40 files and 410 tests passed before the same 19
   environment-blocked suites failed at import.
+- [x] 2026-06-10 23:54 America/New_York: PR #197 merged S7 into
+  `feat/arcade-game-creation-v1` after the follow-up GitHub reviewer window
+  elapsed with the head unchanged, no checks configured, and no new comments on
+  the fix commit.
+- [x] 2026-06-10 23:55 America/New_York: Created S8 slice branch
+  `feat/arcade-s8-arcade-assets` from updated
+  `feat/arcade-game-creation-v1`.
+- [x] 2026-06-10 23:55 America/New_York: Wrote the S8 red test
+  `lib/chatty/arcadeImageAssets.test.ts` ->
+  `applies generated arcade assets to matching player, collectible, and hazard
+  roles`; red output failed because `./arcadeImageAssets` did not exist.
+- [x] 2026-06-11 00:04 America/New_York: Implemented S8 role-aware arcade image
+  preview handling: generated preview kinds now include arcade player,
+  collectible, hazard, projectile, effect, and background roles; Pixi Chatty
+  infers arcade roles from the prompt; retry preserves the selected role; and
+  accepted arcade player, collectible, hazard, or background previews are saved
+  as project-generated `pixi-overhead-arcade-v1` assets through the existing
+  approve/retry/cancel gate.
+- [x] 2026-06-11 00:04 America/New_York: Green S8 focused output for
+  `npx vitest run lib/chatty/arcadeImageAssets.test.ts components/game-engine/PixiChattyPanel.test.tsx`:
+  2 files passed, 13 tests passed.
+- [x] 2026-06-11 00:04 America/New_York: Green S8 image-generation output for
+  `npx vitest run lib/imageGeneration/generateImagePreview.test.ts`: 1 file
+  passed, 6 tests passed.
+- [x] 2026-06-11 00:04 America/New_York: Existing
+  `npx vitest run lib/chatty/imagePreview.test.ts` remains blocked in this
+  worktree because it imports `createAdminClient` without local
+  `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+- [x] 2026-06-11 00:06 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed for S8.
+- [x] 2026-06-11 00:06 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 414 tests passed before the same 19
+  environment-blocked suites failed at import.
 
 ## Parallelization Plan
 
@@ -1255,6 +1289,13 @@ consent, pseudonymization, safety logging, and encryption code.
   validated mode and starter documents use falling hazards plus optional
   collectibles with a completion timer.
 
+- Observation: the generated image approval gate already carries a signed
+  `assetKind` through preview, retry, accept, reject, promotion, cleanup, save,
+  and logging.
+  Evidence: S8 expands that `assetKind` vocabulary to arcade roles and reuses
+  `acceptPixiChattyImagePreviewForUser` instead of adding a second image
+  workflow.
+
 ## Decision Log
 
 - Decision: build arcade functionality on the existing Pixi V1 game document
@@ -1305,6 +1346,15 @@ consent, pseudonymization, safety logging, and encryption code.
   hazards, optional collectibles, lives, retry, and a survival timer, all of
   which fit the existing Pixi V1 document/runtime contracts.
   Date/Author: 2026-06-10, Codex.
+
+- Decision: implement S8 arcade visual personalization by signing the requested
+  arcade asset role into the existing image preview token and applying accepted
+  images to the matching document entity.
+  Rationale: reusing the existing approve/retry/cancel gate preserves the
+  privacy, consent, temporary-storage, promotion, cleanup, and version-save
+  boundaries while allowing arcade player, collectible, hazard, and background
+  visuals to be personalized without a new asset pipeline.
+  Date/Author: 2026-06-11, Codex.
 
 ## Outcomes & Retrospective
 
@@ -1695,3 +1745,7 @@ regression.
 
 Revision note, 2026-06-10: S7 progress, validation output, and the decision to
 ship dodge/collect as an `arcade-loop.mode` extension were recorded.
+
+Revision note, 2026-06-11: S8 progress, validation output, and the decision to
+reuse the signed image preview approval gate for arcade asset roles were
+recorded.

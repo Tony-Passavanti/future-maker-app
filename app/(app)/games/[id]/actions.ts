@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import type { ImagePreviewAssetKind } from "@/lib/chatty/imageAssetKinds";
 import {
   acceptPixiChattyImagePreviewForUser,
   generateChattyImagePreviewForUser,
@@ -109,13 +110,14 @@ export async function generatePixiChattyImagePreview(
   projectId: string,
   prompt: string,
   sessionId: string | null = null,
+  assetKind: ImagePreviewAssetKind = "pixi-prop",
 ): Promise<GenerateChattyImagePreviewResult> {
   const supabase = await createClient();
   const admin = createAdminClient();
   return generateChattyImagePreviewForUser(supabase, admin, {
     projectId,
     prompt,
-    assetKind: "pixi-prop",
+    assetKind,
     sessionId,
   });
 }
