@@ -1127,6 +1127,13 @@ Current relevant facts:
   complete in this worktree because Supabase-backed suites require missing
   local test environment variables; 41 files and 419 tests passed before the
   same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 01:44 America/New_York: GitHub reviewer on PR #199 found that
+  first-person soft-shooter variants such as "where I shoot bubbles at comets"
+  still returned `needs_new_prompt`; added a red regression and a narrow
+  first-person soft-shooter parser.
+- [x] 2026-06-11 01:45 America/New_York: PR #199 review-fix verification
+  passed: starter suite 4 files / 62 tests, engine suite 3 files / 84 tests,
+  `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
 
 ## Parallelization Plan
 

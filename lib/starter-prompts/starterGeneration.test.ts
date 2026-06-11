@@ -767,6 +767,40 @@ describe("starter prompt deterministic generation", () => {
     expect(normalized.ok).toBe(true);
   });
 
+  it("creates safe first-person soft-shooter arcade variants", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Comet Bubbles",
+      prompt: "make a space ship game where I shoot bubbles at comets and save moons",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported first-person soft-shooter prompt to create a document.",
+      );
+    }
+
+    expect(outcome.document.metadata.template).toBe(
+      "pixi-soft-shooter-arcade",
+    );
+    expect(outcome.plan.intentFrame.playerRole).toBe("space ship");
+    expect(outcome.plan.intentFrame.requestedAssets).toEqual([
+      "space ship",
+      "bubbles",
+      "comets",
+      "moons",
+    ]);
+    expect(outcome.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          mode: "soft-shooter",
+        }),
+      ]),
+    );
+  });
+
   it("keeps unsafe soft-shooter outcome wording out of live generation", () => {
     const prompts = [
       "make a spaceship that shoots bubbles at asteroids to destroy them",

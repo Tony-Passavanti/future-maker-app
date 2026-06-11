@@ -1408,6 +1408,18 @@ function buildArcadeSoftShooterSeed(
     };
   }
 
+  const firstPersonShootsAtTarget = normalizedPrompt.match(
+    /^(?:make\s+(?:a|an)\s+)?(?:a|an|the)?\s*([a-z][a-z -]*?)\s+game\s+where\s+(?:i|you|we)\s+(?:shoots?|fires?|throws?)\s+([a-z][a-z -]*?)\s+(?:at|toward)\s+(?:the\s+)?([a-z][a-z -]*?)(?:\s+and\s+(?:saves?|protects?)\s+(?:the\s+)?([a-z][a-z -]*?))?(?:\.|$)/,
+  );
+  if (firstPersonShootsAtTarget) {
+    return createArcadeSoftShooterSeed({
+      playerRoleLabel: firstPersonShootsAtTarget[1],
+      projectileLabel: firstPersonShootsAtTarget[2],
+      targetLabel: firstPersonShootsAtTarget[3],
+      protectedLabel: firstPersonShootsAtTarget[4] ?? "stars",
+    });
+  }
+
   const whereActorShootsAtTarget = normalizedPrompt.match(
     /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+(?:shoots?|fires?|throws?)\s+([a-z][a-z -]*?)\s+(?:at|toward)\s+(?:the\s+)?([a-z][a-z -]*?)(?:\s+and\s+(?:saves?|protects?)\s+(?:the\s+)?([a-z][a-z -]*?))?(?:\.|$)/,
   );
