@@ -132,6 +132,7 @@ describe("starter template catalog", () => {
     ).toEqual([
       "pixi-catch-avoid-arcade",
       "pixi-dodge-collect-arcade",
+      "pixi-maze-dot-collector",
       "pixi-soft-shooter-arcade",
     ]);
     expect(arcadeTemplates.map(({ id }) => id)).toEqual(
@@ -165,8 +166,8 @@ describe("starter template catalog", () => {
     );
     expect(getStarterTemplateById("pixi-maze-dot-collector")).toEqual(
       expect.objectContaining({
-        availability: "planned",
-        capabilityIds: ["arcade-maze-dot-loop"],
+        availability: "available",
+        capabilityIds: expect.arrayContaining(["arcade-maze-dot-loop"]),
       }),
     );
     expect(getStarterTemplateById("pixi-physics-toy-arcade")).toEqual(

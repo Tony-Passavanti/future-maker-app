@@ -66,6 +66,9 @@ async function loadCurrentGameDocument(projectId: string) {
     };
     scenes?: Array<{
       id?: string;
+      terrain?: {
+        rows?: string[];
+      };
       entities?: Array<{
         id?: string;
         kind?: string;
@@ -389,6 +392,84 @@ test("New Game modal creates a Pixi soft-shooter arcade starter game", async ({
           }),
           spawner: expect.objectContaining({
             objectRole: "avoid",
+          }),
+        }),
+      }),
+    ]),
+  );
+});
+
+test("New Game modal creates a Pixi maze-dot arcade starter game", async ({
+  page,
+}) => {
+  const email = `e4-maze-dot-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Tiny Dot Reef");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("make a game where a fish swims and eats tiny dots");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
+  const projectId = page.url().split("/").at(-1)!;
+  const previewHost = page.getByTestId("game-engine-canvas-host");
+  await expect(previewHost).toHaveAttribute(
+    "data-scene-id",
+    "maze-dot-field",
+  );
+  await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
+  await expect(previewHost).toHaveAttribute("data-arcade-lives", "3");
+  await expect(page.getByText("Score 0")).toBeVisible();
+  await expect(page.getByText("Lives 3")).toBeVisible();
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.metadata?.template).toBe("pixi-maze-dot-collector");
+  expect(document.systems).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "arcade-loop",
+        mode: "maze-dot",
+      }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.terrain?.rows).toEqual(
+    expect.arrayContaining([
+      "XXXXXXXXXX",
+      "XPPXPPPPPX",
+      "XPPPPPXPPX",
+      "XPPXPPPPPX",
+      "XXXXXXXXXX",
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "dot-pellet-a",
+        kind: "collectible",
+        components: expect.objectContaining({
+          arcadeObject: expect.objectContaining({
+            role: "catch",
+            scoreDelta: 10,
+          }),
+        }),
+      }),
+      expect.objectContaining({
+        id: "patrol-hazard",
+        kind: "hazard",
+        components: expect.objectContaining({
+          patrolMotion: expect.objectContaining({
+            axis: "horizontal",
+            speed: 80,
+          }),
+          arcadeObject: expect.objectContaining({
+            role: "avoid",
+            lifeDelta: -1,
           }),
         }),
       }),

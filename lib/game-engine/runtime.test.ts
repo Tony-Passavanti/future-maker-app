@@ -1193,6 +1193,97 @@ describe("V1 game runtime state", () => {
     expect(afterHit.status).toBe("completed");
   });
 
+  it("moves patrol hazards and completes maze-dot runs after collecting dots", () => {
+    const normalized = normalizeGameDocument(createMazeDotArcadeDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    expect(runtime.entitiesById["patrol-hazard"].position).toEqual({
+      x: 160,
+      y: 160,
+    });
+
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(runtime.entitiesById["patrol-hazard"].position).toEqual({
+      x: 168,
+      y: 160,
+    });
+    expect(runtime.arcade?.lives).toBe(3);
+
+    for (const dotId of ["dot-a", "dot-b", "dot-c"]) {
+      runtime.entitiesById.player.position = {
+        ...runtime.entitiesById[dotId].position,
+      };
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: {
+          moveX: 0,
+          moveY: 0,
+          interact: false,
+        },
+        deltaMs: 1,
+      });
+    }
+
+    expect(runtime.arcade?.score).toBe(30);
+    expect(runtime.status).toBe("completed");
+    expect(runtime.completed).toBe(true);
+  });
+
+  it("keeps maze-dot patrol hazards active after respawning the player", () => {
+    const normalized = normalizeGameDocument(createMazeDotArcadeDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = {
+      ...runtime.entitiesById["patrol-hazard"].position,
+    };
+
+    const afterHit = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 1,
+    });
+
+    expect(afterHit.arcade?.lives).toBe(2);
+    expect(afterHit.status).toBe("playing");
+    expect(afterHit.entitiesById["patrol-hazard"].active).toBe(true);
+    expect(afterHit.entitiesById.player.position).toEqual({ x: 96, y: 96 });
+    expect(afterHit.player.position).toEqual({ x: 96, y: 96 });
+
+    const afterRespawnStep = stepRuntime(normalized.document, afterHit, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 1,
+    });
+
+    expect(afterRespawnStep.arcade?.lives).toBe(2);
+    expect(afterRespawnStep.entitiesById["patrol-hazard"].active).toBe(true);
+  });
+
   it("spawns arcade falling objects deterministically with difficulty tuning", () => {
     const source = createCatchAvoidArcadeDocument();
     source.systems = source.systems.map((system) =>
@@ -1692,6 +1783,120 @@ function createCatchAvoidArcadeDocument() {
   };
 }
 
+function createMazeDotArcadeDocument() {
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "maze-dot-runtime-test",
+    title: "Tiny Dot Maze",
+    startSceneId: "maze-dot-field",
+    metadata: {
+      createdBy: "system",
+      template: "pixi-maze-dot-collector",
+      documentVersion: 1,
+    },
+    assets: [],
+    inventory: { items: [] },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      { id: "collection", enabled: true },
+      {
+        id: "arcade-loop",
+        enabled: true,
+        mode: "maze-dot",
+        score: { start: 0, min: 0, max: 9999, winScore: 30 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      },
+    ],
+    scenes: [
+      {
+        id: "maze-dot-field",
+        name: "Tiny Dot Maze",
+        themeId: "day-forest",
+        world: {
+          size: { width: 384, height: 320 },
+          backgroundColor: "#0f766e",
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 96, y: 96 },
+            facing: "right",
+          },
+        ],
+        exits: [],
+        entities: [
+          {
+            id: "player",
+            name: "Fish",
+            kind: "player",
+            components: {
+              transform: {
+                position: { x: 96, y: 96 },
+                size: { width: 32, height: 32 },
+                layer: 10,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "circle",
+                color: "#38bdf8",
+                opacity: 1,
+              },
+              collider: {
+                shape: "circle",
+                offset: { x: 0, y: 0 },
+                isTrigger: false,
+              },
+              playerControl: { speed: 220 },
+            },
+          },
+          makeMazeDot("dot-a", { x: 96, y: 160 }),
+          makeMazeDot("dot-b", { x: 160, y: 96 }),
+          makeMazeDot("dot-c", { x: 224, y: 96 }),
+          {
+            id: "patrol-hazard",
+            name: "Patrol Bubble",
+            kind: "hazard",
+            components: {
+              transform: {
+                position: { x: 160, y: 160 },
+                size: { width: 32, height: 32 },
+                layer: 8,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "rectangle",
+                color: "#f97316",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle",
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              hazard: { effect: "lose-life" },
+              arcadeObject: {
+                role: "avoid",
+                scoreDelta: 0,
+                lifeDelta: -1,
+                resetOnContact: false,
+              },
+              patrolMotion: {
+                axis: "horizontal",
+                speed: 80,
+                min: 160,
+                max: 224,
+              },
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
 function createSoftShooterArcadeDocument() {
   return {
     schemaVersion: "game-document-v1",
@@ -1836,6 +2041,39 @@ function createSoftShooterArcadeDocument() {
         ],
       },
     ],
+  };
+}
+
+function makeMazeDot(id: string, position: { x: number; y: number }) {
+  return {
+    id,
+    name: "Dot",
+    kind: "collectible",
+    components: {
+      transform: {
+        position,
+        size: { width: 18, height: 18 },
+        layer: 8,
+      },
+      visual: {
+        mode: "primitive",
+        shape: "circle",
+        color: "#fde68a",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      collectible: { value: 10 },
+      arcadeObject: {
+        role: "catch",
+        scoreDelta: 10,
+        lifeDelta: 0,
+        resetOnContact: false,
+      },
+    },
   };
 }
 

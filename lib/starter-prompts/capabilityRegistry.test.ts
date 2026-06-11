@@ -160,7 +160,7 @@ describe("starter prompt capability registry", () => {
     );
     expect(getCapabilityById("arcade-maze-dot-loop")).toEqual(
       expect.objectContaining({
-        status: "deferred",
+        status: "supported_now",
         requiredRuntimeSystems: expect.arrayContaining([
           "grid-validation",
           "dot-collection",
@@ -182,7 +182,7 @@ describe("starter prompt capability registry", () => {
     expect(isCapabilitySupportedNow("arcade-dodge-collect-loop")).toBe(true);
     expect(isCapabilitySupportedNow("arcade-flappy-runner-loop")).toBe(false);
     expect(isCapabilitySupportedNow("arcade-soft-shooter-loop")).toBe(true);
-    expect(isCapabilitySupportedNow("arcade-maze-dot-loop")).toBe(false);
+    expect(isCapabilitySupportedNow("arcade-maze-dot-loop")).toBe(true);
     expect(isCapabilitySupportedNow("arcade-physics-toy-loop")).toBe(false);
   });
 });

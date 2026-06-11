@@ -1156,6 +1156,66 @@ Current relevant facts:
   tests passed before the same 19 environment-blocked suites failed at import.
 - [x] 2026-06-11 02:09 America/New_York: Required local code-review subagent
   reported no findings for the S9 review-fix diff.
+- [x] 2026-06-11 02:18 America/New_York: PR #199 merged S9 into
+  `feat/arcade-game-creation-v1`, and the integration branch was
+  fast-forwarded before creating S10 branch `feat/arcade-s10-maze-dot`.
+- [x] 2026-06-11 02:27 America/New_York: S10 red output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts -t "creates safe maze/dot collector arcade documents for dot prompts"`:
+  1 failed, expected `create` but received `needs_new_prompt`.
+- [x] 2026-06-11 02:28 America/New_York: S10 engine red output showed the
+  missing maze-dot runtime/document contract: runtime, document, operations,
+  and render focused tests each failed because `maze-dot` and `patrolMotion`
+  were not accepted or generated yet.
+- [x] 2026-06-11 02:35 America/New_York: Added the S10 smaller maze/dot
+  starter kit: `arcade-loop.mode = "maze-dot"`, grid-backed terrain,
+  collectible dot pickups, trigger-based patrol hazards with `patrolMotion`,
+  safe Pac-Man shorthand substitution, the `pixi-maze-dot-collector` template,
+  and the `arcade-maze-dot-loop` supported capability.
+- [x] 2026-06-11 02:36 America/New_York: Green S10 starter metadata output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts`:
+  4 files passed, 63 tests passed.
+- [x] 2026-06-11 02:37 America/New_York: Green S10 focused suite output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts lib/game-engine/render.test.ts lib/game-engine/operations.test.ts`:
+  8 files passed, 173 tests passed.
+- [x] 2026-06-11 02:38 America/New_York: Focused Playwright command
+  `npx playwright test tests/e2e/new-game.spec.ts -g "maze-dot"` could not
+  start the dev server because this worktree has no `.env.local`; Next proxy
+  threw "Your project's URL and Key are required to create a Supabase client"
+  while waiting for `http://localhost:3000`.
+- [x] 2026-06-11 02:39 America/New_York: S10 `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed.
+- [x] 2026-06-11 02:39 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 427 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-11 02:49 America/New_York: Required local code-review subagent
+  found that S10 patrol hazards were consumed after the first contact and that
+  the generated patrol lane crossed a blocked maze tile.
+- [x] 2026-06-11 02:49 America/New_York: Added red review-fix coverage:
+  `lib/game-engine/runtime.test.ts` ->
+  `keeps maze-dot patrol hazards active after respawning the player` failed
+  because `patrol-hazard.active` was `false`, and
+  `lib/starter-prompts/starterGeneration.test.ts` ->
+  `creates safe maze/dot collector arcade documents for dot prompts` failed
+  because the generated patrol path included a non-walkable tile.
+- [x] 2026-06-11 02:51 America/New_York: Fixed the S10 review findings by
+  keeping maze-dot patrol hazards active after contact, respawning the player
+  at the scene spawn after a non-terminal patrol hit, and narrowing the
+  generated patrol range to walkable maze cells.
+- [x] 2026-06-11 02:51 America/New_York: S10 review-fix focused suite green
+  output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts lib/game-engine/render.test.ts lib/game-engine/operations.test.ts`:
+  8 files passed, 174 tests passed.
+- [x] 2026-06-11 02:51 America/New_York: S10 review-fix `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed.
+- [x] 2026-06-11 02:52 America/New_York: Final S10 full `npm test` still
+  cannot complete in this worktree because Supabase-backed suites require
+  missing local test environment variables; 41 files and 428 tests passed
+  before the same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 02:56 America/New_York: Second required local code-review
+  subagent reported no findings for the S10 post-fix diff. Residual risks were
+  limited to the local Supabase test environment blocker and the missing
+  `.env.local` Playwright blocker.
 
 ## Parallelization Plan
 

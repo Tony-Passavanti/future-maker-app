@@ -161,7 +161,7 @@ describe("starter prompt fixtures", () => {
     expect(arcadeFixturesByTemplate.get("pixi-maze-dot-collector")).toEqual(
       expect.objectContaining({
         promptId: "age-5-7-020",
-        expectedSupportLevel: "deferred_with_substitute",
+        expectedSupportLevel: "supported_now",
         expectedCapabilityIds: ["arcade-maze-dot-loop"],
       }),
     );

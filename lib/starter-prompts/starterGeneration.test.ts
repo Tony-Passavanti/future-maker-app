@@ -1109,7 +1109,127 @@ describe("starter prompt deterministic generation", () => {
     }
   });
 
-  it("keeps maze/dot collector shorthand out of the live catch/avoid starter", () => {
+  it("creates safe maze/dot collector arcade documents for dot prompts", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Tiny Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "5-7",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported maze/dot collector prompt to create a document.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "arcade-action",
+        safetyDisposition: "allowed",
+        templateId: "pixi-maze-dot-collector",
+        capabilityIds: expect.arrayContaining(["arcade-maze-dot-loop"]),
+        childFacingSummary:
+          "I can make this as a small maze arcade game with dots, patrol hazards, and retry.",
+      }),
+    );
+    expect(outcome.plan.promptId).toBe("age-5-7-020");
+    expect(outcome.plan.intentFrame.constraints).toEqual(
+      expect.arrayContaining([
+        "Create one small original single-player maze/dot arcade scene.",
+        "Use simple patrol hazards without chase AI or power-state copying.",
+      ]),
+    );
+    expect(outcome.document.metadata.template).toBe("pixi-maze-dot-collector");
+    expect(outcome.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          enabled: true,
+          mode: "maze-dot",
+          score: { start: 0, min: 0, max: 9999, winScore: 30 },
+          lives: { start: 3, min: 0, max: 3 },
+          retry: { enabled: true },
+        }),
+      ]),
+    );
+    expect(outcome.document.scenes[0]).toEqual(
+      expect.objectContaining({
+        id: "maze-dot-field",
+        terrain: expect.objectContaining({
+          tileSize: 64,
+          rows: expect.arrayContaining([
+            "XXXXXXXXXX",
+            "XPPXPPPPPX",
+            "XPPPPPXPPX",
+            "XPPXPPPPPX",
+            "XXXXXXXXXX",
+          ]),
+        }),
+      }),
+    );
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "dot-pellet-a",
+          kind: "collectible",
+          components: expect.objectContaining({
+            collectible: { value: 10 },
+            arcadeObject: {
+              role: "catch",
+              scoreDelta: 10,
+              lifeDelta: 0,
+              resetOnContact: false,
+            },
+          }),
+        }),
+        expect.objectContaining({
+          id: "patrol-hazard",
+          kind: "hazard",
+          components: expect.objectContaining({
+            hazard: { effect: "lose-life" },
+            arcadeObject: {
+              role: "avoid",
+              scoreDelta: 0,
+              lifeDelta: -1,
+              resetOnContact: false,
+            },
+            patrolMotion: {
+              axis: "horizontal",
+              speed: 80,
+              min: 256,
+              max: 320,
+            },
+          }),
+        }),
+      ]),
+    );
+    const scene = outcome.document.scenes[0];
+    const patrolHazard = scene?.entities.find(
+      (entity) => entity.id === "patrol-hazard",
+    );
+    const transform = patrolHazard?.components.transform;
+    const patrolMotion = patrolHazard?.components.patrolMotion;
+    if (!scene?.terrain || !transform || !patrolMotion) {
+      throw new Error("Expected generated maze-dot patrol terrain.");
+    }
+    const minTileX = Math.floor(patrolMotion.min / scene.terrain.tileSize);
+    const maxTileX = Math.floor(
+      (patrolMotion.max + transform.size.width - 0.001) /
+        scene.terrain.tileSize,
+    );
+    const tileY = Math.floor(transform.position.y / scene.terrain.tileSize);
+    for (let tileX = minTileX; tileX <= maxTileX; tileX += 1) {
+      const symbol = scene.terrain.rows[tileY]?.[tileX];
+      expect(scene.terrain.palette[symbol ?? ""]?.walkable).toBe(true);
+    }
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
+  it("creates original maze/dot substitutes for protected maze shorthand", () => {
     const prompts = [
       "make a pacman game where i collect dots and avoid ghosts",
       "make a dot game where i collect pellets and avoid ghosts",
@@ -1122,11 +1242,25 @@ describe("starter prompt deterministic generation", () => {
         ageBand: "8-10",
       });
 
-      expect(outcome.kind, prompt).toBe("needs_new_prompt");
-      expect(outcome.classification.templateId, prompt).not.toBe(
-        "pixi-catch-avoid-arcade",
+      expect(outcome.kind, prompt).toBe("create");
+      if (outcome.kind !== "create") {
+        throw new Error(`Expected maze/dot substitute for ${prompt}.`);
+      }
+      expect(outcome.classification, prompt).toEqual(
+        expect.objectContaining({
+          supportLevel: "supported_now",
+          safetyDisposition: "allowed",
+          templateId: "pixi-maze-dot-collector",
+        }),
       );
-      expect("document" in outcome).toBe(false);
+      expect(outcome.plan.intentFrame.safetyNotes, prompt).toEqual(
+        expect.arrayContaining([
+          "Transformed protected maze wording into an original dot-collector maze.",
+        ]),
+      );
+      expect(JSON.stringify(outcome.document).toLowerCase(), prompt).not.toMatch(
+        /pac[-\s]?man|ghost/,
+      );
     }
   });
 
