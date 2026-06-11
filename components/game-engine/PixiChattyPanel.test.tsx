@@ -173,6 +173,118 @@ describe("PixiChattyPanel", () => {
     ).toBeNull();
   });
 
+  test("passes arcade hazard image requests to preview generation with the hazard role", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Space Gems",
+      prompt: "make a rocket dodge astroids and get space gems",
+      ageBand: "5-7",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dodge/collect arcade starter prompt creation.");
+    }
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A friendly asteroid hazard",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Draw a new asteroid hazard sprite";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByRole("dialog", { name: "Generated image preview" });
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledWith(
+      "project-1",
+      prompt,
+      null,
+      "hazard",
+    );
+  });
+
+  test("keeps the arcade image role when retrying a preview", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Space Gems",
+      prompt: "make a rocket dodge astroids and get space gems",
+      ageBand: "5-7",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dodge/collect arcade starter prompt creation.");
+    }
+    actionMocks.generatePixiChattyImagePreview
+      .mockResolvedValueOnce({
+        ok: true,
+        reply: "Review this image before I add it.",
+        imageUrl: "data:image/png;base64,abc",
+        previewToken: "preview-1",
+        revisedPrompt: "A friendly gem",
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        reply: "Review this image before I add it.",
+        imageUrl: "data:image/png;base64,def",
+        previewToken: "preview-2",
+        revisedPrompt: "A second friendly gem",
+      });
+    actionMocks.rejectPixiChattyImagePreview.mockResolvedValue({
+      ok: true,
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Draw a crystal collectible sprite";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Generated image preview",
+    });
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: "Try again" }),
+    );
+
+    await waitFor(() => {
+      expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledTimes(
+        2,
+      );
+    });
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenNthCalledWith(
+      1,
+      "project-1",
+      prompt,
+      null,
+      "collectible",
+    );
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenNthCalledWith(
+      2,
+      "project-1",
+      prompt,
+      null,
+      "collectible",
+    );
+  });
+
   test("labels transcript messages for assistive tech and wraps long text", async () => {
     const longPrompt = `Make-${"speed".repeat(32)}`;
     const longReply = `Done-${"reply".repeat(32)}`;
@@ -393,81 +505,77 @@ describe("PixiChattyPanel", () => {
     expect(onDocumentChange).not.toHaveBeenCalled();
   });
 
-  test(
-    "requires an explicit click before repairing a key-door validation issue",
-    async () => {
-      const currentDocument = createDefaultGameDocument();
-      const repairedDocument = {
-        ...currentDocument,
-        title: "Repaired Key Door",
-      } satisfies GameDocument;
-      const onDocumentChange = vi.fn();
-      actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
-        ok: false,
-        error: "The locked gate needs a reachable key.",
-        validationFeedback: {
-          title: "The locked gate needs a reachable key.",
-          message:
-            "The gate can only require a key if that key is placed in the same scene.",
-          suggestions: ["Add one visible key pickup before locking the gate."],
-          repair: {
-            type: "missing-key-for-goal",
-            label: "Add visible key",
-          },
+  test("requires an explicit click before repairing a key-door validation issue", async () => {
+    const currentDocument = createDefaultGameDocument();
+    const repairedDocument = {
+      ...currentDocument,
+      title: "Repaired Key Door",
+    } satisfies GameDocument;
+    const onDocumentChange = vi.fn();
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: false,
+      error: "The locked gate needs a reachable key.",
+      validationFeedback: {
+        title: "The locked gate needs a reachable key.",
+        message:
+          "The gate can only require a key if that key is placed in the same scene.",
+        suggestions: ["Add one visible key pickup before locking the gate."],
+        repair: {
+          type: "missing-key-for-goal",
+          label: "Add visible key",
         },
-      } satisfies SendPixiChattyMessageResult);
-      actionMocks.repairPixiKeyDoorQuest.mockResolvedValueOnce({
-        ok: true,
-        reply: "I added a visible key for the locked gate.",
-        document: repairedDocument,
-        savedVersion: { versionId: "version-2", version: 2 },
-      } satisfies RepairPixiKeyDoorQuestResult);
+      },
+    } satisfies SendPixiChattyMessageResult);
+    actionMocks.repairPixiKeyDoorQuest.mockResolvedValueOnce({
+      ok: true,
+      reply: "I added a visible key for the locked gate.",
+      document: repairedDocument,
+      savedVersion: { versionId: "version-2", version: 2 },
+    } satisfies RepairPixiKeyDoorQuestResult);
 
-      render(
-        <PixiChattyPanel
-          projectId="project-1"
-          document={currentDocument}
-          onDocumentChange={onDocumentChange}
-        />,
-      );
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={currentDocument}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
 
-      fireEvent.change(screen.getByLabelText("Message Chatty"), {
-        target: { value: "Make this locked gate need a missing key" },
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: "Make this locked gate need a missing key" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
-      const repairButton = await screen.findByRole("button", {
-        name: "Add visible key",
-      });
-      await waitFor(() => {
-        expect((repairButton as HTMLButtonElement).disabled).toBe(false);
-      });
-      expect(actionMocks.repairPixiKeyDoorQuest).not.toHaveBeenCalled();
-      expect(onDocumentChange).not.toHaveBeenCalled();
+    const repairButton = await screen.findByRole("button", {
+      name: "Add visible key",
+    });
+    await waitFor(() => {
+      expect((repairButton as HTMLButtonElement).disabled).toBe(false);
+    });
+    expect(actionMocks.repairPixiKeyDoorQuest).not.toHaveBeenCalled();
+    expect(onDocumentChange).not.toHaveBeenCalled();
 
-      fireEvent.click(repairButton);
+    fireEvent.click(repairButton);
 
-      await waitFor(
-        () => {
-          expect(actionMocks.repairPixiKeyDoorQuest).toHaveBeenCalledWith(
-            "project-1",
-            currentDocument,
-            null,
-            null,
-          );
-        },
-        { timeout: 10000 },
-      );
-      expect(onDocumentChange).toHaveBeenCalledWith(repairedDocument, {
-        versionId: "version-2",
-        version: 2,
-      });
-      expect(
-        await screen.findByText("I added a visible key for the locked gate."),
-      ).toBeTruthy();
-    },
-    15000,
-  );
+    await waitFor(
+      () => {
+        expect(actionMocks.repairPixiKeyDoorQuest).toHaveBeenCalledWith(
+          "project-1",
+          currentDocument,
+          null,
+          null,
+        );
+      },
+      { timeout: 10000 },
+    );
+    expect(onDocumentChange).toHaveBeenCalledWith(repairedDocument, {
+      versionId: "version-2",
+      version: 2,
+    });
+    expect(
+      await screen.findByText("I added a visible key for the locked gate."),
+    ).toBeTruthy();
+  }, 15000);
 
   test("passes saved version metadata after accepting a Pixi image preview", async () => {
     const nextDocument = {
