@@ -32,10 +32,10 @@ as a new version, and restore an older version if the child dislikes the edit.
 
 ## Current Status
 
-Implementation status: Tony accepted this plan in chat on 2026-06-09. S1 and
-S2 merged into the integration branch `feat/arcade-game-creation-v1` on
-2026-06-10, and S3 is in progress on slice branch
-`feat/arcade-s3-runtime-canvas-ux`.
+Implementation status: Tony accepted this plan in chat on 2026-06-09. S1, S2,
+and S3 merged into the integration branch `feat/arcade-game-creation-v1` on
+2026-06-10, and S4 is in progress on slice branch
+`feat/arcade-s4-chatty-operations`.
 
 Current relevant facts:
 
@@ -796,6 +796,38 @@ Current relevant facts:
 - [x] 2026-06-10 19:20 America/New_York: Full `npm test` still cannot complete
   in this worktree because Supabase-backed suites require missing local test
   environment variables; 39 files and 396 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 19:27 America/New_York: PR #193 squash-merged S3 into
+  `feat/arcade-game-creation-v1` after the GitHub reviewer completed with a
+  +1 reaction, no comments or reviews were reported, and no GitHub check runs
+  were configured.
+- [x] 2026-06-10 19:28 America/New_York: Created S4 slice branch
+  `feat/arcade-s4-chatty-operations` from updated
+  `feat/arcade-game-creation-v1`.
+- [x] 2026-06-10 19:49 America/New_York: Wrote S4 red tests for
+  `set-arcade-object-label`; red output showed the domain converter rejected
+  the operation, fake Chatty declined the label-change prompt, and the closed
+  operation tool schema rejected the payload.
+- [x] 2026-06-10 19:52 America/New_York: Implemented bounded arcade object
+  label domain operations for catch and avoid roles, exposed the operation in
+  the Pixi Chatty tool schema and instructions, and added deterministic fake
+  Chatty mapping for natural prompts such as "Make the stars be cupcakes."
+- [x] 2026-06-10 19:53 America/New_York: Green output for
+  `npx vitest run lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts`:
+  2 files passed, 59 tests passed.
+- [x] 2026-06-10 19:54 America/New_York: Green output for
+  `npx vitest run lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts lib/game-engine/operations.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  4 files passed, 114 tests passed.
+- [x] 2026-06-10 19:55 America/New_York: Logging test verification for
+  `lib/game-engine/chattyLogging.test.ts` and `lib/game-engine/logging.test.ts`
+  is blocked in this worktree because `NEXT_PUBLIC_SUPABASE_URL` and
+  `SUPABASE_SERVICE_ROLE_KEY` are missing; both suites fail at import before
+  running tests.
+- [x] 2026-06-10 19:56 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed for S4.
+- [x] 2026-06-10 19:56 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 399 tests passed before the same 19
   environment-blocked suites failed at import.
 
 ## Parallelization Plan
