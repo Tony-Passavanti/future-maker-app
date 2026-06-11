@@ -325,6 +325,77 @@ test("New Game modal creates a Pixi arcade catch/avoid starter game", async ({
   );
 });
 
+test("New Game modal creates a Pixi soft-shooter arcade starter game", async ({
+  page,
+}) => {
+  const email = `e4-soft-shooter-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Bubble Patrol");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill(
+      "make a space ship game where i shoot bubbles at asteroids and save moons",
+    );
+  await dialog.getByRole("button", { name: /create game/i }).click();
+
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
+  const projectId = page.url().split("/").at(-1)!;
+  const previewHost = page.getByTestId("game-engine-canvas-host");
+  await expect(previewHost).toHaveAttribute(
+    "data-scene-id",
+    "soft-shooter-field",
+  );
+  await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
+  await expect(previewHost).toHaveAttribute("data-arcade-lives", "3");
+  await expect(page.getByText("Score 0")).toBeVisible();
+  await expect(page.getByText("Lives 3")).toBeVisible();
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document.metadata?.template).toBe("pixi-soft-shooter-arcade");
+  expect(document.systems).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "arcade-loop",
+        mode: "soft-shooter",
+      }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "sparkle-shot",
+        components: expect.objectContaining({
+          projectileMotion: expect.objectContaining({
+            speedY: -340,
+            cooldownMs: 350,
+            targetRole: "avoid",
+          }),
+        }),
+      }),
+      expect.objectContaining({
+        id: "incoming-asteroid",
+        kind: "hazard",
+        components: expect.objectContaining({
+          arcadeObject: expect.objectContaining({
+            role: "avoid",
+            scoreDelta: 10,
+            lifeDelta: -1,
+          }),
+          spawner: expect.objectContaining({
+            objectRole: "avoid",
+          }),
+        }),
+      }),
+    ]),
+  );
+});
+
 test("New Game modal creates a Pixi key-door story puzzle starter game", async ({
   page,
 }) => {

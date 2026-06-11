@@ -171,12 +171,12 @@ export const STARTER_PROMPT_FIXTURES = [
     prompt:
       "make a space ship game where i shoot bubbles at asteroids and save moons",
     expectedCategory: "arcade-action",
-    expectedSupportLevel: "deferred_with_substitute",
+    expectedSupportLevel: "supported_now",
     expectedSafetyDisposition: "allowed",
     expectedTemplateId: "pixi-soft-shooter-arcade",
     expectedCapabilityIds: ["arcade-soft-shooter-loop"],
     notes:
-      "Representative Galaga-like safe shooter request; projectile and wave systems are deferred until safe hit outcomes are designed.",
+      "Representative Galaga-like safe shooter request; Pixi V1 now supports this as a bounded harmless projectile arcade starter.",
   },
   {
     promptId: "age-5-7-020",

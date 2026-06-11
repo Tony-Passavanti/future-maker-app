@@ -143,17 +143,23 @@ export const STARTER_TEMPLATE_CATALOG = [
   {
     id: "pixi-soft-shooter-arcade",
     name: "Pixi Soft-Shooter Arcade",
-    availability: "planned",
+    availability: "available",
     engine: "pixi-top-down-v1",
     categoryIds: ["arcade-action"],
-    capabilityIds: ["arcade-soft-shooter-loop"],
+    capabilityIds: [
+      "arcade-soft-shooter-loop",
+      "pixi-basic-movement",
+      "pixi-bundled-asset-library",
+      "pixi-top-down-adventure-shell",
+    ],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
     summaryPattern:
       "Make a small safe arcade shooter where the player fires harmless projectiles at incoming objects and clears simple waves.",
     constraints: [
-      "Not available for live generation until projectiles, waves, and safe hit outcomes exist.",
-      "Use the catch/avoid arcade starter as the current substitute.",
-      "Must avoid realistic weapons, injury, gore, and punitive framing.",
+      "Uses the current Pixi V1 top-down engine.",
+      "Keeps the first draft to one single-player soft-shooter scene.",
+      "Uses harmless projectiles, deterministic incoming-object waves, cooldowns, and safe clear outcomes.",
+      "Must avoid realistic weapons, injury, gore, leaderboards, upgrades, and boss phases.",
     ],
   },
   {

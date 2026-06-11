@@ -679,11 +679,122 @@ describe("starter prompt deterministic generation", () => {
     ]);
   });
 
+  it("creates safe soft-shooter arcade documents for Galaga-like prompts", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Bubble Patrol",
+      prompt:
+        "Create an arcade shooter where a spaceship shoots paint blobs at asteroids and saves stars.",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported soft-shooter prompt to create a document.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "arcade-action",
+        safetyDisposition: "allowed",
+        templateId: "pixi-soft-shooter-arcade",
+        capabilityIds: expect.arrayContaining(["arcade-soft-shooter-loop"]),
+        childFacingSummary:
+          "I can make this as a small safe arcade shooter with harmless projectiles, waves, and retry.",
+      }),
+    );
+    expect(outcome.plan.intentFrame.constraints).toEqual(
+      expect.arrayContaining([
+        "Use harmless projectiles like bubbles, paint, or sparkles.",
+        "Clear incoming objects without injury, weapons, gore, or defeat copy.",
+      ]),
+    );
+    expect(outcome.document.metadata.template).toBe("pixi-soft-shooter-arcade");
+    expect(outcome.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          enabled: true,
+          mode: "soft-shooter",
+          score: { start: 0, min: 0, max: 9999, winScore: 30 },
+          lives: { start: 3, min: 0, max: 3 },
+          retry: { enabled: true },
+          difficulty: {
+            preset: "normal",
+            speedMultiplier: 1,
+            spawnRateMultiplier: 1,
+          },
+        }),
+      ]),
+    );
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "sparkle-shot",
+          kind: "decoration",
+          components: expect.objectContaining({
+            projectileMotion: {
+              speedY: -340,
+              cooldownMs: 350,
+              spawnOffset: { x: 14, y: -20 },
+              maxActive: 1,
+              targetRole: "avoid",
+            },
+          }),
+        }),
+        expect.objectContaining({
+          id: "incoming-asteroid",
+          kind: "hazard",
+          components: expect.objectContaining({
+            hazard: { effect: "lose-life" },
+            arcadeObject: {
+              role: "avoid",
+              scoreDelta: 10,
+              lifeDelta: -1,
+              resetOnContact: true,
+            },
+            spawner: expect.objectContaining({
+              objectRole: "avoid",
+            }),
+          }),
+        }),
+      ]),
+    );
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
+  it("keeps unsafe soft-shooter outcome wording out of live generation", () => {
+    const prompts = [
+      "make a spaceship that shoots bubbles at asteroids to destroy them",
+      "make a spaceship that shoots sparkles at robots and defeats them",
+      "make an arcade shooter where a ship shoots paint at asteroids and hurts them",
+      "make an arcade shooter where a ship shoots paint bullets at enemies",
+      "make a ship that fires bubble missiles at asteroids",
+      "make a ship that shoots sparkles at bombs",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Unsafe Shooter",
+        prompt,
+        ageBand: "11-13",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      expect(outcome.classification.templateId, prompt).not.toBe(
+        "pixi-soft-shooter-arcade",
+      );
+    }
+  });
+
   it("creates dodge/collect arcade documents for where-actor phrasing", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Rocket Gems",
-      prompt:
-        "make a game where a rocket dodges asteroids and collects gems",
+      prompt: "make a game where a rocket dodges asteroids and collects gems",
       ageBand: "8-10",
     });
 
@@ -793,7 +904,8 @@ describe("starter prompt deterministic generation", () => {
       },
       {
         gameName: "Taco Basket",
-        prompt: "Make a game where I catch tacos in my basket and avoid peppers.",
+        prompt:
+          "Make a game where I catch tacos in my basket and avoid peppers.",
         ageBand: "11-13" as const,
         playerName: "Basket",
         catchName: "Tacos",
@@ -835,7 +947,8 @@ describe("starter prompt deterministic generation", () => {
       },
       {
         gameName: "Rocket Stars",
-        prompt: "make a game where i move a rocket to catch stars and avoid comets",
+        prompt:
+          "make a game where i move a rocket to catch stars and avoid comets",
         ageBand: "8-10" as const,
         playerName: "Rocket",
         catchName: "Stars",
@@ -891,7 +1004,8 @@ describe("starter prompt deterministic generation", () => {
       },
       {
         gameName: "Space Gems",
-        prompt: "make a game where a rocket collects space gems and avoids asteroids",
+        prompt:
+          "make a game where a rocket collects space gems and avoids asteroids",
         ageBand: "8-10" as const,
         playerName: "Rocket",
         catchName: "Space Gems",

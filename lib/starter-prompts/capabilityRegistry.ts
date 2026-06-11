@@ -93,17 +93,17 @@ export const STARTER_PROMPT_CAPABILITIES = [
   {
     id: "arcade-soft-shooter-loop",
     name: "Arcade soft shooter loop",
-    status: "deferred",
+    status: "supported_now",
     categoryIds: ["arcade-action"],
     requiredRuntimeSystems: [
       "projectiles",
       "wave-spawning",
+      "cooldowns",
       "safe-hit-outcomes",
     ],
     rationale:
-      "Soft-shooter prompts need harmless projectiles, wave spawning, cooldowns, and safe hit outcomes beyond the current catch/avoid loop.",
-    childFacingSubstitute:
-      "Start with a catch-and-avoid arcade game now, then add safe bubble or paint projectiles after the shooter kit exists.",
+      "Pixi V1 now supports bounded soft-shooter arcade documents with harmless projectiles, wave spawning, cooldowns, safe clear outcomes, lives, and retry.",
+    childFacingSubstitute: null,
   },
   {
     id: "child-safe-social-sharing",

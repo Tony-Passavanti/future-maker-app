@@ -154,7 +154,7 @@ describe("starter prompt fixtures", () => {
     expect(arcadeFixturesByTemplate.get("pixi-soft-shooter-arcade")).toEqual(
       expect.objectContaining({
         promptId: "age-8-10-004",
-        expectedSupportLevel: "deferred_with_substitute",
+        expectedSupportLevel: "supported_now",
         expectedCapabilityIds: ["arcade-soft-shooter-loop"],
       }),
     );
