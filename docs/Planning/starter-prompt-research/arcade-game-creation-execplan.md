@@ -1216,6 +1216,58 @@ Current relevant facts:
   subagent reported no findings for the S10 post-fix diff. Residual risks were
   limited to the local Supabase test environment blocker and the missing
   `.env.local` Playwright blocker.
+- [x] 2026-06-11 03:14 America/New_York: PR #200 merged S10 into
+  `feat/arcade-game-creation-v1` after the 15-minute GitHub reviewer wait
+  elapsed with no comments, reviews, or reported checks.
+- [x] 2026-06-11 03:14 America/New_York: Created S11 slice branch
+  `feat/arcade-s11-polish` from updated `feat/arcade-game-creation-v1`.
+- [x] 2026-06-11 03:18 America/New_York: S11 red output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts -t "applies age-fit arcade defaults to generated starter documents"`:
+  1 failed because the age 5-7 catch/avoid starter still used normal
+  difficulty with `speedMultiplier: 1` and `spawnRateMultiplier: 1`.
+- [x] 2026-06-11 03:20 America/New_York: Implemented S11 age-fit arcade starter
+  profiles so age 5-7 arcade starters use easy speed multipliers, slower player
+  movement, larger catch hitboxes, and smaller avoid hitboxes while older age
+  bands keep the current normal defaults.
+- [x] 2026-06-11 03:20 America/New_York: Green S11 focused output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts -t "applies age-fit arcade defaults to generated starter documents"`:
+  1 file passed, 1 test passed, 38 skipped.
+- [x] 2026-06-11 03:20 America/New_York: Green S11 regression suite output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts lib/game-engine/render.test.ts lib/game-engine/operations.test.ts`:
+  8 files passed, 175 tests passed.
+- [x] 2026-06-11 03:21 America/New_York: S11 `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed.
+- [x] 2026-06-11 03:21 America/New_York: S11 full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 41 files and 429 tests passed before the
+  same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 03:27 America/New_York: Required local code-review subagent
+  found that the normal age-fit profile incorrectly overwrote the existing
+  maze-dot player speed for older age bands.
+- [x] 2026-06-11 03:27 America/New_York: Added red S11 review-fix coverage:
+  `lib/starter-prompts/starterGeneration.test.ts` ->
+  `keeps existing normal defaults for older maze-dot starters` failed because
+  an age 11-13 maze-dot starter produced player speed 260 instead of the
+  existing 220.
+- [x] 2026-06-11 03:27 America/New_York: Fixed the S11 review finding by making
+  normal age-fit profiles preserve each template's existing player speed while
+  the age 5-7 profile still applies the easier player speed.
+- [x] 2026-06-11 03:27 America/New_York: S11 review-fix focused tests passed:
+  both `applies age-fit arcade defaults to generated starter documents` and
+  `keeps existing normal defaults for older maze-dot starters` passed.
+- [x] 2026-06-11 03:27 America/New_York: S11 review-fix regression suite green
+  output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts lib/game-engine/render.test.ts lib/game-engine/operations.test.ts`:
+  8 files passed, 176 tests passed.
+- [x] 2026-06-11 03:27 America/New_York: S11 review-fix `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed.
+- [x] 2026-06-11 03:28 America/New_York: Final S11 full `npm test` still
+  cannot complete in this worktree because Supabase-backed suites require
+  missing local test environment variables; 41 files and 430 tests passed
+  before the same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 03:31 America/New_York: Second required local code-review
+  subagent reported no findings for the S11 post-fix diff. Residual risk was
+  limited to the local Supabase test environment blocker.
 
 ## Parallelization Plan
 
