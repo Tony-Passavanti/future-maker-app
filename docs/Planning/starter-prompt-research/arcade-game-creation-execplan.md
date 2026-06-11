@@ -939,6 +939,81 @@ Current relevant facts:
   in this worktree because Supabase-backed suites require missing local test
   environment variables; 40 files and 404 tests passed before the same 19
   environment-blocked suites failed at import.
+- [x] 2026-06-10 23:02 America/New_York: Created S7 slice branch
+  `feat/arcade-s7-dodge-collect` from updated
+  `feat/arcade-game-creation-v1`.
+- [x] 2026-06-10 23:02 America/New_York: Wrote the S7 red starter generation
+  test `lib/starter-prompts/starterGeneration.test.ts` ->
+  `creates dodge/collect arcade documents for survival prompts`; red output
+  showed the prompt still returned `needs_new_prompt` instead of `create`.
+- [x] 2026-06-10 23:08 America/New_York: Implemented S7 by making
+  `arcade-dodge-collect-loop` supported now, marking
+  `pixi-dodge-collect-arcade` available, allowing `arcade-loop.mode` to be
+  `dodge-collect`, and adding deterministic dodge/collect starter generation
+  with falling hazards, optional collectibles, lives, retry, and a completion
+  timer.
+- [x] 2026-06-10 23:10 America/New_York: Green focused output for
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts`:
+  3 files passed, 48 tests passed.
+- [x] 2026-06-10 23:10 America/New_York: Green focused output for
+  `npm test -- lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts`:
+  2 files passed, 63 tests passed.
+- [x] 2026-06-10 23:10 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed for S7.
+- [x] 2026-06-10 23:10 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 40 files and 406 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 23:19 America/New_York: Local Codex review found three S7
+  gaps: unsupported whole-prompt scope could slip through dodge/collect
+  parsing, where-actor dodge phrasing was missed, and the representative
+  dodge/collect fixture still advertised deferred support.
+- [x] 2026-06-10 23:19 America/New_York: Added red S7 review regressions in
+  `lib/starter-prompts/starterGeneration.test.ts`; red output showed the
+  fixture lacked prompt id `age-5-7-061`, where-actor phrasing still returned
+  `needs_new_prompt`, and a branded Mario prompt incorrectly returned `create`.
+- [x] 2026-06-10 23:20 America/New_York: Fixed S7 review findings by adding a
+  dodge/collect unsupported-scope guard, adding the where-actor parser branch,
+  and updating `lib/starter-prompts/fixtures.ts` / `fixtures.test.ts` for the
+  now-supported corpus fixture.
+- [x] 2026-06-10 23:21 America/New_York: Green review-fix output for
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts`:
+  4 files passed, 59 tests passed.
+- [x] 2026-06-10 23:21 America/New_York: Green review-fix output for
+  `npm test -- lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts`:
+  2 files passed, 63 tests passed.
+- [x] 2026-06-10 23:21 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the S7 review
+  fixes.
+- [x] 2026-06-10 23:21 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 40 files and 409 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 23:31 America/New_York: GitHub review for S7 PR #197 found
+  that the dodge/collect starter's `winScore: 40` allowed four crystal pickups
+  to complete the run before the survival timer, contradicting the intended
+  timer-completion goal.
+- [x] 2026-06-10 23:32 America/New_York: Added a red S7 review regression by
+  changing `lib/starter-prompts/starterGeneration.test.ts` ->
+  `creates dodge/collect arcade documents for survival prompts` to expect no
+  dodge/collect `winScore`; red output showed `winScore: 40` was still present.
+- [x] 2026-06-10 23:33 America/New_York: Removed `winScore` from the
+  dodge/collect starter and added `lib/game-engine/runtime.test.ts` ->
+  `keeps dodge/collect runs active after collecting score before the survival
+  timer`.
+- [x] 2026-06-10 23:33 America/New_York: Green GitHub-review-fix output for
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts`:
+  4 files passed, 59 tests passed.
+- [x] 2026-06-10 23:33 America/New_York: Green GitHub-review-fix output for
+  `npm test -- lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts`:
+  2 files passed, 64 tests passed.
+- [x] 2026-06-10 23:33 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the GitHub review
+  fix.
+- [x] 2026-06-10 23:33 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 40 files and 410 tests passed before the same 19
+  environment-blocked suites failed at import.
 
 ## Parallelization Plan
 
@@ -1173,6 +1248,13 @@ consent, pseudonymization, safety logging, and encryption code.
   `play_outcome` keys there and `lib/game-engine/loggingPayload.test.ts`
   verifies raw prompt-like fields are not copied.
 
+- Observation: the S7 dodge/collect kit can reuse the existing Pixi V1 arcade
+  runtime rather than adding a separate motion system.
+  Evidence: `arcade-loop` already has score, lives, retry, timers,
+  deterministic falling motion, and spawners. S7 adds `dodge-collect` as a
+  validated mode and starter documents use falling hazards plus optional
+  collectibles with a completion timer.
+
 ## Decision Log
 
 - Decision: build arcade functionality on the existing Pixi V1 game document
@@ -1215,6 +1297,13 @@ consent, pseudonymization, safety logging, and encryption code.
   Rationale: document metadata is ultimately client-provided, so telemetry must
   not copy arbitrary strings into event payloads where raw child text could
   bypass consent filtering.
+  Date/Author: 2026-06-10, Codex.
+
+- Decision: implement S7 dodge/collect as a new `arcade-loop.mode` value on the
+  existing arcade runtime.
+  Rationale: the first playable version only needs one field, falling moving
+  hazards, optional collectibles, lives, retry, and a survival timer, all of
+  which fit the existing Pixi V1 document/runtime contracts.
   Date/Author: 2026-06-10, Codex.
 
 ## Outcomes & Retrospective
@@ -1603,3 +1692,6 @@ metadata without a schema migration.
 Revision note, 2026-06-10: S6 local review findings were recorded, including
 the safe template-id allowlist and the added Supabase-backed persisted payload
 regression.
+
+Revision note, 2026-06-10: S7 progress, validation output, and the decision to
+ship dodge/collect as an `arcade-loop.mode` extension were recorded.

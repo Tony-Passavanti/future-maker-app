@@ -20,18 +20,19 @@ export const STARTER_PROMPT_CAPABILITIES = [
   {
     id: "arcade-dodge-collect-loop",
     name: "Arcade dodge and collect loop",
-    status: "deferred",
+    status: "supported_now",
     categoryIds: ["arcade-action"],
     requiredRuntimeSystems: [
       "arcade-loop",
-      "moving-hazards",
+      "falling-motion",
       "optional-collectibles",
       "survival-goals",
+      "lives",
+      "retry",
     ],
     rationale:
-      "Dodge and collect arcade prompts need moving hazards and survival goals beyond the current falling-object catch/avoid starter.",
-    childFacingSubstitute:
-      "Start with a catch-and-avoid arcade game now, then add moving hazards after the dodge game exists.",
+      "Pixi V1 now supports bounded dodge/collect arcade documents with moving falling hazards, optional collectibles, a survival timer, lives, and retry.",
+    childFacingSubstitute: null,
   },
   {
     id: "arcade-flappy-runner-loop",

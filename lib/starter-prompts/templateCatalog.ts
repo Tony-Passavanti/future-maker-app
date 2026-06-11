@@ -49,16 +49,24 @@ export const STARTER_TEMPLATE_CATALOG = [
   {
     id: "pixi-dodge-collect-arcade",
     name: "Pixi Dodge/Collect Arcade",
-    availability: "planned",
+    availability: "available",
     engine: "pixi-top-down-v1",
     categoryIds: ["arcade-action"],
-    capabilityIds: ["arcade-dodge-collect-loop"],
+    capabilityIds: [
+      "arcade-dodge-collect-loop",
+      "pixi-basic-collection",
+      "pixi-basic-movement",
+      "pixi-bundled-asset-library",
+      "pixi-top-down-adventure-shell",
+    ],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
     summaryPattern:
       "Make a small arcade game where the player dodges moving hazards, collects optional rewards, and survives to a clear goal.",
     constraints: [
-      "Not available for live generation until moving hazards and survival goals exist.",
-      "Use the catch/avoid arcade starter as the current substitute.",
+      "Uses the current Pixi V1 top-down engine.",
+      "Keeps the first draft to one single-player dodge/collect scene.",
+      "Uses deterministic falling hazards and optional collectibles.",
+      "Completes the first draft with a bounded survival timer.",
     ],
   },
   {

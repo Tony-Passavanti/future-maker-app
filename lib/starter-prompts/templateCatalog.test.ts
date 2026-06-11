@@ -67,8 +67,9 @@ describe("starter template catalog", () => {
     );
   });
 
-  it("exposes only the narrow catch/avoid arcade template as available", () => {
+  it("exposes the first arcade templates as available", () => {
     const arcadeTemplate = getStarterTemplateById("pixi-catch-avoid-arcade");
+    const dodgeTemplate = getStarterTemplateById("pixi-dodge-collect-arcade");
 
     expect(arcadeTemplate).toEqual(
       expect.objectContaining({
@@ -91,6 +92,19 @@ describe("starter template catalog", () => {
     expect(arcadeTemplate?.constraints.join(" ")).not.toContain(
       "Does not add timers, spawners",
     );
+    expect(dodgeTemplate).toEqual(
+      expect.objectContaining({
+        availability: "available",
+        categoryIds: ["arcade-action"],
+        capabilityIds: expect.arrayContaining(["arcade-dodge-collect-loop"]),
+      }),
+    );
+    expect(dodgeTemplate?.constraints).toEqual(
+      expect.arrayContaining([
+        "Uses deterministic falling hazards and optional collectibles.",
+        "Completes the first draft with a bounded survival timer.",
+      ]),
+    );
   });
 
   it("tracks the arcade starter kit roadmap without exposing planned kits as available", () => {
@@ -102,7 +116,7 @@ describe("starter template catalog", () => {
       arcadeTemplates
         .filter(({ availability }) => availability === "available")
         .map(({ id }) => id),
-    ).toEqual(["pixi-catch-avoid-arcade"]);
+    ).toEqual(["pixi-catch-avoid-arcade", "pixi-dodge-collect-arcade"]);
     expect(arcadeTemplates.map(({ id }) => id)).toEqual(
       expect.arrayContaining([
         "pixi-catch-avoid-arcade",
@@ -116,8 +130,8 @@ describe("starter template catalog", () => {
 
     expect(getStarterTemplateById("pixi-dodge-collect-arcade")).toEqual(
       expect.objectContaining({
-        availability: "planned",
-        capabilityIds: ["arcade-dodge-collect-loop"],
+        availability: "available",
+        capabilityIds: expect.arrayContaining(["arcade-dodge-collect-loop"]),
       }),
     );
     expect(getStarterTemplateById("pixi-flappy-runner-arcade")).toEqual(
