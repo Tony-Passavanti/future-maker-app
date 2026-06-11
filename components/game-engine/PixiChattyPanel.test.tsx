@@ -16,6 +16,7 @@ import type {
 } from "@/app/(app)/games/[id]/actions";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import type { GameDocument } from "@/lib/game-engine/types";
+import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
 
 import { PixiChattyPanel } from "./PixiChattyPanel";
 
@@ -68,6 +69,97 @@ describe("PixiChattyPanel", () => {
     ).toBe("Make the character move faster");
     expect(
       screen.queryByRole("region", { name: "Example Chatty prompts" }),
+    ).toBeNull();
+  });
+
+  test("presents arcade example prompts for arcade documents", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const examples = screen.getByRole("region", {
+      name: "Example Chatty prompts",
+    });
+
+    expect(within(examples).getAllByRole("button")).toHaveLength(4);
+    expect(
+      within(examples).getByRole("button", {
+        name: "Make the arcade easier",
+      }),
+    ).toBeTruthy();
+    expect(
+      within(examples).getByRole("button", {
+        name: "Add 5 lives",
+      }),
+    ).toBeTruthy();
+    expect(
+      within(examples).getByRole("button", {
+        name: "Make Stars be cupcakes",
+      }),
+    ).toBeTruthy();
+    expect(
+      within(examples).queryByRole("button", {
+        name: "Add a night forest",
+      }),
+    ).toBeNull();
+
+    fireEvent.click(
+      within(examples).getByRole("button", {
+        name: "Make Stars be cupcakes",
+      }),
+    );
+
+    expect(
+      (screen.getByLabelText("Message Chatty") as HTMLTextAreaElement).value,
+    ).toBe("Make Stars be cupcakes");
+  });
+
+  test("uses the current arcade catch object in label prompt examples", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Taco Catcher",
+      prompt: "catch tacos and avoid peppers",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const examples = screen.getByRole("region", {
+      name: "Example Chatty prompts",
+    });
+
+    expect(
+      within(examples).getByRole("button", {
+        name: "Make Tacos be cupcakes",
+      }),
+    ).toBeTruthy();
+    expect(
+      within(examples).queryByRole("button", {
+        name: "Make Stars be cupcakes",
+      }),
     ).toBeNull();
   });
 

@@ -33,9 +33,9 @@ as a new version, and restore an older version if the child dislikes the edit.
 ## Current Status
 
 Implementation status: Tony accepted this plan in chat on 2026-06-09. S1, S2,
-and S3 merged into the integration branch `feat/arcade-game-creation-v1` on
-2026-06-10, and S4 is in progress on slice branch
-`feat/arcade-s4-chatty-operations`.
+S3, and S4 merged into the integration branch `feat/arcade-game-creation-v1`
+on 2026-06-10, and S5 is in progress on slice branch
+`feat/arcade-s5-new-game-editor-ux`.
 
 Current relevant facts:
 
@@ -829,6 +829,47 @@ Current relevant facts:
   in this worktree because Supabase-backed suites require missing local test
   environment variables; 39 files and 399 tests passed before the same 19
   environment-blocked suites failed at import.
+- [x] 2026-06-10 20:21 America/New_York: PR #194 squash-merged S4 into
+  `feat/arcade-game-creation-v1` after the 15-minute GitHub reviewer window
+  passed with no reviewer comments, no reviews, no status checks, and an
+  unchanged head SHA.
+- [x] 2026-06-10 20:22 America/New_York: Created S5 slice branch
+  `feat/arcade-s5-new-game-editor-ux` from updated
+  `feat/arcade-game-creation-v1`.
+- [x] 2026-06-10 20:24 America/New_York: Wrote the S5 red component test
+  `components/game-engine/PixiChattyPanel.test.tsx` ->
+  `presents arcade example prompts for arcade documents`; red output showed
+  the arcade document still rendered the generic movement, jump, treasure, and
+  night forest example prompts.
+- [x] 2026-06-10 20:25 America/New_York: Implemented document-aware Chatty
+  example prompts so documents with an enabled arcade loop show arcade-specific
+  suggestions for difficulty, lives, object labels, and spawn rate.
+- [x] 2026-06-10 20:25 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`: 1 file
+  passed, 8 tests passed.
+- [x] 2026-06-10 20:26 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/pixiAnthropic.test.ts`:
+  2 files passed, 35 tests passed.
+- [x] 2026-06-10 20:27 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed for S5.
+- [x] 2026-06-10 20:27 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 39 files and 400 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-10 20:28 America/New_York: Browser smoke for the editor Chatty
+  suggestions is blocked in this worktree because
+  `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are not present;
+  the focused component test covers the visible suggestion behavior.
+- [x] 2026-06-10 20:38 America/New_York: Local Codex review found that the
+  arcade label example prompt hard-coded `stars`, which would be wrong for
+  other S2-supported catch objects such as tacos.
+- [x] 2026-06-10 20:38 America/New_York: Added a non-star arcade regression and
+  derived the label example prompt from the current document's catch object.
+- [x] 2026-06-10 20:39 America/New_York: Green output after the review fix for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/pixiAnthropic.test.ts`:
+  2 files passed, 36 tests passed.
+- [x] 2026-06-10 20:39 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed after the review fix.
 
 ## Parallelization Plan
 

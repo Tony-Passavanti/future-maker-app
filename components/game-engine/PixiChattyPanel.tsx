@@ -64,12 +64,19 @@ type PixiChattyPanelProps = {
   onPendingChange?: (isPending: boolean) => void;
 };
 
-const SUGGESTED_PROMPTS = [
+const DEFAULT_SUGGESTED_PROMPTS = [
   "Make the character move faster",
   "Make the character jump higher",
   "Add a treasure chest with a gem",
   "Add a night forest",
 ];
+
+const ARCADE_SUGGESTED_PROMPT_TEMPLATE = [
+  "Make the arcade easier",
+  "Add 5 lives",
+  "Make {catchObject} be cupcakes",
+  "Make rocks spawn slower",
+] as const;
 
 export function PixiChattyPanel({
   projectId,
@@ -451,6 +458,7 @@ export function PixiChattyPanel({
 
   const isDisabled = isPending || isRepairPending || disabledReason !== null;
   const showSuggestedPrompts = prompt.length === 0 && !isDisabled;
+  const suggestedPrompts = suggestedPromptsForDocument(document);
   const hasMessages = messages.length > 0;
 
   return (
@@ -550,7 +558,7 @@ export function PixiChattyPanel({
               Examples
             </p>
             <div className="flex flex-wrap gap-2">
-              {SUGGESTED_PROMPTS.map((suggestedPrompt) => (
+              {suggestedPrompts.map((suggestedPrompt) => (
                 <Button
                   key={suggestedPrompt}
                   type="button"
@@ -707,6 +715,21 @@ export function PixiChattyPanel({
 
 const isImagePrompt = (prompt: string): boolean =>
   /\b(draw|image|picture|sprite|prop|asset)\b/i.test(prompt);
+
+const suggestedPromptsForDocument = (document: GameDocument): string[] =>
+  document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  )
+    ? ARCADE_SUGGESTED_PROMPT_TEMPLATE.map((suggestedPrompt) =>
+        suggestedPrompt.replace("{catchObject}", arcadeCatchObjectName(document)),
+      )
+    : DEFAULT_SUGGESTED_PROMPTS;
+
+const arcadeCatchObjectName = (document: GameDocument): string =>
+  document.scenes
+    .flatMap((scene) => scene.entities)
+    .find((entity) => entity.components.arcadeObject?.role === "catch")?.name ??
+  "catch objects";
 
 const FOCUSABLE_DIALOG_SELECTOR = [
   "a[href]",
