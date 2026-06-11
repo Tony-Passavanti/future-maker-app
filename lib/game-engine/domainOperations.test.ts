@@ -443,6 +443,72 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("renames all arcade objects for a requested role", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Tiny Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected maze-dot starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Cupcakes",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "renameEntity",
+        entityId: "dot-pellet-a",
+        name: "Cupcakes",
+      },
+      {
+        type: "renameEntity",
+        entityId: "dot-pellet-b",
+        name: "Cupcakes",
+      },
+      {
+        type: "renameEntity",
+        entityId: "dot-pellet-c",
+        name: "Cupcakes",
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const renamedCatchObjects = applied.document.scenes[0].entities.filter(
+      (entity) => entity.components.arcadeObject?.role === "catch",
+    );
+    expect(renamedCatchObjects).toHaveLength(3);
+    expect(
+      renamedCatchObjects.every((entity) => entity.name === "Cupcakes"),
+    ).toBe(true);
+  });
+
   it("makes the character jump higher", () => {
     const result = convertDomainOperationsToDocumentOperations(
       createDefaultGameDocument(),

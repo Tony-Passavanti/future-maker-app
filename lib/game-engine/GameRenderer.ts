@@ -407,6 +407,7 @@ export class GameRenderer {
 
     return (
       hasActiveFallingMotion(this.currentDocument, this.runtime) ||
+      hasActivePatrolMotion(this.currentDocument, this.runtime) ||
       hasArcadeSpawner(this.currentDocument, this.runtime) ||
       hasActiveArcadeTimer(this.currentDocument, this.runtime)
     );
@@ -519,6 +520,22 @@ const hasActiveFallingMotion = (
     scene?.entities.some((entity) => {
       const runtimeEntity = runtime.entitiesById[entity.id];
       return Boolean(entity.components.fallingMotion && runtimeEntity?.active);
+    }) ?? false
+  );
+};
+
+const hasActivePatrolMotion = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+): boolean => {
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === runtime.sceneId,
+  );
+
+  return (
+    scene?.entities.some((entity) => {
+      const runtimeEntity = runtime.entitiesById[entity.id];
+      return Boolean(entity.components.patrolMotion && runtimeEntity?.active);
     }) ?? false
   );
 };

@@ -459,6 +459,93 @@ describe("GameRenderer", () => {
     }
   });
 
+  it("keeps ticking idle maze-dot patrol hazards", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.systems.push({
+        id: "arcade-loop",
+        enabled: true,
+        mode: "maze-dot",
+        score: { start: 0, min: 0, max: 9999 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      });
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        terrain: undefined,
+        entities: [
+          ...scene.entities.filter((entity) => entity.id === "player"),
+          {
+            id: "patrol-hazard",
+            name: "Patrol Bubble",
+            kind: "hazard" as const,
+            components: {
+              transform: {
+                position: { x: 128, y: 128 },
+                size: { width: 32, height: 32 },
+                layer: 8,
+              },
+              visual: {
+                mode: "primitive" as const,
+                shape: "circle" as const,
+                color: "#f97316",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle" as const,
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              hazard: {
+                effect: "lose-life" as const,
+              },
+              arcadeObject: {
+                role: "avoid" as const,
+                scoreDelta: 0,
+                lifeDelta: -1,
+                resetOnContact: false,
+              },
+              patrolMotion: {
+                axis: "horizontal" as const,
+                speed: 80,
+                min: 128,
+                max: 192,
+              },
+            },
+          },
+        ],
+      }));
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+      });
+
+      await renderer.mount(document);
+
+      expect(frames).toHaveLength(1);
+
+      frames.shift()?.(100);
+
+      await vi.waitFor(() => {
+        expect(frames).toHaveLength(1);
+      });
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
   it("publishes reset arcade state when retrying from the visible control", async () => {
     const frames: FrameRequestCallback[] = [];
     const originalRequestAnimationFrame = window.requestAnimationFrame;

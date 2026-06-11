@@ -1192,10 +1192,10 @@ const convertArcadeObjectLabel = (
     );
   }
 
-  const target = document.scenes
+  const targets = document.scenes
     .flatMap((scene) => scene.entities)
-    .find((entity) => entity.components.arcadeObject?.role === role);
-  if (!target) {
+    .filter((entity) => entity.components.arcadeObject?.role === role);
+  if (targets.length === 0) {
     return invalidOperation(
       "arcadeObject",
       `Domain operation requires an arcade ${role} object.`,
@@ -1204,13 +1204,11 @@ const convertArcadeObjectLabel = (
 
   return {
     ok: true,
-    operations: [
-      {
+    operations: targets.map((target) => ({
         type: "renameEntity",
         entityId: target.id,
         name: label,
-      },
-    ],
+      })),
   };
 };
 

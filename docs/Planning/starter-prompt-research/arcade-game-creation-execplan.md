@@ -1290,6 +1290,37 @@ Current relevant facts:
   the stale Slice S7 working-features marker and catch/avoid-only arcade wording
   are gone, the new arcade starter/mode/test coverage lines are present, and no
   non-documentation files changed.
+- [x] 2026-06-11 04:04 America/New_York: Opened final integration PR #203 from
+  `feat/arcade-game-creation-v1` to `main` for Tony's final review. This PR is
+  intentionally left unmerged.
+- [x] 2026-06-11 04:19 America/New_York: GitHub reviewer on PR #203 found two
+  P2 issues: idle maze-dot patrol hazards stopped moving when the player was
+  not pressing input, and role-label edits renamed only the first arcade object
+  for a requested role.
+- [x] 2026-06-11 04:24 America/New_York: Added final PR review-fix red tests:
+  `lib/game-engine/GameRenderer.test.ts` ->
+  `keeps ticking idle maze-dot patrol hazards` failed because no animation frame
+  was requested after mount, and `lib/game-engine/domainOperations.test.ts` ->
+  `renames all arcade objects for a requested role` failed because only
+  `dot-pellet-a` was renamed instead of all three catch objects.
+- [x] 2026-06-11 04:26 America/New_York: Implemented the PR #203 review fixes:
+  `GameRenderer` now treats active `patrolMotion` as autonomous work that keeps
+  the render loop ticking, and `set-arcade-object-label` now emits rename
+  operations for every arcade object matching the requested role.
+- [x] 2026-06-11 04:27 America/New_York: Final PR review-fix focused suite
+  passed:
+  `npx vitest run lib/game-engine/GameRenderer.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts lib/starter-prompts/starterGeneration.test.ts components/game-engine/PixiChattyPanel.test.tsx lib/chatty/pixiAnthropic.test.ts`:
+  7 files passed, 188 tests passed.
+- [x] 2026-06-11 04:27 America/New_York: Final PR review-fix
+  `npm run lint`, `npx tsc --noEmit`, and `git diff --check` passed.
+- [x] 2026-06-11 04:28 America/New_York: Final PR review-fix full
+  `npm test` still cannot complete in this worktree because Supabase-backed
+  suites require missing local test environment variables; 41 files and 432
+  tests passed before the same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 04:33 America/New_York: Required local code-review subagent
+  reported no findings for the final PR review-fix diff. Residual risk remains
+  limited to the local Supabase test environment blocker and the post-push
+  GitHub reviewer cycle on PR #203.
 
 ## Parallelization Plan
 
