@@ -1134,6 +1134,28 @@ Current relevant facts:
 - [x] 2026-06-11 01:45 America/New_York: PR #199 review-fix verification
   passed: starter suite 4 files / 62 tests, engine suite 3 files / 84 tests,
   `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] 2026-06-11 02:04 America/New_York: GitHub reviewer on PR #199 found
+  that document operations cloned soft-shooter entities without
+  `projectileMotion`; added the red regression
+  `lib/game-engine/operations.test.ts` ->
+  `preserves projectile motion components when applying document operations`,
+  which failed with `updatedProjectile` undefined.
+- [x] 2026-06-11 02:05 America/New_York: Preserved `projectileMotion` and
+  copied its `spawnOffset` in `cloneComponents`. Green output for
+  `npx vitest run lib/game-engine/operations.test.ts -t "preserves projectile motion components when applying document operations"`:
+  1 file passed, 1 test passed, 25 skipped.
+- [x] 2026-06-11 02:05 America/New_York: Focused S9 review-fix suite green
+  output for
+  `npx vitest run lib/game-engine/operations.test.ts lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/game-engine/runtime.test.ts lib/game-engine/document.test.ts lib/game-engine/GameRenderer.test.ts`:
+  8 files passed, 172 tests passed.
+- [x] 2026-06-11 02:09 America/New_York: S9 review-fix `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed; `git diff --check`
+  reported only the existing ExecPlan CRLF normalization warning. Full
+  `npm test` still cannot complete in this worktree because Supabase-backed
+  suites require missing local test environment variables; 41 files and 421
+  tests passed before the same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 02:09 America/New_York: Required local code-review subagent
+  reported no findings for the S9 review-fix diff.
 
 ## Parallelization Plan
 
