@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 6 through Slice S7.
+Reflects: starter prompt Phase 6 through arcade creation V1 Slice S12.
 
 ---
 
@@ -240,6 +240,11 @@ The current Pixi JSON editor surface shows:
   rocks spawn faster"; Chatty can add a bounded arcade checkpoint with requests
   such as "Add a checkpoint"; accepted edits save a new append-only document
   version, update the live arcade runtime, and persist after reload
+- for Pixi arcade documents, Chatty image prompts can target arcade player,
+  collectible, hazard, projectile, effect, and background roles; accepted image
+  previews keep the existing approval gate, promote the preview to public
+  `game-assets` storage, add a generated `pixi-overhead-arcade-v1` asset, and
+  apply it to the matching arcade document role
 - a playable Pixi preview that exposes nearby interaction prompts, shows guide/sign dialogue lines after Enter, and supports one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - authored Pixi V1 documents can define `collectItem` inventory pickups and
   item-gated goals; collecting the pickup adds its item to transient runtime
@@ -291,6 +296,11 @@ The current Pixi JSON editor surface shows:
   a bounded catch/avoid loop: catch objects increase score, avoid objects reduce
   lives, reaching zero lives enters game-over, and Space/Enter/R retries with
   transient score, lives, player position, and falling objects reset
+- authored Pixi V1 arcade loops can also run as dodge/collect, soft-shooter,
+  or maze-dot modes; dodge/collect supports survival timers and falling
+  reward/hazard objects, soft-shooter supports harmless projectile cooldowns and
+  target scoring, and maze-dot supports dot pickups plus simple patrol hazards
+  that cost a life and respawn the player without copying full chase AI
 - authored Pixi V1 arcade loops can also opt into a bounded countdown timer;
   the timer counts down only while the runtime is stepping and can end the run
   as game-over or completed, depending on the document's `endBehavior`
@@ -401,14 +411,14 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   texture-load warnings.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
-  references, including bounded catch/avoid arcade loop, timer, spawner,
-  difficulty primitives, inventory pickup references, and locked-goal item
-  availability validation.
+  references, including bounded arcade loop modes, timer, spawner, projectile,
+  patrol, difficulty primitives, inventory pickup references, and locked-goal
+  item availability validation.
 - Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
   walkability blocks boundary and water movement without terrain blocker
-  entities, verifies catch/avoid arcade runtime score, lives, timer,
-  deterministic spawners, difficulty tuning, game-over, and retry behavior, and
-  verifies locked goals require collected inventory before completion.
+  entities, verifies catch/avoid, dodge/collect, soft-shooter, and maze-dot
+  arcade runtime behavior, and verifies locked goals require collected
+  inventory before completion.
 - Unit: `npx vitest run lib/game-engine/operations.test.ts` - verifies V1
   document operations can atomically add inventory items, inventory pickups, and
   item-gated goals without mutating the source document.
@@ -529,7 +539,34 @@ The empty state shows a branded "Ready to make your first game?" prompt with a s
 
 The first supported key-door story-puzzle prompt shape is narrow: prompts like "make a game where I find a key to unlock a door", "make a fairy quest where I find a silver key and open the garden gate", "make a tiny dungeon where I collect a key and escape", and "make a treasure room with a locked door and a clue" create a `pixi-key-door-story-puzzle` V1 document. The generated starter uses one visible `collectItem` key pickup, one locked goal that requires the runtime-only key, deterministic objective/locked-gate text, and the existing Pixi V1 editor/runtime path. After creation, Chatty can add bounded guide support text through the normal consent-gated model path. Broader puzzle systems, arbitrary button logic, child-authored dialogue, persistent play progress, and live-AI starter interpretation remain deferred.
 
-The first supported arcade prompt shape is narrow: prompts like "catch falling stars and avoid rocks" and the representative corpus prompt "make a game where i move a basket to catch eggs but not rocks" create a `pixi-catch-avoid-arcade` V1 document. The generated arcade starter uses the existing Pixi V1 editor/runtime path with an enabled `arcade-loop`, score, lives, retry, normal difficulty, deterministic spawners for one falling catch object and one falling avoid object, and bundled starter assets. Timer-specific starter prompt interpretation, leaderboard, sharing, and live-AI starter interpretation requests still remain deferred; checkpoints are available as a bounded Chatty edit after an arcade game exists.
+Supported arcade starter prompts create playable Pixi V1 arcade documents from
+chat-only New Game prompts:
+
+- catch/avoid prompts such as "catch falling stars and avoid rocks" and the
+  representative corpus prompt "make a game where i move a basket to catch
+  eggs but not rocks" create a `pixi-catch-avoid-arcade` document with score,
+  lives, retry, deterministic spawners, and one falling catch object plus one
+  falling avoid object
+- dodge/collect survival prompts such as "make a game where i dodge rolling
+  rocks and collect crystals" and "make a rocket dodge astroids and get space
+  gems" create a `pixi-dodge-collect-arcade` document with a survival timer,
+  collectible rewards, falling hazards, lives, and retry
+- safe soft-shooter prompts in the spirit of Galaga create a
+  `pixi-soft-shooter-arcade` document with harmless projectile cooldowns,
+  incoming target waves, score, lives, retry, and safety guards that reject
+  destruction, injury, enemies, bullets, missiles, and bombs
+- maze/dot prompts such as "make a game where a fish swims and eats tiny dots"
+  create a `pixi-maze-dot-collector` document with original terrain rows,
+  dot pickups, simple patrol hazards, score, lives, and retry; protected
+  Pac-Man-like shorthand becomes an original dot-collector substitute without
+  exact layouts, ghosts, chase/scatter AI, or power-state copying
+
+Age 5-7 arcade starters use easier generated defaults: easy difficulty,
+slower player movement, larger catch hitboxes, and smaller avoid hitboxes.
+Older age bands keep the normal template defaults. Leaderboards, sharing,
+multiplayer, live-AI starter interpretation, full Pac-Man clone behavior, and
+complex enemy AI remain deferred; checkpoints are available as a bounded Chatty
+edit after an arcade game exists.
 
 The first supported customization prompt shape is narrow: prompts like "make a forest room where I decorate with mushrooms and choose a girl avatar" create a `pixi-customization-room` V1 document. The generated customization starter uses one compatible shared-catalog player avatar, one shared-catalog mushroom decoration, top-down movement, and the existing Pixi V1 editor/runtime path. Manual placement controls, body customization, style scoring, unlock progression, saved looks, public sharing, online posting, and photo or room-scan based customization remain deferred.
 
@@ -539,8 +576,9 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 
 **How to test**
 
-- Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, the first catch/avoid arcade prompt shape, prompt-shaped starter documents, and constrained, deferred, blocked, and unknown-safe retry behavior.
+- Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, catch/avoid, dodge/collect, soft-shooter, maze-dot arcade starter shapes, age-fit arcade defaults, prompt-shaped starter documents, and constrained, deferred, blocked, and unknown-safe retry behavior.
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, starter-modal classification, supported story starter creation, supported key-door starter creation, and supported arcade starter creation cases.
+- Focused arcade E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "soft-shooter"` and `npx playwright test tests/e2e/new-game.spec.ts -g "maze-dot"` - cover the newer arcade starter creation paths.
 - Focused customization: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "creates a bounded customization starter game from a decorate prompt"` and `npx playwright test tests/e2e/new-game.spec.ts -g "bounded Pixi customization starter"` - cover the new customization starter prompt shape.
 - Focused customization guard: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "keeps broad customization requests out of the bounded starter path"` - covers deferred customization scope staying retryable.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.

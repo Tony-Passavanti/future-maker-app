@@ -32,37 +32,32 @@ as a new version, and restore an older version if the child dislikes the edit.
 
 ## Current Status
 
-Implementation status: Tony accepted this plan in chat on 2026-06-09. S1, S2,
-S3, and S4 merged into the integration branch `feat/arcade-game-creation-v1`
-on 2026-06-10, and S5 is in progress on slice branch
-`feat/arcade-s5-new-game-editor-ux`.
+Implementation status: Tony accepted this plan in chat on 2026-06-09. S1
+through S11 have merged into the integration branch
+`feat/arcade-game-creation-v1`. S12 is the final documentation and
+release-readiness slice on `feat/arcade-s12-release-docs`.
 
 Current relevant facts:
 
 - `docs/Planning/starter-prompt-research/arcade-first-priority-audit.md`
   records the decision that arcade should be the first fully fleshed starter
   game family. Arcade is 389 of 1500 prompts, or 25.9 percent.
-- `lib/starter-prompts/templateCatalog.ts` already exposes
-  `pixi-catch-avoid-arcade` as an available template.
-- `lib/starter-prompts/capabilityRegistry.ts` already marks
-  `arcade-catch-avoid-loop` as `supported_now`.
-- `lib/starter-prompts/starterGeneration.ts` can create a catch/avoid arcade
-  document for narrow prompts such as "catch falling stars and avoid rocks" and
-  the corpus fixture "make a game where i move a basket to catch eggs but not
-  rocks."
-- `lib/game-engine/types.ts` already has an `arcade-loop` system with score,
-  lives, retry, optional timer, difficulty, and checkpoint support.
-- `lib/game-engine/types.ts` already has `arcadeObject`, `fallingMotion`, and
-  `spawner` components for catch/avoid falling objects.
+- `lib/starter-prompts/templateCatalog.ts` exposes catch/avoid,
+  dodge/collect, soft-shooter, and maze/dot arcade starter templates as
+  available.
+- `lib/starter-prompts/capabilityRegistry.ts` marks the corresponding arcade
+  loop capabilities as `supported_now`.
+- `lib/starter-prompts/starterGeneration.ts` can create playable arcade
+  documents for supported catch/avoid, dodge/collect, soft-shooter, and
+  maze/dot prompt shapes, including age 5-7 forgiving defaults.
+- `lib/game-engine/types.ts` has `arcade-loop` modes and entity components for
+  falling objects, spawners, harmless projectiles, and maze patrol hazards.
 - `lib/game-engine/runtime.ts`, `lib/game-engine/GameRenderer.ts`, and
-  `components/game-engine/GameCanvas.tsx` already have arcade score, lives,
-  retry, and rendering paths.
-- `app/(app)/my-games/NewGameStarterModal.tsx` already has a starter prompt UI,
-  but it exposes technical classification details that should become
-  child-facing creation feedback for the arcade experience.
-- `components/game-engine/PixiChattyPanel.tsx` already supports Chatty edits
-  and image-generation approval, but suggested prompts and edit operations need
-  arcade-specific depth.
+  `components/game-engine/GameCanvas.tsx` support score, lives, timers, retry,
+  projectile hits, patrol motion, and HUD rendering.
+- `app/(app)/my-games/NewGameStarterModal.tsx` and
+  `components/game-engine/PixiChattyPanel.tsx` now present arcade-aware
+  creation feedback and edit suggestions instead of technical-first output.
 
 ## Progress
 
@@ -1268,6 +1263,33 @@ Current relevant facts:
 - [x] 2026-06-11 03:31 America/New_York: Second required local code-review
   subagent reported no findings for the S11 post-fix diff. Residual risk was
   limited to the local Supabase test environment blocker.
+- [x] 2026-06-11 03:48 America/New_York: PR #201 merged S11 into
+  `feat/arcade-game-creation-v1` after the 15-minute GitHub reviewer wait
+  elapsed with no comments, reviews, or reported checks.
+- [x] 2026-06-11 03:49 America/New_York: Created S12 slice branch
+  `feat/arcade-s12-release-docs` from updated
+  `feat/arcade-game-creation-v1`.
+- [x] 2026-06-11 03:55 America/New_York: Updated
+  `docs/product/working-features.md` for the combined arcade V1 state,
+  including catch/avoid, dodge/collect, soft-shooter, maze/dot, age-fit arcade
+  defaults, arcade image roles, and focused proof commands.
+- [x] 2026-06-11 03:56 America/New_York: S12 release-readiness focused suite
+  passed:
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts lib/game-engine/render.test.ts lib/game-engine/operations.test.ts`:
+  8 files passed, 176 tests passed.
+- [x] 2026-06-11 03:56 America/New_York: S12 `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed.
+- [x] 2026-06-11 03:56 America/New_York: S12 full `npm test` still cannot
+  complete in this worktree because Supabase-backed suites require missing
+  local test environment variables; 41 files and 430 tests passed before the
+  same 19 environment-blocked suites failed at import.
+- [x] 2026-06-11 03:57 America/New_York: S12 Playwright/manual smoke is locally
+  blocked because this worktree has no `.env.local`; the relevant New Game
+  Playwright paths require the Supabase URL/key at dev-server startup.
+- [x] 2026-06-11 03:58 America/New_York: S12 documentation self-review passed:
+  the stale Slice S7 working-features marker and catch/avoid-only arcade wording
+  are gone, the new arcade starter/mode/test coverage lines are present, and no
+  non-documentation files changed.
 
 ## Parallelization Plan
 
@@ -1584,6 +1606,43 @@ tracking planned deferred kits for dodge/collect, flappy/runner, soft-shooter,
 maze/dot collector, and physics toy prompts. Future runtime and editor slices
 can now implement those kits against explicit template, capability, and corpus
 fixture IDs.
+
+S2 through S5 made the first arcade path credible from New Game through Chatty.
+Catch/avoid prompt parsing now handles common clear phrasing while rejecting
+unsupported social, timer, platform, leaderboard, and protected-scope add-ons.
+The runtime, canvas HUD, retry flow, New Game modal, editor suggestions, and
+arcade domain operations now support a child-facing catch/avoid creation and
+editing loop without exposing raw document details.
+
+S6 added lightweight arcade play outcome telemetry without changing privacy or
+event schema boundaries. Play start/end logging records bounded structured
+metadata such as template ID, score, lives, retry count, completion state, and
+elapsed play time while avoiding raw prompt or gameplay text.
+
+S7 through S10 expanded the playable arcade family. Dodge/collect survival,
+safe soft-shooter, and maze/dot collector starters now have explicit templates,
+capabilities, document validation, runtime behavior, rendering, operations
+preservation, and focused New Game E2E coverage. Soft-shooter generation stays
+safe by rejecting weapon, enemy, destruction, and injury wording. Maze/dot
+generation uses original terrain and patrol hazards rather than exact
+Pac-Man-like clone behavior.
+
+S8 added role-aware arcade image personalization through the existing generated
+image preview approval path. Accepted previews can update arcade player,
+collectible, hazard, projectile, effect, or background roles while preserving
+the private-preview, public-promotion, cancel/retry, and append-only versioning
+boundaries.
+
+S11 added age-fit generated arcade defaults. Age 5-7 arcade starters use easy
+difficulty, slower player movement, larger catch hitboxes, and smaller avoid
+hitboxes. Older age bands preserve the existing normal template defaults.
+
+S12 updated the product working-features source of truth and release-readiness
+notes for the combined arcade V1 state. Local full verification remains blocked
+in this worktree by missing Supabase environment variables, but focused
+starter/engine tests, lint, typecheck, and `git diff --check` were used on each
+slice, and each code slice completed the local review plus GitHub PR wait loop
+before merging into the integration branch.
 
 ## Context and Orientation
 
