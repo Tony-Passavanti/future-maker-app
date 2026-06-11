@@ -1064,6 +1064,48 @@ describe("V1 game runtime state", () => {
     expect(runtime.arcade?.timerMsRemaining).toBe(0);
   });
 
+  it("completes dodge/collect arcade runs when the survival timer expires", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.metadata.template = "pixi-dodge-collect-arcade";
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            mode: "dodge-collect",
+            timer: {
+              durationMs: 1000,
+              endBehavior: "complete",
+            },
+          }
+        : system,
+    );
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    expect(runtime.arcade?.timerMsRemaining).toBe(1000);
+
+    for (let index = 0; index < 10; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: {
+          moveX: 0,
+          moveY: 0,
+          interact: false,
+        },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.status).toBe("completed");
+    expect(runtime.completed).toBe(true);
+    expect(runtime.arcade?.timerMsRemaining).toBe(0);
+  });
+
   it("spawns arcade falling objects deterministically with difficulty tuning", () => {
     const source = createCatchAvoidArcadeDocument();
     source.systems = source.systems.map((system) =>

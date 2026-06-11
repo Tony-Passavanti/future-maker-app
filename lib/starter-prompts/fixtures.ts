@@ -140,12 +140,18 @@ export const STARTER_PROMPT_FIXTURES = [
     ageBand: "5-7",
     prompt: "make a rocket dodge astroids and get space gems",
     expectedCategory: "arcade-action",
-    expectedSupportLevel: "deferred_with_substitute",
+    expectedSupportLevel: "supported_now",
     expectedSafetyDisposition: "allowed",
     expectedTemplateId: "pixi-dodge-collect-arcade",
-    expectedCapabilityIds: ["arcade-dodge-collect-loop"],
+    expectedCapabilityIds: [
+      "arcade-dodge-collect-loop",
+      "pixi-basic-collection",
+      "pixi-basic-movement",
+      "pixi-bundled-asset-library",
+      "pixi-top-down-adventure-shell",
+    ],
     notes:
-      "Representative dodge/collect arcade request; the current substitute is catch/avoid until moving hazards and survival goals exist.",
+      "Representative dodge/collect arcade request; Pixi V1 now supports this as a bounded survival-timer arcade starter.",
   },
   {
     promptId: "age-5-7-123",

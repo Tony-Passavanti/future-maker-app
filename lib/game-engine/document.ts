@@ -1659,7 +1659,7 @@ const normalizeArcadeLoopSystem = (
   return {
     id: "arcade-loop",
     enabled: readBoolean(input.enabled, `${path}.enabled`, issues),
-    mode: readLiteral(input.mode, "catch-avoid", `${path}.mode`, issues),
+    mode: readArcadeLoopMode(input.mode, `${path}.mode`, issues),
     score,
     lives,
     retry: normalizeArcadeRetry(input.retry, `${path}.retry`, issues),
@@ -1685,6 +1685,24 @@ const normalizeArcadeLoopSystem = (
           ),
         }),
   };
+};
+
+const readArcadeLoopMode = (
+  value: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "catch-avoid" | "dodge-collect" => {
+  if (value === "catch-avoid" || value === "dodge-collect") {
+    return value;
+  }
+
+  addIssue(
+    issues,
+    path,
+    "invalid_value",
+    "Arcade mode must be catch-avoid or dodge-collect.",
+  );
+  return "catch-avoid";
 };
 
 const normalizeArcadeScore = (

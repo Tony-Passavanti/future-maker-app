@@ -312,7 +312,7 @@ export type GameSystem =
   | {
       id: "arcade-loop";
       enabled: boolean;
-      mode: "catch-avoid";
+      mode: "catch-avoid" | "dodge-collect";
       score: {
         start: number;
         min: number;

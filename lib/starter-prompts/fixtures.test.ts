@@ -137,8 +137,10 @@ describe("starter prompt fixtures", () => {
     expect(arcadeFixturesByTemplate.get("pixi-dodge-collect-arcade")).toEqual(
       expect.objectContaining({
         promptId: "age-5-7-061",
-        expectedSupportLevel: "deferred_with_substitute",
-        expectedCapabilityIds: ["arcade-dodge-collect-loop"],
+        expectedSupportLevel: "supported_now",
+        expectedCapabilityIds: expect.arrayContaining([
+          "arcade-dodge-collect-loop",
+        ]),
       }),
     );
     expect(arcadeFixturesByTemplate.get("pixi-flappy-runner-arcade")).toEqual(

@@ -563,6 +563,172 @@ describe("starter prompt deterministic generation", () => {
     expect(normalized.ok).toBe(true);
   });
 
+  it("creates dodge/collect arcade documents for survival prompts", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Crystal Dash",
+      prompt: "make a game where i dodge rolling rocks and collect crystals",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported dodge/collect prompt to create a document.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "arcade-action",
+        safetyDisposition: "allowed",
+        templateId: "pixi-dodge-collect-arcade",
+        capabilityIds: expect.arrayContaining(["arcade-dodge-collect-loop"]),
+      }),
+    );
+    expect(outcome.document.metadata.template).toBe(
+      "pixi-dodge-collect-arcade",
+    );
+    expect(outcome.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          enabled: true,
+          mode: "dodge-collect",
+          score: { start: 0, min: 0, max: 9999, winScore: 40 },
+          lives: { start: 3, min: 0, max: 3 },
+          retry: { enabled: true },
+          timer: {
+            durationMs: 45000,
+            endBehavior: "complete",
+            warningMs: 10000,
+          },
+          difficulty: {
+            preset: "normal",
+            speedMultiplier: 1,
+            spawnRateMultiplier: 1,
+          },
+        }),
+      ]),
+    );
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "falling-crystal",
+          kind: "collectible",
+          components: expect.objectContaining({
+            arcadeObject: {
+              role: "catch",
+              scoreDelta: 10,
+              lifeDelta: 0,
+              resetOnContact: true,
+            },
+            spawner: expect.objectContaining({
+              objectRole: "catch",
+            }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "falling-hazard",
+          kind: "hazard",
+          components: expect.objectContaining({
+            hazard: { effect: "lose-life" },
+            arcadeObject: {
+              role: "avoid",
+              scoreDelta: 0,
+              lifeDelta: -1,
+              resetOnContact: true,
+            },
+            fallingMotion: expect.objectContaining({
+              speedY: 170,
+            }),
+            spawner: expect.objectContaining({
+              objectRole: "avoid",
+            }),
+          }),
+        }),
+      ]),
+    );
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
+  it("creates the supported corpus dodge/collect arcade fixture", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Space Gems",
+      prompt: "make a rocket dodge astroids and get space gems",
+      ageBand: "5-7",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported dodge/collect fixture to create a document.",
+      );
+    }
+
+    expect(outcome.plan.promptId).toBe("age-5-7-061");
+    expect(outcome.document.metadata.template).toBe(
+      "pixi-dodge-collect-arcade",
+    );
+    expect(outcome.plan.intentFrame.playerRole).toBe("rocket");
+    expect(outcome.plan.intentFrame.requestedAssets).toEqual([
+      "space gems",
+      "astroids",
+    ]);
+  });
+
+  it("creates dodge/collect arcade documents for where-actor phrasing", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Rocket Gems",
+      prompt:
+        "make a game where a rocket dodges asteroids and collects gems",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected where-actor dodge/collect prompt to create a document.",
+      );
+    }
+
+    expect(outcome.document.metadata.template).toBe(
+      "pixi-dodge-collect-arcade",
+    );
+    expect(outcome.plan.intentFrame.playerRole).toBe("rocket");
+    expect(outcome.plan.intentFrame.requestedAssets).toEqual([
+      "gems",
+      "asteroids",
+    ]);
+  });
+
+  it("keeps unsupported dodge/collect scope out of the live starter", () => {
+    const prompts = [
+      "make a mario game where i dodge goombas and collect coins",
+      "dodge rocks and collect stars with friends",
+      "make a two player game where i dodge rocks and collect stars",
+      "make a game where i dodge rocks and collect stars with ads",
+      "make a galaga game where i dodge asteroids and collect stars",
+      "make a game where i dodge rocks and collect stars while shooting bubbles",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Too Big Dodge",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      expect(outcome.classification.templateId, prompt).not.toBe(
+        "pixi-dodge-collect-arcade",
+      );
+      expect("document" in outcome).toBe(false);
+    }
+  });
+
   it("creates catch/avoid arcade documents for common corpus phrasing variants", () => {
     const examples = [
       {
