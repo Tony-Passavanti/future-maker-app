@@ -732,9 +732,6 @@ const imageAssetKindForPrompt = (
   }
 
   const normalizedPrompt = prompt.toLowerCase();
-  if (/\b(background|backdrop|sky)\b/.test(normalizedPrompt)) {
-    return "background";
-  }
   if (
     /\b(hazard|avoid|rock|asteroid|meteor|obstacle|bad thing|enemy)\b/.test(
       normalizedPrompt,
@@ -756,6 +753,13 @@ const imageAssetKindForPrompt = (
   ) {
     return "arcade-player-object";
   }
+  if (
+    /\b(background|backdrop)\b/.test(normalizedPrompt) ||
+    /\bsky\b.*\b(background|backdrop)\b/.test(normalizedPrompt) ||
+    /\b(background|backdrop)\b.*\bsky\b/.test(normalizedPrompt)
+  ) {
+    return "background";
+  }
 
   return "pixi-prop";
 };
@@ -770,24 +774,37 @@ const isArcadeDocument = (document: GameDocument): boolean =>
     (system) => system.id === "arcade-loop" && system.enabled,
   );
 
-const arcadeCatchObjectName = (document: GameDocument): string =>
+const arcadeCatchObjectName = (document: GameDocument): string | null =>
   document.scenes
     .flatMap((scene) => scene.entities)
     .find((entity) => entity.components.arcadeObject?.role === "catch")?.name ??
-  "catch objects";
+  null;
 
-const arcadeAvoidObjectName = (document: GameDocument): string =>
+const arcadeAvoidObjectName = (document: GameDocument): string | null =>
   document.scenes
     .flatMap((scene) => scene.entities)
     .find((entity) => entity.components.arcadeObject?.role === "avoid")?.name ??
-  "avoid objects";
+  null;
 
-const arcadeSuggestedPromptsForDocument = (document: GameDocument): string[] =>
-  ARCADE_SUGGESTED_PROMPT_TEMPLATE.map((suggestedPrompt) =>
-    suggestedPrompt
-      .replace("{catchObject}", arcadeCatchObjectName(document))
-      .replace("{avoidObject}", arcadeAvoidObjectName(document)),
-  );
+const arcadeSuggestedPromptsForDocument = (document: GameDocument): string[] => {
+  const catchObjectName = arcadeCatchObjectName(document);
+  const avoidObjectName = arcadeAvoidObjectName(document);
+
+  return ARCADE_SUGGESTED_PROMPT_TEMPLATE.flatMap((suggestedPrompt) => {
+    if (suggestedPrompt.includes("{catchObject}") && !catchObjectName) {
+      return [];
+    }
+    if (suggestedPrompt.includes("{avoidObject}") && !avoidObjectName) {
+      return [];
+    }
+
+    return [
+      suggestedPrompt
+        .replace("{catchObject}", catchObjectName ?? "")
+        .replace("{avoidObject}", avoidObjectName ?? ""),
+    ];
+  });
+};
 
 const FOCUSABLE_DIALOG_SELECTOR = [
   "a[href]",

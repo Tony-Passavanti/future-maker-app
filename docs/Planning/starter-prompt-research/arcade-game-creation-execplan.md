@@ -1480,6 +1480,39 @@ Current relevant facts:
 - [x] 2026-06-15 08:55 America/New_York: Required local code-review subagent
   reported no findings for the spawn-rate no-op follow-up. Residual risk
   remains the local Supabase-backed full-suite blocker.
+- [x] 2026-06-15 08:58 America/New_York: Fresh GitHub reviewer pass on PR #203
+  found two additional P2 issues in Pixi Chatty prompt UX: soft-shooter
+  documents with no catch target still showed a broken "Make catch objects be
+  cupcakes" suggestion, and bare `sky` matching routed player image prompts
+  such as "Draw a sky blue rocket player sprite" to background previews.
+- [x] 2026-06-15 09:00 America/New_York: Added red component regressions in
+  `components/game-engine/PixiChattyPanel.test.tsx`:
+  `hides catch-object examples when an arcade document has no catch target`
+  failed because the fallback catch suggestion still rendered, and
+  `keeps sky-colored player image prompts on the arcade player role` failed
+  because the generated preview used role `background` instead of
+  `arcade-player-object`.
+- [x] 2026-06-15 09:01 America/New_York: Updated arcade prompt suggestions to
+  omit role-specific examples when the document has no matching role target,
+  and changed image role classification so player, hazard, and collectible
+  terms win before background terms while `sky` only implies background when
+  used with background/backdrop context.
+- [x] 2026-06-15 09:01 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "hides catch-object examples|keeps sky-colored player"`:
+  1 file passed, 2 tests passed.
+- [x] 2026-06-15 09:01 America/New_York: Reran final PR prompt-UX focused
+  suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 176 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 09:01 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 438 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 09:05 America/New_York: Required local code-review subagent
+  reported no findings for the prompt-UX follow-up. Residual risk remains the
+  local Supabase-backed full-suite blocker and the absence of a local Playwright
+  browser flow in this environment.
 
 ## Parallelization Plan
 
