@@ -241,10 +241,11 @@ The current Pixi JSON editor surface shows:
   such as "Add a checkpoint"; accepted edits save a new append-only document
   version, update the live arcade runtime, and persist after reload
 - for Pixi arcade documents, Chatty image prompts can target arcade player,
-  collectible, hazard, projectile, effect, and background roles; accepted image
-  previews keep the existing approval gate, promote the preview to public
-  `game-assets` storage, add a generated `pixi-overhead-arcade-v1` asset, and
-  apply it to the matching arcade document role
+  collectible, hazard, and background roles; accepted image previews keep the
+  existing approval gate, promote the preview to public `game-assets` storage,
+  add a generated `pixi-overhead-arcade-v1` asset, and apply it to the matching
+  arcade document role; projectile and effect preview roles are rejected before
+  promotion or save until those roles have visible document targets
 - a playable Pixi preview that exposes nearby interaction prompts, shows guide/sign dialogue lines after Enter, and supports one-time container rewards; the default starter chest and Chatty-added chests use closed/open asset states, prompt-built starter worlds keep generated chests inside their 640x480 scene bounds, Enter opens them, and reopening does not duplicate rewards in runtime inventory state
 - authored Pixi V1 documents can define `collectItem` inventory pickups and
   item-gated goals; collecting the pickup adds its item to transient runtime

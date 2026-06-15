@@ -14,8 +14,12 @@ export type ApplyGeneratedArcadeAssetInput = {
 };
 
 export type ApplyGeneratedArcadeAssetResult = {
+  ok: true;
   document: GameDocument;
   assetId: string;
+} | {
+  ok: false;
+  error: string;
 };
 
 const GENERATED_ARCADE_ASSET_SOURCE_BASE = {
@@ -30,6 +34,23 @@ export const applyGeneratedArcadeAsset = ({
   role,
 }: ApplyGeneratedArcadeAssetInput): ApplyGeneratedArcadeAssetResult => {
   const assetId = nextGeneratedArcadeAssetId(document, role);
+  const startScene = document.scenes.find(
+    (scene) => scene.id === document.startSceneId,
+  );
+  if (!startScene) {
+    return {
+      ok: false,
+      error: "The game scene for this arcade image could not be found.",
+    };
+  }
+  const appliedStartScene = applyArcadeAssetToScene(startScene, assetId, role);
+  if (!appliedStartScene) {
+    return {
+      ok: false,
+      error: unsupportedArcadeAssetRoleError(role),
+    };
+  }
+
   const asset: GameAsset = {
     id: assetId,
     kind: "image",
@@ -40,17 +61,15 @@ export const applyGeneratedArcadeAsset = ({
       role,
     },
   };
-  const startSceneId = document.startSceneId;
 
   return {
+    ok: true,
     assetId,
     document: {
       ...document,
       assets: [...document.assets, asset],
       scenes: document.scenes.map((scene) =>
-        scene.id === startSceneId
-          ? applyArcadeAssetToScene(scene, assetId, role)
-          : scene,
+        scene.id === document.startSceneId ? appliedStartScene : scene,
       ),
     },
   };
@@ -60,15 +79,24 @@ const applyArcadeAssetToScene = (
   scene: GameScene,
   assetId: string,
   role: ArcadeGeneratedAssetRole,
-): GameScene => {
+): GameScene | null => {
   if (role === "background") {
     return applyArcadeBackgroundAsset(scene, assetId);
+  }
+
+  const targetIds = new Set(
+    scene.entities
+      .filter((entity) => isEntityTargetForArcadeAssetRole(entity, role))
+      .map((entity) => entity.id),
+  );
+  if (targetIds.size === 0) {
+    return null;
   }
 
   return {
     ...scene,
     entities: scene.entities.map((entity) =>
-      isEntityTargetForArcadeAssetRole(entity, role)
+      targetIds.has(entity.id)
         ? {
             ...entity,
             components: {
@@ -89,6 +117,7 @@ const applyArcadeBackgroundAsset = (
   scene: GameScene,
   assetId: string,
 ): GameScene => {
+  const backgroundLayer = scene.terrain ? scene.terrain.layer - 1 : 0;
   const backgroundEntity = {
     id: "generated-arcade-background",
     name: "Generated arcade background",
@@ -97,7 +126,7 @@ const applyArcadeBackgroundAsset = (
       transform: {
         position: { x: 0, y: 0 },
         size: scene.world.size,
-        layer: 0,
+        layer: backgroundLayer,
       },
       visual: {
         mode: "asset",
@@ -141,6 +170,18 @@ const isEntityTargetForArcadeAssetRole = (
     );
   }
   return false;
+};
+
+const unsupportedArcadeAssetRoleError = (
+  role: ArcadeGeneratedAssetRole,
+): string => {
+  if (role === "projectile" || role === "effect") {
+    return `Generated arcade ${role} images are not supported yet.`;
+  }
+  if (role === "arcade-player-object") {
+    return "This game does not have an arcade player image target.";
+  }
+  return `This game does not have an arcade ${role} image target.`;
 };
 
 const nextGeneratedArcadeAssetId = (

@@ -23,16 +23,28 @@ describe("applyGeneratedArcadeAsset", () => {
       publicUrl,
       role: "arcade-player-object",
     });
+    expect(withPlayer.ok).toBe(true);
+    if (!withPlayer.ok) {
+      throw new Error(withPlayer.error);
+    }
     const withCollectible = applyGeneratedArcadeAsset({
       document: withPlayer.document,
       publicUrl: publicUrl.replace("asset.png", "gem.png"),
       role: "collectible",
     });
+    expect(withCollectible.ok).toBe(true);
+    if (!withCollectible.ok) {
+      throw new Error(withCollectible.error);
+    }
     const withHazard = applyGeneratedArcadeAsset({
       document: withCollectible.document,
       publicUrl: publicUrl.replace("asset.png", "hazard.png"),
       role: "hazard",
     });
+    expect(withHazard.ok).toBe(true);
+    if (!withHazard.ok) {
+      throw new Error(withHazard.error);
+    }
 
     const scene = withHazard.document.scenes.find(
       (candidate) => candidate.id === withHazard.document.startSceneId,
@@ -103,6 +115,10 @@ describe("applyGeneratedArcadeAsset", () => {
       publicUrl: publicUrl.replace("asset.png", "background.png"),
       role: "background",
     });
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
 
     const scene = result.document.scenes.find(
       (candidate) => candidate.id === result.document.startSceneId,
@@ -133,6 +149,71 @@ describe("applyGeneratedArcadeAsset", () => {
       mode: "asset",
       assetId: "generated-background-01",
       opacity: 1,
+    });
+  });
+
+  it("places generated arcade backgrounds behind maze terrain", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "8-10",
+      gameName: "Dot Reef",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error(`Expected maze-dot starter, got ${outcome.kind}`);
+    }
+
+    const result = applyGeneratedArcadeAsset({
+      document: outcome.document,
+      publicUrl: publicUrl.replace("asset.png", "background.png"),
+      role: "background",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+
+    const scene = result.document.scenes.find(
+      (candidate) => candidate.id === result.document.startSceneId,
+    );
+    const background = scene?.entities.find(
+      (entity) => entity.id === "generated-arcade-background",
+    );
+
+    expect(scene?.terrain).toBeDefined();
+    expect(background?.components.transform?.layer).toBeLessThan(
+      scene?.terrain?.layer ?? 0,
+    );
+  });
+
+  it("rejects unsupported arcade projectile and effect image roles", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      prompt: "make a space ship game where I shoot bubbles at comets and save moons",
+      ageBand: "8-10",
+      gameName: "Bubble Stars",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error(`Expected soft-shooter starter, got ${outcome.kind}`);
+    }
+
+    expect(
+      applyGeneratedArcadeAsset({
+        document: outcome.document,
+        publicUrl: publicUrl.replace("asset.png", "projectile.png"),
+        role: "projectile",
+      }),
+    ).toEqual({
+      ok: false,
+      error: "Generated arcade projectile images are not supported yet.",
+    });
+    expect(
+      applyGeneratedArcadeAsset({
+        document: outcome.document,
+        publicUrl: publicUrl.replace("asset.png", "effect.png"),
+        role: "effect",
+      }),
+    ).toEqual({
+      ok: false,
+      error: "Generated arcade effect images are not supported yet.",
     });
   });
 });

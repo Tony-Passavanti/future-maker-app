@@ -1321,6 +1321,61 @@ Current relevant facts:
   reported no findings for the final PR review-fix diff. Residual risk remains
   limited to the local Supabase test environment blocker and the post-push
   GitHub reviewer cycle on PR #203.
+- [x] 2026-06-11 04:42 America/New_York: Fresh GitHub reviewer pass on PR
+  #203 found two additional P2 issues in the arcade image asset path: generated
+  backgrounds rendered above maze terrain, and accepted `projectile` or
+  `effect` preview roles could save without updating any visible entity.
+- [x] 2026-06-11 04:44 America/New_York: Added red tests in
+  `lib/chatty/arcadeImageAssets.test.ts`. `places generated arcade backgrounds
+  behind maze terrain` failed with layer `0` not less than terrain layer `-100`,
+  and `rejects unsupported arcade projectile and effect image roles` failed
+  because a projectile asset was appended successfully instead of rejected.
+- [x] 2026-06-11 04:46 America/New_York: Implemented the arcade image review
+  fixes: generated background entities now use a layer below scene terrain, and
+  unsupported or untargeted arcade asset roles now return a failure before the
+  asset is appended or passed through the image-preview save path.
+- [x] 2026-06-11 04:46 America/New_York: Green output for
+  `npx vitest run lib/chatty/arcadeImageAssets.test.ts`: 1 file passed, 4
+  tests passed.
+- [x] 2026-06-11 04:47 America/New_York: Final PR arcade-image review-fix
+  focused suite passed:
+  `npx vitest run lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/PixiChattyPanel.test.tsx lib/starter-prompts/starterGeneration.test.ts lib/game-engine/render.test.ts lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 166 tests passed.
+- [x] 2026-06-11 04:47 America/New_York: Final PR arcade-image review-fix
+  `npm run lint`, `npx tsc --noEmit`, and `git diff --check` passed.
+- [x] 2026-06-11 04:47 America/New_York: `lib/chatty/imagePreview.test.ts`
+  remains locally blocked without a running local Supabase instance. Without
+  environment variables it fails at import; with dummy variables it reaches the
+  tests but all 20 cases fail on `ECONNREFUSED 127.0.0.1:54321` while creating
+  Supabase users.
+- [x] 2026-06-11 04:47 America/New_York: Final PR arcade-image review-fix full
+  `npm test` still cannot complete in this worktree because Supabase-backed
+  suites require missing local test environment variables; 41 files and 434
+  tests passed before the same 19 environment-blocked suites failed at import.
+- [x] 2026-06-15 07:44 America/New_York: Resumed after the prior usage-limit
+  interruption. The uncommitted arcade-image PR #203 follow-up diff was still
+  present on `feat/arcade-game-creation-v1`, and the PR head was still
+  `4996665`.
+- [x] 2026-06-15 07:44 America/New_York: Reran final PR arcade-image
+  review-fix verification:
+  `npx vitest run lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/PixiChattyPanel.test.tsx lib/starter-prompts/starterGeneration.test.ts lib/game-engine/render.test.ts lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 166 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 07:45 America/New_York: Required local code-review subagent
+  found one P2 documentation drift issue: `docs/product/working-features.md`
+  still described accepted projectile/effect arcade image previews even though
+  this follow-up intentionally rejects those unsupported roles before promotion
+  or save.
+- [x] 2026-06-15 07:46 America/New_York: Updated
+  `docs/product/working-features.md` so the product source of truth lists only
+  accepted arcade player, collectible, hazard, and background generated image
+  roles and says projectile/effect preview roles are rejected until they have
+  visible document targets.
+- [x] 2026-06-15 07:48 America/New_York: Required local code-review subagent
+  reported no findings after the working-features documentation fix. Residual
+  risk remains limited to the local Supabase-backed image preview test blocker,
+  the full-suite Supabase environment blocker, and the post-push GitHub reviewer
+  loop on PR #203.
 
 ## Parallelization Plan
 
@@ -1660,9 +1715,10 @@ Pac-Man-like clone behavior.
 
 S8 added role-aware arcade image personalization through the existing generated
 image preview approval path. Accepted previews can update arcade player,
-collectible, hazard, projectile, effect, or background roles while preserving
-the private-preview, public-promotion, cancel/retry, and append-only versioning
-boundaries.
+collectible, hazard, or background roles while preserving the private-preview,
+public-promotion, cancel/retry, and append-only versioning boundaries.
+Projectile and effect preview roles are rejected before promotion or save until
+those roles have visible document targets.
 
 S11 added age-fit generated arcade defaults. Age 5-7 arcade starters use easy
 difficulty, slower player movement, larger catch hitboxes, and smaller avoid

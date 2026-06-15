@@ -710,14 +710,20 @@ const applyGeneratedPixiAsset = ({
   | { ok: true; document: GameDocument; assetId: string; role: string }
   | { ok: false; error: string } => {
   if (assetKind !== undefined && isArcadeGeneratedAssetRole(assetKind)) {
+    const arcadeAsset = applyGeneratedArcadeAsset({
+      document,
+      publicUrl,
+      role: assetKind,
+    });
+    if (!arcadeAsset.ok) {
+      return arcadeAsset;
+    }
+
     return {
       ok: true,
       role: assetKind,
-      ...applyGeneratedArcadeAsset({
-        document,
-        publicUrl,
-        role: assetKind,
-      }),
+      document: arcadeAsset.document,
+      assetId: arcadeAsset.assetId,
     };
   }
 
