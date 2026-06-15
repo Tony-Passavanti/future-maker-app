@@ -1549,6 +1549,109 @@ Current relevant facts:
 - [x] 2026-06-15 09:27 America/New_York: Required local code-review subagent
   reran on the final spawnerless prompt diff and reported no findings.
   Residual risk remains the local Supabase-backed full-suite blocker.
+- [x] 2026-06-15 09:37 America/New_York: Fresh GitHub reviewer pass on PR #203
+  found one additional P2 issue in Pixi Chatty image prompt routing: explicit
+  arcade background prompts that also mention object-role words such as
+  player, asteroids, or coins could still be classified as player, hazard, or
+  collectible previews before the background branch ran.
+- [x] 2026-06-15 09:40 America/New_York: Added the red component regression
+  `components/game-engine/PixiChattyPanel.test.tsx` ->
+  `keeps explicit arcade background image prompts on the background role`; red
+  output showed "Draw a background behind the rocket player with asteroids and
+  coins" generated an `arcade-player-object` preview instead of `background`.
+- [x] 2026-06-15 09:41 America/New_York: Updated `imageAssetKindForPrompt` so
+  explicit `background` or `backdrop` context wins before arcade object-role
+  terms, while the existing "sky blue rocket player" boundary remains on the
+  player role.
+- [x] 2026-06-15 09:41 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "keeps explicit arcade background image prompts|keeps sky-colored player"`:
+  1 file passed, 2 tests passed.
+- [x] 2026-06-15 09:41 America/New_York: Reran final PR explicit-background
+  focused suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 178 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 09:42 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 440 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 11:00 America/New_York: Required local code-review subagent
+  found one P2 issue in the explicit-background follow-up: the early
+  `background`/`backdrop` branch also captured sprite prompts such as
+  "transparent background", "no background", or "plain background", which
+  should remain object-role image previews.
+- [x] 2026-06-15 11:00 America/New_York: Added the red component regression
+  `components/game-engine/PixiChattyPanel.test.tsx` ->
+  `keeps arcade sprite prompts with background qualifiers on object roles`;
+  red output showed "Draw a rocket player sprite on a transparent background"
+  generated a `background` preview instead of `arcade-player-object`.
+- [x] 2026-06-15 11:01 America/New_York: Tightened the explicit background
+  branch so sprite prompts with transparent, no-background, or plain-background
+  qualifiers fall through to the player, hazard, and collectible role checks,
+  while explicit scene background prompts still route to `background`.
+- [x] 2026-06-15 11:01 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "keeps arcade sprite prompts with background qualifiers|keeps explicit arcade background image prompts|keeps sky-colored player"`:
+  1 file passed, 3 tests passed.
+- [x] 2026-06-15 11:02 America/New_York: Reran final PR sprite-background
+  qualifier focused suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 179 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 11:02 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 441 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 11:04 America/New_York: Required local code-review subagent
+  found one additional P2 issue in the sprite-background qualifier fix: natural
+  object prompts can omit the word "sprite", so "Draw a rocket player on a
+  transparent background" still routed to a scene background preview.
+- [x] 2026-06-15 11:05 America/New_York: Extended the red background-qualifier
+  regression to include non-sprite object prompts; red output showed the
+  transparent-background rocket player prompt generated a `background` preview
+  instead of `arcade-player-object`.
+- [x] 2026-06-15 11:06 America/New_York: Refactored `imageAssetKindForPrompt`
+  to compute object-role intent before evaluating background qualifiers, so
+  transparent, no-background, and plain-background object prompts fall through
+  to role classification without requiring the literal word "sprite".
+- [x] 2026-06-15 11:06 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "keeps arcade sprite prompts with background qualifiers|keeps explicit arcade background image prompts|keeps sky-colored player"`:
+  1 file passed, 3 tests passed.
+- [x] 2026-06-15 11:07 America/New_York: Reran final PR object-background
+  qualifier focused suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 179 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 11:08 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 441 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 11:09 America/New_York: Required local code-review subagent
+  found one additional P2 issue in the object-background qualifier fix: the
+  qualifier covered `background` but not `backdrop`, so transparent or
+  no-backdrop object prompts still routed to scene background previews.
+- [x] 2026-06-15 11:10 America/New_York: Extended the red background-qualifier
+  regression with "Draw a rocket player on a transparent backdrop"; red output
+  showed it generated a `background` preview instead of
+  `arcade-player-object`.
+- [x] 2026-06-15 11:11 America/New_York: Extended the qualifier guard to cover
+  both `background` and `backdrop` terms while preserving explicit scene
+  background routing.
+- [x] 2026-06-15 11:11 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "keeps arcade sprite prompts with background qualifiers|keeps explicit arcade background image prompts|keeps sky-colored player"`:
+  1 file passed, 3 tests passed.
+- [x] 2026-06-15 11:11 America/New_York: Reran final PR backdrop-qualifier
+  focused suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 179 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 11:12 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 441 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 11:14 America/New_York: Required local code-review subagent
+  reran on the final explicit-background/object-qualifier diff and reported no
+  findings. Residual risk remains the local Supabase-backed full-suite blocker
+  and future keyword-routing phrasing gaps.
 
 ## Parallelization Plan
 

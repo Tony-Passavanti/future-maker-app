@@ -332,6 +332,120 @@ describe("PixiChattyPanel", () => {
     expect(actionMocks.sendPixiChattyMessage).not.toHaveBeenCalled();
   });
 
+  test("keeps explicit arcade background image prompts on the background role", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Space Gems",
+      prompt: "make a rocket dodge astroids and get space gems",
+      ageBand: "5-7",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dodge/collect arcade starter prompt creation.");
+    }
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A space background with asteroids and coins",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Draw a background behind the rocket player with asteroids and coins";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByRole("dialog", { name: "Generated image preview" });
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledWith(
+      "project-1",
+      prompt,
+      null,
+      "background",
+    );
+  });
+
+  test("keeps arcade sprite prompts with background qualifiers on object roles", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Space Gems",
+      prompt: "make a rocket dodge astroids and get space gems",
+      ageBand: "5-7",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dodge/collect arcade starter prompt creation.");
+    }
+
+    const cases = [
+      {
+        prompt: "Draw a rocket player sprite on a transparent background",
+        assetKind: "arcade-player-object",
+      },
+      {
+        prompt: "Draw a rocket player on a transparent background",
+        assetKind: "arcade-player-object",
+      },
+      {
+        prompt: "Draw a rocket player on a transparent backdrop",
+        assetKind: "arcade-player-object",
+      },
+      {
+        prompt: "Draw an asteroid hazard sprite with no background",
+        assetKind: "hazard",
+      },
+      {
+        prompt: "Draw an asteroid hazard with no background",
+        assetKind: "hazard",
+      },
+      {
+        prompt: "Draw a crystal collectible sprite on a plain background",
+        assetKind: "collectible",
+      },
+    ] as const;
+
+    for (const { prompt, assetKind } of cases) {
+      actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+        ok: true,
+        reply: "Review this image before I add it.",
+        imageUrl: "data:image/png;base64,abc",
+        previewToken: "preview-1",
+        revisedPrompt: prompt,
+      });
+
+      render(
+        <PixiChattyPanel
+          projectId="project-1"
+          document={outcome.document}
+          onDocumentChange={vi.fn()}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("Message Chatty"), {
+        target: { value: prompt },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+      await screen.findByRole("dialog", { name: "Generated image preview" });
+      expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledWith(
+        "project-1",
+        prompt,
+        null,
+        assetKind,
+      );
+
+      cleanup();
+      vi.clearAllMocks();
+    }
+  });
+
   test("keeps sky-colored player image prompts on the arcade player role", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Space Gems",

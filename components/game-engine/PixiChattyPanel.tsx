@@ -749,33 +749,38 @@ const imageAssetKindForPrompt = (
   }
 
   const normalizedPrompt = prompt.toLowerCase();
-  if (
+  const hasHazardIntent =
     /\b(hazard|avoid|rock|asteroid|meteor|obstacle|bad thing|enemy)\b/.test(
       normalizedPrompt,
-    )
-  ) {
-    return "hazard";
-  }
-  if (
+    );
+  const hasCollectibleIntent =
     /\b(collectible|pickup|gem|crystal|star|coin|taco|cupcake|catch object|good thing)\b/.test(
       normalizedPrompt,
-    )
-  ) {
-    return "collectible";
-  }
-  if (
+    );
+  const hasPlayerIntent =
     /\b(player|character|hero|avatar|rocket|ship|basket|catcher|runner)\b/.test(
       normalizedPrompt,
-    )
-  ) {
-    return "arcade-player-object";
-  }
+    );
+  const hasObjectRoleBackgroundQualifier =
+    (hasHazardIntent || hasCollectibleIntent || hasPlayerIntent) &&
+    (/\b(transparent|plain|no)[\s-]+(?:background|backdrop)\b/.test(
+      normalizedPrompt,
+    ) ||
+      /\bwithout\s+(?:a\s+)?(?:background|backdrop)\b/.test(normalizedPrompt));
   if (
-    /\b(background|backdrop)\b/.test(normalizedPrompt) ||
-    /\bsky\b.*\b(background|backdrop)\b/.test(normalizedPrompt) ||
-    /\b(background|backdrop)\b.*\bsky\b/.test(normalizedPrompt)
+    /\b(background|backdrop)\b/.test(normalizedPrompt) &&
+    !hasObjectRoleBackgroundQualifier
   ) {
     return "background";
+  }
+  if (hasHazardIntent) {
+    return "hazard";
+  }
+  if (hasCollectibleIntent) {
+    return "collectible";
+  }
+  if (hasPlayerIntent) {
+    return "arcade-player-object";
   }
 
   return "pixi-prop";
