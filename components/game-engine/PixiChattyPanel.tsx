@@ -758,10 +758,8 @@ const hasBackgroundQualifier = (normalizedPrompt: string): boolean =>
 const isImagePrompt = (prompt: string): boolean => {
   const normalizedPrompt = prompt.toLowerCase();
   return (
-    /\b(draw|image|picture|sprite|prop|asset|generate)\b/.test(
-      normalizedPrompt,
-    ) ||
-    (/\b(make|create)\b/.test(normalizedPrompt) &&
+    /\b(draw|image|picture|sprite|prop|asset)\b/.test(normalizedPrompt) ||
+    (/\b(generate|make|create)\b/.test(normalizedPrompt) &&
       hasBackgroundQualifier(normalizedPrompt))
   );
 };

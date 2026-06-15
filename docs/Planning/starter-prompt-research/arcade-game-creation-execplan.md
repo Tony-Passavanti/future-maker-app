@@ -1815,6 +1815,36 @@ Current relevant facts:
   reran on the final image-verb qualifier diff and reported no findings.
   Residual risk remains the local Supabase-backed full-suite blocker and future
   keyword-routing phrasing gaps.
+- [x] 2026-06-15 12:48 America/New_York: Fresh GitHub reviewer pass on PR #203
+  found one additional P2 issue in Pixi Chatty submit routing: treating all
+  `generate` prompts as image intent sent key-door support-text requests such as
+  "Generate a guide hint for the key door" to image preview instead of the
+  bounded Chatty operation path.
+- [x] 2026-06-15 12:50 America/New_York: Added the red component regression
+  `components/game-engine/PixiChattyPanel.test.tsx` ->
+  `routes key-door guide generation prompts to Chatty operations`; red output
+  showed `sendPixiChattyMessage` was never called and image preview routing
+  attempted to read an undefined result.
+- [x] 2026-06-15 12:50 America/New_York: Narrowed `generate` image intent so it
+  only triggers image preview when paired with transparent/plain/no-background
+  qualifier wording. Key-door guide/hint generation prompts now fall through to
+  the Chatty operation path.
+- [x] 2026-06-15 12:50 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "routes key-door guide generation prompts|keeps arcade sprite prompts with background qualifiers"`:
+  1 file passed, 2 tests passed.
+- [x] 2026-06-15 12:51 America/New_York: Reran final PR guide-generation
+  routing focused suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/imageGeneration/generateImagePreview.test.ts lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  8 files passed, 187 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 12:51 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 443 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 12:55 America/New_York: Required local code-review subagent
+  reran on the final guide-generation routing diff and reported no findings.
+  Residual risk remains the local Supabase-backed full-suite blocker and future
+  keyword-routing phrasing gaps.
 
 ## Parallelization Plan
 

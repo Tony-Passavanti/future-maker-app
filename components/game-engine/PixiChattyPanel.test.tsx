@@ -531,6 +531,49 @@ describe("PixiChattyPanel", () => {
     );
   });
 
+  test("routes key-door guide generation prompts to Chatty operations", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Key Grove",
+      prompt: "make a key door puzzle where a kid finds a key and opens a gate",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected key-door story prompt creation.");
+    }
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I added a short guide hint.",
+      document: outcome.document,
+      responseDisposition: "accepted",
+      savedVersion: { versionId: "version-2", version: 2 },
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Generate a guide hint for the key door";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => {
+      expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+        "project-1",
+        outcome.document,
+        prompt,
+        null,
+      );
+    });
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+  });
+
   test("keeps the arcade image role when retrying a preview", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Space Gems",
