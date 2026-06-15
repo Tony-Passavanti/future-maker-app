@@ -761,8 +761,14 @@ const imageAssetKindForPrompt = (
     /\b(player|character|hero|avatar|rocket|ship|basket|catcher|runner)\b/.test(
       normalizedPrompt,
     );
+  const hasGenericAssetIntent = /\b(prop|asset|sprite)\b/.test(
+    normalizedPrompt,
+  );
   const hasObjectRoleBackgroundQualifier =
-    (hasHazardIntent || hasCollectibleIntent || hasPlayerIntent) &&
+    (hasHazardIntent ||
+      hasCollectibleIntent ||
+      hasPlayerIntent ||
+      hasGenericAssetIntent) &&
     (/\b(transparent|plain|no)[\s-]+(?:background|backdrop)\b/.test(
       normalizedPrompt,
     ) ||

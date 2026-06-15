@@ -204,7 +204,7 @@ export async function generateImagePreview(
       prompt: buildImagePrompt(prompt, assetKind),
       size: "1024x1024",
       quality: "low",
-      background: "transparent",
+      background: assetKind === "background" ? "opaque" : "transparent",
       output_format: "png",
     }),
   });

@@ -409,6 +409,14 @@ describe("PixiChattyPanel", () => {
         prompt: "Draw a crystal collectible sprite on a plain background",
         assetKind: "collectible",
       },
+      {
+        prompt: "Draw a mushroom prop with no background",
+        assetKind: "pixi-prop",
+      },
+      {
+        prompt: "Draw a bridge asset on a transparent backdrop",
+        assetKind: "pixi-prop",
+      },
     ] as const;
 
     for (const { prompt, assetKind } of cases) {

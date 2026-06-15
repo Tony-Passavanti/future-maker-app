@@ -1652,6 +1652,49 @@ Current relevant facts:
   reran on the final explicit-background/object-qualifier diff and reported no
   findings. Residual risk remains the local Supabase-backed full-suite blocker
   and future keyword-routing phrasing gaps.
+- [x] 2026-06-15 11:24 America/New_York: Fresh GitHub reviewer pass on PR #203
+  found two additional P2 issues: generic prop/asset prompts with transparent,
+  no-background, or plain-background qualifiers still routed to scene
+  backgrounds, and full-scene background image generation still requested a
+  transparent OpenAI image background.
+- [x] 2026-06-15 11:27 America/New_York: Extended the red Chatty component
+  regression with generic prop and asset prompts:
+  "Draw a mushroom prop with no background" and
+  "Draw a bridge asset on a transparent backdrop"; red output showed the prop
+  prompt generated a `background` preview instead of `pixi-prop`.
+- [x] 2026-06-15 11:27 America/New_York: Updated `imageAssetKindForPrompt` so
+  generic `prop`, `asset`, and `sprite` terms count as object-image intent for
+  transparent, no-background, plain-background, and backdrop qualifiers. Those
+  prompts now fall through to `pixi-prop` instead of scene background previews.
+- [x] 2026-06-15 11:28 America/New_York: Added the red image-generation unit
+  regression `lib/imageGeneration/generateImagePreview.test.ts` ->
+  `requests an opaque background for full-scene background previews`; red
+  output showed background previews still sent `background: "transparent"` to
+  the OpenAI image request.
+- [x] 2026-06-15 11:29 America/New_York: Updated `generateImagePreview` so
+  `assetKind: "background"` sends `background: "opaque"` while sprite, prop,
+  player, hazard, collectible, projectile, and effect previews continue to send
+  `background: "transparent"`. The OpenAI image API reference confirms
+  `transparent`, `opaque`, and `auto` are valid background values for supported
+  GPT image models.
+- [x] 2026-06-15 11:29 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "keeps arcade sprite prompts with background qualifiers|keeps explicit arcade background image prompts|keeps sky-colored player"`:
+  1 file passed, 3 tests passed. Green output for
+  `npx vitest run lib/imageGeneration/generateImagePreview.test.ts -t "requests a transparent background|requests an opaque background"`:
+  1 file passed, 2 tests passed.
+- [x] 2026-06-15 11:29 America/New_York: Reran final PR prop/asset qualifier
+  and opaque-background focused suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/imageGeneration/generateImagePreview.test.ts lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  8 files passed, 186 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 11:30 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 442 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 11:34 America/New_York: Required local code-review subagent
+  reran on the final prop/asset qualifier and opaque-background diff and
+  reported no findings. Residual risk remains the local Supabase-backed
+  full-suite blocker and future keyword-routing phrasing gaps.
 
 ## Parallelization Plan
 
