@@ -73,12 +73,29 @@ const DEFAULT_SUGGESTED_PROMPTS = [
   "Add a night forest",
 ];
 
-const ARCADE_SUGGESTED_PROMPT_TEMPLATE = [
-  "Make the arcade easier",
-  "Add 5 lives",
-  "Make {catchObject} be cupcakes",
-  "Make {avoidObject} spawn slower",
-] as const;
+type ArcadeSuggestedPromptRequirement =
+  | "catchObject"
+  | "avoidObject"
+  | "spawner";
+
+type ArcadeSuggestedPromptTemplate = {
+  text: string;
+  requirements?: readonly ArcadeSuggestedPromptRequirement[];
+};
+
+const ARCADE_SUGGESTED_PROMPT_TEMPLATE: readonly ArcadeSuggestedPromptTemplate[] =
+  [
+    { text: "Make the arcade easier", requirements: [] },
+    { text: "Add 5 lives", requirements: [] },
+    {
+      text: "Make {catchObject} be cupcakes",
+      requirements: ["catchObject"],
+    },
+    {
+      text: "Make {avoidObject} spawn slower",
+      requirements: ["avoidObject", "spawner"],
+    },
+  ];
 
 export function PixiChattyPanel({
   projectId,
@@ -786,20 +803,35 @@ const arcadeAvoidObjectName = (document: GameDocument): string | null =>
     .find((entity) => entity.components.arcadeObject?.role === "avoid")?.name ??
   null;
 
+const hasArcadeSpawner = (document: GameDocument): boolean =>
+  document.scenes.some((scene) =>
+    scene.entities.some((entity) => entity.components.spawner),
+  );
+
 const arcadeSuggestedPromptsForDocument = (document: GameDocument): string[] => {
   const catchObjectName = arcadeCatchObjectName(document);
   const avoidObjectName = arcadeAvoidObjectName(document);
+  const hasSpawner = hasArcadeSpawner(document);
 
   return ARCADE_SUGGESTED_PROMPT_TEMPLATE.flatMap((suggestedPrompt) => {
-    if (suggestedPrompt.includes("{catchObject}") && !catchObjectName) {
+    if (
+      suggestedPrompt.requirements?.includes("catchObject") &&
+      !catchObjectName
+    ) {
       return [];
     }
-    if (suggestedPrompt.includes("{avoidObject}") && !avoidObjectName) {
+    if (
+      suggestedPrompt.requirements?.includes("avoidObject") &&
+      !avoidObjectName
+    ) {
+      return [];
+    }
+    if (suggestedPrompt.requirements?.includes("spawner") && !hasSpawner) {
       return [];
     }
 
     return [
-      suggestedPrompt
+      suggestedPrompt.text
         .replace("{catchObject}", catchObjectName ?? "")
         .replace("{avoidObject}", avoidObjectName ?? ""),
     ];

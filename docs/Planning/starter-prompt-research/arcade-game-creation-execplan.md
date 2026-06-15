@@ -1513,6 +1513,42 @@ Current relevant facts:
   reported no findings for the prompt-UX follow-up. Residual risk remains the
   local Supabase-backed full-suite blocker and the absence of a local Playwright
   browser flow in this environment.
+- [x] 2026-06-15 09:08 America/New_York: Fresh GitHub reviewer pass on PR #203
+  found one additional P2 issue in Pixi Chatty prompt UX: maze-dot
+  starter games have no spawner, but still displayed the
+  "Make Patrol Bubbles spawn slower" example prompt, which now routes to the
+  no-spawner guard and errors instead of helping the user.
+- [x] 2026-06-15 09:11 America/New_York: Added the red component regression
+  `components/game-engine/PixiChattyPanel.test.tsx` ->
+  `hides spawn-rate examples when an arcade document has no spawner`; red
+  output showed the "Make Patrol Bubbles spawn slower" button was still
+  rendered in the example prompt region.
+- [x] 2026-06-15 09:18 America/New_York: Updated arcade suggested prompt
+  generation to use explicit template requirements for catch objects, avoid
+  objects, and spawners; documents with no `components.spawner` entities now
+  omit spawn-rate examples. The follow-up green run exposed only a stale
+  positive test label, which was corrected to the generated
+  "Make Tiny Dots be cupcakes" text for the same starter document.
+- [x] 2026-06-15 09:18 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "hides spawn-rate examples"`:
+  1 file passed, 1 test passed.
+- [x] 2026-06-15 09:25 America/New_York: Reran final PR spawnerless prompt
+  focused suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 177 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 09:26 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 439 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 09:20 America/New_York: Required local code-review subagent
+  found one P3 documentation issue: `docs/product/working-features.md`
+  described spawn-rate tuning for all enabled arcade-loop documents even though
+  maze-dot arcade documents have no spawner. Updated the feature inventory to
+  scope spawn-rate tuning to spawner-backed arcade games.
+- [x] 2026-06-15 09:27 America/New_York: Required local code-review subagent
+  reran on the final spawnerless prompt diff and reported no findings.
+  Residual risk remains the local Supabase-backed full-suite blocker.
 
 ## Parallelization Plan
 

@@ -208,6 +208,41 @@ describe("PixiChattyPanel", () => {
     ).toBeTruthy();
   });
 
+  test("hides spawn-rate examples when an arcade document has no spawner", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected maze-dot arcade starter prompt creation.");
+    }
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const examples = screen.getByRole("region", {
+      name: "Example Chatty prompts",
+    });
+
+    expect(
+      within(examples).queryByRole("button", {
+        name: "Make Patrol Bubbles spawn slower",
+      }),
+    ).toBeNull();
+    expect(
+      within(examples).getByRole("button", {
+        name: "Make Tiny Dots be cupcakes",
+      }),
+    ).toBeTruthy();
+  });
+
   test("passes arcade hazard image requests to preview generation with the hazard role", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Space Gems",
