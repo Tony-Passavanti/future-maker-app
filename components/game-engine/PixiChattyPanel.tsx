@@ -779,7 +779,8 @@ const imageAssetKindForPrompt = (
     ) || /\bwithout\s+(?:a\s+)?(?:background|backdrop)\b/.test(normalizedPrompt);
   const hasObjectImageBackgroundQualifier =
     (hasRoleOrAssetIntent && hasDirectBackgroundQualifier) ||
-    (isImagePrompt(prompt) && hasPrepositionalBackgroundQualifier);
+    (isImagePrompt(prompt) &&
+      (hasDirectBackgroundQualifier || hasPrepositionalBackgroundQualifier));
   if (
     /\b(background|backdrop)\b/.test(normalizedPrompt) &&
     !hasObjectImageBackgroundQualifier
