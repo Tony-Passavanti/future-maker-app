@@ -414,7 +414,27 @@ describe("PixiChattyPanel", () => {
         assetKind: "pixi-prop",
       },
       {
+        prompt: "Draw a mushroom prop, no background",
+        assetKind: "pixi-prop",
+      },
+      {
         prompt: "Draw a bridge asset on a transparent backdrop",
+        assetKind: "pixi-prop",
+      },
+      {
+        prompt: "Draw a rocket player sprite, transparent background",
+        assetKind: "arcade-player-object",
+      },
+      {
+        prompt: "Draw a mushroom with no background",
+        assetKind: "pixi-prop",
+      },
+      {
+        prompt: "Draw a bridge on a transparent backdrop",
+        assetKind: "pixi-prop",
+      },
+      {
+        prompt: "Draw a mushroom on a plain background",
         assetKind: "pixi-prop",
       },
     ] as const;

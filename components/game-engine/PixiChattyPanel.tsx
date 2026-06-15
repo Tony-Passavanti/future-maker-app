@@ -764,18 +764,25 @@ const imageAssetKindForPrompt = (
   const hasGenericAssetIntent = /\b(prop|asset|sprite)\b/.test(
     normalizedPrompt,
   );
-  const hasObjectRoleBackgroundQualifier =
-    (hasHazardIntent ||
-      hasCollectibleIntent ||
-      hasPlayerIntent ||
-      hasGenericAssetIntent) &&
-    (/\b(transparent|plain|no)[\s-]+(?:background|backdrop)\b/.test(
+  const hasRoleOrAssetIntent =
+    hasHazardIntent ||
+    hasCollectibleIntent ||
+    hasPlayerIntent ||
+    hasGenericAssetIntent;
+  const hasDirectBackgroundQualifier =
+    /\b(transparent|plain|no)[\s-]+(?:background|backdrop)\b/.test(
       normalizedPrompt,
-    ) ||
-      /\bwithout\s+(?:a\s+)?(?:background|backdrop)\b/.test(normalizedPrompt));
+    ) || /\bwithout\s+(?:a\s+)?(?:background|backdrop)\b/.test(normalizedPrompt);
+  const hasPrepositionalBackgroundQualifier =
+    /\b(?:with|on|against)\s+(?:a\s+)?(?:transparent|plain|no)[\s-]+(?:background|backdrop)\b/.test(
+      normalizedPrompt,
+    ) || /\bwithout\s+(?:a\s+)?(?:background|backdrop)\b/.test(normalizedPrompt);
+  const hasObjectImageBackgroundQualifier =
+    (hasRoleOrAssetIntent && hasDirectBackgroundQualifier) ||
+    (isImagePrompt(prompt) && hasPrepositionalBackgroundQualifier);
   if (
     /\b(background|backdrop)\b/.test(normalizedPrompt) &&
-    !hasObjectRoleBackgroundQualifier
+    !hasObjectImageBackgroundQualifier
   ) {
     return "background";
   }

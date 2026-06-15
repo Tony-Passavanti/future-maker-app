@@ -1695,6 +1695,65 @@ Current relevant facts:
   reran on the final prop/asset qualifier and opaque-background diff and
   reported no findings. Residual risk remains the local Supabase-backed
   full-suite blocker and future keyword-routing phrasing gaps.
+- [x] 2026-06-15 11:52 America/New_York: Fresh GitHub reviewer pass on PR #203
+  found one additional P2 issue in Pixi Chatty image prompt routing: generic
+  object nouns such as "mushroom" or "bridge" can omit `prop`, `asset`, and
+  `sprite`, so transparent/no/plain background qualifiers still routed those
+  prompts to scene background previews.
+- [x] 2026-06-15 11:54 America/New_York: Extended the red background-qualifier
+  regression with natural generic object prompts:
+  "Draw a mushroom with no background",
+  "Draw a bridge on a transparent backdrop", and
+  "Draw a mushroom on a plain background"; red output showed the mushroom
+  prompt generated a `background` preview instead of `pixi-prop`.
+- [x] 2026-06-15 11:55 America/New_York: Updated `imageAssetKindForPrompt` so
+  background/backdrop qualifier phrases using `with`, `on`, `against`, or
+  `without` suppress scene-background routing for image prompts even when the
+  object noun is not in the arcade role keyword list. Direct scene background
+  prompts such as "Draw a background behind the rocket player..." still route
+  to `background`.
+- [x] 2026-06-15 11:55 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "keeps arcade sprite prompts with background qualifiers|keeps explicit arcade background image prompts|keeps sky-colored player"`:
+  1 file passed, 3 tests passed.
+- [x] 2026-06-15 11:56 America/New_York: Reran final PR generic-object
+  qualifier focused suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/imageGeneration/generateImagePreview.test.ts lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  8 files passed, 186 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 11:56 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 442 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 12:00 America/New_York: Required local code-review subagent
+  found one P2 issue in the generic-object qualifier fix: narrowing qualifier
+  detection to `with`/`on`/`against`/`without` phrasing regressed explicit
+  role/asset prompts with comma or trailing qualifiers such as
+  "Draw a mushroom prop, no background".
+- [x] 2026-06-15 12:00 America/New_York: Extended the red qualifier regression
+  with comma/trailing prompts: "Draw a mushroom prop, no background" and
+  "Draw a rocket player sprite, transparent background"; red output showed the
+  prop prompt generated a `background` preview instead of `pixi-prop`.
+- [x] 2026-06-15 12:01 America/New_York: Split background qualifier detection:
+  explicit arcade role/asset prompts keep the broad direct
+  `transparent`/`plain`/`no background|backdrop` qualifier, while generic
+  image prompts use the narrower prepositional qualifier rule to avoid
+  misclassifying direct scene-background requests.
+- [x] 2026-06-15 12:01 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "keeps arcade sprite prompts with background qualifiers|keeps explicit arcade background image prompts|keeps sky-colored player"`:
+  1 file passed, 3 tests passed.
+- [x] 2026-06-15 12:01 America/New_York: Reran final PR comma-qualifier
+  focused suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/imageGeneration/generateImagePreview.test.ts lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  8 files passed, 186 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 12:02 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 442 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 12:04 America/New_York: Required local code-review subagent
+  reran on the final generic-object/comma-qualifier diff and reported no
+  findings. Residual risk remains the local Supabase-backed full-suite blocker
+  and future keyword-routing phrasing gaps.
 
 ## Parallelization Plan
 
