@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
 
 import { applyGeneratedArcadeAsset } from "./arcadeImageAssets";
@@ -183,6 +184,45 @@ describe("applyGeneratedArcadeAsset", () => {
     expect(background?.components.transform?.layer).toBeLessThan(
       scene?.terrain?.layer ?? 0,
     );
+
+    const normalized = normalizeGameDocument(result.document);
+    expect(normalized.ok).toBe(true);
+
+    const lowerBoundTerrainDocument = {
+      ...outcome.document,
+      scenes: outcome.document.scenes.map((candidate) =>
+        candidate.id === outcome.document.startSceneId && candidate.terrain
+          ? {
+              ...candidate,
+              terrain: {
+                ...candidate.terrain,
+                layer: -1000,
+              },
+            }
+          : candidate,
+      ),
+    };
+    const lowerBoundResult = applyGeneratedArcadeAsset({
+      document: lowerBoundTerrainDocument,
+      publicUrl: publicUrl.replace("asset.png", "deep-background.png"),
+      role: "background",
+    });
+    expect(lowerBoundResult.ok).toBe(true);
+    if (!lowerBoundResult.ok) {
+      throw new Error(lowerBoundResult.error);
+    }
+    const lowerBoundScene = lowerBoundResult.document.scenes.find(
+      (candidate) => candidate.id === lowerBoundResult.document.startSceneId,
+    );
+    const lowerBoundBackground = lowerBoundScene?.entities.find(
+      (entity) => entity.id === "generated-arcade-background",
+    );
+    expect(lowerBoundBackground?.components.transform?.layer).toBe(-1001);
+
+    const normalizedLowerBound = normalizeGameDocument(
+      lowerBoundResult.document,
+    );
+    expect(normalizedLowerBound.ok).toBe(true);
   });
 
   it("rejects unsupported arcade projectile and effect image roles", () => {

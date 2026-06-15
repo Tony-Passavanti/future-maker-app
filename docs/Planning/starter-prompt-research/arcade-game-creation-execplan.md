@@ -1376,6 +1376,53 @@ Current relevant facts:
   risk remains limited to the local Supabase-backed image preview test blocker,
   the full-suite Supabase environment blocker, and the post-push GitHub reviewer
   loop on PR #203.
+- [x] 2026-06-15 08:01 America/New_York: Fresh GitHub reviewer pass on PR #203
+  found one additional P2 issue: maze-dot terrain starts at layer `-100`, so
+  placing a generated background at `-101` was visually correct but invalid
+  under the narrower entity transform layer range.
+- [x] 2026-06-15 08:05 America/New_York: Added the red regression assertion to
+  `lib/chatty/arcadeImageAssets.test.ts` ->
+  `places generated arcade backgrounds behind maze terrain`; the generated
+  maze-background document failed `normalizeGameDocument` even though the
+  background layer was behind terrain.
+- [x] 2026-06-15 08:05 America/New_York: Expanded entity transform layer
+  validation to match terrain layers (`-1000` to `1000`) so accepted generated
+  maze backgrounds can stay behind terrain and still normalize before save.
+- [x] 2026-06-15 08:05 America/New_York: Green output for
+  `npx vitest run lib/chatty/arcadeImageAssets.test.ts -t "places generated arcade backgrounds behind maze terrain"`:
+  1 file passed, 1 test passed.
+- [x] 2026-06-15 08:06 America/New_York: Reran final PR arcade-image
+  review-fix focused suite:
+  `npx vitest run lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/PixiChattyPanel.test.tsx lib/starter-prompts/starterGeneration.test.ts lib/game-engine/render.test.ts lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 166 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 08:06 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 434 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 08:10 America/New_York: Required local code-review subagent
+  found one P2 boundary issue in the first layer-range fix: valid terrain can
+  already use layer `-1000`, so generated backgrounds need transform layer
+  `-1001` to stay behind that lower-bound terrain.
+- [x] 2026-06-15 08:12 America/New_York: Extended
+  `lib/chatty/arcadeImageAssets.test.ts` ->
+  `places generated arcade backgrounds behind maze terrain` with a terrain
+  lower-bound case; red output failed because the generated background used
+  layer `-1001` but `normalizeGameDocument` still rejected it.
+- [x] 2026-06-15 08:13 America/New_York: Expanded entity transform lower-bound
+  validation to `-1001` so generated backgrounds can render behind any valid
+  terrain layer and still normalize before save.
+- [x] 2026-06-15 08:13 America/New_York: Green output for
+  `npx vitest run lib/chatty/arcadeImageAssets.test.ts -t "places generated arcade backgrounds behind maze terrain"`:
+  1 file passed, 1 test passed.
+- [x] 2026-06-15 08:13 America/New_York: Reran final PR arcade-image
+  boundary-fix focused suite:
+  `npx vitest run lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts components/game-engine/PixiChattyPanel.test.tsx lib/starter-prompts/starterGeneration.test.ts lib/game-engine/render.test.ts lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 166 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 08:15 America/New_York: Required local code-review subagent
+  reported no findings for the layer-boundary follow-up. Residual risk remains
+  the local Supabase-backed full-suite and image-preview accept-path blocker.
 
 ## Parallelization Plan
 

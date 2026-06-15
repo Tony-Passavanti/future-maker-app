@@ -1026,7 +1026,7 @@ const normalizeTransform = (
     layer:
       input.layer === undefined
         ? 0
-        : readIntegerInRange(input.layer, `${path}.layer`, -100, 100, issues),
+        : readIntegerInRange(input.layer, `${path}.layer`, -1001, 1000, issues),
   };
 };
 
