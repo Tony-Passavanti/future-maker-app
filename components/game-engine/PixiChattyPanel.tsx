@@ -737,8 +737,34 @@ export function PixiChattyPanel({
   );
 }
 
-const isImagePrompt = (prompt: string): boolean =>
-  /\b(draw|image|picture|sprite|prop|asset)\b/i.test(prompt);
+const BACKGROUND_OR_BACKDROP_PATTERN = /\b(background|backdrop)\b/;
+
+const hasDirectBackgroundQualifier = (normalizedPrompt: string): boolean =>
+  /\b(transparent|plain|no)[\s-]+(?:background|backdrop)\b/.test(
+    normalizedPrompt,
+  ) || /\bwithout\s+(?:a\s+)?(?:background|backdrop)\b/.test(normalizedPrompt);
+
+const hasPrepositionalBackgroundQualifier = (
+  normalizedPrompt: string,
+): boolean =>
+  /\b(?:with|on|against)\s+(?:a\s+)?(?:transparent|plain|no)[\s-]+(?:background|backdrop)\b/.test(
+    normalizedPrompt,
+  ) || /\bwithout\s+(?:a\s+)?(?:background|backdrop)\b/.test(normalizedPrompt);
+
+const hasBackgroundQualifier = (normalizedPrompt: string): boolean =>
+  hasDirectBackgroundQualifier(normalizedPrompt) ||
+  hasPrepositionalBackgroundQualifier(normalizedPrompt);
+
+const isImagePrompt = (prompt: string): boolean => {
+  const normalizedPrompt = prompt.toLowerCase();
+  return (
+    /\b(draw|image|picture|sprite|prop|asset|generate)\b/.test(
+      normalizedPrompt,
+    ) ||
+    (/\b(make|create)\b/.test(normalizedPrompt) &&
+      hasBackgroundQualifier(normalizedPrompt))
+  );
+};
 
 const imageAssetKindForPrompt = (
   document: GameDocument,
@@ -769,20 +795,15 @@ const imageAssetKindForPrompt = (
     hasCollectibleIntent ||
     hasPlayerIntent ||
     hasGenericAssetIntent;
-  const hasDirectBackgroundQualifier =
-    /\b(transparent|plain|no)[\s-]+(?:background|backdrop)\b/.test(
-      normalizedPrompt,
-    ) || /\bwithout\s+(?:a\s+)?(?:background|backdrop)\b/.test(normalizedPrompt);
-  const hasPrepositionalBackgroundQualifier =
-    /\b(?:with|on|against)\s+(?:a\s+)?(?:transparent|plain|no)[\s-]+(?:background|backdrop)\b/.test(
-      normalizedPrompt,
-    ) || /\bwithout\s+(?:a\s+)?(?:background|backdrop)\b/.test(normalizedPrompt);
+  const hasDirectQualifier = hasDirectBackgroundQualifier(normalizedPrompt);
+  const hasPrepositionalQualifier =
+    hasPrepositionalBackgroundQualifier(normalizedPrompt);
   const hasObjectImageBackgroundQualifier =
-    (hasRoleOrAssetIntent && hasDirectBackgroundQualifier) ||
+    (hasRoleOrAssetIntent && hasDirectQualifier) ||
     (isImagePrompt(prompt) &&
-      (hasDirectBackgroundQualifier || hasPrepositionalBackgroundQualifier));
+      (hasDirectQualifier || hasPrepositionalQualifier));
   if (
-    /\b(background|backdrop)\b/.test(normalizedPrompt) &&
+    BACKGROUND_OR_BACKDROP_PATTERN.test(normalizedPrompt) &&
     !hasObjectImageBackgroundQualifier
   ) {
     return "background";

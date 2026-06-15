@@ -1784,6 +1784,37 @@ Current relevant facts:
   reran on the final direct-generic-object qualifier diff and reported no
   findings. Residual risk remains the local Supabase-backed full-suite blocker
   and future keyword-routing phrasing gaps.
+- [x] 2026-06-15 12:32 America/New_York: Fresh GitHub reviewer pass on PR #203
+  found one additional P2 issue in Pixi Chatty image prompt routing: generic
+  object prompts using common verbs outside the current image prompt regex,
+  such as "generate a mushroom, transparent background" or
+  "make a bridge with no background", still routed to scene background previews.
+- [x] 2026-06-15 12:33 America/New_York: Extended the red qualifier regression
+  with the reviewed `generate` and qualified `make` prompts; red output showed
+  the generated mushroom prompt produced a `background` preview instead of
+  `pixi-prop`.
+- [x] 2026-06-15 12:34 America/New_York: Extracted shared
+  background/backdrop qualifier helpers for `isImagePrompt` and
+  `imageAssetKindForPrompt`. `generate` is now treated as image intent, while
+  `make` and `create` only become image intent when paired with
+  transparent/plain/no-background qualifier wording, so normal gameplay edits
+  such as "Make the arcade easier" stay on the Chatty operation path.
+- [x] 2026-06-15 12:34 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "keeps arcade sprite prompts with background qualifiers|keeps explicit arcade background image prompts|keeps sky-colored player"`:
+  1 file passed, 3 tests passed.
+- [x] 2026-06-15 12:35 America/New_York: Reran final PR image-verb qualifier
+  focused suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/imageGeneration/generateImagePreview.test.ts lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts`:
+  8 files passed, 186 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 12:36 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 442 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 12:40 America/New_York: Required local code-review subagent
+  reran on the final image-verb qualifier diff and reported no findings.
+  Residual risk remains the local Supabase-backed full-suite blocker and future
+  keyword-routing phrasing gaps.
 
 ## Parallelization Plan
 

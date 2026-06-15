@@ -445,6 +445,14 @@ describe("PixiChattyPanel", () => {
         prompt: "Draw a bridge, transparent backdrop",
         assetKind: "pixi-prop",
       },
+      {
+        prompt: "Generate a mushroom, transparent background",
+        assetKind: "pixi-prop",
+      },
+      {
+        prompt: "Make a bridge with no background",
+        assetKind: "pixi-prop",
+      },
     ] as const;
 
     for (const { prompt, assetKind } of cases) {
