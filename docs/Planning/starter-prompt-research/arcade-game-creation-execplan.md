@@ -1423,6 +1423,36 @@ Current relevant facts:
 - [x] 2026-06-15 08:15 America/New_York: Required local code-review subagent
   reported no findings for the layer-boundary follow-up. Residual risk remains
   the local Supabase-backed full-suite and image-preview accept-path blocker.
+- [x] 2026-06-15 08:25 America/New_York: Fresh GitHub reviewer pass on PR #203
+  found one additional P2 issue: arcade background/backdrop/sky prompts could
+  classify to the background image role, but prompts such as "Add a sky
+  background" skipped image preview because the submit gate only checked image
+  words such as draw, image, picture, sprite, prop, or asset.
+- [x] 2026-06-15 08:28 America/New_York: Added the red UI routing regression
+  `components/game-engine/PixiChattyPanel.test.tsx` ->
+  `routes arcade background-only prompts to preview generation with the background role`;
+  red output showed no generated image preview dialog because the prompt went
+  through normal Chatty instead.
+- [x] 2026-06-15 08:29 America/New_York: Updated Pixi Chatty submit routing so
+  arcade prompts classified as the `background` image role enter the generated
+  image preview path even without explicit draw/image wording. Other non-image
+  arcade edit prompts remain on the normal Chatty operation path.
+- [x] 2026-06-15 08:29 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx -t "routes arcade background-only prompts to preview generation with the background role"`:
+  1 file passed, 1 test passed.
+- [x] 2026-06-15 08:29 America/New_York: Reran final PR UI-routing focused
+  suite:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts lib/starter-prompts/starterGeneration.test.ts lib/game-engine/render.test.ts lib/game-engine/document.test.ts lib/game-engine/runtime.test.ts`:
+  7 files passed, 167 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 08:30 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 435 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 08:32 America/New_York: Required local code-review subagent
+  reported no findings for the UI-routing follow-up. Residual risk remains the
+  local Supabase-backed full-suite blocker and the absence of a local Playwright
+  browser flow in this environment.
 
 ## Parallelization Plan
 

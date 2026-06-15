@@ -214,6 +214,54 @@ describe("PixiChattyPanel", () => {
     );
   });
 
+  test("routes arcade background-only prompts to preview generation with the background role", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected maze-dot arcade starter prompt creation.");
+    }
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A friendly reef sky background",
+    });
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I changed the background.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Add a sky background";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByRole("dialog", { name: "Generated image preview" });
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledWith(
+      "project-1",
+      prompt,
+      null,
+      "background",
+    );
+    expect(actionMocks.sendPixiChattyMessage).not.toHaveBeenCalled();
+  });
+
   test("keeps the arcade image role when retrying a preview", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Space Gems",

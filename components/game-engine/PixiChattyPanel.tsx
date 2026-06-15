@@ -215,8 +215,8 @@ export function PixiChattyPanel({
     onPendingChange?.(true);
     startTransition(async () => {
       try {
-        if (isImagePrompt(trimmedPrompt)) {
-          const assetKind = imageAssetKindForPrompt(document, trimmedPrompt);
+        const assetKind = imageAssetKindForPrompt(document, trimmedPrompt);
+        if (isImagePrompt(trimmedPrompt) || assetKind === "background") {
           const result = await generatePixiChattyImagePreview(
             projectId,
             trimmedPrompt,
