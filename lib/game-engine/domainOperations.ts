@@ -1121,6 +1121,15 @@ const convertArcadeSpawnRate = (
       "Domain operation requires an enabled arcade loop system.",
     );
   }
+  const hasSpawner = document.scenes.some((scene) =>
+    scene.entities.some((entity) => entity.components.spawner),
+  );
+  if (!hasSpawner) {
+    return invalidOperation(
+      "spawnRateMultiplier",
+      "Arcade spawn rate changes require spawned arcade objects.",
+    );
+  }
 
   return {
     ok: true,

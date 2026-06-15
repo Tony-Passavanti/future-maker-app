@@ -278,6 +278,43 @@ describe("V1 domain operation helpers", () => {
     ]);
   });
 
+  it("rejects arcade spawn rate changes when no spawners exist", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected maze-dot arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-spawn-rate",
+            spawnRateMultiplier: 0.75,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected spawn-rate edit without spawners to fail.");
+    }
+    expect(result.issues).toEqual([
+      expect.objectContaining({
+        code: "invalid_domain_operation",
+        path: "operations[0].spawnRateMultiplier",
+        message: "Arcade spawn rate changes require spawned arcade objects.",
+      }),
+    ]);
+  });
+
   it("rejects arcade difficulty changes with unsupported presets", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",

@@ -1453,6 +1453,33 @@ Current relevant facts:
   reported no findings for the UI-routing follow-up. Residual risk remains the
   local Supabase-backed full-suite blocker and the absence of a local Playwright
   browser flow in this environment.
+- [x] 2026-06-15 08:45 America/New_York: Fresh GitHub reviewer pass on PR #203
+  found one additional P2 issue: `set-arcade-spawn-rate` could still succeed on
+  arcade documents with no spawner components, such as maze-dot patrol-only
+  games, creating a saved no-op edit.
+- [x] 2026-06-15 08:48 America/New_York: Added the red domain-operation
+  regression `lib/game-engine/domainOperations.test.ts` ->
+  `rejects arcade spawn rate changes when no spawners exist`; red output showed
+  the maze-dot spawn-rate edit still returned `ok: true`.
+- [x] 2026-06-15 08:51 America/New_York: Updated `convertArcadeSpawnRate` to
+  require at least one scene entity with `components.spawner` before emitting a
+  `set-arcade-spawn-rate` document operation. Maze-dot patrol-only games now
+  decline that no-op edit instead of saving a misleading version.
+- [x] 2026-06-15 08:51 America/New_York: Green output for
+  `npx vitest run lib/game-engine/domainOperations.test.ts -t "rejects arcade spawn rate changes when no spawners exist"`:
+  1 file passed, 1 test passed.
+- [x] 2026-06-15 08:52 America/New_York: Reran final PR spawn-rate no-op
+  focused suite:
+  `npx vitest run lib/game-engine/domainOperations.test.ts lib/game-engine/operations.test.ts lib/game-engine/runtime.test.ts lib/starter-prompts/starterGeneration.test.ts components/game-engine/PixiChattyPanel.test.tsx lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts`:
+  7 files passed, 174 tests passed. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-15 08:52 America/New_York: Full `npm test` still cannot complete
+  in this worktree because Supabase-backed suites require missing local test
+  environment variables; 41 files and 436 tests passed before the same 19
+  environment-blocked suites failed at import.
+- [x] 2026-06-15 08:55 America/New_York: Required local code-review subagent
+  reported no findings for the spawn-rate no-op follow-up. Residual risk
+  remains the local Supabase-backed full-suite blocker.
 
 ## Parallelization Plan
 
