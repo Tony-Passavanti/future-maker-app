@@ -536,7 +536,7 @@ function buildPixiCatchAvoidArcadeDocument({
       template: plan.templateId,
       documentVersion: 1,
     },
-    assets: createBundledStarterAssets(),
+    assets: createArcadeCatchAvoidAssets(),
     inventory: {
       items: [],
     },
@@ -564,7 +564,7 @@ function buildPixiCatchAvoidArcadeDocument({
         themeId: "day-forest",
         world: {
           size: PROMPT_WORLD_SIZE,
-          backgroundColor: "#8fcf7a",
+          backgroundColor: "#26335f",
           grid: {
             cellSize: 64,
             visible: false,
@@ -579,7 +579,7 @@ function buildPixiCatchAvoidArcadeDocument({
         ],
         exits: [],
         entities: [
-          makeArcadePlayer(seed.playerRoleLabel),
+          makeArcadeCatchPlayer(seed.playerRoleLabel),
           makeArcadeCatchObject(catchName),
           makeArcadeAvoidObject(avoidName),
           ...makeBoundarySolids(),
@@ -619,7 +619,7 @@ function buildPixiDodgeCollectArcadeDocument({
       template: plan.templateId,
       documentVersion: 1,
     },
-    assets: createBundledStarterAssets(),
+    assets: createArcadeDodgeCollectAssets(),
     inventory: {
       items: [],
     },
@@ -652,7 +652,7 @@ function buildPixiDodgeCollectArcadeDocument({
         themeId: "day-forest",
         world: {
           size: PROMPT_WORLD_SIZE,
-          backgroundColor: "#8fcf7a",
+          backgroundColor: "#123c49",
           grid: {
             cellSize: 64,
             visible: false,
@@ -667,7 +667,7 @@ function buildPixiDodgeCollectArcadeDocument({
         ],
         exits: [],
         entities: [
-          makeArcadePlayer(seed.playerRoleLabel || "runner"),
+          makeArcadeDodgePlayer(seed.playerRoleLabel || "runner"),
           makeArcadeDodgeCollectible(collectibleName),
           makeArcadeDodgeHazard(hazardName),
           ...makeBoundarySolids(),
@@ -2391,6 +2391,25 @@ function makeCustomizationPlayer(playerRoleLabel: string): GameEntity {
   return player;
 }
 
+function createArcadeCatchAvoidAssets() {
+  return copySharedArcadeAssets([
+    "star-catcher-basket-01",
+    "falling-star-01",
+    "falling-rock-01",
+  ]);
+}
+
+function createArcadeDodgeCollectAssets() {
+  return copySharedArcadeAssets(["bubble-submarine-01", "star-seed-01"]);
+}
+
+function copySharedArcadeAssets(entryIds: string[]) {
+  return entryIds.reduce(
+    (assets, entryId) => copySharedCatalogAssetToManifest(assets, entryId),
+    createBundledStarterAssets(),
+  );
+}
+
 function makeArcadePlayer(playerRoleLabel: string): GameEntity {
   return {
     id: "player",
@@ -2420,6 +2439,44 @@ function makeArcadePlayer(playerRoleLabel: string): GameEntity {
   };
 }
 
+function makeArcadeCatchPlayer(playerRoleLabel: string): GameEntity {
+  const player = makeArcadePlayer(playerRoleLabel);
+  player.components.transform = {
+    ...player.components.transform!,
+    size: { width: 72, height: 44 },
+  };
+  player.components.visual = {
+    mode: "asset",
+    assetId: "star-catcher-basket-01",
+    animation: "idle",
+    opacity: 1,
+  };
+  player.components.collider = {
+    shape: "rectangle",
+    size: { width: 72, height: 44 },
+    offset: { x: 0, y: 0 },
+    isTrigger: false,
+  };
+
+  return player;
+}
+
+function makeArcadeDodgePlayer(playerRoleLabel: string): GameEntity {
+  const player = makeArcadePlayer(playerRoleLabel);
+  player.components.transform = {
+    ...player.components.transform!,
+    size: { width: 72, height: 48 },
+  };
+  player.components.visual = {
+    mode: "asset",
+    assetId: "bubble-submarine-01",
+    animation: "idle",
+    opacity: 1,
+  };
+
+  return player;
+}
+
 function makeArcadeCatchObject(name: string): GameEntity {
   return {
     id: "falling-star",
@@ -2428,12 +2485,12 @@ function makeArcadeCatchObject(name: string): GameEntity {
     components: {
       transform: {
         position: { x: 192, y: 64 },
-        size: { width: 28, height: 28 },
+        size: { width: 34, height: 34 },
         layer: 8,
       },
       visual: {
         mode: "asset",
-        assetId: "gem-01",
+        assetId: "falling-star-01",
         opacity: 1,
       },
       collider: {
@@ -2475,12 +2532,12 @@ function makeArcadeAvoidObject(name: string): GameEntity {
     components: {
       transform: {
         position: { x: 384, y: 32 },
-        size: { width: 44, height: 32 },
+        size: { width: 42, height: 42 },
         layer: 8,
       },
       visual: {
         mode: "asset",
-        assetId: "rock-small-01",
+        assetId: "falling-rock-01",
         opacity: 1,
       },
       collider: {
@@ -2527,7 +2584,7 @@ function makeArcadeDodgeCollectible(name: string): GameEntity {
       },
       visual: {
         mode: "asset",
-        assetId: "gem-01",
+        assetId: "star-seed-01",
         opacity: 1,
       },
       collider: {

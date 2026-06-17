@@ -50,6 +50,9 @@ Current relevant facts:
 - `lib/starter-prompts/starterGeneration.ts` can create playable arcade
   documents for supported catch/avoid, dodge/collect, soft-shooter, and
   maze/dot prompt shapes, including age 5-7 forgiving defaults.
+- Catch/avoid and dodge/collect generated starter documents use distinct
+  default scene colors, player visuals, collectible visuals, and hazard visuals
+  so visually different prompt families do not open as the same-looking game.
 - `lib/game-engine/types.ts` has `arcade-loop` modes and entity components for
   falling objects, spawners, harmless projectiles, and maze patrol hazards.
 - `lib/game-engine/runtime.ts`, `lib/game-engine/GameRenderer.ts`, and
@@ -1845,6 +1848,53 @@ Current relevant facts:
   reran on the final guide-generation routing diff and reported no findings.
   Residual risk remains the local Supabase-backed full-suite blocker and future
   keyword-routing phrasing gaps.
+- [x] 2026-06-17 08:49 America/New_York: Added the red starter visual
+  regression `lib/starter-prompts/starterGeneration.test.ts` ->
+  `gives catch/avoid and dodge/collect starters distinct default visuals`;
+  red output showed both starters still used `#8fcf7a` for the scene
+  background.
+- [x] 2026-06-17 09:05 America/New_York: Updated generated catch/avoid
+  starters to use the accepted star-catcher basket, falling-star, and
+  falling-rock assets, and updated generated dodge/collect starters to use a
+  distinct arcade player object, star-seed collectible, rock hazard, and
+  background for the space-gem prompt.
+- [x] 2026-06-17 09:05 America/New_York: Green output for
+  `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 41 tests passed.
+- [x] 2026-06-17 09:05 America/New_York: Broader starter prompt focused suite
+  passed:
+  `npx vitest run lib/starter-prompts/templateCatalog.test.ts lib/starter-prompts/capabilityRegistry.test.ts lib/starter-prompts/fixtures.test.ts lib/starter-prompts/plannerContract.test.ts lib/starter-prompts/starterGeneration.test.ts`:
+  5 files passed, 87 tests passed.
+- [x] 2026-06-17 09:05 America/New_York: `npm run lint`,
+  `npx tsc --noEmit`, and `git diff --check` passed.
+- [x] 2026-06-17 09:07 America/New_York: One full `npm test` rerun hit a
+  transient local Supabase upstream response while inserting a pseudonym in
+  `lib/projects/loadEditorProject.test.ts`; the isolated rerun passed with 1
+  file and 2 tests, and the final full `npm test` rerun passed with 60 files
+  and 535 tests.
+- [x] 2026-06-17 09:17 America/New_York: Required local code-review subagent
+  found one P2 issue: the new 72px-wide catch/avoid basket visual still used
+  the inherited circular player collider, so falling objects could miss the
+  visible basket edges.
+- [x] 2026-06-17 09:17 America/New_York: Added the red review-fix assertion to
+  `lib/starter-prompts/starterGeneration.test.ts` ->
+  `gives catch/avoid and dodge/collect starters distinct default visuals`; red
+  output showed the catch player collider was still `{ shape: "circle" }`
+  instead of the expected rectangle.
+- [x] 2026-06-17 09:18 America/New_York: Updated the generated catch/avoid
+  basket player to use a 72 by 44 rectangular collider matching the visible
+  starter basket.
+- [x] 2026-06-17 09:18 America/New_York: Green output after the collider fix
+  for `npx vitest run lib/starter-prompts/starterGeneration.test.ts`: 1 file
+  passed, 41 tests passed. Broader starter prompt focused suite passed with 5
+  files and 87 tests. `npm run lint`, `npx tsc --noEmit`, and
+  `git diff --check` also passed.
+- [x] 2026-06-17 09:19 America/New_York: Full `npm test` passed after the
+  collider fix: 60 files passed, 535 tests passed.
+- [x] 2026-06-17 09:21 America/New_York: Second required local code-review
+  subagent reported no findings after the collider fix. Residual risks were
+  limited to the reviewer not rerunning full lint/typecheck/test locally and no
+  rendered screenshot review in this code-focused pass.
 
 ## Parallelization Plan
 
@@ -2065,13 +2115,12 @@ consent, pseudonymization, safety logging, and encryption code.
   `lib/starter-prompts/starterGeneration.ts` currently recognizes exact
   examples rather than the broader arcade prompt family in the corpus.
 
-- Observation: full `npm test` cannot run in this worktree until local
-  Supabase test environment variables are configured.
-  Evidence: `npm test` failed before DB-backed suites ran because
+- Observation: full `npm test` in this worktree depends on local Supabase test
+  environment variables being present.
+  Evidence: earlier runs failed before DB-backed suites ran because
   `createAdminClient` threw "Missing NEXT_PUBLIC_SUPABASE_URL or
-  SUPABASE_SERVICE_ROLE_KEY"; the latest S6 run reported 19 failed suites,
-  40 passed suites, and 404 passed tests before the environment-blocked suites
-  failed at import.
+  SUPABASE_SERVICE_ROLE_KEY"; after the local env file was present, the
+  2026-06-17 visual-default follow-up run passed with 60 files and 535 tests.
 
 - Observation: S6 play outcome telemetry does not need a database migration.
   Evidence: `logV1PlayEvent` already writes structured JSON to
@@ -2092,6 +2141,14 @@ consent, pseudonymization, safety logging, and encryption code.
   Evidence: S8 expands that `assetKind` vocabulary to arcade roles and reuses
   `acceptPixiChattyImagePreviewForUser` instead of adding a second image
   workflow.
+
+- Observation: catch/avoid and dodge/collect starters were mechanically
+  different but visually under-differentiated.
+  Evidence: the red regression for
+  `gives catch/avoid and dodge/collect starters distinct default visuals`
+  showed both starter documents used the same `#8fcf7a` scene background; code
+  inspection also showed both paths shared the generic player, gem, and rock
+  asset defaults before this follow-up.
 
 ## Decision Log
 
@@ -2153,6 +2210,16 @@ consent, pseudonymization, safety logging, and encryption code.
   visuals to be personalized without a new asset pipeline.
   Date/Author: 2026-06-11, Codex.
 
+- Decision: use accepted shared-catalog arcade assets for deterministic
+  catch/avoid starter defaults, and keep true prompt-specific generated art
+  behind the existing approval gate.
+  Rationale: the branch already has approved star-catcher arcade assets that
+  solve the same-looking catch/avoid game immediately. Automatically generating
+  prompt-specific rocket, asteroid, or gem art during New Game would bypass the
+  established generated-asset approval flow, so the deterministic starter uses
+  distinct defaults first and leaves exact custom art to Chatty image previews.
+  Date/Author: 2026-06-17, Codex.
+
 ## Outcomes & Retrospective
 
 S1 established the arcade contract roadmap. The starter prompt contract now
@@ -2194,11 +2261,18 @@ difficulty, slower player movement, larger catch hitboxes, and smaller avoid
 hitboxes. Older age bands preserve the existing normal template defaults.
 
 S12 updated the product working-features source of truth and release-readiness
-notes for the combined arcade V1 state. Local full verification remains blocked
-in this worktree by missing Supabase environment variables, but focused
+notes for the combined arcade V1 state. During S12, local full verification was
+blocked in this worktree by missing Supabase environment variables, so focused
 starter/engine tests, lint, typecheck, and `git diff --check` were used on each
 slice, and each code slice completed the local review plus GitHub PR wait loop
 before merging into the integration branch.
+
+The PR #203 visual-default follow-up corrected under-differentiated arcade
+starter output discovered during manual testing. Catch/avoid and dodge/collect
+starter documents now open with different default scene colors, player visuals,
+collectible visuals, and hazard visuals before any generated-asset edits. In
+the environment used for that follow-up, full `npm test` also passed once local
+Supabase test variables were available.
 
 ## Context and Orientation
 

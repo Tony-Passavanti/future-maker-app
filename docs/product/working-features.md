@@ -553,6 +553,9 @@ chat-only New Game prompts:
   rocks and collect crystals" and "make a rocket dodge astroids and get space
   gems" create a `pixi-dodge-collect-arcade` document with a survival timer,
   collectible rewards, falling hazards, lives, and retry
+- catch/avoid and dodge/collect starters use different default scene colors,
+  player visuals, collectible visuals, and hazard visuals so the two starter
+  families are visually distinguishable before any generated-asset edits
 - safe soft-shooter prompts in the spirit of Galaga create a
   `pixi-soft-shooter-arcade` document with harmless projectile cooldowns,
   incoming target waves, score, lives, retry, and safety guards that reject

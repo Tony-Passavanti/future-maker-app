@@ -786,6 +786,110 @@ describe("starter prompt deterministic generation", () => {
     ]);
   });
 
+  it("gives catch/avoid and dodge/collect starters distinct default visuals", () => {
+    const catchAvoid = buildStarterPromptCreationOutcome({
+      gameName: "Star Basket",
+      prompt: "make a game where a basket catches stars and avoids rocks",
+      ageBand: "8-10",
+    });
+    const dodgeCollect = buildStarterPromptCreationOutcome({
+      gameName: "Space Gems",
+      prompt: "make a rocket dodge astroids and get space gems",
+      ageBand: "8-10",
+    });
+
+    expect(catchAvoid.kind).toBe("create");
+    expect(dodgeCollect.kind).toBe("create");
+    if (catchAvoid.kind !== "create" || dodgeCollect.kind !== "create") {
+      throw new Error("Expected both arcade prompts to create documents.");
+    }
+
+    const catchScene = catchAvoid.document.scenes[0];
+    const dodgeScene = dodgeCollect.document.scenes[0];
+    const catchAssetIds = catchAvoid.document.assets.map((asset) => asset.id);
+    const dodgeAssetIds = dodgeCollect.document.assets.map((asset) => asset.id);
+    const catchPlayer = catchScene?.entities.find(
+      (entity) => entity.id === "player",
+    );
+    const dodgePlayer = dodgeScene?.entities.find(
+      (entity) => entity.id === "player",
+    );
+    const catchObject = catchScene?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "catch",
+    );
+    const collectObject = dodgeScene?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "catch",
+    );
+    const avoidObject = catchScene?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "avoid",
+    );
+    const dodgeObject = dodgeScene?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "avoid",
+    );
+
+    expect(catchScene?.world.backgroundColor).not.toBe(
+      dodgeScene?.world.backgroundColor,
+    );
+    expect(catchPlayer?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "star-catcher-basket-01",
+      }),
+    );
+    expect(catchPlayer?.components.collider).toEqual({
+      shape: "rectangle",
+      size: { width: 72, height: 44 },
+      offset: { x: 0, y: 0 },
+      isTrigger: false,
+    });
+    expect(dodgePlayer?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "bubble-submarine-01",
+      }),
+    );
+    expect(catchObject?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "falling-star-01",
+      }),
+    );
+    expect(collectObject?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "star-seed-01",
+      }),
+    );
+    expect(avoidObject?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "falling-rock-01",
+      }),
+    );
+    expect(dodgeObject?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "rock-small-01",
+      }),
+    );
+    expect(catchAssetIds).toEqual(
+      expect.arrayContaining([
+        "star-catcher-basket-01",
+        "falling-star-01",
+        "falling-rock-01",
+      ]),
+    );
+    expect(dodgeAssetIds).toEqual(
+      expect.arrayContaining([
+        "bubble-submarine-01",
+        "star-seed-01",
+        "rock-small-01",
+      ]),
+    );
+    expect(normalizeGameDocument(catchAvoid.document).ok).toBe(true);
+    expect(normalizeGameDocument(dodgeCollect.document).ok).toBe(true);
+  });
+
   it("creates safe soft-shooter arcade documents for Galaga-like prompts", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Bubble Patrol",
