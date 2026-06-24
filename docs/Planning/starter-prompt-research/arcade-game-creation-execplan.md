@@ -1895,6 +1895,51 @@ Current relevant facts:
   subagent reported no findings after the collider fix. Residual risks were
   limited to the reviewer not rerunning full lint/typecheck/test locally and no
   rendered screenshot review in this code-focused pass.
+- [x] 2026-06-23 22:34 America/New_York: Added the red Chatty routing
+  regression `components/game-engine/PixiChattyPanel.test.tsx` ->
+  `routes arcade object transformation prompts to collectible image previews`;
+  red output showed "Make Space Gems be cupcakes" went through the text Chatty
+  path and no generated image preview dialog appeared.
+- [x] 2026-06-23 22:38 America/New_York: Updated the Pixi Chatty submit gate so
+  arcade player, collectible, and hazard transformation prompts route to the
+  existing image preview approval path, and broadened arcade role keyword
+  matching for common plurals such as gems, stars, cupcakes, rocks, and
+  asteroids.
+- [x] 2026-06-23 22:38 America/New_York: Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`: 1 file
+  passed, 19 tests passed.
+- [x] 2026-06-23 22:46 America/New_York: Required local code-review subagent
+  found two P2 routing issues: gameplay-like prompts such as "Make rocks be
+  slower" could incorrectly open image preview, and transformation prompts such
+  as "Make the rocket be a cupcake" could choose the replacement word's
+  collectible role instead of the source object's player role.
+- [x] 2026-06-23 22:48 America/New_York: Added red review-fix regressions for
+  gameplay tuning and source-object role selection; red output showed
+  `sendPixiChattyMessage` was not called for "Make rocks be slower" and "Make
+  the rocket be a cupcake" generated a `collectible` preview instead of an
+  `arcade-player-object` preview.
+- [x] 2026-06-23 22:50 America/New_York: Implemented source/destination parsing
+  for arcade visual transformations, rejected gameplay modifier destinations,
+  and used source-only role classification for transformation prompts. Green
+  output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts`:
+  3 files passed, 52 tests passed. `npm run lint`, `npx tsc --noEmit`,
+  `npm test`, and `git diff --check` passed after replacing named regex groups
+  with TypeScript-target-compatible positional captures.
+- [x] 2026-06-23 22:55 America/New_York: Second local code-review pass found
+  one more P2 issue: if the source phrase was a current entity name outside the
+  hardcoded vocabulary, such as "Peppers," the replacement word "cupcakes"
+  could still choose the collectible role.
+- [x] 2026-06-23 22:56 America/New_York: Added the red regression
+  `components/game-engine/PixiChattyPanel.test.tsx` ->
+  `matches transformed arcade source names before replacement keywords`; red
+  output showed "Make Peppers be cupcakes" generated a `collectible` preview
+  instead of `hazard`.
+- [x] 2026-06-23 22:56 America/New_York: Updated transformation routing to
+  match the source phrase against current document entity names and arcade
+  roles before falling back to source-only keywords. Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`: 1 file
+  passed, 22 tests passed.
 
 ## Parallelization Plan
 

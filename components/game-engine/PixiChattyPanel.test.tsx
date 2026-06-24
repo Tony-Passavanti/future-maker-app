@@ -284,6 +284,187 @@ describe("PixiChattyPanel", () => {
     );
   });
 
+  test("routes arcade object transformation prompts to collectible image previews", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Space Gems",
+      prompt: "make a rocket dodge astroids and get space gems",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dodge/collect arcade starter prompt creation.");
+    }
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A cupcake collectible sprite",
+    });
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I renamed the catch objects to Cupcakes.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Make Space Gems be cupcakes";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByRole("dialog", { name: "Generated image preview" });
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledWith(
+      "project-1",
+      prompt,
+      null,
+      "collectible",
+    );
+    expect(actionMocks.sendPixiChattyMessage).not.toHaveBeenCalled();
+  });
+
+  test("keeps arcade gameplay tuning prompts on the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I changed the arcade spawn rate to 0.8.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "accepted",
+    });
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A slower rock",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Make rocks be slower";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => {
+      expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+        "project-1",
+        outcome.document,
+        prompt,
+        null,
+      );
+    });
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+  });
+
+  test("uses the transformed arcade source object to choose the image role", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Space Gems",
+      prompt: "make a rocket dodge astroids and get space gems",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected dodge/collect arcade starter prompt creation.");
+    }
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A cupcake rocket player sprite",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Make the rocket be a cupcake";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByRole("dialog", { name: "Generated image preview" });
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledWith(
+      "project-1",
+      prompt,
+      null,
+      "arcade-player-object",
+    );
+  });
+
+  test("matches transformed arcade source names before replacement keywords", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Taco Basket",
+      prompt:
+        "Make a game where I catch falling tacos in a basket but avoid spicy peppers.",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A cupcake pepper hazard sprite",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Make Peppers be cupcakes";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByRole("dialog", { name: "Generated image preview" });
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledWith(
+      "project-1",
+      prompt,
+      null,
+      "hazard",
+    );
+  });
+
   test("routes arcade background-only prompts to preview generation with the background role", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Dot Reef",

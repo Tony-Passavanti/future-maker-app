@@ -233,7 +233,7 @@ export function PixiChattyPanel({
     startTransition(async () => {
       try {
         const assetKind = imageAssetKindForPrompt(document, trimmedPrompt);
-        if (isImagePrompt(trimmedPrompt) || assetKind === "background") {
+        if (shouldGenerateImagePreview(document, trimmedPrompt, assetKind)) {
           const result = await generatePixiChattyImagePreview(
             projectId,
             trimmedPrompt,
@@ -764,6 +764,77 @@ const isImagePrompt = (prompt: string): boolean => {
   );
 };
 
+const shouldGenerateImagePreview = (
+  document: GameDocument,
+  prompt: string,
+  assetKind: ImagePreviewAssetKind,
+): boolean =>
+  isImagePrompt(prompt) ||
+  assetKind === "background" ||
+  (isArcadeDocument(document) &&
+    isArcadeObjectImageAssetKind(assetKind) &&
+    hasArcadeVisualTransformationIntent(prompt));
+
+const isArcadeObjectImageAssetKind = (
+  assetKind: ImagePreviewAssetKind,
+): boolean =>
+  assetKind === "arcade-player-object" ||
+  assetKind === "collectible" ||
+  assetKind === "hazard";
+
+type ArcadeVisualTransformationIntent = {
+  source: string;
+  destination: string;
+};
+
+const hasArcadeVisualTransformationIntent = (prompt: string): boolean =>
+  arcadeVisualTransformationIntentFromPrompt(prompt) !== null;
+
+const arcadeVisualTransformationAssetKindForPrompt = (
+  document: GameDocument,
+  prompt: string,
+): ImagePreviewAssetKind | null => {
+  const transformation = arcadeVisualTransformationIntentFromPrompt(prompt);
+  if (!transformation) {
+    return null;
+  }
+
+  return arcadeAssetKindForTransformationSource(
+    document,
+    transformation.source,
+  );
+};
+
+const arcadeVisualTransformationIntentFromPrompt = (
+  prompt: string,
+): ArcadeVisualTransformationIntent | null => {
+  const normalizedPrompt = prompt.toLowerCase();
+  const patterns = [
+    /\b(?:make|turn)\s+(?:the\s+)?([a-z0-9][a-z0-9 -]*?)\s+(?:be|become|into)\s+(?:an?\s+|the\s+)?([a-z0-9][a-z0-9 -]*?)(?:[.!?]|$)/,
+    /\bchange\s+(?:the\s+)?([a-z0-9][a-z0-9 -]*?)\s+(?:to|into)\s+(?:an?\s+|the\s+)?([a-z0-9][a-z0-9 -]*?)(?:[.!?]|$)/,
+  ];
+
+  for (const pattern of patterns) {
+    const match = pattern.exec(normalizedPrompt);
+    const source = match?.[1]?.trim();
+    const destination = match?.[2]?.trim();
+    if (
+      source &&
+      destination &&
+      isArcadeVisualReplacementDestination(destination)
+    ) {
+      return { source, destination };
+    }
+  }
+
+  return null;
+};
+
+const isArcadeVisualReplacementDestination = (destination: string): boolean =>
+  !/\b(?:bigger|decrease|easier|easy|faster|fewer|hard|harder|increase|larger|less|li(?:fe|ves)|more|normal|points?|rate|score|seconds?|slower|smaller|spawn|spawns|spawning|timer|tinier)\b/.test(
+    destination,
+  ) && /\b[a-z0-9]{2,}\b/.test(destination);
+
 const imageAssetKindForPrompt = (
   document: GameDocument,
   prompt: string,
@@ -773,18 +844,22 @@ const imageAssetKindForPrompt = (
   }
 
   const normalizedPrompt = prompt.toLowerCase();
-  const hasHazardIntent =
-    /\b(hazard|avoid|rock|asteroid|meteor|obstacle|bad thing|enemy)\b/.test(
-      normalizedPrompt,
-    );
-  const hasCollectibleIntent =
-    /\b(collectible|pickup|gem|crystal|star|coin|taco|cupcake|catch object|good thing)\b/.test(
-      normalizedPrompt,
-    );
-  const hasPlayerIntent =
-    /\b(player|character|hero|avatar|rocket|ship|basket|catcher|runner)\b/.test(
-      normalizedPrompt,
-    );
+  const transformation = arcadeVisualTransformationIntentFromPrompt(
+    normalizedPrompt,
+  );
+  const transformationAssetKind = transformation
+    ? arcadeVisualTransformationAssetKindForPrompt(document, normalizedPrompt)
+    : null;
+  if (transformationAssetKind) {
+    return transformationAssetKind;
+  }
+  if (transformation) {
+    return "pixi-prop";
+  }
+
+  const hasHazardIntent = hasArcadeHazardIntent(normalizedPrompt);
+  const hasCollectibleIntent = hasArcadeCollectibleIntent(normalizedPrompt);
+  const hasPlayerIntent = hasArcadePlayerIntent(normalizedPrompt);
   const hasGenericAssetIntent = /\b(prop|asset|sprite)\b/.test(
     normalizedPrompt,
   );
@@ -818,6 +893,82 @@ const imageAssetKindForPrompt = (
 
   return "pixi-prop";
 };
+
+const arcadeAssetKindForText = (text: string): ImagePreviewAssetKind | null => {
+  if (hasArcadeHazardIntent(text)) {
+    return "hazard";
+  }
+  if (hasArcadeCollectibleIntent(text)) {
+    return "collectible";
+  }
+  if (hasArcadePlayerIntent(text)) {
+    return "arcade-player-object";
+  }
+
+  return null;
+};
+
+const arcadeAssetKindForTransformationSource = (
+  document: GameDocument,
+  source: string,
+): ImagePreviewAssetKind | null => {
+  const normalizedSource = normalizeArcadeIntentText(source);
+  if (!normalizedSource) {
+    return null;
+  }
+
+  const namedTarget = document.scenes
+    .flatMap((scene) => scene.entities)
+    .find((entity) =>
+      arcadeSourceMatchesEntityName(normalizedSource, entity.name),
+    );
+  if (namedTarget) {
+    if (namedTarget.kind === "player") {
+      return "arcade-player-object";
+    }
+    if (namedTarget.components.arcadeObject?.role === "catch") {
+      return "collectible";
+    }
+    if (namedTarget.components.arcadeObject?.role === "avoid") {
+      return "hazard";
+    }
+  }
+
+  return arcadeAssetKindForText(normalizedSource);
+};
+
+const arcadeSourceMatchesEntityName = (
+  normalizedSource: string,
+  entityName: string,
+): boolean => {
+  const normalizedName = normalizeArcadeIntentText(entityName);
+  return (
+    normalizedName === normalizedSource ||
+    normalizedName.includes(normalizedSource) ||
+    normalizedSource.includes(normalizedName)
+  );
+};
+
+const normalizeArcadeIntentText = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+const hasArcadeHazardIntent = (text: string): boolean =>
+  /\b(hazards?|avoid|rocks?|asteroids?|meteors?|obstacles?|bad things?|enemies?)\b/.test(
+    text,
+  );
+
+const hasArcadeCollectibleIntent = (text: string): boolean =>
+  /\b(collectibles?|pickups?|gems?|crystals?|stars?|coins?|tacos?|cupcakes?|catch objects?|good things?)\b/.test(
+    text,
+  );
+
+const hasArcadePlayerIntent = (text: string): boolean =>
+  /\b(players?|characters?|heroes|hero|avatars?|rockets?|ships?|baskets?|catchers?|runners?)\b/.test(
+    text,
+  );
 
 const suggestedPromptsForDocument = (document: GameDocument): string[] =>
   isArcadeDocument(document)
