@@ -2,7 +2,10 @@ import type {
   DomainOperationEnvelope,
   DomainOperation,
 } from "@/lib/game-engine/domainOperations";
-import { convertDomainOperationsToDocumentOperations } from "@/lib/game-engine/domainOperations";
+import {
+  convertDomainOperationsToDocumentOperations,
+  isArcadeObjectGameplayOnlyLabel,
+} from "@/lib/game-engine/domainOperations";
 import { parseSupportTextLines } from "@/lib/game-engine/supportText";
 import type { GameDocument } from "@/lib/game-engine/types";
 
@@ -468,6 +471,9 @@ const arcadeObjectLabelFromPrompt = (
 
   const label = replacementLabelFromPrompt(prompt);
   if (!label) {
+    return null;
+  }
+  if (isArcadeObjectGameplayOnlyLabel(label)) {
     return null;
   }
 

@@ -480,6 +480,50 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("rejects gameplay-only arcade object labels", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    for (const label of [
+      "Worth Ten Points Each",
+      "Safer To Avoid",
+      "More Common",
+    ]) {
+      const result = convertDomainOperationsToDocumentOperations(
+        outcome.document,
+        {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "set-arcade-object-label",
+              role: "catch",
+              label,
+            },
+          ],
+        },
+      );
+
+      expect(result).toEqual({
+        ok: false,
+        issues: [
+          {
+            path: "operations[0].label",
+            code: "invalid_domain_operation",
+            message:
+              "Domain operation arcade object label must describe the object, not gameplay tuning.",
+          },
+        ],
+      });
+    }
+  });
+
   it("renames all arcade objects for a requested role", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Tiny Dot Reef",

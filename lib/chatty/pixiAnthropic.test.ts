@@ -223,6 +223,66 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("declines arcade object score requests instead of renaming labels", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be worth ten points each.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be worth 10 points each.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("declines arcade object gameplay-only labels", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    for (const prompt of [
+      "Make rocks be safer to avoid.",
+      "Make rocks be one hit.",
+      "Make stars be more common.",
+    ]) {
+      await expect(
+        fakePixiChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "decline",
+        reply: "Sorry, I can't do that quite yet!",
+      });
+    }
+  });
+
   it("maps a key-door quest request to a bounded Pixi domain operation", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Dragon Fire",

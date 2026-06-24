@@ -1976,6 +1976,71 @@ Current relevant facts:
   language, while preserving mixed visual descriptions such as "fast race car."
   Green output for `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`:
   1 file passed, 27 tests passed.
+- [x] 2026-06-23 23:52 America/New_York: GitHub Codex review for commit
+  `0b2d10e` found one P2 issue: tuning phrases such as "Make rocks be easier
+  to dodge" still routed to image preview because connector/action words were
+  outside the gameplay destination token set.
+- [x] 2026-06-23 23:55 America/New_York: Added the red regression
+  `components/game-engine/PixiChattyPanel.test.tsx` -> `keeps arcade
+  difficulty phrases on the text Chatty path`; red output showed
+  `sendPixiChattyMessage` was not called.
+- [x] 2026-06-23 23:56 America/New_York: Added arcade action, safety, and
+  frequency wording to the gameplay destination token set so difficulty/tuning
+  phrases such as "easier to dodge" stay on text Chatty while mixed object
+  descriptions still route to image preview. Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`: 1 file
+  passed, 28 tests passed.
+- [x] 2026-06-24 00:02 America/New_York: Local Codex review found one P2
+  issue: trailing qualifier/politeness words in gameplay destinations, such as
+  "worth 10 points each" and "easier to dodge please," still caused image
+  preview routing.
+- [x] 2026-06-24 00:04 America/New_York: Updated the score and difficulty
+  routing regressions to include the trailing qualifier/politeness variants;
+  red output showed `sendPixiChattyMessage` was not called for both prompts.
+- [x] 2026-06-24 00:06 America/New_York: Added harmless qualifier tokens to
+  the gameplay destination token set so those variants stay on text Chatty
+  while object destinations such as "cupcakes please" remain visual. Green
+  output for `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`:
+  1 file passed, 28 tests passed.
+- [x] 2026-06-24 00:12 America/New_York: Local Codex review found one P2
+  issue: once routed to text Chatty, fake Pixi Chatty could still treat a score
+  request such as "Make stars be worth ten points each" as a catch-object label
+  rename.
+- [x] 2026-06-24 00:16 America/New_York: Added the red regression
+  `lib/chatty/pixiAnthropic.test.ts` -> `declines arcade object score requests
+  instead of renaming labels`; red output showed a `set-arcade-object-label`
+  operation with label "Worth Ten Points Each."
+- [x] 2026-06-24 00:17 America/New_York: Blocked arcade object label operations
+  when the replacement label describes score or life-effect wording. Green
+  output for `npx vitest run lib/chatty/pixiAnthropic.test.ts`: 1 file passed,
+  28 tests passed.
+- [x] 2026-06-24 00:21 America/New_York: Local Codex review found one P2
+  issue: other gameplay-only phrases routed to text Chatty, such as "safer to
+  avoid," "one hit," and "more common," could still become arcade object label
+  renames in fake Pixi Chatty.
+- [x] 2026-06-24 00:24 America/New_York: Added the red regression
+  `lib/chatty/pixiAnthropic.test.ts` -> `declines arcade object gameplay-only
+  labels`; red output showed a `set-arcade-object-label` operation with label
+  "Safer To Avoid."
+- [x] 2026-06-24 00:25 America/New_York: Replaced the narrow server-side
+  score/life label guard with a gameplay-only label classifier matching the UI
+  routing idea: all-gameplay replacement labels decline, while object labels
+  such as "Cupcakes" remain allowed. Green output for
+  `npx vitest run lib/chatty/pixiAnthropic.test.ts`: 1 file passed, 29 tests
+  passed.
+- [x] 2026-06-24 00:31 America/New_York: Local Codex review found one P2
+  issue: the fake parser guard did not protect real Anthropic tool payloads,
+  so a model-emitted gameplay-only `set-arcade-object-label` could still pass
+  domain conversion.
+- [x] 2026-06-24 00:34 America/New_York: Added the red domain regression
+  `lib/game-engine/domainOperations.test.ts` -> `rejects gameplay-only arcade
+  object labels`; red output showed `Worth Ten Points Each` converted into a
+  `renameEntity` operation.
+- [x] 2026-06-24 00:36 America/New_York: Moved the gameplay-only label
+  classifier into domain operation validation and reused it from fake Pixi
+  Chatty so real and fake operation paths share the same guard. Green output:
+  `npx vitest run lib/game-engine/domainOperations.test.ts` passed 35 tests,
+  and `npx vitest run lib/chatty/pixiAnthropic.test.ts` passed 29 tests.
 
 ## Parallelization Plan
 
