@@ -2139,6 +2139,112 @@ Current relevant facts:
   passed 33 tests, `npx vitest run lib/chatty/pixiAnthropic.test.ts` passed 30
   tests, and `npx vitest run lib/game-engine/domainOperations.test.ts` passed
   36 tests.
+- [x] 2026-06-24 02:09 America/New_York: GitHub Codex review for commit
+  `f05b742` found one P2 issue: the positional score parser still treated
+  numeric point-shape phrases such as "5 points star" as score tuning instead
+  of visual object descriptions.
+- [x] 2026-06-24 02:09 America/New_York: Added red regressions so "Make stars
+  be 5 points star" opens the generated image preview and `5 Points Star`
+  remains an allowed arcade object label; red output showed no image preview
+  dialog and domain rejection as gameplay tuning.
+- [x] 2026-06-24 02:10 America/New_York: Removed the bare numeric-points score
+  pattern and relied on all-token matching for pure score phrases such as
+  "5 points each" while preserving mixed visual descriptions. Green output:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+  lib/game-engine/domainOperations.test.ts lib/chatty/pixiAnthropic.test.ts`
+  passed 3 files and 100 tests.
+- [x] 2026-06-24 08:10 America/New_York: Local Codex review found one P2
+  issue: removing the bare numeric score matcher let numeric score phrases with
+  natural context, such as "10 points in the game," route to image preview and
+  pass as arcade object labels.
+- [x] 2026-06-24 08:13 America/New_York: Added red regressions so "Make stars
+  be 10 points in the game" stays on text Chatty and `10 Points In The Game`
+  is rejected as a gameplay-only label; red output showed no text Chatty call
+  and a `renameEntity` conversion.
+- [x] 2026-06-24 08:14 America/New_York: Added `in`, `game`, and `games` to the
+  shared gameplay-only vocabulary so natural score context stays gameplay-only
+  while labels with visual nouns such as `5 Points Star` remain allowed. Green
+  output: `npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+  lib/chatty/pixiAnthropic.test.ts lib/game-engine/domainOperations.test.ts`
+  passed 3 files and 101 tests.
+- [x] 2026-06-24 08:16 America/New_York: Expanded verification after the review
+  fix passed for `npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+  lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts
+  lib/game-engine/domainOperations.test.ts` with 4 files and 105 tests,
+  `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] 2026-06-24 08:17 America/New_York: Full `npm test` could not complete
+  because the local Supabase test service was unreachable at
+  `127.0.0.1:55431`; 41 files and 467 tests passed before the 19
+  Supabase-backed files failed with `ECONNREFUSED`. `npx supabase status`
+  also failed because Docker Desktop's Linux engine pipe was unavailable.
+- [x] 2026-06-24 08:20 America/New_York: Local Codex re-review found one P2
+  issue: the `in`/`game` vocabulary fix handled only one natural context and
+  left phrases such as "10 points when caught" on the visual/rename path.
+- [x] 2026-06-24 08:21 America/New_York: Added red regressions for "Make stars
+  be 10 points when caught" and `10 Points When Caught`; red output showed no
+  text Chatty call and a `renameEntity` conversion.
+- [x] 2026-06-24 08:22 America/New_York: Replaced the narrow vocabulary patch
+  with a numeric score context parser for phrases such as `10 points in the
+  game` and `10 points when caught`, while preserving visual labels such as
+  `5 Points Star` and `Many Points Of Light`. Green output:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+  lib/chatty/pixiAnthropic.test.ts lib/game-engine/domainOperations.test.ts`
+  passed 3 files and 101 tests.
+- [x] 2026-06-24 08:24 America/New_York: Expanded verification after the
+  numeric score context parser passed for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+  lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts
+  lib/game-engine/domainOperations.test.ts` with 4 files and 105 tests,
+  `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] 2026-06-24 08:24 America/New_York: Final full `npm test` attempt for this
+  follow-up remained blocked by the unavailable local Supabase service; 41
+  files and 467 tests passed before 19 Supabase-backed files failed with
+  `ECONNREFUSED 127.0.0.1:55431`.
+- [x] 2026-06-24 08:26 America/New_York: Local Codex re-review found one P2
+  issue: numeric score context still missed common "on hit" phrasing.
+- [x] 2026-06-24 08:27 America/New_York: Added red regressions for "Make stars
+  be 10 points on hit" and `10 Points On Hit`; red output showed no text Chatty
+  call and a `renameEntity` conversion.
+- [x] 2026-06-24 08:29 America/New_York: Replaced the narrow context-word list
+  with a guarded numeric score matcher for `number + points/scores + context`
+  words such as `in`, `when`, and `on`, while still preserving visual labels
+  like `5 Points Star`. Green output:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+  lib/chatty/pixiAnthropic.test.ts lib/game-engine/domainOperations.test.ts`
+  passed 3 files and 101 tests.
+- [x] 2026-06-24 08:31 America/New_York: Expanded verification after the
+  guarded numeric score matcher passed for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+  lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts
+  lib/game-engine/domainOperations.test.ts` with 4 files and 105 tests,
+  `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] 2026-06-24 08:31 America/New_York: Final full `npm test` attempt remained
+  blocked by the unavailable local Supabase service; 41 files and 467 tests
+  passed before 19 Supabase-backed files failed with `ECONNREFUSED
+  127.0.0.1:55431`.
+- [x] 2026-06-24 08:33 America/New_York: Local Codex re-review found one P2
+  issue: the broad `on` score context regressed visual shape wording such as
+  "5 points on the star."
+- [x] 2026-06-24 08:34 America/New_York: Added red regressions so "Make stars
+  be 5 points on the star" opens image preview and `5 Points On The Star`
+  remains an allowed arcade object label; red output showed image preview did
+  not open and domain validation rejected the label.
+- [x] 2026-06-24 08:35 America/New_York: Narrowed numeric score context so `on`
+  requires gameplay nouns such as hit/contact/catch/collect and `in` requires
+  game/round/level/play context, preserving visual point-shape phrases. Green
+  output: `npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+  lib/chatty/pixiAnthropic.test.ts lib/game-engine/domainOperations.test.ts`
+  passed 3 files and 101 tests.
+- [x] 2026-06-24 08:37 America/New_York: Expanded verification after narrowing
+  the numeric score matcher passed for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx
+  lib/chatty/arcadeImageAssets.test.ts lib/chatty/pixiAnthropic.test.ts
+  lib/game-engine/domainOperations.test.ts` with 4 files and 105 tests,
+  `npm run lint`, `npx tsc --noEmit`, and `git diff --check`.
+- [x] 2026-06-24 08:37 America/New_York: Final full `npm test` attempt remained
+  blocked by the unavailable local Supabase service; 41 files and 467 tests
+  passed before 19 Supabase-backed files failed with `ECONNREFUSED
+  127.0.0.1:55431`.
 
 ## Parallelization Plan
 

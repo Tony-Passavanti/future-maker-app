@@ -500,6 +500,9 @@ describe("V1 domain operation helpers", () => {
       "Worth Maximum Points",
       "Worth Bonus Points",
       "Worth Twice As Many Points",
+      "10 Points In The Game",
+      "10 Points When Caught",
+      "10 Points On Hit",
       "Safer To Avoid",
       "More Common",
     ]) {
@@ -588,6 +591,54 @@ describe("V1 domain operation helpers", () => {
           type: "renameEntity",
           entityId: "falling-star",
           name: "Musical Scores For Piano",
+        },
+      ],
+    });
+
+    const pointShapeResult = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "5 Points Star",
+          },
+        ],
+      },
+    );
+
+    expect(pointShapeResult).toEqual({
+      ok: true,
+      operations: [
+        {
+          type: "renameEntity",
+          entityId: "falling-star",
+          name: "5 Points Star",
+        },
+      ],
+    });
+
+    const contextualPointShapeResult =
+      convertDomainOperationsToDocumentOperations(outcome.document, {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "5 Points On The Star",
+          },
+        ],
+      });
+
+    expect(contextualPointShapeResult).toEqual({
+      ok: true,
+      operations: [
+        {
+          type: "renameEntity",
+          entityId: "falling-star",
+          name: "5 Points On The Star",
         },
       ],
     });

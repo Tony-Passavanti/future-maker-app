@@ -316,6 +316,36 @@ describe("fakePixiChattyModelClient", () => {
       reply: "Sorry, I can't do that quite yet!",
     });
 
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be 10 points in the game.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be 10 points when caught.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be 10 points on hit.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
     for (const prompt of [
       "Make stars be worth the most points.",
       "Make stars be worth five points per catch.",

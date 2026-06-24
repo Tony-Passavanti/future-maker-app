@@ -141,7 +141,9 @@ const isArcadeScoreTuningText = (words: string[]): boolean => {
     /\bworth\b(?:\s+[a-z0-9]+){0,8}\s+\b(?:points?|scores?)\b/.test(text) ||
     /\b(?:bonus|penalty|double|triple)\s+(?:points|scores)\b/.test(text) ||
     /\btwice\s+as\s+many\s+(?:points|scores)\b/.test(text) ||
-    /\b\d+\s+(?:points|scores)\b/.test(text) ||
+    /\b\d+\s+(?:points|scores)\s+(?:(?:after|during|if|when|whenever|while)\b|in\s+(?:the\s+)?(?:games?|levels?|play|rounds?)\b|on\s+(?:a\s+|an\s+|the\s+)?(?:catch|collect|collection|contact|grab|hit|impact|pickup|touch)\b)/.test(
+      text,
+    ) ||
     /\b(?:points|scores)\s+(?:each|apiece)\b/.test(text) ||
     /\b(?:points|scores)\s+per\s+[a-z0-9]+\b/.test(text) ||
     /\b(?:more|most|max|maximum|min|minimum|least|few|fewer|less)\s+(?:points|scores)\b/.test(
