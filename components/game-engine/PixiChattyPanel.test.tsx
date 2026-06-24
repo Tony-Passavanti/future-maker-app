@@ -382,6 +382,56 @@ describe("PixiChattyPanel", () => {
     expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
   });
 
+  test("keeps arcade fast and slow adjective prompts on the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I changed the arcade spawn rate to 0.8.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "accepted",
+    });
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A slow rock",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Make rocks be slow";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => {
+      expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+        "project-1",
+        outcome.document,
+        prompt,
+        null,
+      );
+    });
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+  });
+
   test("uses the transformed arcade source object to choose the image role", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Space Gems",
@@ -498,6 +548,54 @@ describe("PixiChattyPanel", () => {
     );
 
     const prompt = "Add a sky background";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByRole("dialog", { name: "Generated image preview" });
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledWith(
+      "project-1",
+      prompt,
+      null,
+      "background",
+    );
+    expect(actionMocks.sendPixiChattyMessage).not.toHaveBeenCalled();
+  });
+
+  test("routes arcade background transformation prompts to preview generation", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected maze-dot arcade starter prompt creation.");
+    }
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A space arcade background",
+    });
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I changed the background.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Change the background to space";
     fireEvent.change(screen.getByLabelText("Message Chatty"), {
       target: { value: prompt },
     });

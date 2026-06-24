@@ -799,6 +799,10 @@ const arcadeVisualTransformationAssetKindForPrompt = (
     return null;
   }
 
+  if (isArcadeBackgroundTransformationSource(transformation.source)) {
+    return "background";
+  }
+
   return arcadeAssetKindForTransformationSource(
     document,
     transformation.source,
@@ -831,7 +835,7 @@ const arcadeVisualTransformationIntentFromPrompt = (
 };
 
 const isArcadeVisualReplacementDestination = (destination: string): boolean =>
-  !/\b(?:bigger|decrease|easier|easy|faster|fewer|hard|harder|increase|larger|less|li(?:fe|ves)|more|normal|points?|rate|score|seconds?|slower|smaller|spawn|spawns|spawning|timer|tinier)\b/.test(
+  !/\b(?:bigger|decrease|easier|easy|fast|faster|fewer|hard|harder|increase|larger|less|li(?:fe|ves)|more|normal|points?|rate|score|seconds?|slow|slower|smaller|spawn|spawns|spawning|speed|speeds|timer|tinier)\b/.test(
     destination,
   ) && /\b[a-z0-9]{2,}\b/.test(destination);
 
@@ -954,6 +958,9 @@ const normalizeArcadeIntentText = (text: string): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+
+const isArcadeBackgroundTransformationSource = (source: string): boolean =>
+  BACKGROUND_OR_BACKDROP_PATTERN.test(source);
 
 const hasArcadeHazardIntent = (text: string): boolean =>
   /\b(hazards?|avoid|rocks?|asteroids?|meteors?|obstacles?|bad things?|enemies?)\b/.test(

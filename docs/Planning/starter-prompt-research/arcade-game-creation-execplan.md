@@ -1940,6 +1940,21 @@ Current relevant facts:
   roles before falling back to source-only keywords. Green output for
   `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`: 1 file
   passed, 22 tests passed.
+- [x] 2026-06-23 23:09 America/New_York: GitHub Codex review for commit
+  `d2aea54` found two P2 issues: background transformation prompts such as
+  "Change the background to space" were forced onto the text Chatty path, and
+  fast/slow adjective destinations such as "Make rocks be slow" could still
+  open image preview.
+- [x] 2026-06-23 23:11 America/New_York: Added red regressions for both GitHub
+  findings in `components/game-engine/PixiChattyPanel.test.tsx`; red output
+  showed "Make rocks be slow" did not call `sendPixiChattyMessage` and
+  "Change the background to space" did not open a generated image preview
+  dialog.
+- [x] 2026-06-23 23:12 America/New_York: Preserved background/backdrop
+  transformation sources as background image previews and expanded gameplay
+  modifier rejection to include fast, slow, and speed wording. Green output for
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`: 1 file
+  passed, 24 tests passed.
 
 ## Parallelization Plan
 
