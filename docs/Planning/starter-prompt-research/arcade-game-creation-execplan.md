@@ -2041,6 +2041,104 @@ Current relevant facts:
   Chatty so real and fake operation paths share the same guard. Green output:
   `npx vitest run lib/game-engine/domainOperations.test.ts` passed 35 tests,
   and `npx vitest run lib/chatty/pixiAnthropic.test.ts` passed 29 tests.
+- [x] 2026-06-24 00:46 America/New_York: GitHub Codex review for commit
+  `f0d80f0` found one P2 issue: the UI and domain gameplay-word classifiers
+  were duplicated and out of sync, so plural score wording such as "worth more
+  scores" still routed to image preview.
+- [x] 2026-06-24 00:50 America/New_York: Added the red regression
+  `components/game-engine/PixiChattyPanel.test.tsx` -> `keeps arcade plural
+  score prompts on the text Chatty path`; red output showed
+  `sendPixiChattyMessage` was not called.
+- [x] 2026-06-24 00:54 America/New_York: Moved the gameplay-only text
+  classifier into shared `lib/game-engine/arcadeGameplayText.ts` and switched
+  both UI routing and domain label validation to use it. Green output:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx` passed 29
+  tests, `npx vitest run lib/game-engine/domainOperations.test.ts` passed 35
+  tests, and `npx vitest run lib/chatty/pixiAnthropic.test.ts` passed 29 tests.
+- [x] 2026-06-24 01:02 America/New_York: Local Codex review found one P2
+  issue: the shared gameplay-only classifier still missed quantity/filler
+  phrases such as "a lot of points" and "lots of points."
+- [x] 2026-06-24 01:07 America/New_York: Added red regressions for those
+  quantity variants in UI routing, fake Pixi Chatty, and domain validation;
+  red output showed image-preview routing, a `Worth Lots Of Points` label
+  operation, and a `Worth A Lot Of Points` `renameEntity` conversion.
+- [x] 2026-06-24 01:08 America/New_York: Added common quantity/filler words to
+  the shared gameplay-only text classifier. Green output:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx` passed 30
+  tests, `npx vitest run lib/chatty/pixiAnthropic.test.ts` passed 29 tests,
+  and `npx vitest run lib/game-engine/domainOperations.test.ts` passed 35
+  tests.
+- [x] 2026-06-24 01:12 America/New_York: Local Codex review found one P2
+  issue: score-only superlative and per-catch wording such as "worth the most
+  points" and "worth 5 points per catch" still missed the shared classifier.
+- [x] 2026-06-24 01:15 America/New_York: Added red regressions for those score
+  phrases in UI routing, fake Pixi Chatty, and domain validation; red output
+  showed image-preview routing, a `Worth The Most Points` label operation, and
+  a `Worth The Most Points` `renameEntity` conversion.
+- [x] 2026-06-24 01:16 America/New_York: Added score comparison and per-catch
+  filler words to the shared classifier while preserving mixed visual object
+  descriptions through all-token semantics. Green output:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx` passed 31
+  tests, `npx vitest run lib/chatty/pixiAnthropic.test.ts` passed 29 tests,
+  and `npx vitest run lib/game-engine/domainOperations.test.ts` passed 35
+  tests.
+- [x] 2026-06-24 01:21 America/New_York: Local Codex review found one P2
+  issue: score-only synonyms such as "double points," "bonus points," and
+  "twice as many points" still exposed the limit of pure all-token matching.
+- [x] 2026-06-24 01:24 America/New_York: Added red regressions for those score
+  phrases in UI routing, fake Pixi Chatty, and domain validation; red output
+  showed image-preview routing, a `Worth Bonus Points` label operation, and a
+  `Worth Bonus Points` `renameEntity` conversion.
+- [x] 2026-06-24 01:25 America/New_York: Refined the shared classifier with a
+  score-specific parser: plural `points`/`scores`, or `worth` paired with
+  singular `point`/`score`, is treated as gameplay tuning independent of
+  unlisted score modifiers. Green output:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx` passed 31
+  tests, `npx vitest run lib/chatty/pixiAnthropic.test.ts` passed 29 tests,
+  and `npx vitest run lib/game-engine/domainOperations.test.ts` passed 35
+  tests.
+- [x] 2026-06-24 01:30 America/New_York: Local Codex review found one P2
+  issue: the score-specific parser was too broad and treated visual phrases
+  such as "points of light" as gameplay tuning.
+- [x] 2026-06-24 01:33 America/New_York: Added red regressions so "Make stars
+  be points of light" stays on image preview, fake Pixi Chatty accepts
+  "Points Of Light" as a label, and domain conversion allows that label; red
+  output showed text routing/decline/domain rejection.
+- [x] 2026-06-24 01:34 America/New_York: Narrowed the score parser so plural
+  `points`/`scores` requires score-tuning context such as `worth`, `bonus`,
+  `double`, `per`, a number, or other score-comparison wording. Green output:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx` passed 32
+  tests, `npx vitest run lib/chatty/pixiAnthropic.test.ts` passed 30 tests,
+  and `npx vitest run lib/game-engine/domainOperations.test.ts` passed 36
+  tests.
+- [x] 2026-06-24 01:39 America/New_York: Local Codex review found one P2
+  issue: `scores` was still listed as score-tuning context, so visual phrases
+  such as "musical scores" could be treated as gameplay tuning.
+- [x] 2026-06-24 01:42 America/New_York: Added red regressions so "Make stars
+  be musical scores" stays on image preview, fake Pixi Chatty accepts
+  "Musical Scores" as a label, and domain conversion allows that label; red
+  output showed text routing/decline/domain rejection.
+- [x] 2026-06-24 01:43 America/New_York: Removed `score` and `scores` as
+  self-satisfying score-tuning context words. Green output:
+  `npx vitest run components/game-engine/PixiChattyPanel.test.tsx` passed 33
+  tests, `npx vitest run lib/chatty/pixiAnthropic.test.ts` passed 30 tests,
+  and `npx vitest run lib/game-engine/domainOperations.test.ts` passed 36
+  tests.
+- [x] 2026-06-24 01:48 America/New_York: Local Codex review found one P2
+  issue: score-tuning context still matched anywhere in the phrase, so visual
+  phrases such as "many points of light" and "musical scores for piano" could
+  be classified as gameplay tuning.
+- [x] 2026-06-24 01:51 America/New_York: Strengthened the visual regressions
+  to cover those phrases in UI routing, fake Pixi Chatty, and domain
+  validation; red output showed image-preview routing failures and
+  fake/domain label rejections.
+- [x] 2026-06-24 01:52 America/New_York: Replaced the broad score context scan
+  with positional score patterns such as `worth ... points`, `bonus points`,
+  `double points`, `twice as many points`, numeric points, and points-per/each
+  forms. Green output: `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`
+  passed 33 tests, `npx vitest run lib/chatty/pixiAnthropic.test.ts` passed 30
+  tests, and `npx vitest run lib/game-engine/domainOperations.test.ts` passed
+  36 tests.
 
 ## Parallelization Plan
 

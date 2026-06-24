@@ -33,6 +33,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ImagePreviewAssetKind } from "@/lib/chatty/imageAssetKinds";
+import { isArcadeGameplayOnlyText } from "@/lib/game-engine/arcadeGameplayText";
 import type { GameDocument } from "@/lib/game-engine/types";
 
 type ChatMessage = {
@@ -834,114 +835,8 @@ const arcadeVisualTransformationIntentFromPrompt = (
   return null;
 };
 
-const ARCADE_GAMEPLAY_DESTINATION_WORDS = new Set([
-  "apiece",
-  "avoid",
-  "avoiding",
-  "beat",
-  "beating",
-  "bigger",
-  "bit",
-  "catch",
-  "catching",
-  "collect",
-  "collecting",
-  "common",
-  "commonly",
-  "danger",
-  "dangerous",
-  "deadly",
-  "decrease",
-  "dodge",
-  "dodging",
-  "eight",
-  "easier",
-  "easy",
-  "each",
-  "eleven",
-  "extra",
-  "fast",
-  "faster",
-  "five",
-  "fewer",
-  "four",
-  "frequent",
-  "frequently",
-  "get",
-  "getting",
-  "grab",
-  "grabbing",
-  "hard",
-  "harder",
-  "hit",
-  "hitting",
-  "increase",
-  "larger",
-  "less",
-  "life",
-  "little",
-  "lives",
-  "more",
-  "much",
-  "normal",
-  "nine",
-  "often",
-  "one",
-  "please",
-  "point",
-  "points",
-  "quite",
-  "rate",
-  "rare",
-  "rarely",
-  "rarer",
-  "really",
-  "safe",
-  "safely",
-  "safer",
-  "score",
-  "second",
-  "seconds",
-  "seven",
-  "six",
-  "slow",
-  "slower",
-  "smaller",
-  "slightly",
-  "shoot",
-  "shooting",
-  "spawn",
-  "spawns",
-  "spawning",
-  "speed",
-  "speeds",
-  "super",
-  "survive",
-  "surviving",
-  "ten",
-  "three",
-  "timer",
-  "tinier",
-  "to",
-  "too",
-  "twelve",
-  "two",
-  "very",
-  "way",
-  "worth",
-  "zero",
-]);
-
-const isArcadeGameplayDestinationWord = (word: string): boolean =>
-  ARCADE_GAMEPLAY_DESTINATION_WORDS.has(word) || /^\d+$/.test(word);
-
-const isArcadeVisualReplacementDestination = (destination: string): boolean => {
-  const words = destination.match(/[a-z0-9]+/g) ?? [];
-  return (
-    words.length > 0 &&
-    !words.every(isArcadeGameplayDestinationWord)
-  );
-};
+const isArcadeVisualReplacementDestination = (destination: string): boolean =>
+  !isArcadeGameplayOnlyText(destination);
 
 const imageAssetKindForPrompt = (
   document: GameDocument,

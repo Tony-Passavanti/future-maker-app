@@ -1,3 +1,4 @@
+import { isArcadeGameplayOnlyText } from "./arcadeGameplayText";
 import type { SharedAssetCatalogEntry } from "./assetCatalog";
 import { findSharedAssetCatalogEntries } from "./assets";
 import { normalizeGameDocument } from "./document";
@@ -22,105 +23,6 @@ const ARCADE_TIMER_MAX_SECONDS = 300;
 const ARCADE_SPAWN_RATE_MIN = 0.5;
 const ARCADE_SPAWN_RATE_MAX = 2;
 const ARCADE_OBJECT_LABEL_MAX_LENGTH = 40;
-const ARCADE_OBJECT_GAMEPLAY_LABEL_WORDS = new Set([
-  "apiece",
-  "avoid",
-  "avoiding",
-  "beat",
-  "beating",
-  "bigger",
-  "bit",
-  "catch",
-  "catching",
-  "collect",
-  "collecting",
-  "common",
-  "commonly",
-  "damage",
-  "danger",
-  "dangerous",
-  "deadly",
-  "decrease",
-  "dodge",
-  "dodging",
-  "eight",
-  "easier",
-  "easy",
-  "each",
-  "eleven",
-  "extra",
-  "fast",
-  "faster",
-  "five",
-  "fewer",
-  "four",
-  "frequent",
-  "frequently",
-  "get",
-  "getting",
-  "grab",
-  "grabbing",
-  "hard",
-  "harder",
-  "hit",
-  "hitting",
-  "increase",
-  "larger",
-  "less",
-  "life",
-  "little",
-  "lives",
-  "more",
-  "much",
-  "normal",
-  "nine",
-  "often",
-  "one",
-  "please",
-  "point",
-  "points",
-  "quite",
-  "rate",
-  "rare",
-  "rarely",
-  "rarer",
-  "really",
-  "safe",
-  "safely",
-  "safer",
-  "score",
-  "scores",
-  "second",
-  "seconds",
-  "seven",
-  "six",
-  "slow",
-  "slower",
-  "smaller",
-  "slightly",
-  "shoot",
-  "shooting",
-  "spawn",
-  "spawns",
-  "spawning",
-  "speed",
-  "speeds",
-  "super",
-  "survive",
-  "surviving",
-  "ten",
-  "three",
-  "timer",
-  "tinier",
-  "to",
-  "too",
-  "twelve",
-  "two",
-  "very",
-  "way",
-  "worth",
-  "zero",
-]);
 const DEFAULT_PLAYER_AVATAR_ANIMATION = "idle-down";
 const TREASURE_CHEST_CANDIDATE_POSITIONS = [
   { x: 544, y: 992 },
@@ -923,16 +825,7 @@ const validateLabel = (
   return { ok: true, value: trimmed };
 };
 
-export const isArcadeObjectGameplayOnlyLabel = (label: string): boolean => {
-  const words = label.toLowerCase().match(/[a-z0-9]+/g) ?? [];
-  return (
-    words.length > 0 &&
-    words.every(
-      (word) =>
-        ARCADE_OBJECT_GAMEPLAY_LABEL_WORDS.has(word) || /^\d+$/.test(word),
-    )
-  );
-};
+export const isArcadeObjectGameplayOnlyLabel = isArcadeGameplayOnlyText;
 
 const validateOptionalArcadeTimerEndBehavior = (
   value: unknown,

@@ -493,6 +493,13 @@ describe("V1 domain operation helpers", () => {
 
     for (const label of [
       "Worth Ten Points Each",
+      "Worth A Lot Of Points",
+      "Worth Lots Of Points",
+      "Worth The Most Points",
+      "Worth Five Points Per Catch",
+      "Worth Maximum Points",
+      "Worth Bonus Points",
+      "Worth Twice As Many Points",
       "Safer To Avoid",
       "More Common",
     ]) {
@@ -522,6 +529,68 @@ describe("V1 domain operation helpers", () => {
         ],
       });
     }
+  });
+
+  it("allows score-adjacent visual arcade object labels", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Many Points Of Light",
+          },
+        ],
+      },
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      operations: [
+        {
+          type: "renameEntity",
+          entityId: "falling-star",
+          name: "Many Points Of Light",
+        },
+      ],
+    });
+
+    const scoresResult = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Musical Scores For Piano",
+          },
+        ],
+      },
+    );
+
+    expect(scoresResult).toEqual({
+      ok: true,
+      operations: [
+        {
+          type: "renameEntity",
+          entityId: "falling-star",
+          name: "Musical Scores For Piano",
+        },
+      ],
+    });
   });
 
   it("renames all arcade objects for a requested role", () => {

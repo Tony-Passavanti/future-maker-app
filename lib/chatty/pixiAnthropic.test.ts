@@ -223,6 +223,58 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps score-adjacent visual label requests to arcade object labels", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Make the stars be many points of light.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I renamed the catch objects to Many Points Of Light.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Many Points Of Light",
+          },
+        ],
+      },
+    });
+
+    const scoresResult = await fakePixiChattyModelClient({
+      prompt: "Make the stars be musical scores for piano.",
+      document: outcome.document,
+    });
+
+    expect(scoresResult).toEqual({
+      kind: "operations",
+      reply: "I renamed the catch objects to Musical Scores For Piano.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Musical Scores For Piano",
+          },
+        ],
+      },
+    });
+  });
+
   it("declines arcade object score requests instead of renaming labels", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -253,6 +305,34 @@ describe("fakePixiChattyModelClient", () => {
       kind: "decline",
       reply: "Sorry, I can't do that quite yet!",
     });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be worth lots of points.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
+    for (const prompt of [
+      "Make stars be worth the most points.",
+      "Make stars be worth five points per catch.",
+      "Make stars be worth maximum points.",
+      "Make stars be worth bonus points.",
+      "Make stars be worth twice as many points.",
+    ]) {
+      await expect(
+        fakePixiChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "decline",
+        reply: "Sorry, I can't do that quite yet!",
+      });
+    }
   });
 
   it("declines arcade object gameplay-only labels", async () => {

@@ -532,6 +532,167 @@ describe("PixiChattyPanel", () => {
     expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
   });
 
+  test("keeps arcade plural score prompts on the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I can rename arcade objects, but I can't change point values yet.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "rejected",
+    });
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A worth more scores star",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Make stars be worth more scores";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => {
+      expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+        "project-1",
+        outcome.document,
+        prompt,
+        null,
+      );
+    });
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+  });
+
+  test("keeps arcade score quantity prompts on the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I can rename arcade objects, but I can't change point values yet.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "rejected",
+    });
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A worth a lot of points star",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Make stars be worth a lot of points";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => {
+      expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+        "project-1",
+        outcome.document,
+        prompt,
+        null,
+      );
+    });
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+  });
+
+  test("keeps arcade score superlative prompts on the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+
+    for (const prompt of [
+      "Make stars be worth the most points",
+      "Make stars be worth 5 points per catch",
+      "Make stars be worth double points",
+      "Make stars be worth twice as many points",
+    ]) {
+      actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+        ok: true,
+        reply:
+          "I can rename arcade objects, but I can't change point values yet.",
+        document: outcome.document,
+        savedVersion: { versionId: "version-2", version: 2 },
+        responseDisposition: "rejected",
+      });
+      actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+        ok: true,
+        reply: "Review this image before I add it.",
+        imageUrl: "data:image/png;base64,abc",
+        previewToken: "preview-1",
+        revisedPrompt: "A score-tuned star",
+      });
+
+      render(
+        <PixiChattyPanel
+          projectId="project-1"
+          document={outcome.document}
+          onDocumentChange={vi.fn()}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("Message Chatty"), {
+        target: { value: prompt },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+      await waitFor(() => {
+        expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+          "project-1",
+          outcome.document,
+          prompt,
+          null,
+        );
+      });
+      expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+
+      cleanup();
+      vi.clearAllMocks();
+    }
+  });
+
   test("keeps arcade difficulty phrases on the text Chatty path", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -669,6 +830,104 @@ describe("PixiChattyPanel", () => {
       null,
       "arcade-player-object",
     );
+  });
+
+  test("keeps score-adjacent visual descriptions on image previews", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "Many glowing points of light collectible",
+    });
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I renamed the catch objects.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "accepted",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Make stars be many points of light";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByRole("dialog", { name: "Generated image preview" });
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledWith(
+      "project-1",
+      prompt,
+      null,
+      "collectible",
+    );
+    expect(actionMocks.sendPixiChattyMessage).not.toHaveBeenCalled();
+  });
+
+  test("keeps score-word visual descriptions on image previews", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    actionMocks.generatePixiChattyImagePreview.mockResolvedValueOnce({
+      ok: true,
+      reply: "Review this image before I add it.",
+      imageUrl: "data:image/png;base64,abc",
+      previewToken: "preview-1",
+      revisedPrompt: "A musical score for piano collectible",
+    });
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I renamed the catch objects.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "accepted",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    const prompt = "Make stars be musical scores for piano";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByRole("dialog", { name: "Generated image preview" });
+    expect(actionMocks.generatePixiChattyImagePreview).toHaveBeenCalledWith(
+      "project-1",
+      prompt,
+      null,
+      "collectible",
+    );
+    expect(actionMocks.sendPixiChattyMessage).not.toHaveBeenCalled();
   });
 
   test("matches transformed arcade source names before replacement keywords", async () => {
