@@ -1955,6 +1955,27 @@ Current relevant facts:
   modifier rejection to include fast, slow, and speed wording. Green output for
   `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`: 1 file
   passed, 24 tests passed.
+- [x] 2026-06-23 23:20 America/New_York: GitHub Codex review for commit
+  `dcb9c70` found one P2 issue: broad fast/slow rejection also blocked visual
+  replacements such as "Make the rocket be a fast race car."
+- [x] 2026-06-23 23:22 America/New_York: Added the red regression
+  `components/game-engine/PixiChattyPanel.test.tsx` -> `keeps arcade visual
+  replacements with fast or slow object descriptions on image previews`; red
+  output showed no generated image preview dialog appeared.
+- [x] 2026-06-23 23:23 America/New_York: Narrowed gameplay destination
+  rejection so only all-modifier destinations are treated as gameplay tuning;
+  object descriptions such as "fast race car" remain visual transformations.
+  Green output for `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`:
+  1 file passed, 26 tests passed.
+- [x] 2026-06-23 23:33 America/New_York: Added the red regression
+  `components/game-engine/PixiChattyPanel.test.tsx` -> `keeps arcade score
+  prompts with numbers on the text Chatty path`; red output showed the numeric
+  score prompt was not sent to text Chatty.
+- [x] 2026-06-23 23:34 America/New_York: Treated numeric and small number-word
+  destinations as gameplay wording when every destination token is gameplay
+  language, while preserving mixed visual descriptions such as "fast race car."
+  Green output for `npx vitest run components/game-engine/PixiChattyPanel.test.tsx`:
+  1 file passed, 27 tests passed.
 
 ## Parallelization Plan
 

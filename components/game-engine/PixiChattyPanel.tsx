@@ -834,10 +834,76 @@ const arcadeVisualTransformationIntentFromPrompt = (
   return null;
 };
 
-const isArcadeVisualReplacementDestination = (destination: string): boolean =>
-  !/\b(?:bigger|decrease|easier|easy|fast|faster|fewer|hard|harder|increase|larger|less|li(?:fe|ves)|more|normal|points?|rate|score|seconds?|slow|slower|smaller|spawn|spawns|spawning|speed|speeds|timer|tinier)\b/.test(
-    destination,
-  ) && /\b[a-z0-9]{2,}\b/.test(destination);
+const ARCADE_GAMEPLAY_DESTINATION_WORDS = new Set([
+  "bigger",
+  "bit",
+  "decrease",
+  "eight",
+  "easier",
+  "easy",
+  "eleven",
+  "extra",
+  "fast",
+  "faster",
+  "five",
+  "fewer",
+  "four",
+  "hard",
+  "harder",
+  "increase",
+  "larger",
+  "less",
+  "life",
+  "little",
+  "lives",
+  "more",
+  "much",
+  "normal",
+  "nine",
+  "one",
+  "point",
+  "points",
+  "quite",
+  "rate",
+  "really",
+  "score",
+  "second",
+  "seconds",
+  "seven",
+  "six",
+  "slow",
+  "slower",
+  "smaller",
+  "slightly",
+  "spawn",
+  "spawns",
+  "spawning",
+  "speed",
+  "speeds",
+  "super",
+  "ten",
+  "three",
+  "timer",
+  "tinier",
+  "too",
+  "twelve",
+  "two",
+  "very",
+  "way",
+  "worth",
+  "zero",
+]);
+
+const isArcadeGameplayDestinationWord = (word: string): boolean =>
+  ARCADE_GAMEPLAY_DESTINATION_WORDS.has(word) || /^\d+$/.test(word);
+
+const isArcadeVisualReplacementDestination = (destination: string): boolean => {
+  const words = destination.match(/[a-z0-9]+/g) ?? [];
+  return (
+    words.length > 0 &&
+    !words.every(isArcadeGameplayDestinationWord)
+  );
+};
 
 const imageAssetKindForPrompt = (
   document: GameDocument,
