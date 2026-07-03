@@ -497,20 +497,6 @@ export function PixiChattyPanel({
         data-testid="pixi-chatty-panel-content"
         className="contents"
       >
-        <div className="flex items-start gap-3">
-          <div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
-            <Sparkles className="size-4" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="font-heading text-lg font-semibold tracking-normal">
-              Chatty
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Describe one change, then check the live game preview.
-            </p>
-          </div>
-        </div>
-
         {disabledReason ? (
           <p
             role="status"

@@ -233,7 +233,9 @@ The current Pixi JSON editor surface shows:
   editor `session_id`
 - a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported
   structured operations to the live document, saves the new document version,
-  and logs the interaction under the active editor session
+  and logs the interaction under the active editor session; the editor provides
+  the single **Change with Chatty** header, so the panel starts at the
+  conversation guidance instead of repeating an adjacent Chatty mini-header
 - for Pixi arcade documents with an enabled `arcade-loop`, Chatty can change
   bounded starting lives with requests such as "Change lives to 5" and can set
   a bounded countdown timer with requests such as "Set the timer to 45
