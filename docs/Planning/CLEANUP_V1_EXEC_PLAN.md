@@ -17,7 +17,7 @@ The work uses a long-running integration branch named `feat/cleanup-v1`. Each cl
 - [x] (2026-07-03 00:00 EDT) Completed S1 implementation locally: red tests proved play mode stayed capped at natural size, then green tests verified play mode scales to the overlay.
 - [x] (2026-07-03 00:00 EDT) Completed S2 implementation locally: red tests proved the delete helper and card control were missing, then green tests verified active-child deletion, another-child rejection, V1 document cascade cleanup, and the confirmed `/my-games` delete flow.
 - [x] (2026-07-03 00:00 EDT) Completed S3 implementation locally: red E2E proved the primary `My Games` nav appeared on `/my-account`, then green E2E verified the nav link is hidden there while the child card `Play` link and `/my-games` primary nav remain.
-- [ ] Complete S4 redundant Chatty messaging removal.
+- [x] (2026-07-03 00:00 EDT) Completed S4 implementation locally: red component coverage proved the redundant Chatty mini-header rendered, then green coverage verified the panel keeps the empty-state guidance without the repeated adjacent header copy.
 - [ ] Open the final PR from `feat/cleanup-v1` to `main`, complete the GitHub review loop, and leave it unmerged.
 
 ## Parallelization Plan
