@@ -19,7 +19,8 @@ The work uses a long-running integration branch named `feat/cleanup-v1`. Each cl
 - [x] (2026-07-03 00:00 EDT) Completed S3 implementation locally: red E2E proved the primary `My Games` nav appeared on `/my-account`, then green E2E verified the nav link is hidden there while the child card `Play` link and `/my-games` primary nav remain.
 - [x] (2026-07-03 00:00 EDT) Completed S4 implementation locally: red component coverage proved the redundant Chatty mini-header rendered, then green coverage verified the panel keeps the empty-state guidance without the repeated adjacent header copy.
 - [x] (2026-07-03 10:25 EDT) Merged S1, S2, S3, and S4 slice PRs into `feat/cleanup-v1` after local review, GitHub reviewer polling, and clean reviewer results.
-- [ ] Open the final PR from `feat/cleanup-v1` to `main`, complete the GitHub review loop, and leave it unmerged.
+- [x] (2026-07-03 10:27 EDT) Opened final PR #208 from `feat/cleanup-v1` to `main`.
+- [ ] Complete the GitHub review loop on final PR #208 and leave it unmerged.
 
 ## Parallelization Plan
 
@@ -199,4 +200,4 @@ Slice PRs:
 
 The final implementation PRs include red and green test output in their PR bodies according to `.github/pull_request_template.md`. Each non-documentation slice received local pre-commit review and GitHub PR code reviewer polling before squash-merge into `feat/cleanup-v1`.
 
-Revision note: on 2026-07-03, this plan was updated after S4 merged to record that the slice PRs landed, replace the stale retrospective placeholder, and add durable PR links before opening the final integration PR to `main`.
+Revision note: on 2026-07-03, this plan was updated after S4 merged to record that the slice PRs landed, replace the stale retrospective placeholder, and add durable PR links before opening the final integration PR to `main`. After final PR #208 was opened, the progress list was split so the remaining work is only the final GitHub review loop and leaving the PR unmerged.
