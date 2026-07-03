@@ -28,13 +28,19 @@ export async function listAdminSessions(
     return [];
   }
 
-  const projectIds = [...new Set(sessions.map((session) => session.project_id))];
+  const projectIds = [
+    ...new Set(
+      sessions
+        .map((session) => session.project_id)
+        .filter((projectId): projectId is string => projectId !== null),
+    ),
+  ];
   const sessionIds = sessions.map((session) => session.id);
 
-  const { data: projects, error: projectsError } = await supabase
-    .from("projects")
-    .select("id, name")
-    .in("id", projectIds);
+  const { data: projects, error: projectsError } =
+    projectIds.length > 0
+      ? await supabase.from("projects").select("id, name").in("id", projectIds)
+      : { data: [], error: null };
   if (projectsError) {
     throw new Error(`Failed to load admin projects: ${projectsError.message}`);
   }

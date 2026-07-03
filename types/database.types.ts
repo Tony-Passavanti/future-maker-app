@@ -776,7 +776,7 @@ export type Database = {
           id: string
           idle_duration_ms: number | null
           platform_version: string | null
-          project_id: string
+          project_id: string | null
           pseudonym_id: string
           re_engagement_trigger: string | null
           started_at: string
@@ -789,7 +789,7 @@ export type Database = {
           id?: string
           idle_duration_ms?: number | null
           platform_version?: string | null
-          project_id: string
+          project_id?: string | null
           pseudonym_id: string
           re_engagement_trigger?: string | null
           started_at?: string
@@ -802,7 +802,7 @@ export type Database = {
           id?: string
           idle_duration_ms?: number | null
           platform_version?: string | null
-          project_id?: string
+          project_id?: string | null
           pseudonym_id?: string
           re_engagement_trigger?: string | null
           started_at?: string

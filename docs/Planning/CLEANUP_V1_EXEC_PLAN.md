@@ -21,6 +21,7 @@ The work uses a long-running integration branch named `feat/cleanup-v1`. Each cl
 - [x] (2026-07-03 10:25 EDT) Merged S1, S2, S3, and S4 slice PRs into `feat/cleanup-v1` after local review, GitHub reviewer polling, and clean reviewer results.
 - [x] (2026-07-03 10:27 EDT) Opened final PR #208 from `feat/cleanup-v1` to `main`.
 - [x] (2026-07-03 10:50 EDT) Addressed final PR #208 reviewer findings by making project storage cleanup best-effort after database deletion and trapping keyboard focus inside the delete confirmation dialog.
+- [x] (2026-07-03 11:10 EDT) Addressed the next final PR #208 reviewer finding by changing `sessions.project_id` to `ON DELETE SET NULL`, preserving session rows and event timelines when a game is deleted.
 - [ ] Complete the GitHub review loop on final PR #208 and leave it unmerged.
 
 ## Parallelization Plan
@@ -92,6 +93,8 @@ Final integration step: after S1 through S4 are merged into `feat/cleanup-v1`, o
   Evidence: final PR #208 reviewer noted that deleting storage before the project row could leave a visible project with missing assets if a later cleanup or database delete failed.
 - Observation: The custom delete confirmation dialog needs explicit focus handling.
   Evidence: final PR #208 reviewer noted that `aria-modal="true"` was set without moving focus into the dialog or trapping Tab/Shift+Tab inside it.
+- Observation: Deleting a game should not erase admin-visible session history.
+  Evidence: final PR #208 reviewer noted that `sessions.project_id` cascaded on project delete, which removed session rows and detached event timelines from the admin dashboard.
 
 ## Decision Log
 
@@ -206,4 +209,4 @@ Slice PRs:
 
 The final implementation PRs include red and green test output in their PR bodies according to `.github/pull_request_template.md`. Each non-documentation slice received local pre-commit review and GitHub PR code reviewer polling before squash-merge into `feat/cleanup-v1`.
 
-Revision note: on 2026-07-03, this plan was updated after S4 merged to record that the slice PRs landed, replace the stale retrospective placeholder, and add durable PR links before opening the final integration PR to `main`. After final PR #208 was opened, the progress list was split so the remaining work is only the final GitHub review loop and leaving the PR unmerged. After the first final PR reviewer pass, this plan recorded the two reviewer-driven follow-up fixes for delete storage ordering and modal focus containment.
+Revision note: on 2026-07-03, this plan was updated after S4 merged to record that the slice PRs landed, replace the stale retrospective placeholder, and add durable PR links before opening the final integration PR to `main`. After final PR #208 was opened, the progress list was split so the remaining work is only the final GitHub review loop and leaving the PR unmerged. After the final PR reviewer passes, this plan recorded reviewer-driven follow-up fixes for delete storage ordering, modal focus containment, and preserving admin session history when a game is deleted.

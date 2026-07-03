@@ -262,11 +262,13 @@ export async function getAdminSessionDetail(
     return null;
   }
 
-  const { data: project, error: projectError } = await supabase
-    .from("projects")
-    .select("name")
-    .eq("id", session.project_id)
-    .maybeSingle();
+  const { data: project, error: projectError } = session.project_id
+    ? await supabase
+        .from("projects")
+        .select("name")
+        .eq("id", session.project_id)
+        .maybeSingle()
+    : { data: null, error: null };
   if (projectError) {
     throw new Error(`Failed to load admin project: ${projectError.message}`);
   }

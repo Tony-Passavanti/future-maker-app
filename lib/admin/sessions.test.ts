@@ -367,6 +367,32 @@ describe("admin session list", () => {
     ]);
   });
 
+  test("lists retained sessions after their project is deleted", async () => {
+    const retained = await seedSession({
+      label: "deleted-project",
+      startedAt: "2099-02-01T00:00:00.000Z",
+      eventCount: 1,
+    });
+
+    await admin.from("projects").delete().eq("id", retained.projectId);
+
+    const sessions = (await listAdminSessions(admin, { limit: 20 })).filter(
+      (session) => session.id === retained.sessionId,
+    );
+
+    expect(sessions).toEqual([
+      {
+        id: retained.sessionId,
+        pseudonymId: retained.pseudonymId,
+        projectName: "Unknown project",
+        startedAt: "2099-02-01T00:00:00+00:00",
+        endedAt: null,
+        eventCount: 1,
+        hasSafetyEvent: false,
+      },
+    ]);
+  });
+
   test("flags sessions that have safety events", async () => {
     const calm = await seedSession({
       label: "calm",

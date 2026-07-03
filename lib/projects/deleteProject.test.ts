@@ -101,6 +101,11 @@ describe("deleteProjectForUser", () => {
 
   afterEach(async () => {
     for (const parent of [alice, bob]) {
+      await admin.from("events").delete().eq("pseudonym_id", parent.pseudonymId);
+      await admin
+        .from("sessions")
+        .delete()
+        .eq("pseudonym_id", parent.pseudonymId);
       await admin.from("projects").delete().eq("id", parent.projectId);
       await admin
         .from("user_pseudonyms")
@@ -192,6 +197,65 @@ describe("deleteProjectForUser", () => {
     },
     30_000,
   );
+
+  test("preserves session history when deleting a project", async () => {
+    const { data: session, error: sessionError } = await admin
+      .from("sessions")
+      .insert({
+        pseudonym_id: alice.pseudonymId,
+        project_id: alice.projectId,
+        started_at: "2026-07-03T12:00:00.000Z",
+        ended_at: "2026-07-03T12:05:00.000Z",
+      })
+      .select("id")
+      .single();
+    if (sessionError || !session) {
+      throw new Error(`insert session failed: ${sessionError?.message}`);
+    }
+    const { data: event, error: eventError } = await admin
+      .from("events")
+      .insert({
+        event_type: "play_started",
+        occurred_at: "2026-07-03T12:01:00.000Z",
+        session_id: session.id,
+        pseudonym_id: alice.pseudonymId,
+        user_age_bracket: "10-12",
+        consent_scope: ["basic_analytics"],
+        payload: { project_id: alice.projectId },
+      })
+      .select("event_id")
+      .single();
+    if (eventError || !event) {
+      throw new Error(`insert event failed: ${eventError?.message}`);
+    }
+
+    const result = await deleteProjectForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+    });
+
+    const { data: retainedSession } = await admin
+      .from("sessions")
+      .select("id, project_id")
+      .eq("id", session.id)
+      .maybeSingle();
+    const { data: retainedEvent } = await admin
+      .from("events")
+      .select("event_id, session_id")
+      .eq("event_id", event.event_id)
+      .maybeSingle();
+
+    expect(result).toEqual({ ok: true });
+    expect(retainedSession).toEqual({
+      id: session.id,
+      project_id: null,
+    });
+    expect(retainedEvent).toEqual({
+      event_id: event.event_id,
+      session_id: session.id,
+    });
+  });
 
   test("rejects deletion of another child's project", async () => {
     const result = await deleteProjectForUser(admin, {
