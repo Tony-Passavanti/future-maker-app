@@ -128,6 +128,17 @@ test("My Games deletes a project after confirmation", async ({ page }) => {
   await expect(
     dialog.getByText("This permanently deletes the game."),
   ).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(
+    dialog.getByRole("button", { name: "Close delete confirmation" }),
+  ).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: "Delete game" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    dialog.getByRole("button", { name: "Close delete confirmation" }),
+  ).toBeFocused();
   await dialog.getByRole("button", { name: "Delete game" }).click();
 
   await expect(page.getByText(deleteName)).toHaveCount(0);

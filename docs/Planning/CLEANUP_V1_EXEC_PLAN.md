@@ -20,6 +20,7 @@ The work uses a long-running integration branch named `feat/cleanup-v1`. Each cl
 - [x] (2026-07-03 00:00 EDT) Completed S4 implementation locally: red component coverage proved the redundant Chatty mini-header rendered, then green coverage verified the panel keeps the empty-state guidance without the repeated adjacent header copy.
 - [x] (2026-07-03 10:25 EDT) Merged S1, S2, S3, and S4 slice PRs into `feat/cleanup-v1` after local review, GitHub reviewer polling, and clean reviewer results.
 - [x] (2026-07-03 10:27 EDT) Opened final PR #208 from `feat/cleanup-v1` to `main`.
+- [x] (2026-07-03 10:50 EDT) Addressed final PR #208 reviewer findings by making project storage cleanup best-effort after database deletion and trapping keyboard focus inside the delete confirmation dialog.
 - [ ] Complete the GitHub review loop on final PR #208 and leave it unmerged.
 
 ## Parallelization Plan
@@ -86,6 +87,11 @@ Final integration step: after S1 through S4 are merged into `feat/cleanup-v1`, o
   Evidence: `game_documents.project_id`, `project_components.project_id`, `project_snapshots.project_id`, `sessions.project_id`, and `image_generation_requests.project_id` reference `projects(id)` with `on delete cascade`; AI/event detail project references use `on delete set null` where applicable.
 - Observation: Project writes intentionally go through server routes/actions, not authenticated client RLS policies.
   Evidence: `supabase/migrations/20260418000004_rls_policies.sql` says “Project writes go through server API routes” and creates only a `projects_owner_select` policy for authenticated users.
+
+- Observation: Storage cleanup must not be able to corrupt a still-visible game.
+  Evidence: final PR #208 reviewer noted that deleting storage before the project row could leave a visible project with missing assets if a later cleanup or database delete failed.
+- Observation: The custom delete confirmation dialog needs explicit focus handling.
+  Evidence: final PR #208 reviewer noted that `aria-modal="true"` was set without moving focus into the dialog or trapping Tab/Shift+Tab inside it.
 
 ## Decision Log
 
@@ -200,4 +206,4 @@ Slice PRs:
 
 The final implementation PRs include red and green test output in their PR bodies according to `.github/pull_request_template.md`. Each non-documentation slice received local pre-commit review and GitHub PR code reviewer polling before squash-merge into `feat/cleanup-v1`.
 
-Revision note: on 2026-07-03, this plan was updated after S4 merged to record that the slice PRs landed, replace the stale retrospective placeholder, and add durable PR links before opening the final integration PR to `main`. After final PR #208 was opened, the progress list was split so the remaining work is only the final GitHub review loop and leaving the PR unmerged.
+Revision note: on 2026-07-03, this plan was updated after S4 merged to record that the slice PRs landed, replace the stale retrospective placeholder, and add durable PR links before opening the final integration PR to `main`. After final PR #208 was opened, the progress list was split so the remaining work is only the final GitHub review loop and leaving the PR unmerged. After the first final PR reviewer pass, this plan recorded the two reviewer-driven follow-up fixes for delete storage ordering and modal focus containment.

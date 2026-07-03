@@ -49,11 +49,6 @@ export async function deleteProjectForUser(
     return { ok: false, error: "Project not found." };
   }
 
-  const storageCleanup = await removeProjectStorage(admin, trimmedProjectId);
-  if (!storageCleanup.ok) {
-    return storageCleanup;
-  }
-
   const { data, error } = await admin
     .from("projects")
     .delete()
@@ -68,6 +63,14 @@ export async function deleteProjectForUser(
     return { ok: false, error: "Project not found." };
   }
 
+  const storageCleanup = await removeProjectStorage(admin, trimmedProjectId);
+  if (!storageCleanup.ok) {
+    console.warn(
+      "Failed to clean project assets after delete:",
+      storageCleanup.error,
+    );
+  }
+
   return { ok: true };
 }
 
@@ -79,13 +82,32 @@ async function removeProjectStorage(
     { bucket: "game-assets", prefix: `projects/${projectId}` },
     { bucket: "image-previews", prefix: `previews/${projectId}` },
   ]) {
-    const result = await removeStoragePrefix(admin, target);
+    const result = await safeRemoveStoragePrefix(admin, target);
     if (!result.ok) {
       return result;
     }
   }
 
   return { ok: true };
+}
+
+async function safeRemoveStoragePrefix(
+  admin: SupabaseClient,
+  target: {
+    bucket: string;
+    prefix: string;
+  },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    return await removeStoragePrefix(admin, target);
+  } catch (error) {
+    return {
+      ok: false,
+      error: `Failed to list project assets: ${
+        error instanceof Error ? error.message : "unknown error"
+      }`,
+    };
+  }
 }
 
 async function removeStoragePrefix(
