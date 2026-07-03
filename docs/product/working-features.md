@@ -137,16 +137,17 @@ keeping the consent form visible and explicit before the parent continues.
 
 ### App shell (protected routes)
 
-`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo in a subtle brand-blue treatment, the static `font-heading` "Future Maker Studio" wordmark per `docs/development/brand.md`, navigation links for **Account** and **My Games**, and a right-aligned **Account** dropdown menu containing **Sign out**. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell. Route-level loading skeletons for `/my-games` and `/games/[id]` use the same polished app-card chrome as their loaded screens.
+`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo in a subtle brand-blue treatment, the static `font-heading` "Future Maker Studio" wordmark per `docs/development/brand.md`, a route-aware primary nav, and a right-aligned **Account** dropdown menu containing **Sign out**. The primary **My Games** nav link is hidden on `/my-account` so the adult account surface does not jump directly into the active child's library outside the child card **Play** action. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell. Route-level loading skeletons for `/my-games` and `/games/[id]` use the same polished app-card chrome as their loaded screens.
 
 - Layout: `app/(app)/layout.tsx`
 - Header: `components/AppShellHeader.tsx`
+- Primary nav (client island): `components/AppShellPrimaryNav.tsx`
 - Account menu (client island): `components/UserMenu.tsx`
 - Sign-out action (layout-scoped server action): `app/(app)/actions.ts`
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/app-shell.spec.ts` — asserts the header banner with logo + wordmark renders on `/my-account` and `/my-games`.
+- E2E: `npx playwright test tests/e2e/app-shell.spec.ts` — asserts the header banner with logo + wordmark renders on `/my-account` and `/my-games`, and that `/my-account` hides the primary **My Games** nav link while preserving the child card **Play** path.
 - Manual: protected pages should show the static Bricolage Grotesque header wordmark; the animated "I am a Future Maker" wordmark remains limited to auth branding surfaces.
 
 ### `/my-account` (parent account hub)
