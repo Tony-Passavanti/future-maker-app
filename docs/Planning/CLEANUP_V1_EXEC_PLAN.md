@@ -18,6 +18,7 @@ The work uses a long-running integration branch named `feat/cleanup-v1`. Each cl
 - [x] (2026-07-03 00:00 EDT) Completed S2 implementation locally: red tests proved the delete helper and card control were missing, then green tests verified active-child deletion, another-child rejection, V1 document cascade cleanup, and the confirmed `/my-games` delete flow.
 - [x] (2026-07-03 00:00 EDT) Completed S3 implementation locally: red E2E proved the primary `My Games` nav appeared on `/my-account`, then green E2E verified the nav link is hidden there while the child card `Play` link and `/my-games` primary nav remain.
 - [x] (2026-07-03 00:00 EDT) Completed S4 implementation locally: red component coverage proved the redundant Chatty mini-header rendered, then green coverage verified the panel keeps the empty-state guidance without the repeated adjacent header copy.
+- [x] (2026-07-03 10:25 EDT) Merged S1, S2, S3, and S4 slice PRs into `feat/cleanup-v1` after local review, GitHub reviewer polling, and clean reviewer results.
 - [ ] Open the final PR from `feat/cleanup-v1` to `main`, complete the GitHub review loop, and leave it unmerged.
 
 ## Parallelization Plan
@@ -102,7 +103,7 @@ Final integration step: after S1 through S4 are merged into `feat/cleanup-v1`, o
 
 ## Outcomes & Retrospective
 
-No implementation slices have completed yet.
+All four planned cleanup slices have merged into `feat/cleanup-v1`. Full-screen Pixi play mode now scales to the available overlay size, `/my-games` has a confirmed project delete flow scoped to the active child, `/my-account` hides the primary `My Games` header link while preserving the child card `Play` action, and the V1 Chatty rail no longer repeats a second adjacent Chatty guidance header. The main implementation lesson was that the small cleanup issues still benefited from one-slice PR boundaries because each change touched shared UI or shared product documentation.
 
 ## Context and Orientation
 
@@ -189,4 +190,13 @@ Do not use destructive git commands such as `git reset --hard`, `git checkout --
 
 ## Artifacts and Notes
 
-The final implementation PRs should include red and green test output in their PR bodies according to `.github/pull_request_template.md`. Keep this section updated with important transcripts, reviewer findings, and final PR links as work proceeds.
+Slice PRs:
+
+- S1 full-screen play viewport: https://github.com/Tony-Passavanti/future-maker-app/pull/204
+- S2 delete games from `/my-games`: https://github.com/Tony-Passavanti/future-maker-app/pull/205
+- S3 adult account navigation cleanup: https://github.com/Tony-Passavanti/future-maker-app/pull/206
+- S4 redundant Chatty messaging removal: https://github.com/Tony-Passavanti/future-maker-app/pull/207
+
+The final implementation PRs include red and green test output in their PR bodies according to `.github/pull_request_template.md`. Each non-documentation slice received local pre-commit review and GitHub PR code reviewer polling before squash-merge into `feat/cleanup-v1`.
+
+Revision note: on 2026-07-03, this plan was updated after S4 merged to record that the slice PRs landed, replace the stale retrospective placeholder, and add durable PR links before opening the final integration PR to `main`.
