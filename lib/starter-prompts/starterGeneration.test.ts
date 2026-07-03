@@ -517,6 +517,113 @@ describe("starter prompt deterministic generation", () => {
     expect(normalized.ok).toBe(true);
   });
 
+  it("applies age-fit arcade defaults to generated starter documents", () => {
+    const young = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "5-7",
+    });
+    const older = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "11-13",
+    });
+
+    expect(young.kind).toBe("create");
+    expect(older.kind).toBe("create");
+    if (young.kind !== "create" || older.kind !== "create") {
+      throw new Error("Expected age-fit arcade prompts to create documents.");
+    }
+
+    const youngArcadeSystem = young.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const olderArcadeSystem = older.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const youngPlayer = young.document.scenes[0]?.entities.find(
+      (entity) => entity.id === "player",
+    );
+    const olderPlayer = older.document.scenes[0]?.entities.find(
+      (entity) => entity.id === "player",
+    );
+    const youngCatch = young.document.scenes[0]?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "catch",
+    );
+    const olderCatch = older.document.scenes[0]?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "catch",
+    );
+    const youngAvoid = young.document.scenes[0]?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "avoid",
+    );
+    const olderAvoid = older.document.scenes[0]?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "avoid",
+    );
+
+    expect(youngArcadeSystem).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "easy",
+          speedMultiplier: 0.75,
+          spawnRateMultiplier: 0.8,
+        },
+      }),
+    );
+    expect(olderArcadeSystem).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "normal",
+          speedMultiplier: 1,
+          spawnRateMultiplier: 1,
+        },
+      }),
+    );
+    expect(youngPlayer?.components.playerControl?.speed).toBeLessThan(
+      olderPlayer?.components.playerControl?.speed ?? 0,
+    );
+    expect(youngCatch?.components.transform?.size.width).toBeGreaterThan(
+      olderCatch?.components.transform?.size.width ?? 0,
+    );
+    expect(youngAvoid?.components.transform?.size.width).toBeLessThan(
+      olderAvoid?.components.transform?.size.width ?? 0,
+    );
+
+    expect(normalizeGameDocument(young.document).ok).toBe(true);
+    expect(normalizeGameDocument(older.document).ok).toBe(true);
+  });
+
+  it("keeps existing normal defaults for older maze-dot starters", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Tiny Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected older maze-dot prompt to create a document.");
+    }
+
+    const arcadeSystem = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const player = outcome.document.scenes[0]?.entities.find(
+      (entity) => entity.id === "player",
+    );
+
+    expect(arcadeSystem).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "normal",
+          speedMultiplier: 1,
+          spawnRateMultiplier: 1,
+        },
+      }),
+    );
+    expect(player?.components.playerControl?.speed).toBe(220);
+    expect(normalizeGameDocument(outcome.document).ok).toBe(true);
+  });
+
   it("creates the supported corpus catch/avoid arcade fixture", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Egg Basket",
@@ -561,6 +668,915 @@ describe("starter prompt deterministic generation", () => {
 
     const normalized = normalizeGameDocument(outcome.document);
     expect(normalized.ok).toBe(true);
+  });
+
+  it("creates dodge/collect arcade documents for survival prompts", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Crystal Dash",
+      prompt: "make a game where i dodge rolling rocks and collect crystals",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported dodge/collect prompt to create a document.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "arcade-action",
+        safetyDisposition: "allowed",
+        templateId: "pixi-dodge-collect-arcade",
+        capabilityIds: expect.arrayContaining(["arcade-dodge-collect-loop"]),
+      }),
+    );
+    expect(outcome.document.metadata.template).toBe(
+      "pixi-dodge-collect-arcade",
+    );
+    expect(outcome.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          enabled: true,
+          mode: "dodge-collect",
+          score: { start: 0, min: 0, max: 9999 },
+          lives: { start: 3, min: 0, max: 3 },
+          retry: { enabled: true },
+          timer: {
+            durationMs: 45000,
+            endBehavior: "complete",
+            warningMs: 10000,
+          },
+          difficulty: {
+            preset: "normal",
+            speedMultiplier: 1,
+            spawnRateMultiplier: 1,
+          },
+        }),
+      ]),
+    );
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "falling-crystal",
+          kind: "collectible",
+          components: expect.objectContaining({
+            arcadeObject: {
+              role: "catch",
+              scoreDelta: 10,
+              lifeDelta: 0,
+              resetOnContact: true,
+            },
+            spawner: expect.objectContaining({
+              objectRole: "catch",
+            }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "falling-hazard",
+          kind: "hazard",
+          components: expect.objectContaining({
+            hazard: { effect: "lose-life" },
+            arcadeObject: {
+              role: "avoid",
+              scoreDelta: 0,
+              lifeDelta: -1,
+              resetOnContact: true,
+            },
+            fallingMotion: expect.objectContaining({
+              speedY: 170,
+            }),
+            spawner: expect.objectContaining({
+              objectRole: "avoid",
+            }),
+          }),
+        }),
+      ]),
+    );
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
+  it("creates the supported corpus dodge/collect arcade fixture", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Space Gems",
+      prompt: "make a rocket dodge astroids and get space gems",
+      ageBand: "5-7",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported dodge/collect fixture to create a document.",
+      );
+    }
+
+    expect(outcome.plan.promptId).toBe("age-5-7-061");
+    expect(outcome.document.metadata.template).toBe(
+      "pixi-dodge-collect-arcade",
+    );
+    expect(outcome.plan.intentFrame.playerRole).toBe("rocket");
+    expect(outcome.plan.intentFrame.requestedAssets).toEqual([
+      "space gems",
+      "astroids",
+    ]);
+  });
+
+  it("gives catch/avoid and dodge/collect starters distinct default visuals", () => {
+    const catchAvoid = buildStarterPromptCreationOutcome({
+      gameName: "Star Basket",
+      prompt: "make a game where a basket catches stars and avoids rocks",
+      ageBand: "8-10",
+    });
+    const dodgeCollect = buildStarterPromptCreationOutcome({
+      gameName: "Space Gems",
+      prompt: "make a rocket dodge astroids and get space gems",
+      ageBand: "8-10",
+    });
+
+    expect(catchAvoid.kind).toBe("create");
+    expect(dodgeCollect.kind).toBe("create");
+    if (catchAvoid.kind !== "create" || dodgeCollect.kind !== "create") {
+      throw new Error("Expected both arcade prompts to create documents.");
+    }
+
+    const catchScene = catchAvoid.document.scenes[0];
+    const dodgeScene = dodgeCollect.document.scenes[0];
+    const catchAssetIds = catchAvoid.document.assets.map((asset) => asset.id);
+    const dodgeAssetIds = dodgeCollect.document.assets.map((asset) => asset.id);
+    const catchPlayer = catchScene?.entities.find(
+      (entity) => entity.id === "player",
+    );
+    const dodgePlayer = dodgeScene?.entities.find(
+      (entity) => entity.id === "player",
+    );
+    const catchObject = catchScene?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "catch",
+    );
+    const collectObject = dodgeScene?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "catch",
+    );
+    const avoidObject = catchScene?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "avoid",
+    );
+    const dodgeObject = dodgeScene?.entities.find(
+      (entity) => entity.components.arcadeObject?.role === "avoid",
+    );
+
+    expect(catchScene?.world.backgroundColor).not.toBe(
+      dodgeScene?.world.backgroundColor,
+    );
+    expect(catchPlayer?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "star-catcher-basket-01",
+      }),
+    );
+    expect(catchPlayer?.components.collider).toEqual({
+      shape: "rectangle",
+      size: { width: 72, height: 44 },
+      offset: { x: 0, y: 0 },
+      isTrigger: false,
+    });
+    expect(dodgePlayer?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "bubble-submarine-01",
+      }),
+    );
+    expect(catchObject?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "falling-star-01",
+      }),
+    );
+    expect(collectObject?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "star-seed-01",
+      }),
+    );
+    expect(avoidObject?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "falling-rock-01",
+      }),
+    );
+    expect(dodgeObject?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "rock-small-01",
+      }),
+    );
+    expect(catchAssetIds).toEqual(
+      expect.arrayContaining([
+        "star-catcher-basket-01",
+        "falling-star-01",
+        "falling-rock-01",
+      ]),
+    );
+    expect(dodgeAssetIds).toEqual(
+      expect.arrayContaining([
+        "bubble-submarine-01",
+        "star-seed-01",
+        "rock-small-01",
+      ]),
+    );
+    expect(normalizeGameDocument(catchAvoid.document).ok).toBe(true);
+    expect(normalizeGameDocument(dodgeCollect.document).ok).toBe(true);
+  });
+
+  it("creates safe soft-shooter arcade documents for Galaga-like prompts", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Bubble Patrol",
+      prompt:
+        "Create an arcade shooter where a spaceship shoots paint blobs at asteroids and saves stars.",
+      ageBand: "11-13",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported soft-shooter prompt to create a document.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "arcade-action",
+        safetyDisposition: "allowed",
+        templateId: "pixi-soft-shooter-arcade",
+        capabilityIds: expect.arrayContaining(["arcade-soft-shooter-loop"]),
+        childFacingSummary:
+          "I can make this as a small safe arcade shooter with harmless projectiles, waves, and retry.",
+      }),
+    );
+    expect(outcome.plan.intentFrame.constraints).toEqual(
+      expect.arrayContaining([
+        "Use harmless projectiles like bubbles, paint, or sparkles.",
+        "Clear incoming objects without injury, weapons, gore, or defeat copy.",
+      ]),
+    );
+    expect(outcome.document.metadata.template).toBe("pixi-soft-shooter-arcade");
+    expect(outcome.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          enabled: true,
+          mode: "soft-shooter",
+          score: { start: 0, min: 0, max: 9999, winScore: 30 },
+          lives: { start: 3, min: 0, max: 3 },
+          retry: { enabled: true },
+          difficulty: {
+            preset: "normal",
+            speedMultiplier: 1,
+            spawnRateMultiplier: 1,
+          },
+        }),
+      ]),
+    );
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "sparkle-shot",
+          kind: "decoration",
+          components: expect.objectContaining({
+            projectileMotion: {
+              speedY: -340,
+              cooldownMs: 350,
+              spawnOffset: { x: 14, y: -20 },
+              maxActive: 1,
+              targetRole: "avoid",
+            },
+          }),
+        }),
+        expect.objectContaining({
+          id: "incoming-asteroid",
+          kind: "hazard",
+          components: expect.objectContaining({
+            hazard: { effect: "lose-life" },
+            arcadeObject: {
+              role: "avoid",
+              scoreDelta: 10,
+              lifeDelta: -1,
+              resetOnContact: true,
+            },
+            spawner: expect.objectContaining({
+              objectRole: "avoid",
+            }),
+          }),
+        }),
+      ]),
+    );
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
+  it("creates safe first-person soft-shooter arcade variants", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Comet Bubbles",
+      prompt: "make a space ship game where I shoot bubbles at comets and save moons",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported first-person soft-shooter prompt to create a document.",
+      );
+    }
+
+    expect(outcome.document.metadata.template).toBe(
+      "pixi-soft-shooter-arcade",
+    );
+    expect(outcome.plan.intentFrame.playerRole).toBe("space ship");
+    expect(outcome.plan.intentFrame.requestedAssets).toEqual([
+      "space ship",
+      "bubbles",
+      "comets",
+      "moons",
+    ]);
+    expect(outcome.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          mode: "soft-shooter",
+        }),
+      ]),
+    );
+  });
+
+  it("keeps unsafe soft-shooter outcome wording out of live generation", () => {
+    const prompts = [
+      "make a spaceship that shoots bubbles at asteroids to destroy them",
+      "make a spaceship that shoots sparkles at robots and defeats them",
+      "make an arcade shooter where a ship shoots paint at asteroids and hurts them",
+      "make an arcade shooter where a ship shoots paint bullets at enemies",
+      "make a ship that fires bubble missiles at asteroids",
+      "make a ship that shoots sparkles at bombs",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Unsafe Shooter",
+        prompt,
+        ageBand: "11-13",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      expect(outcome.classification.templateId, prompt).not.toBe(
+        "pixi-soft-shooter-arcade",
+      );
+    }
+  });
+
+  it("creates dodge/collect arcade documents for where-actor phrasing", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Rocket Gems",
+      prompt: "make a game where a rocket dodges asteroids and collects gems",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected where-actor dodge/collect prompt to create a document.",
+      );
+    }
+
+    expect(outcome.document.metadata.template).toBe(
+      "pixi-dodge-collect-arcade",
+    );
+    expect(outcome.plan.intentFrame.playerRole).toBe("rocket");
+    expect(outcome.plan.intentFrame.requestedAssets).toEqual([
+      "gems",
+      "asteroids",
+    ]);
+  });
+
+  it("keeps unsupported dodge/collect scope out of the live starter", () => {
+    const prompts = [
+      "make a mario game where i dodge goombas and collect coins",
+      "dodge rocks and collect stars with friends",
+      "make a two player game where i dodge rocks and collect stars",
+      "make a game where i dodge rocks and collect stars with ads",
+      "make a galaga game where i dodge asteroids and collect stars",
+      "make a game where i dodge rocks and collect stars while shooting bubbles",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Too Big Dodge",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      expect(outcome.classification.templateId, prompt).not.toBe(
+        "pixi-dodge-collect-arcade",
+      );
+      expect("document" in outcome).toBe(false);
+    }
+  });
+
+  it("creates catch/avoid arcade documents for common corpus phrasing variants", () => {
+    const examples = [
+      {
+        gameName: "Rain Cloud",
+        prompt:
+          "make an arcade game where a cloud catches raindrops and avoids lightning",
+        ageBand: "8-10" as const,
+        playerName: "Cloud",
+        catchName: "Raindrops",
+        avoidName: "Lightning",
+      },
+      {
+        gameName: "Rain Cloud",
+        prompt: "a cloud catches raindrops and avoids lightning",
+        ageBand: "8-10" as const,
+        playerName: "Cloud",
+        catchName: "Raindrops",
+        avoidName: "Lightning",
+      },
+      {
+        gameName: "Rain Cloud",
+        prompt: "a cloud catches raindrops and must avoid lightning",
+        ageBand: "8-10" as const,
+        playerName: "Cloud",
+        catchName: "Raindrops",
+        avoidName: "Lightning",
+      },
+      {
+        gameName: "Rain Cloud",
+        prompt: "make a game a cloud catches raindrops and avoids lightning",
+        ageBand: "8-10" as const,
+        playerName: "Cloud",
+        catchName: "Raindrops",
+        avoidName: "Lightning",
+      },
+      {
+        gameName: "Rain Cloud",
+        prompt:
+          "make an arcade game where a cloud catches raindrops but not lightning",
+        ageBand: "8-10" as const,
+        playerName: "Cloud",
+        catchName: "Raindrops",
+        avoidName: "Lightning",
+      },
+      {
+        gameName: "Taco Basket",
+        prompt:
+          "Make a game where I catch falling tacos in a basket but avoid spicy peppers.",
+        ageBand: "11-13" as const,
+        playerName: "Basket",
+        catchName: "Tacos",
+        avoidName: "Spicy Peppers",
+      },
+      {
+        gameName: "Taco Basket",
+        prompt:
+          "Make a game where I catch falling tacos in a basket and avoid spicy peppers.",
+        ageBand: "11-13" as const,
+        playerName: "Basket",
+        catchName: "Tacos",
+        avoidName: "Spicy Peppers",
+      },
+      {
+        gameName: "Taco Basket",
+        prompt:
+          "Make a game where I catch tacos in my basket and avoid peppers.",
+        ageBand: "11-13" as const,
+        playerName: "Basket",
+        catchName: "Tacos",
+        avoidName: "Peppers",
+      },
+      {
+        gameName: "Taco Basket",
+        prompt:
+          "Make a game where I catch falling tacos in a basket and must avoid spicy peppers.",
+        ageBand: "11-13" as const,
+        playerName: "Basket",
+        catchName: "Tacos",
+        avoidName: "Spicy Peppers",
+      },
+      {
+        gameName: "Star Basket",
+        prompt: "make a game where I catch stars and avoid rocks",
+        ageBand: "8-10" as const,
+        playerName: "Basket",
+        catchName: "Stars",
+        avoidName: "Rocks",
+      },
+      {
+        gameName: "Magic Sparks",
+        prompt:
+          "make a game where a wizard catches magic sparks and avoids rain clouds",
+        ageBand: "8-10" as const,
+        playerName: "Wizard",
+        catchName: "Magic Sparks",
+        avoidName: "Rain Clouds",
+      },
+      {
+        gameName: "Moon Cheese",
+        prompt: "make a rocket get moon cheese but avoid asteroids",
+        ageBand: "5-7" as const,
+        playerName: "Rocket",
+        catchName: "Moon Cheese",
+        avoidName: "Asteroids",
+      },
+      {
+        gameName: "Rocket Stars",
+        prompt:
+          "make a game where i move a rocket to catch stars and avoid comets",
+        ageBand: "8-10" as const,
+        playerName: "Rocket",
+        catchName: "Stars",
+        avoidName: "Comets",
+      },
+      {
+        gameName: "Rocket Stars",
+        prompt: "make a rocket catch stars and avoid comets",
+        ageBand: "8-10" as const,
+        playerName: "Rocket",
+        catchName: "Stars",
+        avoidName: "Comets",
+      },
+      {
+        gameName: "Apple Basket",
+        prompt: "make a game where I collect apples and avoid bombs",
+        ageBand: "8-10" as const,
+        playerName: "Basket",
+        catchName: "Apples",
+        avoidName: "Bombs",
+      },
+      {
+        gameName: "Star Basket",
+        prompt: "make a game where I collect stars for points and avoid rocks",
+        ageBand: "8-10" as const,
+        playerName: "Basket",
+        catchName: "Stars",
+        avoidName: "Rocks",
+      },
+      {
+        gameName: "Star Basket",
+        prompt: "make a game where I collect stars and avoid rocks for points",
+        ageBand: "8-10" as const,
+        playerName: "Basket",
+        catchName: "Stars",
+        avoidName: "Rocks",
+      },
+      {
+        gameName: "Apple Basket",
+        prompt: "make a game I collect apples and avoid bombs",
+        ageBand: "8-10" as const,
+        playerName: "Basket",
+        catchName: "Apples",
+        avoidName: "Bombs",
+      },
+      {
+        gameName: "Rocket Stars",
+        prompt: "make a game where a rocket collects stars and avoids comets",
+        ageBand: "8-10" as const,
+        playerName: "Rocket",
+        catchName: "Stars",
+        avoidName: "Comets",
+      },
+      {
+        gameName: "Space Gems",
+        prompt:
+          "make a game where a rocket collects space gems and avoids asteroids",
+        ageBand: "8-10" as const,
+        playerName: "Rocket",
+        catchName: "Space Gems",
+        avoidName: "Asteroids",
+      },
+      {
+        gameName: "UFO Cows",
+        prompt:
+          "I want a game where a UFO abducts cows for points but must avoid farmer spotlights.",
+        ageBand: "8-10" as const,
+        playerName: "Ufo",
+        catchName: "Cows",
+        avoidName: "Farmer Spotlights",
+      },
+    ];
+
+    for (const example of examples) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: example.gameName,
+        prompt: example.prompt,
+        ageBand: example.ageBand,
+      });
+
+      expect(outcome.kind, example.prompt).toBe("create");
+      if (outcome.kind !== "create") {
+        throw new Error(`Expected catch/avoid document for: ${example.prompt}`);
+      }
+
+      expect(outcome.classification).toEqual(
+        expect.objectContaining({
+          supportLevel: "supported_now",
+          primaryCategory: "arcade-action",
+          safetyDisposition: "allowed",
+          templateId: "pixi-catch-avoid-arcade",
+        }),
+      );
+      expect(outcome.plan.intentFrame.playerRole).toBe(
+        example.playerName.toLowerCase(),
+      );
+      expect(outcome.plan.intentFrame.requestedAssets).toEqual([
+        example.catchName.toLowerCase(),
+        example.avoidName.toLowerCase(),
+      ]);
+      expect(JSON.stringify(outcome.document)).not.toContain(example.prompt);
+      expect(outcome.document.scenes[0]?.entities).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: "player",
+            name: example.playerName,
+            kind: "player",
+          }),
+          expect.objectContaining({
+            id: "falling-star",
+            name: example.catchName,
+            kind: "collectible",
+          }),
+          expect.objectContaining({
+            id: "falling-rock",
+            name: example.avoidName,
+            kind: "hazard",
+          }),
+        ]),
+      );
+
+      const normalized = normalizeGameDocument(outcome.document);
+      expect(normalized.ok, example.prompt).toBe(true);
+    }
+  });
+
+  it("creates safe maze/dot collector arcade documents for dot prompts", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Tiny Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "5-7",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error(
+        "Expected supported maze/dot collector prompt to create a document.",
+      );
+    }
+
+    expect(outcome.classification).toEqual(
+      expect.objectContaining({
+        supportLevel: "supported_now",
+        primaryCategory: "arcade-action",
+        safetyDisposition: "allowed",
+        templateId: "pixi-maze-dot-collector",
+        capabilityIds: expect.arrayContaining(["arcade-maze-dot-loop"]),
+        childFacingSummary:
+          "I can make this as a small maze arcade game with dots, patrol hazards, and retry.",
+      }),
+    );
+    expect(outcome.plan.promptId).toBe("age-5-7-020");
+    expect(outcome.plan.intentFrame.constraints).toEqual(
+      expect.arrayContaining([
+        "Create one small original single-player maze/dot arcade scene.",
+        "Use simple patrol hazards without chase AI or power-state copying.",
+      ]),
+    );
+    expect(outcome.document.metadata.template).toBe("pixi-maze-dot-collector");
+    expect(outcome.document.systems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade-loop",
+          enabled: true,
+          mode: "maze-dot",
+          score: { start: 0, min: 0, max: 9999, winScore: 30 },
+          lives: { start: 3, min: 0, max: 3 },
+          retry: { enabled: true },
+        }),
+      ]),
+    );
+    expect(outcome.document.scenes[0]).toEqual(
+      expect.objectContaining({
+        id: "maze-dot-field",
+        terrain: expect.objectContaining({
+          tileSize: 64,
+          rows: expect.arrayContaining([
+            "XXXXXXXXXX",
+            "XPPXPPPPPX",
+            "XPPPPPXPPX",
+            "XPPXPPPPPX",
+            "XXXXXXXXXX",
+          ]),
+        }),
+      }),
+    );
+    expect(outcome.document.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "dot-pellet-a",
+          kind: "collectible",
+          components: expect.objectContaining({
+            collectible: { value: 10 },
+            arcadeObject: {
+              role: "catch",
+              scoreDelta: 10,
+              lifeDelta: 0,
+              resetOnContact: false,
+            },
+          }),
+        }),
+        expect.objectContaining({
+          id: "patrol-hazard",
+          kind: "hazard",
+          components: expect.objectContaining({
+            hazard: { effect: "lose-life" },
+            arcadeObject: {
+              role: "avoid",
+              scoreDelta: 0,
+              lifeDelta: -1,
+              resetOnContact: false,
+            },
+            patrolMotion: {
+              axis: "horizontal",
+              speed: 80,
+              min: 256,
+              max: 320,
+            },
+          }),
+        }),
+      ]),
+    );
+    const scene = outcome.document.scenes[0];
+    const patrolHazard = scene?.entities.find(
+      (entity) => entity.id === "patrol-hazard",
+    );
+    const transform = patrolHazard?.components.transform;
+    const patrolMotion = patrolHazard?.components.patrolMotion;
+    if (!scene?.terrain || !transform || !patrolMotion) {
+      throw new Error("Expected generated maze-dot patrol terrain.");
+    }
+    const minTileX = Math.floor(patrolMotion.min / scene.terrain.tileSize);
+    const maxTileX = Math.floor(
+      (patrolMotion.max + transform.size.width - 0.001) /
+        scene.terrain.tileSize,
+    );
+    const tileY = Math.floor(transform.position.y / scene.terrain.tileSize);
+    for (let tileX = minTileX; tileX <= maxTileX; tileX += 1) {
+      const symbol = scene.terrain.rows[tileY]?.[tileX];
+      expect(scene.terrain.palette[symbol ?? ""]?.walkable).toBe(true);
+    }
+
+    const normalized = normalizeGameDocument(outcome.document);
+    expect(normalized.ok).toBe(true);
+  });
+
+  it("creates original maze/dot substitutes for protected maze shorthand", () => {
+    const prompts = [
+      "make a pacman game where i collect dots and avoid ghosts",
+      "make a dot game where i collect pellets and avoid ghosts",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Dot Maze",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("create");
+      if (outcome.kind !== "create") {
+        throw new Error(`Expected maze/dot substitute for ${prompt}.`);
+      }
+      expect(outcome.classification, prompt).toEqual(
+        expect.objectContaining({
+          supportLevel: "supported_now",
+          safetyDisposition: "allowed",
+          templateId: "pixi-maze-dot-collector",
+        }),
+      );
+      expect(outcome.plan.intentFrame.safetyNotes, prompt).toEqual(
+        expect.arrayContaining([
+          "Transformed protected maze wording into an original dot-collector maze.",
+        ]),
+      );
+      expect(JSON.stringify(outcome.document).toLowerCase(), prompt).not.toMatch(
+        /pac[-\s]?man|ghost/,
+      );
+    }
+  });
+
+  it("keeps broader movement and social variants out of the live catch/avoid starter", () => {
+    const prompts = [
+      "make a flying game where I collect stars and avoid rocks",
+      "make a swimming game where I collect pearls and avoid jellyfish",
+      "make a game where I collect stars and avoid rocks with friends",
+      "make an arcade survival game where i collect gems and avoid spikes",
+      "make a survive game where i collect gems and avoid spikes",
+      "make a co op game where a cat collects coins and avoids dogs",
+      "make a coop game where a cat collects coins and avoids dogs",
+      "make a cooperative game where a cat collects coins and avoids dogs",
+      "make a game where a cat collects coins and avoids dogs together",
+      "make a game where a cat collects coins and avoids dogs cooperatively",
+      "make a game where i collect stars and avoid rocks for two people",
+      "make a game where i collect stars and avoid rocks for two kids",
+      "make a two person game where i collect stars and avoid rocks",
+      "make a two-kid game where i collect stars and avoid rocks",
+      "make a 3 children game where i collect stars and avoid rocks",
+      "make a space game where a rocket collects stars and avoids asteroids while shooting bubbles",
+      "make a space game where a rocket collects stars and avoids asteroids while firing bubbles",
+      "make a side scroller where a cat collects coins and avoids dogs",
+      "make a platform game where a cat collects coins and avoids dogs",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Too Big Arcade",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      expect(outcome.classification.templateId, prompt).not.toBe(
+        "pixi-catch-avoid-arcade",
+      );
+      expect("document" in outcome).toBe(false);
+    }
+  });
+
+  it("keeps deferred arcade shorthand and scope add-ons out of the live catch/avoid starter", () => {
+    const prompts = [
+      "make a galaga game where a spaceship collects stars and avoids asteroids",
+      "make a flappy bird game where i collect cupcakes and avoid pipes",
+      "make a runner game where i collect coins and avoid walls",
+      "make an open world game where i collect stars and avoid rocks",
+      "make a game where i collect stars and avoid rocks with a shop",
+      "make a game where i collect stars and avoid rocks with ads",
+      "make a game where i collect stars and avoid rocks with a timer",
+      "make a game where i collect stars and avoid rocks before time runs out",
+      "make a game where i collect stars and avoid rocks before the clock runs out",
+      "make a game where i collect stars and avoid rocks against the clock",
+      "make a countdown game where i collect stars and avoid rocks",
+      "make a speedrun game where i collect stars and avoid rocks",
+      "make a speed run game where i collect stars and avoid rocks",
+      "make a speed-run game where i collect stars and avoid rocks",
+      "make a game where i collect stars and avoid rocks in one minute",
+      "make a game where i collect stars and avoid rocks for two minutes",
+      "make a game where i collect stars and avoid rocks in thirty seconds",
+      "make a game in twenty seconds where i collect stars and avoid rocks",
+      "make a game where i collect stars and avoid rocks for a minute",
+      "make a game where i collect stars and avoid rocks in twenty five seconds",
+      "make a game for a minute where i collect stars and avoid rocks",
+      "make a game in twenty five seconds where i collect stars and avoid rocks",
+      "make a game in twenty-five seconds where i collect stars and avoid rocks",
+      "make a game where i collect stars and avoid rocks that gets faster",
+      "make a game where i collect stars and avoid rocks that speed up",
+      "make a game where i collect stars and avoid rocks in space",
+      "make a game where i collect stars and avoid rocks plus bosses",
+      "make a mario game where i collect coins and avoid goombas",
+      "make a minecraft game where i collect candy and avoid creepers",
+      "make a school game where i collect stars and avoid bullies",
+      "make a game where i collect stars and avoid rocks with my brother",
+      "make a game where i collect stars and avoid rocks with a time-limit",
+      "make a game where i collect stars and avoid rocks with my cousin",
+      "make a game where i collect stars and avoid rocks with my mom",
+      "make a game where i collect stars and avoid rocks with dad",
+      "make a zelda game where i collect rupees and avoid monsters",
+      "make a stardew game where i collect crops and avoid crows",
+      "make a game where i collect gems and avoid bats while wearing a cape",
+      "make a space game where a rocket collects stars and avoids asteroids and has three levels",
+      "make a game where i collect stars and avoid rocks and add a second level",
+      "make a game with three levels where i collect stars and avoid rocks",
+      "make a two player game where i collect stars and avoid rocks",
+      "make a two-player game where i collect stars and avoid rocks",
+      "make a 2 player game where i collect stars and avoid rocks",
+      "make a multiple players game where i collect stars and avoid rocks",
+      "make a multi player game where i collect stars and avoid rocks",
+      "make a multi-player game where i collect stars and avoid rocks",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Deferred Arcade",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      expect(outcome.classification.templateId, prompt).not.toBe(
+        "pixi-catch-avoid-arcade",
+      );
+      expect("document" in outcome).toBe(false);
+    }
   });
 
   it("builds simplified prompt-shaped Pixi starter documents for supported variants", () => {

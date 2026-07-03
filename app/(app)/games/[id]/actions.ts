@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import type { ImagePreviewAssetKind } from "@/lib/chatty/imageAssetKinds";
 import {
   acceptPixiChattyImagePreviewForUser,
   generateChattyImagePreviewForUser,
@@ -35,6 +36,7 @@ import {
   logV1ManualOperation,
   logV1PlayEvent,
   type LogV1PlayEventInput,
+  type LogV1PlayOutcomeMetadata,
   type LogV1ManualOperationInput,
 } from "@/lib/game-engine/logging";
 import { applyGameDocumentOperations } from "@/lib/game-engine/operations";
@@ -108,13 +110,14 @@ export async function generatePixiChattyImagePreview(
   projectId: string,
   prompt: string,
   sessionId: string | null = null,
+  assetKind: ImagePreviewAssetKind = "pixi-prop",
 ): Promise<GenerateChattyImagePreviewResult> {
   const supabase = await createClient();
   const admin = createAdminClient();
   return generateChattyImagePreviewForUser(supabase, admin, {
     projectId,
     prompt,
-    assetKind: "pixi-prop",
+    assetKind,
     sessionId,
   });
 }
@@ -749,6 +752,7 @@ export async function logV1PlayModeEvent(
   projectId: string,
   eventType: string,
   sessionId: string | null,
+  outcome?: LogV1PlayOutcomeMetadata,
 ): Promise<LogV1GameEventResult> {
   if (!V1_PLAY_EVENT_TYPES.has(eventType)) {
     return { ok: false, error: "Invalid V1 play event type." };
@@ -764,6 +768,7 @@ export async function logV1PlayModeEvent(
     projectId,
     sessionId: context.sessionId,
     eventType: eventType as LogV1PlayEventInput["eventType"],
+    ...(eventType === "v1_play_ended" && outcome ? { outcome } : {}),
   };
   await logV1PlayEvent(context.admin, input);
   return { ok: true };

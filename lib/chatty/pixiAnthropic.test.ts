@@ -191,6 +191,208 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps arcade object label requests to bounded Pixi domain operations", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Make the stars be cupcakes.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I renamed the catch objects to Cupcakes.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Cupcakes",
+          },
+        ],
+      },
+    });
+  });
+
+  it("maps score-adjacent visual label requests to arcade object labels", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Make the stars be many points of light.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I renamed the catch objects to Many Points Of Light.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Many Points Of Light",
+          },
+        ],
+      },
+    });
+
+    const scoresResult = await fakePixiChattyModelClient({
+      prompt: "Make the stars be musical scores for piano.",
+      document: outcome.document,
+    });
+
+    expect(scoresResult).toEqual({
+      kind: "operations",
+      reply: "I renamed the catch objects to Musical Scores For Piano.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Musical Scores For Piano",
+          },
+        ],
+      },
+    });
+  });
+
+  it("declines arcade object score requests instead of renaming labels", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be worth ten points each.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be worth 10 points each.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be worth lots of points.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be 10 points in the game.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be 10 points when caught.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make stars be 10 points on hit.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+
+    for (const prompt of [
+      "Make stars be worth the most points.",
+      "Make stars be worth five points per catch.",
+      "Make stars be worth maximum points.",
+      "Make stars be worth bonus points.",
+      "Make stars be worth twice as many points.",
+    ]) {
+      await expect(
+        fakePixiChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "decline",
+        reply: "Sorry, I can't do that quite yet!",
+      });
+    }
+  });
+
+  it("declines arcade object gameplay-only labels", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    for (const prompt of [
+      "Make rocks be safer to avoid.",
+      "Make rocks be one hit.",
+      "Make stars be more common.",
+    ]) {
+      await expect(
+        fakePixiChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "decline",
+        reply: "Sorry, I can't do that quite yet!",
+      });
+    }
+  });
+
   it("maps a key-door quest request to a bounded Pixi domain operation", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Dragon Fire",
@@ -476,6 +678,30 @@ describe("fakePixiChattyModelClient", () => {
           {
             type: "change-player-avatar-from-catalog",
             aliases: ["girl avatar"],
+          },
+        ],
+      }),
+    ).toBe(true);
+  });
+
+  it("validates arcade object label tool calls", () => {
+    const ajv = new Ajv();
+    const validate = ajv.compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
+
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [{ type: "set-arcade-object-label" }],
+      }),
+    ).toBe(false);
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Cupcakes",
           },
         ],
       }),

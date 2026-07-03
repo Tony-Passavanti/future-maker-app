@@ -2043,6 +2043,17 @@ const cloneComponents = (
   ...(components.fallingMotion
     ? { fallingMotion: { ...components.fallingMotion } }
     : {}),
+  ...(components.projectileMotion
+    ? {
+        projectileMotion: {
+          ...components.projectileMotion,
+          spawnOffset: { ...components.projectileMotion.spawnOffset },
+        },
+      }
+    : {}),
+  ...(components.patrolMotion
+    ? { patrolMotion: { ...components.patrolMotion } }
+    : {}),
   ...(components.spawner
     ? {
         spawner: {

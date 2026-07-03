@@ -1831,6 +1831,156 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("accepts maze-dot patrol hazards", () => {
+    const document = createDefaultGameDocument();
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "maze-dot",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+        winScore: 30,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "maze-patrol-hazard",
+      name: "Maze Patrol Hazard",
+      kind: "hazard",
+      components: {
+        transform: {
+          position: { x: 160, y: 160 },
+          size: { width: 32, height: 32 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#f97316",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        hazard: { effect: "lose-life" },
+        arcadeObject: {
+          role: "avoid",
+          scoreDelta: 0,
+          lifeDelta: -1,
+          resetOnContact: false,
+        },
+        patrolMotion: {
+          axis: "horizontal",
+          speed: 80,
+          min: 128,
+          max: 320,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      result.document.scenes[0].entities.find(
+        (entity) => entity.id === "maze-patrol-hazard",
+      )?.components.patrolMotion,
+    ).toEqual({
+      axis: "horizontal",
+      speed: 80,
+      min: 128,
+      max: 320,
+    });
+  });
+
+  it("rejects patrol motion outside maze-dot arcade loops", () => {
+    const document = createDefaultGameDocument();
+    const appendedEntityIndex = document.scenes[0].entities.length;
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: {
+        start: 0,
+        min: 0,
+        max: 9999,
+      },
+      lives: {
+        start: 3,
+        min: 0,
+        max: 3,
+      },
+      retry: {
+        enabled: true,
+      },
+    });
+    document.scenes[0].entities.push({
+      id: "catch-patrol-hazard",
+      name: "Catch Patrol Hazard",
+      kind: "hazard",
+      components: {
+        transform: {
+          position: { x: 160, y: 160 },
+          size: { width: 32, height: 32 },
+          layer: 8,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#f97316",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        hazard: { effect: "lose-life" },
+        arcadeObject: {
+          role: "avoid",
+          scoreDelta: 0,
+          lifeDelta: -1,
+          resetOnContact: false,
+        },
+        patrolMotion: {
+          axis: "horizontal",
+          speed: 80,
+          min: 128,
+          max: 320,
+        },
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected patrol motion outside maze-dot mode to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "invalid_value",
+          path: `scenes[0].entities[${appendedEntityIndex}].components.patrolMotion`,
+        }),
+      ]),
+    );
+  });
+
   it("rejects arcade contact data without an enabled arcade loop system", () => {
     const document = createDefaultGameDocument();
     const appendedEntityIndex = document.scenes[0].entities.length;

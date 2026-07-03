@@ -36,6 +36,16 @@ export type LogV1PlayEventInput = {
   projectId: string;
   sessionId: string;
   eventType: "v1_play_started" | "v1_play_ended";
+  outcome?: LogV1PlayOutcomeMetadata;
+};
+
+export type LogV1PlayOutcomeMetadata = {
+  templateId: string;
+  completed: boolean;
+  retryCount: number;
+  finalScore: number | null;
+  livesRemaining: number | null;
+  elapsedMs: number;
 };
 
 export const logV1GameSave = (
@@ -97,11 +107,45 @@ export const logV1PlayEvent = (
     childProfileId: input.childProfileId,
     eventType: input.eventType,
     sessionId: input.sessionId,
-    payload: {
-      project_id: input.projectId,
-      engine: ENGINE_ID,
-    },
+    payload: buildV1PlayEventPayload(input),
   });
+
+export const buildV1PlayEventPayload = (
+  input: Pick<LogV1PlayEventInput, "eventType" | "outcome" | "projectId">,
+): Record<string, unknown> => {
+  const payload: Record<string, unknown> = {
+    project_id: input.projectId,
+    engine: ENGINE_ID,
+  };
+
+  if (input.eventType === "v1_play_ended" && input.outcome) {
+    payload.play_outcome = {
+      template_id: sanitizeTemplateId(input.outcome.templateId),
+      completed: input.outcome.completed === true,
+      retry_count: normalizeTelemetryInteger(input.outcome.retryCount, {
+        min: 0,
+        max: 999,
+      }),
+      final_score: normalizeNullableTelemetryInteger(input.outcome.finalScore, {
+        min: -999999,
+        max: 999999,
+      }),
+      lives_remaining: normalizeNullableTelemetryInteger(
+        input.outcome.livesRemaining,
+        {
+          min: 0,
+          max: 999,
+        },
+      ),
+      elapsed_ms: normalizeTelemetryInteger(input.outcome.elapsedMs, {
+        min: 0,
+        max: 24 * 60 * 60 * 1000,
+      }),
+    };
+  }
+
+  return payload;
+};
 
 export const summarizeGameDocumentOperation = (
   operation: GameDocumentOperation,
@@ -282,4 +326,53 @@ export const summarizeGameDocumentOperation = (
         background_color: operation.backgroundColor,
       };
   }
+};
+
+const sanitizeTemplateId = (templateId: string): string => {
+  const trimmed = typeof templateId === "string" ? templateId.trim() : "";
+  return SAFE_V1_PLAY_TEMPLATE_IDS.has(trimmed) ? trimmed : "unknown";
+};
+
+const SAFE_V1_PLAY_TEMPLATE_IDS = new Set([
+  "forest-crossing",
+  "pixi-catch-avoid-arcade",
+  "pixi-customization-room",
+  "pixi-dodge-collect-arcade",
+  "pixi-flappy-runner-arcade",
+  "pixi-key-door-story-puzzle",
+  "pixi-maze-dot-collector",
+  "pixi-physics-toy-arcade",
+  "pixi-soft-shooter-arcade",
+  "pixi-top-down-adventure",
+  "planned-arcade-loop",
+  "planned-customization-room",
+  "planned-management-room",
+  "planned-pet-room",
+  "planned-puzzle-room",
+  "planned-racing-loop",
+  "planned-rhythm-room",
+  "planned-safe-arena",
+  "planned-sandbox-room",
+]);
+
+const normalizeTelemetryInteger = (
+  value: number,
+  bounds: { min: number; max: number },
+): number => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return bounds.min;
+  }
+
+  return Math.min(bounds.max, Math.max(bounds.min, Math.round(value)));
+};
+
+const normalizeNullableTelemetryInteger = (
+  value: number | null,
+  bounds: { min: number; max: number },
+): number | null => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return null;
+  }
+
+  return normalizeTelemetryInteger(value, bounds);
 };

@@ -1,11 +1,11 @@
 import "server-only";
 
+import type { ImagePreviewAssetKind } from "@/lib/chatty/imageAssetKinds";
+
 export type GeneratedImagePreview = {
   imageDataUrl: string;
   revisedPrompt?: string;
 };
-
-export type ImagePreviewAssetKind = "character" | "pixi-prop";
 
 type OpenAiImageResponse = {
   data?: Array<{
@@ -35,6 +35,66 @@ export class OpenAiImageGenerationError extends Error {
 }
 
 function buildImagePrompt(prompt: string, assetKind: ImagePreviewAssetKind) {
+  if (assetKind === "arcade-player-object") {
+    return [
+      "Create a bright, friendly, non-violent 2D cartoon player sprite for a children's overhead arcade game.",
+      "Use a playful, age-appropriate style with clear silhouette and simple game-ready shapes.",
+      "Center one player object on a fully transparent background with no scenery or backdrop.",
+      "No weapons, gore, horror, real people, copyrighted characters, threatening imagery, or sexual content.",
+      `Arcade player idea: ${prompt}`,
+    ].join("\n");
+  }
+
+  if (assetKind === "collectible") {
+    return [
+      "Create a bright, friendly 2D cartoon collectible pickup for a children's overhead arcade game.",
+      "Use a clear silhouette, simple shape, and cheerful colors that read at small game size.",
+      "Center one collectible on a fully transparent background with no scenery or text.",
+      "No weapons, gore, horror, real people, copyrighted characters, threatening imagery, or sexual content.",
+      `Collectible idea: ${prompt}`,
+    ].join("\n");
+  }
+
+  if (assetKind === "hazard") {
+    return [
+      "Create a bright, friendly 2D cartoon obstacle or hazard for a children's overhead arcade game.",
+      "Make it readable as something to avoid without injury, fear, weapons, or punishment.",
+      "Center one obstacle on a fully transparent background with no scenery or text.",
+      "No weapons, gore, horror, real people, copyrighted characters, threatening imagery, or sexual content.",
+      `Arcade hazard idea: ${prompt}`,
+    ].join("\n");
+  }
+
+  if (assetKind === "projectile") {
+    return [
+      "Create a harmless 2D cartoon arcade projectile such as a bubble, star, paint drop, or sparkle.",
+      "Use a playful, age-appropriate style with a clear silhouette at small game size.",
+      "Center one harmless projectile on a fully transparent background with no scenery or text.",
+      "No weapons, bullets, missiles, gore, horror, real people, copyrighted characters, threatening imagery, or sexual content.",
+      `Harmless projectile idea: ${prompt}`,
+    ].join("\n");
+  }
+
+  if (assetKind === "effect") {
+    return [
+      "Create a friendly 2D cartoon arcade effect burst such as sparkles, bubbles, confetti, or stars.",
+      "Use a playful, age-appropriate style that reads clearly at small game size.",
+      "Center one effect on a fully transparent background with no scenery or text.",
+      "No weapons, gore, horror, real people, copyrighted characters, threatening imagery, or sexual content.",
+      `Arcade effect idea: ${prompt}`,
+    ].join("\n");
+  }
+
+  if (assetKind === "background") {
+    return [
+      "Create a bright, friendly 2D cartoon overhead arcade game background.",
+      "Use simple readable shapes, low visual clutter, and a child-safe original scene.",
+      "Make a full rectangular background with no text, logos, copyrighted characters, or UI.",
+      "No weapons, gore, horror, real people, threatening imagery, or sexual content.",
+      `Arcade background idea: ${prompt}`,
+    ].join("\n");
+  }
+
   const sharedInstructions = [
     "Create a bright, friendly, non-violent 2D cartoon character sprite for a children's platform game.",
     "Use a playful, age-appropriate style with clear silhouette and simple game-ready shapes.",
@@ -105,11 +165,18 @@ function fakePreview(
 
   return {
     imageDataUrl: `data:image/svg+xml;base64,${bytes.toString("base64")}`,
-    revisedPrompt:
-      assetKind === "pixi-prop"
-        ? `Kid-safe Pixi prop preview: ${prompt}`
-        : `Kid-safe platformer character preview: ${prompt}`,
+    revisedPrompt: revisedFakePrompt(prompt, assetKind),
   };
+}
+
+function revisedFakePrompt(prompt: string, assetKind: ImagePreviewAssetKind) {
+  if (assetKind === "pixi-prop") {
+    return `Kid-safe Pixi prop preview: ${prompt}`;
+  }
+  if (assetKind === "character") {
+    return `Kid-safe platformer character preview: ${prompt}`;
+  }
+  return `Kid-safe arcade ${assetKind} preview: ${prompt}`;
 }
 
 export async function generateImagePreview(
@@ -137,7 +204,7 @@ export async function generateImagePreview(
       prompt: buildImagePrompt(prompt, assetKind),
       size: "1024x1024",
       quality: "low",
-      background: "transparent",
+      background: assetKind === "background" ? "opaque" : "transparent",
       output_format: "png",
     }),
   });

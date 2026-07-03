@@ -785,18 +785,14 @@ describe("V1 game runtime state", () => {
     expect(promptedRuntime.interactionTargetId).toBe("guide-npc");
     expect(promptedRuntime.activePrompt).toBe("Talk");
 
-    const dialogueRuntime = stepRuntime(
-      document,
-      promptedRuntime,
-      {
-        input: {
-          moveX: 0,
-          moveY: 0,
-          interact: true,
-        },
-        deltaMs: 16,
+    const dialogueRuntime = stepRuntime(document, promptedRuntime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: true,
       },
-    );
+      deltaMs: 16,
+    });
 
     expect(dialogueRuntime.interactionTargetId).toBe("guide-npc");
     expect(dialogueRuntime.activePrompt).toBe(
@@ -1062,6 +1058,230 @@ describe("V1 game runtime state", () => {
     expect(runtime.status).toBe("completed");
     expect(runtime.completed).toBe(true);
     expect(runtime.arcade?.timerMsRemaining).toBe(0);
+  });
+
+  it("completes dodge/collect arcade runs when the survival timer expires", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.metadata.template = "pixi-dodge-collect-arcade";
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            mode: "dodge-collect",
+            timer: {
+              durationMs: 1000,
+              endBehavior: "complete",
+            },
+          }
+        : system,
+    );
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    expect(runtime.arcade?.timerMsRemaining).toBe(1000);
+
+    for (let index = 0; index < 10; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: {
+          moveX: 0,
+          moveY: 0,
+          interact: false,
+        },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.status).toBe("completed");
+    expect(runtime.completed).toBe(true);
+    expect(runtime.arcade?.timerMsRemaining).toBe(0);
+  });
+
+  it("keeps dodge/collect runs active after collecting score before the survival timer", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.metadata.template = "pixi-dodge-collect-arcade";
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            mode: "dodge-collect",
+            score: { start: 0, min: 0, max: 9999 },
+            timer: {
+              durationMs: 1000,
+              endBehavior: "complete",
+            },
+          }
+        : system,
+    );
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 96, y: 160 };
+    const afterCollect = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 1,
+    });
+
+    expect(afterCollect.status).toBe("playing");
+    expect(afterCollect.completed).toBe(false);
+    expect(afterCollect.arcade?.score).toBe(10);
+    expect(afterCollect.arcade?.timerMsRemaining).toBe(999);
+  });
+
+  it("fires harmless projectiles on cooldown and clears soft-shooter targets", () => {
+    const normalized = normalizeGameDocument(createSoftShooterArcadeDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById["incoming-asteroid"].active = true;
+    runtime.entitiesById["incoming-asteroid"].position = { x: 176, y: 250 };
+
+    const afterFire = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+        fire: true,
+      },
+      deltaMs: 16,
+    });
+
+    expect(afterFire.entitiesById["sparkle-shot"]).toEqual(
+      expect.objectContaining({
+        active: true,
+        position: expect.objectContaining({
+          x: 186,
+          y: expect.closeTo(290.56, 2),
+        }),
+      }),
+    );
+
+    const afterHit = stepRuntime(normalized.document, afterFire, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+        fire: false,
+      },
+      deltaMs: 50,
+    });
+
+    expect(afterHit.entitiesById["sparkle-shot"].active).toBe(false);
+    expect(afterHit.entitiesById["incoming-asteroid"].active).toBe(false);
+    expect(afterHit.arcade?.score).toBe(10);
+    expect(afterHit.arcade?.lives).toBe(3);
+    expect(afterHit.status).toBe("completed");
+  });
+
+  it("moves patrol hazards and completes maze-dot runs after collecting dots", () => {
+    const normalized = normalizeGameDocument(createMazeDotArcadeDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    expect(runtime.entitiesById["patrol-hazard"].position).toEqual({
+      x: 160,
+      y: 160,
+    });
+
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 100,
+    });
+
+    expect(runtime.entitiesById["patrol-hazard"].position).toEqual({
+      x: 168,
+      y: 160,
+    });
+    expect(runtime.arcade?.lives).toBe(3);
+
+    for (const dotId of ["dot-a", "dot-b", "dot-c"]) {
+      runtime.entitiesById.player.position = {
+        ...runtime.entitiesById[dotId].position,
+      };
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: {
+          moveX: 0,
+          moveY: 0,
+          interact: false,
+        },
+        deltaMs: 1,
+      });
+    }
+
+    expect(runtime.arcade?.score).toBe(30);
+    expect(runtime.status).toBe("completed");
+    expect(runtime.completed).toBe(true);
+  });
+
+  it("keeps maze-dot patrol hazards active after respawning the player", () => {
+    const normalized = normalizeGameDocument(createMazeDotArcadeDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = {
+      ...runtime.entitiesById["patrol-hazard"].position,
+    };
+
+    const afterHit = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 1,
+    });
+
+    expect(afterHit.arcade?.lives).toBe(2);
+    expect(afterHit.status).toBe("playing");
+    expect(afterHit.entitiesById["patrol-hazard"].active).toBe(true);
+    expect(afterHit.entitiesById.player.position).toEqual({ x: 96, y: 96 });
+    expect(afterHit.player.position).toEqual({ x: 96, y: 96 });
+
+    const afterRespawnStep = stepRuntime(normalized.document, afterHit, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 1,
+    });
+
+    expect(afterRespawnStep.arcade?.lives).toBe(2);
+    expect(afterRespawnStep.entitiesById["patrol-hazard"].active).toBe(true);
   });
 
   it("spawns arcade falling objects deterministically with difficulty tuning", () => {
@@ -1560,6 +1780,300 @@ function createCatchAvoidArcadeDocument() {
         ],
       },
     ],
+  };
+}
+
+function createMazeDotArcadeDocument() {
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "maze-dot-runtime-test",
+    title: "Tiny Dot Maze",
+    startSceneId: "maze-dot-field",
+    metadata: {
+      createdBy: "system",
+      template: "pixi-maze-dot-collector",
+      documentVersion: 1,
+    },
+    assets: [],
+    inventory: { items: [] },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      { id: "collection", enabled: true },
+      {
+        id: "arcade-loop",
+        enabled: true,
+        mode: "maze-dot",
+        score: { start: 0, min: 0, max: 9999, winScore: 30 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      },
+    ],
+    scenes: [
+      {
+        id: "maze-dot-field",
+        name: "Tiny Dot Maze",
+        themeId: "day-forest",
+        world: {
+          size: { width: 384, height: 320 },
+          backgroundColor: "#0f766e",
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 96, y: 96 },
+            facing: "right",
+          },
+        ],
+        exits: [],
+        entities: [
+          {
+            id: "player",
+            name: "Fish",
+            kind: "player",
+            components: {
+              transform: {
+                position: { x: 96, y: 96 },
+                size: { width: 32, height: 32 },
+                layer: 10,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "circle",
+                color: "#38bdf8",
+                opacity: 1,
+              },
+              collider: {
+                shape: "circle",
+                offset: { x: 0, y: 0 },
+                isTrigger: false,
+              },
+              playerControl: { speed: 220 },
+            },
+          },
+          makeMazeDot("dot-a", { x: 96, y: 160 }),
+          makeMazeDot("dot-b", { x: 160, y: 96 }),
+          makeMazeDot("dot-c", { x: 224, y: 96 }),
+          {
+            id: "patrol-hazard",
+            name: "Patrol Bubble",
+            kind: "hazard",
+            components: {
+              transform: {
+                position: { x: 160, y: 160 },
+                size: { width: 32, height: 32 },
+                layer: 8,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "rectangle",
+                color: "#f97316",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle",
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              hazard: { effect: "lose-life" },
+              arcadeObject: {
+                role: "avoid",
+                scoreDelta: 0,
+                lifeDelta: -1,
+                resetOnContact: false,
+              },
+              patrolMotion: {
+                axis: "horizontal",
+                speed: 80,
+                min: 160,
+                max: 224,
+              },
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function createSoftShooterArcadeDocument() {
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "soft-shooter-runtime-test",
+    title: "Bubble Patrol",
+    startSceneId: "shooter-field",
+    metadata: {
+      createdBy: "system",
+      template: "pixi-soft-shooter-arcade",
+      documentVersion: 1,
+    },
+    assets: [],
+    inventory: { items: [] },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      {
+        id: "arcade-loop",
+        enabled: true,
+        mode: "soft-shooter",
+        score: { start: 0, min: 0, max: 9999, winScore: 10 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      },
+    ],
+    scenes: [
+      {
+        id: "shooter-field",
+        name: "Bubble Patrol",
+        themeId: "arcade-space",
+        world: {
+          size: { width: 384, height: 384 },
+          backgroundColor: "#172554",
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 176, y: 320 },
+            facing: "up",
+          },
+        ],
+        exits: [],
+        entities: [
+          {
+            id: "player",
+            name: "Spaceship",
+            kind: "player",
+            components: {
+              transform: {
+                position: { x: 176, y: 320 },
+                size: { width: 32, height: 32 },
+                layer: 10,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "rectangle",
+                color: "#38bdf8",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle",
+                offset: { x: 0, y: 0 },
+                isTrigger: false,
+              },
+              playerControl: { speed: 220 },
+            },
+          },
+          {
+            id: "sparkle-shot",
+            name: "Sparkle Shot",
+            kind: "decoration",
+            components: {
+              transform: {
+                position: { x: 0, y: -64 },
+                size: { width: 12, height: 20 },
+                layer: 9,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "circle",
+                color: "#fef08a",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle",
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              projectileMotion: {
+                speedY: -340,
+                cooldownMs: 350,
+                spawnOffset: { x: 10, y: -24 },
+                maxActive: 1,
+                targetRole: "avoid",
+              },
+            },
+          },
+          {
+            id: "incoming-asteroid",
+            name: "Incoming Asteroid",
+            kind: "hazard",
+            components: {
+              transform: {
+                position: { x: 176, y: 250 },
+                size: { width: 32, height: 32 },
+                layer: 8,
+              },
+              visual: {
+                mode: "primitive",
+                shape: "rectangle",
+                color: "#94a3b8",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle",
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              hazard: { effect: "lose-life" },
+              arcadeObject: {
+                role: "avoid",
+                scoreDelta: 10,
+                lifeDelta: -1,
+                resetOnContact: true,
+              },
+              fallingMotion: {
+                speedY: 90,
+                resetY: -64,
+                bottomY: 384,
+                laneX: 176,
+              },
+              spawner: {
+                seed: "soft-shooter-target",
+                intervalMs: 1000,
+                maxActive: 1,
+                lanes: [96, 176, 256],
+                objectRole: "avoid",
+              },
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function makeMazeDot(id: string, position: { x: number; y: number }) {
+  return {
+    id,
+    name: "Dot",
+    kind: "collectible",
+    components: {
+      transform: {
+        position,
+        size: { width: 18, height: 18 },
+        layer: 8,
+      },
+      visual: {
+        mode: "primitive",
+        shape: "circle",
+        color: "#fde68a",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      collectible: { value: 10 },
+      arcadeObject: {
+        role: "catch",
+        scoreDelta: 10,
+        lifeDelta: 0,
+        resetOnContact: false,
+      },
+    },
   };
 }
 

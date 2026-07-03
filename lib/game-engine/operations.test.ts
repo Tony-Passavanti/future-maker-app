@@ -515,6 +515,80 @@ describe("V1 game document operations", () => {
     );
   });
 
+  it("preserves projectile motion components when applying document operations", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Bubble Patrol",
+      prompt:
+        "Create an arcade shooter where a spaceship shoots paint blobs at asteroids and saves stars.",
+      ageBand: "11-13",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected soft-shooter starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperation(outcome.document, {
+      type: "set-arcade-lives",
+      lives: 4,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const sourceProjectile = outcome.document.scenes[0].entities.find(
+      (entity) => entity.id === "sparkle-shot",
+    )?.components.projectileMotion;
+    const updatedProjectile = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "sparkle-shot",
+    )?.components.projectileMotion;
+
+    expect(updatedProjectile).toEqual({
+      speedY: -340,
+      cooldownMs: 350,
+      spawnOffset: { x: 14, y: -20 },
+      maxActive: 1,
+      targetRole: "avoid",
+    });
+    expect(updatedProjectile?.spawnOffset).not.toBe(
+      sourceProjectile?.spawnOffset,
+    );
+  });
+
+  it("preserves patrol motion components when applying document operations", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Tiny Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "5-7",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected maze/dot starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperation(outcome.document, {
+      type: "set-arcade-lives",
+      lives: 4,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(
+      result.document.scenes[0].entities.find(
+        (entity) => entity.id === "patrol-hazard",
+      )?.components.patrolMotion,
+    ).toEqual({
+      axis: "horizontal",
+      speed: 80,
+      min: 256,
+      max: 320,
+    });
+  });
+
   it("sets arcade timers without removing arcade loop fields", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",

@@ -2,6 +2,12 @@ import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { applyGeneratedArcadeAsset } from "@/lib/chatty/arcadeImageAssets";
+import {
+  isArcadeGeneratedAssetRole,
+  isImagePreviewAssetKind,
+  type ImagePreviewAssetKind,
+} from "@/lib/chatty/imageAssetKinds";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
@@ -13,7 +19,6 @@ import type {
 } from "@/lib/game-engine/types";
 import {
   generateImagePreview,
-  type ImagePreviewAssetKind,
   OpenAiImageGenerationError,
 } from "@/lib/imageGeneration/generateImagePreview";
 import {
@@ -202,11 +207,6 @@ function verifyPreviewToken({
     return null;
   }
 }
-
-const isImagePreviewAssetKind = (
-  value: unknown,
-): value is ImagePreviewAssetKind =>
-  value === "character" || value === "pixi-prop";
 
 type ImageGenerationReservationResult =
   | { ok: true }
@@ -596,16 +596,14 @@ export async function acceptPixiChattyImagePreviewForUser(
     return revokedConsent;
   }
 
-  const pixiAssetSource = pixiGeneratedAssetSource(verifiedPreview.assetKind);
-  if (!pixiAssetSource.ok) {
-    return pixiAssetSource;
+  const appliedAsset = applyGeneratedPixiAsset({
+    document: input.document,
+    publicUrl: "pending-generated-asset",
+    assetKind: verifiedPreview.assetKind,
+  });
+  if (!appliedAsset.ok) {
+    return appliedAsset;
   }
-
-  const appliedAsset = addGeneratedPixiPropAsset(
-    input.document,
-    "pending-generated-asset",
-    pixiAssetSource.source,
-  );
   const normalized = normalizeGameDocument(appliedAsset.document);
   if (!normalized.ok) {
     return { ok: false, error: "Invalid game document." };
@@ -621,11 +619,14 @@ export async function acceptPixiChattyImagePreviewForUser(
     return storedImage;
   }
 
-  const savedAsset = addGeneratedPixiPropAsset(
-    input.document,
-    storedImage.publicUrl,
-    pixiAssetSource.source,
-  );
+  const savedAsset = applyGeneratedPixiAsset({
+    document: input.document,
+    publicUrl: storedImage.publicUrl,
+    assetKind: verifiedPreview.assetKind,
+  });
+  if (!savedAsset.ok) {
+    return savedAsset;
+  }
   const saveResult = await saveGameDocumentForUser(admin, {
     authUserId: userData.user.id,
     activeChildId,
@@ -661,6 +662,7 @@ export async function acceptPixiChattyImagePreviewForUser(
           pixi_asset: {
             asset_id: savedAsset.assetId,
             src: storedImage.publicUrl,
+            role: savedAsset.role,
           },
         },
         game_context: {
@@ -675,7 +677,7 @@ export async function acceptPixiChattyImagePreviewForUser(
   return {
     ok: true,
     document: saveResult.document,
-    reply: "I added the image to your Pixi game.",
+    reply: pixiGeneratedAssetReply(savedAsset.role),
     savedVersion: {
       versionId: saveResult.versionId,
       version: saveResult.version,
@@ -694,6 +696,63 @@ const pixiGeneratedAssetSource = (
     ok: false,
     error: "Generated image preview is not a Pixi prop.",
   };
+};
+
+const applyGeneratedPixiAsset = ({
+  document,
+  publicUrl,
+  assetKind,
+}: {
+  document: GameDocument;
+  publicUrl: string;
+  assetKind: ImagePreviewAssetKind | undefined;
+}):
+  | { ok: true; document: GameDocument; assetId: string; role: string }
+  | { ok: false; error: string } => {
+  if (assetKind !== undefined && isArcadeGeneratedAssetRole(assetKind)) {
+    const arcadeAsset = applyGeneratedArcadeAsset({
+      document,
+      publicUrl,
+      role: assetKind,
+    });
+    if (!arcadeAsset.ok) {
+      return arcadeAsset;
+    }
+
+    return {
+      ok: true,
+      role: assetKind,
+      document: arcadeAsset.document,
+      assetId: arcadeAsset.assetId,
+    };
+  }
+
+  const pixiAssetSource = pixiGeneratedAssetSource(assetKind);
+  if (!pixiAssetSource.ok) {
+    return pixiAssetSource;
+  }
+
+  return {
+    ok: true,
+    role: pixiAssetSource.source.role ?? "prop",
+    ...addGeneratedPixiPropAsset(document, publicUrl, pixiAssetSource.source),
+  };
+};
+
+const pixiGeneratedAssetReply = (role: string) => {
+  if (role === "arcade-player-object") {
+    return "I added the image to your arcade player.";
+  }
+  if (role === "collectible") {
+    return "I added the image to your arcade collectible.";
+  }
+  if (role === "hazard") {
+    return "I added the image to your arcade hazard.";
+  }
+  if (role === "background") {
+    return "I added the image to your arcade background.";
+  }
+  return "I added the image to your Pixi game.";
 };
 
 export async function rejectChattyImagePreviewForUser(

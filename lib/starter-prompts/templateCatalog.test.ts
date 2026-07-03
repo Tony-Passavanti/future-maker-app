@@ -67,8 +67,12 @@ describe("starter template catalog", () => {
     );
   });
 
-  it("exposes only the narrow catch/avoid arcade template as available", () => {
+  it("exposes the first arcade templates as available", () => {
     const arcadeTemplate = getStarterTemplateById("pixi-catch-avoid-arcade");
+    const dodgeTemplate = getStarterTemplateById("pixi-dodge-collect-arcade");
+    const softShooterTemplate = getStarterTemplateById(
+      "pixi-soft-shooter-arcade",
+    );
 
     expect(arcadeTemplate).toEqual(
       expect.objectContaining({
@@ -84,12 +88,93 @@ describe("starter template catalog", () => {
       "child-safe-social-sharing",
     );
     expect(arcadeTemplate?.constraints).toEqual(
-      expect.arrayContaining([
-        "Uses deterministic falling-object spawners.",
-      ]),
+      expect.arrayContaining(["Uses deterministic falling-object spawners."]),
     );
     expect(arcadeTemplate?.constraints.join(" ")).not.toContain(
       "Does not add timers, spawners",
+    );
+    expect(dodgeTemplate).toEqual(
+      expect.objectContaining({
+        availability: "available",
+        categoryIds: ["arcade-action"],
+        capabilityIds: expect.arrayContaining(["arcade-dodge-collect-loop"]),
+      }),
+    );
+    expect(dodgeTemplate?.constraints).toEqual(
+      expect.arrayContaining([
+        "Uses deterministic falling hazards and optional collectibles.",
+        "Completes the first draft with a bounded survival timer.",
+      ]),
+    );
+    expect(softShooterTemplate).toEqual(
+      expect.objectContaining({
+        availability: "available",
+        categoryIds: ["arcade-action"],
+        capabilityIds: expect.arrayContaining(["arcade-soft-shooter-loop"]),
+      }),
+    );
+    expect(softShooterTemplate?.constraints).toEqual(
+      expect.arrayContaining([
+        "Uses harmless projectiles, deterministic incoming-object waves, cooldowns, and safe clear outcomes.",
+      ]),
+    );
+  });
+
+  it("tracks the arcade starter kit roadmap without exposing planned kits as available", () => {
+    const arcadeTemplates = STARTER_TEMPLATE_CATALOG.filter(({ categoryIds }) =>
+      (categoryIds as readonly string[]).includes("arcade-action"),
+    );
+
+    expect(
+      arcadeTemplates
+        .filter(({ availability }) => availability === "available")
+        .map(({ id }) => id),
+    ).toEqual([
+      "pixi-catch-avoid-arcade",
+      "pixi-dodge-collect-arcade",
+      "pixi-maze-dot-collector",
+      "pixi-soft-shooter-arcade",
+    ]);
+    expect(arcadeTemplates.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([
+        "pixi-catch-avoid-arcade",
+        "pixi-dodge-collect-arcade",
+        "pixi-flappy-runner-arcade",
+        "pixi-maze-dot-collector",
+        "pixi-physics-toy-arcade",
+        "pixi-soft-shooter-arcade",
+      ]),
+    );
+
+    expect(getStarterTemplateById("pixi-dodge-collect-arcade")).toEqual(
+      expect.objectContaining({
+        availability: "available",
+        capabilityIds: expect.arrayContaining(["arcade-dodge-collect-loop"]),
+      }),
+    );
+    expect(getStarterTemplateById("pixi-flappy-runner-arcade")).toEqual(
+      expect.objectContaining({
+        availability: "planned",
+        capabilityIds: ["arcade-flappy-runner-loop"],
+      }),
+    );
+    expect(getStarterTemplateById("pixi-soft-shooter-arcade")).toEqual(
+      expect.objectContaining({
+        availability: "available",
+        capabilityIds: expect.arrayContaining(["arcade-soft-shooter-loop"]),
+      }),
+    );
+    expect(getStarterTemplateById("pixi-maze-dot-collector")).toEqual(
+      expect.objectContaining({
+        availability: "available",
+        capabilityIds: expect.arrayContaining(["arcade-maze-dot-loop"]),
+      }),
+    );
+    expect(getStarterTemplateById("pixi-physics-toy-arcade")).toEqual(
+      expect.objectContaining({
+        availability: "planned",
+        capabilityIds: ["arcade-physics-toy-loop"],
+      }),
     );
   });
 

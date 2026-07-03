@@ -26,6 +26,12 @@ const ARCADE_TIMER_MIN_DURATION_MS = 1000;
 const ARCADE_TIMER_MAX_DURATION_MS = 300000;
 const ARCADE_SPAWNER_MIN_INTERVAL_MS = 250;
 const ARCADE_SPAWNER_MAX_INTERVAL_MS = 5000;
+const ARCADE_PROJECTILE_MIN_SPEED_Y = -800;
+const ARCADE_PROJECTILE_MAX_SPEED_Y = -30;
+const ARCADE_PROJECTILE_MIN_COOLDOWN_MS = 100;
+const ARCADE_PROJECTILE_MAX_COOLDOWN_MS = 2000;
+const ARCADE_PATROL_MIN_SPEED = 10;
+const ARCADE_PATROL_MAX_SPEED = 300;
 const PRIVATE_IMAGE_PREVIEW_SRC_PATTERNS = [
   "/storage/v1/object/sign/image-previews/",
   "/image-previews/",
@@ -928,6 +934,24 @@ const normalizeComponents = (
           spawner: normalizeSpawner(input.spawner, `${path}.spawner`, issues),
         }
       : {}),
+    ...(input.projectileMotion !== undefined
+      ? {
+          projectileMotion: normalizeProjectileMotion(
+            input.projectileMotion,
+            `${path}.projectileMotion`,
+            issues,
+          ),
+        }
+      : {}),
+    ...(input.patrolMotion !== undefined
+      ? {
+          patrolMotion: normalizePatrolMotion(
+            input.patrolMotion,
+            `${path}.patrolMotion`,
+            issues,
+          ),
+        }
+      : {}),
     ...(input.checkpoint !== undefined
       ? {
           checkpoint: normalizeCheckpoint(
@@ -1002,7 +1026,7 @@ const normalizeTransform = (
     layer:
       input.layer === undefined
         ? 0
-        : readIntegerInRange(input.layer, `${path}.layer`, -100, 100, issues),
+        : readIntegerInRange(input.layer, `${path}.layer`, -1001, 1000, issues),
   };
 };
 
@@ -1467,6 +1491,159 @@ const readSpawnerObjectRole = (
   return input;
 };
 
+const normalizeProjectileMotion = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["projectileMotion"] => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Projectile motion must be an object.",
+    );
+    return {
+      speedY: ARCADE_PROJECTILE_MAX_SPEED_Y,
+      cooldownMs: ARCADE_PROJECTILE_MIN_COOLDOWN_MS,
+      spawnOffset: { x: 0, y: 0 },
+      maxActive: 1,
+      targetRole: "avoid",
+    };
+  }
+
+  return {
+    speedY: readNumberInRange(
+      input.speedY,
+      `${path}.speedY`,
+      ARCADE_PROJECTILE_MIN_SPEED_Y,
+      ARCADE_PROJECTILE_MAX_SPEED_Y,
+      issues,
+    ),
+    cooldownMs: readIntegerInRange(
+      input.cooldownMs,
+      `${path}.cooldownMs`,
+      ARCADE_PROJECTILE_MIN_COOLDOWN_MS,
+      ARCADE_PROJECTILE_MAX_COOLDOWN_MS,
+      issues,
+    ),
+    spawnOffset: normalizeProjectileSpawnOffset(
+      input.spawnOffset,
+      `${path}.spawnOffset`,
+      issues,
+    ),
+    maxActive: readIntegerInRange(
+      input.maxActive,
+      `${path}.maxActive`,
+      1,
+      5,
+      issues,
+    ),
+    targetRole: readProjectileTargetRole(
+      input.targetRole,
+      `${path}.targetRole`,
+      issues,
+    ),
+  };
+};
+
+const normalizeProjectileSpawnOffset = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): Vector2 => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Projectile offset must be an object.",
+    );
+    return { x: 0, y: 0 };
+  }
+
+  return {
+    x: readNumberInRange(input.x, `${path}.x`, -256, 256, issues),
+    y: readNumberInRange(input.y, `${path}.y`, -256, 256, issues),
+  };
+};
+
+const readProjectileTargetRole = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "catch" | "avoid" => {
+  if (input !== "catch" && input !== "avoid") {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Projectile targetRole must be catch or avoid.",
+    );
+    return "avoid";
+  }
+
+  return input;
+};
+
+const normalizePatrolMotion = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): EntityComponents["patrolMotion"] => {
+  if (!isRecord(input)) {
+    addIssue(issues, path, "invalid_type", "Patrol motion must be an object.");
+    return {
+      axis: "horizontal",
+      speed: ARCADE_PATROL_MIN_SPEED,
+      min: 0,
+      max: 1,
+    };
+  }
+
+  const min = readNumberInRange(input.min, `${path}.min`, -10000, 10000, issues);
+  const max = readNumberInRange(input.max, `${path}.max`, -10000, 10000, issues);
+  if (min >= max) {
+    addIssue(
+      issues,
+      `${path}.max`,
+      "invalid_range",
+      "Patrol motion max must be greater than min.",
+    );
+  }
+
+  return {
+    axis: readPatrolAxis(input.axis, `${path}.axis`, issues),
+    speed: readNumberInRange(
+      input.speed,
+      `${path}.speed`,
+      ARCADE_PATROL_MIN_SPEED,
+      ARCADE_PATROL_MAX_SPEED,
+      issues,
+    ),
+    min,
+    max,
+  };
+};
+
+const readPatrolAxis = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "horizontal" | "vertical" => {
+  if (input !== "horizontal" && input !== "vertical") {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Patrol axis must be horizontal or vertical.",
+    );
+    return "horizontal";
+  }
+
+  return input;
+};
+
 const normalizeCheckpoint = (
   input: unknown,
   path: string,
@@ -1659,7 +1836,7 @@ const normalizeArcadeLoopSystem = (
   return {
     id: "arcade-loop",
     enabled: readBoolean(input.enabled, `${path}.enabled`, issues),
-    mode: readLiteral(input.mode, "catch-avoid", `${path}.mode`, issues),
+    mode: readArcadeLoopMode(input.mode, `${path}.mode`, issues),
     score,
     lives,
     retry: normalizeArcadeRetry(input.retry, `${path}.retry`, issues),
@@ -1685,6 +1862,29 @@ const normalizeArcadeLoopSystem = (
           ),
         }),
   };
+};
+
+const readArcadeLoopMode = (
+  value: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "catch-avoid" | "dodge-collect" | "soft-shooter" | "maze-dot" => {
+  if (
+    value === "catch-avoid" ||
+    value === "dodge-collect" ||
+    value === "soft-shooter" ||
+    value === "maze-dot"
+  ) {
+    return value;
+  }
+
+  addIssue(
+    issues,
+    path,
+    "invalid_value",
+    "Arcade mode must be catch-avoid, dodge-collect, soft-shooter, or maze-dot.",
+  );
+  return "catch-avoid";
 };
 
 const normalizeArcadeScore = (
@@ -2018,9 +2218,15 @@ const validateDocumentReferences = (
       new Set(asset.animations.map((animation) => animation.name)),
     ]),
   );
-  const hasEnabledArcadeLoop = document.systems.some(
-    (system) => system.id === "arcade-loop" && system.enabled,
+  const enabledArcadeLoop = document.systems.find(
+    (
+      system,
+    ): system is Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    > => system.id === "arcade-loop" && system.enabled,
   );
+  const hasEnabledArcadeLoop = Boolean(enabledArcadeLoop);
   const hasEnabledArcadeCheckpoints = document.systems.some(
     (system) =>
       system.id === "arcade-loop" &&
@@ -2073,6 +2279,7 @@ const validateDocumentReferences = (
         assetAnimations,
         inventoryItemIds,
         hasEnabledArcadeLoop,
+        enabledArcadeLoop?.mode,
         hasEnabledArcadeCheckpoints,
         issues,
       );
@@ -2151,6 +2358,12 @@ const validateEntityReferences = (
   assetAnimations: Map<string, Set<string>>,
   inventoryItemIds: Set<string>,
   hasEnabledArcadeLoop: boolean,
+  arcadeLoopMode:
+    | "catch-avoid"
+    | "dodge-collect"
+    | "soft-shooter"
+    | "maze-dot"
+    | undefined,
   hasEnabledArcadeCheckpoints: boolean,
   issues: GameDocumentIssue[],
 ) => {
@@ -2303,13 +2516,20 @@ const validateEntityReferences = (
 
   if (
     arcadeObject?.role === "avoid" &&
-    (arcadeObject.scoreDelta !== 0 || arcadeObject.lifeDelta >= 0)
+    ((arcadeLoopMode !== "soft-shooter" && arcadeObject.scoreDelta !== 0) ||
+      arcadeObject.lifeDelta >= 0)
   ) {
     addIssue(
       issues,
-      `${path}.components.arcadeObject.${arcadeObject.scoreDelta !== 0 ? "scoreDelta" : "lifeDelta"}`,
+      `${path}.components.arcadeObject.${
+        arcadeLoopMode !== "soft-shooter" && arcadeObject.scoreDelta !== 0
+          ? "scoreDelta"
+          : "lifeDelta"
+      }`,
       "invalid_value",
-      "Avoid arcade objects must reduce lives without awarding score.",
+      arcadeLoopMode === "soft-shooter"
+        ? "Soft-shooter targets must reduce lives on player contact."
+        : "Avoid arcade objects must reduce lives without awarding score.",
     );
   }
 
@@ -2365,6 +2585,89 @@ const validateEntityReferences = (
       `${path}.components.spawner.objectRole`,
       "invalid_value",
       "Spawner objectRole must match the arcade object role.",
+    );
+  }
+
+  const projectileMotion = entity.components.projectileMotion;
+  if (projectileMotion && !hasEnabledArcadeLoop) {
+    addIssue(
+      issues,
+      `${path}.components.projectileMotion`,
+      "missing_system",
+      "Projectile motion requires an enabled arcade loop system.",
+    );
+  }
+
+  if (projectileMotion && arcadeLoopMode !== "soft-shooter") {
+    addIssue(
+      issues,
+      `${path}.components.projectileMotion`,
+      "invalid_value",
+      "Projectile motion requires a soft-shooter arcade loop.",
+    );
+  }
+
+  if (projectileMotion && !entity.components.collider) {
+    addIssue(
+      issues,
+      `${path}.components.collider`,
+      "missing_component",
+      "Projectile motion requires a trigger collider.",
+    );
+  }
+
+  if (projectileMotion && entity.components.collider?.isTrigger !== true) {
+    addIssue(
+      issues,
+      `${path}.components.collider.isTrigger`,
+      "invalid_value",
+      "Projectile motion collider must be a trigger.",
+    );
+  }
+
+  const patrolMotion = entity.components.patrolMotion;
+  if (patrolMotion && !hasEnabledArcadeLoop) {
+    addIssue(
+      issues,
+      `${path}.components.patrolMotion`,
+      "missing_system",
+      "Patrol motion requires an enabled arcade loop system.",
+    );
+  }
+
+  if (patrolMotion && arcadeLoopMode !== "maze-dot") {
+    addIssue(
+      issues,
+      `${path}.components.patrolMotion`,
+      "invalid_value",
+      "Patrol motion requires a maze-dot arcade loop.",
+    );
+  }
+
+  if (patrolMotion && !entity.components.arcadeObject) {
+    addIssue(
+      issues,
+      `${path}.components.arcadeObject`,
+      "missing_component",
+      "Patrol motion requires arcade contact data.",
+    );
+  }
+
+  if (patrolMotion && !entity.components.collider) {
+    addIssue(
+      issues,
+      `${path}.components.collider`,
+      "missing_component",
+      "Patrol motion requires a trigger collider.",
+    );
+  }
+
+  if (patrolMotion && entity.components.collider?.isTrigger !== true) {
+    addIssue(
+      issues,
+      `${path}.components.collider.isTrigger`,
+      "invalid_value",
+      "Patrol motion collider must be a trigger.",
     );
   }
 
@@ -2629,7 +2932,12 @@ const readAssetSourceType = (
     return input;
   }
 
-  addIssue(issues, path, "invalid_value", "Asset source type is not supported.");
+  addIssue(
+    issues,
+    path,
+    "invalid_value",
+    "Asset source type is not supported.",
+  );
   return "bundled";
 };
 
@@ -2697,7 +3005,12 @@ const readAssetSourceRole = (
     return input;
   }
 
-  addIssue(issues, path, "invalid_value", "Asset source role is not supported.");
+  addIssue(
+    issues,
+    path,
+    "invalid_value",
+    "Asset source role is not supported.",
+  );
   return "prop";
 };
 

@@ -140,6 +140,8 @@ export type EntityComponents = {
   arcadeObject?: ArcadeObjectComponent;
   fallingMotion?: FallingMotionComponent;
   spawner?: SpawnerComponent;
+  projectileMotion?: ProjectileMotionComponent;
+  patrolMotion?: PatrolMotionComponent;
   checkpoint?: CheckpointComponent;
   interaction?: InteractionComponent;
   container?: ContainerComponent;
@@ -232,6 +234,21 @@ export type SpawnerComponent = {
   objectRole: "catch" | "avoid";
 };
 
+export type ProjectileMotionComponent = {
+  speedY: number;
+  cooldownMs: number;
+  spawnOffset: Vector2;
+  maxActive: number;
+  targetRole: "catch" | "avoid";
+};
+
+export type PatrolMotionComponent = {
+  axis: "horizontal" | "vertical";
+  speed: number;
+  min: number;
+  max: number;
+};
+
 export type CheckpointComponent = {
   checkpointId: string;
   spawnId: string;
@@ -312,7 +329,7 @@ export type GameSystem =
   | {
       id: "arcade-loop";
       enabled: boolean;
-      mode: "catch-avoid";
+      mode: "catch-avoid" | "dodge-collect" | "soft-shooter" | "maze-dot";
       score: {
         start: number;
         min: number;
@@ -580,6 +597,18 @@ export type GameRuntimeState = {
         sequence: number;
       }
     >;
+    projectiles?: Record<
+      string,
+      {
+        cooldownMsRemaining: number;
+      }
+    >;
+    patrols?: Record<
+      string,
+      {
+        direction: 1 | -1;
+      }
+    >;
     activeCheckpoint?: {
       checkpointId: string;
       sceneId: string;
@@ -594,6 +623,7 @@ export type RuntimeInputState = {
   interact: boolean;
   jump?: boolean;
   retry?: boolean;
+  fire?: boolean;
 };
 
 export type RuntimeStepOptions = {

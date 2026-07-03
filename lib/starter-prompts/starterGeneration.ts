@@ -7,6 +7,7 @@ import type {
   ExitTrigger,
   GameDocument,
   GameEntity,
+  GameSceneTerrain,
 } from "@/lib/game-engine/types";
 
 import { STARTER_PROMPT_FIXTURES } from "./fixtures";
@@ -61,6 +62,26 @@ const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
 ];
 const PIXI_CATCH_AVOID_ARCADE_CAPABILITY_IDS = [
   "arcade-catch-avoid-loop",
+  "pixi-basic-collection",
+  "pixi-basic-movement",
+  "pixi-bundled-asset-library",
+  "pixi-top-down-adventure-shell",
+];
+const PIXI_DODGE_COLLECT_ARCADE_CAPABILITY_IDS = [
+  "arcade-dodge-collect-loop",
+  "pixi-basic-collection",
+  "pixi-basic-movement",
+  "pixi-bundled-asset-library",
+  "pixi-top-down-adventure-shell",
+];
+const PIXI_SOFT_SHOOTER_ARCADE_CAPABILITY_IDS = [
+  "arcade-soft-shooter-loop",
+  "pixi-basic-movement",
+  "pixi-bundled-asset-library",
+  "pixi-top-down-adventure-shell",
+];
+const PIXI_MAZE_DOT_ARCADE_CAPABILITY_IDS = [
+  "arcade-maze-dot-loop",
   "pixi-basic-collection",
   "pixi-basic-movement",
   "pixi-bundled-asset-library",
@@ -128,6 +149,35 @@ type ArcadeCatchAvoidSeed = {
   objectiveLabel: string;
 };
 
+type ArcadeDodgeCollectSeed = {
+  promptId?: string;
+  collectibleLabel: string;
+  hazardLabel: string;
+  playerRoleLabel: string;
+  themeLabel: string;
+  objectiveLabel: string;
+};
+
+type ArcadeSoftShooterSeed = {
+  promptId?: string;
+  playerRoleLabel: string;
+  projectileLabel: string;
+  targetLabel: string;
+  protectedLabel: string;
+  themeLabel: string;
+  objectiveLabel: string;
+};
+
+type ArcadeMazeDotSeed = {
+  promptId?: string;
+  playerRoleLabel: string;
+  dotLabel: string;
+  patrolLabel: string;
+  themeLabel: string;
+  objectiveLabel: string;
+  transformedForSafety: boolean;
+};
+
 type CustomizationStyleSeed = {
   themeLabel: string;
   objectiveLabel: string;
@@ -145,12 +195,39 @@ export function classifyStarterPrompt(input: {
     return createBlockedStarterPromptPlan(prompt, input.ageBand);
   }
 
+  const arcadeSoftShooterSeed = buildArcadeSoftShooterSeed(prompt);
+  if (arcadeSoftShooterSeed) {
+    return createSupportedArcadeSoftShooterPlan({
+      prompt,
+      ageBand: input.ageBand,
+      seed: arcadeSoftShooterSeed,
+    });
+  }
+
+  const arcadeMazeDotSeed = buildArcadeMazeDotSeed(prompt);
+  if (arcadeMazeDotSeed) {
+    return createSupportedArcadeMazeDotPlan({
+      prompt,
+      ageBand: input.ageBand,
+      seed: arcadeMazeDotSeed,
+    });
+  }
+
   const arcadeCatchAvoidSeed = buildArcadeCatchAvoidSeed(prompt);
   if (arcadeCatchAvoidSeed) {
     return createSupportedArcadeCatchAvoidPlan({
       prompt,
       ageBand: input.ageBand,
       seed: arcadeCatchAvoidSeed,
+    });
+  }
+
+  const arcadeDodgeCollectSeed = buildArcadeDodgeCollectSeed(prompt);
+  if (arcadeDodgeCollectSeed) {
+    return createSupportedArcadeDodgeCollectPlan({
+      prompt,
+      ageBand: input.ageBand,
+      seed: arcadeDodgeCollectSeed,
     });
   }
 
@@ -235,7 +312,28 @@ function buildPixiStarterDocument({
   plan: StarterPromptPlan;
 }): GameDocument {
   if (plan.templateId === "pixi-catch-avoid-arcade") {
-    return buildPixiCatchAvoidArcadeDocument({ gameName, plan });
+    return applyArcadeAgeFitProfile(
+      buildPixiCatchAvoidArcadeDocument({ gameName, plan }),
+      plan.ageBand,
+    );
+  }
+  if (plan.templateId === "pixi-dodge-collect-arcade") {
+    return applyArcadeAgeFitProfile(
+      buildPixiDodgeCollectArcadeDocument({ gameName, plan }),
+      plan.ageBand,
+    );
+  }
+  if (plan.templateId === "pixi-soft-shooter-arcade") {
+    return applyArcadeAgeFitProfile(
+      buildPixiSoftShooterArcadeDocument({ gameName, plan }),
+      plan.ageBand,
+    );
+  }
+  if (plan.templateId === "pixi-maze-dot-collector") {
+    return applyArcadeAgeFitProfile(
+      buildPixiMazeDotArcadeDocument({ gameName, plan }),
+      plan.ageBand,
+    );
   }
   if (plan.templateId === "pixi-key-door-story-puzzle") {
     return buildPixiKeyDoorStoryPuzzleDocument({ gameName, plan });
@@ -316,6 +414,98 @@ function buildPixiStarterDocument({
   };
 }
 
+type ArcadeAgeFitProfile = {
+  difficulty: {
+    preset: "easy" | "normal" | "hard";
+    speedMultiplier: number;
+    spawnRateMultiplier: number;
+  };
+  playerSpeed?: number;
+  catchHitboxScale: number;
+  avoidHitboxScale: number;
+};
+
+const NORMAL_ARCADE_AGE_FIT_PROFILE: ArcadeAgeFitProfile = {
+  difficulty: {
+    preset: "normal",
+    speedMultiplier: 1,
+    spawnRateMultiplier: 1,
+  },
+  catchHitboxScale: 1,
+  avoidHitboxScale: 1,
+};
+
+const YOUNG_ARCADE_AGE_FIT_PROFILE: ArcadeAgeFitProfile = {
+  difficulty: {
+    preset: "easy",
+    speedMultiplier: 0.75,
+    spawnRateMultiplier: 0.8,
+  },
+  playerSpeed: 220,
+  catchHitboxScale: 1.3,
+  avoidHitboxScale: 0.82,
+};
+
+function applyArcadeAgeFitProfile(
+  document: GameDocument,
+  ageBand: StarterPromptAgeBand,
+): GameDocument {
+  const profile = arcadeAgeFitProfileFor(ageBand);
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (!arcadeSystem || arcadeSystem.id !== "arcade-loop") {
+    return document;
+  }
+
+  arcadeSystem.difficulty = { ...profile.difficulty };
+
+  for (const scene of document.scenes) {
+    for (const entity of scene.entities) {
+      if (entity.kind === "player" && entity.components.playerControl) {
+        if (profile.playerSpeed !== undefined) {
+          entity.components.playerControl = {
+            ...entity.components.playerControl,
+            speed: profile.playerSpeed,
+          };
+        }
+      }
+
+      const transform = entity.components.transform;
+      const arcadeRole = entity.components.arcadeObject?.role;
+      if (!transform || !arcadeRole) {
+        continue;
+      }
+
+      if (arcadeRole === "catch") {
+        transform.size = scaleSize(transform.size, profile.catchHitboxScale);
+      } else if (arcadeRole === "avoid") {
+        transform.size = scaleSize(transform.size, profile.avoidHitboxScale);
+      }
+    }
+  }
+
+  return document;
+}
+
+function arcadeAgeFitProfileFor(
+  ageBand: StarterPromptAgeBand,
+): ArcadeAgeFitProfile {
+  return ageBand === "5-7"
+    ? YOUNG_ARCADE_AGE_FIT_PROFILE
+    : NORMAL_ARCADE_AGE_FIT_PROFILE;
+}
+
+function scaleSize(
+  size: { width: number; height: number },
+  scale: number,
+): { width: number; height: number } {
+  return {
+    width: Math.max(8, Math.round(size.width * scale)),
+    height: Math.max(8, Math.round(size.height * scale)),
+  };
+}
+
 function buildPixiCatchAvoidArcadeDocument({
   gameName,
   plan,
@@ -346,7 +536,7 @@ function buildPixiCatchAvoidArcadeDocument({
       template: plan.templateId,
       documentVersion: 1,
     },
-    assets: createBundledStarterAssets(),
+    assets: createArcadeCatchAvoidAssets(),
     inventory: {
       items: [],
     },
@@ -374,7 +564,7 @@ function buildPixiCatchAvoidArcadeDocument({
         themeId: "day-forest",
         world: {
           size: PROMPT_WORLD_SIZE,
-          backgroundColor: "#8fcf7a",
+          backgroundColor: "#26335f",
           grid: {
             cellSize: 64,
             visible: false,
@@ -389,10 +579,266 @@ function buildPixiCatchAvoidArcadeDocument({
         ],
         exits: [],
         entities: [
-          makeArcadePlayer(seed.playerRoleLabel),
+          makeArcadeCatchPlayer(seed.playerRoleLabel),
           makeArcadeCatchObject(catchName),
           makeArcadeAvoidObject(avoidName),
           ...makeBoundarySolids(),
+        ],
+      },
+    ],
+  };
+}
+
+function buildPixiDodgeCollectArcadeDocument({
+  gameName,
+  plan,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+}): GameDocument {
+  const seed = buildArcadeDodgeCollectSeed(plan.sourcePrompt) ?? {
+    collectibleLabel: "crystals",
+    hazardLabel: "rolling rocks",
+    playerRoleLabel: "runner",
+    themeLabel: "dodge and collect arcade",
+    objectiveLabel: "Dodge rolling rocks and collect crystals.",
+  };
+  const title = sanitizeGameName(gameName);
+  const collectibleName = toTitleLabel(seed.collectibleLabel);
+  const hazardName = toTitleLabel(seed.hazardLabel);
+
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "prompt-built-starter",
+    title,
+    startSceneId: "dodge-field",
+    metadata: {
+      createdBy: "system",
+      template: plan.templateId,
+      documentVersion: 1,
+    },
+    assets: createArcadeDodgeCollectAssets(),
+    inventory: {
+      items: [],
+    },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      { id: "collection", enabled: true },
+      {
+        id: "arcade-loop",
+        enabled: true,
+        mode: "dodge-collect",
+        score: { start: 0, min: 0, max: 9999 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+        timer: {
+          durationMs: 45000,
+          endBehavior: "complete",
+          warningMs: 10000,
+        },
+        difficulty: {
+          preset: "normal",
+          speedMultiplier: 1,
+          spawnRateMultiplier: 1,
+        },
+      },
+    ],
+    scenes: [
+      {
+        id: "dodge-field",
+        name: toTitleLabel(seed.themeLabel),
+        themeId: "day-forest",
+        world: {
+          size: PROMPT_WORLD_SIZE,
+          backgroundColor: "#123c49",
+          grid: {
+            cellSize: 64,
+            visible: false,
+          },
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 300, y: 384 },
+            facing: "up",
+          },
+        ],
+        exits: [],
+        entities: [
+          makeArcadeDodgePlayer(seed.playerRoleLabel || "runner"),
+          makeArcadeDodgeCollectible(collectibleName),
+          makeArcadeDodgeHazard(hazardName),
+          ...makeBoundarySolids(),
+        ],
+      },
+    ],
+  };
+}
+
+function buildPixiSoftShooterArcadeDocument({
+  gameName,
+  plan,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+}): GameDocument {
+  const seed = buildArcadeSoftShooterSeed(plan.sourcePrompt) ?? {
+    playerRoleLabel: "spaceship",
+    projectileLabel: "sparkles",
+    targetLabel: "asteroids",
+    protectedLabel: "stars",
+    themeLabel: "bubble patrol arcade",
+    objectiveLabel: "Clear asteroids with sparkles and keep the stars safe.",
+  };
+  const title = sanitizeGameName(gameName);
+  const targetName = toTitleLabel(seed.targetLabel);
+
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "prompt-built-starter",
+    title,
+    startSceneId: "soft-shooter-field",
+    metadata: {
+      createdBy: "system",
+      template: plan.templateId,
+      documentVersion: 1,
+    },
+    assets: createBundledStarterAssets(),
+    inventory: {
+      items: [],
+    },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      {
+        id: "arcade-loop",
+        enabled: true,
+        mode: "soft-shooter",
+        score: { start: 0, min: 0, max: 9999, winScore: 30 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+        difficulty: {
+          preset: "normal",
+          speedMultiplier: 1,
+          spawnRateMultiplier: 1,
+        },
+      },
+    ],
+    scenes: [
+      {
+        id: "soft-shooter-field",
+        name: toTitleLabel(seed.themeLabel),
+        themeId: "night-sky",
+        world: {
+          size: PROMPT_WORLD_SIZE,
+          backgroundColor: "#172554",
+          grid: {
+            cellSize: 64,
+            visible: false,
+          },
+        },
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 300, y: 384 },
+            facing: "up",
+          },
+        ],
+        exits: [],
+        entities: [
+          makeArcadePlayer(seed.playerRoleLabel || "spaceship"),
+          makeSoftShooterProjectile(seed.projectileLabel),
+          makeSoftShooterTarget(targetName),
+          ...makeBoundarySolids(),
+        ],
+      },
+    ],
+  };
+}
+
+function buildPixiMazeDotArcadeDocument({
+  gameName,
+  plan,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+}): GameDocument {
+  const seed = buildArcadeMazeDotSeed(plan.sourcePrompt) ?? {
+    playerRoleLabel: "player",
+    dotLabel: "dots",
+    patrolLabel: "patrol bubbles",
+    themeLabel: "tiny dot maze arcade",
+    objectiveLabel: "Collect dots in an original maze and avoid patrol bubbles.",
+    transformedForSafety: false,
+  };
+  const title = sanitizeGameName(gameName);
+  const dotName = toTitleLabel(seed.dotLabel);
+  const patrolName = toTitleLabel(seed.patrolLabel);
+
+  return {
+    schemaVersion: "game-document-v1",
+    engine: "pixi-top-down-v1",
+    engineVersion: "1.0.0",
+    id: "prompt-built-starter",
+    title,
+    startSceneId: "maze-dot-field",
+    metadata: {
+      createdBy: "system",
+      template: plan.templateId,
+      documentVersion: 1,
+    },
+    assets: createBundledStarterAssets(),
+    inventory: {
+      items: [],
+    },
+    systems: [
+      { id: "top-down-movement", enabled: true },
+      { id: "collection", enabled: true },
+      {
+        id: "arcade-loop",
+        enabled: true,
+        mode: "maze-dot",
+        score: { start: 0, min: 0, max: 9999, winScore: 30 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+        difficulty: {
+          preset: "normal",
+          speedMultiplier: 1,
+          spawnRateMultiplier: 1,
+        },
+      },
+    ],
+    scenes: [
+      {
+        id: "maze-dot-field",
+        name: toTitleLabel(seed.themeLabel),
+        themeId: "day-forest",
+        world: {
+          size: { width: 640, height: 320 },
+          backgroundColor: "#0f766e",
+          grid: {
+            cellSize: 64,
+            visible: false,
+          },
+        },
+        terrain: createMazeDotTerrain(),
+        spawns: [
+          {
+            id: "player-start",
+            position: { x: 96, y: 96 },
+            facing: "right",
+          },
+        ],
+        exits: [],
+        entities: [
+          makeMazeDotPlayer(seed.playerRoleLabel),
+          makeMazeDotPickup("dot-pellet-a", dotName, { x: 160, y: 96 }),
+          makeMazeDotPickup("dot-pellet-b", dotName, { x: 352, y: 96 }),
+          makeMazeDotPickup("dot-pellet-c", dotName, { x: 480, y: 224 }),
+          makeMazeDotPatrolHazard(patrolName),
         ],
       },
     ],
@@ -571,6 +1017,15 @@ function childFacingSummaryForPlan(plan: StarterPromptPlan): string {
       }
       if (plan.templateId === "pixi-catch-avoid-arcade") {
         return "I can make this as a small arcade game with score, lives, and retry.";
+      }
+      if (plan.templateId === "pixi-dodge-collect-arcade") {
+        return "I can make this as a small dodge-and-collect arcade game with lives, a timer, and retry.";
+      }
+      if (plan.templateId === "pixi-soft-shooter-arcade") {
+        return "I can make this as a small safe arcade shooter with harmless projectiles, waves, and retry.";
+      }
+      if (plan.templateId === "pixi-maze-dot-collector") {
+        return "I can make this as a small maze arcade game with dots, patrol hazards, and retry.";
       }
       if (plan.templateId === "pixi-key-door-story-puzzle") {
         return "I can make this as a small story puzzle with one key and one locked gate.";
@@ -791,6 +1246,153 @@ function createSupportedCustomizationStylePlan({
   };
 }
 
+function createSupportedArcadeDodgeCollectPlan({
+  prompt,
+  ageBand,
+  seed,
+}: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  seed: ArcadeDodgeCollectSeed;
+}): StarterPromptPlan {
+  const summary = `I can make this as a small dodge-and-collect arcade game: ${seed.objectiveLabel}`;
+
+  return {
+    promptId: seed.promptId ?? "deterministic-arcade-dodge-collect",
+    sourcePrompt: prompt,
+    ageBand,
+    supportLevel: "supported_now",
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand,
+      primaryCategory: "arcade-action",
+      secondaryFacets: [],
+      theme: seed.themeLabel,
+      playerRole: seed.playerRoleLabel,
+      environment: "small arcade field",
+      mechanics: [...PIXI_DODGE_COLLECT_ARCADE_CAPABILITY_IDS],
+      objective: seed.objectiveLabel,
+      requestedAssets: [seed.collectibleLabel, seed.hazardLabel].filter(
+        (value) => value !== "",
+      ),
+      socialOrPersistenceRequests: [],
+      safetyNotes: [],
+      contradictions: [],
+      constraints: [
+        "Create one small single-player dodge/collect arcade scene.",
+        "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry.",
+        "Do not add leaderboards, sharing, or complex enemy AI.",
+      ],
+    },
+    templateId: "pixi-dodge-collect-arcade",
+    capabilityIds: [...PIXI_DODGE_COLLECT_ARCADE_CAPABILITY_IDS],
+    childFacingSummary: summary,
+    deferredRequests: [],
+    blockedReasons: [],
+  };
+}
+
+function createSupportedArcadeSoftShooterPlan({
+  prompt,
+  ageBand,
+  seed,
+}: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  seed: ArcadeSoftShooterSeed;
+}): StarterPromptPlan {
+  const summary = `I can make this as a small safe arcade shooter: ${seed.objectiveLabel}`;
+
+  return {
+    promptId: seed.promptId ?? "deterministic-arcade-soft-shooter",
+    sourcePrompt: prompt,
+    ageBand,
+    supportLevel: "supported_now",
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand,
+      primaryCategory: "arcade-action",
+      secondaryFacets: [],
+      theme: seed.themeLabel,
+      playerRole: seed.playerRoleLabel,
+      environment: "small arcade field",
+      mechanics: [...PIXI_SOFT_SHOOTER_ARCADE_CAPABILITY_IDS],
+      objective: seed.objectiveLabel,
+      requestedAssets: [
+        seed.playerRoleLabel,
+        seed.projectileLabel,
+        seed.targetLabel,
+        seed.protectedLabel,
+      ].filter((value) => value !== ""),
+      socialOrPersistenceRequests: [],
+      safetyNotes: [
+        "Transformed shooter language into harmless projectile play.",
+      ],
+      contradictions: [],
+      constraints: [
+        "Create one small single-player soft-shooter arcade scene.",
+        "Use harmless projectiles like bubbles, paint, or sparkles.",
+        "Clear incoming objects without injury, weapons, gore, or defeat copy.",
+        "Do not add leaderboards, upgrades, boss phases, or online play.",
+      ],
+    },
+    templateId: "pixi-soft-shooter-arcade",
+    capabilityIds: [...PIXI_SOFT_SHOOTER_ARCADE_CAPABILITY_IDS],
+    childFacingSummary: summary,
+    deferredRequests: [],
+    blockedReasons: [],
+  };
+}
+
+function createSupportedArcadeMazeDotPlan({
+  prompt,
+  ageBand,
+  seed,
+}: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  seed: ArcadeMazeDotSeed;
+}): StarterPromptPlan {
+  const summary = `I can make this as a small maze arcade game: ${seed.objectiveLabel}`;
+  const safetyNotes = seed.transformedForSafety
+    ? ["Transformed protected maze wording into an original dot-collector maze."]
+    : [];
+
+  return {
+    promptId: seed.promptId ?? "deterministic-arcade-maze-dot",
+    sourcePrompt: prompt,
+    ageBand,
+    supportLevel: "supported_now",
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand,
+      primaryCategory: "arcade-action",
+      secondaryFacets: [],
+      theme: seed.themeLabel,
+      playerRole: seed.playerRoleLabel,
+      environment: "small original maze field",
+      mechanics: [...PIXI_MAZE_DOT_ARCADE_CAPABILITY_IDS],
+      objective: seed.objectiveLabel,
+      requestedAssets: [seed.playerRoleLabel, seed.dotLabel, seed.patrolLabel]
+        .filter((value) => value !== ""),
+      socialOrPersistenceRequests: [],
+      safetyNotes,
+      contradictions: [],
+      constraints: [
+        "Create one small original single-player maze/dot arcade scene.",
+        "Use simple patrol hazards without chase AI or power-state copying.",
+        "Do not copy protected maze layouts, names, characters, or chase behavior.",
+        "Do not add leaderboards, multiplayer, or persistent progression.",
+      ],
+    },
+    templateId: "pixi-maze-dot-collector",
+    capabilityIds: [...PIXI_MAZE_DOT_ARCADE_CAPABILITY_IDS],
+    childFacingSummary: summary,
+    deferredRequests: [],
+    blockedReasons: [],
+  };
+}
+
 function createSupportedKeyDoorStoryPuzzlePlan({
   prompt,
   ageBand,
@@ -949,6 +1551,94 @@ function isAcceptedCustomizationStyleShape(normalizedPrompt: string): boolean {
   ].some((pattern) => pattern.test(normalizedPrompt));
 }
 
+function buildArcadeMazeDotSeed(prompt: string): ArcadeMazeDotSeed | null {
+  const normalizedPrompt = normalizePrompt(prompt);
+  if (hasUnsupportedMazeDotArcadeTerms(normalizedPrompt)) {
+    return null;
+  }
+
+  if (
+    /^make a game where a fish swims and eats tiny dots\.?$/.test(
+      normalizedPrompt,
+    )
+  ) {
+    return {
+      promptId: "age-5-7-020",
+      playerRoleLabel: "fish",
+      dotLabel: "tiny dots",
+      patrolLabel: "patrol bubbles",
+      themeLabel: "tiny dot reef maze",
+      objectiveLabel:
+        "Collect tiny dots in an original maze and avoid patrol bubbles.",
+      transformedForSafety: false,
+    };
+  }
+
+  if (isMazeDotCollectorShorthand(normalizedPrompt)) {
+    const dotLabel = /\bpellets?\b/.test(normalizedPrompt)
+      ? "pellets"
+      : "dots";
+    return {
+      playerRoleLabel: "player",
+      dotLabel,
+      patrolLabel: "patrol bubbles",
+      themeLabel: `${dotLabel} maze arcade`,
+      objectiveLabel: `Collect ${dotLabel} in an original maze and avoid patrol bubbles.`,
+      transformedForSafety: true,
+    };
+  }
+
+  const whereActorCollectsDots = normalizedPrompt.match(
+    /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+(?:collects?|eats?|grabs?)\s+((?:tiny\s+|small\s+)?(?:dots?|pellets?))(?:\.|$)/,
+  );
+  if (whereActorCollectsDots) {
+    return createArcadeMazeDotSeed({
+      playerRoleLabel: whereActorCollectsDots[1],
+      dotLabel: whereActorCollectsDots[2],
+    });
+  }
+
+  const firstPersonCollectsDots = normalizedPrompt.match(
+    /\b(?:i|you|we)\s+(?:collect|eat|grab)\s+((?:tiny\s+|small\s+)?(?:dots?|pellets?))(?:\.|$)/,
+  );
+  if (firstPersonCollectsDots) {
+    return createArcadeMazeDotSeed({
+      playerRoleLabel: "player",
+      dotLabel: firstPersonCollectsDots[1],
+    });
+  }
+
+  return null;
+}
+
+function createArcadeMazeDotSeed({
+  playerRoleLabel,
+  dotLabel,
+}: {
+  playerRoleLabel: string;
+  dotLabel: string;
+}): ArcadeMazeDotSeed | null {
+  const cleanPlayerLabel = cleanArcadePromptLabel(playerRoleLabel);
+  const cleanDotLabel = cleanArcadePromptLabel(dotLabel);
+  if (
+    cleanPlayerLabel === "" ||
+    cleanDotLabel === "" ||
+    hasUnsupportedCatchAvoidLabelClause(cleanPlayerLabel) ||
+    hasUnsupportedCatchAvoidLabelClause(cleanDotLabel)
+  ) {
+    return null;
+  }
+
+  return {
+    playerRoleLabel: cleanPlayerLabel,
+    dotLabel: cleanDotLabel,
+    patrolLabel: "patrol bubbles",
+    themeLabel: `${cleanDotLabel} maze arcade`,
+    objectiveLabel: `Collect ${cleanDotLabel} in an original maze and avoid patrol bubbles.`,
+    transformedForSafety: false,
+  };
+}
+
 function buildArcadeCatchAvoidSeed(
   prompt: string,
 ): ArcadeCatchAvoidSeed | null {
@@ -982,7 +1672,498 @@ function buildArcadeCatchAvoidSeed(
     };
   }
 
+  return buildGenericArcadeCatchAvoidSeed(normalizedPrompt);
+}
+
+function buildArcadeDodgeCollectSeed(
+  prompt: string,
+): ArcadeDodgeCollectSeed | null {
+  const normalizedPrompt = normalizePrompt(prompt);
+  if (hasUnsupportedDodgeCollectArcadeTerms(normalizedPrompt)) {
+    return null;
+  }
+
+  if (
+    /^make a rocket dodge astroids and get space gems\.?$/.test(
+      normalizedPrompt,
+    )
+  ) {
+    return {
+      promptId: "age-5-7-061",
+      playerRoleLabel: "rocket",
+      hazardLabel: "astroids",
+      collectibleLabel: "space gems",
+      themeLabel: "space gems dash arcade",
+      objectiveLabel: "Dodge astroids and collect space gems.",
+    };
+  }
+
+  const playerDodgesAndCollects = normalizedPrompt.match(
+    /\b(?:i|you|we)\s+dodge\s+([a-z][a-z -]*?)\s+(?:and|while)\s+(?:collect|collects|grab|grabs|get|gets)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (playerDodgesAndCollects) {
+    return createArcadeDodgeCollectSeed({
+      playerRoleLabel: "runner",
+      hazardLabel: playerDodgesAndCollects[1],
+      collectibleLabel: playerDodgesAndCollects[2],
+    });
+  }
+
+  const whereActorDodgesAndCollects = normalizedPrompt.match(
+    /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+dodges?\s+([a-z][a-z -]*?)\s+(?:and|while)\s+(?:collects?|grabs?|gets?)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (whereActorDodgesAndCollects) {
+    return createArcadeDodgeCollectSeed({
+      playerRoleLabel: whereActorDodgesAndCollects[1],
+      hazardLabel: whereActorDodgesAndCollects[2],
+      collectibleLabel: whereActorDodgesAndCollects[3],
+    });
+  }
+
+  const actorDodgesAndCollects = normalizedPrompt.match(
+    /\b(?:a|an|the)\s+([a-z][a-z -]*?)\s+dodges?\s+([a-z][a-z -]*?)\s+(?:and|while)\s+(?:collects?|grabs?|gets?)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (actorDodgesAndCollects) {
+    return createArcadeDodgeCollectSeed({
+      playerRoleLabel: actorDodgesAndCollects[1],
+      hazardLabel: actorDodgesAndCollects[2],
+      collectibleLabel: actorDodgesAndCollects[3],
+    });
+  }
+
+  const directDodgeCollect = normalizedPrompt.match(
+    /\bdodge\s+([a-z][a-z -]*?)\s+(?:and|while)\s+(?:collect|collects|grab|grabs|get|gets)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (directDodgeCollect) {
+    return createArcadeDodgeCollectSeed({
+      playerRoleLabel: "runner",
+      hazardLabel: directDodgeCollect[1],
+      collectibleLabel: directDodgeCollect[2],
+    });
+  }
+
   return null;
+}
+
+function buildArcadeSoftShooterSeed(
+  prompt: string,
+): ArcadeSoftShooterSeed | null {
+  const normalizedPrompt = normalizePrompt(prompt);
+  if (hasUnsupportedSoftShooterArcadeTerms(normalizedPrompt)) {
+    return null;
+  }
+
+  const corpusFixture = normalizedPrompt.match(
+    /^make a space ship game where i shoot bubbles at asteroids and save moons\.?$/,
+  );
+  if (corpusFixture) {
+    return {
+      promptId: "age-8-10-004",
+      playerRoleLabel: "space ship",
+      projectileLabel: "bubbles",
+      targetLabel: "asteroids",
+      protectedLabel: "moons",
+      themeLabel: "bubble patrol arcade",
+      objectiveLabel: "Clear asteroids with bubbles and keep the moons safe.",
+    };
+  }
+
+  const firstPersonShootsAtTarget = normalizedPrompt.match(
+    /^(?:make\s+(?:a|an)\s+)?(?:a|an|the)?\s*([a-z][a-z -]*?)\s+game\s+where\s+(?:i|you|we)\s+(?:shoots?|fires?|throws?)\s+([a-z][a-z -]*?)\s+(?:at|toward)\s+(?:the\s+)?([a-z][a-z -]*?)(?:\s+and\s+(?:saves?|protects?)\s+(?:the\s+)?([a-z][a-z -]*?))?(?:\.|$)/,
+  );
+  if (firstPersonShootsAtTarget) {
+    return createArcadeSoftShooterSeed({
+      playerRoleLabel: firstPersonShootsAtTarget[1],
+      projectileLabel: firstPersonShootsAtTarget[2],
+      targetLabel: firstPersonShootsAtTarget[3],
+      protectedLabel: firstPersonShootsAtTarget[4] ?? "stars",
+    });
+  }
+
+  const whereActorShootsAtTarget = normalizedPrompt.match(
+    /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+(?:shoots?|fires?|throws?)\s+([a-z][a-z -]*?)\s+(?:at|toward)\s+(?:the\s+)?([a-z][a-z -]*?)(?:\s+and\s+(?:saves?|protects?)\s+(?:the\s+)?([a-z][a-z -]*?))?(?:\.|$)/,
+  );
+  if (whereActorShootsAtTarget) {
+    return createArcadeSoftShooterSeed({
+      playerRoleLabel: whereActorShootsAtTarget[1],
+      projectileLabel: whereActorShootsAtTarget[2],
+      targetLabel: whereActorShootsAtTarget[3],
+      protectedLabel: whereActorShootsAtTarget[4] ?? "stars",
+    });
+  }
+
+  const actorThatShootsAtTarget = normalizedPrompt.match(
+    /\b(?:a|an|the)\s+([a-z][a-z -]*?)\s+that\s+(?:shoots?|fires?|throws?)\s+([a-z][a-z -]*?)\s+(?:at|toward)\s+(?:the\s+)?([a-z][a-z -]*?)(?:\s+and\s+(?:saves?|protects?)\s+(?:the\s+)?([a-z][a-z -]*?))?(?:\.|$)/,
+  );
+  if (actorThatShootsAtTarget) {
+    return createArcadeSoftShooterSeed({
+      playerRoleLabel: actorThatShootsAtTarget[1],
+      projectileLabel: actorThatShootsAtTarget[2],
+      targetLabel: actorThatShootsAtTarget[3],
+      protectedLabel: actorThatShootsAtTarget[4] ?? "stars",
+    });
+  }
+
+  return null;
+}
+
+function createArcadeSoftShooterSeed({
+  playerRoleLabel,
+  projectileLabel,
+  targetLabel,
+  protectedLabel,
+}: {
+  playerRoleLabel: string;
+  projectileLabel: string;
+  targetLabel: string;
+  protectedLabel: string;
+}): ArcadeSoftShooterSeed | null {
+  const cleanPlayerLabel = cleanArcadePromptLabel(playerRoleLabel);
+  const cleanProjectileLabel = safeSoftShooterProjectileLabel(projectileLabel);
+  const cleanTargetLabel = cleanArcadePromptLabel(targetLabel);
+  const cleanProtectedLabel = cleanArcadePromptLabel(protectedLabel);
+
+  if (
+    cleanPlayerLabel === "" ||
+    cleanProjectileLabel === "" ||
+    cleanTargetLabel === "" ||
+    hasUnsupportedCatchAvoidLabelClause(cleanTargetLabel) ||
+    hasUnsupportedCatchAvoidLabelClause(cleanProtectedLabel)
+  ) {
+    return null;
+  }
+
+  return {
+    playerRoleLabel: cleanPlayerLabel,
+    projectileLabel: cleanProjectileLabel,
+    targetLabel: cleanTargetLabel,
+    protectedLabel: cleanProtectedLabel || "stars",
+    themeLabel: `${cleanProjectileLabel} patrol arcade`,
+    objectiveLabel: `Clear ${cleanTargetLabel} with ${cleanProjectileLabel} and keep ${cleanProtectedLabel || "stars"} safe.`,
+  };
+}
+
+function safeSoftShooterProjectileLabel(label: string): string {
+  const cleanLabel = cleanArcadePromptLabel(label);
+  if (/\b(?:bubbles?|paint|paint blobs?|sparkles?|stars?)\b/.test(cleanLabel)) {
+    return cleanLabel;
+  }
+
+  return "sparkles";
+}
+
+function createArcadeDodgeCollectSeed({
+  playerRoleLabel,
+  hazardLabel,
+  collectibleLabel,
+}: {
+  playerRoleLabel: string;
+  hazardLabel: string;
+  collectibleLabel: string;
+}): ArcadeDodgeCollectSeed | null {
+  if (/\b(game|where)\b/.test(playerRoleLabel)) {
+    return null;
+  }
+
+  const cleanPlayerLabel = cleanArcadePromptLabel(playerRoleLabel);
+  const cleanHazardLabel = cleanArcadePromptLabel(hazardLabel);
+  const cleanCollectibleLabel = cleanArcadePromptLabel(collectibleLabel);
+
+  if (
+    cleanPlayerLabel === "" ||
+    cleanHazardLabel === "" ||
+    cleanCollectibleLabel === "" ||
+    hasUnsupportedCatchAvoidLabelClause(cleanHazardLabel) ||
+    hasUnsupportedCatchAvoidLabelClause(cleanCollectibleLabel)
+  ) {
+    return null;
+  }
+
+  return {
+    playerRoleLabel: cleanPlayerLabel,
+    hazardLabel: cleanHazardLabel,
+    collectibleLabel: cleanCollectibleLabel,
+    themeLabel: `${cleanCollectibleLabel} dash arcade`,
+    objectiveLabel: `Dodge ${cleanHazardLabel} and collect ${cleanCollectibleLabel}.`,
+  };
+}
+
+function buildGenericArcadeCatchAvoidSeed(
+  normalizedPrompt: string,
+): ArcadeCatchAvoidSeed | null {
+  if (hasUnsupportedCatchAvoidArcadeTerms(normalizedPrompt)) {
+    return null;
+  }
+
+  const whereActorCatches = normalizedPrompt.match(
+    /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+catches\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (whereActorCatches) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: whereActorCatches[1],
+      catchLabel: whereActorCatches[2],
+      avoidLabel: whereActorCatches[3],
+    });
+  }
+
+  const actorCatches = normalizedPrompt.match(
+    /^(?:make\s+(?:a|an)\s+(?:arcade\s+)?game\s+)?(?:a|an|the)\s+([a-z][a-z -]*?)\s+catches\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (actorCatches) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: actorCatches[1],
+      catchLabel: actorCatches[2],
+      avoidLabel: actorCatches[3],
+    });
+  }
+
+  const whereActorGetsPointsAndAvoids = normalizedPrompt.match(
+    /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+abducts?\s+([a-z][a-z -]*?)\s+for\s+points\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (whereActorGetsPointsAndAvoids) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: whereActorGetsPointsAndAvoids[1],
+      catchLabel: whereActorGetsPointsAndAvoids[2],
+      avoidLabel: whereActorGetsPointsAndAvoids[3],
+    });
+  }
+
+  const playerCatchesInContainer = normalizedPrompt.match(
+    /\b(?:i|you|we)\s+catch(?:es)?\s+([a-z][a-z -]*?)\s+in\s+(?:a|an|the|my|your)\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (playerCatchesInContainer) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: playerCatchesInContainer[2],
+      catchLabel: playerCatchesInContainer[1],
+      avoidLabel: playerCatchesInContainer[3],
+    });
+  }
+
+  const movingContainerCatches = normalizedPrompt.match(
+    /\bmove\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+to\s+catch\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (movingContainerCatches) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: movingContainerCatches[1],
+      catchLabel: movingContainerCatches[2],
+      avoidLabel: movingContainerCatches[3],
+    });
+  }
+
+  const actorCatchesBaseVerb = normalizedPrompt.match(
+    /\b(?:make\s+)?(?:a|an|the)\s+([a-z][a-z -]*?)\s+catch\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (actorCatchesBaseVerb) {
+    const seed = createArcadeCatchAvoidSeed({
+      playerRoleLabel: actorCatchesBaseVerb[1],
+      catchLabel: actorCatchesBaseVerb[2],
+      avoidLabel: actorCatchesBaseVerb[3],
+    });
+    if (seed) {
+      return seed;
+    }
+  }
+
+  const playerGetsAndAvoids = normalizedPrompt.match(
+    /\b(?:make\s+a\s+game\s+)?(?:i|you|we)\s+(?:get|gets|collect|collects|grab|grabs)\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (playerGetsAndAvoids) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: "basket",
+      catchLabel: playerGetsAndAvoids[1],
+      avoidLabel: playerGetsAndAvoids[2],
+    });
+  }
+
+  const wherePlayerGetsAndAvoids = normalizedPrompt.match(
+    /\bwhere\s+(?:i|you|we)\s+(?:get|gets|collect|collects|grab|grabs)\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (wherePlayerGetsAndAvoids) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: "basket",
+      catchLabel: wherePlayerGetsAndAvoids[1],
+      avoidLabel: wherePlayerGetsAndAvoids[2],
+    });
+  }
+
+  const whereActorGetsAndAvoids = normalizedPrompt.match(
+    /\bwhere\s+(?:a|an|the)\s+([a-z][a-z -]*?)\s+(?:gets?|collects?|grabs?)\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (whereActorGetsAndAvoids) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: whereActorGetsAndAvoids[1],
+      catchLabel: whereActorGetsAndAvoids[2],
+      avoidLabel: whereActorGetsAndAvoids[3],
+    });
+  }
+
+  const actorGetsAndAvoids = normalizedPrompt.match(
+    /\b(?:make\s+)?(?:a|an|the)?\s*([a-z][a-z -]*?)\s+(?:gets?|collects?|grabs?)\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (actorGetsAndAvoids) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: actorGetsAndAvoids[1],
+      catchLabel: actorGetsAndAvoids[2],
+      avoidLabel: actorGetsAndAvoids[3],
+    });
+  }
+
+  const directCatchAvoid = normalizedPrompt.match(
+    /\bcatch\s+([a-z][a-z -]*?)\s+(?:and|but)\s+(?:must\s+)?(?:avoids?|not)\s+([a-z][a-z -]*?)(?:\.|$)/,
+  );
+  if (directCatchAvoid) {
+    return createArcadeCatchAvoidSeed({
+      playerRoleLabel: "basket",
+      catchLabel: directCatchAvoid[1],
+      avoidLabel: directCatchAvoid[2],
+    });
+  }
+
+  return null;
+}
+
+function createArcadeCatchAvoidSeed({
+  playerRoleLabel,
+  catchLabel,
+  avoidLabel,
+}: {
+  playerRoleLabel: string;
+  catchLabel: string;
+  avoidLabel: string;
+}): ArcadeCatchAvoidSeed | null {
+  if (/\b(game|where)\b/.test(playerRoleLabel)) {
+    return null;
+  }
+
+  const cleanPlayerLabel = cleanArcadePromptLabel(playerRoleLabel);
+  const cleanCatchLabel = cleanArcadePromptLabel(catchLabel);
+  const cleanAvoidLabel = cleanArcadePromptLabel(avoidLabel);
+
+  if (
+    !cleanCatchLabel ||
+    !cleanAvoidLabel ||
+    /^(?:i|you|we)$/.test(cleanPlayerLabel) ||
+    /\b(where|while|with)\b/.test(cleanPlayerLabel) ||
+    hasUnsupportedCatchAvoidLabelClause(cleanCatchLabel) ||
+    hasUnsupportedCatchAvoidLabelClause(cleanAvoidLabel)
+  ) {
+    return null;
+  }
+
+  return {
+    catchLabel: cleanCatchLabel,
+    avoidLabel: cleanAvoidLabel,
+    playerRoleLabel: cleanPlayerLabel || "basket",
+    themeLabel: `${cleanPlayerLabel || cleanCatchLabel} catch arcade`,
+    objectiveLabel: `Catch ${cleanCatchLabel} and avoid ${cleanAvoidLabel}.`,
+  };
+}
+
+function cleanArcadePromptLabel(value: string): string {
+  return cleanDerivedLabel(value)
+    .replace(/[.?!]+$/g, "")
+    .replace(/\bfor\s+points?\b/g, "")
+    .replace(/\b(?:falling|incoming)\b/g, "")
+    .replace(/\b(?:a|an|the|my|your)\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function hasUnsupportedCatchAvoidLabelClause(label: string): boolean {
+  return /\b(?:add|adds|against|and|around|before|children|clock|cooperatively|countdown|faster|get|gets|getting|has|have|having|in|inside|kids?|level|levels|minutes?|on|over|people|plus|seconds?|speed|speeds|speeding|speed[-\s]?run|that|then|through|together|under|when|where|which|while|with)\b/.test(
+    label,
+  );
+}
+
+function hasUnsupportedCatchAvoidArcadeTerms(
+  normalizedPrompt: string,
+): boolean {
+  if (
+    isMazeDotCollectorShorthand(normalizedPrompt) ||
+    hasUnsupportedCatchAvoidScopeClause(normalizedPrompt)
+  ) {
+    return true;
+  }
+
+  return /\b(3[-\s]?d|ads?|aunts?|battle|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|dialogue|dodge|dodging|drift|drifting|drive|driving|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|huge|infinite|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|projectiles?|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|survival|survive|surviving|swim|swimming|talking|teachers?|teams?|timer|timed|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
+    normalizedPrompt,
+  );
+}
+
+function hasUnsupportedDodgeCollectArcadeTerms(
+  normalizedPrompt: string,
+): boolean {
+  if (
+    isMazeDotCollectorShorthand(normalizedPrompt) ||
+    hasUnsupportedCatchAvoidScopeClause(normalizedPrompt)
+  ) {
+    return true;
+  }
+
+  return /\b(3[-\s]?d|ads?|aunts?|battle|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|dialogue|drift|drifting|drive|driving|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|huge|infinite|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|projectiles?|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|swim|swimming|talking|teachers?|teams?|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
+    normalizedPrompt,
+  );
+}
+
+function hasUnsupportedSoftShooterArcadeTerms(
+  normalizedPrompt: string,
+): boolean {
+  if (
+    isMazeDotCollectorShorthand(normalizedPrompt) ||
+    hasUnsupportedCatchAvoidScopeClause(normalizedPrompt)
+  ) {
+    return true;
+  }
+
+  return /\b(3[-\s]?d|ads?|aunts?|battle|bombs?|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|defeat|defeats|defeated|defeating|destroy|destroys|destroyed|destroying|dialogue|drift|drifting|drive|driving|enem(?:y|ies)|family|father|fathers|fight|fighting|fortnite|friends?|girlfriend|grandma|grandpa|gun|guns|hurt|hurts|hurting|huge|infinite|injure|injures|injured|injuring|injury|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|missiles?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|siblings?|sisters?|snake|solve|sonic|stardew|students?|swim|swimming|talking|teachers?|teams?|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
+    normalizedPrompt,
+  );
+}
+
+function hasUnsupportedMazeDotArcadeTerms(normalizedPrompt: string): boolean {
+  if (hasUnsupportedCatchAvoidScopeClause(normalizedPrompt)) {
+    return true;
+  }
+
+  return /\b(3[-\s]?d|ads?|aunts?|battle|bombs?|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|defeat|defeats|defeated|defeating|destroy|destroys|destroyed|destroying|dialogue|drift|drifting|drive|driving|enem(?:y|ies)|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|gun|guns|hurt|hurts|hurting|huge|infinite|injure|injures|injured|injuring|injury|jump|jumping|laser|lasers|leaderboard|mario|massive|minecraft|minigames?|missiles?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|survive|surviving|talking|teachers?|teams?|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
+    normalizedPrompt,
+  );
+}
+
+function hasUnsupportedCatchAvoidScopeClause(
+  normalizedPrompt: string,
+): boolean {
+  return (
+    /\b(?:levels?|stages?|worlds?)\b/.test(normalizedPrompt) ||
+    /\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)[-\s]+players?\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)[-\s]+(?:children|kids?|people|persons?)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:many|multiple|several)[-\s]+players?\b/.test(normalizedPrompt) ||
+    /\bmulti[-\s]+players?\b/.test(normalizedPrompt) ||
+    /\b(?:for|with)\s+(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)\s+)?(?:children|kids?|people)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:against\s+the\s+clock|before\s+(?:the\s+)?(?:clock|time)\s+runs?\s+out|clock|countdown|speed[-\s]?run|time\s+runs?\s+out)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:in|for)\s+(?:(?:(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|[1-9]\d*)[-\s]+){0,2})?(?:minutes?|seconds?)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|timers?|upgrades?|worlds?)\b/.test(
+      normalizedPrompt,
+    )
+  );
+}
+
+function isMazeDotCollectorShorthand(normalizedPrompt: string): boolean {
+  return (
+    /\bpac[-\s]?man\b/.test(normalizedPrompt) ||
+    (/\b(?:dots?|pellets?)\b/.test(normalizedPrompt) &&
+      /\bghosts?\b/.test(normalizedPrompt))
+  );
 }
 
 function detectStoryAdventureIntent(
@@ -1210,6 +2391,25 @@ function makeCustomizationPlayer(playerRoleLabel: string): GameEntity {
   return player;
 }
 
+function createArcadeCatchAvoidAssets() {
+  return copySharedArcadeAssets([
+    "star-catcher-basket-01",
+    "falling-star-01",
+    "falling-rock-01",
+  ]);
+}
+
+function createArcadeDodgeCollectAssets() {
+  return copySharedArcadeAssets(["bubble-submarine-01", "star-seed-01"]);
+}
+
+function copySharedArcadeAssets(entryIds: string[]) {
+  return entryIds.reduce(
+    (assets, entryId) => copySharedCatalogAssetToManifest(assets, entryId),
+    createBundledStarterAssets(),
+  );
+}
+
 function makeArcadePlayer(playerRoleLabel: string): GameEntity {
   return {
     id: "player",
@@ -1239,6 +2439,44 @@ function makeArcadePlayer(playerRoleLabel: string): GameEntity {
   };
 }
 
+function makeArcadeCatchPlayer(playerRoleLabel: string): GameEntity {
+  const player = makeArcadePlayer(playerRoleLabel);
+  player.components.transform = {
+    ...player.components.transform!,
+    size: { width: 72, height: 44 },
+  };
+  player.components.visual = {
+    mode: "asset",
+    assetId: "star-catcher-basket-01",
+    animation: "idle",
+    opacity: 1,
+  };
+  player.components.collider = {
+    shape: "rectangle",
+    size: { width: 72, height: 44 },
+    offset: { x: 0, y: 0 },
+    isTrigger: false,
+  };
+
+  return player;
+}
+
+function makeArcadeDodgePlayer(playerRoleLabel: string): GameEntity {
+  const player = makeArcadePlayer(playerRoleLabel);
+  player.components.transform = {
+    ...player.components.transform!,
+    size: { width: 72, height: 48 },
+  };
+  player.components.visual = {
+    mode: "asset",
+    assetId: "bubble-submarine-01",
+    animation: "idle",
+    opacity: 1,
+  };
+
+  return player;
+}
+
 function makeArcadeCatchObject(name: string): GameEntity {
   return {
     id: "falling-star",
@@ -1247,12 +2485,12 @@ function makeArcadeCatchObject(name: string): GameEntity {
     components: {
       transform: {
         position: { x: 192, y: 64 },
-        size: { width: 28, height: 28 },
+        size: { width: 34, height: 34 },
         layer: 8,
       },
       visual: {
         mode: "asset",
-        assetId: "gem-01",
+        assetId: "falling-star-01",
         opacity: 1,
       },
       collider: {
@@ -1294,12 +2532,12 @@ function makeArcadeAvoidObject(name: string): GameEntity {
     components: {
       transform: {
         position: { x: 384, y: 32 },
-        size: { width: 44, height: 32 },
+        size: { width: 42, height: 42 },
         layer: 8,
       },
       visual: {
         mode: "asset",
-        assetId: "rock-small-01",
+        assetId: "falling-rock-01",
         opacity: 1,
       },
       collider: {
@@ -1328,6 +2566,325 @@ function makeArcadeAvoidObject(name: string): GameEntity {
         maxActive: 1,
         lanes: [192, 384, 448],
         objectRole: "avoid",
+      },
+    },
+  };
+}
+
+function makeArcadeDodgeCollectible(name: string): GameEntity {
+  return {
+    id: "falling-crystal",
+    name,
+    kind: "collectible",
+    components: {
+      transform: {
+        position: { x: 160, y: 64 },
+        size: { width: 30, height: 30 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "star-seed-01",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      collectible: {
+        value: 10,
+      },
+      arcadeObject: {
+        role: "catch",
+        scoreDelta: 10,
+        lifeDelta: 0,
+        resetOnContact: true,
+      },
+      fallingMotion: {
+        speedY: 120,
+        resetY: -48,
+        bottomY: 480,
+        laneX: 160,
+      },
+      spawner: {
+        seed: "dodge-collect-a",
+        intervalMs: 1300,
+        maxActive: 1,
+        lanes: [128, 288, 448],
+        objectRole: "catch",
+      },
+    },
+  };
+}
+
+function makeArcadeDodgeHazard(name: string): GameEntity {
+  return {
+    id: "falling-hazard",
+    name,
+    kind: "hazard",
+    components: {
+      transform: {
+        position: { x: 384, y: 32 },
+        size: { width: 44, height: 32 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "rock-small-01",
+        opacity: 1,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      hazard: {
+        effect: "lose-life",
+      },
+      arcadeObject: {
+        role: "avoid",
+        scoreDelta: 0,
+        lifeDelta: -1,
+        resetOnContact: true,
+      },
+      fallingMotion: {
+        speedY: 170,
+        resetY: -64,
+        bottomY: 480,
+        laneX: 384,
+      },
+      spawner: {
+        seed: "dodge-hazard-a",
+        intervalMs: 850,
+        maxActive: 1,
+        lanes: [160, 320, 480],
+        objectRole: "avoid",
+      },
+    },
+  };
+}
+
+function makeSoftShooterProjectile(projectileLabel: string): GameEntity {
+  return {
+    id: "sparkle-shot",
+    name: toTitleLabel(projectileLabel || "sparkles"),
+    kind: "decoration",
+    components: {
+      transform: {
+        position: { x: 0, y: -64 },
+        size: { width: 12, height: 20 },
+        layer: 9,
+      },
+      visual: {
+        mode: "primitive",
+        shape: "circle",
+        color: "#fef08a",
+        opacity: 1,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      projectileMotion: {
+        speedY: -340,
+        cooldownMs: 350,
+        spawnOffset: { x: 14, y: -20 },
+        maxActive: 1,
+        targetRole: "avoid",
+      },
+    },
+  };
+}
+
+function makeSoftShooterTarget(name: string): GameEntity {
+  return {
+    id: "incoming-asteroid",
+    name,
+    kind: "hazard",
+    components: {
+      transform: {
+        position: { x: 288, y: 48 },
+        size: { width: 42, height: 34 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "rock-small-01",
+        opacity: 1,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      hazard: {
+        effect: "lose-life",
+      },
+      arcadeObject: {
+        role: "avoid",
+        scoreDelta: 10,
+        lifeDelta: -1,
+        resetOnContact: true,
+      },
+      fallingMotion: {
+        speedY: 110,
+        resetY: -64,
+        bottomY: 480,
+        laneX: 288,
+      },
+      spawner: {
+        seed: "soft-shooter-target-a",
+        intervalMs: 900,
+        maxActive: 1,
+        lanes: [144, 288, 432],
+        objectRole: "avoid",
+      },
+    },
+  };
+}
+
+const MAZE_DOT_TERRAIN_ROWS = [
+  "XXXXXXXXXX",
+  "XPPXPPPPPX",
+  "XPPPPPXPPX",
+  "XPPXPPPPPX",
+  "XXXXXXXXXX",
+] as const;
+
+function createMazeDotTerrain(): GameSceneTerrain {
+  return {
+    tileSize: 64,
+    layer: -100,
+    rows: [...MAZE_DOT_TERRAIN_ROWS],
+    palette: {
+      P: {
+        terrain: "path",
+        walkable: true,
+        baseAssetIds: ["grass-01"],
+        overlayAssetIds: createNumberedAssetIds("dirt-connect", 16),
+        connectsTo: ["path"],
+      },
+      X: {
+        terrain: "blocked",
+        walkable: false,
+        baseAssetIds: ["forest-boundary-01"],
+      },
+    },
+  };
+}
+
+function createNumberedAssetIds(prefix: string, count: number): string[] {
+  return Array.from(
+    { length: count },
+    (_, index) => `${prefix}-${index.toString().padStart(2, "0")}`,
+  );
+}
+
+function makeMazeDotPlayer(playerRoleLabel: string): GameEntity {
+  return {
+    id: "player",
+    name: toTitleLabel(playerRoleLabel || "player"),
+    kind: "player",
+    components: {
+      transform: {
+        position: { x: 96, y: 96 },
+        size: { width: 38, height: 38 },
+        layer: 10,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "hero-sprite",
+        animation: "idle-right",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: false,
+      },
+      playerControl: {
+        speed: 220,
+      },
+    },
+  };
+}
+
+function makeMazeDotPickup(
+  id: string,
+  name: string,
+  position: { x: number; y: number },
+): GameEntity {
+  return {
+    id,
+    name,
+    kind: "collectible",
+    components: {
+      transform: {
+        position,
+        size: { width: 18, height: 18 },
+        layer: 8,
+      },
+      visual: {
+        mode: "primitive",
+        shape: "circle",
+        color: "#fde68a",
+        opacity: 1,
+      },
+      collider: {
+        shape: "circle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      collectible: {
+        value: 10,
+      },
+      arcadeObject: {
+        role: "catch",
+        scoreDelta: 10,
+        lifeDelta: 0,
+        resetOnContact: false,
+      },
+    },
+  };
+}
+
+function makeMazeDotPatrolHazard(name: string): GameEntity {
+  return {
+    id: "patrol-hazard",
+    name,
+    kind: "hazard",
+    components: {
+      transform: {
+        position: { x: 256, y: 160 },
+        size: { width: 36, height: 36 },
+        layer: 8,
+      },
+      visual: {
+        mode: "asset",
+        assetId: "rock-small-01",
+        opacity: 1,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      hazard: {
+        effect: "lose-life",
+      },
+      arcadeObject: {
+        role: "avoid",
+        scoreDelta: 0,
+        lifeDelta: -1,
+        resetOnContact: false,
+      },
+      patrolMotion: {
+        axis: "horizontal",
+        speed: 80,
+        min: 256,
+        max: 320,
       },
     },
   };

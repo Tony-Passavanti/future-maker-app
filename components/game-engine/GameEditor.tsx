@@ -28,6 +28,8 @@ import {
 } from "@/app/(app)/games/[id]/actions";
 import { useEditorSessionId } from "@/components/sessions/EditorSessionProvider";
 import { Button } from "@/components/ui/button";
+import type { GameRuntimeView } from "@/lib/game-engine/GameRenderer";
+import type { LogV1PlayOutcomeMetadata } from "@/lib/game-engine/logging";
 import type { GameDocument } from "@/lib/game-engine/types";
 import type { GameDocumentVersionSummary } from "@/lib/game-engine/versionHistory";
 
@@ -78,6 +80,8 @@ function GameEditorStateful({
   const [mode, setMode] = useState<EditorMode>("edit");
   const [isChattyPending, setIsChattyPending] = useState(false);
   const playModeEndedRef = useRef(true);
+  const playStartedAtMsRef = useRef<number | null>(null);
+  const latestPlayRuntimeViewRef = useRef<GameRuntimeView | null>(null);
 
   const startScene = document.scenes.find(
     (scene) => scene.id === document.startSceneId,
@@ -95,12 +99,20 @@ function GameEditorStateful({
     (projectId === undefined || activeSessionId !== null) && !isChattyPending;
 
   const logPlayModeEvent = useCallback(
-    (eventType: "v1_play_started" | "v1_play_ended") => {
+    (
+      eventType: "v1_play_started" | "v1_play_ended",
+      outcome?: LogV1PlayOutcomeMetadata,
+    ) => {
       if (!projectId || !activeSessionId) {
         return;
       }
 
-      void logV1PlayModeEvent(projectId, eventType, activeSessionId)
+      const logPromise =
+        outcome === undefined
+          ? logV1PlayModeEvent(projectId, eventType, activeSessionId)
+          : logV1PlayModeEvent(projectId, eventType, activeSessionId, outcome);
+
+      void logPromise
         .then((result) => {
           if (!result.ok) {
             console.warn("Failed to log V1 play mode event:", result.error);
@@ -115,17 +127,30 @@ function GameEditorStateful({
 
   const enterPlayMode = useCallback(() => {
     playModeEndedRef.current = false;
+    playStartedAtMsRef.current = Date.now();
+    latestPlayRuntimeViewRef.current = null;
     setMode("play");
     logPlayModeEvent("v1_play_started");
   }, [logPlayModeEvent]);
+
+  const handlePlayRuntimeViewChange = useCallback((view: GameRuntimeView) => {
+    latestPlayRuntimeViewRef.current = view;
+  }, []);
 
   const logPlayEndedOnce = useCallback(() => {
     if (playModeEndedRef.current) {
       return;
     }
     playModeEndedRef.current = true;
-    logPlayModeEvent("v1_play_ended");
-  }, [logPlayModeEvent]);
+    const outcome = buildArcadePlayOutcomeMetadata({
+      document,
+      runtimeView: latestPlayRuntimeViewRef.current,
+      startedAtMs: playStartedAtMsRef.current,
+    });
+    playStartedAtMsRef.current = null;
+    latestPlayRuntimeViewRef.current = null;
+    logPlayModeEvent("v1_play_ended", outcome);
+  }, [document, logPlayModeEvent]);
 
   const exitPlayMode = useCallback(() => {
     setMode("edit");
@@ -345,7 +370,11 @@ function GameEditorStateful({
             Back to editor
           </Button>
           <div className="h-full w-full max-w-[calc((100vh-2rem)*16/9)]">
-            <GameCanvas document={document} mode="play" />
+            <GameCanvas
+              document={document}
+              mode="play"
+              onRuntimeViewChange={handlePlayRuntimeViewChange}
+            />
           </div>
         </div>
       ) : null}
@@ -433,6 +462,38 @@ function entityCount(document: GameDocument): number {
     (total, scene) => total + scene.entities.length,
     0,
   );
+}
+
+function buildArcadePlayOutcomeMetadata({
+  document,
+  runtimeView,
+  startedAtMs,
+}: {
+  document: GameDocument;
+  runtimeView: GameRuntimeView | null;
+  startedAtMs: number | null;
+}): LogV1PlayOutcomeMetadata | undefined {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  const hasArcadeRuntime =
+    runtimeView !== null &&
+    (runtimeView.arcadeScore !== null ||
+      runtimeView.arcadeLives !== null ||
+      runtimeView.arcadeRetryCount !== null);
+  if (!hasArcadeLoop && !hasArcadeRuntime) {
+    return undefined;
+  }
+
+  return {
+    templateId: document.metadata.template,
+    completed: runtimeView?.arcadeStatus === "completed",
+    retryCount: runtimeView?.arcadeRetryCount ?? 0,
+    finalScore: runtimeView?.arcadeScore ?? null,
+    livesRemaining: runtimeView?.arcadeLives ?? null,
+    elapsedMs:
+      startedAtMs === null ? 0 : Math.max(0, Math.round(Date.now() - startedAtMs)),
+  };
 }
 
 type RestoreOutcome = {

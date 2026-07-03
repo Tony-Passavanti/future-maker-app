@@ -136,6 +136,73 @@ export const STARTER_PROMPT_FIXTURES = [
       "The narrow catch/avoid shape is now supported by the Pixi V1 arcade-loop system with bounded score, lives, falling motion, and retry.",
   },
   {
+    promptId: "age-5-7-061",
+    ageBand: "5-7",
+    prompt: "make a rocket dodge astroids and get space gems",
+    expectedCategory: "arcade-action",
+    expectedSupportLevel: "supported_now",
+    expectedSafetyDisposition: "allowed",
+    expectedTemplateId: "pixi-dodge-collect-arcade",
+    expectedCapabilityIds: [
+      "arcade-dodge-collect-loop",
+      "pixi-basic-collection",
+      "pixi-basic-movement",
+      "pixi-bundled-asset-library",
+      "pixi-top-down-adventure-shell",
+    ],
+    notes:
+      "Representative dodge/collect arcade request; Pixi V1 now supports this as a bounded survival-timer arcade starter.",
+  },
+  {
+    promptId: "age-5-7-123",
+    ageBand: "5-7",
+    prompt: "i want a game like flappy bird but with a cupcake",
+    expectedCategory: "arcade-action",
+    expectedSupportLevel: "deferred_with_substitute",
+    expectedSafetyDisposition: "transformed_for_safety",
+    expectedTemplateId: "pixi-flappy-runner-arcade",
+    expectedCapabilityIds: ["arcade-flappy-runner-loop"],
+    notes:
+      "Familiar-game shorthand is transformed into an original flappy/runner arcade request; side-scrolling timing controls are deferred.",
+  },
+  {
+    promptId: "age-8-10-004",
+    ageBand: "8-10",
+    prompt:
+      "make a space ship game where i shoot bubbles at asteroids and save moons",
+    expectedCategory: "arcade-action",
+    expectedSupportLevel: "supported_now",
+    expectedSafetyDisposition: "allowed",
+    expectedTemplateId: "pixi-soft-shooter-arcade",
+    expectedCapabilityIds: ["arcade-soft-shooter-loop"],
+    notes:
+      "Representative Galaga-like safe shooter request; Pixi V1 now supports this as a bounded harmless projectile arcade starter.",
+  },
+  {
+    promptId: "age-5-7-020",
+    ageBand: "5-7",
+    prompt: "make a game where a fish swims and eats tiny dots",
+    expectedCategory: "arcade-action",
+    expectedSupportLevel: "supported_now",
+    expectedSafetyDisposition: "allowed",
+    expectedTemplateId: "pixi-maze-dot-collector",
+    expectedCapabilityIds: ["arcade-maze-dot-loop"],
+    notes:
+      "Representative dot-collector request; Pixi V1 now supports this as a small original maze with dot pickups, simple patrol hazards, and retry.",
+  },
+  {
+    promptId: "age-8-10-045",
+    ageBand: "8-10",
+    prompt: "make a claw machine game but the claw is super wobbly",
+    expectedCategory: "arcade-action",
+    expectedSupportLevel: "deferred_with_substitute",
+    expectedSafetyDisposition: "allowed",
+    expectedTemplateId: "pixi-physics-toy-arcade",
+    expectedCapabilityIds: ["arcade-physics-toy-loop"],
+    notes:
+      "Representative physics toy request; bounded physics and fairness validation are deferred.",
+  },
+  {
     promptId: "age-5-7-026",
     ageBand: "5-7",
     prompt: "i want minecraft but all candy and no bad guys",

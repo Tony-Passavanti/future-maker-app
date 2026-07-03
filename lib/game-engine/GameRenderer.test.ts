@@ -6,6 +6,7 @@ import { createDefaultGameDocument } from "./defaultDocument";
 import { GameRenderer } from "./GameRenderer";
 import { createRenderFrame } from "./render";
 import { createRuntimeState } from "./runtime";
+import type { GameDocument } from "./types";
 
 const pixiMocks = vi.hoisted(() => ({
   createdGraphics: [] as Array<{
@@ -458,6 +459,191 @@ describe("GameRenderer", () => {
     }
   });
 
+  it("keeps ticking idle maze-dot patrol hazards", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.systems.push({
+        id: "arcade-loop",
+        enabled: true,
+        mode: "maze-dot",
+        score: { start: 0, min: 0, max: 9999 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      });
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        terrain: undefined,
+        entities: [
+          ...scene.entities.filter((entity) => entity.id === "player"),
+          {
+            id: "patrol-hazard",
+            name: "Patrol Bubble",
+            kind: "hazard" as const,
+            components: {
+              transform: {
+                position: { x: 128, y: 128 },
+                size: { width: 32, height: 32 },
+                layer: 8,
+              },
+              visual: {
+                mode: "primitive" as const,
+                shape: "circle" as const,
+                color: "#f97316",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle" as const,
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              hazard: {
+                effect: "lose-life" as const,
+              },
+              arcadeObject: {
+                role: "avoid" as const,
+                scoreDelta: 0,
+                lifeDelta: -1,
+                resetOnContact: false,
+              },
+              patrolMotion: {
+                axis: "horizontal" as const,
+                speed: 80,
+                min: 128,
+                max: 192,
+              },
+            },
+          },
+        ],
+      }));
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+      });
+
+      await renderer.mount(document);
+
+      expect(frames).toHaveLength(1);
+
+      frames.shift()?.(100);
+
+      await vi.waitFor(() => {
+        expect(frames).toHaveLength(1);
+      });
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
+  it("publishes reset arcade state when retrying from the visible control", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.systems.push({
+        id: "arcade-loop",
+        enabled: true,
+        mode: "catch-avoid",
+        score: { start: 0, min: 0, max: 9999 },
+        lives: { start: 3, min: 0, max: 3 },
+        retry: { enabled: true },
+      });
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        terrain: undefined,
+        entities: [
+          ...scene.entities.filter((entity) => entity.id === "player"),
+          {
+            id: "retry-test-rock",
+            name: "Retry Test Rock",
+            kind: "hazard" as const,
+            components: {
+              transform: {
+                position: { x: 96, y: 1056 },
+                size: { width: 42, height: 42 },
+                layer: 8,
+              },
+              visual: {
+                mode: "primitive" as const,
+                shape: "rectangle" as const,
+                color: "#64748b",
+                opacity: 1,
+              },
+              collider: {
+                shape: "rectangle" as const,
+                offset: { x: 0, y: 0 },
+                isTrigger: true,
+              },
+              hazard: {
+                effect: "lose-life" as const,
+              },
+              arcadeObject: {
+                role: "avoid" as const,
+                scoreDelta: 0,
+                lifeDelta: -3,
+                resetOnContact: false,
+              },
+            },
+          },
+        ],
+      }));
+      const onRuntimeUpdate = vi.fn();
+      const renderer = new GameRenderer({
+        host: window.document.createElement("div"),
+        document,
+        onRuntimeUpdate,
+      });
+
+      await renderer.mount(document);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+      frames.shift()?.(100);
+      await vi.waitFor(() => {
+        expect(onRuntimeUpdate).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            arcadeLives: 0,
+            arcadeScore: 0,
+            arcadeStatus: "game-over",
+          }),
+        );
+      });
+
+      await renderer.retryArcadeRun();
+
+      expect(onRuntimeUpdate).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          arcadeLives: 3,
+          arcadeScore: 0,
+          arcadeStatus: "ready",
+        }),
+      );
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
   it("offsets the Pixi scene by the active camera viewport", async () => {
     pixiMocks.createdContainers.length = 0;
     const document = createDefaultGameDocument();
@@ -533,6 +719,122 @@ describe("GameRenderer", () => {
       await Promise.resolve();
 
       expect(pixiMocks.createdSprites.at(-1)?.y).toBeLessThan(1056);
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
+  it("does not jump a non-shooter document when F is pressed", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createDefaultGameDocument();
+      document.scenes = document.scenes.map((scene) => ({
+        ...scene,
+        terrain: undefined,
+        entities: scene.entities
+          .filter((entity) => entity.id === "player")
+          .map((entity) => ({
+            ...entity,
+            components: {
+              ...entity.components,
+              visual: {
+                mode: "primitive" as const,
+                shape: "rectangle" as const,
+                color: "#2563eb",
+                opacity: 1,
+              },
+              playerControl: {
+                ...entity.components.playerControl!,
+                jumpVisualHeight: 96,
+              },
+            },
+          })),
+      }));
+      const host = window.document.createElement("div");
+      const renderer = new GameRenderer({
+        host,
+        document,
+      });
+
+      await renderer.mount(document);
+      pixiMocks.createdGraphics.length = 0;
+
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyF" }));
+      frames.shift()?.(100);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(
+        pixiMocks.createdGraphics.some((graphic) =>
+          graphic.rects.some(
+            (rect) =>
+              rect.width === 42 && rect.height === 42 && rect.y < 1056,
+          ),
+        ),
+      ).toBe(false);
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
+  it("fires a soft-shooter projectile on Space without jumping the player", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createSoftShooterRendererDocument();
+      const host = window.document.createElement("div");
+      const renderer = new GameRenderer({
+        host,
+        document,
+      });
+
+      await renderer.mount(document);
+      pixiMocks.createdGraphics.length = 0;
+
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+      frames.shift()?.(100);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(
+        pixiMocks.createdGraphics.some((graphic) =>
+          graphic.rects.some(
+            (rect) =>
+              rect.width === 12 &&
+              rect.height === 20 &&
+              rect.x === 190 &&
+              rect.y < 304,
+          ),
+        ),
+      ).toBe(true);
+      expect(
+        pixiMocks.createdGraphics.some((graphic) =>
+          graphic.rects.some(
+            (rect) => rect.width === 32 && rect.height === 32 && rect.y < 320,
+          ),
+        ),
+      ).toBe(false);
 
       renderer.destroy();
     } finally {
@@ -932,4 +1234,106 @@ describe("GameRenderer", () => {
       window.cancelAnimationFrame = originalCancelAnimationFrame;
     }
   });
+});
+
+const createSoftShooterRendererDocument = (): GameDocument => ({
+  schemaVersion: "game-document-v1",
+  engine: "pixi-top-down-v1",
+  engineVersion: "1.0.0",
+  id: "soft-shooter-renderer-test",
+  title: "Bubble Patrol",
+  startSceneId: "soft-shooter-field",
+  metadata: {
+    createdBy: "system",
+    template: "pixi-soft-shooter-arcade",
+    documentVersion: 1,
+  },
+  assets: [],
+  inventory: { items: [] },
+  systems: [
+    { id: "top-down-movement", enabled: true },
+    {
+      id: "arcade-loop",
+      enabled: true,
+      mode: "soft-shooter",
+      score: { start: 0, min: 0, max: 9999, winScore: 10 },
+      lives: { start: 3, min: 0, max: 3 },
+      retry: { enabled: true },
+    },
+  ],
+  scenes: [
+    {
+      id: "soft-shooter-field",
+      name: "Bubble Patrol",
+      themeId: "arcade-space",
+      world: {
+        size: { width: 384, height: 384 },
+        backgroundColor: "#172554",
+      },
+      spawns: [
+        {
+          id: "player-start",
+          position: { x: 176, y: 320 },
+          facing: "up",
+        },
+      ],
+      exits: [],
+      entities: [
+        {
+          id: "player",
+          name: "Spaceship",
+          kind: "player",
+          components: {
+            transform: {
+              position: { x: 176, y: 320 },
+              size: { width: 32, height: 32 },
+              layer: 10,
+            },
+            visual: {
+              mode: "primitive",
+              shape: "rectangle",
+              color: "#38bdf8",
+              opacity: 1,
+            },
+            collider: {
+              shape: "rectangle",
+              offset: { x: 0, y: 0 },
+              isTrigger: false,
+            },
+            playerControl: { speed: 220, jumpVisualHeight: 96 },
+          },
+        },
+        {
+          id: "sparkle-shot",
+          name: "Sparkle Shot",
+          kind: "decoration",
+          components: {
+            transform: {
+              position: { x: 0, y: -64 },
+              size: { width: 12, height: 20 },
+              layer: 9,
+            },
+            visual: {
+              mode: "primitive",
+              shape: "rectangle",
+              color: "#fef08a",
+              opacity: 1,
+            },
+            collider: {
+              shape: "rectangle",
+              offset: { x: 0, y: 0 },
+              isTrigger: true,
+            },
+            projectileMotion: {
+              speedY: -340,
+              cooldownMs: 350,
+              spawnOffset: { x: 14, y: -20 },
+              maxActive: 1,
+              targetRole: "avoid",
+            },
+          },
+        },
+      ],
+    },
+  ],
 });

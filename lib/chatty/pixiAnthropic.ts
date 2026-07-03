@@ -2,7 +2,10 @@ import type {
   DomainOperationEnvelope,
   DomainOperation,
 } from "@/lib/game-engine/domainOperations";
-import { convertDomainOperationsToDocumentOperations } from "@/lib/game-engine/domainOperations";
+import {
+  convertDomainOperationsToDocumentOperations,
+  isArcadeObjectGameplayOnlyLabel,
+} from "@/lib/game-engine/domainOperations";
 import { parseSupportTextLines } from "@/lib/game-engine/supportText";
 import type { GameDocument } from "@/lib/game-engine/types";
 
@@ -111,6 +114,16 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
             properties: {
               type: { const: "add-arcade-checkpoint" },
               sceneId: { type: "string", minLength: 1, maxLength: 80 },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "role", "label"],
+            properties: {
+              type: { const: "set-arcade-object-label" },
+              role: { enum: ["catch", "avoid"] },
+              label: { type: "string", minLength: 1, maxLength: 40 },
             },
           },
           {
@@ -280,7 +293,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -395,6 +408,11 @@ const fakeOperationFromPrompt = (
     return { type: "add-arcade-checkpoint" };
   }
 
+  const arcadeObjectLabel = arcadeObjectLabelFromPrompt(prompt, document);
+  if (arcadeObjectLabel) {
+    return arcadeObjectLabel;
+  }
+
   if (prompt.includes("faster") || prompt.includes("speed")) {
     return { type: "make-player-move-faster" };
   }
@@ -442,6 +460,88 @@ const fakeOperationFromPrompt = (
 
   return null;
 };
+
+const arcadeObjectLabelFromPrompt = (
+  prompt: string,
+  document: GameDocument,
+): Extract<DomainOperation, { type: "set-arcade-object-label" }> | null => {
+  if (!/\b(change|make|rename|set|turn)\b/.test(prompt)) {
+    return null;
+  }
+
+  const label = replacementLabelFromPrompt(prompt);
+  if (!label) {
+    return null;
+  }
+  if (isArcadeObjectGameplayOnlyLabel(label)) {
+    return null;
+  }
+
+  const role = arcadeObjectRoleFromPrompt(prompt, document);
+  if (!role) {
+    return null;
+  }
+
+  return {
+    type: "set-arcade-object-label",
+    role,
+    label,
+  };
+};
+
+const replacementLabelFromPrompt = (prompt: string): string | null => {
+  const patterns = [
+    /\b(?:rename|change|set)\s+(?:the\s+)?[a-z][a-z -]*?\s+(?:to|into|as)\s+(?:the\s+)?([a-z][a-z -]*?)(?:\.|$)/,
+    /\b(?:make|turn)\s+(?:the\s+)?[a-z][a-z -]*?\s+(?:be|become|into)\s+(?:the\s+)?([a-z][a-z -]*?)(?:\.|$)/,
+  ];
+
+  for (const pattern of patterns) {
+    const match = pattern.exec(prompt);
+    const candidate = match?.[1]
+      ?.replace(/\b(?:instead|please)\b/g, "")
+      .trim();
+    if (candidate && candidate.length <= 40) {
+      return titleCaseLabel(candidate);
+    }
+  }
+
+  return null;
+};
+
+const arcadeObjectRoleFromPrompt = (
+  prompt: string,
+  document: GameDocument,
+): "catch" | "avoid" | null => {
+  if (/\b(catch|collect|collectible|good|point|points)\b/.test(prompt)) {
+    return "catch";
+  }
+
+  if (/\b(avoid|hazard|bad|danger|damage|lose life|rock|rocks)\b/.test(prompt)) {
+    return "avoid";
+  }
+
+  const arcadeObjects = document.scenes.flatMap((scene) =>
+    scene.entities.filter((entity) => Boolean(entity.components.arcadeObject)),
+  );
+  const target = arcadeObjects.find((entity) =>
+    prompt.includes(normalizePromptLabel(entity.name)),
+  );
+
+  return target?.components.arcadeObject?.role ?? null;
+};
+
+const titleCaseLabel = (label: string): string =>
+  label
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+    .join(" ");
+
+const normalizePromptLabel = (label: string): string =>
+  label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 
 const playerAvatarFromPrompt = (
   prompt: string,
@@ -603,6 +703,8 @@ const replyForOperation = (operation: DomainOperation): string => {
       return `I changed the arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":
       return "I added an arcade checkpoint.";
+    case "set-arcade-object-label":
+      return `I renamed the ${operation.role} objects to ${operation.label}.`;
     case "add-treasure-chest-containing-gem":
       return "I added a treasure chest with a gem inside.";
     case "add-night-forest-scene":

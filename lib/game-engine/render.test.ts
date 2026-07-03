@@ -5,6 +5,8 @@ import { deflateSync, inflateSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
+import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
+
 import { createDefaultGameDocument } from "./defaultDocument";
 import { applyGameDocumentOperations } from "./operations";
 import { createRenderFrame } from "./render";
@@ -95,6 +97,45 @@ describe("V1 game render frame", () => {
           shape: "rectangle",
           color: "#2563eb",
           opacity: 0.75,
+        }),
+      ]),
+    );
+  });
+
+  it("renders generated maze-dot starter terrain, dots, and patrol hazards", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Tiny Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "5-7",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected maze/dot starter prompt creation.");
+    }
+
+    const frame = createRenderFrame(
+      outcome.document,
+      createRuntimeState(outcome.document),
+    );
+
+    expect(frame.backgroundColor).toBe("#0f766e");
+    expect(frame.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "terrain:maze-dot-field:0:0:base",
+          type: "asset",
+          layer: -100,
+        }),
+        expect.objectContaining({
+          id: "dot-pellet-a",
+          type: "primitive",
+          shape: "circle",
+          color: "#fde68a",
+        }),
+        expect.objectContaining({
+          id: "patrol-hazard",
+          type: "asset",
+          assetId: "rock-small-01",
         }),
       ]),
     );

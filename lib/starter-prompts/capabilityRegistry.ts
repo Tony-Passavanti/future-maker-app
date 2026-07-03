@@ -18,6 +18,68 @@ export const STARTER_PROMPT_CAPABILITIES = [
     childFacingSubstitute: null,
   },
   {
+    id: "arcade-dodge-collect-loop",
+    name: "Arcade dodge and collect loop",
+    status: "supported_now",
+    categoryIds: ["arcade-action"],
+    requiredRuntimeSystems: [
+      "arcade-loop",
+      "falling-motion",
+      "optional-collectibles",
+      "survival-goals",
+      "lives",
+      "retry",
+    ],
+    rationale:
+      "Pixi V1 now supports bounded dodge/collect arcade documents with moving falling hazards, optional collectibles, a survival timer, lives, and retry.",
+    childFacingSubstitute: null,
+  },
+  {
+    id: "arcade-flappy-runner-loop",
+    name: "Arcade flappy and runner loop",
+    status: "deferred",
+    categoryIds: ["arcade-action"],
+    requiredRuntimeSystems: [
+      "side-scroll-motion",
+      "timing-obstacles",
+      "lane-or-flight-controls",
+    ],
+    rationale:
+      "Flappy and runner prompts need side-scrolling motion, timing obstacles, and tuned jump or lane controls beyond the current catch/avoid loop.",
+    childFacingSubstitute:
+      "Start with a catch-and-avoid arcade game now, then add flappy or runner motion after that kit exists.",
+  },
+  {
+    id: "arcade-maze-dot-loop",
+    name: "Arcade maze and dot loop",
+    status: "supported_now",
+    categoryIds: ["arcade-action"],
+    requiredRuntimeSystems: [
+      "grid-validation",
+      "dot-collection",
+      "patrol-hazards",
+      "retry",
+    ],
+    rationale:
+      "Pixi V1 now supports small original maze/dot arcade documents with terrain walkability, dot pickups, simple patrol hazards, score, lives, and retry.",
+    childFacingSubstitute: null,
+  },
+  {
+    id: "arcade-physics-toy-loop",
+    name: "Arcade physics toy loop",
+    status: "deferred",
+    categoryIds: ["arcade-action"],
+    requiredRuntimeSystems: [
+      "bounded-physics",
+      "aim-or-balance-controls",
+      "fairness-validation",
+    ],
+    rationale:
+      "Claw, slingshot, magnet, orbit, and stacking prompts need bounded physics and fairness validation before they can be generated reliably.",
+    childFacingSubstitute:
+      "Start with a simple arcade game now, then add careful physics toys after the physics kit exists.",
+  },
+  {
     id: "arcade-score-timer-loop",
     name: "Arcade score and timer loop",
     status: "deferred",
@@ -27,6 +89,21 @@ export const STARTER_PROMPT_CAPABILITIES = [
       "Arcade prompts need score, timer, lives, and difficulty systems that are not part of the current Pixi V1 starter shell.",
     childFacingSubstitute:
       "Start with a collection quest now, then add scores and timers after the arcade loop exists.",
+  },
+  {
+    id: "arcade-soft-shooter-loop",
+    name: "Arcade soft shooter loop",
+    status: "supported_now",
+    categoryIds: ["arcade-action"],
+    requiredRuntimeSystems: [
+      "projectiles",
+      "wave-spawning",
+      "cooldowns",
+      "safe-hit-outcomes",
+    ],
+    rationale:
+      "Pixi V1 now supports bounded soft-shooter arcade documents with harmless projectiles, wave spawning, cooldowns, safe clear outcomes, lives, and retry.",
+    childFacingSubstitute: null,
   },
   {
     id: "child-safe-social-sharing",

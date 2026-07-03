@@ -278,6 +278,43 @@ describe("V1 domain operation helpers", () => {
     ]);
   });
 
+  it("rejects arcade spawn rate changes when no spawners exist", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected maze-dot arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-spawn-rate",
+            spawnRateMultiplier: 0.75,
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected spawn-rate edit without spawners to fail.");
+    }
+    expect(result.issues).toEqual([
+      expect.objectContaining({
+        code: "invalid_domain_operation",
+        path: "operations[0].spawnRateMultiplier",
+        message: "Arcade spawn rate changes require spawned arcade objects.",
+      }),
+    ]);
+  });
+
   it("rejects arcade difficulty changes with unsupported presets", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -353,6 +390,324 @@ describe("V1 domain operation helpers", () => {
         size: { width: 40, height: 40 },
       }),
     ]);
+  });
+
+  it("changes arcade object labels with bounded domain operations", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Cupcakes",
+          },
+          {
+            type: "set-arcade-object-label",
+            role: "avoid",
+            label: "Storm Clouds",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "renameEntity",
+        entityId: "falling-star",
+        name: "Cupcakes",
+      },
+      {
+        type: "renameEntity",
+        entityId: "falling-rock",
+        name: "Storm Clouds",
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const entities = applied.document.scenes[0].entities;
+    expect(entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "falling-star",
+          name: "Cupcakes",
+          components: expect.objectContaining({
+            arcadeObject: {
+              role: "catch",
+              scoreDelta: 10,
+              lifeDelta: 0,
+              resetOnContact: true,
+            },
+          }),
+        }),
+        expect.objectContaining({
+          id: "falling-rock",
+          name: "Storm Clouds",
+          components: expect.objectContaining({
+            arcadeObject: {
+              role: "avoid",
+              scoreDelta: 0,
+              lifeDelta: -1,
+              resetOnContact: true,
+            },
+          }),
+        }),
+      ]),
+    );
+  });
+
+  it("rejects gameplay-only arcade object labels", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    for (const label of [
+      "Worth Ten Points Each",
+      "Worth A Lot Of Points",
+      "Worth Lots Of Points",
+      "Worth The Most Points",
+      "Worth Five Points Per Catch",
+      "Worth Maximum Points",
+      "Worth Bonus Points",
+      "Worth Twice As Many Points",
+      "10 Points In The Game",
+      "10 Points When Caught",
+      "10 Points On Hit",
+      "Safer To Avoid",
+      "More Common",
+    ]) {
+      const result = convertDomainOperationsToDocumentOperations(
+        outcome.document,
+        {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "set-arcade-object-label",
+              role: "catch",
+              label,
+            },
+          ],
+        },
+      );
+
+      expect(result).toEqual({
+        ok: false,
+        issues: [
+          {
+            path: "operations[0].label",
+            code: "invalid_domain_operation",
+            message:
+              "Domain operation arcade object label must describe the object, not gameplay tuning.",
+          },
+        ],
+      });
+    }
+  });
+
+  it("allows score-adjacent visual arcade object labels", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Many Points Of Light",
+          },
+        ],
+      },
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      operations: [
+        {
+          type: "renameEntity",
+          entityId: "falling-star",
+          name: "Many Points Of Light",
+        },
+      ],
+    });
+
+    const scoresResult = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Musical Scores For Piano",
+          },
+        ],
+      },
+    );
+
+    expect(scoresResult).toEqual({
+      ok: true,
+      operations: [
+        {
+          type: "renameEntity",
+          entityId: "falling-star",
+          name: "Musical Scores For Piano",
+        },
+      ],
+    });
+
+    const pointShapeResult = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "5 Points Star",
+          },
+        ],
+      },
+    );
+
+    expect(pointShapeResult).toEqual({
+      ok: true,
+      operations: [
+        {
+          type: "renameEntity",
+          entityId: "falling-star",
+          name: "5 Points Star",
+        },
+      ],
+    });
+
+    const contextualPointShapeResult =
+      convertDomainOperationsToDocumentOperations(outcome.document, {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "5 Points On The Star",
+          },
+        ],
+      });
+
+    expect(contextualPointShapeResult).toEqual({
+      ok: true,
+      operations: [
+        {
+          type: "renameEntity",
+          entityId: "falling-star",
+          name: "5 Points On The Star",
+        },
+      ],
+    });
+  });
+
+  it("renames all arcade objects for a requested role", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Tiny Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected maze-dot starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-object-label",
+            role: "catch",
+            label: "Cupcakes",
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(result.operations).toEqual([
+      {
+        type: "renameEntity",
+        entityId: "dot-pellet-a",
+        name: "Cupcakes",
+      },
+      {
+        type: "renameEntity",
+        entityId: "dot-pellet-b",
+        name: "Cupcakes",
+      },
+      {
+        type: "renameEntity",
+        entityId: "dot-pellet-c",
+        name: "Cupcakes",
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const renamedCatchObjects = applied.document.scenes[0].entities.filter(
+      (entity) => entity.components.arcadeObject?.role === "catch",
+    );
+    expect(renamedCatchObjects).toHaveLength(3);
+    expect(
+      renamedCatchObjects.every((entity) => entity.name === "Cupcakes"),
+    ).toBe(true);
   });
 
   it("makes the character jump higher", () => {

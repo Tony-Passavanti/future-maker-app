@@ -78,6 +78,8 @@ export const createRuntimeState = (
               ? { timerMsRemaining: arcadeSystem.timer.durationMs }
               : {}),
             ...createRuntimeSpawnerState(document),
+            ...createRuntimeProjectileState(document),
+            ...createRuntimePatrolState(document),
           },
         }
       : {}),
@@ -109,7 +111,10 @@ const createRuntimeEntityState = (
     position: { ...position },
     size: { ...transform.size },
     layer: transform.layer,
-    active: entity.components.spawner ? false : true,
+    active:
+      entity.components.spawner || entity.components.projectileMotion
+        ? false
+        : true,
   };
 };
 
@@ -131,6 +136,44 @@ const createRuntimeSpawnerState = (
   );
 
   return Object.keys(spawners).length > 0 ? { spawners } : {};
+};
+
+const createRuntimeProjectileState = (
+  document: GameDocument,
+): Pick<NonNullable<GameRuntimeState["arcade"]>, "projectiles"> => {
+  const projectiles = Object.fromEntries(
+    document.scenes.flatMap((scene) =>
+      scene.entities
+        .filter((entity) => entity.components.projectileMotion)
+        .map((entity) => [
+          entity.id,
+          {
+            cooldownMsRemaining: 0,
+          },
+        ]),
+    ),
+  );
+
+  return Object.keys(projectiles).length > 0 ? { projectiles } : {};
+};
+
+const createRuntimePatrolState = (
+  document: GameDocument,
+): Pick<NonNullable<GameRuntimeState["arcade"]>, "patrols"> => {
+  const patrols = Object.fromEntries(
+    document.scenes.flatMap((scene) =>
+      scene.entities
+        .filter((entity) => entity.components.patrolMotion)
+        .map((entity) => [
+          entity.id,
+          {
+            direction: 1 as const,
+          },
+        ]),
+    ),
+  );
+
+  return Object.keys(patrols).length > 0 ? { patrols } : {};
 };
 
 export const stepRuntime = (
@@ -169,6 +212,7 @@ export const stepRuntime = (
 
   const deltaMs = Math.max(0, Math.min(options.deltaMs, 100));
   const deltaSeconds = deltaMs / 1000;
+  updateArcadeProjectileCooldowns(nextRuntime, deltaMs);
   const movement = normalizeMovement(options.input.moveX, options.input.moveY);
   const distance =
     playerDocumentEntity.components.playerControl.speed * deltaSeconds;
@@ -210,7 +254,27 @@ export const stepRuntime = (
   }
 
   updateArcadeSpawners(document, scene, nextRuntime, deltaMs);
+  launchArcadeProjectiles(
+    scene,
+    nextRuntime,
+    playerRuntimeEntity,
+    options.input.fire === true,
+  );
   updateFallingMotion(document, scene, nextRuntime, deltaSeconds);
+  updateProjectileMotion(scene, nextRuntime, deltaSeconds);
+  updatePatrolMotion(document, scene, nextRuntime, deltaSeconds);
+  processArcadeProjectileHits(document, scene, nextRuntime);
+  if (nextRuntime.completed) {
+    nextRuntime.player = {
+      ...nextRuntime.player,
+      position: { ...playerRuntimeEntity.position },
+      animationState: "idle",
+      animationElapsedMs: 0,
+      jumpElapsedMs: 0,
+    };
+    return nextRuntime;
+  }
+
   processTriggers(
     document,
     scene,
@@ -500,6 +564,168 @@ const countActiveSpawnedObjects = (
     );
   }).length;
 
+const updateArcadeProjectileCooldowns = (
+  runtime: GameRuntimeState,
+  deltaMs: number,
+) => {
+  if (!runtime.arcade?.projectiles) {
+    return;
+  }
+
+  for (const projectile of Object.values(runtime.arcade.projectiles)) {
+    projectile.cooldownMsRemaining = Math.max(
+      0,
+      projectile.cooldownMsRemaining - deltaMs,
+    );
+  }
+};
+
+const launchArcadeProjectiles = (
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  playerRuntimeEntity: RuntimeEntityState,
+  fire: boolean,
+) => {
+  if (!fire || !runtime.arcade?.projectiles) {
+    return;
+  }
+
+  for (const entity of scene.entities) {
+    const projectileMotion = entity.components.projectileMotion;
+    const runtimeEntity = runtime.entitiesById[entity.id];
+    const projectileState = runtime.arcade.projectiles[entity.id];
+    if (!projectileMotion || !runtimeEntity || !projectileState) {
+      continue;
+    }
+
+    if (
+      runtimeEntity.active ||
+      projectileState.cooldownMsRemaining > 0 ||
+      countActiveProjectiles(scene, runtime) >= projectileMotion.maxActive
+    ) {
+      continue;
+    }
+
+    runtimeEntity.active = true;
+    runtimeEntity.position = {
+      x: playerRuntimeEntity.position.x + projectileMotion.spawnOffset.x,
+      y: playerRuntimeEntity.position.y + projectileMotion.spawnOffset.y,
+    };
+    projectileState.cooldownMsRemaining = projectileMotion.cooldownMs;
+  }
+};
+
+const updateProjectileMotion = (
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  deltaSeconds: number,
+) => {
+  for (const entity of scene.entities) {
+    const projectileMotion = entity.components.projectileMotion;
+    const runtimeEntity = runtime.entitiesById[entity.id];
+    if (!projectileMotion || !runtimeEntity?.active) {
+      continue;
+    }
+
+    const nextY =
+      runtimeEntity.position.y + projectileMotion.speedY * deltaSeconds;
+    if (nextY + runtimeEntity.size.height < 0) {
+      runtimeEntity.active = false;
+      continue;
+    }
+
+    runtimeEntity.position = { ...runtimeEntity.position, y: nextY };
+  }
+};
+
+const updatePatrolMotion = (
+  document: GameDocument,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  deltaSeconds: number,
+) => {
+  const speedMultiplier =
+    getArcadeLoopSystem(document)?.difficulty?.speedMultiplier ?? 1;
+  for (const entity of scene.entities) {
+    const patrolMotion = entity.components.patrolMotion;
+    const runtimeEntity = runtime.entitiesById[entity.id];
+    const patrolState = runtime.arcade?.patrols?.[entity.id];
+    if (!patrolMotion || !runtimeEntity?.active || !patrolState) {
+      continue;
+    }
+
+    const coordinate = patrolMotion.axis === "horizontal" ? "x" : "y";
+    const nextPosition = { ...runtimeEntity.position };
+    let nextDirection = patrolState.direction;
+    nextPosition[coordinate] +=
+      patrolState.direction *
+      patrolMotion.speed *
+      speedMultiplier *
+      deltaSeconds;
+
+    if (nextPosition[coordinate] > patrolMotion.max) {
+      nextPosition[coordinate] = patrolMotion.max;
+      nextDirection = -1;
+    } else if (nextPosition[coordinate] < patrolMotion.min) {
+      nextPosition[coordinate] = patrolMotion.min;
+      nextDirection = 1;
+    }
+
+    runtimeEntity.position = nextPosition;
+    patrolState.direction = nextDirection;
+  }
+};
+
+const processArcadeProjectileHits = (
+  document: GameDocument,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+) => {
+  for (const projectileEntity of scene.entities) {
+    const projectileMotion = projectileEntity.components.projectileMotion;
+    const projectileRuntime = runtime.entitiesById[projectileEntity.id];
+    if (!projectileMotion || !projectileRuntime?.active) {
+      continue;
+    }
+
+    const projectileBounds = getEntityBounds(
+      projectileRuntime,
+      projectileEntity,
+    );
+    for (const targetEntity of scene.entities) {
+      const targetRuntime = runtime.entitiesById[targetEntity.id];
+      if (
+        !targetRuntime?.active ||
+        targetEntity.id === projectileEntity.id ||
+        targetEntity.components.arcadeObject?.role !==
+          projectileMotion.targetRole ||
+        !boundsOverlap(
+          projectileBounds,
+          getEntityBounds(targetRuntime, targetEntity),
+        )
+      ) {
+        continue;
+      }
+
+      projectileRuntime.active = false;
+      applyArcadeProjectileHit(document, runtime, targetRuntime, targetEntity);
+      if (runtime.completed) {
+        return;
+      }
+      break;
+    }
+  }
+};
+
+const countActiveProjectiles = (
+  scene: GameScene,
+  runtime: GameRuntimeState,
+): number =>
+  scene.entities.filter((entity) => {
+    const runtimeEntity = runtime.entitiesById[entity.id];
+    return Boolean(entity.components.projectileMotion && runtimeEntity?.active);
+  }).length;
+
 const chooseSpawnerLane = (
   seed: string,
   sequence: number,
@@ -594,7 +820,16 @@ const processTriggers = (
     }
 
     if (entity.components.collectible) {
-      if (applyArcadeContact(document, runtime, runtimeEntity, entity)) {
+      if (
+        applyArcadeContact(
+          document,
+          scene,
+          runtime,
+          playerRuntimeEntity,
+          runtimeEntity,
+          entity,
+        )
+      ) {
         if (runtime.status === "game-over" || runtime.completed) {
           return;
         }
@@ -637,9 +872,22 @@ const processTriggers = (
 
     if (
       entity.components.arcadeObject &&
-      applyArcadeContact(document, runtime, runtimeEntity, entity)
+      applyArcadeContact(
+        document,
+        scene,
+        runtime,
+        playerRuntimeEntity,
+        runtimeEntity,
+        entity,
+      )
     ) {
       if (runtime.status === "game-over" || runtime.completed) {
+        return;
+      }
+      if (
+        entity.components.arcadeObject.role === "avoid" &&
+        entity.components.patrolMotion
+      ) {
         return;
       }
       continue;
@@ -814,7 +1062,9 @@ const applyCheckpointSpawn = (
 
 const applyArcadeContact = (
   document: GameDocument,
+  scene: GameScene,
   runtime: GameRuntimeState,
+  playerRuntimeEntity: RuntimeEntityState,
   runtimeEntity: RuntimeEntityState,
   entity: GameEntity,
 ): boolean => {
@@ -827,7 +1077,8 @@ const applyArcadeContact = (
   runtime.arcade = {
     ...runtime.arcade,
     score: clamp(
-      runtime.arcade.score + arcadeObject.scoreDelta,
+      runtime.arcade.score +
+        scoreDeltaForPlayerArcadeContact(arcadeSystem, arcadeObject),
       arcadeSystem.score.min,
       arcadeSystem.score.max,
     ),
@@ -841,6 +1092,101 @@ const applyArcadeContact = (
   if (arcadeObject.role === "catch") {
     runtime.collectedEntityIds.add(entity.id);
   }
+
+  const isPatrolHazardContact =
+    arcadeSystem.mode === "maze-dot" &&
+    arcadeObject.role === "avoid" &&
+    entity.components.patrolMotion;
+
+  if (entity.components.spawner && entity.components.fallingMotion) {
+    runtimeEntity.position = {
+      x: entity.components.fallingMotion.laneX,
+      y: entity.components.fallingMotion.resetY,
+    };
+    runtimeEntity.active = false;
+  } else if (arcadeObject.resetOnContact && entity.components.fallingMotion) {
+    runtimeEntity.position = {
+      x: entity.components.fallingMotion.laneX,
+      y: entity.components.fallingMotion.resetY,
+    };
+  } else if (isPatrolHazardContact) {
+    runtimeEntity.active = true;
+    respawnPlayerAtSceneSpawn(scene, runtime, playerRuntimeEntity);
+  } else {
+    runtimeEntity.active = false;
+  }
+
+  if (
+    arcadeSystem.score.winScore !== undefined &&
+    runtime.arcade.score >= arcadeSystem.score.winScore
+  ) {
+    runtime.status = "completed";
+    runtime.completed = true;
+    return true;
+  }
+
+  if (runtime.arcade.lives <= arcadeSystem.lives.min) {
+    runtime.status = "game-over";
+  }
+
+  return true;
+};
+
+const respawnPlayerAtSceneSpawn = (
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  playerRuntimeEntity: RuntimeEntityState,
+) => {
+  const spawn = scene.spawns[0];
+  if (!spawn) {
+    return;
+  }
+
+  playerRuntimeEntity.position = { ...spawn.position };
+  runtime.player = {
+    ...runtime.player,
+    position: { ...spawn.position },
+    facing: spawn.facing,
+    animationState: "idle",
+    animationElapsedMs: 0,
+    jumpElapsedMs: 0,
+  };
+  runtime.interactionTargetId = null;
+  runtime.activeDialogueTargetId = null;
+  runtime.activePrompt = null;
+};
+
+const scoreDeltaForPlayerArcadeContact = (
+  arcadeSystem: Extract<GameSystem, { id: "arcade-loop" }>,
+  arcadeObject: NonNullable<GameEntity["components"]["arcadeObject"]>,
+): number => {
+  if (arcadeSystem.mode === "soft-shooter" && arcadeObject.role === "avoid") {
+    return 0;
+  }
+
+  return arcadeObject.scoreDelta;
+};
+
+const applyArcadeProjectileHit = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+  runtimeEntity: RuntimeEntityState,
+  entity: GameEntity,
+): boolean => {
+  const arcadeObject = entity.components.arcadeObject;
+  const arcadeSystem = getArcadeLoopSystem(document);
+  if (!arcadeObject || !arcadeSystem || !runtime.arcade) {
+    return false;
+  }
+
+  runtime.arcade = {
+    ...runtime.arcade,
+    score: clamp(
+      runtime.arcade.score + Math.max(0, arcadeObject.scoreDelta),
+      arcadeSystem.score.min,
+      arcadeSystem.score.max,
+    ),
+  };
 
   if (entity.components.spawner && entity.components.fallingMotion) {
     runtimeEntity.position = {
@@ -863,11 +1209,6 @@ const applyArcadeContact = (
   ) {
     runtime.status = "completed";
     runtime.completed = true;
-    return true;
-  }
-
-  if (runtime.arcade.lives <= arcadeSystem.lives.min) {
-    runtime.status = "game-over";
   }
 
   return true;
@@ -1002,6 +1343,25 @@ const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
             ? {
                 spawners: Object.fromEntries(
                   Object.entries(runtime.arcade.spawners).map(([id, state]) => [
+                    id,
+                    { ...state },
+                  ]),
+                ),
+              }
+            : {}),
+          ...(runtime.arcade.projectiles
+            ? {
+                projectiles: Object.fromEntries(
+                  Object.entries(runtime.arcade.projectiles).map(
+                    ([id, state]) => [id, { ...state }],
+                  ),
+                ),
+              }
+            : {}),
+          ...(runtime.arcade.patrols
+            ? {
+                patrols: Object.fromEntries(
+                  Object.entries(runtime.arcade.patrols).map(([id, state]) => [
                     id,
                     { ...state },
                   ]),

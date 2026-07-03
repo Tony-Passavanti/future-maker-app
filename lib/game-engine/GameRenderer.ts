@@ -27,6 +27,7 @@ export type GameRuntimeView = {
   arcadeLives: number | null;
   arcadeScore: number | null;
   arcadeStatus: GameRuntimeState["status"];
+  arcadeRetryCount: number | null;
   arcadeTimerMsRemaining: number | null;
   collectedItems: string[];
   collectedItemCount: number;
@@ -142,6 +143,31 @@ export class GameRenderer {
       textureSource: false,
     });
     this.app = null;
+  }
+
+  async retryArcadeRun() {
+    if (this.runtime.status !== "game-over") {
+      return;
+    }
+
+    const previousInput = this.input;
+    this.input = {
+      ...previousInput,
+      retry: true,
+    };
+
+    try {
+      await this.stepAndRender(16);
+    } finally {
+      this.input = {
+        ...previousInput,
+        retry: false,
+      };
+    }
+
+    if (this.shouldTickWithoutInput()) {
+      this.startAnimationLoop();
+    }
   }
 
   private async renderFrame(frame: RenderFrame) {
@@ -292,13 +318,20 @@ export class GameRenderer {
       (this.pressedKeys.has("Space") ||
         this.pressedKeys.has("Enter") ||
         this.pressedKeys.has("KeyR"));
+    const isSoftShooter = hasSoftShooterArcadeLoop(this.currentDocument);
+    const fire =
+      isSoftShooter &&
+      this.runtime.status !== "game-over" &&
+      (this.pressedKeys.has("Space") || this.pressedKeys.has("KeyF"));
+    const jump = !isSoftShooter && this.pressedKeys.has("Space");
 
     this.input = {
       moveX: (right ? 1 : 0) - (left ? 1 : 0),
       moveY: (down ? 1 : 0) - (up ? 1 : 0),
       interact: this.pressedKeys.has("Enter") || this.pressedKeys.has("KeyE"),
-      jump: this.pressedKeys.has("Space"),
+      jump,
       retry,
+      fire,
     };
   }
 
@@ -357,6 +390,7 @@ export class GameRenderer {
         this.input.interact ||
         this.input.jump === true ||
         this.input.retry === true ||
+        this.input.fire === true ||
         this.runtime.player.animationState === "jump" ||
         this.shouldTickWithoutInput())
     );
@@ -373,6 +407,7 @@ export class GameRenderer {
 
     return (
       hasActiveFallingMotion(this.currentDocument, this.runtime) ||
+      hasActivePatrolMotion(this.currentDocument, this.runtime) ||
       hasArcadeSpawner(this.currentDocument, this.runtime) ||
       hasActiveArcadeTimer(this.currentDocument, this.runtime)
     );
@@ -384,6 +419,8 @@ export class GameRenderer {
     this.host.dataset.arcadeLives = view.arcadeLives?.toString() ?? "";
     this.host.dataset.arcadeScore = view.arcadeScore?.toString() ?? "";
     this.host.dataset.arcadeStatus = view.arcadeStatus;
+    this.host.dataset.arcadeRetryCount =
+      view.arcadeRetryCount?.toString() ?? "";
     this.host.dataset.arcadeTimerMs =
       view.arcadeTimerMsRemaining?.toString() ?? "";
     this.host.dataset.collectedItems = view.collectedItems.join(",");
@@ -429,6 +466,7 @@ export const createRuntimeView = (
     arcadeLives: runtime.arcade?.lives ?? null,
     arcadeScore: runtime.arcade?.score ?? null,
     arcadeStatus: runtime.status,
+    arcadeRetryCount: runtime.arcade?.retryCount ?? null,
     arcadeTimerMsRemaining: runtime.arcade?.timerMsRemaining ?? null,
     collectedItems,
     collectedItemCount: collectedItems.length,
@@ -454,12 +492,21 @@ const isGameInputCode = (code: string): boolean => {
     case "Enter":
     case "KeyE":
     case "Space":
+    case "KeyF":
     case "KeyR":
       return true;
     default:
       return false;
   }
 };
+
+const hasSoftShooterArcadeLoop = (document: GameDocument): boolean =>
+  document.systems.some(
+    (system) =>
+      system.id === "arcade-loop" &&
+      system.enabled &&
+      system.mode === "soft-shooter",
+  );
 
 const hasActiveFallingMotion = (
   document: GameDocument,
@@ -477,16 +524,31 @@ const hasActiveFallingMotion = (
   );
 };
 
+const hasActivePatrolMotion = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+): boolean => {
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === runtime.sceneId,
+  );
+
+  return (
+    scene?.entities.some((entity) => {
+      const runtimeEntity = runtime.entitiesById[entity.id];
+      return Boolean(entity.components.patrolMotion && runtimeEntity?.active);
+    }) ?? false
+  );
+};
+
 const hasActiveArcadeTimer = (
   document: GameDocument,
   runtime: GameRuntimeState,
 ): boolean =>
   Boolean(
     runtime.arcade &&
-      document.systems.some(
-        (system) =>
-          system.id === "arcade-loop" && system.enabled && system.timer,
-      ),
+    document.systems.some(
+      (system) => system.id === "arcade-loop" && system.enabled && system.timer,
+    ),
   );
 
 const hasArcadeSpawner = (
