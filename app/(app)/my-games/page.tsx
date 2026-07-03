@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 
+import { DeleteProjectButton } from "./DeleteProjectButton";
 import { NewGameStarterModal } from "./NewGameStarterModal";
 
 export default async function MyGamesPage() {
@@ -83,17 +84,23 @@ export default async function MyGamesPage() {
                       <Clock3 className="size-4" aria-hidden="true" />
                       {formatLastEdited(project.last_edited_at)}
                     </p>
-                    <Link
-                      href={`/games/${project.id}`}
-                      aria-label={`Open ${project.name}`}
-                      className={buttonVariants({
-                        variant: "outline",
-                        className: "w-full justify-between",
-                      })}
-                    >
-                      Open editor
-                      <ArrowRight data-icon="inline-end" />
-                    </Link>
+                    <div className="grid gap-2">
+                      <Link
+                        href={`/games/${project.id}`}
+                        aria-label={`Open ${project.name}`}
+                        className={buttonVariants({
+                          variant: "outline",
+                          className: "w-full justify-between",
+                        })}
+                      >
+                        Open editor
+                        <ArrowRight data-icon="inline-end" />
+                      </Link>
+                      <DeleteProjectButton
+                        projectId={project.id}
+                        projectName={project.name}
+                      />
+                    </div>
                   </CardContent>
                 </Card>
               </li>

@@ -15,7 +15,7 @@ The work uses a long-running integration branch named `feat/cleanup-v1`. Each cl
 - [x] (2026-07-03 00:00 EDT) Excluded editor-mode playability and generated asset rights/licensing from this cleanup branch.
 - [x] (2026-07-03 00:00 EDT) Created `feat/cleanup-v1` from the latest fetched `origin/main` and prepared this ExecPlan as the first branch commit.
 - [x] (2026-07-03 00:00 EDT) Completed S1 implementation locally: red tests proved play mode stayed capped at natural size, then green tests verified play mode scales to the overlay.
-- [ ] Complete S2 delete games from `/my-games`.
+- [x] (2026-07-03 00:00 EDT) Completed S2 implementation locally: red tests proved the delete helper and card control were missing, then green tests verified active-child deletion, another-child rejection, V1 document cascade cleanup, and the confirmed `/my-games` delete flow.
 - [ ] Complete S3 adult account navigation cleanup.
 - [ ] Complete S4 redundant Chatty messaging removal.
 - [ ] Open the final PR from `feat/cleanup-v1` to `main`, complete the GitHub review loop, and leave it unmerged.
