@@ -107,3 +107,35 @@ test("My Games shows an empty state when the active child has no projects", asyn
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /new game/i })).toBeVisible();
 });
+
+test("My Games deletes a project after confirmation", async ({ page }) => {
+  const email = `my-games-delete-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  const admin = adminClient();
+  const pseudonymId = await pseudonymIdFor(email);
+  const keepName = `Keep-${randomUUID().slice(0, 6)}`;
+  const deleteName = `Delete-${randomUUID().slice(0, 6)}`;
+  await admin.from("projects").insert([
+    { pseudonym_id: pseudonymId, name: keepName },
+    { pseudonym_id: pseudonymId, name: deleteName },
+  ]);
+
+  await page.goto("/my-games");
+  const deleteCard = page.getByRole("listitem").filter({ hasText: deleteName });
+  await deleteCard.getByRole("button", { name: `Delete ${deleteName}` }).click();
+  const dialog = page.getByRole("dialog", { name: `Delete ${deleteName}` });
+  await expect(
+    dialog.getByText("This permanently deletes the game."),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Delete game" }).click();
+
+  await expect(page.getByText(deleteName)).toHaveCount(0);
+  await expect(page.getByText(keepName)).toBeVisible();
+
+  const { count } = await admin
+    .from("projects")
+    .select("*", { count: "exact", head: true })
+    .eq("pseudonym_id", pseudonymId);
+  expect(count).toBe(1);
+});
