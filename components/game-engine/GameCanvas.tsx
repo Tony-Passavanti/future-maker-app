@@ -225,7 +225,6 @@ const getViewportScale = ({
 
   if (mode === "play" && playViewport.width > 0 && playViewport.height > 0) {
     return Math.min(
-      1,
       playViewport.width / viewport.width,
       playViewport.height / viewport.height,
     );

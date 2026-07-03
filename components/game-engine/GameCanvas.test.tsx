@@ -86,6 +86,30 @@ describe("GameCanvas", () => {
     expect(host.style.transform).toBe("translateX(-50%) scale(0.5625)");
   });
 
+  it("scales the camera viewport above natural size in full-screen play mode", async () => {
+    const clientWidth = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockReturnValue(1920);
+    const clientHeight = vi
+      .spyOn(HTMLElement.prototype, "clientHeight", "get")
+      .mockReturnValue(1280);
+
+    render(<GameCanvas document={createDefaultGameDocument()} mode="play" />);
+
+    const host = screen.getByTestId("game-engine-canvas-host");
+
+    await waitFor(() => {
+      expect(host.style.transform).toBe(
+        "translate(-50%, -50%) scale(2)",
+      );
+    });
+    expect(host.style.width).toBe("960px");
+    expect(host.style.height).toBe("640px");
+
+    clientWidth.mockRestore();
+    clientHeight.mockRestore();
+  });
+
   it("destroys the renderer when unmounted during a pending mount", () => {
     mount.mockReturnValueOnce(new Promise(() => {}));
 
