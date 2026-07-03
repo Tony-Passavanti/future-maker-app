@@ -11,6 +11,7 @@ try {
 }
 
 const password = "correct-horse-battery-staple";
+const createGameRedirectTimeoutMs = 15_000;
 
 function adminClient() {
   return createClient(
@@ -48,13 +49,22 @@ async function signUpAndOnboard(
   await expect(page).toHaveURL(/\/my-account$/);
 }
 
-test("enters and exits Pixi play mode", async ({ page }) => {
+test("expands the Pixi play viewport in full-screen mode", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
   const email = `pixi-full-screen-play-mode-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
 
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog.getByLabel(/game name/i).fill("Fullscreen Flight");
+  await dialog
+    .getByLabel(/starter prompt/i)
+    .fill("a fairy adventure where i save a lost teddy bear");
+  await dialog.getByRole("button", { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
   await expect(page.getByTestId("editor-chatty-pane")).toBeVisible();
 
   const sessionMarker = page.getByTestId("editor-session-id");
@@ -88,6 +98,7 @@ test("enters and exits Pixi play mode", async ({ page }) => {
   expect(hostBox!.y + hostBox!.height).toBeLessThanOrEqual(
     canvasBox!.y + canvasBox!.height + 1,
   );
+  expect(hostBox!.height).toBeGreaterThanOrEqual(canvasBox!.height * 0.95);
 
   await expect
     .poll(() => v1PlayEventsForSession(sessionId))

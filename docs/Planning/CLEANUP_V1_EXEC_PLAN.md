@@ -14,7 +14,7 @@ The work uses a long-running integration branch named `feat/cleanup-v1`. Each cl
 - [x] (2026-07-03 00:00 EDT) Open GitHub issues were checked; the repository had no open issues to include.
 - [x] (2026-07-03 00:00 EDT) Excluded editor-mode playability and generated asset rights/licensing from this cleanup branch.
 - [x] (2026-07-03 00:00 EDT) Created `feat/cleanup-v1` from the latest fetched `origin/main` and prepared this ExecPlan as the first branch commit.
-- [ ] Complete S1 full-screen play viewport sizing.
+- [x] (2026-07-03 00:00 EDT) Completed S1 implementation locally: red tests proved play mode stayed capped at natural size, then green tests verified play mode scales to the overlay.
 - [ ] Complete S2 delete games from `/my-games`.
 - [ ] Complete S3 adult account navigation cleanup.
 - [ ] Complete S4 redundant Chatty messaging removal.

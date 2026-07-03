@@ -225,8 +225,9 @@ The current Pixi JSON editor surface shows:
 - no visible direct game-content controls for scene name, background, player
   name, player color, player speed, player jump height, or manual game Save
 - a **Play** button that opens the current Pixi JSON game in full-screen play
-  mode, hides editor chrome while playing, and returns to the editor with
-  Escape or **Back to editor** without losing Chatty draft text
+  mode, expands the play viewport to the available overlay size, hides editor
+  chrome while playing, and returns to the editor with Escape or **Back to
+  editor** without losing Chatty draft text
 - V1 editor event logging for play-mode enter/exit events with the active
   editor `session_id`
 - a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported
@@ -368,8 +369,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   and exits the V1 full-screen play overlay and verifies `v1_play_started` /
   `v1_play_ended` events.
 - E2E: `npx playwright test tests/e2e/pixi-full-screen-play-mode.spec.ts` -
-  verifies Pixi play mode hides editor chrome, exits with Escape, preserves
-  unsaved editor state, and writes session-scoped play start/end events.
+  verifies Pixi play mode expands the play viewport, hides editor chrome, exits
+  with Escape, preserves unsaved editor state, and writes session-scoped play
+  start/end events.
 - E2E: `npx playwright test tests/e2e/project-engine-routing.spec.ts` -
   verifies Pixi and legacy Platformer project rows open their matching editors.
 - Integration: `npx vitest run lib/projects/loadEditorProject.test.ts` -
