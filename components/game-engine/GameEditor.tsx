@@ -230,7 +230,7 @@ function GameEditorStateful({
             : "grid min-h-[680px] gap-5 xl:grid-cols-[minmax(0,1fr)_400px]"
         }
       >
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-h-0 min-w-0 flex-col gap-4">
           <div className="border-border/70 bg-card rounded-lg border p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="min-w-0 space-y-2">
@@ -277,7 +277,7 @@ function GameEditorStateful({
 
           <section
             aria-label="Pixi game preview"
-            className="border-border/70 bg-card min-w-0 rounded-lg border p-3 shadow-sm"
+            className="border-border/70 bg-card flex min-h-[520px] min-w-0 flex-1 rounded-lg border p-3 shadow-sm"
             data-testid="pixi-preview-pane"
           >
             {mode === "edit" ? (
