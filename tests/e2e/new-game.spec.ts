@@ -319,6 +319,14 @@ test("New Game modal creates a Pixi arcade catch/avoid starter game", async ({
   await expect(previewHost).toHaveAttribute("data-arcade-lives", "3");
   await expect(page.getByText("Score 0")).toBeVisible();
   await expect(page.getByText("Lives 3")).toBeVisible();
+  const previewBox = await page
+    .getByLabel("Playable Pixi game preview")
+    .boundingBox();
+  const hostBox = await previewHost.boundingBox();
+  expect(previewBox).not.toBeNull();
+  expect(hostBox).not.toBeNull();
+  expect(Math.abs(previewBox!.height - hostBox!.height)).toBeLessThanOrEqual(2);
+  expect(Math.abs(previewBox!.width - hostBox!.width)).toBeLessThanOrEqual(2);
 
   const document = await loadCurrentGameDocument(projectId);
   expect(document.metadata?.template).toBe("pixi-catch-avoid-arcade");

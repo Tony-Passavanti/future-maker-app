@@ -55,6 +55,12 @@ export function GameCanvas({
         transformOrigin: "center center",
       }
     : undefined;
+  const rootStyle =
+    mode === "edit" && cameraViewport
+      ? {
+          aspectRatio: `${cameraViewport.width} / ${cameraViewport.height}`,
+        }
+      : undefined;
 
   const handleArcadeRetry = () => {
     void rendererRef.current?.retryArcadeRun();
@@ -130,10 +136,11 @@ export function GameCanvas({
       aria-label="Playable Pixi game preview"
       data-mode={mode}
       tabIndex={0}
+      style={rootStyle}
       className={
         mode === "play"
           ? "relative h-full min-h-0 w-full overflow-hidden rounded-lg bg-slate-950"
-          : "relative h-full min-h-[360px] w-full overflow-hidden rounded-lg bg-slate-950"
+          : "relative min-h-0 w-full overflow-hidden rounded-lg bg-slate-950"
       }
     >
       <div
