@@ -183,6 +183,8 @@ The current Pixi JSON editor surface shows:
 
 - the default Forest Crossing starter document, `Forest Crossing Adventure`
 - a Pixi preview pane mounted through `components/game-engine/GameCanvas.tsx`
+  that measures the available editor pane, centers the active viewport, and
+  scales it up or down to use as much of the pane as possible
 - a quarter-map Pixi camera viewport that follows the player, so only one
   half-width by half-height section of the map is visible at a time and game
   assets render larger in the preview
@@ -439,8 +441,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   prompt-panel rendering and that primitive game-world visuals do not create
   Pixi `Graphics` shapes.
 - Component: `npx vitest run components/game-engine/GameCanvas.test.tsx` -
-  verifies the canvas wrapper exposes arcade score/lives/timer/status and
-  displays the retry prompt from runtime updates.
+  verifies the canvas wrapper fills the measured editor preview pane, exposes
+  arcade score/lives/timer/status, and displays the retry prompt from runtime
+  updates.
 - Unit: `npx vitest run lib/game-engine/defaultDocument.test.ts` - verifies the
   default starter scene has no primitive entity visuals.
 - Unit: `npx vitest run lib/game-engine/assets.test.ts` - verifies the bundled

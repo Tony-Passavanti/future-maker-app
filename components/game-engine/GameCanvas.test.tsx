@@ -76,14 +76,38 @@ describe("GameCanvas", () => {
     );
   });
 
-  it("scales the quarter-map camera viewport into the editor preview", () => {
+  it("centers the quarter-map camera viewport in the editor preview fallback", () => {
     render(<GameCanvas document={createDefaultGameDocument()} />);
 
     const host = screen.getByTestId("game-engine-canvas-host");
 
     expect(host.style.width).toBe("960px");
     expect(host.style.height).toBe("640px");
-    expect(host.style.transform).toBe("translateX(-50%) scale(0.5625)");
+    expect(host.style.transform).toBe("translate(-50%, -50%) scale(0.5625)");
+  });
+
+  it("scales the editor preview from the measured container size", async () => {
+    const clientWidth = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockReturnValue(1280);
+    const clientHeight = vi
+      .spyOn(HTMLElement.prototype, "clientHeight", "get")
+      .mockReturnValue(720);
+
+    render(<GameCanvas document={createDefaultGameDocument()} mode="edit" />);
+
+    const host = screen.getByTestId("game-engine-canvas-host");
+
+    await waitFor(() => {
+      expect(host.style.transform).toBe(
+        "translate(-50%, -50%) scale(1.125)",
+      );
+    });
+    expect(host.style.width).toBe("960px");
+    expect(host.style.height).toBe("640px");
+
+    clientWidth.mockRestore();
+    clientHeight.mockRestore();
   });
 
   it("scales the camera viewport above natural size in full-screen play mode", async () => {
