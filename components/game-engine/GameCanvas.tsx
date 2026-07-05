@@ -59,6 +59,7 @@ export function GameCanvas({
     mode === "edit" && cameraViewport
       ? {
           aspectRatio: `${cameraViewport.width} / ${cameraViewport.height}`,
+          maxWidth: getEditorPreviewMaxWidth(cameraViewport),
         }
       : undefined;
 
@@ -140,7 +141,7 @@ export function GameCanvas({
       className={
         mode === "play"
           ? "relative h-full min-h-0 w-full overflow-hidden rounded-lg bg-slate-950"
-          : "relative min-h-0 w-full overflow-hidden rounded-lg bg-slate-950"
+          : "relative mx-auto min-h-0 w-full overflow-hidden rounded-lg bg-slate-950"
       }
     >
       <div
@@ -228,6 +229,26 @@ const getViewportScale = ({
 
   return previewHeight / viewport.height;
 };
+
+const EDITOR_PREVIEW_MIN_HEIGHT_PX = 240;
+const EDITOR_PREVIEW_MAX_HEIGHT_PX = 720;
+const EDITOR_PREVIEW_RESERVED_HEIGHT_REM = 22;
+
+const getEditorPreviewMaxWidth = (viewport: {
+  width: number;
+  height: number;
+}): string => {
+  const ratio = viewport.width / viewport.height;
+
+  return `min(100%, clamp(${formatCssNumber(
+    ratio * EDITOR_PREVIEW_MIN_HEIGHT_PX,
+  )}px, calc(${formatCssNumber(ratio * 100)}vh - ${formatCssNumber(
+    ratio * EDITOR_PREVIEW_RESERVED_HEIGHT_REM,
+  )}rem), ${formatCssNumber(ratio * EDITOR_PREVIEW_MAX_HEIGHT_PX)}px))`;
+};
+
+const formatCssNumber = (value: number): string =>
+  Number(value.toFixed(4)).toString();
 
 const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
   activePrompt: "",
