@@ -64,19 +64,19 @@ export type Database = {
       image_generation_requests: {
         Row: {
           id: string
-          project_id: string
+          project_id: string | null
           pseudonym_id: string
           requested_at: string
         }
         Insert: {
           id?: string
-          project_id: string
+          project_id?: string | null
           pseudonym_id: string
           requested_at?: string
         }
         Update: {
           id?: string
-          project_id?: string
+          project_id?: string | null
           pseudonym_id?: string
           requested_at?: string
         }
