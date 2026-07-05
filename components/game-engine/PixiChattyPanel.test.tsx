@@ -36,6 +36,28 @@ describe("PixiChattyPanel", () => {
     vi.resetAllMocks();
   });
 
+  test("omits the redundant Chatty mini-header", () => {
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={createDefaultGameDocument()}
+        onDocumentChange={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("heading", { name: "Chatty" }),
+    ).toBeNull();
+    expect(
+      screen.queryByText(
+        "Describe one change, then check the live game preview.",
+      ),
+    ).toBeNull();
+    expect(
+      screen.getByText("Ask Chatty for one change at a time."),
+    ).toBeTruthy();
+  });
+
   test("presents example prompts outside the conversation log", () => {
     render(
       <PixiChattyPanel

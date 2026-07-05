@@ -44,3 +44,39 @@ test("app shell header shows logo and wordmark on protected pages", async ({
   ).toHaveCount(0);
   await expect(gamesHeader.getByText("Future Maker Studio")).toBeVisible();
 });
+
+test("app shell hides the My Games primary nav on My Account", async ({
+  page,
+}) => {
+  const email = `account-nav-${randomUUID()}@fms.local`;
+  const password = "correct-horse-battery-staple";
+  const childName = `Ada-${randomUUID().slice(0, 8)}`;
+
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: /sign up/i }).click();
+
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByLabel(/child.s display name/i).fill(childName);
+  await page.getByLabel(/birth year/i).selectOption("2014");
+  await page.getByRole("button", { name: /continue/i }).click();
+
+  await expect(page).toHaveURL(/\/my-account$/);
+  await expect(
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", {
+      name: "My Games",
+    }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Play" })).toHaveAttribute(
+    "href",
+    "/my-games",
+  );
+
+  await page.goto("/my-games");
+  await expect(
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", {
+      name: "My Games",
+    }),
+  ).toBeVisible();
+});

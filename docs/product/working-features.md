@@ -137,16 +137,17 @@ keeping the consent form visible and explicit before the parent continues.
 
 ### App shell (protected routes)
 
-`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo in a subtle brand-blue treatment, the static `font-heading` "Future Maker Studio" wordmark per `docs/development/brand.md`, navigation links for **Account** and **My Games**, and a right-aligned **Account** dropdown menu containing **Sign out**. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell. Route-level loading skeletons for `/my-games` and `/games/[id]` use the same polished app-card chrome as their loaded screens.
+`/my-account`, `/my-games`, and any future protected route render inside a shared shell defined by the `(app)` route group. The shell renders a top header with the 40px rocket logo in a subtle brand-blue treatment, the static `font-heading` "Future Maker Studio" wordmark per `docs/development/brand.md`, a route-aware primary nav, and a right-aligned **Account** dropdown menu containing **Sign out**. The primary **My Games** nav link is hidden on `/my-account` so the adult account surface does not jump directly into the active child's library outside the child card **Play** action. Public routes (`/`, `/signup`, `/login`, `/onboarding`) stay outside the shell. Route-level loading skeletons for `/my-games` and `/games/[id]` use the same polished app-card chrome as their loaded screens.
 
 - Layout: `app/(app)/layout.tsx`
 - Header: `components/AppShellHeader.tsx`
+- Primary nav (client island): `components/AppShellPrimaryNav.tsx`
 - Account menu (client island): `components/UserMenu.tsx`
 - Sign-out action (layout-scoped server action): `app/(app)/actions.ts`
 
 **How to test**
 
-- E2E: `npx playwright test tests/e2e/app-shell.spec.ts` — asserts the header banner with logo + wordmark renders on `/my-account` and `/my-games`.
+- E2E: `npx playwright test tests/e2e/app-shell.spec.ts` — asserts the header banner with logo + wordmark renders on `/my-account` and `/my-games`, and that `/my-account` hides the primary **My Games** nav link while preserving the child card **Play** path.
 - Manual: protected pages should show the static Bricolage Grotesque header wordmark; the animated "I am a Future Maker" wordmark remains limited to auth branding surfaces.
 
 ### `/my-account` (parent account hub)
@@ -182,9 +183,15 @@ The current Pixi JSON editor surface shows:
 
 - the default Forest Crossing starter document, `Forest Crossing Adventure`
 - a Pixi preview pane mounted through `components/game-engine/GameCanvas.tsx`
-- a quarter-map Pixi camera viewport that follows the player, so only one
-  half-width by half-height section of the map is visible at a time and game
-  assets render larger in the preview
+  that keeps the preview shell at the active viewport's aspect ratio, centers
+  the active viewport, and scales it up or down to use as much of the pane as
+  possible without adding dark letterbox bands above or below the game
+- a non-arcade Pixi camera viewport that follows the player, so only one
+  half-width by half-height section of larger story maps is visible at a time
+  and game assets render larger in the preview
+- Pixi documents with an enabled `arcade-loop` use a fixed full-world camera,
+  so arcade starters show the whole playable arena in editor preview and
+  full-screen play mode instead of following the player through a cropped map
 - a chat-first editor header with scene/object summary metadata and a
   "Chat-only editing" status badge
 - a bundled V1 asset catalog seeded from copied Pixi runtime assets under
@@ -225,13 +232,16 @@ The current Pixi JSON editor surface shows:
 - no visible direct game-content controls for scene name, background, player
   name, player color, player speed, player jump height, or manual game Save
 - a **Play** button that opens the current Pixi JSON game in full-screen play
-  mode, hides editor chrome while playing, and returns to the editor with
-  Escape or **Back to editor** without losing Chatty draft text
+  mode, expands the play viewport to the available overlay size, hides editor
+  chrome while playing, and returns to the editor with Escape or **Back to
+  editor** without losing Chatty draft text
 - V1 editor event logging for play-mode enter/exit events with the active
   editor `session_id`
 - a V1 Chatty pane that accepts bounded Pixi edit requests, applies supported
   structured operations to the live document, saves the new document version,
-  and logs the interaction under the active editor session
+  and logs the interaction under the active editor session; the editor provides
+  the single **Change with Chatty** header, so the panel starts at the
+  conversation guidance instead of repeating an adjacent Chatty mini-header
 - for Pixi arcade documents with an enabled `arcade-loop`, Chatty can change
   bounded starting lives with requests such as "Change lives to 5" and can set
   a bounded countdown timer with requests such as "Set the timer to 45
@@ -368,8 +378,9 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   and exits the V1 full-screen play overlay and verifies `v1_play_started` /
   `v1_play_ended` events.
 - E2E: `npx playwright test tests/e2e/pixi-full-screen-play-mode.spec.ts` -
-  verifies Pixi play mode hides editor chrome, exits with Escape, preserves
-  unsaved editor state, and writes session-scoped play start/end events.
+  verifies Pixi play mode expands the play viewport, hides editor chrome, exits
+  with Escape, preserves unsaved editor state, and writes session-scoped play
+  start/end events.
 - E2E: `npx playwright test tests/e2e/project-engine-routing.spec.ts` -
   verifies Pixi and legacy Platformer project rows open their matching editors.
 - Integration: `npx vitest run lib/projects/loadEditorProject.test.ts` -
@@ -412,8 +423,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   and the explicit repair button confirmation path.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
   the starter Pixi canvas mounts with the bundled visual assets, uses the
-  quarter-map camera viewport, follows player movement, and has no Pixi asset
-  texture-load warnings.
+  non-arcade follow camera viewport, follows player movement, and has no Pixi
+  asset texture-load warnings.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
   references, including bounded arcade loop modes, timer, spawner, projectile,
@@ -428,14 +439,16 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   document operations can atomically add inventory items, inventory pickups, and
   item-gated goals without mutating the source document.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
-  frame emits manifest-backed terrain/starter entity asset items and resolves
-  player animation frames from the active document asset manifest.
+  frame emits manifest-backed terrain/starter entity asset items, resolves
+  player animation frames from the active document asset manifest, and uses a
+  fixed full-world camera for arcade documents.
 - Unit: `npx vitest run lib/game-engine/GameRenderer.test.ts` - verifies Pixi
-  prompt-panel rendering and that primitive game-world visuals do not create
-  Pixi `Graphics` shapes.
+  prompt-panel rendering, fixed full-world arcade camera host data, and that
+  primitive game-world visuals do not create Pixi `Graphics` shapes.
 - Component: `npx vitest run components/game-engine/GameCanvas.test.tsx` -
-  verifies the canvas wrapper exposes arcade score/lives/timer/status and
-  displays the retry prompt from runtime updates.
+  verifies the canvas wrapper scales from measured preview dimensions, exposes
+  arcade score/lives/timer/status, and displays the retry prompt from runtime
+  updates.
 - Unit: `npx vitest run lib/game-engine/defaultDocument.test.ts` - verifies the
   default starter scene has no primitive entity visuals.
 - Unit: `npx vitest run lib/game-engine/assets.test.ts` - verifies the bundled
@@ -535,10 +548,12 @@ The actions check the signed-in parent and verify the project is visible through
 
 ### `/my-games` (active child's projects)
 
-Reached via the **Play** button on `/my-account`. Lists the active child's projects as polished cards (newest-edited first) with last-edited metadata and explicit open-editor actions, or a branded empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim — no service role used here.
+Reached via the **Play** button on `/my-account`. Lists the active child's projects as polished cards (newest-edited first) with last-edited metadata, explicit open-editor actions, and confirmed delete actions, or a branded empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes results via the JWT `pseudonym_id` claim — no service role used here.
 
 - Route: `app/(app)/my-games/page.tsx`
-- Action: `app/(app)/my-games/actions.ts` — `createV1ProjectFromStarter` authenticates the parent, resolves the active child, and passes the submitted game name plus starter prompt to the deterministic starter-prompt creation helper. Supported prompts insert a `projects` row (`genre = 'top_down'`, `template_id = 'new-engine-v1'`) using the service role, seed a V1 document through `game_documents` / `game_document_versions`, then `revalidatePath('/my-games')` and redirect into the editor. Constrained, deferred, or blocked prompts return a classification response without creating a project; blocked prompts log encrypted safety content only through the safety-event path.
+- Action: `app/(app)/my-games/actions.ts` — `createV1ProjectFromStarter` authenticates the parent, resolves the active child, and passes the submitted game name plus starter prompt to the deterministic starter-prompt creation helper. Supported prompts insert a `projects` row (`genre = 'top_down'`, `template_id = 'new-engine-v1'`) using the service role, seed a V1 document through `game_documents` / `game_document_versions`, then `revalidatePath('/my-games')` and redirect into the editor. Constrained, deferred, or blocked prompts return a classification response without creating a project; blocked prompts log encrypted safety content only through the safety-event path. `deleteProject` authenticates the parent, resolves the active child, deletes only a project matching the active child's pseudonym, revalidates `/my-games`, relies on existing database cascades for project-owned V1 document rows, and then best-effort cleans project-scoped `game-assets` / `image-previews` objects.
+
+Each project card includes a **Delete** button. Clicking it opens a confirmation dialog named for the game, moves keyboard focus to **Cancel**, traps Tab/Shift+Tab inside the dialog until it closes, and **Delete game** permanently removes the project from the active child's library. Project-owned game data is removed, but prior editor/play `sessions` rows and their linked event timelines are preserved for the admin dashboard with an unknown-project label. Another child's project returns `Project not found.` and is not deleted.
 
 The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with **Game name** and **Starter prompt** fields. Supported safe top-down story-adventure prompts create the first project with the submitted game name and redirect into the editor at `/games/[id]`; deterministic support covers small rescue, find, collect, help, explore, and return-object variants. Supported story prompts seed a simplified prompt-built V1 document with one prompt-shaped scene, helper NPC, quest item, goal, non-rendered scene exit, and solid edge boundaries instead of carrying forward the old Forest Crossing sample structure.
 
@@ -578,14 +593,16 @@ edit after an arcade game exists.
 
 The first supported customization prompt shape is narrow: prompts like "make a forest room where I decorate with mushrooms and choose a girl avatar" create a `pixi-customization-room` V1 document. The generated customization starter uses one compatible shared-catalog player avatar, one shared-catalog mushroom decoration, top-down movement, and the existing Pixi V1 editor/runtime path. Manual placement controls, body customization, style scoring, unlock progression, saved looks, public sharing, online posting, and photo or room-scan based customization remain deferred.
 
-A constrained or deferred prompt keeps the modal open, displays the starter classification, and lets the user edit the prompt. Each populated card has an **Open editor** link to its project's editor.
+A constrained or deferred prompt keeps the modal open, displays the starter classification, and lets the user edit the prompt. Each populated card has an **Open editor** link to its project's editor and a confirmed **Delete** action.
 
 Route-level loading skeletons render with G7 app-card chrome while `/my-games` and `/games/[id]` stream in during client-side navigation.
 
 **How to test**
 
 - Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, catch/avoid, dodge/collect, soft-shooter, maze-dot arcade starter shapes, age-fit arcade defaults, prompt-shaped starter documents, and constrained, deferred, blocked, and unknown-safe retry behavior.
-- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, starter-modal classification, supported story starter creation, supported key-door starter creation, and supported arcade starter creation cases.
+- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, confirmed project deletion, starter-modal classification, supported story starter creation, supported key-door starter creation, supported arcade starter creation cases, and the arcade editor preview avoiding dark letterbox bands around the scaled game viewport.
+- Integration: `npx vitest run lib/projects/deleteProject.test.ts` - covers active-child project deletion, V1 document cascade cleanup, another-child rejection, and retained session/event history after deleting a project.
+- Unit: `npx vitest run lib/projects/deleteProject.unit.test.ts` - covers database deletion before best-effort storage cleanup so asset cleanup failures cannot corrupt a still-visible game.
 - Focused arcade E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "soft-shooter"` and `npx playwright test tests/e2e/new-game.spec.ts -g "maze-dot"` - cover the newer arcade starter creation paths.
 - Focused customization: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "creates a bounded customization starter game from a decorate prompt"` and `npx playwright test tests/e2e/new-game.spec.ts -g "bounded Pixi customization starter"` - cover the new customization starter prompt shape.
 - Focused customization guard: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "keeps broad customization requests out of the bounded starter path"` - covers deferred customization scope staying retryable.

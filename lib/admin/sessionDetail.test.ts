@@ -250,6 +250,27 @@ describe("admin session detail", () => {
     ]);
   });
 
+  test("returns retained session detail after the project is deleted", async () => {
+    if (!seeded) throw new Error("missing seed");
+
+    await admin.from("projects").delete().eq("id", seeded.projectId);
+
+    const detail = await getAdminSessionDetail(admin, seeded.sessionId);
+
+    expect(detail).toMatchObject({
+      id: seeded.sessionId,
+      pseudonymId: seeded.pseudonymId,
+      projectName: "Unknown project",
+      startedAt: "2099-03-01T00:00:00+00:00",
+      endedAt: "2099-03-01T00:10:00+00:00",
+    });
+    expect(detail?.timeline.map((entry) => entry.eventType)).toEqual([
+      "project_saved",
+      "ai_interaction",
+      "safety_event",
+    ]);
+  });
+
   test("counts classified AI response outcomes", async () => {
     if (!seeded) throw new Error("missing seed");
 

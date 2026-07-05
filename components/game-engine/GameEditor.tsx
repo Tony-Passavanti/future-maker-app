@@ -230,7 +230,7 @@ function GameEditorStateful({
             : "grid min-h-[680px] gap-5 xl:grid-cols-[minmax(0,1fr)_400px]"
         }
       >
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-h-0 min-w-0 flex-col gap-4">
           <div className="border-border/70 bg-card rounded-lg border p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="min-w-0 space-y-2">
@@ -359,7 +359,7 @@ function GameEditorStateful({
       {mode === "play" ? (
         <div
           data-testid="pixi-full-screen-play-mode"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-4"
+          className="fixed inset-0 z-50 bg-slate-950"
         >
           <Button
             type="button"
@@ -369,7 +369,7 @@ function GameEditorStateful({
             <Minimize2 data-icon="inline-start" />
             Back to editor
           </Button>
-          <div className="h-full w-full max-w-[calc((100vh-2rem)*16/9)]">
+          <div className="h-full w-full">
             <GameCanvas
               document={document}
               mode="play"

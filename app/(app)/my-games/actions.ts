@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
+import { deleteProjectForUser } from "@/lib/projects/deleteProject";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import {
   buildStarterPromptCreationOutcome,
@@ -44,6 +45,10 @@ export type CreateV1ProjectFromStarterResult =
       reason: "invalid_input" | "server_error";
       error: string;
     };
+
+export type DeleteProjectActionResult =
+  | { ok: true }
+  | { ok: false; error: string };
 
 export async function createV1ProjectForUser(
   admin: SupabaseClient,
@@ -218,6 +223,35 @@ export async function createV1Project() {
 
   revalidatePath("/my-games");
   redirect(`/games/${created.projectId}`);
+}
+
+export async function deleteProject(
+  projectId: string,
+): Promise<DeleteProjectActionResult> {
+  const supabase = await createClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Not authenticated." };
+  }
+
+  const activeChildId = (
+    userData.user.app_metadata as { active_child_profile_id?: string } | null
+  )?.active_child_profile_id;
+  if (!activeChildId) {
+    return { ok: false, error: "No active child profile." };
+  }
+
+  const result = await deleteProjectForUser(createAdminClient(), {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId,
+  });
+  if (!result.ok) {
+    return result;
+  }
+
+  revalidatePath("/my-games");
+  return { ok: true };
 }
 
 export async function createV1ProjectFromStarter(
