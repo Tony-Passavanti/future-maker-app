@@ -77,15 +77,21 @@ export async function deleteProjectForUser(
 async function removeProjectStorage(
   admin: SupabaseClient,
   projectId: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true } | { ok: false; error: string[] }> {
+  const errors: string[] = [];
+
   for (const target of [
     { bucket: "game-assets", prefix: `projects/${projectId}` },
     { bucket: "image-previews", prefix: `previews/${projectId}` },
   ]) {
     const result = await safeRemoveStoragePrefix(admin, target);
     if (!result.ok) {
-      return result;
+      errors.push(`${target.bucket}: ${result.error}`);
     }
+  }
+
+  if (errors.length > 0) {
+    return { ok: false, error: errors };
   }
 
   return { ok: true };

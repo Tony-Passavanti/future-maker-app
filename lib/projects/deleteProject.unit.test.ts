@@ -30,6 +30,9 @@ describe("deleteProjectForUser storage cleanup sequencing", () => {
           data: null,
           error: new Error("storage down"),
         }),
+      remove: () => {
+        throw new Error("remove should not run when list fails");
+      },
     });
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -44,10 +47,14 @@ describe("deleteProjectForUser storage cleanup sequencing", () => {
       "select-project",
       "delete-project",
       "storage-list:game-assets:projects/project-1",
+      "storage-list:image-previews:previews/project-1",
     ]);
     expect(warnSpy).toHaveBeenCalledWith(
       "Failed to clean project assets after delete:",
-      "Failed to list project assets: storage down",
+      [
+        "game-assets: Failed to list project assets: storage down",
+        "image-previews: Failed to list project assets: storage down",
+      ],
     );
   });
 
@@ -55,6 +62,9 @@ describe("deleteProjectForUser storage cleanup sequencing", () => {
     const calls: string[] = [];
     const admin = createSequencedAdmin(calls, {
       list: () => Promise.reject(new Error("storage unavailable")),
+      remove: () => {
+        throw new Error("remove should not run when list fails");
+      },
     });
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -69,10 +79,59 @@ describe("deleteProjectForUser storage cleanup sequencing", () => {
       "select-project",
       "delete-project",
       "storage-list:game-assets:projects/project-1",
+      "storage-list:image-previews:previews/project-1",
     ]);
     expect(warnSpy).toHaveBeenCalledWith(
       "Failed to clean project assets after delete:",
-      "Failed to list project assets: storage unavailable",
+      [
+        "game-assets: Failed to list project assets: storage unavailable",
+        "image-previews: Failed to list project assets: storage unavailable",
+      ],
+    );
+  });
+
+  test("continues storage cleanup after one bucket fails", async () => {
+    const calls: string[] = [];
+    let previewListed = false;
+    const admin = createSequencedAdmin(calls, {
+      list: (bucket) => {
+        if (bucket === "game-assets") {
+          return Promise.resolve({
+            data: null,
+            error: new Error("asset bucket down"),
+          });
+        }
+        if (previewListed) {
+          return Promise.resolve({ data: [], error: null });
+        }
+        previewListed = true;
+        return Promise.resolve({
+          data: [{ name: "preview.png" }],
+          error: null,
+        });
+      },
+      remove: () => Promise.resolve({ error: null }),
+    });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const result = await deleteProjectForUser(admin, {
+      authUserId: "auth-user-1",
+      activeChildId: "child-1",
+      projectId: "project-1",
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(calls).toEqual([
+      "select-project",
+      "delete-project",
+      "storage-list:game-assets:projects/project-1",
+      "storage-list:image-previews:previews/project-1",
+      "storage-remove:image-previews:previews/project-1/preview.png",
+      "storage-list:image-previews:previews/project-1",
+    ]);
+    expect(warnSpy).toHaveBeenCalledWith(
+      "Failed to clean project assets after delete:",
+      ["game-assets: Failed to list project assets: asset bucket down"],
     );
   });
 });
@@ -80,7 +139,14 @@ describe("deleteProjectForUser storage cleanup sequencing", () => {
 function createSequencedAdmin(
   calls: string[],
   storageBehavior: {
-    list: () => Promise<{ data: null; error: Error }>;
+    list: (
+      bucket: string,
+      prefix: string,
+    ) => Promise<{ data: Array<{ name: string }> | null; error: Error | null }>;
+    remove: (
+      bucket: string,
+      paths: string[],
+    ) => Promise<{ error: Error | null }> | { error: Error | null };
   },
 ): SupabaseClient {
   const projectSelect = createQueryBuilder(() => {
@@ -108,10 +174,11 @@ function createSequencedAdmin(
         return {
           list(prefix: string) {
             calls.push(`storage-list:${bucket}:${prefix}`);
-            return storageBehavior.list();
+            return storageBehavior.list(bucket, prefix);
           },
-          remove() {
-            throw new Error("remove should not run when list fails");
+          remove(paths: string[]) {
+            calls.push(`storage-remove:${bucket}:${paths.join(",")}`);
+            return storageBehavior.remove(bucket, paths);
           },
         };
       },
