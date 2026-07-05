@@ -106,7 +106,10 @@ describe("deleteProjectForUser", () => {
         .from("sessions")
         .delete()
         .eq("pseudonym_id", parent.pseudonymId);
-      await admin.from("projects").delete().eq("id", parent.projectId);
+      await admin
+        .from("projects")
+        .delete()
+        .eq("pseudonym_id", parent.pseudonymId);
       await admin
         .from("user_pseudonyms")
         .delete()
@@ -255,6 +258,65 @@ describe("deleteProjectForUser", () => {
       event_id: event.event_id,
       session_id: session.id,
     });
+  });
+
+  test("preserves image generation request rate-limit rows when deleting a project", async () => {
+    for (let index = 0; index < 5; index++) {
+      const { data: reserved, error: reserveError } = await admin.rpc(
+        "reserve_image_generation_request",
+        {
+          p_pseudonym_id: alice.pseudonymId,
+          p_project_id: alice.projectId,
+          p_limit: 5,
+          p_window: "15 minutes",
+        },
+      );
+      if (reserveError) {
+        throw new Error(`reserve image request failed: ${reserveError.message}`);
+      }
+      expect(reserved).toBe(true);
+    }
+
+    const result = await deleteProjectForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+    });
+    const { data: replacementProject, error: replacementError } = await admin
+      .from("projects")
+      .insert({
+        pseudonym_id: alice.pseudonymId,
+        name: "replacement project",
+        genre: "top_down",
+        template_id: "new-engine-v1",
+      })
+      .select("id")
+      .single();
+    if (replacementError || !replacementProject) {
+      throw new Error(`insert replacement project failed: ${replacementError?.message}`);
+    }
+
+    const { data: allowedAfterDelete, error: limitError } = await admin.rpc(
+      "reserve_image_generation_request",
+      {
+        p_pseudonym_id: alice.pseudonymId,
+        p_project_id: replacementProject.id,
+        p_limit: 5,
+        p_window: "15 minutes",
+      },
+    );
+    if (limitError) {
+      throw new Error(`reserve replacement image request failed: ${limitError.message}`);
+    }
+    const { data: retainedRequests } = await admin
+      .from("image_generation_requests")
+      .select("project_id")
+      .eq("pseudonym_id", alice.pseudonymId);
+
+    expect(result).toEqual({ ok: true });
+    expect(allowedAfterDelete).toBe(false);
+    expect(retainedRequests).toHaveLength(5);
+    expect(retainedRequests?.every((request) => request.project_id === null)).toBe(true);
   });
 
   test("rejects deletion of another child's project", async () => {
