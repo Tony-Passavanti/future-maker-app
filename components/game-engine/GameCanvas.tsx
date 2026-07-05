@@ -8,7 +8,7 @@ import {
   GameRenderer,
   type GameRuntimeView,
 } from "@/lib/game-engine/GameRenderer";
-import { getCameraViewportSize } from "@/lib/game-engine/render";
+import { getDocumentCameraViewportSize } from "@/lib/game-engine/render";
 import type { GameDocument } from "@/lib/game-engine/types";
 
 type GameCanvasProps = {
@@ -37,7 +37,7 @@ export function GameCanvas({
     document.scenes.find((candidate) => candidate.id === document.startSceneId);
   const previewHeight = mode === "play" ? 640 : 360;
   const cameraViewport = scene
-    ? getCameraViewportSize(scene.world.size)
+    ? getDocumentCameraViewportSize(document, scene)
     : undefined;
   const viewportScale = getViewportScale({
     viewport: cameraViewport,

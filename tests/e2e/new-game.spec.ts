@@ -311,6 +311,10 @@ test("New Game modal creates a Pixi arcade catch/avoid starter game", async ({
   const projectId = page.url().split("/").at(-1)!;
   const previewHost = page.getByTestId("game-engine-canvas-host");
   await expect(previewHost).toHaveAttribute("data-scene-id", "arcade-field");
+  await expect(previewHost).toHaveAttribute("data-camera-x", "0");
+  await expect(previewHost).toHaveAttribute("data-camera-y", "0");
+  await expect(previewHost).toHaveAttribute("data-viewport-width", "640");
+  await expect(previewHost).toHaveAttribute("data-viewport-height", "480");
   await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
   await expect(previewHost).toHaveAttribute("data-arcade-lives", "3");
   await expect(page.getByText("Score 0")).toBeVisible();
@@ -354,6 +358,10 @@ test("New Game modal creates a Pixi soft-shooter arcade starter game", async ({
     "data-scene-id",
     "soft-shooter-field",
   );
+  await expect(previewHost).toHaveAttribute("data-camera-x", "0");
+  await expect(previewHost).toHaveAttribute("data-camera-y", "0");
+  await expect(previewHost).toHaveAttribute("data-viewport-width", "640");
+  await expect(previewHost).toHaveAttribute("data-viewport-height", "480");
   await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
   await expect(previewHost).toHaveAttribute("data-arcade-lives", "3");
   await expect(page.getByText("Score 0")).toBeVisible();
@@ -423,6 +431,10 @@ test("New Game modal creates a Pixi maze-dot arcade starter game", async ({
     "data-scene-id",
     "maze-dot-field",
   );
+  await expect(previewHost).toHaveAttribute("data-camera-x", "0");
+  await expect(previewHost).toHaveAttribute("data-camera-y", "0");
+  await expect(previewHost).toHaveAttribute("data-viewport-width", "640");
+  await expect(previewHost).toHaveAttribute("data-viewport-height", "320");
   await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
   await expect(previewHost).toHaveAttribute("data-arcade-lives", "3");
   await expect(page.getByText("Score 0")).toBeVisible();

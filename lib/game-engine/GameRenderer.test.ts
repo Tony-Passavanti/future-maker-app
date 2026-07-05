@@ -676,6 +676,28 @@ describe("GameRenderer", () => {
     renderer.destroy();
   });
 
+  it("publishes a fixed full-world camera for arcade documents", async () => {
+    pixiMocks.createdContainers.length = 0;
+    const document = createSoftShooterRendererDocument();
+    const host = window.document.createElement("div");
+    const renderer = new GameRenderer({
+      host,
+      document,
+    });
+    const sceneContainer = pixiMocks.createdContainers.at(-1);
+
+    await renderer.mount(document);
+
+    expect(Math.abs(sceneContainer?.x ?? Number.NaN)).toBe(0);
+    expect(Math.abs(sceneContainer?.y ?? Number.NaN)).toBe(0);
+    expect(host.dataset.cameraX).toBe("0");
+    expect(host.dataset.cameraY).toBe("0");
+    expect(host.dataset.viewportWidth).toBe("384");
+    expect(host.dataset.viewportHeight).toBe("384");
+
+    renderer.destroy();
+  });
+
   it("steps and renders a jump frame when Space is pressed", async () => {
     const frames: FrameRequestCallback[] = [];
     const originalRequestAnimationFrame = window.requestAnimationFrame;
