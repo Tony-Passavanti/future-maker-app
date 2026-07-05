@@ -277,7 +277,7 @@ function GameEditorStateful({
 
           <section
             aria-label="Pixi game preview"
-            className="border-border/70 bg-card flex min-h-[520px] min-w-0 flex-1 rounded-lg border p-3 shadow-sm"
+            className="border-border/70 bg-card min-w-0 rounded-lg border p-3 shadow-sm"
             data-testid="pixi-preview-pane"
           >
             {mode === "edit" ? (

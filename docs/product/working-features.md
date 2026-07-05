@@ -183,8 +183,9 @@ The current Pixi JSON editor surface shows:
 
 - the default Forest Crossing starter document, `Forest Crossing Adventure`
 - a Pixi preview pane mounted through `components/game-engine/GameCanvas.tsx`
-  that measures the available editor pane, centers the active viewport, and
-  scales it up or down to use as much of the pane as possible
+  that keeps the preview shell at the active viewport's aspect ratio, centers
+  the active viewport, and scales it up or down to use as much of the pane as
+  possible without adding dark letterbox bands above or below the game
 - a non-arcade Pixi camera viewport that follows the player, so only one
   half-width by half-height section of larger story maps is visible at a time
   and game assets render larger in the preview
@@ -445,7 +446,7 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   prompt-panel rendering, fixed full-world arcade camera host data, and that
   primitive game-world visuals do not create Pixi `Graphics` shapes.
 - Component: `npx vitest run components/game-engine/GameCanvas.test.tsx` -
-  verifies the canvas wrapper fills the measured editor preview pane, exposes
+  verifies the canvas wrapper scales from measured preview dimensions, exposes
   arcade score/lives/timer/status, and displays the retry prompt from runtime
   updates.
 - Unit: `npx vitest run lib/game-engine/defaultDocument.test.ts` - verifies the
@@ -599,7 +600,7 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 **How to test**
 
 - Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, catch/avoid, dodge/collect, soft-shooter, maze-dot arcade starter shapes, age-fit arcade defaults, prompt-shaped starter documents, and constrained, deferred, blocked, and unknown-safe retry behavior.
-- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, confirmed project deletion, starter-modal classification, supported story starter creation, supported key-door starter creation, and supported arcade starter creation cases.
+- E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, confirmed project deletion, starter-modal classification, supported story starter creation, supported key-door starter creation, supported arcade starter creation cases, and the arcade editor preview avoiding dark letterbox bands around the scaled game viewport.
 - Integration: `npx vitest run lib/projects/deleteProject.test.ts` - covers active-child project deletion, V1 document cascade cleanup, another-child rejection, and retained session/event history after deleting a project.
 - Unit: `npx vitest run lib/projects/deleteProject.unit.test.ts` - covers database deletion before best-effort storage cleanup so asset cleanup failures cannot corrupt a still-visible game.
 - Focused arcade E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "soft-shooter"` and `npx playwright test tests/e2e/new-game.spec.ts -g "maze-dot"` - cover the newer arcade starter creation paths.
