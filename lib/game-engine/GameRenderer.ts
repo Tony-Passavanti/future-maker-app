@@ -9,7 +9,7 @@ import {
 } from "pixi.js";
 
 import {
-  createCameraViewport,
+  createDocumentCameraViewport,
   createRenderFrame,
   type RenderCamera,
   type RenderFrame,
@@ -458,7 +458,7 @@ export const createRuntimeView = (
   const collectedItems = Array.from(runtime.collectedItemIds).sort();
   const openedInteractionIds = Array.from(runtime.openedInteractionIds).sort();
   const camera = scene
-    ? createCameraViewport(scene, runtime)
+    ? createDocumentCameraViewport(document, scene, runtime)
     : { x: 0, y: 0, width: 0, height: 0 };
 
   return {

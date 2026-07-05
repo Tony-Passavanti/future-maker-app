@@ -31,6 +31,26 @@ vi.mock("@/lib/game-engine/GameRenderer", () => ({
   }),
 }));
 
+const createArcadeCanvasDocument = () => {
+  const document = createDefaultGameDocument();
+  document.systems.push({
+    id: "arcade-loop",
+    enabled: true,
+    mode: "catch-avoid",
+    score: { start: 0, min: 0, max: 9999 },
+    lives: { start: 3, min: 0, max: 3 },
+    retry: { enabled: true },
+  });
+  document.scenes = document.scenes.map((scene) => ({
+    ...scene,
+    world: {
+      ...scene.world,
+      size: { width: 640, height: 480 },
+    },
+  }));
+  return document;
+};
+
 describe("GameCanvas", () => {
   beforeEach(() => {
     mount.mockResolvedValue(undefined);
@@ -84,6 +104,16 @@ describe("GameCanvas", () => {
     expect(host.style.width).toBe("960px");
     expect(host.style.height).toBe("640px");
     expect(host.style.transform).toBe("translate(-50%, -50%) scale(0.5625)");
+  });
+
+  it("uses a full-world viewport for arcade preview fallback", () => {
+    render(<GameCanvas document={createArcadeCanvasDocument()} />);
+
+    const host = screen.getByTestId("game-engine-canvas-host");
+
+    expect(host.style.width).toBe("640px");
+    expect(host.style.height).toBe("480px");
+    expect(host.style.transform).toBe("translate(-50%, -50%) scale(0.75)");
   });
 
   it("scales the editor preview from the measured container size", async () => {

@@ -185,9 +185,12 @@ The current Pixi JSON editor surface shows:
 - a Pixi preview pane mounted through `components/game-engine/GameCanvas.tsx`
   that measures the available editor pane, centers the active viewport, and
   scales it up or down to use as much of the pane as possible
-- a quarter-map Pixi camera viewport that follows the player, so only one
-  half-width by half-height section of the map is visible at a time and game
-  assets render larger in the preview
+- a non-arcade Pixi camera viewport that follows the player, so only one
+  half-width by half-height section of larger story maps is visible at a time
+  and game assets render larger in the preview
+- Pixi documents with an enabled `arcade-loop` use a fixed full-world camera,
+  so arcade starters show the whole playable arena in editor preview and
+  full-screen play mode instead of following the player through a cropped map
 - a chat-first editor header with scene/object summary metadata and a
   "Chat-only editing" status badge
 - a bundled V1 asset catalog seeded from copied Pixi runtime assets under
@@ -419,8 +422,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   and the explicit repair button confirmation path.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
   the starter Pixi canvas mounts with the bundled visual assets, uses the
-  quarter-map camera viewport, follows player movement, and has no Pixi asset
-  texture-load warnings.
+  non-arcade follow camera viewport, follows player movement, and has no Pixi
+  asset texture-load warnings.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
   references, including bounded arcade loop modes, timer, spawner, projectile,
@@ -435,11 +438,12 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   document operations can atomically add inventory items, inventory pickups, and
   item-gated goals without mutating the source document.
 - Unit: `npx vitest run lib/game-engine/render.test.ts` - verifies the render
-  frame emits manifest-backed terrain/starter entity asset items and resolves
-  player animation frames from the active document asset manifest.
+  frame emits manifest-backed terrain/starter entity asset items, resolves
+  player animation frames from the active document asset manifest, and uses a
+  fixed full-world camera for arcade documents.
 - Unit: `npx vitest run lib/game-engine/GameRenderer.test.ts` - verifies Pixi
-  prompt-panel rendering and that primitive game-world visuals do not create
-  Pixi `Graphics` shapes.
+  prompt-panel rendering, fixed full-world arcade camera host data, and that
+  primitive game-world visuals do not create Pixi `Graphics` shapes.
 - Component: `npx vitest run components/game-engine/GameCanvas.test.tsx` -
   verifies the canvas wrapper fills the measured editor preview pane, exposes
   arcade score/lives/timer/status, and displays the retry prompt from runtime

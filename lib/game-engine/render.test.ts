@@ -160,6 +160,33 @@ describe("V1 game render frame", () => {
     });
   });
 
+  it("uses a full-world fixed camera for arcade scenes", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "5-7",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const runtime = createRuntimeState(outcome.document);
+    const playerEntity = runtime.entitiesById[runtime.playerEntityId];
+    playerEntity.position = { x: 500, y: 400 };
+    runtime.player.position = { ...playerEntity.position };
+
+    const frame = createRenderFrame(outcome.document, runtime);
+
+    expect(frame.width).toBe(640);
+    expect(frame.height).toBe(480);
+    expect(frame.camera).toEqual({
+      x: 0,
+      y: 0,
+      width: 640,
+      height: 480,
+    });
+  });
+
   it("selects the player animation frame from runtime state and document assets", () => {
     const document = createDefaultGameDocument();
     const playerAsset = document.assets.find(

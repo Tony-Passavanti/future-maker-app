@@ -26,6 +26,10 @@ export type RenderCamera = {
   height: number;
 };
 
+type CameraViewportOptions = {
+  fixedFullWorld?: boolean;
+};
+
 export type RenderItem =
   | {
       type: "primitive";
@@ -77,7 +81,7 @@ export const createRenderFrame = (
   const sceneOrder = new Map(
     scene.entities.map((entity, index) => [entity.id, index]),
   );
-  const camera = createCameraViewport(scene, runtime);
+  const camera = createDocumentCameraViewport(document, scene, runtime);
   const terrainItems = createTerrainRenderItems(document, scene);
   const entityItems = scene.entities
     .map((entity) => createRenderItem(document, runtime, entity))
@@ -106,22 +110,63 @@ export const createRenderFrame = (
   };
 };
 
-export const getCameraViewportSize = (worldSize: Size2): Size2 => ({
-  width: Math.min(
-    worldSize.width,
-    Math.max(1, Math.floor(worldSize.width / 2)),
-  ),
-  height: Math.min(
-    worldSize.height,
-    Math.max(1, Math.floor(worldSize.height / 2)),
-  ),
-});
+export const usesFixedFullWorldCamera = (document: GameDocument): boolean =>
+  document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+
+export const getCameraViewportSize = (
+  worldSize: Size2,
+  options: CameraViewportOptions = {},
+): Size2 => {
+  if (options.fixedFullWorld) {
+    return { ...worldSize };
+  }
+
+  return {
+    width: Math.min(
+      worldSize.width,
+      Math.max(1, Math.floor(worldSize.width / 2)),
+    ),
+    height: Math.min(
+      worldSize.height,
+      Math.max(1, Math.floor(worldSize.height / 2)),
+    ),
+  };
+};
+
+export const getDocumentCameraViewportSize = (
+  document: GameDocument,
+  scene: GameScene,
+): Size2 =>
+  getCameraViewportSize(scene.world.size, {
+    fixedFullWorld: usesFixedFullWorldCamera(document),
+  });
+
+export const createDocumentCameraViewport = (
+  document: GameDocument,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+): RenderCamera =>
+  createCameraViewport(scene, runtime, {
+    fixedFullWorld: usesFixedFullWorldCamera(document),
+  });
 
 export const createCameraViewport = (
   scene: GameScene,
   runtime: GameRuntimeState,
+  options: CameraViewportOptions = {},
 ): RenderCamera => {
-  const viewport = getCameraViewportSize(scene.world.size);
+  const viewport = getCameraViewportSize(scene.world.size, options);
+  if (options.fixedFullWorld) {
+    return {
+      x: 0,
+      y: 0,
+      width: viewport.width,
+      height: viewport.height,
+    };
+  }
+
   const playerEntity = runtime.entitiesById[runtime.playerEntityId];
   const playerCenter = playerEntity
     ? {
