@@ -464,6 +464,39 @@ describe("createV1ProjectFromStarter action", () => {
     },
   );
 
+  test("does not call the planner for over-length fallback prompts", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Planner should not be called for over-length prompts.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const overLengthPrompt = (
+      "a game where a robot dog rescues lost socks in a laundry castle "
+    ).repeat(9);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", overLengthPrompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   test("declines unsafe text from a syntactically valid planner response", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");

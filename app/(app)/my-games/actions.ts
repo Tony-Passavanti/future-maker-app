@@ -46,6 +46,7 @@ import {
   type CreateStarterProjectState,
   type StarterPlanCardState,
 } from "./starterActionState";
+import { STARTER_PROMPT_MAX_LENGTH } from "./starterPromptLimits";
 
 const V1_PROJECT_TEMPLATE_ID = "new-engine-v1";
 const V1_PROJECT_NAME_PREFIX = "Adventure";
@@ -342,7 +343,10 @@ export async function prepareV1StarterPlanForUser(
       });
     }
 
-    if (isAiStarterPlannerFallbackEligible(outcome.plan)) {
+    if (
+      isAiStarterPlannerFallbackEligible(outcome.plan) &&
+      trimmedPrompt.length <= STARTER_PROMPT_MAX_LENGTH
+    ) {
       const activeScopes = await activeScopesForChild(admin, activeChildId);
       if (activeScopes.has("ai_logging")) {
         const plannerResult = await safeStarterPlannerCall({

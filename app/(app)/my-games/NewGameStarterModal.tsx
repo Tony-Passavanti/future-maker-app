@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { createV1ProjectFromStarter } from "./actions";
 import type { CreateStarterProjectState } from "./starterActionState";
+import { STARTER_PROMPT_MAX_LENGTH } from "./starterPromptLimits";
 
 const initialStarterProjectState: CreateStarterProjectState = {
   status: "idle",
@@ -131,6 +132,7 @@ function StarterDialog({ onClose }: { onClose: () => void }) {
                   onChange={(event) => setStarterPrompt(event.target.value)}
                   disabled={isPending}
                   required
+                  maxLength={STARTER_PROMPT_MAX_LENGTH}
                   rows={4}
                   className="min-h-28"
                   placeholder="a fairy adventure where i save a lost teddy"
