@@ -274,11 +274,125 @@ describe("createV1ProjectFromStarter action", () => {
           starter_planner: expect.objectContaining({
             status: "plan_returned",
             template_id: "pixi-top-down-adventure",
-            recommended_game_name: "Laundry Castle Rescue",
+            recommended_game_name_length: "Laundry Castle Rescue".length,
+            has_palette_theme: true,
+            entity_label_slots: ["player", "helper", "questItem", "scene"],
           }),
         }),
       }),
     );
+    const acceptedLogParams = (
+      rpc.mock.calls[0] as unknown as [
+        string,
+        {
+          p_edit_delta: {
+            starter_plan: Record<string, unknown>;
+          };
+          p_payload: {
+            edit_delta: {
+              starter_plan: Record<string, unknown>;
+            };
+            starter_planner: Record<string, unknown>;
+          };
+        },
+      ]
+    )[1];
+    expect(acceptedLogParams.p_payload.starter_planner).not.toHaveProperty(
+      "recommended_game_name",
+    );
+    expect(
+      acceptedLogParams.p_payload.edit_delta.starter_plan,
+    ).not.toHaveProperty("customizations");
+    expect(acceptedLogParams.p_edit_delta.starter_plan).not.toHaveProperty(
+      "customizations",
+    );
+  });
+
+  test("skips planner outcome logging when ai_logging is revoked before the log write", async () => {
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    let activeScopeCallCount = 0;
+    mocks.activeScopesForChild.mockImplementation(async () => {
+      activeScopeCallCount += 1;
+      return activeScopeCallCount === 1
+        ? new Set(["ai_logging"])
+        : new Set<string>();
+    });
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const rpc = vi.fn(async (name: string) => {
+      if (name !== "log_ai_interaction_event") {
+        throw new Error(`Unexpected rpc: ${name}`);
+      }
+
+      return { data: "event-1", error: null };
+    });
+    mocks.createAdminClient.mockReturnValueOnce(
+      starterPlannerAdminClient({ rpc }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result.status).toBe("plan_ready");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  test("strips planner metadata when ai_logging is revoked during the log write", async () => {
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    let activeScopeCallCount = 0;
+    mocks.activeScopesForChild.mockImplementation(async () => {
+      activeScopeCallCount += 1;
+      return activeScopeCallCount <= 2
+        ? new Set(["ai_logging"])
+        : new Set<string>();
+    });
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const rpc = vi.fn(async (name: string) => {
+      if (name !== "log_ai_interaction_event") {
+        throw new Error(`Unexpected rpc: ${name}`);
+      }
+
+      return { data: "event-1", error: null };
+    });
+    mocks.createAdminClient.mockReturnValueOnce(
+      starterPlannerAdminClient({ rpc }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result.status).toBe("plan_ready");
+    const logParams = (
+      rpc.mock.calls[0] as unknown as [
+        string,
+        {
+          p_edit_delta: unknown;
+          p_payload: Record<string, unknown>;
+          p_prompt_text: unknown;
+          p_response_text: unknown;
+        },
+      ]
+    )[1];
+    expect(logParams.p_prompt_text).toBeNull();
+    expect(logParams.p_response_text).toBeNull();
+    expect(logParams.p_edit_delta).toBeNull();
+    expect(logParams.p_payload).not.toHaveProperty("starter_planner");
+    expect(logParams.p_payload).not.toHaveProperty("edit_delta");
   });
 
   test("does not call the planner for unsupported prompts when ai_logging consent is absent", async () => {

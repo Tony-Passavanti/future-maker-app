@@ -790,6 +790,11 @@ async function logStarterPlannerInteraction(
     proposal?: StarterPlannerProposal;
   },
 ): Promise<void> {
+  const activeScopes = await activeScopesForChild(admin, activeChildId);
+  if (!activeScopes.has("ai_logging")) {
+    return;
+  }
+
   const starterPlannerPayload: Record<string, unknown> = {
     status,
   };
@@ -800,11 +805,11 @@ async function logStarterPlannerInteraction(
     starterPlannerPayload.template_id = plan.templateId;
   }
   if (recommendedGameName) {
-    starterPlannerPayload.recommended_game_name = recommendedGameName;
+    starterPlannerPayload.recommended_game_name_length =
+      recommendedGameName.length;
   }
   if (proposal?.customizations.paletteThemeId) {
-    starterPlannerPayload.palette_theme_id =
-      proposal.customizations.paletteThemeId;
+    starterPlannerPayload.has_palette_theme = true;
   }
   if (proposal?.customizations.entityLabels) {
     starterPlannerPayload.entity_label_slots = Object.keys(
@@ -828,7 +833,12 @@ async function logStarterPlannerInteraction(
         origin: "ai",
         template_id: plan.templateId,
         capability_ids: plan.capabilityIds,
-        customizations: proposal.customizations,
+        customization_summary: {
+          has_palette_theme: Boolean(proposal.customizations.paletteThemeId),
+          entity_label_slots: Object.keys(
+            proposal.customizations.entityLabels ?? {},
+          ),
+        },
       },
     };
   }

@@ -135,6 +135,42 @@ describe("logEvent — consent filter (Slice F1 / C2)", () => {
     expect((data?.consent_scope ?? []).includes("ai_logging")).toBe(false);
   });
 
+  it("strips derived planner metadata when ai_logging is not granted", async () => {
+    await grantScopes(seeded, ["basic_analytics"]);
+
+    const { eventId } = await logEvent(admin, {
+      childProfileId: seeded.childProfileId,
+      eventType: "ai_interaction",
+      payload: {
+        prompt_text: "make a laundry castle game",
+        response_text: "I can make a rescue game.",
+        starter_planner: {
+          status: "plan_returned",
+          recommended_game_name_length: 21,
+          entity_label_slots: ["player", "questItem"],
+        },
+        edit_delta: {
+          starter_plan: {
+            origin: "ai",
+            template_id: "pixi-top-down-adventure",
+            customization_summary: {
+              entity_label_slots: ["player", "questItem"],
+            },
+          },
+        },
+        kept: 42,
+      },
+    });
+
+    const { data } = await admin
+      .from("events")
+      .select("payload, consent_scope")
+      .eq("event_id", eventId)
+      .single();
+    expect(data?.payload).toEqual({ kept: 42 });
+    expect((data?.consent_scope ?? []).includes("ai_logging")).toBe(false);
+  });
+
   it("strips text when there are no consent_records at all (deny by default)", async () => {
     const { eventId } = await logEvent(admin, {
       childProfileId: seeded.childProfileId,
