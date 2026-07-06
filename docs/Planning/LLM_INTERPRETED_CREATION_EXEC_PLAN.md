@@ -84,7 +84,10 @@ title, quest item, and helper NPC echo their words.
   events with planner status metadata, env docs include the fake starter
   planner flag, and `working-features.md` reflects the plan-card plus AI
   fallback flow. Red/green unit tests are green.
-- [ ] S5 PR merged into `feat/llm-interpreted-creation`.
+- [x] (2026-07-06) S5 PR #220 squash-merged into
+  `feat/llm-interpreted-creation` after the GitHub reviewer bot `+1` signal.
+- [ ] Final integration PR opened from `feat/llm-interpreted-creation` to
+  `main` for Tony's final review.
 
 ## Parallelization Plan
 
