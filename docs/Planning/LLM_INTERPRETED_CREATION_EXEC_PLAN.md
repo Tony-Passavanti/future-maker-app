@@ -63,8 +63,13 @@ title, quest item, and helper NPC echo their words.
   contract, with fake client and `.env.example` fake flag line. Red/green unit
   tests cover the initial adapter behavior plus local-review fixes for optional
   tool calls, invalid JSON, and oversized raw planner fields.
-- [ ] S2 PR merged into `feat/llm-interpreted-creation`.
-- [ ] S3: Bounded customization applier (palette theme, entity labels).
+- [x] (2026-07-06) S2 PR #217 squash-merged into
+  `feat/llm-interpreted-creation` after the GitHub reviewer bot `+1` signal.
+- [x] (2026-07-06) S3 local implementation completed on branch
+  `feat/starter-plan-customizations`, targeting integration branch
+  `feat/llm-interpreted-creation`: bounded customization applier for palette
+  themes and safe entity labels. Red/green unit test is green.
+- [ ] S3 PR merged into `feat/llm-interpreted-creation`.
 - [ ] S4: Wire the planner fallback into `createV1ProjectFromStarter`.
 - [ ] S5: Interaction logging, env/docs updates, `working-features.md`.
 
