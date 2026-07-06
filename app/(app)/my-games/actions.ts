@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
@@ -15,6 +16,7 @@ import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import { applyPlanCustomizations } from "@/lib/starter-prompts/applyPlanCustomizations";
 import {
   starterAnthropicPlannerClient,
+  type StarterPlannerResult,
   validateStarterPlannerProposal,
 } from "@/lib/starter-prompts/plannerAnthropic";
 import { validateStarterPromptPlan } from "@/lib/starter-prompts/plannerContract";
@@ -342,17 +344,32 @@ export async function prepareV1StarterPlanForUser(
     ) {
       const activeScopes = await activeScopesForChild(admin, activeChildId);
       if (activeScopes.has("ai_logging")) {
-        const plannerResult = await starterAnthropicPlannerClient({
+        const plannerResult = await safeStarterPlannerCall({
           prompt: trimmedPrompt,
           ageBand,
           availableTemplateIds: availableStarterTemplateIds(),
         });
 
-        if (plannerResult.kind === "plan") {
+        if (plannerResult?.kind === "plan") {
           const recommendedGameName = normalizeStarterGameName(
             plannerResult.proposal.recommendedGameName,
             V1_PROJECT_NAME_PREFIX,
           );
+          if (
+            !isSafeAiStarterPlannerOutput({
+              childFacingSummary: plannerResult.childFacingSummary,
+              plan: plannerResult.plan,
+              proposal: plannerResult.proposal,
+              recommendedGameName,
+            })
+          ) {
+            return {
+              ok: false,
+              reason: "needs_new_prompt",
+              classification: outcome.classification,
+            };
+          }
+
           const classification = starterClassificationFromPlan(
             plannerResult.plan,
           );
@@ -680,6 +697,18 @@ function recommendedGameNameForStarterPlan(plan: StarterPromptPlan): string {
   );
 }
 
+async function safeStarterPlannerCall(input: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  availableTemplateIds: string[];
+}): Promise<StarterPlannerResult | null> {
+  try {
+    return await starterAnthropicPlannerClient(input);
+  } catch {
+    return null;
+  }
+}
+
 function starterClassificationFromPlan(
   plan: StarterPromptPlan,
 ): StarterPromptClassification {
@@ -699,6 +728,45 @@ function availableStarterTemplateIds(): string[] {
   return STARTER_TEMPLATE_CATALOG.filter(
     (template) => template.availability === "available",
   ).map((template) => template.id);
+}
+
+function isSafeAiStarterPlannerOutput({
+  childFacingSummary,
+  plan,
+  proposal,
+  recommendedGameName,
+}: {
+  childFacingSummary: string;
+  plan: StarterPromptPlan;
+  proposal: StarterPlannerProposal;
+  recommendedGameName: string;
+}): boolean {
+  const labels = Object.values(proposal.customizations.entityLabels ?? {});
+  const textFields = [
+    childFacingSummary,
+    plan.sourcePrompt,
+    plan.childFacingSummary,
+    plan.intentFrame.theme,
+    plan.intentFrame.playerRole,
+    plan.intentFrame.environment,
+    plan.intentFrame.objective,
+    recommendedGameName,
+    ...plan.intentFrame.mechanics,
+    ...plan.intentFrame.requestedAssets,
+    ...plan.intentFrame.socialOrPersistenceRequests,
+    ...plan.intentFrame.safetyNotes,
+    ...plan.intentFrame.constraints,
+    ...plan.intentFrame.contradictions,
+    ...plan.deferredRequests,
+    ...plan.blockedReasons,
+    ...labels,
+  ];
+
+  return textFields.every(isSafePlannerText);
+}
+
+function isSafePlannerText(value: string): boolean {
+  return filterChattyPrompt(value).allowed;
 }
 
 function normalizeStarterGameName(value: string, fallback = ""): string {
@@ -813,6 +881,17 @@ function verifyStarterPlanToken({
       (payload.origin === "ai" &&
         (proposalValidation === null || !proposalValidation.ok)) ||
       (payload.origin === "deterministic" && proposalValidation !== null)
+    ) {
+      return null;
+    }
+    if (
+      proposalValidation?.ok &&
+      !isSafeAiStarterPlannerOutput({
+        childFacingSummary: validation.plan.childFacingSummary,
+        plan: validation.plan,
+        proposal: proposalValidation.proposal,
+        recommendedGameName: payload.recommendedGameName,
+      })
     ) {
       return null;
     }
