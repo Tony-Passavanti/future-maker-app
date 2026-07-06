@@ -18,6 +18,8 @@ type MutableStarterPlanTokenPayload = {
   };
 };
 
+const TEST_SAFETY_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
+
 vi.mock("@/lib/consent/activeScopes", () => ({
   activeScopesForChild: mocks.activeScopesForChild,
 }));
@@ -238,6 +240,7 @@ describe("createV1ProjectFromStarter action", () => {
 
   test("does not call the planner for blocked starter prompts", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", TEST_SAFETY_ENCRYPTION_KEY);
     const fetchSpy = vi.fn(async () => {
       throw new Error("Planner should not be called for blocked prompts.");
     });
