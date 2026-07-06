@@ -28,7 +28,7 @@ export type CreateStarterProjectState = {
 export type StarterPlanCardState = {
   childFacingSummary: string;
   classification: StarterPromptClassification;
-  origin: "deterministic";
+  origin: "ai" | "deterministic";
   recommendedGameName: string;
   starterPrompt: string;
   token: string;

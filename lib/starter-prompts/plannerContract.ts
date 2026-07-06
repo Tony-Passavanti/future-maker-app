@@ -22,6 +22,7 @@ export type StarterPromptPlanIssueCode =
   | "missing-capability"
   | "missing-template"
   | "private-preview-asset"
+  | "template-capability-mismatch"
   | "unsafe-unblocked-content"
   | "unavailable-template-for-supported-now"
   | "unsupported-safety-disposition"
@@ -430,6 +431,10 @@ function validateCapabilities(
   if (!Array.isArray(capabilityIds)) {
     return;
   }
+  const template =
+    plan.templateId === NO_TEMPLATE_ID
+      ? null
+      : getStarterTemplateById(plan.templateId);
 
   for (const [index, capabilityId] of capabilityIds.entries()) {
     if (typeof capabilityId !== "string") {
@@ -450,6 +455,18 @@ function validateCapabilities(
         message: `Unknown starter capability: ${capabilityId}.`,
       });
       continue;
+    }
+
+    if (
+      plan.supportLevel === "supported_now" &&
+      template !== null &&
+      !template.capabilityIds.includes(capabilityId)
+    ) {
+      pushIssue(issues, {
+        code: "template-capability-mismatch",
+        path: `capabilityIds.${index}`,
+        message: `Capability ${capabilityId} is not available on template ${template.id}.`,
+      });
     }
 
     if (

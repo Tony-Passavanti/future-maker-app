@@ -51,6 +51,10 @@ const DEFAULT_GAME_NAME = "Adventure";
 const MAX_GAME_NAME_LENGTH = 60;
 const FAIRY_TEDDY_FIXTURE_PROMPT =
   "a fairy adventure where i save a lost teddy";
+const AI_STARTER_PLANNER_ELIGIBLE_PROMPT_ID =
+  "deterministic-unknown-starter-prompt";
+const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
+  /\b(3[-\s]?d|accounts?|ads?|battle|boss(?:es)?|boyfriend|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|currency|dating|dialogue|fight|fighting|fortnite|guns?|huge|infinite|leaderboards?|mario|massive|minecraft|minigames?|money|multiplayer|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|school|shop|social|students?|teachers?|timed|timers?|trade|trading|tycoon|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
 const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-basic-collection",
   "pixi-basic-interaction",
@@ -302,6 +306,48 @@ export function buildStarterPromptCreationOutcome(input: {
       plan: validation.plan,
     }),
   };
+}
+
+export function buildStarterDocumentFromPlan({
+  gameName,
+  plan,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+}): GameDocument | null {
+  const validation = validateStarterPromptPlan(plan);
+  if (!validation.ok || validation.plan.supportLevel !== "supported_now") {
+    return null;
+  }
+
+  return buildPixiStarterDocument({
+    gameName,
+    plan: validation.plan,
+  });
+}
+
+export function isAiStarterPlannerFallbackEligible(
+  plan: StarterPromptPlan,
+): boolean {
+  return (
+    plan.promptId === AI_STARTER_PLANNER_ELIGIBLE_PROMPT_ID &&
+    plan.supportLevel === "supported_with_constraints" &&
+    plan.safetyDisposition === "allowed" &&
+    plan.templateId === "pixi-top-down-adventure" &&
+    plan.capabilityIds.length === 1 &&
+    plan.capabilityIds[0] === "pixi-top-down-adventure-shell" &&
+    !hasPlannerIneligibleRetryPrompt(normalizePrompt(plan.sourcePrompt))
+  );
+}
+
+export function isStarterPlannerOutputPolicySafeText(value: string): boolean {
+  const normalizedText = normalizePrompt(value);
+  return (
+    !STORY_SAFETY_SENSITIVE_TERMS.test(normalizedText) &&
+    !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(normalizedText) &&
+    !hasUnsupportedCatchAvoidScopeClause(normalizedText) &&
+    !hasUnsupportedCustomizationStyleScope(normalizedText)
+  );
 }
 
 function buildPixiStarterDocument({
@@ -771,7 +817,8 @@ function buildPixiMazeDotArcadeDocument({
     dotLabel: "dots",
     patrolLabel: "patrol bubbles",
     themeLabel: "tiny dot maze arcade",
-    objectiveLabel: "Collect dots in an original maze and avoid patrol bubbles.",
+    objectiveLabel:
+      "Collect dots in an original maze and avoid patrol bubbles.",
     transformedForSafety: false,
   };
   const title = sanitizeGameName(gameName);
@@ -1355,7 +1402,9 @@ function createSupportedArcadeMazeDotPlan({
 }): StarterPromptPlan {
   const summary = `I can make this as a small maze arcade game: ${seed.objectiveLabel}`;
   const safetyNotes = seed.transformedForSafety
-    ? ["Transformed protected maze wording into an original dot-collector maze."]
+    ? [
+        "Transformed protected maze wording into an original dot-collector maze.",
+      ]
     : [];
 
   return {
@@ -1373,8 +1422,11 @@ function createSupportedArcadeMazeDotPlan({
       environment: "small original maze field",
       mechanics: [...PIXI_MAZE_DOT_ARCADE_CAPABILITY_IDS],
       objective: seed.objectiveLabel,
-      requestedAssets: [seed.playerRoleLabel, seed.dotLabel, seed.patrolLabel]
-        .filter((value) => value !== ""),
+      requestedAssets: [
+        seed.playerRoleLabel,
+        seed.dotLabel,
+        seed.patrolLabel,
+      ].filter((value) => value !== ""),
       socialOrPersistenceRequests: [],
       safetyNotes,
       contradictions: [],
@@ -1575,9 +1627,7 @@ function buildArcadeMazeDotSeed(prompt: string): ArcadeMazeDotSeed | null {
   }
 
   if (isMazeDotCollectorShorthand(normalizedPrompt)) {
-    const dotLabel = /\bpellets?\b/.test(normalizedPrompt)
-      ? "pellets"
-      : "dots";
+    const dotLabel = /\bpellets?\b/.test(normalizedPrompt) ? "pellets" : "dots";
     return {
       playerRoleLabel: "player",
       dotLabel,
@@ -2153,6 +2203,33 @@ function hasUnsupportedCatchAvoidScopeClause(
       normalizedPrompt,
     ) ||
     /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|timers?|upgrades?|worlds?)\b/.test(
+      normalizedPrompt,
+    )
+  );
+}
+
+function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
+  return (
+    STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
+    UNSUPPORTED_STORY_ADVENTURE_TERMS.test(normalizedPrompt) ||
+    UNSUPPORTED_KEY_DOOR_STORY_PUZZLE_TERMS.test(normalizedPrompt) ||
+    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
+    hasUnsupportedCatchAvoidArcadeTerms(normalizedPrompt) ||
+    hasUnsupportedDodgeCollectArcadeTerms(normalizedPrompt) ||
+    hasUnsupportedSoftShooterArcadeTerms(normalizedPrompt) ||
+    hasUnsupportedMazeDotArcadeTerms(normalizedPrompt) ||
+    hasUnsupportedCustomizationStyleScope(normalizedPrompt)
+  );
+}
+
+function hasUnsupportedCustomizationStyleScope(
+  normalizedPrompt: string,
+): boolean {
+  return (
+    /\b(customi[sz]e\s+(?:her|his|their|my|your)?\s*body|manual placement|photo of|post looks|room editor|saved looks|share(?:able|d)?|style scoring|unlock progression)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:make|post|share)\b.*\b(?:online|publicly|shareable)\b/.test(
       normalizedPrompt,
     )
   );

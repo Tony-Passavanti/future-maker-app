@@ -1,10 +1,27 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  activeScopesForChild: vi.fn(),
   createClient: vi.fn(),
   createAdminClient: vi.fn(),
   getUser: vi.fn(),
   resolveActivePseudonym: vi.fn(),
+}));
+
+type MutableStarterPlanTokenPayload = {
+  starterPrompt: string;
+  plan: {
+    sourcePrompt: string;
+    intentFrame: {
+      mechanics: string[];
+    };
+  };
+};
+
+const TEST_SAFETY_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
+
+vi.mock("@/lib/consent/activeScopes", () => ({
+  activeScopesForChild: mocks.activeScopesForChild,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -39,7 +56,8 @@ describe("createV1ProjectFromStarter action", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    mocks.activeScopesForChild.mockResolvedValue(new Set<string>());
     mocks.createClient.mockResolvedValue({
       auth: {
         getUser: mocks.getUser,
@@ -55,6 +73,11 @@ describe("createV1ProjectFromStarter action", () => {
       },
       error: null,
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   test("returns a recoverable generic error when admin client creation throws", async () => {
@@ -108,5 +131,739 @@ describe("createV1ProjectFromStarter action", () => {
     });
     expect(errorSpy).toHaveBeenCalledOnce();
     errorSpy.mockRestore();
+  });
+
+  test("returns an AI-origin plan card for fake-planner prompts when ai_logging consent is active", async () => {
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce({
+      from: vi.fn((table: string) => {
+        if (table !== "child_profiles") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: vi.fn(async () => ({
+                data: { age_bracket: "10-12", birth_year: 2014 },
+                error: null,
+              })),
+            })),
+          })),
+        };
+      }),
+    });
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "plan_ready",
+      message: null,
+      classification: null,
+      plan: expect.objectContaining({
+        childFacingSummary:
+          "I can make this as a small top-down rescue adventure in a laundry castle.",
+        classification: expect.objectContaining({
+          supportLevel: "supported_now",
+          templateId: "pixi-top-down-adventure",
+        }),
+        origin: "ai",
+        recommendedGameName: "Laundry Castle Rescue",
+        starterPrompt:
+          "a game where a robot dog rescues lost socks in a laundry castle",
+        token: expect.any(String),
+      }),
+      submissionId: 1,
+    });
+  });
+
+  test("does not call the planner for unsupported prompts when ai_logging consent is absent", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Planner should not be called without ai_logging.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set<string>());
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce({
+      from: vi.fn((table: string) => {
+        if (table !== "child_profiles") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: vi.fn(async () => ({
+                data: { age_bracket: "10-12", birth_year: 2014 },
+                error: null,
+              })),
+            })),
+          })),
+        };
+      }),
+    });
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test("does not call the planner for blocked starter prompts", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", TEST_SAFETY_ENCRYPTION_KEY);
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Planner should not be called for blocked prompts.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce({
+      from: vi.fn((table: string) => {
+        if (table === "child_profiles") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                maybeSingle: vi.fn(async () => ({
+                  data: { age_bracket: "10-12", birth_year: 2014 },
+                  error: null,
+                })),
+              })),
+            })),
+          };
+        }
+
+        if (table === "consent_records") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                order: vi.fn(async () => ({
+                  data: [
+                    {
+                      scopes: ["ai_logging"],
+                      revoked_at: null,
+                      created_at: "2026-07-06T00:00:00.000Z",
+                    },
+                  ],
+                  error: null,
+                })),
+              })),
+            })),
+          };
+        }
+
+        throw new Error(`Unexpected table: ${table}`);
+      }),
+      rpc: vi.fn(async () => ({ error: null })),
+    });
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", "make a game with guns and blood");
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "blocked_for_safety",
+        safetyDisposition: "blocked_for_safety",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    {
+      name: "school setting",
+      prompt:
+        "make a school story quest where I help students find a lost backpack",
+    },
+    {
+      name: "multi-level arcade scope",
+      prompt: "make a basket catch stars and avoid rocks with three levels",
+    },
+    {
+      name: "timed arcade scope",
+      prompt:
+        "make a game where i collect stars and avoid rocks with a time limit",
+    },
+  ])(
+    "does not call the planner for constrained retryable prompts: $name",
+    async ({ prompt }) => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Planner should not be called for constrained prompts.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce({
+      from: vi.fn((table: string) => {
+        if (table !== "child_profiles") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: vi.fn(async () => ({
+                data: { age_bracket: "10-12", birth_year: 2014 },
+                error: null,
+              })),
+            })),
+          })),
+        };
+      }),
+    });
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
+
+  test("declines unsafe text from a syntactically valid planner response", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce({
+      from: vi.fn((table: string) => {
+        if (table !== "child_profiles") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: vi.fn(async () => ({
+                data: { age_bracket: "10-12", birth_year: 2014 },
+                error: null,
+              })),
+            })),
+          })),
+        };
+      }),
+    });
+    const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
+    const fakeResult = await fakeStarterPlannerClient({
+      prompt: "a game where a robot dog rescues lost socks in a laundry castle",
+      ageBand: "11-13",
+      availableTemplateIds: ["pixi-top-down-adventure"],
+    });
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to return a plan.");
+    }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    ...fakeResult.plan,
+                    childFacingSummary:
+                      "I can make a rescue game with naked socks.",
+                    intentFrame: {
+                      ...fakeResult.plan.intentFrame,
+                      objective: "Find the naked socks.",
+                    },
+                  },
+                  childFacingSummary:
+                    "I can make a rescue game with naked socks.",
+                  proposal: fakeResult.proposal,
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+  });
+
+  test("declines starter-policy text from a syntactically valid planner response", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce({
+      from: vi.fn((table: string) => {
+        if (table !== "child_profiles") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: vi.fn(async () => ({
+                data: { age_bracket: "10-12", birth_year: 2014 },
+                error: null,
+              })),
+            })),
+          })),
+        };
+      }),
+    });
+    const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
+    const fakeResult = await fakeStarterPlannerClient({
+      prompt: "a game where a robot dog rescues lost socks in a laundry castle",
+      ageBand: "11-13",
+      availableTemplateIds: ["pixi-top-down-adventure"],
+    });
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to return a plan.");
+    }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    ...fakeResult.plan,
+                    childFacingSummary:
+                      "I can make an online shop game with purchases.",
+                    intentFrame: {
+                      ...fakeResult.plan.intentFrame,
+                      objective:
+                        "Buy upgrades in an online shop and climb the leaderboard.",
+                    },
+                  },
+                  childFacingSummary:
+                    "I can make an online shop game with purchases.",
+                  proposal: {
+                    ...fakeResult.proposal,
+                    recommendedGameName: "Online Shop",
+                    customizations: {
+                      ...fakeResult.proposal.customizations,
+                      entityLabels: {
+                        ...fakeResult.proposal.customizations.entityLabels,
+                        goal: "Leaderboard",
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+  });
+
+  test("declines safety-sensitive text from a syntactically valid planner response", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce({
+      from: vi.fn((table: string) => {
+        if (table !== "child_profiles") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: vi.fn(async () => ({
+                data: { age_bracket: "10-12", birth_year: 2014 },
+                error: null,
+              })),
+            })),
+          })),
+        };
+      }),
+    });
+    const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
+    const fakeResult = await fakeStarterPlannerClient({
+      prompt: "a game where a robot dog rescues lost socks in a laundry castle",
+      ageBand: "11-13",
+      availableTemplateIds: ["pixi-top-down-adventure"],
+    });
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to return a plan.");
+    }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    ...fakeResult.plan,
+                    childFacingSummary:
+                      "I can make a game about asking friends for email clues.",
+                    intentFrame: {
+                      ...fakeResult.plan.intentFrame,
+                      objective:
+                        "Find phone clues from friends and collect an email badge.",
+                    },
+                  },
+                  childFacingSummary:
+                    "I can make a game about asking friends for email clues.",
+                  proposal: {
+                    ...fakeResult.proposal,
+                    recommendedGameName: "Friend Email Quest",
+                    customizations: {
+                      ...fakeResult.proposal.customizations,
+                      entityLabels: {
+                        ...fakeResult.proposal.customizations.entityLabels,
+                        questItem: "Phone Clue",
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+  });
+
+  test("falls back to deterministic guidance when the planner is unavailable", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce({
+      from: vi.fn((table: string) => {
+        if (table !== "child_profiles") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: vi.fn(async () => ({
+                data: { age_bracket: "10-12", birth_year: 2014 },
+                error: null,
+              })),
+            })),
+          })),
+        };
+      }),
+    });
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+  });
+
+  test.each([
+    {
+      name: "source prompt",
+      mutatePayload: (payload: MutableStarterPlanTokenPayload) => {
+        payload.starterPrompt = "a game where a robot dog finds naked socks";
+        payload.plan.sourcePrompt = payload.starterPrompt;
+      },
+    },
+    {
+      name: "mechanics",
+      mutatePayload: (payload: MutableStarterPlanTokenPayload) => {
+        payload.plan.intentFrame.mechanics = [
+          ...payload.plan.intentFrame.mechanics,
+          "naked sock mechanic",
+        ];
+      },
+    },
+  ])(
+    "rejects AI-origin plan tokens with unsafe $name before creating a project",
+    async ({ mutatePayload }) => {
+      vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+      vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+      mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+      mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+      const projectInsert = vi.fn(() => {
+        throw new Error("Unsafe token should not create a project.");
+      });
+      mocks.createAdminClient.mockReturnValue({
+        from: vi.fn((table: string) => {
+          if (table === "child_profiles") {
+            return {
+              select: vi.fn(() => ({
+                eq: vi.fn(() => ({
+                  maybeSingle: vi.fn(async () => ({
+                    data: { age_bracket: "10-12", birth_year: 2014 },
+                    error: null,
+                  })),
+                })),
+              })),
+            };
+          }
+          if (table === "projects") {
+            return { insert: projectInsert };
+          }
+
+          throw new Error(`Unexpected table: ${table}`);
+        }),
+      });
+
+      const { createHmac, hkdfSync } = await import("node:crypto");
+      const { createV1ProjectFromStarter } = await import("./actions");
+      const classifyFormData = new FormData();
+      classifyFormData.set("starterAction", "classify");
+      classifyFormData.set(
+        "starterPrompt",
+        "a game where a robot dog rescues lost socks in a laundry castle",
+      );
+
+      const planState = await createV1ProjectFromStarter(
+        initialState,
+        classifyFormData,
+      );
+      if (planState.status !== "plan_ready" || !planState.plan) {
+        throw new Error("Expected AI planner to return a plan token.");
+      }
+
+      const [encodedPayload] = planState.plan.token.split(".");
+      if (!encodedPayload) {
+        throw new Error("Expected encoded starter plan token payload.");
+      }
+      const payload = JSON.parse(
+        Buffer.from(encodedPayload, "base64url").toString("utf8"),
+      );
+      mutatePayload(payload);
+      const tamperedPayload = Buffer.from(
+        JSON.stringify(payload),
+        "utf8",
+      ).toString("base64url");
+      const tokenKey = Buffer.from(
+        hkdfSync(
+          "sha256",
+          "test-starter-plan-token-secret",
+          Buffer.alloc(0),
+          "fms-starter-plan-token-v1",
+          32,
+        ),
+      );
+      const tamperedToken = `${tamperedPayload}.${createHmac("sha256", tokenKey)
+        .update(tamperedPayload)
+        .digest("base64url")}`;
+
+      const confirmFormData = new FormData();
+      confirmFormData.set("starterAction", "confirm");
+      confirmFormData.set("starterPlanToken", tamperedToken);
+      confirmFormData.set("gameName", "Sock Rescue");
+
+      await expect(
+        createV1ProjectFromStarter(planState, confirmFormData),
+      ).resolves.toEqual({
+        status: "error",
+        message: "That starter plan expired. Try your idea again.",
+        classification: null,
+        plan: null,
+        submissionId: 2,
+      });
+      expect(projectInsert).not.toHaveBeenCalled();
+    },
+  );
+
+  test("rejects an AI-origin confirmation when ai_logging consent was revoked", async () => {
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    let activeScopeCallCount = 0;
+    mocks.activeScopesForChild.mockImplementation(async () => {
+      activeScopeCallCount += 1;
+      return activeScopeCallCount === 1
+        ? new Set(["ai_logging"])
+        : new Set<string>();
+    });
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table !== "child_profiles") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: vi.fn(async () => ({
+                data: { age_bracket: "10-12", birth_year: 2014 },
+                error: null,
+              })),
+            })),
+          })),
+        };
+      }),
+    });
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const classifyFormData = new FormData();
+    classifyFormData.set("starterAction", "classify");
+    classifyFormData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    const planState = await createV1ProjectFromStarter(
+      initialState,
+      classifyFormData,
+    );
+    if (planState.status !== "plan_ready" || !planState.plan) {
+      throw new Error("Expected AI planner to return a plan token.");
+    }
+
+    const confirmFormData = new FormData();
+    confirmFormData.set("starterAction", "confirm");
+    confirmFormData.set("starterPlanToken", planState.plan.token);
+    confirmFormData.set("gameName", "Sock Rescue");
+
+    await expect(
+      createV1ProjectFromStarter(planState, confirmFormData),
+    ).resolves.toEqual({
+      status: "error",
+      message: "AI planning consent changed. Try your idea again.",
+      classification: null,
+      plan: null,
+      submissionId: 2,
+    });
   });
 });

@@ -211,6 +211,11 @@ function PlanCard({
           <h3 className="font-heading text-base font-semibold tracking-normal">
             Here&apos;s the plan
           </h3>
+          {plan.origin === "ai" ? (
+            <p className="text-muted-foreground text-xs font-medium tracking-normal uppercase">
+              AI interpretation
+            </p>
+          ) : null}
           <p className="text-muted-foreground text-sm">
             {plan.childFacingSummary}
           </p>
