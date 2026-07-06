@@ -343,6 +343,7 @@ export function isAiStarterPlannerFallbackEligible(
 export function isStarterPlannerOutputPolicySafeText(value: string): boolean {
   const normalizedText = normalizePrompt(value);
   return (
+    !STORY_SAFETY_SENSITIVE_TERMS.test(normalizedText) &&
     !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(normalizedText) &&
     !hasUnsupportedCatchAvoidScopeClause(normalizedText) &&
     !hasUnsupportedCustomizationStyleScope(normalizedText)
