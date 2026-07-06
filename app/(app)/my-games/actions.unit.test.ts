@@ -30,6 +30,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("createV1ProjectFromStarter action", () => {
+  const initialState = {
+    status: "idle" as const,
+    message: null,
+    classification: null,
+    plan: null,
+    submissionId: 0,
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.createClient.mockResolvedValue({
@@ -49,6 +57,32 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test("returns a recoverable generic error when admin client creation throws", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.createAdminClient.mockImplementationOnce(() => {
+      throw new Error("SUPABASE_SERVICE_ROLE_KEY is required.");
+    });
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set(
+      "starterPrompt",
+      "a fairy adventure where i save a lost teddy",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "error",
+      message: "Game creation is temporarily unavailable. Please try again.",
+      classification: null,
+      plan: null,
+      submissionId: 1,
+    });
+    expect(errorSpy).toHaveBeenCalledOnce();
+    errorSpy.mockRestore();
+  });
+
   test("returns a recoverable generic error when starter project creation throws", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.resolveActivePseudonym.mockRejectedValueOnce(
@@ -64,19 +98,12 @@ describe("createV1ProjectFromStarter action", () => {
     );
 
     await expect(
-      createV1ProjectFromStarter(
-        {
-          status: "idle",
-          message: null,
-          classification: null,
-          submissionId: 0,
-        },
-        formData,
-      ),
+      createV1ProjectFromStarter(initialState, formData),
     ).resolves.toEqual({
       status: "error",
       message: "Game creation is temporarily unavailable. Please try again.",
       classification: null,
+      plan: null,
       submissionId: 1,
     });
     expect(errorSpy).toHaveBeenCalledOnce();
