@@ -50,6 +50,7 @@ async function loadCurrentGameDocument(projectId: string) {
     .single();
 
   return version?.document as {
+    title?: string;
     metadata?: { template?: string };
     assets?: Array<{
       id?: string;
@@ -66,11 +67,17 @@ async function loadCurrentGameDocument(projectId: string) {
     };
     scenes?: Array<{
       id?: string;
+      name?: string;
+      themeId?: string;
+      world?: {
+        backgroundColor?: string;
+      };
       terrain?: {
         rows?: string[];
       };
       entities?: Array<{
         id?: string;
+        name?: string;
         kind?: string;
         components?: {
           interaction?: { action?: string; prompt?: string };
@@ -186,6 +193,77 @@ test("New Game modal shows a plan card before creating supported starter games",
   await expect(
     page.locator("[data-slot='card-title']").getByText("Star Dash"),
   ).toBeVisible();
+});
+
+test("New Game modal creates a fake-planner interpreted starter game", async ({
+  page,
+}) => {
+  const email = `e4-ai-planner-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await expect(dialog).toBeVisible();
+
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("a game where a robot dog rescues lost socks in a laundry castle");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+
+  await expect(dialog.getByText("AI interpretation")).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "I can make this as a small top-down rescue adventure in a laundry castle.",
+    ),
+  ).toBeVisible();
+  await expect(dialog.getByLabel(/game name/i)).toHaveValue(
+    "Laundry Castle Rescue",
+  );
+  await expect.poll(async () => loadProjectsForEmail(email)).toEqual([]);
+
+  await dialog.getByLabel(/game name/i).fill("Sock Rescue");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
+  const projectId = page.url().split("/").at(-1)!;
+  await page.goto("/my-games");
+  await expect(
+    page.locator("[data-slot='card-title']").getByText("Sock Rescue"),
+  ).toBeVisible();
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document).toEqual(
+    expect.objectContaining({
+      title: "Sock Rescue",
+      metadata: expect.objectContaining({
+        template: "pixi-top-down-adventure",
+      }),
+    }),
+  );
+  expect(document.scenes?.[0]).toEqual(
+    expect.objectContaining({
+      name: "Laundry Castle",
+      themeId: "laundry-castle",
+      world: expect.objectContaining({
+        backgroundColor: "#efe7ff",
+      }),
+    }),
+  );
+  expect(document.inventory?.items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: "quest-token", name: "Lost Socks" }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: "player", name: "Robot Dog" }),
+      expect.objectContaining({ id: "helper-npc", name: "Laundry Helper" }),
+      expect.objectContaining({ id: "quest-item", name: "Lost Socks" }),
+    ]),
+  );
 });
 
 test("New Game modal creates named V1 projects", async ({ page }) => {

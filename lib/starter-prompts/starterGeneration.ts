@@ -304,6 +304,24 @@ export function buildStarterPromptCreationOutcome(input: {
   };
 }
 
+export function buildStarterDocumentFromPlan({
+  gameName,
+  plan,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+}): GameDocument | null {
+  const validation = validateStarterPromptPlan(plan);
+  if (!validation.ok || validation.plan.supportLevel !== "supported_now") {
+    return null;
+  }
+
+  return buildPixiStarterDocument({
+    gameName,
+    plan: validation.plan,
+  });
+}
+
 function buildPixiStarterDocument({
   gameName,
   plan,
@@ -771,7 +789,8 @@ function buildPixiMazeDotArcadeDocument({
     dotLabel: "dots",
     patrolLabel: "patrol bubbles",
     themeLabel: "tiny dot maze arcade",
-    objectiveLabel: "Collect dots in an original maze and avoid patrol bubbles.",
+    objectiveLabel:
+      "Collect dots in an original maze and avoid patrol bubbles.",
     transformedForSafety: false,
   };
   const title = sanitizeGameName(gameName);
@@ -1355,7 +1374,9 @@ function createSupportedArcadeMazeDotPlan({
 }): StarterPromptPlan {
   const summary = `I can make this as a small maze arcade game: ${seed.objectiveLabel}`;
   const safetyNotes = seed.transformedForSafety
-    ? ["Transformed protected maze wording into an original dot-collector maze."]
+    ? [
+        "Transformed protected maze wording into an original dot-collector maze.",
+      ]
     : [];
 
   return {
@@ -1373,8 +1394,11 @@ function createSupportedArcadeMazeDotPlan({
       environment: "small original maze field",
       mechanics: [...PIXI_MAZE_DOT_ARCADE_CAPABILITY_IDS],
       objective: seed.objectiveLabel,
-      requestedAssets: [seed.playerRoleLabel, seed.dotLabel, seed.patrolLabel]
-        .filter((value) => value !== ""),
+      requestedAssets: [
+        seed.playerRoleLabel,
+        seed.dotLabel,
+        seed.patrolLabel,
+      ].filter((value) => value !== ""),
       socialOrPersistenceRequests: [],
       safetyNotes,
       contradictions: [],
@@ -1575,9 +1599,7 @@ function buildArcadeMazeDotSeed(prompt: string): ArcadeMazeDotSeed | null {
   }
 
   if (isMazeDotCollectorShorthand(normalizedPrompt)) {
-    const dotLabel = /\bpellets?\b/.test(normalizedPrompt)
-      ? "pellets"
-      : "dots";
+    const dotLabel = /\bpellets?\b/.test(normalizedPrompt) ? "pellets" : "dots";
     return {
       playerRoleLabel: "player",
       dotLabel,

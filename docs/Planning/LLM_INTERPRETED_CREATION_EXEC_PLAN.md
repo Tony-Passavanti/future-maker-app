@@ -70,7 +70,12 @@ title, quest item, and helper NPC echo their words.
   `feat/llm-interpreted-creation`: bounded customization applier for palette
   themes and safe entity labels. Red/green unit test is green.
 - [ ] S3 PR merged into `feat/llm-interpreted-creation`.
-- [ ] S4: Wire the planner fallback into `createV1ProjectFromStarter`.
+- [x] (2026-07-06) S4 local implementation completed on branch
+  `feat/starter-planner-wiring`, targeting integration branch
+  `feat/llm-interpreted-creation`: planner fallback wired into the New Game
+  classify/confirm flow with AI-origin plan cards, consent re-checks, and
+  bounded customization application. Red/green unit and E2E tests are green.
+- [ ] S4 PR merged into `feat/llm-interpreted-creation`.
 - [ ] S5: Interaction logging, env/docs updates, `working-features.md`.
 
 ## Parallelization Plan
