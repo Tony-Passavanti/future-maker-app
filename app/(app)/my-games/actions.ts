@@ -11,10 +11,12 @@ import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
+import { logEvent } from "@/lib/logEvent";
 import { deleteProjectForUser } from "@/lib/projects/deleteProject";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import { applyPlanCustomizations } from "@/lib/starter-prompts/applyPlanCustomizations";
 import {
+  STARTER_PLANNER_MODEL,
   starterAnthropicPlannerClient,
   type StarterPlannerResult,
   validateStarterPlannerProposal,
@@ -362,6 +364,14 @@ export async function prepareV1StarterPlanForUser(
               recommendedGameName,
             })
           ) {
+            await logStarterPlannerInteraction(admin, {
+              activeChildId,
+              prompt: trimmedPrompt,
+              status: "unsafe_output",
+              reason: "planner_output_failed_safety_policy",
+              responseDisposition: "unsupported",
+            });
+
             return {
               ok: false,
               reason: "needs_new_prompt",
@@ -372,6 +382,17 @@ export async function prepareV1StarterPlanForUser(
           const classification = starterClassificationFromPlan(
             plannerResult.plan,
           );
+
+          await logStarterPlannerInteraction(admin, {
+            activeChildId,
+            prompt: trimmedPrompt,
+            status: "plan_returned",
+            responseDisposition: "accepted",
+            responseText: plannerResult.childFacingSummary,
+            recommendedGameName,
+            plan: plannerResult.plan,
+            proposal: plannerResult.proposal,
+          });
 
           return {
             ok: true,
@@ -395,6 +416,18 @@ export async function prepareV1StarterPlanForUser(
             },
           };
         }
+
+        await logStarterPlannerInteraction(admin, {
+          activeChildId,
+          prompt: trimmedPrompt,
+          status:
+            plannerResult?.kind === "decline" ? "declined" : "unavailable",
+          reason:
+            plannerResult?.kind === "decline"
+              ? plannerResult.reason
+              : "planner_unavailable",
+          responseDisposition: "unsupported",
+        });
       }
     }
 
@@ -727,6 +760,80 @@ function availableStarterTemplateIds(): string[] {
   return STARTER_TEMPLATE_CATALOG.filter(
     (template) => template.availability === "available",
   ).map((template) => template.id);
+}
+
+async function logStarterPlannerInteraction(
+  admin: SupabaseClient,
+  {
+    activeChildId,
+    prompt,
+    status,
+    reason,
+    responseDisposition,
+    responseText,
+    recommendedGameName,
+    plan,
+    proposal,
+  }: {
+    activeChildId: string;
+    prompt: string;
+    status: "plan_returned" | "declined" | "unavailable" | "unsafe_output";
+    reason?: string;
+    responseDisposition: "accepted" | "unsupported";
+    responseText?: string;
+    recommendedGameName?: string;
+    plan?: StarterPromptPlan;
+    proposal?: StarterPlannerProposal;
+  },
+): Promise<void> {
+  const starterPlannerPayload: Record<string, unknown> = {
+    status,
+  };
+  if (reason) {
+    starterPlannerPayload.reason = reason;
+  }
+  if (plan) {
+    starterPlannerPayload.template_id = plan.templateId;
+  }
+  if (recommendedGameName) {
+    starterPlannerPayload.recommended_game_name = recommendedGameName;
+  }
+  if (proposal?.customizations.paletteThemeId) {
+    starterPlannerPayload.palette_theme_id =
+      proposal.customizations.paletteThemeId;
+  }
+  if (proposal?.customizations.entityLabels) {
+    starterPlannerPayload.entity_label_slots = Object.keys(
+      proposal.customizations.entityLabels,
+    );
+  }
+
+  const payload: Record<string, unknown> = {
+    prompt_text: prompt,
+    prompt_origin: "free_form",
+    model: STARTER_PLANNER_MODEL,
+    response_disposition: responseDisposition,
+    starter_planner: starterPlannerPayload,
+  };
+  if (responseText) {
+    payload.response_text = responseText;
+  }
+  if (plan && proposal) {
+    payload.edit_delta = {
+      starter_plan: {
+        origin: "ai",
+        template_id: plan.templateId,
+        capability_ids: plan.capabilityIds,
+        customizations: proposal.customizations,
+      },
+    };
+  }
+
+  await logEvent(admin, {
+    childProfileId: activeChildId,
+    eventType: "ai_interaction",
+    payload,
+  });
 }
 
 function isSafeAiStarterPlannerOutput({
