@@ -1,6 +1,6 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { createHmac, hkdfSync, randomUUID, timingSafeEqual } from "node:crypto";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
@@ -11,23 +11,31 @@ import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
 import { deleteProjectForUser } from "@/lib/projects/deleteProject";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
+import { validateStarterPromptPlan } from "@/lib/starter-prompts/plannerContract";
 import {
   buildStarterPromptCreationOutcome,
   type StarterPromptClassification,
 } from "@/lib/starter-prompts/starterGeneration";
-import type { StarterPromptAgeBand } from "@/lib/starter-prompts/types";
+import type {
+  StarterPromptAgeBand,
+  StarterPromptPlan,
+} from "@/lib/starter-prompts/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database.types";
 
 import {
   starterProjectStateFromResult,
+  starterProjectStateFromPlan,
   starterProjectStateFromUnknownError,
   type CreateStarterProjectState,
+  type StarterPlanCardState,
 } from "./starterActionState";
 
 const V1_PROJECT_TEMPLATE_ID = "new-engine-v1";
 const V1_PROJECT_NAME_PREFIX = "Adventure";
+const STARTER_PLAN_TOKEN_VERSION = 1;
+const STARTER_PLAN_TOKEN_TTL_MS = 10 * 60 * 1000;
 
 export type CreateV1ProjectFromStarterResult =
   | {
@@ -45,6 +53,13 @@ export type CreateV1ProjectFromStarterResult =
       reason: "invalid_input" | "server_error";
       error: string;
     };
+
+export type PrepareV1StarterPlanResult =
+  | {
+      ok: true;
+      planCard: StarterPlanCardState;
+    }
+  | Exclude<CreateV1ProjectFromStarterResult, { ok: true }>;
 
 export type DeleteProjectActionResult =
   | { ok: true }
@@ -196,6 +211,84 @@ export async function createV1ProjectFromStarterForUser(
   return { ok: true, projectId: created.id, name: outcome.document.title };
 }
 
+export async function prepareV1StarterPlanForUser(
+  admin: SupabaseClient,
+  {
+    authUserId,
+    activeChildId,
+    starterPrompt,
+  }: {
+    authUserId: string;
+    activeChildId: string;
+    starterPrompt: string;
+  },
+): Promise<PrepareV1StarterPlanResult> {
+  const trimmedPrompt = starterPrompt.trim();
+  if (!trimmedPrompt) {
+    return {
+      ok: false,
+      reason: "invalid_input",
+      error: "Starter idea is required.",
+    };
+  }
+
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId,
+    activeChildId,
+  });
+  const child = await loadStarterChildProfile(admin, activeChildId);
+  if (!child) {
+    return { ok: false, reason: "server_error", error: "No active child." };
+  }
+
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName: V1_PROJECT_NAME_PREFIX,
+    prompt: trimmedPrompt,
+    ageBand: starterAgeBandFromChild(child),
+  });
+
+  if (outcome.kind === "needs_new_prompt") {
+    if (outcome.classification.supportLevel === "blocked_for_safety") {
+      await logStarterPromptSafetyEvent(admin, {
+        pseudonymId,
+        ageBracket: child.age_bracket,
+        activeChildId,
+        prompt: trimmedPrompt,
+        classification: outcome.classification,
+      });
+    }
+
+    return {
+      ok: false,
+      reason: "needs_new_prompt",
+      classification: outcome.classification,
+    };
+  }
+
+  const recommendedGameName = recommendedGameNameForStarterPlan(outcome.plan);
+
+  return {
+    ok: true,
+    planCard: {
+      childFacingSummary: outcome.classification.childFacingSummary,
+      classification: outcome.classification,
+      origin: "deterministic",
+      recommendedGameName,
+      starterPrompt: trimmedPrompt,
+      token: signStarterPlanToken({
+        version: STARTER_PLAN_TOKEN_VERSION,
+        authUserId,
+        activeChildId,
+        origin: "deterministic",
+        starterPrompt: trimmedPrompt,
+        recommendedGameName,
+        plan: outcome.plan,
+        expiresAt: Date.now() + STARTER_PLAN_TOKEN_TTL_MS,
+      }),
+    },
+  };
+}
+
 export async function createV1Project() {
   // Auth + active-child gates live in proxy.ts. active_child_profile_id is
   // stored on raw_app_meta_data; resolveActivePseudonym verifies the child
@@ -259,14 +352,17 @@ export async function createV1ProjectFromStarter(
   formData: FormData,
 ): Promise<CreateStarterProjectState> {
   const nextSubmissionId = previousState.submissionId + 1;
-  const gameName = String(formData.get("gameName") ?? "").trim();
+  const starterAction = String(
+    formData.get("starterAction") ?? "classify",
+  ).trim();
   const starterPrompt = String(formData.get("starterPrompt") ?? "").trim();
 
-  if (!gameName || !starterPrompt) {
+  if (starterAction === "classify" && !starterPrompt) {
     return {
       status: "error",
-      message: "Game name and starter prompt are required.",
+      message: "Starter idea is required.",
       classification: null,
+      plan: null,
       submissionId: nextSubmissionId,
     };
   }
@@ -278,6 +374,7 @@ export async function createV1ProjectFromStarter(
       status: "error",
       message: "Not authenticated.",
       classification: null,
+      plan: null,
       submissionId: nextSubmissionId,
     };
   }
@@ -290,6 +387,55 @@ export async function createV1ProjectFromStarter(
       status: "error",
       message: "No active child profile.",
       classification: null,
+      plan: null,
+      submissionId: nextSubmissionId,
+    };
+  }
+
+  if (starterAction === "classify") {
+    try {
+      const admin = createAdminClient();
+      const result = await prepareV1StarterPlanForUser(admin, {
+        authUserId: userData.user.id,
+        activeChildId,
+        starterPrompt,
+      });
+
+      if (result.ok) {
+        return starterProjectStateFromPlan(result.planCard, nextSubmissionId);
+      }
+
+      if (result.reason === "server_error") {
+        console.error("Starter prompt plan preparation failed", result.error);
+      }
+
+      return starterProjectStateFromResult(result, nextSubmissionId);
+    } catch (error) {
+      return starterProjectStateFromUnknownError(error, nextSubmissionId);
+    }
+  }
+
+  if (starterAction !== "confirm") {
+    return {
+      status: "error",
+      message: "Choose a starter idea before making the game.",
+      classification: null,
+      plan: null,
+      submissionId: nextSubmissionId,
+    };
+  }
+
+  const gameName = normalizeStarterGameName(
+    String(formData.get("gameName") ?? ""),
+  );
+  const starterPlanToken = String(formData.get("starterPlanToken") ?? "");
+
+  if (!gameName || !starterPlanToken) {
+    return {
+      status: "error",
+      message: "Review the plan and game name before making the game.",
+      classification: null,
+      plan: null,
       submissionId: nextSubmissionId,
     };
   }
@@ -297,12 +443,27 @@ export async function createV1ProjectFromStarter(
   let createdProjectId: string | null = null;
 
   try {
+    const verifiedPlan = verifyStarterPlanToken({
+      activeChildId,
+      authUserId: userData.user.id,
+      token: starterPlanToken,
+    });
+    if (!verifiedPlan) {
+      return {
+        status: "error",
+        message: "That starter plan expired. Try your idea again.",
+        classification: null,
+        plan: null,
+        submissionId: nextSubmissionId,
+      };
+    }
+
     const admin = createAdminClient();
     const result = await createV1ProjectFromStarterForUser(admin, {
       authUserId: userData.user.id,
       activeChildId,
       gameName,
-      starterPrompt,
+      starterPrompt: verifiedPlan.starterPrompt,
     });
 
     if (result.ok) {
@@ -325,6 +486,17 @@ export async function createV1ProjectFromStarter(
 type StarterChildProfile = {
   age_bracket: "7-9" | "10-12" | "13+";
   birth_year: number | null;
+};
+
+type StarterPlanTokenPayload = {
+  version: typeof STARTER_PLAN_TOKEN_VERSION;
+  authUserId: string;
+  activeChildId: string;
+  origin: "deterministic";
+  starterPrompt: string;
+  recommendedGameName: string;
+  plan: StarterPromptPlan;
+  expiresAt: number;
 };
 
 async function loadStarterChildProfile(
@@ -358,6 +530,135 @@ function starterAgeBandFromChild(
   if (child.age_bracket === "7-9") return "8-10";
   if (child.age_bracket === "10-12") return "11-13";
   return "14-17";
+}
+
+function recommendedGameNameForStarterPlan(plan: StarterPromptPlan): string {
+  const candidate =
+    plan.intentFrame.theme || plan.intentFrame.objective || plan.templateId;
+  return normalizeStarterGameName(
+    toTitleLabel(candidate),
+    V1_PROJECT_NAME_PREFIX,
+  );
+}
+
+function normalizeStarterGameName(value: string, fallback = ""): string {
+  const normalized = value.trim().replace(/\s+/g, " ");
+  return (normalized || fallback).slice(0, 60);
+}
+
+function toTitleLabel(value: string): string {
+  return value
+    .trim()
+    .replace(/[._-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/[.]+$/g, "")
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(" ");
+}
+
+function base64UrlEncode(value: string): string {
+  return Buffer.from(value, "utf8").toString("base64url");
+}
+
+function base64UrlDecode(value: string): string {
+  return Buffer.from(value, "base64url").toString("utf8");
+}
+
+// Why: domain-separate starter confirmation tokens from safety encryption and
+// image-preview tokens while reusing the same local secret-management path.
+function starterPlanTokenKey(): Buffer {
+  const secret = process.env.FMS_SAFETY_ENCRYPTION_KEY;
+  if (!secret) {
+    throw new Error("FMS_SAFETY_ENCRYPTION_KEY is required.");
+  }
+
+  return Buffer.from(
+    hkdfSync(
+      "sha256",
+      secret,
+      Buffer.alloc(0),
+      "fms-starter-plan-token-v1",
+      32,
+    ),
+  );
+}
+
+function signStarterPlanToken(payload: StarterPlanTokenPayload): string {
+  const encodedPayload = base64UrlEncode(JSON.stringify(payload));
+  const signature = createHmac("sha256", starterPlanTokenKey())
+    .update(encodedPayload)
+    .digest("base64url");
+  return `${encodedPayload}.${signature}`;
+}
+
+function verifyStarterPlanToken({
+  activeChildId,
+  authUserId,
+  token,
+}: {
+  activeChildId: string;
+  authUserId: string;
+  token: string;
+}): StarterPlanTokenPayload | null {
+  try {
+    const [encodedPayload, signature] = token.split(".");
+    if (!encodedPayload || !signature) {
+      return null;
+    }
+
+    const expectedSignature = createHmac("sha256", starterPlanTokenKey())
+      .update(encodedPayload)
+      .digest("base64url");
+    const provided = Buffer.from(signature, "base64url");
+    const expected = Buffer.from(expectedSignature, "base64url");
+    if (
+      provided.length !== expected.length ||
+      !timingSafeEqual(provided, expected)
+    ) {
+      return null;
+    }
+
+    const payload = JSON.parse(
+      base64UrlDecode(encodedPayload),
+    ) as Partial<StarterPlanTokenPayload>;
+    if (
+      payload.version !== STARTER_PLAN_TOKEN_VERSION ||
+      payload.authUserId !== authUserId ||
+      payload.activeChildId !== activeChildId ||
+      payload.origin !== "deterministic" ||
+      typeof payload.starterPrompt !== "string" ||
+      typeof payload.recommendedGameName !== "string" ||
+      typeof payload.expiresAt !== "number" ||
+      payload.expiresAt <= Date.now()
+    ) {
+      return null;
+    }
+
+    const validation = validateStarterPromptPlan(
+      payload.plan as StarterPromptPlan,
+    );
+    if (
+      !validation.ok ||
+      validation.plan.sourcePrompt !== payload.starterPrompt
+    ) {
+      return null;
+    }
+
+    return {
+      version: STARTER_PLAN_TOKEN_VERSION,
+      authUserId,
+      activeChildId,
+      origin: "deterministic",
+      starterPrompt: payload.starterPrompt,
+      recommendedGameName: payload.recommendedGameName,
+      plan: validation.plan,
+      expiresAt: payload.expiresAt,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function toJson(value: unknown): Json {

@@ -18,10 +18,20 @@ type StarterProjectResult =
     };
 
 export type CreateStarterProjectState = {
-  status: "idle" | "error" | "needs_new_prompt";
+  status: "idle" | "error" | "needs_new_prompt" | "plan_ready";
   message: string | null;
   classification: StarterPromptClassification | null;
+  plan: StarterPlanCardState | null;
   submissionId: number;
+};
+
+export type StarterPlanCardState = {
+  childFacingSummary: string;
+  classification: StarterPromptClassification;
+  origin: "deterministic";
+  recommendedGameName: string;
+  starterPrompt: string;
+  token: string;
 };
 
 const genericStarterProjectError =
@@ -36,6 +46,7 @@ export function starterProjectStateFromResult(
       status: "needs_new_prompt",
       message: null,
       classification: result.classification,
+      plan: null,
       submissionId,
     };
   }
@@ -47,6 +58,20 @@ export function starterProjectStateFromResult(
         ? genericStarterProjectError
         : result.error,
     classification: null,
+    plan: null,
+    submissionId,
+  };
+}
+
+export function starterProjectStateFromPlan(
+  plan: StarterPlanCardState,
+  submissionId: number,
+): CreateStarterProjectState {
+  return {
+    status: "plan_ready",
+    message: null,
+    classification: null,
+    plan,
     submissionId,
   };
 }
@@ -61,6 +86,7 @@ export function starterProjectStateFromUnknownError(
     status: "error",
     message: genericStarterProjectError,
     classification: null,
+    plan: null,
     submissionId,
   };
 }
