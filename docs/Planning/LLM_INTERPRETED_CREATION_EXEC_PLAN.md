@@ -86,8 +86,10 @@ title, quest item, and helper NPC echo their words.
   fallback flow. Red/green unit tests are green.
 - [x] (2026-07-06) S5 PR #220 squash-merged into
   `feat/llm-interpreted-creation` after the GitHub reviewer bot `+1` signal.
-- [ ] Final integration PR opened from `feat/llm-interpreted-creation` to
-  `main` for Tony's final review.
+- [x] (2026-07-06) Final integration PR #221 opened from
+  `feat/llm-interpreted-creation` to `main` for Tony's final review; leave it
+  unmerged until Tony explicitly approves merging the integration branch into
+  `main`.
 
 ## Parallelization Plan
 
