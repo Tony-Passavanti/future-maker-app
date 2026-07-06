@@ -115,6 +115,45 @@ export type StarterPromptPlan = {
   blockedReasons: string[];
 };
 
+export const STARTER_PLAN_PALETTE_THEME_IDS = [
+  "default",
+  "laundry-castle",
+  "forest",
+  "space",
+  "ocean",
+  "candy",
+] as const;
+
+export type StarterPlanPaletteThemeId =
+  (typeof STARTER_PLAN_PALETTE_THEME_IDS)[number];
+
+export const STARTER_PLAN_ENTITY_LABEL_SLOTS = [
+  "player",
+  "helper",
+  "questItem",
+  "goal",
+  "scene",
+  "catchObject",
+  "avoidObject",
+  "hazard",
+  "collectible",
+  "decoration",
+  "avatar",
+] as const;
+
+export type StarterPlanEntityLabelSlot =
+  (typeof STARTER_PLAN_ENTITY_LABEL_SLOTS)[number];
+
+export type StarterPlanCustomizations = {
+  paletteThemeId?: StarterPlanPaletteThemeId;
+  entityLabels?: Partial<Record<StarterPlanEntityLabelSlot, string>>;
+};
+
+export type StarterPlannerProposal = {
+  recommendedGameName: string;
+  customizations: StarterPlanCustomizations;
+};
+
 export type StarterPromptFixture = {
   promptId: string;
   ageBand: StarterPromptAgeBand;

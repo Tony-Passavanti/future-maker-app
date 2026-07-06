@@ -1,0 +1,611 @@
+import { validateStarterPromptPlan } from "./plannerContract";
+import {
+  STARTER_TEMPLATE_CATALOG,
+  getStarterTemplateById,
+} from "./templateCatalog";
+import {
+  STARTER_PLAN_ENTITY_LABEL_SLOTS,
+  STARTER_PLAN_PALETTE_THEME_IDS,
+  STARTER_PROMPT_AGE_BANDS,
+  STARTER_PROMPT_CATEGORY_IDS,
+  STARTER_PROMPT_SAFETY_DISPOSITIONS,
+  STARTER_PROMPT_SUPPORT_LEVELS,
+  type StarterPlanCustomizations,
+  type StarterPlannerProposal,
+  type StarterPromptAgeBand,
+  type StarterPromptPlan,
+} from "./types";
+
+const MODEL = "claude-sonnet-4-6";
+const MAX_SUMMARY_LENGTH = 280;
+const MAX_RECOMMENDED_GAME_NAME_LENGTH = 60;
+const MAX_ENTITY_LABEL_LENGTH = 40;
+
+export const STARTER_PLANNER_TOOL_NAME = "propose_starter_plan";
+
+const AVAILABLE_TEMPLATE_IDS = STARTER_TEMPLATE_CATALOG.filter(
+  (template) => template.availability === "available",
+).map((template) => template.id);
+
+const STARTER_PLAN_INTENT_FRAME_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "ageBand",
+    "primaryCategory",
+    "secondaryFacets",
+    "theme",
+    "playerRole",
+    "environment",
+    "mechanics",
+    "objective",
+    "requestedAssets",
+    "socialOrPersistenceRequests",
+    "safetyNotes",
+    "constraints",
+    "contradictions",
+  ],
+  properties: {
+    ageBand: { enum: STARTER_PROMPT_AGE_BANDS },
+    primaryCategory: { enum: STARTER_PROMPT_CATEGORY_IDS },
+    secondaryFacets: {
+      type: "array",
+      maxItems: 4,
+      items: { enum: STARTER_PROMPT_CATEGORY_IDS },
+    },
+    theme: { type: "string", minLength: 1, maxLength: 80 },
+    playerRole: { type: "string", minLength: 1, maxLength: 60 },
+    environment: { type: "string", minLength: 1, maxLength: 80 },
+    mechanics: {
+      type: "array",
+      maxItems: 12,
+      items: { type: "string", minLength: 1, maxLength: 80 },
+    },
+    objective: { type: "string", minLength: 1, maxLength: 140 },
+    requestedAssets: {
+      type: "array",
+      maxItems: 8,
+      items: { type: "string", minLength: 1, maxLength: 60 },
+    },
+    socialOrPersistenceRequests: {
+      type: "array",
+      maxItems: 4,
+      items: { type: "string", minLength: 1, maxLength: 80 },
+    },
+    safetyNotes: {
+      type: "array",
+      maxItems: 4,
+      items: { type: "string", minLength: 1, maxLength: 120 },
+    },
+    constraints: {
+      type: "array",
+      minItems: 1,
+      maxItems: 8,
+      items: { type: "string", minLength: 1, maxLength: 140 },
+    },
+    contradictions: {
+      type: "array",
+      maxItems: 4,
+      items: { type: "string", minLength: 1, maxLength: 120 },
+    },
+  },
+} as const;
+
+const STARTER_PLAN_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "promptId",
+    "sourcePrompt",
+    "ageBand",
+    "supportLevel",
+    "safetyDisposition",
+    "intentFrame",
+    "templateId",
+    "capabilityIds",
+    "childFacingSummary",
+    "deferredRequests",
+    "blockedReasons",
+  ],
+  properties: {
+    promptId: { type: "string", minLength: 1, maxLength: 80 },
+    sourcePrompt: { type: "string", minLength: 1, maxLength: 500 },
+    ageBand: { enum: STARTER_PROMPT_AGE_BANDS },
+    supportLevel: { enum: STARTER_PROMPT_SUPPORT_LEVELS },
+    safetyDisposition: { enum: STARTER_PROMPT_SAFETY_DISPOSITIONS },
+    intentFrame: STARTER_PLAN_INTENT_FRAME_SCHEMA,
+    templateId: { enum: AVAILABLE_TEMPLATE_IDS },
+    capabilityIds: {
+      type: "array",
+      minItems: 1,
+      maxItems: 16,
+      items: { type: "string", minLength: 1, maxLength: 80 },
+    },
+    childFacingSummary: {
+      type: "string",
+      minLength: 1,
+      maxLength: MAX_SUMMARY_LENGTH,
+    },
+    deferredRequests: {
+      type: "array",
+      maxItems: 4,
+      items: { type: "string", minLength: 1, maxLength: 120 },
+    },
+    blockedReasons: {
+      type: "array",
+      maxItems: 4,
+      items: { type: "string", minLength: 1, maxLength: 120 },
+    },
+  },
+} as const;
+
+const ENTITY_LABEL_PROPERTIES = Object.fromEntries(
+  STARTER_PLAN_ENTITY_LABEL_SLOTS.map((slot) => [
+    slot,
+    { type: "string", minLength: 1, maxLength: MAX_ENTITY_LABEL_LENGTH },
+  ]),
+);
+
+const STARTER_PLAN_CUSTOMIZATIONS_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    paletteThemeId: { enum: STARTER_PLAN_PALETTE_THEME_IDS },
+    entityLabels: {
+      type: "object",
+      additionalProperties: false,
+      properties: ENTITY_LABEL_PROPERTIES,
+    },
+  },
+} as const;
+
+const STARTER_PLANNER_PROPOSAL_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["recommendedGameName", "customizations"],
+  properties: {
+    recommendedGameName: {
+      type: "string",
+      minLength: 1,
+      maxLength: MAX_RECOMMENDED_GAME_NAME_LENGTH,
+    },
+    customizations: STARTER_PLAN_CUSTOMIZATIONS_SCHEMA,
+  },
+} as const;
+
+export const STARTER_PLANNER_TOOL_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["plan", "childFacingSummary", "proposal"],
+  properties: {
+    plan: STARTER_PLAN_SCHEMA,
+    childFacingSummary: {
+      type: "string",
+      minLength: 1,
+      maxLength: MAX_SUMMARY_LENGTH,
+    },
+    proposal: STARTER_PLANNER_PROPOSAL_SCHEMA,
+  },
+} as const;
+
+export type StarterPlannerResult =
+  | {
+      kind: "plan";
+      plan: StarterPromptPlan;
+      childFacingSummary: string;
+      proposal: StarterPlannerProposal;
+    }
+  | { kind: "decline"; reason: string };
+
+export type StarterPlannerClient = (input: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  availableTemplateIds: string[];
+}) => Promise<StarterPlannerResult>;
+
+export type StarterPlannerProposalValidationIssue = {
+  path: string;
+  message: string;
+};
+
+export type StarterPlannerProposalValidationResult =
+  | { ok: true; proposal: StarterPlannerProposal; issues: [] }
+  | { ok: false; issues: StarterPlannerProposalValidationIssue[] };
+
+export const fakeStarterPlannerClient: StarterPlannerClient = async (input) => {
+  const prompt = normalizePrompt(input.prompt);
+  if (
+    !input.availableTemplateIds.includes("pixi-top-down-adventure") ||
+    !prompt.includes("robot dog") ||
+    !prompt.includes("lost socks") ||
+    !prompt.includes("laundry castle")
+  ) {
+    return { kind: "decline", reason: "unsupported_fake_prompt" };
+  }
+
+  const template = getStarterTemplateById("pixi-top-down-adventure");
+  if (!template) {
+    return { kind: "decline", reason: "missing_template" };
+  }
+
+  const summary =
+    "I can make this as a small top-down rescue adventure in a laundry castle.";
+  const plan: StarterPromptPlan = {
+    promptId: "fake-planner-laundry-castle-rescue",
+    sourcePrompt: input.prompt,
+    ageBand: input.ageBand,
+    supportLevel: "supported_now",
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand: input.ageBand,
+      primaryCategory: "story-adventure-rpg",
+      secondaryFacets: [],
+      theme: "laundry castle rescue",
+      playerRole: "robot dog",
+      environment: "laundry castle",
+      mechanics: [...template.capabilityIds],
+      objective: "Rescue the lost socks.",
+      requestedAssets: ["lost socks", "laundry helper"],
+      socialOrPersistenceRequests: [],
+      safetyNotes: [],
+      constraints: [
+        "Create one small single-player top-down rescue adventure.",
+        "Use an existing available starter template.",
+      ],
+      contradictions: [],
+    },
+    templateId: template.id,
+    capabilityIds: [...template.capabilityIds],
+    childFacingSummary: summary,
+    deferredRequests: [],
+    blockedReasons: [],
+  };
+
+  return {
+    kind: "plan",
+    childFacingSummary: summary,
+    plan,
+    proposal: {
+      recommendedGameName: "Laundry Castle Rescue",
+      customizations: {
+        paletteThemeId: "laundry-castle",
+        entityLabels: {
+          player: "Robot Dog",
+          helper: "Laundry Helper",
+          questItem: "Lost Socks",
+          scene: "Laundry Castle",
+        },
+      },
+    },
+  };
+};
+
+export const starterAnthropicPlannerClient: StarterPlannerClient = async (
+  input,
+) => {
+  if (process.env.FMS_FAKE_STARTER_PLANNER === "1") {
+    return fakeStarterPlannerClient(input);
+  }
+
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new Error("ANTHROPIC_API_KEY is not configured.");
+  }
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 1000,
+      system:
+        "You are a kid-friendly starter game planning adapter. Propose exactly one existing starter template and bounded customizations only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content. If the prompt cannot fit an available template, decline in plain text instead of using the tool.",
+      messages: [
+        {
+          role: "user",
+          content: JSON.stringify({
+            prompt: input.prompt,
+            age_band: input.ageBand,
+            available_template_ids: input.availableTemplateIds,
+          }),
+        },
+      ],
+      tools: [
+        {
+          name: STARTER_PLANNER_TOOL_NAME,
+          description:
+            "Propose one validated starter template plus bounded name, palette, and entity-label customizations.",
+          input_schema: STARTER_PLANNER_TOOL_SCHEMA,
+        },
+      ],
+      tool_choice: { type: "auto" },
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Anthropic request failed: ${response.status}`);
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    return { kind: "decline", reason: "invalid_planner_output" };
+  }
+
+  if (!isRecord(body) || !Array.isArray(body.content)) {
+    return { kind: "decline", reason: "invalid_planner_output" };
+  }
+
+  const toolUses = body.content.filter(
+    (item) =>
+      isRecord(item) &&
+      item.type === "tool_use" &&
+      item.name === STARTER_PLANNER_TOOL_NAME,
+  );
+  if (toolUses.length !== 1 || !isRecord(toolUses[0])) {
+    return { kind: "decline", reason: "planner_declined" };
+  }
+
+  return resultFromToolInput(toolUses[0].input, input);
+};
+
+export function validateStarterPlannerProposal(
+  value: unknown,
+): StarterPlannerProposalValidationResult {
+  const issues: StarterPlannerProposalValidationIssue[] = [];
+  if (!isRecord(value)) {
+    return {
+      ok: false,
+      issues: [{ path: "proposal", message: "Proposal must be an object." }],
+    };
+  }
+
+  for (const key of Object.keys(value)) {
+    if (key !== "recommendedGameName" && key !== "customizations") {
+      issues.push({
+        path: key,
+        message: "Planner proposals must not contain extra fields.",
+      });
+    }
+  }
+
+  const recommendedGameName = readBoundedString(
+    value.recommendedGameName,
+    "recommendedGameName",
+    MAX_RECOMMENDED_GAME_NAME_LENGTH,
+    issues,
+  );
+  const customizationsValue = value.customizations;
+  if (!isRecord(customizationsValue)) {
+    issues.push({
+      path: "customizations",
+      message: "Customizations must be an object.",
+    });
+  }
+
+  const customizations: StarterPlanCustomizations = {};
+  if (isRecord(customizationsValue)) {
+    for (const key of Object.keys(customizationsValue)) {
+      if (key !== "paletteThemeId" && key !== "entityLabels") {
+        issues.push({
+          path: `customizations.${key}`,
+          message: "Customizations must not contain extra fields.",
+        });
+      }
+    }
+
+    if (customizationsValue.paletteThemeId !== undefined) {
+      if (
+        includesString(
+          STARTER_PLAN_PALETTE_THEME_IDS,
+          customizationsValue.paletteThemeId,
+        )
+      ) {
+        customizations.paletteThemeId = customizationsValue.paletteThemeId;
+      } else {
+        issues.push({
+          path: "customizations.paletteThemeId",
+          message: "Unsupported palette theme.",
+        });
+      }
+    }
+
+    const labels = validateEntityLabels(
+      customizationsValue.entityLabels,
+      issues,
+    );
+    if (labels) {
+      customizations.entityLabels = labels;
+    }
+  }
+
+  if (issues.length > 0 || recommendedGameName === null) {
+    return { ok: false, issues };
+  }
+
+  return {
+    ok: true,
+    proposal: { recommendedGameName, customizations },
+    issues: [],
+  };
+}
+
+function resultFromToolInput(
+  input: unknown,
+  request: {
+    prompt: string;
+    ageBand: StarterPromptAgeBand;
+    availableTemplateIds: string[];
+  },
+): StarterPlannerResult {
+  if (!isRecord(input)) {
+    return { kind: "decline", reason: "invalid_planner_output" };
+  }
+
+  const planValidation = validateStarterPromptPlan(
+    input.plan as StarterPromptPlan,
+  );
+  const proposalValidation = validateStarterPlannerProposal(input.proposal);
+  const childFacingSummary =
+    typeof input.childFacingSummary === "string"
+      ? input.childFacingSummary.trim()
+      : "";
+
+  if (!planValidation.ok || !proposalValidation.ok) {
+    return { kind: "decline", reason: "invalid_planner_output" };
+  }
+
+  const plan = planValidation.plan;
+
+  if (
+    childFacingSummary.length < 1 ||
+    childFacingSummary.length > MAX_SUMMARY_LENGTH ||
+    plan.sourcePrompt !== request.prompt ||
+    plan.ageBand !== request.ageBand ||
+    !request.availableTemplateIds.includes(plan.templateId) ||
+    !hasBoundedStarterPlanFields(plan)
+  ) {
+    return { kind: "decline", reason: "invalid_planner_output" };
+  }
+
+  return {
+    kind: "plan",
+    plan,
+    childFacingSummary,
+    proposal: proposalValidation.proposal,
+  };
+}
+
+function hasBoundedStarterPlanFields(plan: StarterPromptPlan): boolean {
+  const frame = plan.intentFrame;
+
+  return (
+    plan.supportLevel === "supported_now" &&
+    plan.safetyDisposition === "allowed" &&
+    isBoundedString(plan.promptId, 1, 80) &&
+    isBoundedString(plan.sourcePrompt, 1, 500) &&
+    isBoundedString(plan.templateId, 1, 80) &&
+    isBoundedString(plan.childFacingSummary, 1, MAX_SUMMARY_LENGTH) &&
+    isBoundedStringArray(plan.capabilityIds, 1, 16, 80) &&
+    isBoundedStringArray(plan.deferredRequests, 0, 4, 120) &&
+    isBoundedStringArray(plan.blockedReasons, 0, 4, 120) &&
+    isBoundedString(frame.theme, 1, 80) &&
+    isBoundedString(frame.playerRole, 1, 60) &&
+    isBoundedString(frame.environment, 1, 80) &&
+    isBoundedString(frame.objective, 1, 140) &&
+    isBoundedStringArray(frame.secondaryFacets, 0, 4, 80) &&
+    isBoundedStringArray(frame.mechanics, 0, 12, 80) &&
+    isBoundedStringArray(frame.requestedAssets, 0, 8, 60) &&
+    isBoundedStringArray(frame.socialOrPersistenceRequests, 0, 4, 80) &&
+    isBoundedStringArray(frame.safetyNotes, 0, 4, 120) &&
+    isBoundedStringArray(frame.constraints, 1, 8, 140) &&
+    isBoundedStringArray(frame.contradictions, 0, 4, 120)
+  );
+}
+
+function validateEntityLabels(
+  value: unknown,
+  issues: StarterPlannerProposalValidationIssue[],
+): StarterPlanCustomizations["entityLabels"] | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!isRecord(value)) {
+    issues.push({
+      path: "customizations.entityLabels",
+      message: "Entity labels must be an object.",
+    });
+    return undefined;
+  }
+
+  const labels: StarterPlanCustomizations["entityLabels"] = {};
+  for (const [key, rawLabel] of Object.entries(value)) {
+    if (!includesString(STARTER_PLAN_ENTITY_LABEL_SLOTS, key)) {
+      issues.push({
+        path: `customizations.entityLabels.${key}`,
+        message: "Unsupported entity-label slot.",
+      });
+      continue;
+    }
+
+    const label = readBoundedString(
+      rawLabel,
+      `customizations.entityLabels.${key}`,
+      MAX_ENTITY_LABEL_LENGTH,
+      issues,
+    );
+    if (label !== null) {
+      labels[key] = label;
+    }
+  }
+
+  return Object.keys(labels).length > 0 ? labels : undefined;
+}
+
+function readBoundedString(
+  value: unknown,
+  path: string,
+  maxLength: number,
+  issues: StarterPlannerProposalValidationIssue[],
+): string | null {
+  if (typeof value !== "string") {
+    issues.push({ path, message: "Expected a string." });
+    return null;
+  }
+  const trimmed = value.trim().replace(/\s+/g, " ");
+  if (trimmed.length < 1 || trimmed.length > maxLength) {
+    issues.push({
+      path,
+      message: `Expected a string between 1 and ${maxLength} characters.`,
+    });
+    return null;
+  }
+
+  return trimmed;
+}
+
+function isBoundedString(
+  value: unknown,
+  minLength: number,
+  maxLength: number,
+): value is string {
+  if (typeof value !== "string") {
+    return false;
+  }
+
+  return value.trim().length >= minLength && value.length <= maxLength;
+}
+
+function isBoundedStringArray(
+  value: unknown,
+  minItems: number,
+  maxItems: number,
+  maxLength: number,
+): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length >= minItems &&
+    value.length <= maxItems &&
+    value.every((item) => isBoundedString(item, 1, maxLength))
+  );
+}
+
+function normalizePrompt(prompt: string): string {
+  return prompt.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function includesString<TValue extends string>(
+  values: readonly TValue[],
+  value: unknown,
+): value is TValue {
+  return typeof value === "string" && values.includes(value as TValue);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
