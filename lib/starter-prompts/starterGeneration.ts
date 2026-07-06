@@ -51,6 +51,8 @@ const DEFAULT_GAME_NAME = "Adventure";
 const MAX_GAME_NAME_LENGTH = 60;
 const FAIRY_TEDDY_FIXTURE_PROMPT =
   "a fairy adventure where i save a lost teddy";
+const AI_STARTER_PLANNER_ELIGIBLE_PROMPT_ID =
+  "deterministic-unknown-starter-prompt";
 const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-basic-collection",
   "pixi-basic-interaction",
@@ -320,6 +322,20 @@ export function buildStarterDocumentFromPlan({
     gameName,
     plan: validation.plan,
   });
+}
+
+export function isAiStarterPlannerFallbackEligible(
+  plan: StarterPromptPlan,
+): boolean {
+  return (
+    plan.promptId === AI_STARTER_PLANNER_ELIGIBLE_PROMPT_ID &&
+    plan.supportLevel === "supported_with_constraints" &&
+    plan.safetyDisposition === "allowed" &&
+    plan.templateId === "pixi-top-down-adventure" &&
+    plan.capabilityIds.length === 1 &&
+    plan.capabilityIds[0] === "pixi-top-down-adventure-shell" &&
+    !hasPlannerIneligibleRetryPrompt(normalizePrompt(plan.sourcePrompt))
+  );
 }
 
 function buildPixiStarterDocument({
@@ -2175,6 +2191,33 @@ function hasUnsupportedCatchAvoidScopeClause(
       normalizedPrompt,
     ) ||
     /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|timers?|upgrades?|worlds?)\b/.test(
+      normalizedPrompt,
+    )
+  );
+}
+
+function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
+  return (
+    STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
+    UNSUPPORTED_STORY_ADVENTURE_TERMS.test(normalizedPrompt) ||
+    UNSUPPORTED_KEY_DOOR_STORY_PUZZLE_TERMS.test(normalizedPrompt) ||
+    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
+    hasUnsupportedCatchAvoidArcadeTerms(normalizedPrompt) ||
+    hasUnsupportedDodgeCollectArcadeTerms(normalizedPrompt) ||
+    hasUnsupportedSoftShooterArcadeTerms(normalizedPrompt) ||
+    hasUnsupportedMazeDotArcadeTerms(normalizedPrompt) ||
+    hasUnsupportedCustomizationStyleScope(normalizedPrompt)
+  );
+}
+
+function hasUnsupportedCustomizationStyleScope(
+  normalizedPrompt: string,
+): boolean {
+  return (
+    /\b(customi[sz]e\s+(?:her|his|their|my|your)?\s*body|manual placement|photo of|post looks|room editor|saved looks|share(?:able|d)?|style scoring|unlock progression)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:make|post|share)\b.*\b(?:online|publicly|shareable)\b/.test(
       normalizedPrompt,
     )
   );

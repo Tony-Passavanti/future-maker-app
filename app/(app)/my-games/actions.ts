@@ -23,6 +23,7 @@ import { validateStarterPromptPlan } from "@/lib/starter-prompts/plannerContract
 import {
   buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
+  isAiStarterPlannerFallbackEligible,
   type StarterPromptClassification,
 } from "@/lib/starter-prompts/starterGeneration";
 import { STARTER_TEMPLATE_CATALOG } from "@/lib/starter-prompts/templateCatalog";
@@ -338,10 +339,7 @@ export async function prepareV1StarterPlanForUser(
       });
     }
 
-    if (
-      outcome.classification.supportLevel !== "blocked_for_safety" &&
-      outcome.classification.safetyDisposition === "allowed"
-    ) {
+    if (isAiStarterPlannerFallbackEligible(outcome.plan)) {
       const activeScopes = await activeScopesForChild(admin, activeChildId);
       if (activeScopes.has("ai_logging")) {
         const plannerResult = await safeStarterPlannerCall({

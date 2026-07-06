@@ -303,6 +303,71 @@ describe("createV1ProjectFromStarter action", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  test.each([
+    {
+      name: "school setting",
+      prompt:
+        "make a school story quest where I help students find a lost backpack",
+    },
+    {
+      name: "multi-level arcade scope",
+      prompt: "make a basket catch stars and avoid rocks with three levels",
+    },
+    {
+      name: "timed arcade scope",
+      prompt:
+        "make a game where i collect stars and avoid rocks with a time limit",
+    },
+  ])(
+    "does not call the planner for constrained retryable prompts: $name",
+    async ({ prompt }) => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Planner should not be called for constrained prompts.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce({
+      from: vi.fn((table: string) => {
+        if (table !== "child_profiles") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: vi.fn(async () => ({
+                data: { age_bracket: "10-12", birth_year: 2014 },
+                error: null,
+              })),
+            })),
+          })),
+        };
+      }),
+    });
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
+
   test("declines unsafe text from a syntactically valid planner response", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
