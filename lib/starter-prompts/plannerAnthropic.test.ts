@@ -1,0 +1,330 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  fakeStarterPlannerClient,
+  STARTER_PLANNER_TOOL_NAME,
+  STARTER_PLANNER_TOOL_SCHEMA,
+  starterAnthropicPlannerClient,
+  validateStarterPlannerProposal,
+} from "./plannerAnthropic";
+import { STARTER_TEMPLATE_CATALOG } from "./templateCatalog";
+
+const laundryCastlePrompt =
+  "a game where a robot dog rescues lost socks in a laundry castle";
+
+const plannerInput = {
+  prompt: laundryCastlePrompt,
+  ageBand: "8-10" as const,
+  availableTemplateIds: [
+    "pixi-top-down-adventure",
+    "pixi-key-door-story-puzzle",
+  ],
+};
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("fakeStarterPlannerClient", () => {
+  it("maps fake laundry castle prompts to a bounded starter proposal", async () => {
+    const result = await fakeStarterPlannerClient(plannerInput);
+
+    expect(result).toEqual({
+      kind: "plan",
+      childFacingSummary:
+        "I can make this as a small top-down rescue adventure in a laundry castle.",
+      plan: expect.objectContaining({
+        sourcePrompt: laundryCastlePrompt,
+        ageBand: "8-10",
+        supportLevel: "supported_now",
+        safetyDisposition: "allowed",
+        templateId: "pixi-top-down-adventure",
+        intentFrame: expect.objectContaining({
+          playerRole: "robot dog",
+          environment: "laundry castle",
+          objective: "Rescue the lost socks.",
+        }),
+      }),
+      proposal: {
+        recommendedGameName: "Laundry Castle Rescue",
+        customizations: {
+          paletteThemeId: "laundry-castle",
+          entityLabels: {
+            player: "Robot Dog",
+            helper: "Laundry Helper",
+            questItem: "Lost Socks",
+            scene: "Laundry Castle",
+          },
+        },
+      },
+    });
+  });
+
+  it("declines fake prompts that do not map to a bounded template", async () => {
+    await expect(
+      fakeStarterPlannerClient({
+        ...plannerInput,
+        prompt: "make an online 3d racing shop with coins",
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reason: "unsupported_fake_prompt",
+    });
+  });
+});
+
+describe("STARTER_PLANNER_TOOL_SCHEMA", () => {
+  it("uses a closed schema that enumerates available starter templates", () => {
+    const availableTemplateIds = STARTER_TEMPLATE_CATALOG.filter(
+      (template) => template.availability === "available",
+    ).map((template) => template.id);
+
+    expect(STARTER_PLANNER_TOOL_SCHEMA.additionalProperties).toBe(false);
+    expect(
+      STARTER_PLANNER_TOOL_SCHEMA.properties.plan.additionalProperties,
+    ).toBe(false);
+    expect(
+      STARTER_PLANNER_TOOL_SCHEMA.properties.proposal.additionalProperties,
+    ).toBe(false);
+    expect(
+      STARTER_PLANNER_TOOL_SCHEMA.properties.plan.properties.templateId.enum,
+    ).toEqual(expect.arrayContaining(availableTemplateIds));
+  });
+});
+
+describe("validateStarterPlannerProposal", () => {
+  it("rejects unbounded proposal fields", () => {
+    expect(
+      validateStarterPlannerProposal({
+        recommendedGameName: "Laundry Castle Rescue",
+        customizations: {
+          paletteThemeId: "lava",
+          entityLabels: {
+            player: "Robot Dog",
+            arbitrarySlot: "Sneaky",
+          },
+        },
+        code: "alert(1)",
+      }),
+    ).toEqual({
+      ok: false,
+      issues: expect.arrayContaining([
+        expect.objectContaining({ path: "code" }),
+        expect.objectContaining({ path: "customizations.paletteThemeId" }),
+        expect.objectContaining({
+          path: "customizations.entityLabels.arbitrarySlot",
+        }),
+      ]),
+    });
+  });
+});
+
+describe("starterAnthropicPlannerClient", () => {
+  it("uses the fake planner when FMS_FAKE_STARTER_PLANNER is set", async () => {
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+
+    const result = await starterAnthropicPlannerClient(plannerInput);
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        kind: "plan",
+        proposal: expect.objectContaining({
+          recommendedGameName: "Laundry Castle Rescue",
+        }),
+      }),
+    );
+  });
+
+  it("returns validated plan and proposal data from one tool call", async () => {
+    const fakeResult = await fakeStarterPlannerClient(plannerInput);
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to produce a plan.");
+    }
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+        expect(request.tool_choice).toEqual({
+          type: "auto",
+        });
+
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: fakeResult.plan,
+                  childFacingSummary: fakeResult.childFacingSummary,
+                  proposal: fakeResult.proposal,
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual(
+      fakeResult,
+    );
+  });
+
+  it("declines text-only planner responses without forcing a tool payload", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+        expect(request.tool_choice).toEqual({
+          type: "auto",
+        });
+
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: "I cannot fit that into the available starter templates.",
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+      kind: "decline",
+      reason: "planner_declined",
+    });
+  });
+
+  it("declines malformed tool payloads instead of surfacing raw model errors", async () => {
+    const fakeResult = await fakeStarterPlannerClient(plannerInput);
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to produce a plan.");
+    }
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: fakeResult.plan,
+                  childFacingSummary: fakeResult.childFacingSummary,
+                  proposal: {
+                    ...fakeResult.proposal,
+                    recommendedGameName: "x".repeat(61),
+                  },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+      kind: "decline",
+      reason: "invalid_planner_output",
+    });
+  });
+
+  it("declines oversized plan fields even when the starter plan contract accepts the shape", async () => {
+    const fakeResult = await fakeStarterPlannerClient(plannerInput);
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to produce a plan.");
+    }
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    ...fakeResult.plan,
+                    childFacingSummary: "x".repeat(281),
+                  },
+                  childFacingSummary: fakeResult.childFacingSummary,
+                  proposal: fakeResult.proposal,
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+      kind: "decline",
+      reason: "invalid_planner_output",
+    });
+  });
+
+  it("declines whitespace-padded plan fields that exceed raw bounds", async () => {
+    const fakeResult = await fakeStarterPlannerClient(plannerInput);
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to produce a plan.");
+    }
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    ...fakeResult.plan,
+                    childFacingSummary: `${fakeResult.plan.childFacingSummary}${" ".repeat(281)}`,
+                  },
+                  childFacingSummary: fakeResult.childFacingSummary,
+                  proposal: fakeResult.proposal,
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+      kind: "decline",
+      reason: "invalid_planner_output",
+    });
+  });
+
+  it("declines invalid JSON responses instead of throwing parser errors", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("not json", { status: 200 })),
+    );
+
+    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+      kind: "decline",
+      reason: "invalid_planner_output",
+    });
+  });
+});

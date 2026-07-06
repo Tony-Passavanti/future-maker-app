@@ -55,8 +55,15 @@ title, quest item, and helper NPC echo their words.
   `feat/llm-interpreted-creation`: plan card confirmation step with editable
   recommended game names for the existing deterministic path. Red/green E2E,
   `npm run verify`, targeted Playwright, and local code-reviewer pass are green.
-- [ ] S1 PR merged into `feat/llm-interpreted-creation`.
-- [ ] S2: AI planner adapter behind the starter plan contract, with fake client.
+- [x] (2026-07-06) S1 PR #216 squash-merged into
+  `feat/llm-interpreted-creation` after the GitHub reviewer bot `+1` signal.
+- [x] (2026-07-06) S2 local implementation completed on branch
+  `feat/starter-planner-adapter`, targeting integration branch
+  `feat/llm-interpreted-creation`: AI planner adapter behind the starter plan
+  contract, with fake client and `.env.example` fake flag line. Red/green unit
+  tests cover the initial adapter behavior plus local-review fixes for optional
+  tool calls, invalid JSON, and oversized raw planner fields.
+- [ ] S2 PR merged into `feat/llm-interpreted-creation`.
 - [ ] S3: Bounded customization applier (palette theme, entity labels).
 - [ ] S4: Wire the planner fallback into `createV1ProjectFromStarter`.
 - [ ] S5: Interaction logging, env/docs updates, `working-features.md`.
@@ -439,8 +446,10 @@ In `lib/starter-prompts/applyPlanCustomizations.ts`, define a pure function:
 `paletteThemeId?` (enum) and `entityLabels?` (record of bounded strings keyed
 by template slot). The reviewed plan-card name, not this customization object,
 sets the project name and document title. The Anthropic HTTP call mirrors
-`lib/chatty/pixiAnthropic.ts` (fetch to `/v1/messages`, one forced tool call,
-`ANTHROPIC_API_KEY` from env).
+`lib/chatty/pixiAnthropic.ts` (fetch to `/v1/messages`, `ANTHROPIC_API_KEY`
+from env), but offers one starter-planner tool with auto tool choice so
+unsupported prompts can decline in text; accepted responses must contain
+exactly one returned starter-planner `tool_use`.
 
 ## Artifacts and Notes
 
