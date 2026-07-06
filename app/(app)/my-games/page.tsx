@@ -62,7 +62,7 @@ export default async function MyGamesPage() {
         {projects && projects.length > 0 ? (
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {projects.map((project) => (
-              <li key={project.id}>
+              <li key={project.id} className="group/project-card">
                 <Card className="border-border/70 h-full rounded-lg border shadow-sm">
                   <CardHeader>
                     <div className="flex items-start justify-between gap-3">
@@ -84,13 +84,13 @@ export default async function MyGamesPage() {
                       <Clock3 className="size-4" aria-hidden="true" />
                       {formatLastEdited(project.last_edited_at)}
                     </p>
-                    <div className="grid gap-2">
+                    <div className="pointer-events-none grid grid-cols-2 gap-2 opacity-0 transition-opacity [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100 group-hover/project-card:pointer-events-auto group-hover/project-card:opacity-100 group-focus-within/project-card:pointer-events-auto group-focus-within/project-card:opacity-100">
                       <Link
                         href={`/games/${project.id}`}
                         aria-label={`Open ${project.name}`}
                         className={buttonVariants({
                           variant: "outline",
-                          className: "w-full justify-between",
+                          className: "w-full justify-between px-3",
                         })}
                       >
                         Open editor
