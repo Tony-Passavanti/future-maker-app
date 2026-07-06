@@ -69,14 +69,22 @@ title, quest item, and helper NPC echo their words.
   `feat/starter-plan-customizations`, targeting integration branch
   `feat/llm-interpreted-creation`: bounded customization applier for palette
   themes and safe entity labels. Red/green unit test is green.
-- [ ] S3 PR merged into `feat/llm-interpreted-creation`.
+- [x] (2026-07-06) S3 PR #218 squash-merged into
+  `feat/llm-interpreted-creation` after the GitHub reviewer bot `+1` signal.
 - [x] (2026-07-06) S4 local implementation completed on branch
   `feat/starter-planner-wiring`, targeting integration branch
   `feat/llm-interpreted-creation`: planner fallback wired into the New Game
   classify/confirm flow with AI-origin plan cards, consent re-checks, and
   bounded customization application. Red/green unit and E2E tests are green.
-- [ ] S4 PR merged into `feat/llm-interpreted-creation`.
-- [ ] S5: Interaction logging, env/docs updates, `working-features.md`.
+- [x] (2026-07-06) S4 PR #219 squash-merged into
+  `feat/llm-interpreted-creation` after the GitHub reviewer bot `+1` signal.
+- [x] (2026-07-06) S5 local implementation completed on branch
+  `feat/starter-planner-logging-docs`, targeting integration branch
+  `feat/llm-interpreted-creation`: starter planner calls log `ai_interaction`
+  events with planner status metadata, env docs include the fake starter
+  planner flag, and `working-features.md` reflects the plan-card plus AI
+  fallback flow. Red/green unit tests are green.
+- [ ] S5 PR merged into `feat/llm-interpreted-creation`.
 
 ## Parallelization Plan
 

@@ -11,6 +11,7 @@ Canonical list of env vars the app reads. Keep `.env.example` in sync with this 
 | `OPENAI_API_KEY`                | server only     | OpenAI dashboard -> `.env.local`         | Vercel env (server only) | OpenAI API key for Chatty image previews                  |
 | `FMS_FAKE_CHATTY`               | server only     | Playwright config sets `1` for E2E only  | unset                    | Deterministic fake Chatty model for local E2E tests       |
 | `FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS` | server only     | Playwright config sets `1` for E2E only | unset                    | Lets fake Chatty return invalid bounded edits for validation-feedback E2E coverage |
+| `FMS_FAKE_STARTER_PLANNER`      | server only     | Playwright config sets `1` for E2E only  | unset                    | Deterministic fake starter planner for local E2E tests    |
 | `FMS_FAKE_IMAGE_GENERATION`     | server only     | Playwright config sets `1` for E2E only  | unset                    | Deterministic fake image previews for local E2E tests     |
 | `FMS_SAFETY_ENCRYPTION_KEY`     | server only     | `openssl rand -base64 32` → `.env.local` | Supabase Vault           | AES-GCM key for `safety_events.trigger_content_encrypted` |
 

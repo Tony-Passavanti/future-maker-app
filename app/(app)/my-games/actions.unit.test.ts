@@ -80,6 +80,60 @@ describe("createV1ProjectFromStarter action", () => {
     vi.unstubAllGlobals();
   });
 
+  function starterPlannerAdminClient({
+    projectInsert,
+    rpc = vi.fn(async (name: string) => {
+      if (name !== "log_ai_interaction_event") {
+        throw new Error(`Unexpected rpc: ${name}`);
+      }
+
+      return { data: "event-1", error: null };
+    }),
+  }: {
+    projectInsert?: ReturnType<typeof vi.fn>;
+    rpc?: ReturnType<typeof vi.fn>;
+  } = {}) {
+    return {
+      rpc,
+      from: vi.fn((table: string) => {
+        if (table === "child_profiles") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                maybeSingle: vi.fn(async () => ({
+                  data: { age_bracket: "10-12", birth_year: 2014 },
+                  error: null,
+                })),
+              })),
+            })),
+          };
+        }
+
+        if (table === "user_pseudonyms") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                single: vi.fn(async () => ({
+                  data: {
+                    pseudonym_id: "pseudonym-1",
+                    child_profiles: { age_bracket: "10-12" },
+                  },
+                  error: null,
+                })),
+              })),
+            })),
+          };
+        }
+
+        if (table === "projects" && projectInsert) {
+          return { insert: projectInsert };
+        }
+
+        throw new Error(`Unexpected table: ${table}`);
+      }),
+    };
+  }
+
   test("returns a recoverable generic error when admin client creation throws", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.createAdminClient.mockImplementationOnce(() => {
@@ -138,24 +192,7 @@ describe("createV1ProjectFromStarter action", () => {
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValueOnce({
-      from: vi.fn((table: string) => {
-        if (table !== "child_profiles") {
-          throw new Error(`Unexpected table: ${table}`);
-        }
-
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              maybeSingle: vi.fn(async () => ({
-                data: { age_bracket: "10-12", birth_year: 2014 },
-                error: null,
-              })),
-            })),
-          })),
-        };
-      }),
-    });
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
 
     const { createV1ProjectFromStarter } = await import("./actions");
     const formData = new FormData();
@@ -186,6 +223,62 @@ describe("createV1ProjectFromStarter action", () => {
       }),
       submissionId: 1,
     });
+  });
+
+  test("logs an accepted starter planner interaction when returning an AI-origin plan card", async () => {
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const prompt =
+      "a game where a robot dog rescues lost socks in a laundry castle";
+    const rpc = vi.fn(async (name: string) => {
+      if (name !== "log_ai_interaction_event") {
+        throw new Error(`Unexpected rpc: ${name}`);
+      }
+
+      return { data: "event-1", error: null };
+    });
+    mocks.createAdminClient.mockReturnValueOnce(
+      starterPlannerAdminClient({ rpc }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result.status).toBe("plan_ready");
+    expect(rpc).toHaveBeenCalledOnce();
+    expect(rpc).toHaveBeenCalledWith(
+      "log_ai_interaction_event",
+      expect.objectContaining({
+        p_event_type: "ai_interaction",
+        p_pseudonym_id: "pseudonym-1",
+        p_user_age_bracket: "10-12",
+        p_prompt_text: prompt,
+        p_prompt_origin: "free_form",
+        p_response_text:
+          "I can make this as a small top-down rescue adventure in a laundry castle.",
+        p_model: "claude-sonnet-4-6",
+        p_response_disposition: "accepted",
+        p_edit_delta: expect.objectContaining({
+          starter_plan: expect.objectContaining({
+            origin: "ai",
+            template_id: "pixi-top-down-adventure",
+          }),
+        }),
+        p_payload: expect.objectContaining({
+          starter_planner: expect.objectContaining({
+            status: "plan_returned",
+            template_id: "pixi-top-down-adventure",
+            recommended_game_name: "Laundry Castle Rescue",
+          }),
+        }),
+      }),
+    );
   });
 
   test("does not call the planner for unsupported prompts when ai_logging consent is absent", async () => {
@@ -374,26 +467,18 @@ describe("createV1ProjectFromStarter action", () => {
   test("declines unsafe text from a syntactically valid planner response", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValueOnce({
-      from: vi.fn((table: string) => {
-        if (table !== "child_profiles") {
-          throw new Error(`Unexpected table: ${table}`);
-        }
+    const rpc = vi.fn(async (name: string) => {
+      if (name !== "log_ai_interaction_event") {
+        throw new Error(`Unexpected rpc: ${name}`);
+      }
 
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              maybeSingle: vi.fn(async () => ({
-                data: { age_bracket: "10-12", birth_year: 2014 },
-                error: null,
-              })),
-            })),
-          })),
-        };
-      }),
+      return { data: "event-1", error: null };
     });
+    mocks.createAdminClient.mockReturnValueOnce(
+      starterPlannerAdminClient({ rpc }),
+    );
     const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
       await import("@/lib/starter-prompts/plannerAnthropic");
     const fakeResult = await fakeStarterPlannerClient({
@@ -455,6 +540,29 @@ describe("createV1ProjectFromStarter action", () => {
       plan: null,
       submissionId: 1,
     });
+    expect(rpc).toHaveBeenCalledWith(
+      "log_ai_interaction_event",
+      expect.objectContaining({
+        p_prompt_text:
+          "a game where a robot dog rescues lost socks in a laundry castle",
+        p_response_text: null,
+        p_model: "claude-sonnet-4-6",
+        p_response_disposition: "unsupported",
+        p_payload: expect.objectContaining({
+          starter_planner: expect.objectContaining({
+            status: "unsafe_output",
+            reason: "planner_output_failed_safety_policy",
+          }),
+        }),
+      }),
+    );
+    const unsafeLogParams = (
+      rpc.mock.calls[0] as unknown as [
+        string,
+        { p_payload: Record<string, unknown> },
+      ]
+    )[1];
+    expect(unsafeLogParams.p_payload).not.toHaveProperty("response_text");
   });
 
   test("declines starter-policy text from a syntactically valid planner response", async () => {
@@ -462,24 +570,7 @@ describe("createV1ProjectFromStarter action", () => {
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValueOnce({
-      from: vi.fn((table: string) => {
-        if (table !== "child_profiles") {
-          throw new Error(`Unexpected table: ${table}`);
-        }
-
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              maybeSingle: vi.fn(async () => ({
-                data: { age_bracket: "10-12", birth_year: 2014 },
-                error: null,
-              })),
-            })),
-          })),
-        };
-      }),
-    });
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
     const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
       await import("@/lib/starter-prompts/plannerAnthropic");
     const fakeResult = await fakeStarterPlannerClient({
@@ -559,24 +650,7 @@ describe("createV1ProjectFromStarter action", () => {
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValueOnce({
-      from: vi.fn((table: string) => {
-        if (table !== "child_profiles") {
-          throw new Error(`Unexpected table: ${table}`);
-        }
-
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              maybeSingle: vi.fn(async () => ({
-                data: { age_bracket: "10-12", birth_year: 2014 },
-                error: null,
-              })),
-            })),
-          })),
-        };
-      }),
-    });
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
     const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
       await import("@/lib/starter-prompts/plannerAnthropic");
     const fakeResult = await fakeStarterPlannerClient({
@@ -653,26 +727,18 @@ describe("createV1ProjectFromStarter action", () => {
 
   test("falls back to deterministic guidance when the planner is unavailable", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValueOnce({
-      from: vi.fn((table: string) => {
-        if (table !== "child_profiles") {
-          throw new Error(`Unexpected table: ${table}`);
-        }
+    const rpc = vi.fn(async (name: string) => {
+      if (name !== "log_ai_interaction_event") {
+        throw new Error(`Unexpected rpc: ${name}`);
+      }
 
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              maybeSingle: vi.fn(async () => ({
-                data: { age_bracket: "10-12", birth_year: 2014 },
-                error: null,
-              })),
-            })),
-          })),
-        };
-      }),
+      return { data: "event-1", error: null };
     });
+    mocks.createAdminClient.mockReturnValueOnce(
+      starterPlannerAdminClient({ rpc }),
+    );
 
     const { createV1ProjectFromStarter } = await import("./actions");
     const formData = new FormData();
@@ -694,6 +760,21 @@ describe("createV1ProjectFromStarter action", () => {
       plan: null,
       submissionId: 1,
     });
+    expect(rpc).toHaveBeenCalledWith(
+      "log_ai_interaction_event",
+      expect.objectContaining({
+        p_prompt_text:
+          "a game where a robot dog rescues lost socks in a laundry castle",
+        p_model: "claude-sonnet-4-6",
+        p_response_disposition: "unsupported",
+        p_payload: expect.objectContaining({
+          starter_planner: expect.objectContaining({
+            status: "unavailable",
+            reason: "planner_unavailable",
+          }),
+        }),
+      }),
+    );
   });
 
   test.each([
@@ -723,27 +804,9 @@ describe("createV1ProjectFromStarter action", () => {
       const projectInsert = vi.fn(() => {
         throw new Error("Unsafe token should not create a project.");
       });
-      mocks.createAdminClient.mockReturnValue({
-        from: vi.fn((table: string) => {
-          if (table === "child_profiles") {
-            return {
-              select: vi.fn(() => ({
-                eq: vi.fn(() => ({
-                  maybeSingle: vi.fn(async () => ({
-                    data: { age_bracket: "10-12", birth_year: 2014 },
-                    error: null,
-                  })),
-                })),
-              })),
-            };
-          }
-          if (table === "projects") {
-            return { insert: projectInsert };
-          }
-
-          throw new Error(`Unexpected table: ${table}`);
-        }),
-      });
+      mocks.createAdminClient.mockReturnValue(
+        starterPlannerAdminClient({ projectInsert }),
+      );
 
       const { createHmac, hkdfSync } = await import("node:crypto");
       const { createV1ProjectFromStarter } = await import("./actions");
@@ -816,24 +879,7 @@ describe("createV1ProjectFromStarter action", () => {
         : new Set<string>();
     });
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValue({
-      from: vi.fn((table: string) => {
-        if (table !== "child_profiles") {
-          throw new Error(`Unexpected table: ${table}`);
-        }
-
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              maybeSingle: vi.fn(async () => ({
-                data: { age_bracket: "10-12", birth_year: 2014 },
-                error: null,
-              })),
-            })),
-          })),
-        };
-      }),
-    });
+    mocks.createAdminClient.mockReturnValue(starterPlannerAdminClient());
 
     const { createV1ProjectFromStarter } = await import("./actions");
     const classifyFormData = new FormData();

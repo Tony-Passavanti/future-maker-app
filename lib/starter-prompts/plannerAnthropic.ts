@@ -16,7 +16,7 @@ import {
   type StarterPromptPlan,
 } from "./types";
 
-const MODEL = "claude-sonnet-4-6";
+export const STARTER_PLANNER_MODEL = "claude-sonnet-4-6";
 const MAX_SUMMARY_LENGTH = 280;
 const MAX_RECOMMENDED_GAME_NAME_LENGTH = 60;
 const MAX_ENTITY_LABEL_LENGTH = 40;
@@ -300,7 +300,7 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
       "anthropic-version": "2023-06-01",
     },
     body: JSON.stringify({
-      model: MODEL,
+      model: STARTER_PLANNER_MODEL,
       max_tokens: 1000,
       system:
         "You are a kid-friendly starter game planning adapter. Propose exactly one existing starter template and bounded customizations only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content. If the prompt cannot fit an available template, decline in plain text instead of using the tool.",
