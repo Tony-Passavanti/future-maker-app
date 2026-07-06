@@ -24,6 +24,7 @@ import {
   buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
   isAiStarterPlannerFallbackEligible,
+  isStarterPlannerOutputPolicySafeText,
   type StarterPromptClassification,
 } from "@/lib/starter-prompts/starterGeneration";
 import { STARTER_TEMPLATE_CATALOG } from "@/lib/starter-prompts/templateCatalog";
@@ -764,7 +765,10 @@ function isSafeAiStarterPlannerOutput({
 }
 
 function isSafePlannerText(value: string): boolean {
-  return filterChattyPrompt(value).allowed;
+  return (
+    filterChattyPrompt(value).allowed &&
+    isStarterPlannerOutputPolicySafeText(value)
+  );
 }
 
 function normalizeStarterGameName(value: string, fallback = ""): string {

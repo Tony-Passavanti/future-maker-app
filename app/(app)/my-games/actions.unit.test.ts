@@ -454,6 +454,103 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test("declines starter-policy text from a syntactically valid planner response", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce({
+      from: vi.fn((table: string) => {
+        if (table !== "child_profiles") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: vi.fn(async () => ({
+                data: { age_bracket: "10-12", birth_year: 2014 },
+                error: null,
+              })),
+            })),
+          })),
+        };
+      }),
+    });
+    const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
+    const fakeResult = await fakeStarterPlannerClient({
+      prompt: "a game where a robot dog rescues lost socks in a laundry castle",
+      ageBand: "11-13",
+      availableTemplateIds: ["pixi-top-down-adventure"],
+    });
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to return a plan.");
+    }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    ...fakeResult.plan,
+                    childFacingSummary:
+                      "I can make an online shop game with purchases.",
+                    intentFrame: {
+                      ...fakeResult.plan.intentFrame,
+                      objective:
+                        "Buy upgrades in an online shop and climb the leaderboard.",
+                    },
+                  },
+                  childFacingSummary:
+                    "I can make an online shop game with purchases.",
+                  proposal: {
+                    ...fakeResult.proposal,
+                    recommendedGameName: "Online Shop",
+                    customizations: {
+                      ...fakeResult.proposal.customizations,
+                      entityLabels: {
+                        ...fakeResult.proposal.customizations.entityLabels,
+                        goal: "Leaderboard",
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+  });
+
   test("falls back to deterministic guidance when the planner is unavailable", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));

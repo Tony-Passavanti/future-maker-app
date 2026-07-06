@@ -53,6 +53,8 @@ const FAIRY_TEDDY_FIXTURE_PROMPT =
   "a fairy adventure where i save a lost teddy";
 const AI_STARTER_PLANNER_ELIGIBLE_PROMPT_ID =
   "deterministic-unknown-starter-prompt";
+const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
+  /\b(3[-\s]?d|accounts?|ads?|battle|boss(?:es)?|boyfriend|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|currency|dating|dialogue|fight|fighting|fortnite|guns?|huge|infinite|leaderboards?|mario|massive|minecraft|minigames?|money|multiplayer|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|school|shop|social|students?|teachers?|timed|timers?|trade|trading|tycoon|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
 const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-basic-collection",
   "pixi-basic-interaction",
@@ -335,6 +337,15 @@ export function isAiStarterPlannerFallbackEligible(
     plan.capabilityIds.length === 1 &&
     plan.capabilityIds[0] === "pixi-top-down-adventure-shell" &&
     !hasPlannerIneligibleRetryPrompt(normalizePrompt(plan.sourcePrompt))
+  );
+}
+
+export function isStarterPlannerOutputPolicySafeText(value: string): boolean {
+  const normalizedText = normalizePrompt(value);
+  return (
+    !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(normalizedText) &&
+    !hasUnsupportedCatchAvoidScopeClause(normalizedText) &&
+    !hasUnsupportedCustomizationStyleScope(normalizedText)
   );
 }
 
