@@ -67,7 +67,8 @@ and unsupported safe deterministic misses still do not call the planner.
   allowed, harmless put-together wording remains planner-eligible, and
   code/password/combination door puzzles, including target-first and direct
   combination-lock wording, stay out of planner fallback, with button
-  reward/spawn effects kept out too.
+  reward/spawn effects, passive button-triggered rewards including stepped-on
+  buttons, and niece/nephew co-play wording kept out too.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -590,5 +591,6 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   input blocking, trigger-door puzzle blocking, bare-run fallback eligibility,
   safe put-together wording, code/password/combination door puzzle blocking
   including target-first and direct combination-lock wording, button
-  reward/spawn effect blocking, and safe one-door key-door fallback
-  eligibility.
+  reward/spawn effect blocking, passive button-triggered reward blocking
+  including stepped-on buttons, niece/nephew co-play blocking, and safe one-door
+  key-door fallback eligibility.

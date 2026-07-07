@@ -1946,10 +1946,14 @@ describe("starter prompt deterministic generation", () => {
       "make a family game where i collect stars and avoid rocks",
       "make a game where i collect stars and avoid rocks with grandma",
       "make a tiny game where a rocket tries to catch stars and dodge asteroids with my grandmother",
+      "make a tiny game where a rocket tries to catch stars and dodge asteroids with my niece",
+      "make a tiny game where a rocket tries to catch stars and dodge asteroids with my nephew",
       "make a game where i press buttons",
       "make a game with buttons and riddles",
       "make a robot who finds buttons and opens doors",
       "make a game where a button reveals a bridge",
+      "make a game where coins appear when a button is pressed",
+      "make a game where coins appear when a button is stepped on",
       "make a game where a lever opens a door",
       "make a game where a robot enters a code to open a door",
       "make a game where the door opens with a code",
@@ -2045,6 +2049,22 @@ describe("starter prompt deterministic generation", () => {
     expect(isStarterPlannerOutputPolicySafeText("A button gives coins.")).toBe(
       false,
     );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Coins appear when a button is pressed.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Coins appear when a button is stepped on.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A treasure game with my niece."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A treasure game with my nephew."),
+    ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Catch stars and avoid bouncing bombs.",
