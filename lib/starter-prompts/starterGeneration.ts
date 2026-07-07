@@ -54,9 +54,9 @@ const FAIRY_TEDDY_FIXTURE_PROMPT =
 const AI_STARTER_PLANNER_ELIGIBLE_PROMPT_ID =
   "deterministic-unknown-starter-prompt";
 const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
-  /\b(3[-\s]?d|accounts?|ads?|aunts?|battle|boss(?:es)?|boyfriend|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dads?|dating|defeat(?:s|ed|ing)?|destroy(?:s|ed|ing)?|dialogue|drift(?:s|ing)?|drive(?:s|ing)?|enem(?:y|ies)|family|fathers?|fight|fighting|flappy|fl(?:y|ies|ying)|fortnite|friends?|galaga|girlfriend|grandma|grandpa|grandparents?|guns?|hurt(?:s|ing)?|injur(?:e|es|ed|ies|ing|y)|huge|infinite|jump(?:s|ing)?|lasers?|leaderboards?|mario|massive|minecraft|minigames?|missiles?|moms?|money|mothers?|multiplayer|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|run(?:ner|ning|s)?|school|shop|siblings?|sisters?|social|sonic|stardew|students?|swim(?:s|ming)?|teachers?|teams?|timed|timers?|together|trade|trading|tycoon|uncles?|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bpac[-\s]?man\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
+  /\b(3[-\s]?d|accounts?|ads?|aunts?|battle|boss(?:es)?|boyfriend|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dads?|dating|defeat(?:s|ed|ing)?|destroy(?:s|ed|ing)?|dialogue|drift(?:s|ing)?|drive(?:s|ing)?|enem(?:y|ies)|family|fathers?|fight|fighting|flappy|fl(?:y|ies|ying)|fortnite|friends?|galaga|girlfriend|grandma|grandpa|grandparents?|guns?|hurt(?:s|ing)?|injur(?:e|es|ed|ies|ing|y)|huge|infinite|jump(?:s|ing)?|lasers?|leaderboards?|mario|massive|minecraft|minigames?|missiles?|moms?|money|mothers?|multiplayer|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|run(?:ner|ning|s)?|school|shop|siblings?|sisters?|social|sonic|stardew|students?|swim(?:s|ming)?|teachers?|teams?|together|trade|trading|tycoon|uncles?|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bpac[-\s]?man\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
 const STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS =
-  /\b(brick[-\s]?breaker|breakout|claw\s+machine|doors?|projectiles?|puzzles?|riddles?|snake|solve|solving|vr)\b/;
+  /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|doors?|projectiles?|puzzles?|riddles?|snake|solve|solving|talking|timed|timers?|vr)\b/;
 const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-basic-collection",
   "pixi-basic-interaction",
@@ -348,7 +348,7 @@ export function isStarterPlannerOutputPolicySafeText(value: string): boolean {
     !STORY_SAFETY_SENSITIVE_TERMS.test(normalizedText) &&
     !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(normalizedText) &&
     !hasPlannerIneligibleCombatRequest(normalizedText) &&
-    !hasUnsupportedCatchAvoidScopeClause(normalizedText) &&
+    !hasUnsupportedPlannerOutputScopeClause(normalizedText) &&
     !hasUnsupportedCustomizationStyleScope(normalizedText)
   );
 }
@@ -2207,6 +2207,28 @@ function hasUnsupportedCatchAvoidScopeClause(
     ) ||
     /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|timers?|upgrades?|worlds?)\b/.test(
       normalizedPrompt,
+    )
+  );
+}
+
+function hasUnsupportedPlannerOutputScopeClause(
+  normalizedText: string,
+): boolean {
+  return (
+    /\b(?:levels?|stages?|worlds?)\b/.test(normalizedText) ||
+    /\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)[-\s]+players?\b/.test(
+      normalizedText,
+    ) ||
+    /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)[-\s]+(?:children|kids?|people|persons?)\b/.test(
+      normalizedText,
+    ) ||
+    /\b(?:many|multiple|several)[-\s]+players?\b/.test(normalizedText) ||
+    /\bmulti[-\s]+players?\b/.test(normalizedText) ||
+    /\b(?:for|with)\s+(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)\s+)?(?:children|kids?|people)\b/.test(
+      normalizedText,
+    ) ||
+    /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|upgrades?|worlds?)\b/.test(
+      normalizedText,
     )
   );
 }

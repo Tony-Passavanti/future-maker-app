@@ -1956,6 +1956,9 @@ describe("starter prompt deterministic generation", () => {
       "make a claw machine game where i collect toys",
       "make a VR game where i collect gems",
       "make a game where i dodge projectiles and collect stars",
+      "make a story game with branching choices",
+      "make a talking story game with choices",
+      "make a chapter game where i collect gems",
       "make a spaceship that shoots bubbles at asteroids to destroy them",
       "make a spaceship that shoots sparkles at robots and defeats them",
       "make an arcade shooter where a ship shoots paint at asteroids and hurts them",
@@ -2000,6 +2003,16 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Catch stars and avoid bouncing bombs.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Small dodge-and-collect arcade with a survival timer and retry.",
       ),
     ).toBe(true);
   });
