@@ -2015,6 +2015,11 @@ describe("starter prompt deterministic generation", () => {
         "Small dodge-and-collect arcade with a survival timer and retry.",
       ),
     ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The player can run around the castle to find safe treasures.",
+      ),
+    ).toBe(true);
   });
 
   it("keeps overambitious story prompts retryable", () => {
