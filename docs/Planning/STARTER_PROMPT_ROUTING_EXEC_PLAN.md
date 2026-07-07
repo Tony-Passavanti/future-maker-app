@@ -58,10 +58,10 @@ and unsupported safe deterministic misses still do not call the planner.
   contextual clock timer wording, template-scoped bounded survival timer
   wording, harmless family-friendly wording while keeping co-play blocked,
   deferred hop wording, planned-only rhythm/physics wording while preserving
-  safe grab fallback wording, and one-door key-door fallback wording, so
-  unsupported safe prompts do not unexpectedly create deterministic starters or
-  reach the planner fallback, while supported bounded planner output remains
-  allowed.
+  safe grab-as-collect fallback wording and blocking ball-bouncing physics
+  wording, and one-door key-door fallback wording, so unsupported safe prompts
+  do not unexpectedly create deterministic starters or reach the planner
+  fallback, while supported bounded planner output remains allowed.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -577,5 +577,6 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   and clock-tower wording in planner output, template-scoped bounded survival
   timer output, harmless family-friendly wording while preserving co-play
   rejection, deferred hop input blocking, planned-only rhythm/physics input and
-  output blocking without blocking safe grab fallback prompts, bare-run fallback
-  eligibility, and safe one-door key-door fallback eligibility.
+  output blocking without blocking safe grab fallback prompts, contextual
+  ball-bouncing physics blocking, bare-run fallback eligibility, and safe
+  one-door key-door fallback eligibility.

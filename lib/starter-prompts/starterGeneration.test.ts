@@ -1957,6 +1957,7 @@ describe("starter prompt deterministic generation", () => {
       "make a swimming game where I collect pearls and avoid jellyfish",
       "make a rhythm game where i collect notes",
       "make a game where i aim a ball at targets",
+      "make a game where a ball bounces around and collects stars",
       "make a snake game where i collect apples",
       "make a breakout game where a paddle breaks bricks",
       "make a claw machine game where i collect toys",
@@ -2072,6 +2073,11 @@ describe("starter prompt deterministic generation", () => {
         "A family friendly co play treasure adventure.",
       ),
     ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "make a game where a treasure hunter grabs gems in a cave",
+      ),
+    ).toBe(true);
     expect(isStarterPlannerOutputPolicySafeText("Add a timer.")).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Finish in 30 seconds."),
@@ -2106,6 +2112,12 @@ describe("starter prompt deterministic generation", () => {
         "Make a small arcade physics toy with bounded aiming, balancing, grabbing, or bouncing rules.",
       ),
     ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Use bouncing rules.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Use grabbing rules.")).toBe(
+      false,
+    );
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry. Add a countdown clock.",

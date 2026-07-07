@@ -58,9 +58,13 @@ const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
 const STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS =
   /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|doors|hop(?:s|ping)?|projectiles?|puzzles?|riddles?|run(?:ner|ning|s)|snake|solve|solving|talking|timed|timers?|vr)\b/;
 const STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS =
-  /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming|balanc(?:e|es|ed|ing)|grab(?:s|bed|bing)?)\b/;
+  /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming|balanc(?:e|es|ed|ing))\b/;
 const STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS =
   /\b(?:aim(?:s|ing)?|audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|balanc(?:e|es|ed|ing))\b/;
+const STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS =
+  /\b(?:grab(?:s|bed|bing)?|bounc(?:e|es|ed|ing))\s+(?:rules?|mechanics?|systems?)\b/;
+const STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS =
+  /\b(?:balls?|marbles?)\b.*\bbounc(?:e|es|ed|ing)\b|\bbounc(?:e|es|ed|ing)\b.*\b(?:balls?|marbles?)\b/;
 const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-basic-collection",
   "pixi-basic-interaction",
@@ -362,7 +366,7 @@ export function isStarterPlannerOutputPolicySafeText(
   return (
     !STORY_SAFETY_SENSITIVE_TERMS.test(normalizedText) &&
     !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(outputDenylistText) &&
-    !STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS.test(normalizedText) &&
+    !hasStarterPlannerPlannedOnlyOutputTerms(normalizedText) &&
     !hasPlannerIneligibleCombatRequest(normalizedText) &&
     !hasUnsupportedPlannerOutputScopeClause(normalizedText, {
       allowBoundedSurvivalTimer:
@@ -2296,12 +2300,31 @@ function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
     STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
     STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(normalizedPrompt) ||
     STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(normalizedPrompt) ||
-    STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS.test(normalizedPrompt) ||
+    hasStarterPlannerPlannedOnlyInputTerms(normalizedPrompt) ||
     hasPlannerIneligibleCombatRequest(normalizedPrompt) ||
     hasPlannerIneligibleButtonMechanicRequest(normalizedPrompt) ||
     hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
     hasUnsupportedCatchAvoidScopeClause(normalizedPrompt) ||
     hasUnsupportedCustomizationStyleScope(normalizedPrompt)
+  );
+}
+
+function hasStarterPlannerPlannedOnlyOutputTerms(
+  normalizedText: string,
+): boolean {
+  return (
+    STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS.test(normalizedText) ||
+    STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS.test(normalizedText)
+  );
+}
+
+function hasStarterPlannerPlannedOnlyInputTerms(
+  normalizedPrompt: string,
+): boolean {
+  return (
+    STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS.test(normalizedPrompt)
   );
 }
 
