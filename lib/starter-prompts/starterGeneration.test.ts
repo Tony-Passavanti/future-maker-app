@@ -1949,6 +1949,7 @@ describe("starter prompt deterministic generation", () => {
       "make a game with buttons and riddles",
       "make a robot who finds buttons and opens doors",
       "make a game where a button reveals a bridge",
+      "make a game where a lever opens a door",
       "make a puzzle game where i solve riddles",
       "make a game where a bird flies through hoops",
       "make a game where a frog jumps over logs",

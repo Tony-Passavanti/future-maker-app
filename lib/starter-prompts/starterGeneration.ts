@@ -1568,7 +1568,26 @@ function hasUnsupportedKeyDoorStoryPuzzleScope(
     MULTI_ROOM_KEY_DOOR_PROMPT_PATTERN.test(normalizedPrompt) ||
     /\bkeys\b/.test(normalizedPrompt) ||
     countSingularKeyMentions(normalizedPrompt) > 1 ||
-    NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt)
+    NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt) ||
+    hasUnsupportedKeyDoorTriggerMechanic(normalizedPrompt)
+  );
+}
+
+function hasUnsupportedKeyDoorTriggerMechanic(
+  normalizedPrompt: string,
+): boolean {
+  const trigger =
+    String.raw`(?:buttons?|levers?|pressure[-\s]+plates?|switch(?:es)?)`;
+  const triggerAction =
+    String.raw`(?:opens?|opening|unlocks?|unlocking|reveals?|revealing|triggers?|triggering|toggles?|toggling)`;
+  const lockedTarget = String.raw`(?:doors?|gates?)`;
+  return (
+    new RegExp(`\\b${trigger}\\b.*\\b${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${trigger}\\b`).test(
+      normalizedPrompt,
+    )
   );
 }
 
