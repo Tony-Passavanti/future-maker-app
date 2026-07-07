@@ -1610,7 +1610,9 @@ function hasUnsupportedKeyDoorTriggerMechanic(
   normalizedPrompt: string,
 ): boolean {
   const trigger =
-    String.raw`(?:buttons?|levers?|pressure[-\s]+plates?|switch(?:es)?)`;
+    String.raw`(?:buttons?|levers?|pressure[-\s]+plates?|spells?|switch(?:es)?)`;
+  const magicActionTrigger =
+    String.raw`(?:(?:casts?|casting|uses?|used|using)\s+(?:a\s+)?(?:magic|spells?))`;
   const triggerAction =
     String.raw`(?:opens?|opening|unlocks?|unlocking|reveals?|revealing|triggers?|triggering|toggles?|toggling)`;
   const lockedTarget = String.raw`(?:doors?|gates?)`;
@@ -1619,6 +1621,12 @@ function hasUnsupportedKeyDoorTriggerMechanic(
       normalizedPrompt,
     ) ||
     new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${trigger}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${magicActionTrigger}\\b.*\\b${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${magicActionTrigger}\\b`).test(
       normalizedPrompt,
     )
   );
@@ -2438,7 +2446,7 @@ function hasPlannerIneligibleButtonMechanicRequest(
     /\b(?:press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|give|gives|giving|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b.*\bbuttons?\b/.test(
       normalizedPrompt,
     ) ||
-    /\bbuttons?\b.*\b(?:press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|open|opens|opening|unlock|unlocks|unlocking|give|gives|giving|make|makes|making|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b/.test(
+    /\bbuttons?\b.*\b(?:press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|open|opens|opening|unlock|unlocks|unlocking|create|creates|created|creating|give|gives|giving|make|makes|making|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b/.test(
       normalizedPrompt,
     )
   );

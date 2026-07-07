@@ -68,8 +68,10 @@ and unsupported safe deterministic misses still do not call the planner.
   code/password/combination door puzzles, including target-first and direct
   combination-lock wording, stay out of planner fallback, with button
   reward/spawn effects, passive button-triggered rewards including stepped-on
-  buttons, unsupported key-door planner output promises, survival-crafting
-  scope, and niece/nephew co-play wording kept out too.
+  buttons, create-style button effects, unsupported key-door planner output
+  promises including spell-triggered door opening while preserving magic-key
+  prompts, survival-crafting scope, and niece/nephew co-play wording kept out
+  too.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -593,6 +595,8 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   safe put-together wording, code/password/combination door puzzle blocking
   including target-first and direct combination-lock wording, button
   reward/spawn effect blocking, passive button-triggered reward blocking
-  including stepped-on buttons, output-side unsupported key-door promise
-  blocking, contextual survival-crafting input/output blocking, niece/nephew
-  co-play blocking, and safe one-door key-door fallback eligibility.
+  including stepped-on buttons, create-style button effect blocking, output-side
+  unsupported key-door promise blocking including spell-triggered door opening,
+  magic-key overblock prevention, contextual survival-crafting input/output
+  blocking, niece/nephew co-play blocking, and safe one-door key-door fallback
+  eligibility.

@@ -359,6 +359,7 @@ describe("starter prompt deterministic generation", () => {
       "make a 1 scene key door game where I find a key to unlock a door",
       "make a key door game where I find a key to unlock a door",
       "make a safe game where I find a key to unlock a door",
+      "make a game where I find a magic key to unlock a door",
     ];
 
     for (const prompt of prompts) {
@@ -1895,6 +1896,7 @@ describe("starter prompt deterministic generation", () => {
       "make a game where the player can run around the castle to find safe treasures",
       "make a game where a robot opens one door with one key",
       "make a cozy blanket game with glitter buttons",
+      "create a cozy blanket game with glitter buttons",
       "can you put together a cozy blanket game with glitter buttons",
       "make a game where a treasure hunter grabs gems in a cave",
       "make a game where a robot aims to collect gems in a cave",
@@ -1955,7 +1957,9 @@ describe("starter prompt deterministic generation", () => {
       "make a game where a button reveals a bridge",
       "make a game where coins appear when a button is pressed",
       "make a game where coins appear when a button is stepped on",
+      "make a game where a button creates coins",
       "make a game where a lever opens a door",
+      "make a game where a wizard casts a spell to open a door",
       "make a game where a robot enters a code to open a door",
       "make a game where the door opens with a code",
       "make a game where a robot enters a combination to open a door",
@@ -2023,6 +2027,9 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(true);
     expect(
+      isStarterPlannerOutputPolicySafeText("Find a magic key to unlock a door."),
+    ).toBe(true);
+    expect(
       isStarterPlannerOutputPolicySafeText("Enter a code to open a door."),
     ).toBe(false);
     expect(
@@ -2050,12 +2057,25 @@ describe("starter prompt deterministic generation", () => {
     );
     expect(
       isStarterPlannerOutputPolicySafeText(
+        "A wizard casts a spell to open a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
         "A cozy blanket room with glitter buttons.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Create a cozy blanket game with glitter buttons.",
       ),
     ).toBe(true);
     expect(isStarterPlannerOutputPolicySafeText("A button gives coins.")).toBe(
       false,
     );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button creates coins."),
+    ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Coins appear when a button is pressed.",
