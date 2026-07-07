@@ -1935,6 +1935,7 @@ describe("starter prompt deterministic generation", () => {
       "make a platformer where i collect coins and avoid spikes",
       "make a game where i collect stars and avoid rocks with three levels",
       "make a game where i collect stars and avoid rocks with a timer",
+      "make a survival game where i collect wood and build a shelter",
       "make a game where i collect stars and avoid rocks while shooting lasers",
       "make a team game where a cat collects coins and avoids dogs",
       "make a cooperative game where a cat collects coins and avoids dogs",
@@ -2079,6 +2080,11 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A survival game where you collect wood and build a shelter.",
       ),
     ).toBe(false);
     expect(

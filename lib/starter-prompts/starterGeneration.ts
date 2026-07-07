@@ -369,6 +369,7 @@ export function isStarterPlannerOutputPolicySafeText(
     !hasStarterPlannerPlannedOnlyOutputTerms(normalizedText) &&
     !hasPlannerIneligibleCombatRequest(normalizedText) &&
     !hasPlannerIneligibleButtonMechanicRequest(normalizedText) &&
+    !hasUnsupportedSurvivalCraftingScope(normalizedText) &&
     !hasUnsupportedPlannerOutputScopeClause(normalizedText, {
       allowBoundedSurvivalTimer:
         options.templateId === "pixi-dodge-collect-arcade",
@@ -2359,6 +2360,7 @@ function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
     hasStarterPlannerPlannedOnlyInputTerms(normalizedPrompt) ||
     hasPlannerIneligibleCombatRequest(normalizedPrompt) ||
     hasPlannerIneligibleButtonMechanicRequest(normalizedPrompt) ||
+    hasUnsupportedSurvivalCraftingScope(normalizedPrompt) ||
     hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
     hasUnsupportedCatchAvoidScopeClause(normalizedPrompt) ||
     hasUnsupportedCustomizationStyleScope(normalizedPrompt)
@@ -2390,6 +2392,31 @@ function hasStarterPlannerPlannedOnlyInputTerms(
     STARTER_PLANNER_PLANNED_ONLY_AIMING_OBJECT_TERMS.test(normalizedPrompt) ||
     STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS.test(normalizedPrompt) ||
     STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS.test(normalizedPrompt)
+  );
+}
+
+function hasUnsupportedSurvivalCraftingScope(normalizedText: string): boolean {
+  const survivalScope = String.raw`(?:survival|survive|survives|surviving)`;
+  const craftingScope =
+    String.raw`(?:crafts?|crafted|crafting|builds?|built|building|shelters?|wood|resources?|materials?)`;
+  const gatherAction = String.raw`(?:collects?|collecting|gathers?|gathering)`;
+  const rawMaterials = String.raw`(?:wood|resources?|materials?)`;
+  const buildAction =
+    String.raw`(?:crafts?|crafted|crafting|builds?|built|building|shelters?)`;
+
+  return (
+    new RegExp(`\\b${survivalScope}\\b.*\\b${craftingScope}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${craftingScope}\\b.*\\b${survivalScope}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${gatherAction}\\b.*\\b${rawMaterials}\\b.*\\b${buildAction}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${buildAction}\\b.*\\b${gatherAction}\\b.*\\b${rawMaterials}\\b`).test(
+      normalizedText,
+    )
   );
 }
 
