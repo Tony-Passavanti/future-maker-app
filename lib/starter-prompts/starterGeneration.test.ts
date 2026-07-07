@@ -1958,10 +1958,15 @@ describe("starter prompt deterministic generation", () => {
       "make a game where coins appear when a button is pressed",
       "make a game where coins appear when a button is stepped on",
       "make a game where a button creates coins",
+      "make a game where coins are created by a button",
+      "make a game where coins are created by the button",
       "make a game where a lever opens a door",
       "make a game where a wizard casts a spell to open a door",
       "make a game where a robot enters a code to open a door",
       "make a game where the door opens with a code",
+      "make a game where a door requires a code",
+      "make a game where a gate needs a password",
+      "make a game where a door is locked by a code",
       "make a game where a robot enters a combination to open a door",
       "make a game with a combination-lock door",
       "make a puzzle game where i solve riddles",
@@ -2042,6 +2047,15 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("A gate unlocks with a password."),
     ).toBe(false);
     expect(
+      isStarterPlannerOutputPolicySafeText("A door requires a code."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A gate needs a password."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A door is locked by a code."),
+    ).toBe(false);
+    expect(
       isStarterPlannerOutputPolicySafeText(
         "Enter a combination to open a door.",
       ),
@@ -2075,6 +2089,12 @@ describe("starter prompt deterministic generation", () => {
     );
     expect(
       isStarterPlannerOutputPolicySafeText("A button creates coins."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Coins are created by a button."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Coins are created by the button."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(

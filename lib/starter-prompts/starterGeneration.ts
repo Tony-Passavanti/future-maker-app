@@ -1582,6 +1582,7 @@ function hasUnsupportedCodePasswordDoorMechanic(
   const entryAction =
     String.raw`(?:enter|enters|entering|input|inputs|inputting|type|types|typing|use|uses|using)`;
   const doorAction = String.raw`(?:opens?|opening|unlocks?|unlocking)`;
+  const requirementAction = String.raw`(?:requires?|needs?)`;
   const lockedTarget = String.raw`(?:doors?|gates?)`;
   const combinationLock = String.raw`(?:combination[-\s]+locks?)`;
   return (
@@ -1601,6 +1602,15 @@ function hasUnsupportedCodePasswordDoorMechanic(
       normalizedPrompt,
     ) ||
     new RegExp(`\\b${lockedTarget}\\b.*\\b${doorAction}\\b.*\\b${codeSecret}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${requirementAction}\\b.*\\b${codeSecret}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${codeSecret}\\b.*\\b(?:required|needed)\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\blocked\\s+(?:by|with)\\b.*\\b${codeSecret}\\b`).test(
       normalizedPrompt,
     )
   );
@@ -2443,6 +2453,9 @@ function hasPlannerIneligibleButtonMechanicRequest(
   normalizedPrompt: string,
 ): boolean {
   return (
+    /\b(?:coins?|gems?|items?|objects?|rewards?|stars?)\b.*\b(?:created|given|made|spawned)\b.*\b(?:by|from|with)\s+(?:(?:a|the)\s+)?buttons?\b/.test(
+      normalizedPrompt,
+    ) ||
     /\b(?:press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|give|gives|giving|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b.*\bbuttons?\b/.test(
       normalizedPrompt,
     ) ||
