@@ -1948,6 +1948,7 @@ describe("starter prompt deterministic generation", () => {
       "make a puzzle game where i solve riddles",
       "make a game where a bird flies through hoops",
       "make a game where a frog jumps over logs",
+      "make a game where a bunny hops over logs",
       "make a game where a car drifts around cones",
       "make a runner game where i collect coins and avoid walls",
       "make a running game where i collect coins and avoid walls",
@@ -2011,15 +2012,33 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText(
         "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry.",
       ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry.",
+        { templateId: "pixi-dodge-collect-arcade" },
+      ),
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Small dodge-and-collect arcade with a survival timer and retry.",
       ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Small dodge-and-collect arcade with a survival timer and retry.",
+        { templateId: "pixi-dodge-collect-arcade" },
+      ),
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Completes the first draft with a bounded survival timer.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Completes the first draft with a bounded survival timer.",
+        { templateId: "pixi-dodge-collect-arcade" },
       ),
     ).toBe(true);
     expect(
