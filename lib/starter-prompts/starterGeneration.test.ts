@@ -1892,6 +1892,7 @@ describe("starter prompt deterministic generation", () => {
       "make a game where a moon rover gathers sparkle dust while dodging sleepy clouds",
       "make a tiny game where a cloud catches raindrops and dodges lightning",
       "make a robot dog rescue lost socks in a laundry castle",
+      "make a game where the player can run around the castle to find safe treasures",
       "make a cozy blanket game with glitter buttons",
     ];
 
