@@ -361,10 +361,8 @@ export function isStarterPlannerOutputPolicySafeText(
   options: StarterPlannerOutputPolicyOptions = {},
 ): boolean {
   const normalizedText = normalizePrompt(value);
-  const outputDenylistText = normalizedText.replace(
-    /\bfamily[-\s]+friendly\b/g,
-    "",
-  );
+  const outputDenylistText =
+    starterPlannerOutputDenylistText(normalizedText);
   return (
     !STORY_SAFETY_SENSITIVE_TERMS.test(normalizedText) &&
     !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(outputDenylistText) &&
@@ -2319,7 +2317,9 @@ function hasUnsupportedPlannerOutputTimerScope(
 function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
   return (
     STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
-    STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(
+      starterPlannerOutputDenylistText(normalizedPrompt),
+    ) ||
     STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(normalizedPrompt) ||
     hasStarterPlannerPlannedOnlyInputTerms(normalizedPrompt) ||
     hasPlannerIneligibleCombatRequest(normalizedPrompt) ||
@@ -2328,6 +2328,12 @@ function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
     hasUnsupportedCatchAvoidScopeClause(normalizedPrompt) ||
     hasUnsupportedCustomizationStyleScope(normalizedPrompt)
   );
+}
+
+function starterPlannerOutputDenylistText(normalizedText: string): string {
+  return normalizedText
+    .replace(/\bfamily[-\s]+friendly\b/g, "")
+    .replace(/\bput(?:s|ting)?\s+together\b/g, "");
 }
 
 function hasStarterPlannerPlannedOnlyOutputTerms(

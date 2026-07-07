@@ -1895,6 +1895,7 @@ describe("starter prompt deterministic generation", () => {
       "make a game where the player can run around the castle to find safe treasures",
       "make a game where a robot opens one door with one key",
       "make a cozy blanket game with glitter buttons",
+      "can you put together a cozy blanket game with glitter buttons",
       "make a game where a treasure hunter grabs gems in a cave",
       "make a game where a robot aims to collect gems in a cave",
     ];
@@ -2054,6 +2055,16 @@ describe("starter prompt deterministic generation", () => {
         "The player can run around the castle to find safe treasures.",
       ),
     ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Put together a small treasure adventure.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Play together in a small treasure adventure.",
+      ),
+    ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
         "A family-friendly treasure adventure.",
