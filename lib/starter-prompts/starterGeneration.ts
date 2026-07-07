@@ -2316,7 +2316,9 @@ function hasStarterPlannerPlannedOnlyOutputTerms(
 ): boolean {
   return (
     STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS.test(normalizedText) ||
-    STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS.test(normalizedText)
+    STARTER_PLANNER_PLANNED_ONLY_AIMING_OBJECT_TERMS.test(normalizedText) ||
+    STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS.test(normalizedText) ||
+    STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS.test(normalizedText)
   );
 }
 

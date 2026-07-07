@@ -2113,6 +2113,12 @@ describe("starter prompt deterministic generation", () => {
         "Make a small arcade physics toy with bounded aiming, balancing, grabbing, or bouncing rules.",
       ),
     ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Aim a ball at targets.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A ball bounces around."),
+    ).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("Use bouncing rules.")).toBe(
       false,
     );
