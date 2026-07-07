@@ -2311,7 +2311,7 @@ function hasUnsupportedPlannerOutputScopeClause(
     hasUnsupportedPlannerOutputTimerScope(normalizedText, {
       allowBoundedSurvivalTimer,
     }) ||
-    hasUnsupportedCodePasswordDoorMechanic(normalizedText) ||
+    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedText) ||
     /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|upgrades?|worlds?)\b/.test(
       normalizedText,
     )

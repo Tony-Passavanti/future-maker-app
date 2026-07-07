@@ -2042,6 +2042,12 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("A combination-lock door."),
     ).toBe(false);
     expect(
+      isStarterPlannerOutputPolicySafeText("Find two keys in different rooms."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A lever opens a door.")).toBe(
+      false,
+    );
+    expect(
       isStarterPlannerOutputPolicySafeText(
         "A cozy blanket room with glitter buttons.",
       ),
