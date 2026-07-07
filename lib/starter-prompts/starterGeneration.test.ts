@@ -1940,6 +1940,10 @@ describe("starter prompt deterministic generation", () => {
       "make a game where i collect stars and avoid rocks with dad",
       "make a family game where i collect stars and avoid rocks",
       "make a game where i collect stars and avoid rocks with grandma",
+      "make a game where i press buttons",
+      "make a game with buttons and riddles",
+      "make a robot who finds buttons and opens doors",
+      "make a puzzle game where i solve riddles",
       "make a spaceship that shoots bubbles at asteroids to destroy them",
       "make a spaceship that shoots sparkles at robots and defeats them",
       "make an arcade shooter where a ship shoots paint at asteroids and hurts them",
@@ -1973,6 +1977,14 @@ describe("starter prompt deterministic generation", () => {
     expect(isStarterPlannerOutputPolicySafeText("make a pac-man maze")).toBe(
       false,
     );
+    expect(
+      isStarterPlannerOutputPolicySafeText("pixi-key-door-story-puzzle"),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Create one small single-player key-door story-puzzle scene.",
+      ),
+    ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Catch stars and avoid bouncing bombs.",
