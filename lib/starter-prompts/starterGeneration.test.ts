@@ -1944,6 +1944,7 @@ describe("starter prompt deterministic generation", () => {
       "make a game where i collect stars and avoid rocks with dad",
       "make a family game where i collect stars and avoid rocks",
       "make a game where i collect stars and avoid rocks with grandma",
+      "make a tiny game where a rocket tries to catch stars and dodge asteroids with my grandmother",
       "make a game where i press buttons",
       "make a game with buttons and riddles",
       "make a robot who finds buttons and opens doors",
