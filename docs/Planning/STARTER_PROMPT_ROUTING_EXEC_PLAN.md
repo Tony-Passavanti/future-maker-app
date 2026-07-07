@@ -53,7 +53,8 @@ and unsupported safe deterministic misses still do not call the planner.
   combat-output wording were fixed.
 - [x] (2026-07-07) PR A GitHub reviewer follow-ups fixed puzzle/button,
   deferred movement/racing, unsupported arcade-mechanic, branching-story,
-  timer-output, harmless run-output, and bare-run fallback policy gaps so
+  timer-output, harmless run-output, bare-run fallback, and unbounded timer
+  output policy gaps, including speedrun wording and harmless clock wording, so
   unsupported safe prompts do not unexpectedly create deterministic starters or
   reach the planner fallback, while supported bounded planner output remains
   allowed.
@@ -567,5 +568,6 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   routing, and define the three-PR follow-up plan with deterministic regression
   coverage.
 - 2026-07-07 / Codex: Recorded PR A reviewer follow-up policy hardening for
-  planner fallback input blockers, bounded timer output safety, harmless run
-  wording in planner output, and bare-run fallback eligibility.
+  planner fallback input blockers, bounded timer output safety, unbounded timer
+  and speedrun output rejection, harmless run and clock wording in planner
+  output, and bare-run fallback eligibility.

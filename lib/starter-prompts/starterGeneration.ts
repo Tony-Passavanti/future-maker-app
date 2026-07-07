@@ -2227,9 +2227,28 @@ function hasUnsupportedPlannerOutputScopeClause(
     /\b(?:for|with)\s+(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)\s+)?(?:children|kids?|people)\b/.test(
       normalizedText,
     ) ||
+    hasUnsupportedPlannerOutputTimerScope(normalizedText) ||
     /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|upgrades?|worlds?)\b/.test(
       normalizedText,
     )
+  );
+}
+
+function hasUnsupportedPlannerOutputTimerScope(normalizedText: string): boolean {
+  const textWithoutAllowedSurvivalTimer = normalizedText
+    .replace(
+      /\bsurvival\s+timers?\b(?:\s*,?\s*(?:and\s+)?)?\bretry\b/g,
+      "",
+    );
+
+  return (
+    /\b(?:against\s+the\s+clock|before\s+(?:the\s+)?(?:clock|time)\s+runs?\s+out|countdown|speed[-\s]?run|timed|time\s+runs?\s+out)\b/.test(
+      normalizedText,
+    ) ||
+    /\b(?:in|for)\s+(?:(?:(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|[1-9]\d*)[-\s]+){0,2})?(?:minutes?|seconds?)\b/.test(
+      normalizedText,
+    ) ||
+    /\btimers?\b/.test(textWithoutAllowedSurvivalTimer)
   );
 }
 

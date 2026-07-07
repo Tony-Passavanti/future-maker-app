@@ -2021,6 +2021,35 @@ describe("starter prompt deterministic generation", () => {
         "The player can run around the castle to find safe treasures.",
       ),
     ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Add a timer.")).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Finish in 30 seconds."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Add a countdown clock."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Explore a clock tower."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Make it a speedrun arcade game."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Make it timed.")).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry. Add a countdown clock.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Small dodge-and-collect arcade with a survival timer and retry, plus a timer.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use bounded score, lives, add a timer, falling hazards, optional collectibles, a survival timer, and retry.",
+      ),
+    ).toBe(false);
   });
 
   it("keeps overambitious story prompts retryable", () => {
