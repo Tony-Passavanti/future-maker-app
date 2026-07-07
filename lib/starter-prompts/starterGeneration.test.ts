@@ -2046,6 +2046,29 @@ describe("starter prompt deterministic generation", () => {
         "The player can run around the castle to find safe treasures.",
       ),
     ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A family-friendly treasure adventure.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A family friendly treasure adventure.",
+      ),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Play with your family.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A family-friendly co-play treasure adventure.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A family friendly co play treasure adventure.",
+      ),
+    ).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("Add a timer.")).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Finish in 30 seconds."),
