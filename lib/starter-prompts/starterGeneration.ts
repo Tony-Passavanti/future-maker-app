@@ -2348,10 +2348,10 @@ function hasPlannerIneligibleButtonMechanicRequest(
   normalizedPrompt: string,
 ): boolean {
   return (
-    /\b(?:press|presses|pressing|push|pushes|pushing|activate|activates|activating|step[-\s]?on|tap|taps|tapping|use|uses|using)\b.*\bbuttons?\b/.test(
+    /\b(?:press|presses|pressing|push|pushes|pushing|activate|activates|activating|step[-\s]?on|tap|taps|tapping|use|uses|using|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b.*\bbuttons?\b/.test(
       normalizedPrompt,
     ) ||
-    /\bbuttons?\b.*\b(?:press|presses|pressing|push|pushes|pushing|activate|activates|activating|step[-\s]?on|tap|taps|tapping|use|uses|using|open|opens|opening|unlock|unlocks|unlocking)\b/.test(
+    /\bbuttons?\b.*\b(?:press|presses|pressing|push|pushes|pushing|activate|activates|activating|step[-\s]?on|tap|taps|tapping|use|uses|using|open|opens|opening|unlock|unlocks|unlocking|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b/.test(
       normalizedPrompt,
     )
   );
