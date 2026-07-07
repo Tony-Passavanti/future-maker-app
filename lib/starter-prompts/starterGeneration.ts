@@ -60,7 +60,9 @@ const STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS =
 const STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS =
   /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming|balanc(?:e|es|ed|ing))\b/;
 const STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS =
-  /\b(?:aim(?:s|ing)?|audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|balanc(?:e|es|ed|ing))\b/;
+  /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|balanc(?:e|es|ed|ing))\b/;
+const STARTER_PLANNER_PLANNED_ONLY_AIMING_OBJECT_TERMS =
+  /\baim(?:s|ing)?\b.*\b(?:balls?|marbles?|targets?)\b|\b(?:balls?|marbles?|targets?)\b.*\baim(?:s|ing)?\b/;
 const STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS =
   /\b(?:grab(?:s|bed|bing)?|bounc(?:e|es|ed|ing))\s+(?:rules?|mechanics?|systems?)\b/;
 const STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS =
@@ -2323,6 +2325,7 @@ function hasStarterPlannerPlannedOnlyInputTerms(
 ): boolean {
   return (
     STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_PLANNED_ONLY_AIMING_OBJECT_TERMS.test(normalizedPrompt) ||
     STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS.test(normalizedPrompt) ||
     STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS.test(normalizedPrompt)
   );

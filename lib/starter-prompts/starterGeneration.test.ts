@@ -1896,6 +1896,7 @@ describe("starter prompt deterministic generation", () => {
       "make a game where a robot opens one door with one key",
       "make a cozy blanket game with glitter buttons",
       "make a game where a treasure hunter grabs gems in a cave",
+      "make a game where a robot aims to collect gems in a cave",
     ];
 
     for (const prompt of prompts) {
