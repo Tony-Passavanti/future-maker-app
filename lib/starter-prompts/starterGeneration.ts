@@ -2246,6 +2246,9 @@ function hasUnsupportedPlannerOutputTimerScope(normalizedText: string): boolean 
     /\b(?:against\s+the\s+clock|before\s+(?:the\s+)?(?:clock|time)\s+runs?\s+out|countdown|speed[-\s]?run|timed|time\s+runs?\s+out)\b/.test(
       normalizedText,
     ) ||
+    /\b(?:add|adds|adding|beat|beats|beating|has|have|having|with)\b.*\bclock\b(?!\s+tower\b)/.test(
+      normalizedText,
+    ) ||
     /\b(?:in|for)\s+(?:(?:(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|[1-9]\d*)[-\s]+){0,2})?(?:minutes?|seconds?)\b/.test(
       normalizedText,
     ) ||

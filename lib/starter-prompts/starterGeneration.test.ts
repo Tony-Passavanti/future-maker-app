@@ -2034,8 +2034,18 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText("Add a countdown clock."),
     ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Beat the clock.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Add a clock.")).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Explore a clock tower."),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Add a clock tower.")).toBe(
+      true,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A village with a clock tower."),
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText("Make it a speedrun arcade game."),
