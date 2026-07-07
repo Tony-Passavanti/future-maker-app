@@ -51,9 +51,10 @@ and unsupported safe deterministic misses still do not call the planner.
   helpers, safe-prompt and policy-sensitive corpora are covered, and local
   reviewer findings for team/cooperative, protected-IP, family co-play, and
   combat-output wording were fixed.
-- [x] (2026-07-07) PR A GitHub reviewer follow-ups fixed puzzle/button and
-  deferred movement/racing gaps so unsupported safe prompts do not
-  unexpectedly create deterministic starters or reach the planner fallback.
+- [x] (2026-07-07) PR A GitHub reviewer follow-ups fixed puzzle/button,
+  deferred movement/racing, and unsupported arcade-mechanic gaps so unsupported
+  safe prompts do not unexpectedly create deterministic starters or reach the
+  planner fallback.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
