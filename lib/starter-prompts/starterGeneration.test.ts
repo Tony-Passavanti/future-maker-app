@@ -1953,7 +1953,10 @@ describe("starter prompt deterministic generation", () => {
       "make a game where a lever opens a door",
       "make a game where a robot enters a code to open a door",
       "make a game where the door opens with a code",
+      "make a game where a robot enters a combination to open a door",
+      "make a game with a combination-lock door",
       "make a puzzle game where i solve riddles",
+      "make a game where a button gives coins",
       "make a game where a bird flies through hoops",
       "make a game where a frog jumps over logs",
       "make a game where a bunny hops over logs",
@@ -2026,6 +2029,22 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText("A gate unlocks with a password."),
     ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Enter a combination to open a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A combination-lock door."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cozy blanket room with glitter buttons.",
+      ),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("A button gives coins.")).toBe(
+      false,
+    );
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Catch stars and avoid bouncing bombs.",

@@ -368,6 +368,7 @@ export function isStarterPlannerOutputPolicySafeText(
     !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(outputDenylistText) &&
     !hasStarterPlannerPlannedOnlyOutputTerms(normalizedText) &&
     !hasPlannerIneligibleCombatRequest(normalizedText) &&
+    !hasPlannerIneligibleButtonMechanicRequest(normalizedText) &&
     !hasUnsupportedPlannerOutputScopeClause(normalizedText, {
       allowBoundedSurvivalTimer:
         options.templateId === "pixi-dodge-collect-arcade",
@@ -1575,12 +1576,20 @@ function hasUnsupportedKeyDoorStoryPuzzleScope(
 function hasUnsupportedCodePasswordDoorMechanic(
   normalizedPrompt: string,
 ): boolean {
-  const codeSecret = String.raw`(?:codes?|passcodes?|passwords?|pins?)`;
+  const codeSecret =
+    String.raw`(?:codes?|combinations?|passcodes?|passwords?|pins?)`;
   const entryAction =
     String.raw`(?:enter|enters|entering|input|inputs|inputting|type|types|typing|use|uses|using)`;
   const doorAction = String.raw`(?:opens?|opening|unlocks?|unlocking)`;
   const lockedTarget = String.raw`(?:doors?|gates?)`;
+  const combinationLock = String.raw`(?:combination[-\s]+locks?)`;
   return (
+    new RegExp(`\\b${combinationLock}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${combinationLock}\\b`).test(
+      normalizedPrompt,
+    ) ||
     new RegExp(`\\b${entryAction}\\b.*\\b${codeSecret}\\b.*\\b${doorAction}\\b.*\\b${lockedTarget}\\b`).test(
       normalizedPrompt,
     ) ||
@@ -2399,10 +2408,10 @@ function hasPlannerIneligibleButtonMechanicRequest(
   normalizedPrompt: string,
 ): boolean {
   return (
-    /\b(?:press|presses|pressing|push|pushes|pushing|activate|activates|activating|step[-\s]?on|tap|taps|tapping|use|uses|using|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b.*\bbuttons?\b/.test(
+    /\b(?:press|presses|pressing|push|pushes|pushing|activate|activates|activating|step[-\s]?on|tap|taps|tapping|use|uses|using|give|gives|giving|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b.*\bbuttons?\b/.test(
       normalizedPrompt,
     ) ||
-    /\bbuttons?\b.*\b(?:press|presses|pressing|push|pushes|pushing|activate|activates|activating|step[-\s]?on|tap|taps|tapping|use|uses|using|open|opens|opening|unlock|unlocks|unlocking|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b/.test(
+    /\bbuttons?\b.*\b(?:press|presses|pressing|push|pushes|pushing|activate|activates|activating|step[-\s]?on|tap|taps|tapping|use|uses|using|open|opens|opening|unlock|unlocks|unlocking|give|gives|giving|make|makes|making|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b/.test(
       normalizedPrompt,
     )
   );
