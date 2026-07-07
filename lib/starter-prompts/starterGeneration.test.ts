@@ -1895,6 +1895,7 @@ describe("starter prompt deterministic generation", () => {
       "make a game where the player can run around the castle to find safe treasures",
       "make a game where a robot opens one door with one key",
       "make a cozy blanket game with glitter buttons",
+      "make a game where a treasure hunter grabs gems in a cave",
     ];
 
     for (const prompt of prompts) {
@@ -1954,6 +1955,8 @@ describe("starter prompt deterministic generation", () => {
       "make a running game where i collect coins and avoid walls",
       "make a game where a dog runs through hoops",
       "make a swimming game where I collect pearls and avoid jellyfish",
+      "make a rhythm game where i collect notes",
+      "make a game where i aim a ball at targets",
       "make a snake game where i collect apples",
       "make a breakout game where a paddle breaks bricks",
       "make a claw machine game where i collect toys",
@@ -2093,6 +2096,16 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("Make it a speedrun arcade game."),
     ).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("Make it timed.")).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Make a rhythm challenge after beat maps and audio timing systems exist.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Make a small arcade physics toy with bounded aiming, balancing, grabbing, or bouncing rules.",
+      ),
+    ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry. Add a countdown clock.",

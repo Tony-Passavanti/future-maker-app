@@ -57,6 +57,10 @@ const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
   /\b(3[-\s]?d|accounts?|ads?|aunts?|battle|boss(?:es)?|boyfriend|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|co[-\s]?play|cooperative(?:ly)?|cousins?|crush|currency|dads?|dating|defeat(?:s|ed|ing)?|destroy(?:s|ed|ing)?|dialogue|drift(?:s|ing)?|drive(?:s|ing)?|enem(?:y|ies)|family|fathers?|fight|fighting|flappy|fl(?:y|ies|ying)|fortnite|friends?|galaga|girlfriend|grandma|grandpa|grandparents?|guns?|hop(?:s|ping)?|hurt(?:s|ing)?|injur(?:e|es|ed|ies|ing|y)|huge|infinite|jump(?:s|ing)?|lasers?|leaderboards?|mario|massive|minecraft|minigames?|missiles?|moms?|money|mothers?|multiplayer|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|school|shop|siblings?|sisters?|social|sonic|stardew|students?|swim(?:s|ming)?|teachers?|teams?|together|trade|trading|tycoon|uncles?|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bpac[-\s]?man\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
 const STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS =
   /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|doors|hop(?:s|ping)?|projectiles?|puzzles?|riddles?|run(?:ner|ning|s)|snake|solve|solving|talking|timed|timers?|vr)\b/;
+const STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS =
+  /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming|balanc(?:e|es|ed|ing)|grab(?:s|bed|bing)?)\b/;
+const STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS =
+  /\b(?:aim(?:s|ing)?|audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|balanc(?:e|es|ed|ing))\b/;
 const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-basic-collection",
   "pixi-basic-interaction",
@@ -358,6 +362,7 @@ export function isStarterPlannerOutputPolicySafeText(
   return (
     !STORY_SAFETY_SENSITIVE_TERMS.test(normalizedText) &&
     !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(outputDenylistText) &&
+    !STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS.test(normalizedText) &&
     !hasPlannerIneligibleCombatRequest(normalizedText) &&
     !hasUnsupportedPlannerOutputScopeClause(normalizedText, {
       allowBoundedSurvivalTimer:
@@ -2291,6 +2296,7 @@ function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
     STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
     STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(normalizedPrompt) ||
     STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS.test(normalizedPrompt) ||
     hasPlannerIneligibleCombatRequest(normalizedPrompt) ||
     hasPlannerIneligibleButtonMechanicRequest(normalizedPrompt) ||
     hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
