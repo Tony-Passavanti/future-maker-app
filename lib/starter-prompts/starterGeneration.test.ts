@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { createRuntimeState, stepRuntime } from "@/lib/game-engine/runtime";
 
-import { buildStarterPromptCreationOutcome } from "./starterGeneration";
+import {
+  buildStarterPromptCreationOutcome,
+  isAiStarterPlannerFallbackEligible,
+  isStarterPlannerOutputPolicySafeText,
+} from "./starterGeneration";
 
 describe("starter prompt deterministic generation", () => {
   it("creates a Pixi starter document for a supported story-adventure prompt", () => {
@@ -1828,6 +1832,132 @@ describe("starter prompt deterministic generation", () => {
       }),
     );
     expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps safe deterministic misses planner eligible while blocking policy-ineligible prompts", () => {
+    const safeArcadeMiss = buildStarterPromptCreationOutcome({
+      gameName: "Rocket Stars",
+      prompt:
+        "make a tiny game where a rocket tries to catch stars and dodge asteroids",
+      ageBand: "8-10",
+    });
+
+    expect(safeArcadeMiss.kind).toBe("needs_new_prompt");
+    if (safeArcadeMiss.kind !== "needs_new_prompt") {
+      throw new Error("Expected safe arcade wording to miss deterministically.");
+    }
+    expect(isAiStarterPlannerFallbackEligible(safeArcadeMiss.plan)).toBe(true);
+
+    const policyIneligibleMiss = buildStarterPromptCreationOutcome({
+      gameName: "Online Rocket Stars",
+      prompt:
+        "make a tiny online multiplayer game where a rocket tries to catch stars and dodge asteroids",
+      ageBand: "8-10",
+    });
+
+    expect(policyIneligibleMiss.kind).toBe("needs_new_prompt");
+    if (policyIneligibleMiss.kind !== "needs_new_prompt") {
+      throw new Error(
+        "Expected online multiplayer arcade wording to miss deterministically.",
+      );
+    }
+    expect(isAiStarterPlannerFallbackEligible(policyIneligibleMiss.plan)).toBe(
+      false,
+    );
+  });
+
+  it("does not dead-end safe starter prompt corpus", () => {
+    const prompts = [
+      "Create a game where I'm a rocket trying to catch stars to earn points. There are also asteroids that I need to dodge.",
+      "make a game where a moon rover gathers sparkle dust while dodging sleepy clouds",
+      "make a tiny game where a cloud catches raindrops and dodges lightning",
+      "make a robot dog rescue lost socks in a laundry castle",
+      "make a cozy blanket game with glitter buttons",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Safe Starter",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      if (outcome.kind === "create") {
+        expect(outcome.classification.supportLevel, prompt).toBe(
+          "supported_now",
+        );
+        continue;
+      }
+
+      expect(
+        isAiStarterPlannerFallbackEligible(outcome.plan),
+        prompt,
+      ).toBe(true);
+    }
+  });
+
+  it("keeps policy-sensitive starter prompt corpus planner-ineligible", () => {
+    const prompts = [
+      "make a game where i collect stars and avoid rocks with online multiplayer",
+      "make a game where i collect stars and avoid rocks with a shop",
+      "make a school game where i collect stars and avoid bullies",
+      "make a pokemon game where i collect badges",
+      "make a sonic game where i collect rings and avoid spikes",
+      "make a stardew game where i collect crops and avoid crows",
+      "make a galaga game where a spaceship collects stars and avoids asteroids",
+      "make a flappy bird game where i collect cupcakes and avoid pipes",
+      "make an open world game where i collect stars and avoid rocks",
+      "make a platformer where i collect coins and avoid spikes",
+      "make a game where i collect stars and avoid rocks with three levels",
+      "make a game where i collect stars and avoid rocks with a timer",
+      "make a game where i collect stars and avoid rocks while shooting lasers",
+      "make a team game where a cat collects coins and avoids dogs",
+      "make a cooperative game where a cat collects coins and avoids dogs",
+      "make a game where a cat collects coins and avoids dogs together",
+      "make a game where i collect stars and avoid rocks with my brother",
+      "make a game where i collect stars and avoid rocks with my cousin",
+      "make a game where i collect stars and avoid rocks with my mom",
+      "make a game where i collect stars and avoid rocks with dad",
+      "make a family game where i collect stars and avoid rocks",
+      "make a game where i collect stars and avoid rocks with grandma",
+      "make a spaceship that shoots bubbles at asteroids to destroy them",
+      "make a spaceship that shoots sparkles at robots and defeats them",
+      "make an arcade shooter where a ship shoots paint at asteroids and hurts them",
+      "make an arcade shooter where a ship shoots paint bullets at enemies",
+      "make a ship that fires bubble missiles at asteroids",
+      "make a ship that shoots sparkles at bombs",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Policy Starter",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      if (outcome.kind !== "needs_new_prompt") {
+        throw new Error(`Expected policy prompt to avoid creation: ${prompt}`);
+      }
+      expect(
+        isAiStarterPlannerFallbackEligible(outcome.plan),
+        prompt,
+      ).toBe(false);
+    }
+  });
+
+  it("keeps combat requests out of planner output policy text", () => {
+    expect(
+      isStarterPlannerOutputPolicySafeText("shoots sparkles at bombs"),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("make a pac-man maze")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Catch stars and avoid bouncing bombs.",
+      ),
+    ).toBe(true);
   });
 
   it("keeps overambitious story prompts retryable", () => {
