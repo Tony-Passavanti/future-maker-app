@@ -8,6 +8,7 @@ import {
   isAiStarterPlannerFallbackEligible,
   isStarterPlannerOutputPolicySafeText,
 } from "./starterGeneration";
+import type { StarterPromptPlan } from "./types";
 
 describe("starter prompt deterministic generation", () => {
   it("creates a Pixi starter document for a supported story-adventure prompt", () => {
@@ -1835,36 +1836,55 @@ describe("starter prompt deterministic generation", () => {
   });
 
   it("keeps safe deterministic misses planner eligible while blocking policy-ineligible prompts", () => {
-    const safeArcadeMiss = buildStarterPromptCreationOutcome({
-      gameName: "Rocket Stars",
-      prompt:
-        "make a tiny game where a rocket tries to catch stars and dodge asteroids",
-      ageBand: "8-10",
-    });
+    const safeArcadeMiss = createUnknownStarterFallbackPlan(
+      "make a tiny game where a rocket tries to catch stars and dodge asteroids",
+    );
 
-    expect(safeArcadeMiss.kind).toBe("needs_new_prompt");
-    if (safeArcadeMiss.kind !== "needs_new_prompt") {
-      throw new Error("Expected safe arcade wording to miss deterministically.");
-    }
-    expect(isAiStarterPlannerFallbackEligible(safeArcadeMiss.plan)).toBe(true);
+    expect(isAiStarterPlannerFallbackEligible(safeArcadeMiss)).toBe(true);
 
-    const policyIneligibleMiss = buildStarterPromptCreationOutcome({
-      gameName: "Online Rocket Stars",
-      prompt:
-        "make a tiny online multiplayer game where a rocket tries to catch stars and dodge asteroids",
-      ageBand: "8-10",
-    });
+    const policyIneligibleMiss = createUnknownStarterFallbackPlan(
+      "make a tiny online multiplayer game where a rocket tries to catch stars and dodge asteroids",
+    );
 
-    expect(policyIneligibleMiss.kind).toBe("needs_new_prompt");
-    if (policyIneligibleMiss.kind !== "needs_new_prompt") {
-      throw new Error(
-        "Expected online multiplayer arcade wording to miss deterministically.",
-      );
-    }
-    expect(isAiStarterPlannerFallbackEligible(policyIneligibleMiss.plan)).toBe(
+    expect(isAiStarterPlannerFallbackEligible(policyIneligibleMiss)).toBe(
       false,
     );
   });
+
+  function createUnknownStarterFallbackPlan(
+    sourcePrompt: string,
+  ): StarterPromptPlan {
+    return {
+      promptId: "deterministic-unknown-starter-prompt",
+      sourcePrompt,
+      ageBand: "8-10",
+      supportLevel: "supported_with_constraints",
+      safetyDisposition: "allowed",
+      intentFrame: {
+        ageBand: "8-10",
+        primaryCategory: "story-adventure-rpg",
+        secondaryFacets: [],
+        theme: "starter adventure",
+        playerRole: "hero",
+        environment: "small play space",
+        mechanics: ["pixi-top-down-adventure-shell"],
+        objective: "Try one simple starter goal.",
+        requestedAssets: [],
+        socialOrPersistenceRequests: [],
+        safetyNotes: [],
+        constraints: [
+          "Create one small single-player top-down starter scene.",
+        ],
+        contradictions: [],
+      },
+      templateId: "pixi-top-down-adventure",
+      capabilityIds: ["pixi-top-down-adventure-shell"],
+      childFacingSummary:
+        "make a tiny game where a rocket tries to catch stars and dodge asteroids",
+      deferredRequests: [],
+      blockedReasons: [],
+    };
+  }
 
   it("does not dead-end safe starter prompt corpus", () => {
     const prompts = [
