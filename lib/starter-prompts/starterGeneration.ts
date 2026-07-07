@@ -1567,7 +1567,32 @@ function hasUnsupportedKeyDoorStoryPuzzleScope(
     /\bkeys\b/.test(normalizedPrompt) ||
     countSingularKeyMentions(normalizedPrompt) > 1 ||
     NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt) ||
-    hasUnsupportedKeyDoorTriggerMechanic(normalizedPrompt)
+    hasUnsupportedKeyDoorTriggerMechanic(normalizedPrompt) ||
+    hasUnsupportedCodePasswordDoorMechanic(normalizedPrompt)
+  );
+}
+
+function hasUnsupportedCodePasswordDoorMechanic(
+  normalizedPrompt: string,
+): boolean {
+  const codeSecret = String.raw`(?:codes?|passcodes?|passwords?|pins?)`;
+  const entryAction =
+    String.raw`(?:enter|enters|entering|input|inputs|inputting|type|types|typing|use|uses|using)`;
+  const doorAction = String.raw`(?:opens?|opening|unlocks?|unlocking)`;
+  const lockedTarget = String.raw`(?:doors?|gates?)`;
+  return (
+    new RegExp(`\\b${entryAction}\\b.*\\b${codeSecret}\\b.*\\b${doorAction}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${codeSecret}\\b.*\\b${doorAction}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${doorAction}\\b.*\\b${lockedTarget}\\b.*\\b${codeSecret}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${doorAction}\\b.*\\b${codeSecret}\\b`).test(
+      normalizedPrompt,
+    )
   );
 }
 
@@ -2277,6 +2302,7 @@ function hasUnsupportedPlannerOutputScopeClause(
     hasUnsupportedPlannerOutputTimerScope(normalizedText, {
       allowBoundedSurvivalTimer,
     }) ||
+    hasUnsupportedCodePasswordDoorMechanic(normalizedText) ||
     /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|upgrades?|worlds?)\b/.test(
       normalizedText,
     )
