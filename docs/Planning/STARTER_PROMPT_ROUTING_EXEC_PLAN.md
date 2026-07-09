@@ -157,6 +157,9 @@ and unsupported safe deterministic misses still do not call the planner.
 - [x] (2026-07-09) PR A local reviewer follow-up blocked prior-pet pronoun
   feeding such as "give it treats" while allowing punctuation before explicit
   arcade reward context such as "gets treats, and avoids rocks".
+- [x] (2026-07-09) PR A GitHub reviewer follow-up blocked mixed
+  collect/avoid plus projectile-shooting planner text while preserving
+  soft-shooter-only prompts.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -563,6 +566,15 @@ merging to `main`.
   overblocked until pronoun feeding and punctuation-aware reward exceptions
   were added.
 
+- Observation: Soft-shooter prompts are supported on their own, but mixing
+  projectile shooting into a collect/avoid loop exceeds the available starter
+  builders.
+  Evidence: GitHub reviewer regressions showed "make a game where i collect
+  stars and avoid rocks while shooting bubbles" and output text such as
+  "Collect stars, avoid asteroids, and shoot bubbles." remained eligible until
+  collection, avoidance, and projectile verbs were blocked only when they appear
+  together.
+
 ## Decision Log
 
 - Decision: Treat catch/avoid and dodge/collect as one user-facing arcade
@@ -631,6 +643,14 @@ merging to `main`.
   non-pet objects, but a prior puppy, dog, cat, bunny, rabbit, hamster, or pet
   subject gives enough local context to classify the request as planned-only
   pet-care scope.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Mixed collect/avoid plus projectile-shooting text is planner
+  ineligible, but pure soft-shooter text remains allowed.
+  Rationale: The current builders can produce either a collect/avoid loop or a
+  soft-shooter loop, not a single starter that combines both. The policy should
+  reject the unsupported combination while preserving the existing safe
+  soft-shooter template path.
   Date/Author: 2026-07-09 / Codex.
 
 ## Outcomes & Retrospective

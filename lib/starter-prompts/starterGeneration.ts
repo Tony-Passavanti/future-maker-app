@@ -2684,13 +2684,23 @@ function hasUnsupportedPetCareScope(normalizedText: string): boolean {
 }
 
 function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
+  const collectionAction =
+    /\b(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)\b/;
+  const avoidanceAction =
+    /\b(?:avoid|avoids|avoiding|dodge|dodges|dodging)\b/;
+  const projectileAction =
+    /\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b/;
+
   return (
     /\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b.*\bbombs?\b/.test(
       normalizedPrompt,
     ) ||
     /\bbombs?\b.*\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b/.test(
       normalizedPrompt,
-    )
+    ) ||
+    (collectionAction.test(normalizedPrompt) &&
+      avoidanceAction.test(normalizedPrompt) &&
+      projectileAction.test(normalizedPrompt))
   );
 }
 
