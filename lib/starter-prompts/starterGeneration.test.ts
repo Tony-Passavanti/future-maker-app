@@ -1897,6 +1897,7 @@ describe("starter prompt deterministic generation", () => {
       "make a robot dog rescue lost socks in a laundry castle",
       "make a game where the player can run around the castle to find safe treasures",
       "make a game where a robot runs around the castle to find gems",
+      "make a game where a robot is running around the castle to find gems",
       "make a game where a robot opens one door with one key",
       "make a game where I decorate colorful doors",
       "make a game where I decorate colorful doors and open gift boxes",
@@ -2330,6 +2331,7 @@ describe("starter prompt deterministic generation", () => {
       "make a game where the chest and the door open with one key",
       "make a game where a safe and a gate open with one key",
       "make a game where a robot enters a combination to open a door",
+      "make a game where a robot enters a code and the door opens",
       "make a game with a combination-lock door",
       "make a puzzle game where i solve riddles",
       "make a game where a button gives coins",
@@ -2340,6 +2342,8 @@ describe("starter prompt deterministic generation", () => {
       "make a runner game where i collect coins and avoid walls",
       "make a running game where i collect coins and avoid walls",
       "make a game where a dog runs through hoops",
+      "make a game where a dog is running through hoops",
+      "make a game where a wizard casts a spell and the door opens",
       "make a swimming game where I collect pearls and avoid jellyfish",
       "make a rhythm game where i collect notes",
       "make a game where i aim a ball at targets",
@@ -2618,6 +2622,11 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText("Enter a code to open a door."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Enter a code and the door opens.",
+      ),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Use a password to unlock a gate."),
@@ -3208,6 +3217,11 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText(
         "A wizard casts a spell to open a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A wizard casts a spell and the door opens.",
       ),
     ).toBe(false);
     expect(

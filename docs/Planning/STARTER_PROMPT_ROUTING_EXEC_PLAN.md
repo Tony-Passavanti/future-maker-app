@@ -173,6 +173,10 @@ and unsupported safe deterministic misses still do not call the planner.
 - [x] (2026-07-09) PR A GitHub reviewer follow-up blocked shooter-plus-avoid
   text such as "shoot bubbles at comets and avoid asteroids" because the
   soft-shooter builder does not create a dodge/avoid hazard loop.
+- [x] (2026-07-09) PR A GitHub reviewer follow-up kept ordinary "is running
+  around" prompts planner-eligible, while blocking running-game and
+  runner-obstacle scope plus code/spell clauses where the door target appears
+  before the open/unlock action.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -618,6 +622,20 @@ merging to `main`.
   bubbles at comets and avoid asteroids." stayed eligible until projectile
   actions were paired with avoid/dodge wording in the combat policy.
 
+- Observation: Door trigger helpers must catch both action-before-target and
+  target-before-action clause order.
+  Evidence: GitHub reviewer regressions showed "enter a code and the door
+  opens" and "casts a spell and the door opens" stayed eligible after earlier
+  code/password and spell-door fixes because those checks only matched
+  open/unlock before the door target.
+
+- Observation: `running` has the same overblocking risk as `runs` when it
+  describes ordinary top-down movement.
+  Evidence: GitHub reviewer regressions showed "a robot is running around the
+  castle to find gems" was still blocked by the context-free input-only
+  denylist, while "a running game" and "running through hoops" remain
+  unsupported starter scope.
+
 ## Decision Log
 
 - Decision: Treat catch/avoid and dodge/collect as one user-facing arcade
@@ -713,12 +731,21 @@ merging to `main`.
   only text.
   Date/Author: 2026-07-09 / Codex.
 
-- Decision: Treat `runs` as planner-eligible unless it appears in a contextual
-  runner obstacle phrase.
+- Decision: Treat `run` / `runs` / `running` as planner-eligible unless they
+  appear in contextual runner-game or runner-obstacle phrases.
   Rationale: Ordinary top-down movement can be described as running around a
   place and should reach the planner. Runner-style prompts such as running
-  through hoops remain outside the available starter templates, so the policy
-  blocks those contextual obstacle phrases instead of the word `runs` itself.
+  games or running through hoops remain outside the available starter templates,
+  so the policy blocks those contextual phrases instead of the movement word
+  itself.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Reject code/password and spell/magic door triggers when the door
+  target appears before the open/unlock action.
+  Rationale: The available key-door builder supports one visible key and one
+  locked gate, not code-entry or spell-triggered door mechanics. The unsupported
+  policy must therefore cover both "enter code to open door" and "enter code
+  and the door opens" clause order.
   Date/Author: 2026-07-09 / Codex.
 
 ## Outcomes & Retrospective
