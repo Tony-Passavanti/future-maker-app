@@ -1898,6 +1898,9 @@ describe("starter prompt deterministic generation", () => {
       "make a game where the player can run around the castle to find safe treasures",
       "make a game where a robot runs around the castle to find gems",
       "make a game where a robot is running around the castle to find gems",
+      "make a balanced cozy room",
+      "make a game with balanced colors while collecting balls",
+      "make a balanced cozy room with blocks as decorations",
       "make a game where a robot opens one door with one key",
       "make a game where I decorate colorful doors",
       "make a game where I decorate colorful doors and open gift boxes",
@@ -1987,6 +1990,15 @@ describe("starter prompt deterministic generation", () => {
       "make a game that uses glitter buttons as decorations and they make the stars look colorful",
       "make a game where a treasure hunter grabs gems in a cave",
       "make a game where a robot aims to collect gems in a cave",
+      "make a game where I collect shooting stars",
+      "make a game where I collect shooting stars at night",
+      "help a dragon collect gems to restore its fire",
+      "make a game where I collect gems near a fire at night",
+      "make a game where I collect gems near a fire at the castle",
+      "make a game where I collect stars and throw a party",
+      "make a game where I collect stars and throw a birthday party",
+      "make a game where I collect stars and throw a surprise party",
+      "make a game where I collect gems near a small fire at the castle",
       "make a game where pet cat catches stars",
     ];
 
@@ -2031,6 +2043,24 @@ describe("starter prompt deterministic generation", () => {
       "make a game where i collect stars and avoid rocks while shooting bubbles",
       "make a game where a ship shoots bubbles at asteroids and collects stars",
       "make a game where a ship shoots bubbles at asteroids and picks up stars",
+      "make a game where a ship shoots the bubbles at asteroids and collects stars",
+      "make a game where I collect coins and shoot stars at asteroids",
+      "make a game where I collect coins and shoot the stars at asteroids",
+      "make a game where I collect coins and shoot stars",
+      "make a game where I collect coins and shoot asteroids",
+      "make a game where I collect stars and shoot targets",
+      "make a game where I collect coins and shoot at asteroids",
+      "make a game where I collect stars and shoot 3 bubbles at asteroids",
+      "make a game where I collect coins and shoot arrows",
+      "make a game where I collect stars and fire at asteroids",
+      "make a game where I collect stars and fire targets",
+      "make a game where I collect coins and fire stars",
+      "make a game where I collect stars and fire darts",
+      "make a game where I collect stars and throw at targets",
+      "make a game where I collect stars and throw rocks",
+      "make a game where I collect stars and throw 3 rocks",
+      "make a game where I collect coins and throw stars",
+      "make a game where I collect stars and throw party hats",
       "make a game where a ship shoots bubbles at comets and avoids asteroids",
       "make a game where a ship shoots bubbles at comets and dodges asteroids",
       "make a space game where a rocket collects stars and avoids asteroids while shooting bubbles",
@@ -2347,6 +2377,14 @@ describe("starter prompt deterministic generation", () => {
       "make a swimming game where I collect pearls and avoid jellyfish",
       "make a rhythm game where i collect notes",
       "make a game where i aim a ball at targets",
+      "make a game where I balance a ball on platforms",
+      "make a game where I balance red balls",
+      "make a game where I balance colorful blocks",
+      "make a game where the mechanics are balanced",
+      "make a game where systems are balanced",
+      "make a game where I keep the ball balanced",
+      "make a game where the blocks are balanced",
+      "make a game where I keep objects balanced",
       "make a game where a ball bounces around and collects stars",
       "make a snake game where i collect apples",
       "make a breakout game where a paddle breaks bricks",
@@ -2403,6 +2441,74 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
+        "Shoot the bubbles at asteroids and collect stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect coins and shoot stars at asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect coins and shoot the stars at asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect coins and shoot stars."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect coins and shoot asteroids."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and shoot targets."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect coins and shoot at asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and shoot 3 bubbles at asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect coins and shoot arrows."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and fire at asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and fire targets."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect coins and fire stars."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and fire darts."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and throw at targets.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and throw rocks."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and throw 3 rocks."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect coins and throw stars."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and throw party hats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
         "Shoot bubbles at comets and avoid asteroids.",
       ),
     ).toBe(false);
@@ -2424,6 +2530,45 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Shoot bubbles at comets and save moons.",
+      ),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Collect shooting stars.")).toBe(
+      true,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect shooting stars at night."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Help a dragon collect gems to restore its fire.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect gems near a fire at night.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect gems near a fire at the castle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect gems near a small fire at the castle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and throw a party."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and throw a birthday party.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and throw a surprise party.",
       ),
     ).toBe(true);
     expect(
@@ -4090,6 +4235,19 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText("A village with a clock tower."),
     ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Use balanced colors.")).toBe(
+      true,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use balanced colors while collecting balls.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Make a balanced cozy room with blocks as decorations.",
+      ),
+    ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText("Make it a speedrun arcade game."),
     ).toBe(false);
@@ -4107,6 +4265,30 @@ describe("starter prompt deterministic generation", () => {
     expect(isStarterPlannerOutputPolicySafeText("Aim a ball at targets.")).toBe(
       false,
     );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Balance a ball on platforms."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Balance red balls.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Balance colorful blocks."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Make the mechanics balanced."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Make systems balanced.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Keep the ball balanced."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("The blocks are balanced."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Keep objects balanced."),
+    ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("A ball bounces around."),
     ).toBe(false);

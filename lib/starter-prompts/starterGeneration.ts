@@ -58,15 +58,28 @@ const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
 const STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS =
   /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|hop(?:s|ping)?|projectiles?|puzzles?|riddles?|runners?|snake|solve|solving|talking|timed|timers?|vr)\b/;
 const STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS =
-  /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming|balanc(?:e|es|ed|ing))\b/;
+  /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming)\b/;
 const STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS =
-  /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|balanc(?:e|es|ed|ing))\b/;
+  /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics)\b/;
 const STARTER_PLANNER_PLANNED_ONLY_AIMING_OBJECT_TERMS =
   /\baim(?:s|ing)?\b.*\b(?:balls?|marbles?|targets?)\b|\b(?:balls?|marbles?|targets?)\b.*\baim(?:s|ing)?\b/;
 const STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS =
   /\b(?:grab(?:s|bed|bing)?|bounc(?:e|es|ed|ing))\s+(?:rules?|mechanics?|systems?)\b/;
 const STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS =
   /\b(?:balls?|marbles?)\b.*\bbounc(?:e|es|ed|ing)\b|\bbounc(?:e|es|ed|ing)\b.*\b(?:balls?|marbles?)\b/;
+const STARTER_PLANNER_PLANNED_ONLY_OBJECT_MODIFIER = String.raw`(?:a|an|the|some|safe|harmless|magic|tiny|big|small|blue|red|green|yellow|purple|colorful|glowing|sparkly|wooden|stone|round|floating|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)`;
+const STARTER_PLANNER_PLANNED_ONLY_BALANCING_OBJECT_TERMS = new RegExp(
+  [
+    String.raw`\bbalanc(?:e|es|ing)\s+(?:${STARTER_PLANNER_PLANNED_ONLY_OBJECT_MODIFIER}\s+){0,4}(?:balls?|marbles?|blocks?|objects?|platforms?)\b`,
+    String.raw`\b(?:${STARTER_PLANNER_PLANNED_ONLY_OBJECT_MODIFIER}\s+){0,4}(?:balls?|marbles?|blocks?|objects?|platforms?)\s+(?:that\s+)?balanc(?:e|es|ing)\b`,
+    String.raw`\b(?:${STARTER_PLANNER_PLANNED_ONLY_OBJECT_MODIFIER}\s+){0,4}(?:balls?|marbles?|blocks?|objects?|platforms?)\s+(?:(?:are|is|be|become|becomes|stay|stays|remain|remains|feel|feels|look|looks)\s+)?balanced\b`,
+    String.raw`\b(?:make|makes|making|keep|keeps|keeping)\s+(?:${STARTER_PLANNER_PLANNED_ONLY_OBJECT_MODIFIER}\s+){0,4}(?:balls?|marbles?|blocks?|objects?|platforms?)\s+balanced\b`,
+    String.raw`\bbalanc(?:e|es|ed|ing)\s+(?:rules?|mechanics?|systems?)\b`,
+    String.raw`\b(?:rules?|mechanics?|systems?)\s+(?:(?:are|is|be|become|becomes|stay|stays|feel|feels|look|looks)\s+)?balanced\b`,
+    String.raw`\b(?:make|makes|making|keep|keeps|keeping)\s+(?:the\s+)?(?:rules?|mechanics?|systems?)\s+balanced\b`,
+    String.raw`\bbalancing\b[\s,]*(?:grabbing[\s,]*)?(?:or\s+)?(?:bouncing\s+)?rules?\b`,
+  ].join("|"),
+);
 const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-basic-collection",
   "pixi-basic-interaction",
@@ -2563,7 +2576,8 @@ function hasStarterPlannerPlannedOnlyOutputTerms(
     STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS.test(normalizedText) ||
     STARTER_PLANNER_PLANNED_ONLY_AIMING_OBJECT_TERMS.test(normalizedText) ||
     STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS.test(normalizedText) ||
-    STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS.test(normalizedText)
+    STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS.test(normalizedText) ||
+    STARTER_PLANNER_PLANNED_ONLY_BALANCING_OBJECT_TERMS.test(normalizedText)
   );
 }
 
@@ -2574,7 +2588,8 @@ function hasStarterPlannerPlannedOnlyInputTerms(
     STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS.test(normalizedPrompt) ||
     STARTER_PLANNER_PLANNED_ONLY_AIMING_OBJECT_TERMS.test(normalizedPrompt) ||
     STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS.test(normalizedPrompt) ||
-    STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS.test(normalizedPrompt)
+    STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_PLANNED_ONLY_BALANCING_OBJECT_TERMS.test(normalizedPrompt)
   );
 }
 
@@ -2715,8 +2730,41 @@ function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
     /\b(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|gets?|getting|pick|picks|picking|picked)\s*(?:up)?\b/;
   const avoidanceAction =
     /\b(?:avoid|avoids|avoiding|dodge|dodges|dodging)\b/;
-  const projectileAction =
-    /\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b/;
+  const projectilePolicyText = normalizedPrompt
+    .replace(
+      /\bshooting\s+stars?\s+(?:at\s+night|in\s+(?:the\s+)?sky|overhead)\b/g,
+      "",
+    )
+    .replace(
+      /\bshooting\s+stars?\b(?!\s+(?:at|toward|towards|into|against)\b)/g,
+      "",
+    )
+    .replace(
+      /\b(?:throws?|throwing)\s+(?:(?:a|an|the|some|one|two|three|four|five|[0-9]+)\s+)?(?:(?:birthday|surprise|dance|costume|garden|space|star|tea|victory|safe|cozy|little|small|big|friendly)\s+){0,3}part(?:y|ies)\b(?=\s*(?:[.!?;:,]|$)|\s+(?:with|for|to|in|at|on|and|then)\b)/g,
+      "",
+    )
+    .replace(
+      /\b(?:(?:a|an|the|some)\s+(?:(?:safe|cozy|little|small|big|old|warm|glowing|camp)\s+){0,3}fire|(?:safe|cozy|little|small|big|old|warm|glowing|camp)\s+fire|campfire)\s+(?:at|near|by|in|inside|on)\s+(?:(?:a|an|the|some|safe|cozy|little|small|big|old|stone|wooden)\s+){0,3}[a-z]+(?:[-\s]+[a-z]+){0,3}\b/g,
+      "",
+    )
+    .replace(
+      /\bfire\s+at\s+night\b/g,
+      "",
+    );
+  const projectileObjectWord = String.raw`(?!(?:a|an|the|some|safe|harmless|magic|tiny|big|small|blue|red|green|glowing|sparkly|and|then|while|with|to|for|from|in|on|by|when|if|at|toward|towards|into|against)\b)[a-z]+`;
+  const directProjectileObjectWord = projectileObjectWord;
+  const projectileObjectModifier =
+    String.raw`(?:a|an|the|some|safe|harmless|magic|tiny|big|small|blue|red|green|glowing|sparkly|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)`;
+  const projectileObject = String.raw`(?:${projectileObjectModifier}\s+){0,4}${projectileObjectWord}(?:[-\s]+${projectileObjectWord}){0,3}`;
+  const directProjectileObject = String.raw`(?:${projectileObjectModifier}\s+){0,4}${directProjectileObjectWord}(?:[-\s]+${directProjectileObjectWord}){0,3}`;
+  const projectileAction = new RegExp(
+    [
+      String.raw`\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\s+${projectileObject}\s+(?:at|toward|towards|into|against)\b`,
+      String.raw`\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\s+(?:at|toward|towards|into|against)\s+${projectileObject}\b`,
+      String.raw`\b(?:shoots?|shooting|fires?|firing)\s+(?:${projectileObjectModifier}\s+){0,4}(?:arrows?|asteroids?|balls?|boulders?|bubbles?|cannonballs?|comets?|darts?|fireballs?|lasers?|meteors?|missiles?|paint|projectiles?|rocks?|snowballs?|sparkles?|stars?|stones?|targets?)\b`,
+      String.raw`\b(?:throws?|throwing)\s+${directProjectileObject}\b`,
+    ].join("|"),
+  );
 
   return (
     /\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b.*\bbombs?\b/.test(
@@ -2726,9 +2774,9 @@ function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
       normalizedPrompt,
     ) ||
     (collectionAction.test(normalizedPrompt) &&
-      projectileAction.test(normalizedPrompt)) ||
+      projectileAction.test(projectilePolicyText)) ||
     (avoidanceAction.test(normalizedPrompt) &&
-      projectileAction.test(normalizedPrompt))
+      projectileAction.test(projectilePolicyText))
   );
 }
 

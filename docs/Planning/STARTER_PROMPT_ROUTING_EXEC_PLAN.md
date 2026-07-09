@@ -180,6 +180,40 @@ and unsupported safe deterministic misses still do not call the planner.
 - [x] (2026-07-09) PR A GitHub reviewer follow-up validated aggregate AI
   planner text so unsupported mixed mechanics cannot be split across separate
   safe-looking fields.
+- [x] (2026-07-09) PR A GitHub reviewer follow-up scoped planned-only
+  balancing policy to object/mechanic contexts and narrowed projectile matching
+  so harmless "shooting stars" and story "fire" wording remains eligible.
+- [x] (2026-07-09) PR A local reviewer follow-up made balancing context
+  symmetric for mechanics/systems wording and kept real projectile direct
+  objects such as "throw rocks" and "shoot the bubbles" blocked.
+- [x] (2026-07-09) PR A local reviewer follow-up kept noun `fire` phrases and
+  idioms such as "throw a party" planner-eligible while preserving projectile
+  direct-object blocking.
+- [x] (2026-07-09) PR A local reviewer follow-up made the safe "shooting
+  stars" exception specific to the noun phrase while keeping real "shoot stars
+  at asteroids" projectile actions blocked.
+- [x] (2026-07-09) PR A local reviewer follow-up made projectile exceptions
+  phrase-level so "shooting stars at night" and "throw a birthday party" stay
+  eligible while "throw stars" and "throw party hats" remain blocked.
+- [x] (2026-07-09) PR A local reviewer follow-up blocked intransitive
+  projectile actions such as "shoot at asteroids", "fire at asteroids", and
+  "throw at targets" while preserving noun "fire at night" wording.
+- [x] (2026-07-09) PR A local reviewer follow-up kept `balanced` adjective
+  phrases such as "balanced colors while collecting balls" eligible and blocked
+  counted projectile direct objects such as "shoot 3 bubbles" and
+  "throw 3 rocks".
+- [x] (2026-07-09) PR A local reviewer follow-up blocked direct shoot/fire
+  projectile nouns such as "shoot arrows" and "fire darts" plus object-state
+  balancing phrases such as "keep the ball balanced".
+- [x] (2026-07-09) PR A local reviewer follow-up kept noun-fire location
+  phrases such as "a fire at the castle" eligible without unblocking projectile
+  action phrases such as "fire at asteroids".
+- [x] (2026-07-09) PR A local reviewer follow-up kept modifier-bearing party
+  idioms and noun-fire locations eligible while blocking direct projectile
+  "shoot stars" / "fire stars" wording.
+- [x] (2026-07-09) PR A local reviewer follow-up blocked direct target nouns
+  such as "shoot asteroids" and descriptor-bearing balancing phrases such as
+  "balance red balls".
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -646,6 +680,83 @@ merging to `main`.
   field was safe alone, but the combined plan promised a soft-shooter plus
   collection loop the builder does not implement.
 
+- Observation: Planned-only balancing and projectile-action policy must not
+  treat ordinary nouns or adjectives as mechanics.
+  Evidence: GitHub reviewer regressions showed "make a balanced cozy room",
+  "Use balanced colors", "Collect shooting stars.", and "Help a dragon collect
+  gems to restore its fire." were overblocked before balancing was scoped to
+  object/mechanic contexts and projectile matching required action context.
+
+- Observation: Scoped balancing and projectile policy still needs reversed and
+  determiner-bearing forms.
+  Evidence: Local reviewer regressions showed "make the mechanics balanced" and
+  "systems are balanced" needed to remain planned-only, while "throw rocks" and
+  "shoot the bubbles" needed to remain real projectile actions when mixed with
+  collection.
+
+- Observation: Projectile verbs can also appear as nouns or idioms near
+  collection wording.
+  Evidence: Local reviewer regressions showed "collect gems near a fire at
+  night" and "collect stars and throw a party" were still overblocked until the
+  projectile helper required a real non-idiomatic direct object.
+
+- Observation: The `shooting stars` safe exception must not allow real
+  projectile actions where stars are the projectile.
+  Evidence: Local reviewer regressions showed "collect coins and shoot stars at
+  asteroids" and "collect coins and shoot the stars at asteroids" stayed
+  eligible until trajectory phrases were separated from bare adjectival
+  shooting-star wording.
+
+- Observation: Safe projectile-word exceptions must be phrase-level, not broad
+  word exclusions.
+  Evidence: Local reviewer regressions showed "collect shooting stars at
+  night" was overblocked, while "throw stars" and "throw party hats" were
+  underblocked when `stars` and `party` were excluded as object words. Stripping
+  only safe noun/idiom phrases before projectile-action matching fixed both
+  directions.
+
+- Observation: Projectile actions can omit an explicit projectile object.
+  Evidence: Local reviewer regressions showed "collect coins and shoot at
+  asteroids", "collect stars and fire at asteroids", and "collect stars and
+  throw at targets" stayed eligible until intransitive projectile preposition
+  phrases were blocked, while noun "fire at night" was stripped as safe context.
+
+- Observation: Balancing scope must stay phrase-level, and projectile direct
+  objects can include numeric counts.
+  Evidence: Local reviewer regressions showed "balanced colors while
+  collecting balls" and "balanced cozy room with blocks as decorations" were
+  overblocked when `balanced` matched across unrelated later nouns, while
+  "shoot 3 bubbles at asteroids" and "throw 3 rocks" were underblocked until
+  numeric object modifiers were accepted by the projectile grammar.
+
+- Observation: Direct projectile actions and object-state balancing need
+  phrase-specific coverage even without trajectory words.
+  Evidence: Local reviewer regressions showed "collect coins and shoot arrows"
+  and "collect stars and fire darts" stayed eligible because direct shoot/fire
+  objects were limited to the original short noun list, while "keep the ball
+  balanced" and "the blocks are balanced" stayed eligible after the broad
+  `balanced` planned-only term was removed.
+
+- Observation: `fire at` can be either a projectile action or a noun-fire
+  location phrase.
+  Evidence: Local reviewer regressions showed "collect gems near a fire at the
+  castle" was overblocked by the intransitive `fire at...` projectile matcher,
+  while "collect stars and fire at asteroids" still needs to stay blocked.
+
+- Observation: Safe idiom and noun exceptions need bounded modifiers, while
+  direct star projectiles still need blocking.
+  Evidence: Local reviewer regressions showed "throw a surprise party" and
+  "a small fire at the castle" were overblocked by direct throw/fire matching,
+  while "shoot stars" and "fire stars" were underblocked without a trajectory
+  phrase.
+
+- Observation: Direct shoot/fire actions can target objects without a
+  preposition, and balance actions can include descriptors before the object.
+  Evidence: Local reviewer regressions showed "collect coins and shoot
+  asteroids" and "collect stars and fire targets" stayed eligible without
+  `at...` wording, while "balance red balls" and "balance colorful blocks"
+  stayed eligible until balancing object modifiers were bounded and local.
+
 ## Decision Log
 
 - Decision: Treat catch/avoid and dodge/collect as one user-facing arcade
@@ -763,6 +874,42 @@ merging to `main`.
   Rationale: Per-field checks catch unsafe or unsupported text wherever it
   appears, while the aggregate check catches unsupported combinations split
   across mechanics, requested assets, summaries, labels, or constraints.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Treat `balanced` as ordinary descriptive text unless it is tied to
+  objects, platforms, rules, mechanics, or systems.
+  Rationale: Balanced colors or rooms are safe starter-description language,
+  while balancing balls, platforms, or mechanics still requires a planned
+  physics-style template that is not available for live generation. The context
+  can appear before or after `balance` / `balanced`, including object-state
+  phrases such as `keep the ball balanced`. Bounded local descriptors such as
+  `red balls` or `colorful blocks` are part of the object phrase and do not
+  re-enable broad cross-text `balanced` matching.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Treat projectile words as combat/projectile policy only in action
+  context.
+  Rationale: `shooting` can describe stars, and `fire` can be a story object
+  such as a dragon's fire. The mixed-mechanic policy should still block actual
+  projectile actions such as shooting bubbles, firing bubbles, or throwing
+  sparkles when they are combined with collection or avoidance, including
+  determiner-bearing or broader direct objects such as shooting the bubbles or
+  throwing rocks. Noun phrases and idioms such as fire at night or throwing a
+  party remain planner-eligible. `Shooting stars` is allowed as an adjectival
+  noun phrase, including time/sky phrases such as shooting stars at night, but
+  `shoot stars at...` remains a projectile action. Party idioms are allowed only
+  as complete party phrases; thrown party objects remain projectile actions.
+  Intransitive action phrases such as `shoot at`, `fire at`, and `throw at`
+  remain projectile actions when they target an object. Counted projectile
+  objects such as `shoot 3 bubbles` and `throw 3 rocks` are treated the same as
+  spelled-out object phrases, and common direct shoot/fire projectile nouns
+  such as arrows and darts remain blocked when mixed with collection or
+  avoidance. Determiner-bearing noun-fire locations such as `a fire at the
+  castle` are stripped before projectile matching; bare action wording such as
+  `fire at asteroids` remains blocked. Bounded modifier-bearing party idioms and
+  noun-fire phrases such as `throw a surprise party` or `a small fire at the
+  castle` remain eligible, while direct projectile wording such as `shoot
+  stars`, `fire stars`, or `shoot asteroids` remains blocked.
   Date/Author: 2026-07-09 / Codex.
 
 ## Outcomes & Retrospective
