@@ -2701,6 +2701,8 @@ function hasUnsupportedPetCareScope(normalizedText: string): boolean {
 function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
   const collectionAction =
     /\b(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|gets?|getting|pick|picks|picking|picked)\s*(?:up)?\b/;
+  const avoidanceAction =
+    /\b(?:avoid|avoids|avoiding|dodge|dodges|dodging)\b/;
   const projectileAction =
     /\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b/;
 
@@ -2712,6 +2714,8 @@ function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
       normalizedPrompt,
     ) ||
     (collectionAction.test(normalizedPrompt) &&
+      projectileAction.test(normalizedPrompt)) ||
+    (avoidanceAction.test(normalizedPrompt) &&
       projectileAction.test(normalizedPrompt))
   );
 }

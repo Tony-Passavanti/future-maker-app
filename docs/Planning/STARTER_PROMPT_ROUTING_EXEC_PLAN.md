@@ -170,6 +170,9 @@ and unsupported safe deterministic misses still do not call the planner.
   "run through hoops" runner-obstacle wording was already covered by the
   contextual `runs?` regex and added an explicit regression without changing
   production code.
+- [x] (2026-07-09) PR A GitHub reviewer follow-up blocked shooter-plus-avoid
+  text such as "shoot bubbles at comets and avoid asteroids" because the
+  soft-shooter builder does not create a dodge/avoid hazard loop.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -608,6 +611,13 @@ merging to `main`.
   Evidence: Adding "make a game where a robot run through hoops" to the
   policy-sensitive corpus passed immediately without production changes.
 
+- Observation: Shooter-plus-avoid text can exceed the soft-shooter builder even
+  when no collection action appears.
+  Evidence: GitHub reviewer regressions showed "make a game where a ship shoots
+  bubbles at comets and avoids asteroids" and output text such as "Shoot
+  bubbles at comets and avoid asteroids." stayed eligible until projectile
+  actions were paired with avoid/dodge wording in the combat policy.
+
 ## Decision Log
 
 - Decision: Treat catch/avoid and dodge/collect as one user-facing arcade
@@ -693,6 +703,14 @@ merging to `main`.
   without projectiles. A plan card promising both shooting and collection would
   exceed the builder output, so the planner policy rejects that combination and
   still allows soft-shooter-only text such as shooting bubbles to save moons.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Reject projectile-plus-avoid text even without collection wording.
+  Rationale: The available soft-shooter starter creates projectile and target
+  entities, but it does not create a separate avoid/dodge hazard loop. A plan
+  card promising both shooting and avoidance would exceed the generated starter,
+  so the planner policy rejects that combination while preserving soft-shooter-
+  only text.
   Date/Author: 2026-07-09 / Codex.
 
 - Decision: Treat `runs` as planner-eligible unless it appears in a contextual
