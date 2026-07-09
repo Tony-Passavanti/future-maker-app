@@ -1710,6 +1710,9 @@ function hasUnsupportedKeyDoorTriggerMechanic(
     String.raw`(?:opens?|opening|unlocks?|unlocking|reveals?|revealing|triggers?|triggering|toggles?|toggling)`;
   const lockedTarget = String.raw`(?:doors?|gates?)`;
   return (
+    new RegExp(`\\bmagic\\b\\s+${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
     new RegExp(`\\b${trigger}\\b.*\\b${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
       normalizedPrompt,
     ) ||
@@ -2607,7 +2610,7 @@ function hasUnsupportedPetCareScope(normalizedText: string): boolean {
     String.raw`(?:(?:take\s+)?(?:care|cares|caring)\s+(?:of|for)|(?:look|looks|looked|looking)\s+after)`;
   const playCareAction = String.raw`(?:play|plays|played|playing)\s+with`;
   const petFood = String.raw`(?:cookies?|treats?|food|snacks?)`;
-  const petWater = String.raw`(?:water|drinks?)`;
+  const petWater = String.raw`(?:water|drinks?|milk)`;
   const petFoodWithDeterminer =
     String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?${petFood}`;
   const petCareConsumable =
@@ -2686,8 +2689,6 @@ function hasUnsupportedPetCareScope(normalizedText: string): boolean {
 function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
   const collectionAction =
     /\b(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)\b/;
-  const avoidanceAction =
-    /\b(?:avoid|avoids|avoiding|dodge|dodges|dodging)\b/;
   const projectileAction =
     /\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b/;
 
@@ -2699,7 +2700,6 @@ function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
       normalizedPrompt,
     ) ||
     (collectionAction.test(normalizedPrompt) &&
-      avoidanceAction.test(normalizedPrompt) &&
       projectileAction.test(normalizedPrompt))
   );
 }
@@ -2757,6 +2757,8 @@ function hasPlannerIneligibleButtonMechanicRequest(
   const buttonRewardEffect = new RegExp(
     String.raw`\bbuttons?\b.*\b(?:add|adds|adding|award|awards|awarding|drop|drops|dropping|grant|grants|granting|release|releases|releasing)\s+${mechanicEffectObjectWithDeterminer}\b`,
   );
+  const buttonMusicEffect =
+    /\bbuttons?\b.*\b(?:play|plays|playing)\s+(?:music|songs?|sounds?|audio)\b/;
 
   return (
     (hasDecorativeButtonUse &&
@@ -2768,6 +2770,7 @@ function hasPlannerIneligibleButtonMechanicRequest(
         shorthandDecorativeInteraction.test(promptForButtonMechanic))) ||
     passiveButtonRewardEffect.test(promptForButtonMechanic) ||
     buttonRewardEffect.test(promptForButtonMechanic) ||
+    buttonMusicEffect.test(promptForButtonMechanic) ||
     /\b(?:touch|touches|touched|touching|click|clicks|clicked|clicking|press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|give|gives|giving|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b.*\bbuttons?\b/.test(
       promptForButtonMechanic,
     ) ||

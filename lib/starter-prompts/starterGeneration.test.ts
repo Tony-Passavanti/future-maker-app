@@ -2026,6 +2026,7 @@ describe("starter prompt deterministic generation", () => {
       "make a survival game where i collect wood and build a shelter",
       "make a game where i collect stars and avoid rocks while shooting lasers",
       "make a game where i collect stars and avoid rocks while shooting bubbles",
+      "make a game where a ship shoots bubbles at asteroids and collects stars",
       "make a space game where a rocket collects stars and avoids asteroids while shooting bubbles",
       "make a space game where a rocket collects stars and avoids asteroids while firing bubbles",
       "make a space game where a rocket collects stars and avoids asteroids while throwing sparkles",
@@ -2048,13 +2049,16 @@ describe("starter prompt deterministic generation", () => {
       "make a game where coins appear when a button is pressed",
       "make a game where coins appear when a button is stepped on",
       "make a game where a button creates coins",
+      "make a game where a button plays music",
       "make a game where coins are created by a button",
       "make a game where coins are created by the button",
+      "make a game where magic opens a door",
       "make a game where I feed a puppy cookies",
       "make a game where I give treats to a puppy",
       "make a game where I give a puppy treats",
       "make a game where I give the dog food",
       "make a dog game where I give it treats",
+      "make a game where I give milk to a kitten",
       "make a game where a puppy follows you and you feed it cookies",
       "make a game where cats follow you and you feed them treats",
       "make a game where I pet my cat",
@@ -2377,6 +2381,11 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
+        "Shoot bubbles at asteroids and collect stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
         "Collect stars, avoid asteroids, and fire bubbles.",
       ),
     ).toBe(false);
@@ -2390,6 +2399,15 @@ describe("starter prompt deterministic generation", () => {
         "Shoot bubbles at comets and save moons.",
       ),
     ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Give milk to a kitten.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A button plays music.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Magic opens a door.")).toBe(
+      false,
+    );
     expect(isStarterPlannerOutputPolicySafeText("make a pac-man maze")).toBe(
       false,
     );

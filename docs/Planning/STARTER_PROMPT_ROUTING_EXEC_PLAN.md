@@ -160,6 +160,9 @@ and unsupported safe deterministic misses still do not call the planner.
 - [x] (2026-07-09) PR A GitHub reviewer follow-up blocked mixed
   collect/avoid plus projectile-shooting planner text while preserving
   soft-shooter-only prompts.
+- [x] (2026-07-09) PR A GitHub reviewer follow-up blocked shooter-plus-collection
+  text, milk-to-pet care wording, button-triggered music effects, and bare magic
+  door triggers while preserving supported soft-shooter and magic-key wording.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -575,6 +578,14 @@ merging to `main`.
   collection, avoidance, and projectile verbs were blocked only when they appear
   together.
 
+- Observation: Some unsupported planner promises omit one of the earlier
+  trigger words but still exceed the available builders.
+  Evidence: GitHub reviewer regressions showed "a ship shoots bubbles at
+  asteroids and collects stars", "give milk to a kitten", "a button plays
+  music", and "magic opens a door" remained eligible until projectile-plus-
+  collection, milk pet consumables, button music effects, and bare magic door
+  triggers were added to the policy checks.
+
 ## Decision Log
 
 - Decision: Treat catch/avoid and dodge/collect as one user-facing arcade
@@ -651,6 +662,15 @@ merging to `main`.
   soft-shooter loop, not a single starter that combines both. The policy should
   reject the unsupported combination while preserving the existing safe
   soft-shooter template path.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Reject projectile-plus-collection text even without avoid/dodge
+  wording.
+  Rationale: The available soft-shooter starter supports clearing targets and
+  saving harmless objects, while the collect/avoid starters support collection
+  without projectiles. A plan card promising both shooting and collection would
+  exceed the builder output, so the planner policy rejects that combination and
+  still allows soft-shooter-only text such as shooting bubbles to save moons.
   Date/Author: 2026-07-09 / Codex.
 
 ## Outcomes & Retrospective
