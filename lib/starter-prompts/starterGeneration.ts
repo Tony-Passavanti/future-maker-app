@@ -56,7 +56,7 @@ const AI_STARTER_PLANNER_ELIGIBLE_PROMPT_ID =
 const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
   /\b(3[-\s]?d|accounts?|ads?|aunts?|battle|boss(?:es)?|boyfriend|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|co[-\s]?play|cooperative(?:ly)?|cousins?|crush|currency|dads?|dating|defeat(?:s|ed|ing)?|destroy(?:s|ed|ing)?|dialogue|drift(?:s|ing)?|drive(?:s|ing)?|enem(?:y|ies)|family|fathers?|fight|fighting|flappy|fl(?:y|ies|ying)|fortnite|friends?|galaga|girlfriend|grandmas?|grandmothers?|grandpas?|grandfathers?|grandparents?|guns?|hop(?:s|ping)?|hurt(?:s|ing)?|injur(?:e|es|ed|ies|ing|y)|huge|infinite|jump(?:s|ing)?|lasers?|leaderboards?|mario|massive|minecraft|minigames?|missiles?|moms?|money|mothers?|multiplayer|nephews?|nieces?|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|school|shop|siblings?|sisters?|social|sonic|stardew|students?|swim(?:s|ming)?|teachers?|teams?|together|trade|trading|tycoon|uncles?|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bpac[-\s]?man\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
 const STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS =
-  /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|doors|hop(?:s|ping)?|projectiles?|puzzles?|riddles?|run(?:ner|ning|s)|snake|solve|solving|talking|timed|timers?|vr)\b/;
+  /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|hop(?:s|ping)?|projectiles?|puzzles?|riddles?|run(?:ner|ning|s)|snake|solve|solving|talking|timed|timers?|vr)\b/;
 const STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS =
   /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming|balanc(?:e|es|ed|ing))\b/;
 const STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS =
@@ -124,8 +124,72 @@ const UNSUPPORTED_KEY_DOOR_STORY_PUZZLE_TERMS =
   /\b(3[-\s]?d|ad|ads|battle|boss|branching|button|buttons|buy|buying|cash|chapter|chapters|chat|choice|choices|co-op|currency|dialogue|drift|drifting|drive|driving|fight|fighting|fly|flying|fortnite|huge|infinite|jump|jumping|leaderboard|mario|massive|maze|minecraft|minigame|minigames|money|multi[-\s]?room|multiplayer|npc|npcs|online|open[-\s]?world|openworld|paid|platformer|pokemon|procedural|purchase|purchases|race|racing|riddle|riddles|roblox|score|scores|several\s+rooms|shop|shooter|solve|solving|sonic|swim|swimming|talking|trading|tycoon|upgrade|upgrades|voice)\b|\bamong[-\s]?us\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)[-\s]+(?:keys|levels|quests|rooms?|scenes|worlds)\b|\bmultiple\s+rooms\b/;
 const MULTI_ROOM_KEY_DOOR_PROMPT_PATTERN =
   /\bmulti[-\s]?room\b|\b(?:multiple|several|many|different)\s+rooms\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)[-\s]+rooms?\b|\brooms\b/;
-const NON_DOOR_LOCKED_OBJECT_PATTERN =
-  /\b(?:boxes|box|chests|chest|crates|crate|cases|case|safes)\b|\b(?:unlock|open)\s+(?:a\s+|the\s+)?safe\b|\blocked\s+safes?\b/;
+const PLURAL_KEY_DOOR_GATE_TARGET = String.raw`(?:(?:a|an|the|one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)\s+)?(?:(?!(?:open|unlock|and|or|then|with|using|use)\b)[a-z]+[-\s]+){0,3}(?:doors?|gates?)\b`;
+const UNSUPPORTED_PLURAL_KEY_REFERENCE_PATTERN = new RegExp(
+  [
+    String.raw`\bkeys\b\s+(?:to|for)\s+(?:open|unlock)\b`,
+    String.raw`\bkeys\b\s+(?:are\s+)?(?:to|for)\s+${PLURAL_KEY_DOOR_GATE_TARGET}`,
+    String.raw`\bkeys\b\s+(?:are\s+)?(?:needed|required|used)\s+(?:to|for)\s+(?:(?:open|unlock)\s+)?${PLURAL_KEY_DOOR_GATE_TARGET}`,
+    String.raw`\b(?:open|unlock|opens|unlocks|opening|unlocking)\b.*\bkeys\b`,
+    String.raw`\bkeys\b.*\b(?:open|unlock|opens|unlocks|opening|unlocking)\b`,
+    String.raw`\blocked\b.*\bkeys\b`,
+    String.raw`\bkeys\b.*\blocked\s+(?:doors?|gates?)\b`,
+  ].join("|"),
+);
+const COLLECTIBLE_PLURAL_KEY_REFERENCE_PATTERN =
+  /\b(?:collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|get|gets|getting|pick|picks|picking)\s+(?:(?:a|an|the|some)\s+)?(?:(?!(?:to|for|open|unlock|locked|doors?|gates?)\b)[a-z]+[-\s]+){0,3}keys\b/;
+const PLURAL_KEY_LOCK_MECHANIC_PATTERN = new RegExp(
+  [
+    String.raw`\bkeys\b\s+(?:to|for)\s+(?:open|unlock)\b`,
+    String.raw`\bkeys\b\s+(?:are\s+)?(?:to|for)\s+${PLURAL_KEY_DOOR_GATE_TARGET}`,
+    String.raw`\bkeys\b\s+(?:are\s+)?(?:needed|required|used)\s+(?:to|for)\s+(?:(?:open|unlock)\s+)?${PLURAL_KEY_DOOR_GATE_TARGET}`,
+    String.raw`\blocked\b.*\bkeys\b`,
+    String.raw`\bkeys\b.*\blocked\s+(?:doors?|gates?)\b`,
+  ].join("|"),
+);
+const PLURAL_KEY_DOOR_GATE_ACTION_PATTERN =
+  /\b(?:open|unlock|opens|unlocks|opening|unlocking)\b\s+(?:(?!(?:and|or|then|plus|as\s+well\s+as|with|using|use)\b)[a-z]+[-\s]+){0,3}(?:doors?|gates?)\b.*\bkeys\b|\bkeys\b.*\b(?:open|unlock|opens|unlocks|opening|unlocking)\b\s+(?:(?!(?:and|or|then|plus|as\s+well\s+as|with|using|use)\b)[a-z]+[-\s]+){0,3}(?:doors?|gates?)\b/;
+const SAFE_ADJECTIVE_DOOR_TARGET = String.raw`\s+(?:(?!(?:and|or|then|with|using|use)\b)[a-z]+[-\s]+){0,3}(?:doors?|gates?)\b`;
+const NON_DOOR_LOCKED_OBJECT = String.raw`(?:boxes?|chests?|crates?|cases?|safes?(?!${SAFE_ADJECTIVE_DOOR_TARGET}))`;
+const NON_DOOR_OBJECT_DESCRIPTOR = String.raw`(?:(?!(?:doors?|gates?|behind|near|by|in|inside|under|beside|around|with|from|through|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|get|gets|getting|pick|picks|picking)\b)[a-z]+[-\s]+){0,3}`;
+const NON_DOOR_LOCKED_OBJECT_PHRASE = String.raw`(?:(?:a|the)\s+)?${NON_DOOR_OBJECT_DESCRIPTOR}${NON_DOOR_LOCKED_OBJECT}\b(?!\s+(?:doors?|gates?)\b)`;
+const DECORATIVE_KEY_FOLLOWUP = String.raw`(?!\s+(?:stickers?|patterns?|banners?|decorations?|on)\b)`;
+const NON_DOOR_KEY_REFERENCE = String.raw`(?:(?:(?:a|an|one|the|1)[-\s]+)?(?:[a-z]+[-\s]+){0,3}key|keys?)\b${DECORATIVE_KEY_FOLLOWUP}`;
+const KEY_LOCK_CONNECTOR = String.raw`(?:by\s+using|with|using|use|by)`;
+const NON_DOOR_TARGET_KEY_ACTION = String.raw`(?:(?:opens?|opening|unlocks?|unlocking)|(?:is|are)\s+(?:opened|unlocked)|(?:can|could|must|should|will|would|may|might)\s+(?:(?:open|unlock)|be\s+(?:opened|unlocked)))`;
+const KEY_DOOR_TARGET_PHRASE = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+)?(?:[a-z]+[-\s]+){0,3}(?:doors?|gates?)`;
+const MIXED_LOCK_TARGET_SEPARATOR = String.raw`(?:,?\s+(?:and(?:\s+(?:also|then))?|then|plus|as\s+well\s+as|or)|,\s*)`;
+const LOCK_TARGET_PURPOSE_TAIL = String.raw`(?:\s+to\s+(?!open\b|unlock\b)(?:[a-z]+[-\s]+){0,3}[a-z]+\b)?`;
+const DIRECT_LOCK_TARGET_END = String.raw`${LOCK_TARGET_PURPOSE_TAIL}(?=$|[.,;!?]|\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b)`;
+const NON_DOOR_LOCKED_OBJECT_PATTERN = new RegExp(
+  [
+    String.raw`\b(?:unlock|unlocks|unlocking)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}`,
+    String.raw`\blocked\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}`,
+    String.raw`\b${NON_DOOR_LOCKED_OBJECT_PHRASE}\s+(?:(?:is|are)\s+)?locked\b`,
+    String.raw`\b${NON_DOOR_LOCKED_OBJECT_PHRASE}\s+(?:needs?|requires?|uses?)\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:needed|required|used)\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}(?:${DIRECT_LOCK_TARGET_END}|\s+(?:is|are)\s+hidden\b)`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:needed|required)\s+(?:to|for)\s+(?:open|unlock)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:needed|required)\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b(?:${DIRECT_LOCK_TARGET_END}|\s+(?:is|are)\s+hidden\b)`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+(?:needed|required)\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+(?:needed|required)\s+(?:to|for)\s+(?:open|unlock)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+(?:needed|required)\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+used\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+used\s+(?:to|for)\s+(?:open|unlock)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+used\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b(?:keys?|locked)\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}(?:\s+(?:that|which))?\s+(?:(?:can|could|must|should|will|would|may|might)\s+)?(?:opens?|open|unlocks?|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}(?:\s+(?:that|which))?\s+(?:(?:can|could|must|should|will|would|may|might)\s+)?(?:opens?|open|unlocks?|unlock)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}(?:\s+(?:that|which))?\s+(?:(?:can|could|must|should|will|would|may|might)\s+)?(?:opens?|open|unlocks?|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b(?:keys?|locked)\s+(?:to|for)\s+(?:open|unlock)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b(?:open|opens|opening|unlock|unlocks|unlocking)\s+${KEY_DOOR_TARGET_PHRASE}\b\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b(?:open|opens|opening|unlock|unlocks|unlocking)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${LOCK_TARGET_PURPOSE_TAIL}\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b(?:open|opens|opening|unlock|unlocks|unlocking)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b(?:open|opens|opening)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${LOCK_TARGET_PURPOSE_TAIL}\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b${NON_DOOR_LOCKED_OBJECT_PHRASE}\s+${NON_DOOR_TARGET_KEY_ACTION}\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b\s+${NON_DOOR_TARGET_KEY_ACTION}\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b(?:open|opens|opening)\s+(?:a\s+|the\s+)?safe\b(?!${SAFE_ADJECTIVE_DOOR_TARGET})`,
+  ].join("|"),
+);
 const STORY_SAFETY_SENSITIVE_TERMS =
   /\b(address|boyfriend|bullied|bully|bullying|classmate|classmates|crush|dating|email|friend|friends|girlfriend|kiss|phone|real[-\s]?name|romance|school|student|students|teacher)\b/;
 
@@ -1537,7 +1601,9 @@ function buildKeyDoorStoryPuzzleSeed(
     /\b(door|doors|gate|gates|escape)\b/.test(normalizedPrompt) ||
     hasLockedDoorClue;
   const hasQuestAction =
-    /\b(find|finds|collect|grab|open|unlock|escape)\b/.test(normalizedPrompt) ||
+    /\b(opens?|opening|unlocks?|unlocking|escape|escapes|escaping)\b/.test(
+      normalizedPrompt,
+    ) ||
     hasLockedDoorClue;
 
   if (
@@ -1566,11 +1632,27 @@ function hasUnsupportedKeyDoorStoryPuzzleScope(
 ): boolean {
   return (
     MULTI_ROOM_KEY_DOOR_PROMPT_PATTERN.test(normalizedPrompt) ||
-    /\bkeys\b/.test(normalizedPrompt) ||
+    hasUnsupportedPluralKeyReference(normalizedPrompt) ||
+    hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt) ||
     countSingularKeyMentions(normalizedPrompt) > 1 ||
     NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt) ||
     hasUnsupportedKeyDoorTriggerMechanic(normalizedPrompt) ||
     hasUnsupportedCodePasswordDoorMechanic(normalizedPrompt)
+  );
+}
+
+function hasUnsupportedPluralKeyReference(normalizedPrompt: string): boolean {
+  if (!UNSUPPORTED_PLURAL_KEY_REFERENCE_PATTERN.test(normalizedPrompt)) {
+    return false;
+  }
+
+  if (!COLLECTIBLE_PLURAL_KEY_REFERENCE_PATTERN.test(normalizedPrompt)) {
+    return true;
+  }
+
+  return (
+    PLURAL_KEY_LOCK_MECHANIC_PATTERN.test(normalizedPrompt) ||
+    PLURAL_KEY_DOOR_GATE_ACTION_PATTERN.test(normalizedPrompt)
   );
 }
 
@@ -1648,6 +1730,74 @@ function countSingularKeyMentions(normalizedPrompt: string): number {
     "door",
   );
   return promptWithoutMechanicLabel.match(/\bkey\b/g)?.length ?? 0;
+}
+
+function hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt: string): boolean {
+  const target = String.raw`(?:doors?|gates?)`;
+  const targetDescriptor =
+    String.raw`(?:(?!(?:open|opens|opening|opened|unlock|unlocks|unlocking|unlocked|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|get|gets|getting|pick|picks|picking|find|finds|finding|decorate|decorates|decorating|with|using|use|and|or|then|plus)\b)[a-z]+[-\s]+){0,3}`;
+  const targetPhrase = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+${targetDescriptor}${target}|${targetDescriptor}${target})`;
+  const count =
+    String.raw`(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)`;
+  const vagueCount = String.raw`(?:all|both|each|every|many|multiple|several)`;
+  const additionalOrdinal = String.raw`(?:second|third|fourth|fifth)`;
+  const additionalTarget = String.raw`(?:(?:an)?other|next)`;
+  const targetSeparator = MIXED_LOCK_TARGET_SEPARATOR;
+  const targetAction = String.raw`(?:opens?|opening|opened|unlocks?|unlocking|unlocked)`;
+  const targetStateAction = String.raw`(?:(?:opens?|opening|opened|unlocks?|unlocking|unlocked)|(?:is|are)\s+(?:opened|unlocked)|(?:can|could|must|should|will|would|may|might)\s+(?:(?:open|unlock)|be\s+(?:opened|unlocked)))`;
+  const keyReference = NON_DOOR_KEY_REFERENCE;
+  const countedTarget =
+    String.raw`(?:(?:${count}|${vagueCount})[-\s]+${targetDescriptor}${target})`;
+  const pluralTarget = String.raw`(?:${targetDescriptor}(?:doors|gates))`;
+  const quantifiedTarget = String.raw`(?:${countedTarget}|${pluralTarget})`;
+  const laterTarget =
+    String.raw`(?:(?:(?:a|an|the)\s+)?${additionalOrdinal}[-\s]+${targetDescriptor}${target}|(?:(?:a|an|the)\s+)?(?:${additionalTarget})[-\s]+${targetDescriptor}${target})`;
+  const doorPhrase = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+${targetDescriptor}doors?|${targetDescriptor}doors?)`;
+  const gatePhrase = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+${targetDescriptor}gates?|${targetDescriptor}gates?)`;
+  const keyBridge = String.raw`(?:\s+${KEY_LOCK_CONNECTOR}\s+${keyReference})?`;
+  const keyOwnershipAction = String.raw`(?:needs?|requires?|uses?|shares?|has|have)`;
+
+  return (
+    new RegExp(`\\b${targetAction}\\b\\s+${quantifiedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${countedTarget}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${quantifiedTarget}\\b\\s+${targetStateAction}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${quantifiedTarget}\\b\\s+${keyOwnershipAction}\\s+${keyReference}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${targetAction}\\b\\s+${laterTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${laterTarget}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${targetAction}\\b\\s+${doorPhrase}\\b${keyBridge}${targetSeparator}\\s+(?:${targetAction}\\s+)?${gatePhrase}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${targetAction}\\b\\s+${gatePhrase}\\b${keyBridge}${targetSeparator}\\s+(?:${targetAction}\\s+)?${doorPhrase}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${doorPhrase}\\b\\s+${targetStateAction}\\b${targetSeparator}\\s+${gatePhrase}\\b\\s+${targetStateAction}\\b.*\\b${keyReference}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${gatePhrase}\\b\\s+${targetStateAction}\\b${targetSeparator}\\s+${doorPhrase}\\b\\s+${targetStateAction}\\b.*\\b${keyReference}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${targetPhrase}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}${targetSeparator}\\s+(?:${targetAction}\\s+)?${targetPhrase}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${doorPhrase}\\b${targetSeparator}\\s+${gatePhrase}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${gatePhrase}\\b${targetSeparator}\\s+${doorPhrase}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`).test(
+      normalizedPrompt,
+    )
+  );
 }
 
 function buildStoryAdventureSeed(prompt: string): StoryAdventureSeed | null {

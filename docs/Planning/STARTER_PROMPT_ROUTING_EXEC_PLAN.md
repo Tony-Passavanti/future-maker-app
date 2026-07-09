@@ -70,8 +70,59 @@ and unsupported safe deterministic misses still do not call the planner.
   reward/spawn effects, passive button-triggered rewards including stepped-on
   buttons, create-style and passive button-created effects with a/the button
   wording, code/password door requirement wording, unsupported key-door planner
-  output promises including spell-triggered door opening while preserving magic-key prompts,
+  output promises including spell-triggered door opening and key/open/unlock
+  scoped multi-door/gate wording with ordinal, additional-target, and mixed
+  door/gate forms including one/comma/then/and-then separators, key-between-targets
+  with with/using/use wording, target-first multi-door/gate wording,
+  a/an/the ordinal wording, descriptor-bearing additional/next and mixed
+  door/gate targets including bounded generic adjectives, all/every quantifiers, an-article mixed targets,
+  non-door open-with-key objects including target-first forms, and narrow locked-target
+  descriptors, passive/modal target-first wording, direct door-plus-object
+  key targets including action-first forms, active-modal target wording,
+  key-subject non-door object wording, object-first mixed targets, stateful
+  target-first door/gate wording, key-subject mixed door/object targets,
+  non-door and quantified door/gate key requirement wording, and direct-object
+  locked-object matching, including each-quantified targets, modifier-bearing
+  key references, key-that/which non-door wording, object-first mixed
+  state wording, and direct-list scoping for mixed targets, while preserving
+  safe-door adjective prompts with bounded descriptors, decorative plural-door with
+  unrelated key/open wording, harmless scenery objects after supported door actions,
+  collect/gather/grab object wording after supported door actions,
+  passive key-requirement non-door object wording, decorative mixed
+  door/gate wording with unrelated keys, and decorative ordinal/additional door
+  wording with unrelated keys, by/by-using key connectors, and passive
+  key-is-used non-door wording, plus/as-well-as/and-also separators, and
+  non-door uses-key wording, bounded direct-object purpose tails, and
+  quantified door/gate uses-key wording, reduced passive key-needed/used
+  wording, key-phrase-on-first-target mixed wording, purpose-tail mixed
+  targets, decorative key sticker/pattern/banner wording, scoped plural-key
+  blocking, future/possibility modal lock wording, or/either mixed targets,
+  and mixed required/needed target-list wording,
+  safe-adjective, repeated one-gate, and magic-key prompts,
   survival-crafting scope, and niece/nephew co-play wording kept out too.
+- [x] (2026-07-08) PR A local reviewer follow-up fixed collectible plural-key
+  overblocking for prompts such as "open gift boxes and collect keys" while
+  keeping plural keys tied to door/gate lock language blocked, and added
+  input/output regressions for descriptor-bearing bare mixed door/gate targets
+  plus quantified shared-key ownership wording such as "each gate shares the
+  same key" and "every gate has one key".
+- [x] (2026-07-08) PR A local reviewer follow-up broadened collectible
+  plural-key wording to include bounded articles/adjectives such as "collect
+  golden keys" and "collect the keys", while blocking direct plural-key
+  door/gate references such as "keys for the doors" and "keys for gates".
+- [x] (2026-07-08) PR A local reviewer follow-up expanded direct plural-key
+  door/gate reference blocking to cover bounded descriptors and copular wording
+  such as "keys for blue gates", "keys for the blue door", and "the keys are
+  for the doors".
+- [x] (2026-07-08) PR A local reviewer follow-up expanded direct plural
+  door/gate action blocking to cover article/descriptor targets such as "open
+  the doors" and "unlock blue gates", and expanded plural-key door/gate
+  relationship blocking to cover numeric counts and needed/required/used
+  wording such as "keys are needed for the gates".
+- [x] (2026-07-08) PR A local reviewer follow-up allowed `locked` inside the
+  bounded plural-key door/gate target descriptor so key-first phrases such as
+  "keys for locked blue gates" and "keys are needed for locked blue gates" stay
+  planner-ineligible.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -202,6 +253,43 @@ merging to `main`.
   `pixi-catch-avoid-arcade` and `pixi-dodge-collect-arcade`; the plan-card flow
   uses signed starter plan tokens; `plannerAnthropic.ts` validates planner
   output against a closed schema.
+
+- Observation: Plural `keys` needs a contextual policy check. In starter
+  prompts, "collect keys" can be ordinary collectible language, while "keys to
+  open doors" or plural keys near door/gate lock language still exceeds the
+  one-key/one-gate starter.
+  Evidence: Local reviewer regressions showed "open gift boxes and collect
+  keys" was blocked by the broad plural-key regex, while "each gate shares the
+  same key" and bare descriptor targets such as "metal gate" were not blocked.
+
+- Observation: Plural-key collectible wording needs a bounded modifier span,
+  not only adjacent "collect keys" wording. Direct plural-key references
+  attached to doors or gates need to be blocked even without open/unlock verbs.
+  Evidence: Local reviewer regressions showed "open gift boxes and collect
+  golden keys" was still blocked, while "collect keys for the doors" was still
+  eligible.
+
+- Observation: Direct plural-key door/gate references need the same bounded
+  descriptor handling as other door/gate policy checks.
+  Evidence: Local reviewer regressions showed "collect keys for blue gates",
+  "collect keys for the blue door", and "the keys are for the doors" were still
+  eligible until the shared plural-key door/gate target phrase was added.
+
+- Observation: Direct plural door/gate action targets need article/descriptor
+  handling even when they are not introduced by a numeric quantifier, and
+  plural-key door/gate relationships need passive requirement/use wording.
+  Evidence: Local reviewer regressions showed "open the doors with one key",
+  "unlock blue gates with one key", "collect keys for 2 doors", and "keys are
+  needed for the gates" still passed before the direct plural target and
+  passive plural-key relation patterns were expanded.
+
+- Observation: `locked` is a valid door/gate descriptor in plural-key
+  relationship wording, not an action connector to exclude from the bounded
+  target phrase.
+  Evidence: Local reviewer regressions showed "collect keys for locked blue
+  gates", "the keys are for locked blue gates", and "keys are needed for locked
+  blue gates" remained eligible until `locked` was allowed inside the plural-key
+  door/gate target descriptor.
 
 ## Decision Log
 
@@ -596,8 +684,50 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   including target-first and direct combination-lock wording, button
   reward/spawn effect blocking, passive button-triggered reward blocking
   including stepped-on buttons, create-style and passive button-created effect
-  blocking with a/the button wording, code/password door requirement wording, output-side unsupported
-  key-door promise blocking including spell-triggered door opening, magic-key
-  overblock prevention, contextual survival-crafting input/output blocking,
-  niece/nephew co-play blocking, and safe one-door key-door fallback
-  eligibility.
+  blocking with a/the button wording, code/password door requirement wording,
+  output-side unsupported key-door promise blocking including spell-triggered
+  door opening and key/open/unlock scoped multi-door/gate wording with ordinal,
+  additional-target, and mixed door/gate forms including one/comma/then/and-then
+  separators, key-between-targets with with/using/use wording, target-first
+  multi-door/gate wording, a/an/the ordinal wording, descriptor-bearing
+  additional/next and mixed door/gate targets including bounded generic
+  adjectives, all/every quantifiers,
+  an-article mixed targets, non-door open-with-key objects including
+  target-first forms, passive/modal target-first wording, direct
+  door-plus-object key targets including action-first forms, active-modal
+  target wording, key-subject non-door object wording, object-first mixed
+  targets, stateful target-first door/gate wording, key-subject mixed
+  door/object targets, non-door and quantified door/gate key requirement
+  wording, each-quantified targets, modifier-bearing key references,
+  key-that/which non-door wording, object-first mixed state wording,
+  direct-list scoping for mixed targets, passive key-requirement non-door
+  object wording, by/by-using key connectors, passive key-is-used non-door
+  wording, plus/as-well-as/and-also separators, non-door uses-key wording,
+  bounded direct-object purpose tails, quantified door/gate uses-key wording,
+  reduced passive key-needed/used wording, key-phrase-on-first-target mixed
+  wording, purpose-tail mixed targets, decorative key sticker/pattern/banner
+  wording, scoped plural-key blocking, future/possibility modal lock wording,
+  or/either mixed targets, mixed required/needed target-list wording, and
+  narrow locked-target descriptors,
+  decorative plural-door with unrelated key/open wording, harmless scenery
+  objects and collect/gather/grab object wording after supported door actions,
+  decorative mixed door/gate wording and decorative ordinal/additional door
+  wording with unrelated keys,
+  safe-adjective and bounded safe-door adjective overblock prevention, repeated
+  one-gate, and magic-key overblock prevention, contextual survival-crafting
+  input/output blocking, niece/nephew co-play blocking, and safe one-door
+  key-door fallback eligibility.
+- 2026-07-08 / Codex: Recorded PR A local reviewer follow-up for collectible
+  plural-key overblock prevention, descriptor-bearing bare mixed door/gate
+  target blocking such as exit/locked/metal gate wording, and quantified
+  shared-key ownership blocking for shares/has wording on each/every gates.
+- 2026-07-08 / Codex: Recorded PR A local reviewer follow-up for bounded
+  article/adjective collectible plural-key wording and direct plural-key
+  door/gate references without open/unlock wording.
+- 2026-07-08 / Codex: Recorded PR A local reviewer follow-up for descriptor
+  and copular plural-key door/gate references.
+- 2026-07-08 / Codex: Recorded PR A local reviewer follow-up for
+  article/descriptor direct plural door/gate action targets, numeric plural-key
+  door/gate targets, and passive needed/required/used plural-key relations.
+- 2026-07-08 / Codex: Recorded PR A local reviewer follow-up for locked
+  descriptor plural-key door/gate relationship wording.

@@ -360,6 +360,8 @@ describe("starter prompt deterministic generation", () => {
       "make a key door game where I find a key to unlock a door",
       "make a safe game where I find a key to unlock a door",
       "make a game where I find a magic key to unlock a door",
+      "make a game where I find a key by a gate and open the gate",
+      "make a game where I find a key to open a safe door",
     ];
 
     for (const prompt of prompts) {
@@ -1895,6 +1897,36 @@ describe("starter prompt deterministic generation", () => {
       "make a robot dog rescue lost socks in a laundry castle",
       "make a game where the player can run around the castle to find safe treasures",
       "make a game where a robot opens one door with one key",
+      "make a game where I decorate colorful doors",
+      "make a game where I decorate colorful doors and open gift boxes",
+      "make a game where I decorate colorful doors and find a key",
+      "make a game where I decorate colorful doors with key stickers",
+      "make a game where I paint doors with a golden key pattern",
+      "make a game where I decorate gates with keys on banners",
+      "make a game where I collect key stickers and decorate doors",
+      "make a game where I find key patterns near a gate",
+      "make a game where I find a key and decorate a door",
+      "make a game where I collect keys in a garden",
+      "make a game where I open gift boxes and collect keys",
+      "make a game where I open gift boxes and collect golden keys",
+      "make a game where I collect keys and open gift boxes",
+      "make a game where I collect the keys and open gift boxes",
+      "make a game where I decorate doors with keys",
+      "make a game where I find a key behind gift boxes and open a door",
+      "make a game where I find a key behind gift boxes and unlock a door",
+      "make a game where I find a key behind gift boxes and open a locked door",
+      "make a game where I decorate colorful doors, open gift boxes, and find a key",
+      "make a game where I find a key to open a safe door",
+      "make a game where I find a key to open a safe blue door",
+      "make a game where I find a key to open a door behind gift boxes",
+      "make a game where I find a key to unlock a gate near crates",
+      "make a game where I find a key to open a door and collect gift boxes",
+      "make a game where I find a key to open a door and gift boxes are decorations",
+      "make a game where I find a key to unlock a gate and crates are nearby",
+      "make a game where I find a key that opens a door and a chest is nearby",
+      "make a game where I decorate another door and find a key",
+      "make a game where I decorate the next shiny gate and collect a key",
+      "make a game where I decorate a door and a gate and find a key",
       "make a cozy blanket game with glitter buttons",
       "create a cozy blanket game with glitter buttons",
       "can you put together a cozy blanket game with glitter buttons",
@@ -1967,6 +1999,138 @@ describe("starter prompt deterministic generation", () => {
       "make a game where a door requires a code",
       "make a game where a gate needs a password",
       "make a game where a door is locked by a code",
+      "make a game where I open a chest with one key",
+      "make a game where I open a crate using one key",
+      "make a game where a key opens a chest",
+      "make a game where a key can open a crate",
+      "make a game where a key will open a chest",
+      "make a game where a key opens a door and a chest",
+      "make a game where a key can open a door and a chest",
+      "make a game where I find a key that opens a chest",
+      "make a game where I find a key which opens a crate",
+      "make a game where I find a key that opens a door and a chest",
+      "make a game where I find a key that opens a chest and a door",
+      "make a game where a chest opens with one key",
+      "make a game where a crate opens using one key",
+      "make a game where a chest is opened with one key",
+      "make a game where a crate can be opened with one key",
+      "make a game where a chest can open with one key",
+      "make a game where a chest needs a key",
+      "make a game where a chest requires a key",
+      "make a game where a chest uses a key",
+      "make a game where a crate needs one key",
+      "make a game where a chest needs the silver key",
+      "make a game where a key is needed to open a chest",
+      "make a game where a key is required to unlock the safe",
+      "make a game where a key is used to open a chest",
+      "make a game where a key is used to open a door and a chest",
+      "make a game where I find a key required to open a door and a chest",
+      "make a game where a key is required to open a chest and a door",
+      "make a game where I find a key needed to open a chest",
+      "make a game where I find a key used to open a crate",
+      "make a game where the key needed to open a chest is hidden",
+      "make a game where the key required to open a chest and a door is hidden",
+      "make a game where I find a key to unlock a door and a treasure chest to win",
+      "make a game where I find a key to open a door and a chest to escape",
+      "make a game where the safe is unlocked with one key",
+      "make a game where the safe could unlock with one key",
+      "make a game where a safe uses one key",
+      "make a game where a chest is unlocked by a key",
+      "make a game where a chest is opened by one key",
+      "make a game where I open a chest by using one key",
+      "make a game where I open a chest to get treasure with one key",
+      "make a game where the safe requires a key",
+      "make a game where I open two gates with one key",
+      "make a game where I open the doors with one key",
+      "make a game where I open shiny doors with one key",
+      "make a game where I unlock blue gates with one key",
+      "make a game where I collect keys for the doors",
+      "make a game where I collect keys for blue gates",
+      "make a game where I collect keys for the blue door",
+      "make a game where I collect keys for 2 doors",
+      "make a game where I collect keys for locked blue gates",
+      "make a game where the keys are for the doors",
+      "make a game where the keys are for locked blue gates",
+      "make a game where keys are needed for the gates",
+      "make a game where keys are needed for locked blue gates",
+      "make a game where keys are required for the gates",
+      "make a game where keys are used for the gates",
+      "make a game where I find keys for gates",
+      "make a game where I open two doors with one key",
+      "make a game where I open each gate with one key",
+      "make a game where I open two locked doors with one key",
+      "make a game where I open two shiny doors with one key",
+      "make a game where two doors open with one key",
+      "make a game where two shiny doors open with one key",
+      "make a game where two doors open with the same key",
+      "make a game where two doors unlock by one key",
+      "make a game where two doors are opened by one key",
+      "make a game where both gates open with one key",
+      "make a game where both gates are unlocked by the same key",
+      "make a game where two doors are opened with one key",
+      "make a game where two doors will be opened with one key",
+      "make a game where both gates can be opened with one key",
+      "make a game where both gates can be opened with a single key",
+      "make a game where all doors are unlocked with one key",
+      "make a game where all doors are unlocked with the silver key",
+      "make a game where both gates can open with one key",
+      "make a game where both gates would open with one key",
+      "make a game where all doors should unlock with one key",
+      "make a game where a door opens and a gate opens with one key",
+      "make a game where each gate opens with one key",
+      "make a game where two doors need one key",
+      "make a game where two doors require a key",
+      "make a game where all gates need a key",
+      "make a game where each gate requires a key",
+      "make a game where each gate uses one key",
+      "make a game where each gate uses the same key",
+      "make a game where every gate uses the same key",
+      "make a game where each gate shares the same key",
+      "make a game where every gate shares the same key",
+      "make a game where each locked gate shares the same key",
+      "make a game where every gate has one key",
+      "make a game where both locked gates require one key",
+      "make a game where I open every gate with one key",
+      "make a game where all doors open with one key",
+      "make a game where I open the second gate with one key",
+      "make a game where I open a second gate with one key",
+      "make a game where I open a second locked door with one key",
+      "make a game where I find a key and open another door",
+      "make a game where I open another locked door with one key",
+      "make a game where I open another shiny door with one key",
+      "make a game where I open the next locked gate with one key",
+      "make a game where I open the next shiny gate with one key",
+      "make a game where I unlock a door and a gate with one key",
+      "make a game where I unlock a door and open a gate with one key",
+      "make a game where I unlock a locked door and open a locked gate with one key",
+      "make a game where I unlock a shiny door and open a shiny gate with one key",
+      "make a game where I unlock a door and exit gate with one key",
+      "make a game where I unlock a locked door and locked gate with one key",
+      "make a game where a key opens a wooden door and metal gate",
+      "make a game where I unlock a door and an exit gate with one key",
+      "make a game where I unlock one door and one gate with one key",
+      "make a game where I unlock a door then open a gate with one key",
+      "make a game where I unlock a door, then open a gate with one key",
+      "make a game where I unlock a door, and open a gate with one key",
+      "make a game where I unlock a door and then open a gate with one key",
+      "make a game where I unlock a door with one key and open a gate",
+      "make a game where I unlock a door using one key and open a gate",
+      "make a game where I unlock a door, open a gate with one key",
+      "make a game where I unlock a door plus a gate with one key",
+      "make a game where I unlock a door and also open a gate with one key",
+      "make a game where I open a door with one key and a chest",
+      "make a game where I unlock a door with one key as well as a chest",
+      "make a game where I unlock a door and a treasure chest with one key",
+      "make a game where I open a door and a chest with one key",
+      "make a game where I open a door as well as a chest with one key",
+      "make a game where I open a door or a chest with one key",
+      "make a game where I unlock either a door or a gate with one key",
+      "make a game where I open a chest and a door with one key",
+      "make a game where I open a door and a chest to win with one key",
+      "make a game where a key opens a door as well as a chest",
+      "make a game where a chest and a door open with one key",
+      "make a game where the chest and the door open with one key",
+      "make a game where a safe and a gate open with one key",
       "make a game where a robot enters a combination to open a door",
       "make a game with a combination-lock door",
       "make a puzzle game where i solve riddles",
@@ -2035,6 +2199,163 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("Find a magic key to unlock a door."),
     ).toBe(true);
     expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a safe door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open a safe door with one key."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a safe blue door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a safe blue door with one key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a door behind gift boxes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to unlock a gate near crates.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a door and collect gift boxes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a door and gift boxes are decorations.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to unlock a gate and crates are nearby.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key that opens a door and a chest is nearby.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate another door and find a key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate the next shiny gate and collect a key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate a door and a gate and find a key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to unlock a door and a treasure chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Decorate colorful doors."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate colorful doors and open gift boxes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate colorful doors and find a key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate colorful doors with key stickers.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Paint doors with a golden key pattern.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate gates with keys on banners.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect key stickers and decorate doors.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find key patterns near a gate.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key and decorate a door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect keys in a garden."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open gift boxes and collect keys.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open gift boxes and collect golden keys.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect keys and open gift boxes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect the keys and open gift boxes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Decorate doors with keys."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key behind gift boxes and open a door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key behind gift boxes and unlock a door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key behind gift boxes and open a locked door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate colorful doors, open gift boxes, and find a key.",
+      ),
+    ).toBe(true);
+    expect(
       isStarterPlannerOutputPolicySafeText("Enter a code to open a door."),
     ).toBe(false);
     expect(
@@ -2054,6 +2375,560 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("A door is locked by a code."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open a chest with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open a crate using one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A key opens a chest."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A key can open a crate."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A key will open a chest."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A key opens a door and a chest."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key can open a door and a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Find a key that opens a chest."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Find a key which opens a crate."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key that opens a door and a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key that opens a chest and a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest opens with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A crate opens using one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A chest is opened with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A crate can be opened with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest can open with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest needs a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest requires a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest uses a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A crate needs one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest needs the silver key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key is needed to open a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key is required to unlock the safe.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key is used to open a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key is used to open a door and a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key required to open a door and a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key is required to open a chest and a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key needed to open a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key used to open a crate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The key needed to open a chest is hidden.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The key required to open a chest and a door is hidden.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to unlock a door and a treasure chest to win.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a door and a chest to escape.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The safe is unlocked with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The safe could unlock with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A safe uses one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("The safe requires a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A chest is unlocked by a key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A chest is opened by one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a chest by using one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a chest to get treasure with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open two gates with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open the doors with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open shiny doors with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Unlock blue gates with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect keys for the doors."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect keys for blue gates."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect keys for the blue door."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect keys for 2 doors."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect keys for locked blue gates.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("The keys are for the doors."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The keys are for locked blue gates.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Keys are needed for the gates."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Keys are needed for locked blue gates.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Keys are required for the gates."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Keys are used for the gates."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Find keys for gates."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open two doors with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open each gate with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open two locked doors with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open two shiny doors with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Two doors open with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Two shiny doors open with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Two doors open with the same key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Two doors unlock by one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Two doors are opened by one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Both gates open with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both gates are unlocked by the same key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Two doors are opened with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Two doors will be opened with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both gates can be opened with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both gates can be opened with a single key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "All doors are unlocked with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "All doors are unlocked with the silver key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both gates can open with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both gates would open with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "All doors should unlock with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A door opens and a gate opens with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Each gate opens with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Two doors need one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Two doors require a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("All gates need a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Each gate requires a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Each gate uses one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Each gate uses the same key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Every gate uses the same key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Each gate shares the same key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Every gate shares the same key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Each locked gate shares the same key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Every gate has one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both locked gates require one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open every gate with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("All doors open with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open the second door with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open a second door with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a second locked door with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open another door with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open another locked door with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open another shiny door with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open the next locked gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open the next shiny gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a locked door and open a locked gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a shiny door and open a shiny gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and exit gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a locked door and locked gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key opens a wooden door and metal gate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and an exit gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock one door and one gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door then open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door, then open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door, and open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and then open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door with one key and open a gate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door using one key and open a gate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door, open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door plus a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and also open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a door with one key and a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door with one key as well as a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and a treasure chest with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a door and a chest with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a door as well as a chest with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a door or a chest with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock either a door or a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a chest and a door with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a door and a chest to win with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key opens a door as well as a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A chest and a door open with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The chest and the door open with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A safe and a gate open with one key.",
+      ),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
