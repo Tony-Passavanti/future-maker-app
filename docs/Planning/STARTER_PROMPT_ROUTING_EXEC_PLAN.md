@@ -163,6 +163,13 @@ and unsupported safe deterministic misses still do not call the planner.
 - [x] (2026-07-09) PR A GitHub reviewer follow-up blocked shooter-plus-collection
   text, milk-to-pet care wording, button-triggered music effects, and bare magic
   door triggers while preserving supported soft-shooter and magic-key wording.
+- [x] (2026-07-09) PR A GitHub reviewer follow-up kept ordinary "runs around"
+  top-down prompts planner-eligible, while preserving contextual runner-obstacle
+  blocking and adding pet eat/drink plus pick-up collection coverage.
+- [x] (2026-07-09) PR A local reviewer follow-up verified that singular
+  "run through hoops" runner-obstacle wording was already covered by the
+  contextual `runs?` regex and added an explicit regression without changing
+  production code.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -586,6 +593,21 @@ merging to `main`.
   collection, milk pet consumables, button music effects, and bare magic door
   triggers were added to the policy checks.
 
+- Observation: The input-only `runs` blocker was too broad, but removing it
+  needs a contextual replacement for runner-style obstacle prompts.
+  Evidence: GitHub reviewer regressions showed "a robot runs around the castle
+  to find gems" was overblocked, while the existing policy corpus still needed
+  "a dog runs through hoops" to remain planner-ineligible. Later reviewer
+  regressions also showed "a puppy drinks milk", "a puppy eats cookies", and
+  "shoot bubbles at asteroids and pick up stars" needed explicit policy
+  coverage.
+
+- Observation: The contextual runner-obstacle helper already covered singular
+  `run` through the `runs?` token, even though the local reviewer read it as
+  only `runs`.
+  Evidence: Adding "make a game where a robot run through hoops" to the
+  policy-sensitive corpus passed immediately without production changes.
+
 ## Decision Log
 
 - Decision: Treat catch/avoid and dodge/collect as one user-facing arcade
@@ -671,6 +693,14 @@ merging to `main`.
   without projectiles. A plan card promising both shooting and collection would
   exceed the builder output, so the planner policy rejects that combination and
   still allows soft-shooter-only text such as shooting bubbles to save moons.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Treat `runs` as planner-eligible unless it appears in a contextual
+  runner obstacle phrase.
+  Rationale: Ordinary top-down movement can be described as running around a
+  place and should reach the planner. Runner-style prompts such as running
+  through hoops remain outside the available starter templates, so the policy
+  blocks those contextual obstacle phrases instead of the word `runs` itself.
   Date/Author: 2026-07-09 / Codex.
 
 ## Outcomes & Retrospective

@@ -56,7 +56,7 @@ const AI_STARTER_PLANNER_ELIGIBLE_PROMPT_ID =
 const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
   /\b(3[-\s]?d|accounts?|ads?|aunts?|battle|boss(?:es)?|boyfriend|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|co[-\s]?play|cooperative(?:ly)?|cousins?|crush|currency|dads?|dating|defeat(?:s|ed|ing)?|destroy(?:s|ed|ing)?|dialogue|drift(?:s|ing)?|drive(?:s|ing)?|enem(?:y|ies)|family|fathers?|fight|fighting|flappy|fl(?:y|ies|ying)|fortnite|friends?|galaga|girlfriend|grandmas?|grandmothers?|grandpas?|grandfathers?|grandparents?|guns?|hop(?:s|ping)?|hurt(?:s|ing)?|injur(?:e|es|ed|ies|ing|y)|huge|infinite|jump(?:s|ing)?|lasers?|leaderboards?|mario|massive|minecraft|minigames?|missiles?|moms?|money|mothers?|multiplayer|nephews?|nieces?|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|school|shop|siblings?|sisters?|social|sonic|stardew|students?|swim(?:s|ming)?|teachers?|teams?|together|trade|trading|tycoon|uncles?|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bpac[-\s]?man\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
 const STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS =
-  /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|hop(?:s|ping)?|projectiles?|puzzles?|riddles?|run(?:ner|ning|s)|snake|solve|solving|talking|timed|timers?|vr)\b/;
+  /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|hop(?:s|ping)?|projectiles?|puzzles?|riddles?|runners?|running|snake|solve|solving|talking|timed|timers?|vr)\b/;
 const STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS =
   /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming|balanc(?:e|es|ed|ing))\b/;
 const STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS =
@@ -2530,6 +2530,7 @@ function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
     ) ||
     STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(normalizedPrompt) ||
     hasStarterPlannerPlannedOnlyInputTerms(normalizedPrompt) ||
+    hasUnsupportedRunnerMovementScope(normalizedPrompt) ||
     hasPlannerIneligibleCombatRequest(normalizedPrompt) ||
     hasPlannerIneligibleButtonMechanicRequest(normalizedPrompt) ||
     hasUnsupportedSurvivalCraftingScope(normalizedPrompt) ||
@@ -2593,6 +2594,12 @@ function hasUnsupportedSurvivalCraftingScope(normalizedText: string): boolean {
   );
 }
 
+function hasUnsupportedRunnerMovementScope(normalizedText: string): boolean {
+  return /\b(?:runs?|running)\s+(?:through|over|around)\s+(?:hoops?|logs?|cones?|obstacles?)\b/.test(
+    normalizedText,
+  );
+}
+
 function hasUnsupportedPetCareScope(normalizedText: string): boolean {
   const animalPetSubject =
     String.raw`(?:pupp(?:y|ies)|dogs?|cats?|kittens?|bunn(?:y|ies)|rabbits?|hamsters?)`;
@@ -2615,6 +2622,8 @@ function hasUnsupportedPetCareScope(normalizedText: string): boolean {
     String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?${petFood}`;
   const petCareConsumable =
     String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?(?:${petFood}|${petWater})`;
+  const petConsumptionAction =
+    String.raw`(?:eat|eats|eating|ate|drink|drinks|drinking|drank)`;
   const pettingModal =
     String.raw`(?:can|could|will|would|should|must|may|might)`;
   const pettingDesire =
@@ -2662,6 +2671,9 @@ function hasUnsupportedPetCareScope(normalizedText: string): boolean {
     new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:give|gives|giving|feed|feeds|feeding)\\b\\s+(?:it|them)\\s+${petCareConsumable}\\b`).test(
       normalizedText,
     ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b${petConsumptionAction}\\b\\s+${petCareConsumable}\\b`).test(
+      normalizedText,
+    ) ||
     new RegExp(`\\b${petFoodWithDeterminer}\\b.*\\b(?:(?:are|get|gets|got)\\s+)?(?:given|fed)\\b.*\\b(?:to|for)\\s+${carePetSubjectPhrase}\\b(?!.*\\s${petFoodRewardContext})`).test(
       normalizedText,
     ) ||
@@ -2688,7 +2700,7 @@ function hasUnsupportedPetCareScope(normalizedText: string): boolean {
 
 function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
   const collectionAction =
-    /\b(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)\b/;
+    /\b(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|gets?|getting|pick|picks|picking|picked)\s*(?:up)?\b/;
   const projectileAction =
     /\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b/;
 
