@@ -792,6 +792,113 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test("declines planner output with unsafe mechanics split across fields", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
+    const fakeResult = await fakeStarterPlannerClient({
+      prompt: "a game where a robot dog rescues lost socks in a laundry castle",
+      ageBand: "11-13",
+      availableTemplateIds: ["pixi-top-down-adventure"],
+    });
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to return a plan.");
+    }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    ...fakeResult.plan,
+                    promptId: "ai-soft-shooter-mixed-mechanics",
+                    templateId: "pixi-soft-shooter-arcade",
+                    capabilityIds: [
+                      "arcade-soft-shooter-loop",
+                      "pixi-basic-movement",
+                      "pixi-bundled-asset-library",
+                      "pixi-top-down-adventure-shell",
+                    ],
+                    childFacingSummary:
+                      "I can make a harmless bubble shooter.",
+                    intentFrame: {
+                      ...fakeResult.plan.intentFrame,
+                      primaryCategory: "arcade-action",
+                      theme: "bubble asteroid arcade",
+                      playerRole: "spaceship",
+                      environment: "space",
+                      mechanics: [
+                        "Shoot bubbles at asteroids",
+                        "Collect stars",
+                      ],
+                      objective: "Clear incoming asteroids.",
+                      requestedAssets: [
+                        "spaceship",
+                        "bubbles",
+                        "asteroids",
+                        "stars",
+                      ],
+                      constraints: [
+                        "Create one small single-player soft-shooter arcade scene.",
+                        "Use harmless projectiles.",
+                      ],
+                    },
+                  },
+                  childFacingSummary:
+                    "I can make a harmless bubble shooter.",
+                  proposal: {
+                    ...fakeResult.proposal,
+                    recommendedGameName: "Bubble Asteroids",
+                    customizations: {
+                      ...fakeResult.proposal.customizations,
+                      entityLabels: {
+                        player: "Spaceship",
+                        questItem: "Bubbles",
+                        hazard: "Asteroids",
+                        collectible: "Stars",
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+  });
+
   test("declines safety-sensitive text from a syntactically valid planner response", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");

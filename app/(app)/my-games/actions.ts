@@ -882,7 +882,10 @@ function isSafeAiStarterPlannerOutput({
     ...labels,
   ];
 
-  return textFields.every((value) => isSafePlannerText(value, plan.templateId));
+  return (
+    textFields.every((value) => isSafePlannerText(value, plan.templateId)) &&
+    isSafePlannerText(textFields.join(" "), plan.templateId)
+  );
 }
 
 function isSafePlannerText(value: string, templateId: string): boolean {

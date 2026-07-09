@@ -177,6 +177,9 @@ and unsupported safe deterministic misses still do not call the planner.
   around" prompts planner-eligible, while blocking running-game and
   runner-obstacle scope plus code/spell clauses where the door target appears
   before the open/unlock action.
+- [x] (2026-07-09) PR A GitHub reviewer follow-up validated aggregate AI
+  planner text so unsupported mixed mechanics cannot be split across separate
+  safe-looking fields.
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -636,6 +639,13 @@ merging to `main`.
   denylist, while "a running game" and "running through hoops" remain
   unsupported starter scope.
 
+- Observation: AI planner output policy must consider the proposal as a whole,
+  not only each field in isolation.
+  Evidence: GitHub reviewer regressions showed a live planner could put "Shoot
+  bubbles at asteroids" and "Collect stars" in separate mechanics entries; each
+  field was safe alone, but the combined plan promised a soft-shooter plus
+  collection loop the builder does not implement.
+
 ## Decision Log
 
 - Decision: Treat catch/avoid and dodge/collect as one user-facing arcade
@@ -746,6 +756,13 @@ merging to `main`.
   locked gate, not code-entry or spell-triggered door mechanics. The unsupported
   policy must therefore cover both "enter code to open door" and "enter code
   and the door opens" clause order.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Validate AI planner text both per-field and as one aggregate policy
+  string.
+  Rationale: Per-field checks catch unsafe or unsupported text wherever it
+  appears, while the aggregate check catches unsupported combinations split
+  across mechanics, requested assets, summaries, labels, or constraints.
   Date/Author: 2026-07-09 / Codex.
 
 ## Outcomes & Retrospective
