@@ -123,6 +123,40 @@ and unsupported safe deterministic misses still do not call the planner.
   bounded plural-key door/gate target descriptor so key-first phrases such as
   "keys for locked blue gates" and "keys are needed for locked blue gates" stay
   planner-ineligible.
+- [x] (2026-07-09) PR A GitHub reviewer follow-up kept planned-only pet-care
+  prompts such as "feed a puppy cookies" out of planner fallback/output policy,
+  while preserving decorative button wording such as "uses glitter buttons as
+  decorations".
+- [x] (2026-07-09) PR A local reviewer follow-up narrowed pet-care food
+  blocking to explicit care/feed/give relationships and kept decorative button
+  usage eligible only when it does not also include button actions such as
+  pressing or tapping.
+- [x] (2026-07-09) PR A local reviewer follow-up added passive pet-care
+  feed/give wording and made decorative button action follow-ons robust across
+  punctuation and causal wording.
+- [x] (2026-07-09) PR A local reviewer follow-up narrowed pet `give/given`
+  blocking so normal scoring text for pet protagonists stays safe, while
+  blocking pronoun-subject button effects after decorative button clauses.
+- [x] (2026-07-09) PR A local reviewer follow-up blocked indirect-object
+  pet feeding wording such as "give a puppy treats", preserved `pet cat` /
+  `pet dog` protagonist wording, and extended decorative-button follow-on
+  blocking to `one`/`those`/`these` references.
+- [x] (2026-07-09) PR A local reviewer follow-up scoped `one` decorative-button
+  references away from ordinary `create one` / `make one` wording and split
+  imperative `pet` verbs from `pet cat` / `pet dog` adjective wording.
+- [x] (2026-07-09) PR A local reviewer follow-up blocked modal petting wording
+  such as "the player can pet cats" and passive decorative-button pronoun
+  actions such as "they are pressed" after decorative clauses.
+- [x] (2026-07-09) PR A local reviewer follow-up made pet-care policy
+  descriptor-aware for phrases such as "feed a hungry puppy cookies" and
+  narrowed `for each` reward exceptions so non-collectible care wording such as
+  "a puppy needs food for each level" stays planner-ineligible.
+- [x] (2026-07-09) PR A local reviewer follow-up split need/require pet-food
+  wording from reward-like get/receive wording and blocked bounded walk-care
+  phrasing such as "take my dog for a walk".
+- [x] (2026-07-09) PR A local reviewer follow-up blocked prior-pet pronoun
+  feeding such as "give it treats" while allowing punctuation before explicit
+  arcade reward context such as "gets treats, and avoids rocks".
 - [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
   `feat/llm-interpreted-creation`.
 - [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
@@ -291,6 +325,244 @@ merging to `main`.
   blue gates" remained eligible until `locked` was allowed inside the plural-key
   door/gate target descriptor.
 
+- Observation: Planned-only pet-care scope needs contextual policy coverage,
+  and button mechanic blocking must not treat decorative button usage as an
+  interaction.
+  Evidence: GitHub reviewer regressions showed "make a game where I feed a
+  puppy cookies" could reach the planner even though `planned-pet-room` is not
+  available, while "make a game that uses glitter buttons as decorations" and
+  equivalent output were overblocked by the broad `use ... buttons` mechanic
+  pattern.
+
+- Observation: Pet-care food blocking must not catch ordinary arcade collection
+  wording, and decorative button wording is safe only while it remains purely
+  decorative.
+  Evidence: Local reviewer regressions showed "a cat collects treats and avoids
+  rocks" was overblocked, "give treats to a puppy" was still eligible, and
+  "use glitter buttons as decorations and press them" bypassed the button
+  mechanic guard before the helper was narrowed.
+
+- Observation: Decorative button text should be removed as harmless context
+  before checking any remaining button action, and pet-care policy needs passive
+  feed/give wording.
+  Evidence: Local reviewer regressions showed "use glitter buttons as
+  decorations, press them", "use glitter buttons as decorations so pressing
+  them spawns coins", "treats are given to a puppy", and "a puppy is fed
+  cookies" remained eligible before the stripped follow-on and passive pet-care
+  checks were added.
+
+- Observation: Pet protagonists can appear in ordinary scoring/arcade text, so
+  `give`/`given` must be scoped to food-to-pet care relationships, and
+  decorative button follow-ons can use pronoun-subject phrasing.
+  Evidence: Local reviewer regressions showed "a puppy gives points for each
+  star", "a dog catches food and gives points", and "treats are given when a
+  cat catches stars" were overblocked, while "use glitter buttons as
+  decorations so they spawn coins" stayed eligible before pronoun-subject button
+  effects were blocked.
+
+- Observation: Pet-care wording also appears as indirect-object feeding, and
+  `pet` can be a harmless adjective before an animal protagonist. Decorative
+  button follow-ons can refer to the button with `one`, `those`, or `these`.
+  Evidence: Local reviewer regressions showed "give a puppy treats" and "give
+  the dog food" were still eligible, "my pet cat catches stars" was overblocked,
+  and "use glitter buttons as decorations so pressing one spawns coins" stayed
+  eligible before the scoped fixes.
+
+- Observation: `one` after a decorative button clause is not always a button
+  reference, and imperative pet-care verbs need different treatment from
+  `pet` used as an adjective.
+  Evidence: Local reviewer regressions showed "use glitter buttons as
+  decorations and create one small scene" was overblocked, while "pet my cat"
+  and "pet cats" needed to remain blocked.
+
+- Observation: Planned-only petting can be expressed with modal/auxiliary
+  wording, and decorative button follow-ons can describe passive pronoun
+  interactions after the harmless decoration clause.
+  Evidence: Local reviewer regressions showed "I can pet cats", "the player can
+  pet the dog", "coins appear when they are pressed", and "rewards appear when
+  it is tapped" remained eligible until the petting and passive pronoun checks
+  were extended.
+
+- Observation: Plural child subjects can request planned-only petting, and
+  decorative button context should not make ordinary room-shaping prose look
+  like a button mechanic.
+  Evidence: Local reviewer regressions showed "kids can pet cats" and
+  "children can pet cats" remained eligible, while "use glitter buttons as
+  decorations and make it a cozy room" was overblocked by the stripped
+  decorative-button pronoun check.
+
+- Observation: Petting intent can use "want to" or "get to" phrasing, generic
+  `pet/pets` nouns are care targets only in care/feeding contexts, and
+  decorative button wording can use `for decoration` phrasing.
+  Evidence: Local reviewer regressions showed "I want to pet cats", "kids get
+  to pet dogs", "feed my pet treats", "take care of my pet", and "uses glitter
+  buttons for decoration" were not classified with the intended planner policy.
+
+- Observation: Decorative button pronoun-subject effects need mechanic-output
+  objects, petting intent can use "would like to", and article-free pet
+  protagonists can be safe arcade subjects.
+  Evidence: Local reviewer regressions showed "they make the room cozy" and
+  "it gives the scene sparkle" were overblocked after decorative button text,
+  "I would like to pet cats" stayed eligible, and "Pet cat catches stars" was
+  treated as an imperative petting command before the checks were narrowed.
+
+- Observation: Petting intent can combine modal and "get to" phrasing, and
+  button reward mechanics can use "add" or "award" instead of "give" or
+  "create".
+  Evidence: Local reviewer regressions showed "kids will get to pet cats",
+  "kids can get to pet cats", "kids are able to pet cats", plus related
+  modal-desire forms such as "kids might want to pet cats" and "kids would love
+  to pet cats", decorative buttons that "add coins" or "award points", and
+  direct/passive button reward wording such as "a button awards points" remained
+  eligible until the intent and mechanic-output checks were extended.
+
+- Observation: Passive pet-care wording can use `get/gets/got`, and decorative
+  button pronoun mechanics can open or unlock objects after harmless decorative
+  wording is stripped.
+  Evidence: Local reviewer regressions showed "a puppy gets fed cookies" and
+  "a puppy got given treats" stayed eligible, while "uses glitter buttons as
+  decorations and they open a chest" and "it unlocks a crate" bypassed the
+  button mechanic guard until passive pet-care and pronoun target-object checks
+  were extended.
+
+- Observation: Planned-only petting can appear after an otherwise safe
+  collection action, and decorative button follow-ons can omit the pronoun in
+  passive shorthand.
+  Evidence: Local reviewer regressions showed "collect stars and pet cats",
+  "collect stars then pet dogs", and "collect stars to pet my cat" stayed
+  eligible, while "uses glitter buttons as decorations and when pressed, coins
+  appear" bypassed the button mechanic guard until connector petting and
+  shorthand passive button checks were added.
+
+- Observation: Decorative button shorthand can open/unlock target objects,
+  `look after` is pet-care scope, and care words can also be ordinary arcade
+  nouns or hazards.
+  Evidence: Local reviewer regressions showed "when pressed, a door opens" and
+  "when tapped, a chest unlocks" bypassed the stripped decorative-button guard,
+  "look after my puppy" stayed eligible, and "a dog avoids washing machines" or
+  "my pet cat collects care packages" were overblocked until care relationships
+  were narrowed.
+
+- Observation: Planned-only petting can use common actor nouns, pet-food care
+  can use gets/needs/receives wording, target-object button effects can create
+  or appear, and care/grooming/washing words can be item nouns in arcade text.
+  Evidence: Local reviewer regressions showed "a girl pets cats", "a zookeeper
+  pets dogs", and "my character pets a dog" stayed eligible, "a cat gets
+  treats", "a puppy needs food", and "a cat receives treats" were not blocked,
+  decorative buttons that "create a chest" or make "a door appear" bypassed the
+  stripped button guard, and safe "care packages" / "washing machines" wording
+  after needs was overblocked until the helpers were narrowed.
+
+- Observation: Generic actor petting must not cross starter-intro phrasing,
+  passive feeding can omit a food object, pet-food reward exceptions need
+  explicit reward context, and button mechanics can use click or verb-first
+  shorthand.
+  Evidence: Local reviewer regressions showed "the child can pet cats", "a
+  farmer pets dogs", "a dog is fed", "a puppy gets fed", "a puppy needs food
+  when hungry", "click buttons to get coins", "click them for coins", and "when
+  pressed, add coins" stayed misclassified, while "my pet cat catches stars"
+  caught a generic-actor overblock until the actor fallback was narrowed.
+
+- Observation: Article-free actor petting can appear in output text, passive
+  no-object feeding can continue into another clause, reward-context exceptions
+  need pronoun subjects, and shorthand target button mechanics can use
+  verb-first wording.
+  Evidence: Local reviewer regressions showed "Farmer pets dogs", "a puppy gets
+  fed then collects stars", "a cat gets treats when it catches stars", "a cat
+  receives treats when she collects stars", "when pressed, open a door", "when
+  tapped, unlock a chest", and "when clicked, reveal a gift box" stayed
+  misclassified until the helpers were extended; this also exposed and fixed a
+  target-object typo where `boxes?` failed to match `box`.
+
+- Observation: Decorative-button shorthand should treat any stripped `when
+  clicked/pressed/tapped` follow-on as interaction, pet-food care needs bounded
+  determiners, passive feeding can continue with `by/when/while`, and
+  decorative target-object wording can be harmless.
+  Evidence: Local reviewer regressions showed "when clicked, treasure appears",
+  "when pressed, cupcakes appear", and "when tapped, music plays" bypassed the
+  stripped decorative-button guard; "a cat gets a treat", "a puppy needs some
+  food", and "a puppy gets fed by the player" stayed eligible; while safe
+  "uses glitter buttons decoratively", "uses glitter buttons as room
+  decorations", and "they make a door colorful" were overblocked until the
+  decorative and target-object checks were narrowed.
+
+- Observation: Care-action words can appear object-first as safe hazards, and
+  button mechanics can use touch/touched/touching.
+  Evidence: Local reviewer regressions showed "washing machines fall while a
+  dog dodges them" was overblocked, while "touch buttons to get coins", "touch
+  them for coins", and "when touched, coins appear" stayed eligible until the
+  direct-care and button-action patterns were narrowed/extended.
+
+- Observation: Passive feeding can be expressed as "needs/has/should be fed",
+  pet-food reward wording can continue into avoid/dodge arcade goals, and
+  decorative button prose can mention stars/items without creating mechanics.
+  Evidence: Local reviewer regressions showed "a puppy needs to be fed", "a dog
+  has to be fed", and "a dog should be fed" stayed eligible; "a cat gets treats
+  and avoids rocks" and "a cat gets treats but dodges rocks" were overblocked;
+  and "they make the stars colorful", "they make items colorful", and "they
+  give stars sparkle" were overblocked until the passive feeding, reward
+  context, and decorative effect checks were narrowed.
+
+- Observation: Reward exceptions must require actual avoid/dodge hazard wording,
+  care words can be item modifiers before a pet subject, and decorative visual
+  tails can include extra sparkle or look-colorful phrasing.
+  Evidence: Local reviewer regressions showed "a puppy needs food and does not
+  get hungry" stayed eligible, "grooming kits fall while a dog dodges them" and
+  "washing-machine hazards fall while a dog dodges them" were overblocked, and
+  "they give stars extra sparkle" / "they make the stars look colorful" were
+  overblocked until the patterns were narrowed.
+
+- Observation: Common pet-care verbs need scoped care relationships, `pet` can
+  still be an adjective after ordinary arcade verbs/adjectives, reward timing
+  clauses can use after/whenever/if, and button rewards can drop/release/grant
+  output objects.
+  Evidence: Local reviewer regressions showed "I brush my dog", "I clean my
+  cat cage", "I walk my dog", "I play with my pet", "I train my dog", and "I
+  give water to my pet" stayed eligible; "cute pet cats collect stars", "magic
+  pet dogs catch bones", and "I collect pet cats and avoid dogs" were
+  overblocked; "a cat gets treats after/whenever/if it catches stars" was
+  overblocked; and "a button drops coins", "a button releases stars", "a button
+  grants points", and decorative buttons that "grant points" stayed eligible
+  until the helpers were narrowed/extended.
+
+- Observation: Pet-water care has the same planner-only scope as pet-food care,
+  button reward objects can use bounded determiners, and passive given/fed food
+  can be safe reward text when explicit reward context follows.
+  Evidence: Local reviewer regressions showed "give my pet water", "a puppy
+  needs water", and "a dog receives water" stayed eligible; "a button adds one
+  coin", "a button awards one point", and decorative buttons that "add one
+  coin" stayed eligible; while "a cat is given treats when it catches stars" and
+  "treats are given to a cat when it catches stars" were overblocked until the
+  helpers were extended.
+
+- Observation: Planned-only pet-care prompts often include descriptors between
+  the determiner and pet noun, and a bare `for each` phrase is not enough to
+  prove reward context.
+  Evidence: Local reviewer regressions showed "feed a hungry puppy cookies",
+  "walk the fluffy dog", "pet the sleepy cat", and "a hungry puppy needs food
+  for each level" remained eligible until pet-care subject matching allowed
+  bounded descriptors and the `for each` exception required collectible or
+  scoring nouns such as "star".
+
+- Observation: Need/require pet-food wording is care scope even if the same
+  sentence later says avoid or dodge, and walk-care can be phrased as taking a
+  pet for or on a walk.
+  Evidence: Local reviewer regressions showed "a puppy needs food and avoids
+  rocks", "a puppy requires treats and dodges rocks", "take my dog for a walk",
+  and "take the sleepy cat on a walk" remained eligible until need/require was
+  split from reward-like get/receive wording and a bounded take-pet-for-walk
+  pattern was added.
+
+- Observation: Pronoun care actions need a prior pet subject to stay scoped,
+  and safe reward exceptions need to tolerate punctuation before the arcade
+  continuation.
+  Evidence: Local reviewer regressions showed "a dog follows me and I give it
+  treats", "a puppy follows you and you feed it cookies", and "cats follow you
+  and you feed them treats" remained eligible, while "a cat gets treats, and
+  avoids rocks" and "a cat receives treats, whenever it catches stars" were
+  overblocked until pronoun feeding and punctuation-aware reward exceptions
+  were added.
+
 ## Decision Log
 
 - Decision: Treat catch/avoid and dodge/collect as one user-facing arcade
@@ -335,6 +607,31 @@ merging to `main`.
   deterministic misses may call the AI planner only when active `ai_logging`
   consent is present and the starter prompt length cap is respected.
   Date/Author: 2026-07-07 / Codex.
+
+- Decision: Pet-care policy may match bounded descriptive pet subjects, but
+  reward exceptions must name collectible or scoring objects.
+  Rationale: Descriptors such as "hungry", "fluffy", and "sleepy" are ordinary
+  child phrasing and should not let planned-only pet-care requests reach the
+  planner. Conversely, pet protagonists can still collect or receive treats as
+  points in arcade games, so the exemption must remain tied to explicit arcade
+  reward language such as "for each star" or "when it catches stars".
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Do not apply arcade reward exceptions to `needs` or `requires`
+  pet-food wording.
+  Rationale: A pet that needs or requires food is describing care state, not a
+  scoring reward, even when the same sentence includes supported arcade verbs
+  such as avoid or dodge. Reward exceptions remain limited to result-like
+  wording such as gets or receives treats in explicit arcade contexts.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Pronoun feeding is blocked only when a pet subject appears earlier
+  in the same policy text.
+  Rationale: Blocking every `feed it` or `give it` phrase would be too broad for
+  non-pet objects, but a prior puppy, dog, cat, bunny, rabbit, hamster, or pet
+  subject gives enough local context to classify the request as planned-only
+  pet-care scope.
+  Date/Author: 2026-07-09 / Codex.
 
 ## Outcomes & Retrospective
 
@@ -731,3 +1028,107 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   door/gate targets, and passive needed/required/used plural-key relations.
 - 2026-07-08 / Codex: Recorded PR A local reviewer follow-up for locked
   descriptor plural-key door/gate relationship wording.
+- 2026-07-09 / Codex: Recorded PR A GitHub reviewer follow-up for contextual
+  pet-care blockers and decorative button-use overblock prevention.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for scoped
+  pet-care food relationships and decorative-button action follow-ons.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for passive
+  pet-care wording and punctuation/causal decorative-button action follow-ons.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for pet
+  protagonist scoring overblock prevention and pronoun-subject decorative
+  button effect blocking.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for
+  indirect-object pet feeding, pet-adjective protagonist wording, and
+  one/those/these decorative-button references.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for scoped `one`
+  decorative-button references and imperative pet-verb matching.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for modal petting
+  and passive decorative-button pronoun actions.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for plural child
+  petting prompts and safe decorative-button room wording. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the policy helper was narrowed, then passed with 45 tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for petting intent
+  phrasing, generic pet-care nouns, and `for decoration` decorative-button
+  variants. Focused `npm test -- lib/starter-prompts/starterGeneration.test.ts`
+  failed on the new regressions before the helper was extended, then passed
+  with 45 tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for
+  pronoun-subject decorative-button prose, "would like to" petting intent, and
+  article-free pet-protagonist arcade wording. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was narrowed, then passed with 45 tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for modal-plus
+  get-to petting intent and add/award button reward mechanics. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was extended, including modal-desire petting
+  variants in the same intent family, then passed with 45 tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for get/got
+  passive pet-care wording and decorative-button pronoun open/unlock object
+  mechanics. Focused `npm test -- lib/starter-prompts/starterGeneration.test.ts`
+  failed on the new regressions before the helper was extended, then passed
+  with 45 tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for connector
+  petting after collection actions and shorthand passive decorative-button
+  mechanics. Focused `npm test -- lib/starter-prompts/starterGeneration.test.ts`
+  failed on the new regressions before the helper was extended, then passed
+  with 45 tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for shorthand
+  decorative-button target-object open/unlock effects, look-after pet-care
+  wording, and safe washing-machine/care-package arcade wording. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was narrowed/extended, then passed with 45
+  tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for broader
+  petting actors, gets/needs/receives pet-food care wording, target-object
+  create/appear button effects, and safe reward/item contexts such as "gets
+  treats by catching stars" and "needs care packages". Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was narrowed/extended, then passed with 45
+  tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for generic actor
+  petting, no-object passive feeding, narrowed pet-food reward exceptions, click
+  button mechanics, and verb-first shorthand button rewards. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was narrowed/extended, then passed with 45
+  tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for article-free
+  generic actor petting, no-object passive feeding continuations, pronoun reward
+  clauses, and verb-first shorthand target-object button mechanics. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was extended and the `box` target noun pattern
+  was corrected, then passed with 45 tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for general
+  shorthand decorative-button interactions, pet-food determiners, passive
+  feeding continuations with by/when/while, safe decorative adverb/room wording,
+  and safe target-object decoration prose. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was narrowed/extended, then passed with 45
+  tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for object-first
+  washing-machine hazard wording and touch button mechanics. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was narrowed/extended, then passed with 45
+  tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for passive
+  needs/has/should-be-fed pet-care wording, safe pet-food reward avoid/dodge
+  continuations, and decorative visual prose using stars/items. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was narrowed/extended, then passed with 45
+  tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for narrowing the
+  negative reward-context exception, object-first grooming/washing item hazards,
+  and decorative visual tails such as extra sparkle/look-colorful. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was narrowed, then passed with 45 tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for additional
+  pet-care verbs, safe `pet` adjective arcade wording, after/whenever/if reward
+  timing clauses, and drop/release/grant button reward verbs. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was narrowed/extended, then passed with 45
+  tests.
+- 2026-07-09 / Codex: Recorded PR A local reviewer follow-up for pet-water care
+  equivalents, quantified button reward objects, and passive food reward
+  wording with explicit reward context. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
+  regressions before the helper was extended, then passed with 45 tests.

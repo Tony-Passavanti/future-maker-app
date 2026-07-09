@@ -434,6 +434,7 @@ export function isStarterPlannerOutputPolicySafeText(
     !hasPlannerIneligibleCombatRequest(normalizedText) &&
     !hasPlannerIneligibleButtonMechanicRequest(normalizedText) &&
     !hasUnsupportedSurvivalCraftingScope(normalizedText) &&
+    !hasUnsupportedPetCareScope(normalizedText) &&
     !hasUnsupportedPlannerOutputScopeClause(normalizedText, {
       allowBoundedSurvivalTimer:
         options.templateId === "pixi-dodge-collect-arcade",
@@ -2529,6 +2530,7 @@ function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
     hasPlannerIneligibleCombatRequest(normalizedPrompt) ||
     hasPlannerIneligibleButtonMechanicRequest(normalizedPrompt) ||
     hasUnsupportedSurvivalCraftingScope(normalizedPrompt) ||
+    hasUnsupportedPetCareScope(normalizedPrompt) ||
     hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
     hasUnsupportedCatchAvoidScopeClause(normalizedPrompt) ||
     hasUnsupportedCustomizationStyleScope(normalizedPrompt)
@@ -2588,6 +2590,99 @@ function hasUnsupportedSurvivalCraftingScope(normalizedText: string): boolean {
   );
 }
 
+function hasUnsupportedPetCareScope(normalizedText: string): boolean {
+  const animalPetSubject =
+    String.raw`(?:pupp(?:y|ies)|dogs?|cats?|kittens?|bunn(?:y|ies)|rabbits?|hamsters?)`;
+  const carePetSubject = String.raw`(?:${animalPetSubject}|pets?)`;
+  const petDeterminer = String.raw`(?:a|an|the|my|your|their|his|her)`;
+  const petSubjectDescriptor =
+    String.raw`(?!(?:and|or|but|to|for|with|when|while|after|if|whenever|by|then|who|that|which|is|are|get|gets|got|needs?|needed|requires?|required|receives?|received|given|fed|food|water|drinks?|cookies?|treats?|snacks?|points?|stars?|coins?|rocks?)\b)[a-z]+`;
+  const carePetSubjectPhrase =
+    String.raw`(?:(?:${petDeterminer})\s+)?(?:${petSubjectDescriptor}\s+){0,3}${carePetSubject}`;
+  const directCareAction =
+    String.raw`(?:brush|brushes|brushing|clean|cleans|cleaning|feed|feeds|feeding|groom|grooms|grooming|train|trains|training|walk|walks|walking|wash|washes|washing)`;
+  const takePetForWalkAction =
+    String.raw`(?:take|takes|taking|took)\s+${carePetSubjectPhrase}\s+(?:for|on)\s+(?:(?:a|the)\s+)?walk`;
+  const careRelationshipAction =
+    String.raw`(?:(?:take\s+)?(?:care|cares|caring)\s+(?:of|for)|(?:look|looks|looked|looking)\s+after)`;
+  const playCareAction = String.raw`(?:play|plays|played|playing)\s+with`;
+  const petFood = String.raw`(?:cookies?|treats?|food|snacks?)`;
+  const petWater = String.raw`(?:water|drinks?)`;
+  const petFoodWithDeterminer =
+    String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?${petFood}`;
+  const petCareConsumable =
+    String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?(?:${petFood}|${petWater})`;
+  const pettingModal =
+    String.raw`(?:can|could|will|would|should|must|may|might)`;
+  const pettingDesire =
+    String.raw`(?:like|likes|liked|love|loves|loved|want|wants|wanted|get|gets|got)`;
+  const pettingIntent =
+    String.raw`(?:(?:${pettingModal}\s+)?${pettingDesire}\s+to\s+|(?:am|are|is|was|were)\s+able\s+to\s+|(?:${pettingModal}\s+)?be\s+able\s+to\s+|${pettingModal}\s+)?`;
+  const arcadeContinuation =
+    String.raw`(?:catch|catches|catching|collect|collects|collecting|avoid|avoids|avoiding|dodge|dodges|dodging|gather|gathers|gathering|grab|grabs|grabbing|give|gives|giving)\b`;
+  const pettingActor =
+    String.raw`(?:i|you|we|they|he|she|players?|heroes?|kids?|child|children|girls?|boys?|people|persons?|zookeepers?|characters?|avatars?)`;
+  const genericPettingActor =
+    String.raw`(?!(?:a|the|my|your|their|his|her|where|game|pet|catch|catches|catching|collect|collects|collecting|avoid|avoids|avoiding|dodge|dodges|dodging|gather|gathers|gathering|grab|grabs|grabbing)\b)[a-z]+`;
+  const pettingActorSubject =
+    String.raw`(?:(?:(?:a|the|my|your|their|his|her)\s+)?${pettingActor}|(?:(?:a|the)\s+)?${genericPettingActor})`;
+  const genericActorPettingSubject =
+    String.raw`(?:(?:(?:a|the)\s+)?${genericPettingActor})`;
+  const petVerbSubject =
+    String.raw`(?:\b${pettingActorSubject}\s+${pettingIntent}(?:pets)\s+${carePetSubjectPhrase}\b|\b(?:(?:(?:a|the|my|your|their|his|her)\s+)?${pettingActor})\s+${pettingIntent}(?:pet)\s+${carePetSubjectPhrase}\b|\b${genericActorPettingSubject}\s+${pettingIntent}(?:pet)\s+${carePetSubjectPhrase}\b(?!\s+(?:(?:and|but)\s+)?${arcadeContinuation})|^(?:pet|pets)\s+${carePetSubjectPhrase}\b(?!\s+${arcadeContinuation})|\b(?:and|then|to)\s+${pettingIntent}(?:pet|pets)\s+${carePetSubjectPhrase}\b|\bpetting\s+${carePetSubjectPhrase}\b)`;
+  const careStateNeed =
+    String.raw`(?:care|feeding|grooming|washing)(?!\s+(?:packages?|machines?|kits?|tools?|items?))`;
+  const rewardCollectible =
+    String.raw`(?:stars?|coins?|gems?|points?|keys?|bones?|rings?|badges?|items?|objects?|rewards?|collectibles?|cupcakes?|paintbrushes?)`;
+  const petFoodRewardContext =
+    String.raw`(?:by\s+(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)|for\s+each\s+${rewardCollectible}\b|(?:after|if|when|whenever)\s+(?:(?:i|you|we|they|he|she|it|players?|heroes?|kids?|children|cats?|dogs?)\s+)?(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)|(?:and|but)\s+(?:(?:does\s+not|doesn't|not)\s+)?(?:avoids?|avoiding|dodges?|dodging)\b)`;
+
+  return (
+    /\b(?:pet[-\s]+care|pet[-\s]+room)\b/.test(normalizedText) ||
+    new RegExp(petVerbSubject).test(normalizedText) ||
+    new RegExp(`\\b(?:${directCareAction}|${careRelationshipAction}|${playCareAction})\\b\\s+${carePetSubjectPhrase}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${takePetForWalkAction}\\b`).test(normalizedText) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+(?:washed|groomed)|(?:needs?|needed|requires?|required)\\s+${careStateNeed})\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b(?:give|gives|giving|feed|feeds|feeding)\\b.*\\b${petCareConsumable}\\b.*\\b${carePetSubjectPhrase}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b(?:give|gives|giving)\\b.*\\b${petWater}\\b.*\\b(?:to|for)\\s+${carePetSubjectPhrase}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b(?:give|gives|giving)\\b\\s+${carePetSubjectPhrase}\\b.*\\b${petCareConsumable}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:give|gives|giving|feed|feeds|feeding)\\b\\s+(?:it|them)\\s+${petCareConsumable}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${petFoodWithDeterminer}\\b.*\\b(?:(?:are|get|gets|got)\\s+)?(?:given|fed)\\b.*\\b(?:to|for)\\s+${carePetSubjectPhrase}\\b(?!.*\\s${petFoodRewardContext})`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+)(?:given|fed)\\b.*\\b${petFoodWithDeterminer}\\b(?!.*\\s${petFoodRewardContext})`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+)(?:given|fed)\\b(?:\\s*(?:[.!?]|$)|\\s+(?:and|then|by|when|while)\\b)`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:needs?|needed|has|had|should|must|will|would)\\s+to\\s+be|(?:should|must|will|would)\\s+be)\\s+(?:fed|given)\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:needs?|needed|requires?|required)\\s+${petFoodWithDeterminer}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:gets?|got|receives?|received)\\s+${petFoodWithDeterminer}\\b(?![\\s,.;:!?]+${petFoodRewardContext})`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:gets?|got|receives?|received|needs?|needed|requires?|required)\\s+${petWater}\\b`).test(
+      normalizedText,
+    )
+  );
+}
+
 function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
   return (
     /\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b.*\bbombs?\b/.test(
@@ -2602,15 +2697,72 @@ function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
 function hasPlannerIneligibleButtonMechanicRequest(
   normalizedPrompt: string,
 ): boolean {
+  const decorativeButtonUsePattern =
+    /\b(?:use|uses|used|using)\b\s+(?:(?!(?:and|then|plus)\b)[a-z]+[-\s]+){0,3}buttons?\b\s+(?:decoratively|as\s+(?:(?:[a-z]+[-\s]+){0,2})?(?:decorations?|decorative|decoration)|for\s+(?:decorations?|decoration|decorative\s+purposes?))\b/;
+  const hasDecorativeButtonUse =
+    decorativeButtonUsePattern.test(normalizedPrompt);
+  const promptWithoutDecorativeButtonUse = normalizedPrompt
+    .replace(decorativeButtonUsePattern, "")
+    .trim();
+
+  if (
+    hasDecorativeButtonUse &&
+    promptWithoutDecorativeButtonUse.length === 0
+  ) {
+    return false;
+  }
+
+  const promptForButtonMechanic = hasDecorativeButtonUse
+    ? promptWithoutDecorativeButtonUse
+    : normalizedPrompt;
+  const buttonPhysicalAction =
+    String.raw`(?:touch|touches|touched|touching|click|clicks|clicked|clicking|press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using)`;
+  const buttonPronounAction =
+    new RegExp(
+      String.raw`\b(?:${buttonPhysicalAction}|open|opens|opening|unlock|unlocks|unlocking|trigger|triggers|triggering|toggle|toggles|toggling)\s+(?:them|it|those|these)\b|\b${buttonPhysicalAction}\s+one\b`,
+    );
+  const mechanicEffectObject =
+    String.raw`(?:coins?|gems?|items?|objects?|rewards?|stars?|points?|keys?|bridges?)`;
+  const mechanicEffectObjectWithDeterminer =
+    String.raw`(?:(?:a|an|the|one|two|three|some|more)\s+)?${mechanicEffectObject}`;
+  const mechanicTargetObject =
+    String.raw`(?:doors?|gates?|chests?|crates?|safes?|box(?:es)?|gift[-\s]+box(?:es)?|bridges?)`;
+  const pronounSubjectEffect =
+    new RegExp(
+      String.raw`\b(?:they|it|one|those|these)\s+(?:(?:add|adds|adding|award|awards|awarding|create|creates|created|creating|drop|drops|dropping|grant|grants|granting|release|releases|releasing|spawn|spawns|spawning|reveal|reveals|revealing)\s+${mechanicEffectObjectWithDeterminer}\b|(?:give|gives|giving|make|makes|making)\s+${mechanicEffectObjectWithDeterminer}\b(?!\s+(?:(?:extra\s+)?sparkle|look\s+colorful|colorful|shiny|pretty|bright|glittery)\b)|(?:create|creates|created|creating|spawn|spawns|spawning|reveal|reveals|revealing)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b|(?:make|makes|making)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b.*\b(?:appear|appears|spawn|spawns|open|opens|unlock|unlocks|reveal|reveals)\b|(?:open|opens|opening|unlock|unlocks|unlocking)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b|(?:trigger|triggers|triggering|toggle|toggles|toggling)\b)`,
+    );
+  const pronounPassiveAction =
+    /\b(?:they|it|one|those|these)\s+(?:is|are)\s+(?:touched|clicked|pressed|pushed|activated|stepped[-\s]?on|tapped|used|opened|unlocked|triggered|toggled)\b/;
+  const shorthandPassiveAction = new RegExp(
+    String.raw`\bwhen\s+(?:touched|clicked|pressed|pushed|activated|stepped[-\s]?on|tapped|used|triggered|toggled)\b.*(?:\b${mechanicEffectObjectWithDeterminer}\b.*\b(?:appear|appears|appeared|appearing|spawn|spawns|spawned|spawning|add|adds|added|adding|award|awards|awarded|awarding|give|gives|given|giving)\b|\b(?:add|adds|added|adding|award|awards|awarded|awarding|give|gives|given|giving|create|creates|created|creating|make|makes|made|making|spawn|spawns|spawned|spawning|reveal|reveals|revealed|revealing)\s+${mechanicEffectObjectWithDeterminer}\b)`,
+  );
+  const shorthandTargetAction = new RegExp(
+    String.raw`\bwhen\s+(?:touched|clicked|pressed|pushed|activated|stepped[-\s]?on|tapped|used|triggered|toggled)\b.*(?:\b${mechanicTargetObject}\b.*\b(?:open|opens|opened|opening|unlock|unlocks|unlocked|unlocking|appear|appears|appeared|appearing|spawn|spawns|spawned|spawning|(?:is|are)\s+(?:created|spawned|revealed|opened|unlocked))\b|\b(?:open|opens|opened|opening|unlock|unlocks|unlocked|unlocking|reveal|reveals|revealed|revealing|create|creates|created|creating|make|makes|made|making|spawn|spawns|spawned|spawning)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b)`,
+  );
+  const shorthandDecorativeInteraction =
+    /\bwhen\s+(?:touched|clicked|pressed|pushed|activated|stepped[-\s]?on|tapped|used|triggered|toggled)\b/;
+  const passiveButtonRewardEffect = new RegExp(
+    String.raw`\b${mechanicEffectObjectWithDeterminer}\b.*\b(?:added|awarded|created|dropped|given|granted|made|released|spawned)\b.*\b(?:by|from|with)\s+(?:(?:a|the)\s+)?buttons?\b`,
+  );
+  const buttonRewardEffect = new RegExp(
+    String.raw`\bbuttons?\b.*\b(?:add|adds|adding|award|awards|awarding|drop|drops|dropping|grant|grants|granting|release|releases|releasing)\s+${mechanicEffectObjectWithDeterminer}\b`,
+  );
+
   return (
-    /\b(?:coins?|gems?|items?|objects?|rewards?|stars?)\b.*\b(?:created|given|made|spawned)\b.*\b(?:by|from|with)\s+(?:(?:a|the)\s+)?buttons?\b/.test(
-      normalizedPrompt,
+    (hasDecorativeButtonUse &&
+      (buttonPronounAction.test(promptForButtonMechanic) ||
+        pronounSubjectEffect.test(promptForButtonMechanic) ||
+        pronounPassiveAction.test(promptForButtonMechanic) ||
+        shorthandPassiveAction.test(promptForButtonMechanic) ||
+        shorthandTargetAction.test(promptForButtonMechanic) ||
+        shorthandDecorativeInteraction.test(promptForButtonMechanic))) ||
+    passiveButtonRewardEffect.test(promptForButtonMechanic) ||
+    buttonRewardEffect.test(promptForButtonMechanic) ||
+    /\b(?:touch|touches|touched|touching|click|clicks|clicked|clicking|press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|give|gives|giving|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b.*\bbuttons?\b/.test(
+      promptForButtonMechanic,
     ) ||
-    /\b(?:press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|give|gives|giving|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b.*\bbuttons?\b/.test(
-      normalizedPrompt,
-    ) ||
-    /\bbuttons?\b.*\b(?:press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|open|opens|opening|unlock|unlocks|unlocking|create|creates|created|creating|give|gives|giving|make|makes|making|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b/.test(
-      normalizedPrompt,
+    /\bbuttons?\b.*\b(?:touch|touches|touched|touching|click|clicks|clicked|clicking|press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|open|opens|opening|unlock|unlocks|unlocking|create|creates|created|creating|drop|drops|dropping|give|gives|giving|grant|grants|granting|make|makes|making|release|releases|releasing|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b/.test(
+      promptForButtonMechanic,
     )
   );
 }

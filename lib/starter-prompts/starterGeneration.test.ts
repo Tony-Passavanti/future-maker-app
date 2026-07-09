@@ -1930,8 +1930,62 @@ describe("starter prompt deterministic generation", () => {
       "make a cozy blanket game with glitter buttons",
       "create a cozy blanket game with glitter buttons",
       "can you put together a cozy blanket game with glitter buttons",
+      "make a game that uses glitter buttons as decorations",
+      "make a game that uses glitter buttons decoratively",
+      "make a game that uses glitter buttons as room decorations",
+      "make a game that uses glitter buttons for decoration",
+      "make a game that uses glitter buttons for decorative purposes",
+      "make a game where a cat collects treats and avoids rocks",
+      "make a game where a cat collects paintbrushes and avoids rocks",
+      "make a game where a dog takes a jungle walk and collects stars",
+      "make a game where a puppy gives points for each star",
+      "make a game where a dog catches food and gives points",
+      "make a game where treats are given when a cat catches stars",
+      "make a game where my pet cat catches stars",
+      "make a game where my pet dog collects coins and avoids rocks",
+      "make a game where cute pet cats collect stars",
+      "make a game where magic pet dogs catch bones",
+      "make a game where I collect pet cats and avoid dogs",
+      "make a game where a cat gets treats and avoids rocks",
+      "make a game where a cat gets treats, and avoids rocks",
+      "make a game where a cat gets treats but dodges rocks",
+      "make a game where a dog avoids washing machines and collects stars",
+      "make a game where my pet cat collects care packages and avoids rocks",
+      "make a game where my pet cat needs care packages and avoids rocks",
+      "make a game where a puppy needs washing machines to fix a robot",
+      "make a game where washing machines fall while a dog dodges them",
+      "make a game where grooming kits fall while a dog dodges them",
+      "make a game where washing-machine hazards fall while a dog dodges them",
+      "make a game where a cat gets treats by catching stars",
+      "make a game where a cat receives treats for each star",
+      "make a game where a cat gets treats when catching stars",
+      "make a game where a cat gets treats when it catches stars",
+      "make a game where a cat receives treats when she collects stars",
+      "make a game where a cat receives treats, whenever it catches stars",
+      "make a game where a cat gets treats after catching stars",
+      "make a game where a cat gets treats whenever it catches stars",
+      "make a game where a cat gets treats if it catches stars",
+      "make a game where a cat is given treats when it catches stars",
+      "make a game where treats are given to a cat when it catches stars",
+      "make a game where a fluffy cat receives treats for each star",
+      "make a game where a sleepy dog gets treats when it catches stars",
+      "make a game that uses glitter buttons as decorations and creates one small scene",
+      "make a game that uses glitter buttons as decorations and make one cozy room",
+      "make a game that uses glitter buttons as decorations and make it a cozy room",
+      "make a game that uses glitter buttons as decorations and they make the room cozy",
+      "make a game that uses glitter buttons as decorations and it gives the scene sparkle",
+      "make a game that uses glitter buttons as decorations and they add sparkle to the room",
+      "make a game that uses glitter buttons as decorations and they open up the room with color",
+      "make a game that uses glitter buttons as decorations and they make a door colorful",
+      "make a game that uses glitter buttons as decorations and they make the stars colorful",
+      "make a game that uses glitter buttons as decorations and they make items colorful",
+      "make a game that uses glitter buttons as decorations and they give stars sparkle",
+      "make a game that uses glitter buttons as decorations and they give stars extra sparkle",
+      "make a game that uses glitter buttons as decorations and they release extra sparkle",
+      "make a game that uses glitter buttons as decorations and they make the stars look colorful",
       "make a game where a treasure hunter grabs gems in a cave",
       "make a game where a robot aims to collect gems in a cave",
+      "make a game where pet cat catches stars",
     ];
 
     for (const prompt of prompts) {
@@ -1992,6 +2046,134 @@ describe("starter prompt deterministic generation", () => {
       "make a game where a button creates coins",
       "make a game where coins are created by a button",
       "make a game where coins are created by the button",
+      "make a game where I feed a puppy cookies",
+      "make a game where I give treats to a puppy",
+      "make a game where I give a puppy treats",
+      "make a game where I give the dog food",
+      "make a dog game where I give it treats",
+      "make a game where a puppy follows you and you feed it cookies",
+      "make a game where cats follow you and you feed them treats",
+      "make a game where I pet my cat",
+      "make a game where I pet cats",
+      "make a game where I can pet cats",
+      "make a game where the player can pet the dog",
+      "make a game where kids can pet cats",
+      "make a game where children can pet cats",
+      "make a game where I want to pet cats",
+      "make a game where I would like to pet cats",
+      "make a game where kids get to pet dogs",
+      "make a game where kids will get to pet cats",
+      "make a game where kids can get to pet cats",
+      "make a game where kids are able to pet cats",
+      "make a game where kids might want to pet cats",
+      "make a game where kids would love to pet cats",
+      "make a game where I collect stars and pet cats",
+      "make a game where I collect stars then pet dogs",
+      "make a game where I collect stars to pet my cat",
+      "make a game where a girl pets cats",
+      "make a game where a zookeeper pets dogs",
+      "make a game where my character pets a dog",
+      "make a game where the child can pet cats",
+      "make a game where a child pets cats",
+      "make a game where a farmer pets dogs",
+      "make a game where farmer pets dogs",
+      "make a game where a cat gets treats",
+      "make a game where a cat gets a treat",
+      "make a game where a puppy needs food",
+      "make a game where a puppy needs some food",
+      "make a game where a cat receives treats",
+      "make a game where a cat receives a treat",
+      "make a game where a puppy needs food when hungry",
+      "make a game where a puppy needs food and does not get hungry",
+      "make a game where a cat gets treats when hungry",
+      "make a game where a puppy needs food and avoids rocks",
+      "make a game where a puppy requires treats and dodges rocks",
+      "make a game where a dog is fed",
+      "make a game where a puppy gets fed",
+      "make a game where a puppy gets fed by the player",
+      "make a game where a puppy needs to be fed",
+      "make a game where a dog has to be fed",
+      "make a game where a dog should be fed",
+      "make a game where a puppy gets fed then collects stars",
+      "make a game where a dog is fed and catches stars",
+      "make a game where I feed my pet treats",
+      "make a game where I take care of my pet",
+      "make a game where I look after my puppy",
+      "make a game where I look after my pet",
+      "make a game where I brush my dog",
+      "make a game where I clean my cat cage",
+      "make a game where I walk my dog",
+      "make a game where I take my dog for a walk",
+      "make a game where I take the sleepy cat on a walk",
+      "make a game where I play with my pet",
+      "make a game where I train my dog",
+      "make a game where I give water to my pet",
+      "make a game where I give my pet water",
+      "make a game where a puppy needs water",
+      "make a game where a dog receives water",
+      "make a game where treats are given to a puppy",
+      "make a game where cookies are fed to a puppy",
+      "make a game where a puppy is fed cookies",
+      "make a game where a puppy gets fed cookies",
+      "make a game where a puppy got given treats",
+      "make a game where I feed a hungry puppy cookies",
+      "make a game where I walk the fluffy dog",
+      "make a game where I take care of a tiny bunny",
+      "make a game where I pet the sleepy cat",
+      "make a game where a fluffy dog needs to be fed",
+      "make a game where treats are given to a sleepy cat",
+      "make a game where a hungry puppy is fed cookies",
+      "make a game where I give a fluffy dog water",
+      "make a game where a hungry puppy needs food for each level",
+      "make a game where a tiny bunny receives treats for each day",
+      "make a pet care room where I feed a puppy",
+      "make a game that uses glitter buttons as decorations and press them",
+      "make a game that uses glitter buttons as decorations and tap them for coins",
+      "make a game that uses glitter buttons as decorations, press them",
+      "make a game that uses glitter buttons as decorations so pressing them spawns coins",
+      "make a game that uses glitter buttons as decorations so they spawn coins",
+      "make a game that uses glitter buttons as decorations and they create stars",
+      "make a game that uses glitter buttons as decorations plus it gives coins",
+      "make a game that uses glitter buttons as decorations and they add coins",
+      "make a game that uses glitter buttons as decorations and they award points",
+      "make a game that uses glitter buttons as decorations and they open a chest",
+      "make a game that uses glitter buttons as decorations and it unlocks a crate",
+      "make a game that uses glitter buttons as decorations so pressing one spawns coins",
+      "make a game that uses glitter buttons as decorations and tapping those gives stars",
+      "make a game that uses glitter buttons as decorations plus these reveal gems",
+      "make a game that uses glitter buttons as decorations so coins appear when they are pressed",
+      "make a game that uses glitter buttons as decorations so rewards appear when it is tapped",
+      "make a game that uses glitter buttons as decorations and when pressed, coins appear",
+      "make a game that uses glitter buttons as decorations and when tapped, rewards appear",
+      "make a game that uses glitter buttons as decorations and when pressed, a door opens",
+      "make a game that uses glitter buttons as decorations and when tapped, a chest unlocks",
+      "make a game that uses glitter buttons as decorations and they create a chest",
+      "make a game that uses glitter buttons as decorations and when pressed, a door appears",
+      "make a game that uses glitter buttons as decorations and click them for coins",
+      "make a game that uses glitter buttons as decorations and when clicked, coins appear",
+      "make a game that uses glitter buttons as decorations and when pressed, add coins",
+      "make a game that uses glitter buttons as decorations and when tapped, award points",
+      "make a game that uses glitter buttons as decorations and when pressed, open a door",
+      "make a game that uses glitter buttons as decorations and when tapped, unlock a chest",
+      "make a game that uses glitter buttons as decorations and when clicked, reveal a gift box",
+      "make a game that uses glitter buttons as decorations and when clicked, treasure appears",
+      "make a game that uses glitter buttons as decorations and when pressed, cupcakes appear",
+      "make a game that uses glitter buttons as decorations and when tapped, music plays",
+      "make a game where I click buttons to get coins",
+      "make a game where I touch buttons to get coins",
+      "make a game that uses glitter buttons as decorations and touch them for coins",
+      "make a game that uses glitter buttons as decorations and when touched, coins appear",
+      "make a game where a button adds coins",
+      "make a game where a button awards points",
+      "make a game where coins are added by a button",
+      "make a game where points are awarded by a button",
+      "make a game where a button drops coins",
+      "make a game where a button releases stars",
+      "make a game where a button grants points",
+      "make a game where a button adds one coin",
+      "make a game where a button awards one point",
+      "make a game that uses glitter buttons as decorations and they grant points",
+      "make a game that uses glitter buttons as decorations and they add one coin",
       "make a game where a lever opens a door",
       "make a game where a wizard casts a spell to open a door",
       "make a game where a robot enters a code to open a door",
@@ -2959,6 +3141,264 @@ describe("starter prompt deterministic generation", () => {
         "Create a cozy blanket game with glitter buttons.",
       ),
     ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Use glitter buttons decoratively."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as room decorations.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Use glitter buttons for decoration."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons for decorative purposes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat collects treats and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat collects paintbrushes and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A dog takes a jungle walk and collects stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy gives points for each star.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A dog catches food and gives points.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Treats are given when a cat catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("My pet cat catches stars."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "My pet dog collects coins and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Cute pet cats collect stars."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Magic pet dogs catch bones."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "I collect pet cats and avoid dogs.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats, and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats but dodges rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A dog avoids washing machines and collects stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "My pet cat collects care packages and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "My pet cat needs care packages and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy needs washing machines to fix a robot.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Washing machines fall while a dog dodges them.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Grooming kits fall while a dog dodges them.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Washing-machine hazards fall while a dog dodges them.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats by catching stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat receives treats for each star.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats when catching stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats when it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat receives treats when she collects stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat receives treats, whenever it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats after catching stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats whenever it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats if it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat is given treats when it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Treats are given to a cat when it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A fluffy cat receives treats for each star.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A sleepy dog gets treats when it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and create one small scene.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and make one cozy room.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and make it a cozy room.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they make the room cozy.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and it gives the scene sparkle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they add sparkle to the room.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they open up the room with color.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they make a door colorful.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they make the stars colorful.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they make items colorful.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they give stars sparkle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they give stars extra sparkle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they release extra sparkle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they make the stars look colorful.",
+      ),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Pet cat catches stars.")).toBe(
+      true,
+    );
     expect(isStarterPlannerOutputPolicySafeText("A button gives coins.")).toBe(
       false,
     );
@@ -2979,6 +3419,470 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Coins appear when a button is stepped on.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Feed a puppy cookies.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Give treats to a puppy.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Give a puppy treats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Give the dog food.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A dog follows me and I give it treats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy follows you and you feed it cookies.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Cats follow you and you feed them treats.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Pet my cat.")).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Pet cats.")).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("The player can pet cats.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("The player can pet the dog."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Kids can pet cats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Children can pet cats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("I want to pet cats.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("I would like to pet cats."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Kids get to pet dogs.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Kids will get to pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Kids can get to pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Kids are able to pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Kids might want to pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Kids would love to pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars then pet dogs."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars to pet my cat."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A girl pets cats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A zookeeper pets dogs.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("My character pets a dog."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("The child can pet cats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A child pets cats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A farmer pets dogs.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Farmer pets dogs.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A cat gets treats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A cat gets a treat.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A puppy needs food.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A puppy needs some food.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A cat receives treats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A cat receives a treat.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy needs food when hungry."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy needs food and does not get hungry.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A cat gets treats when hungry."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy needs food and avoids rocks.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy requires treats and dodges rocks.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A dog is fed.")).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A puppy gets fed.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy gets fed by the player."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy needs to be fed."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A dog has to be fed.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A dog should be fed.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy gets fed then collects stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A dog is fed and catches stars."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Feed my pet treats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Take care of my pet.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Look after my puppy.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Look after my pet.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("I brush my dog.")).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("I clean my cat cage.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("I walk my dog.")).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("I take my dog for a walk."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "I take the sleepy cat on a walk.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("I play with my pet.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("I train my dog.")).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("I give water to my pet."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("I give my pet water.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A puppy needs water.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A dog receives water.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Treats are given to a puppy."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Cookies are fed to a puppy."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy is fed cookies."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy gets fed cookies."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy got given treats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Feed a hungry puppy cookies."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("I walk the fluffy dog.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("I take care of a tiny bunny."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("I pet the sleepy cat.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A fluffy dog needs to be fed."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Treats are given to a sleepy cat."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A hungry puppy is fed cookies."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("I give a fluffy dog water."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A hungry puppy needs food for each level.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A tiny bunny receives treats for each day.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Make a friendly pet room where you care for a puppy.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and press them.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and tap them for coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations, press them.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations so pressing them spawns coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations so they spawn coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they create stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations plus it gives coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they add coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they award points.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they open a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and it unlocks a crate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations so pressing one spawns coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and tapping those gives stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations plus these reveal gems.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations so coins appear when they are pressed.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations so rewards appear when it is tapped.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, coins appear.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when tapped, rewards appear.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, a door opens.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when tapped, a chest unlocks.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they create a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, a door appears.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and click them for coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when clicked, coins appear.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, add coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when tapped, award points.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, open a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when tapped, unlock a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when clicked, reveal a gift box.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when clicked, treasure appears.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, cupcakes appear.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when tapped, music plays.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Click buttons to get coins.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Touch buttons to get coins.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and touch them for coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when touched, coins appear.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A button adds coins.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A button awards points.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Coins are added by a button."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Points are awarded by a button."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A button drops coins.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button releases stars."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A button grants points.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A button adds one coin.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button awards one point."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they grant points.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they add one coin.",
       ),
     ).toBe(false);
     expect(
