@@ -230,6 +230,8 @@ and unsupported safe deterministic misses still do not call the planner.
   literal code/password/keypad door output and spell-triggered door output
   remain blocked. A later passive trigger follow-up also blocked "opened by a
   button" and "unlocked by a switch" wording.
+- [x] (2026-07-10) PR A GitHub reviewer follow-up blocked start/turn-on button
+  audio wording and bare `by/with magic` door-trigger wording.
 - [ ] PR A: Finish only the current safe-enough guardrail work on
   `fix/starter-planner-routing`, then merge it into
   `feat/llm-interpreted-creation` without accepting more broad semantic regex
@@ -1573,3 +1575,11 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on
   `gate is opened by a button` source/output wording before the trigger-door
   helper included passive `opened`/`unlocked` forms, then passed with 45 tests.
+- 2026-07-10 / Codex: Recorded PR A GitHub reviewer follow-up for start-style
+  button audio and prepositional magic door triggers. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on
+  `button starts music` source/output wording before the button-audio helper
+  included start/turn-on verbs and the trigger-door helper included `by/with
+  magic` forms. Local review then caught the false-positive risk for `magic
+  key` wording; focused testing failed until the magic preposition guard
+  excluded `magic key` from bare magic triggers, then passed with 45 tests.

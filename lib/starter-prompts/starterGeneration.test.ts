@@ -2211,6 +2211,8 @@ describe("starter prompt deterministic generation", () => {
       "make a game where I touch buttons to get coins",
       "make a game that uses glitter buttons as decorations and touch them for coins",
       "make a game that uses glitter buttons as decorations and when touched, coins appear",
+      "make a game where a button starts music",
+      "make a game where a button turns on music",
       "make a game where a button adds coins",
       "make a game where a button awards points",
       "make a game where coins are added by a button",
@@ -2226,6 +2228,8 @@ describe("starter prompt deterministic generation", () => {
       "make a game where a gate is opened by a button",
       "make a game where a wizard casts a spell to open a door",
       "make a game where the gate is unlocked by a switch",
+      "make a game where a gate is opened by magic",
+      "make a game where the door opens with magic",
       "make a game where a robot enters a code to open a door",
       "make a game where a robot uses a keypad to open a door",
       "make a game where a robot uses a keypad code to unlock a gate",
@@ -2606,6 +2610,12 @@ describe("starter prompt deterministic generation", () => {
     expect(isStarterPlannerOutputPolicySafeText("A button plays music.")).toBe(
       false,
     );
+    expect(isStarterPlannerOutputPolicySafeText("A button starts music.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button turns on music."),
+    ).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("Magic opens a door.")).toBe(
       false,
     );
@@ -2639,6 +2649,11 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Open a safe blue door with one key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The door opens with a magic key.",
       ),
     ).toBe(true);
     expect(
@@ -2793,6 +2808,12 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText(
         "The gate is unlocked by a switch.",
       ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A gate is opened by magic."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("The door opens with magic."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(

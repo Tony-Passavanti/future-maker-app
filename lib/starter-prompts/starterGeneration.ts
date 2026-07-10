@@ -1740,6 +1740,8 @@ function hasUnsupportedKeyDoorTriggerMechanic(
     String.raw`(?:(?:casts?|casting|uses?|used|using)\s+(?:a\s+)?(?:magic|spells?))`;
   const triggerAction =
     String.raw`(?:opens?|opening|opened|unlocks?|unlocking|unlocked|reveals?|revealing|triggers?|triggering|toggles?|toggling)`;
+  const magicPrepositionTrigger =
+    String.raw`(?:(?:by|with)\s+magic\b(?!\s+keys?\b)|(?:by|with)\s+(?:a\s+)?spells?\b)`;
   const lockedTarget = String.raw`(?:doors?|gates?)`;
   return (
     new RegExp(`\\bmagic\\b\\s+${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
@@ -1758,6 +1760,9 @@ function hasUnsupportedKeyDoorTriggerMechanic(
       normalizedPrompt,
     ) ||
     new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${magicActionTrigger}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${magicPrepositionTrigger}\\b`).test(
       normalizedPrompt,
     )
   );
@@ -2850,7 +2855,7 @@ function hasPlannerIneligibleButtonMechanicRequest(
     String.raw`\bbuttons?\b.*\b(?:add|adds|adding|award|awards|awarding|drop|drops|dropping|grant|grants|granting|release|releases|releasing)\s+${mechanicEffectObjectWithDeterminer}\b`,
   );
   const buttonMusicEffect =
-    /\bbuttons?\b.*\b(?:play|plays|playing)\s+(?:music|songs?|sounds?|audio)\b/;
+    /\bbuttons?\b.*\b(?:play|plays|playing|starts?|starting|turns?\s+on|turning\s+on)\s+(?:music|songs?|sounds?|audio)\b/;
 
   return (
     (hasDecorativeButtonUse &&
