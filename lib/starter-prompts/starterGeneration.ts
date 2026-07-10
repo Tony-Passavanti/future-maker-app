@@ -456,6 +456,18 @@ export function isStarterPlannerOutputPolicySafeText(
   );
 }
 
+export function isStarterPlannerOutputAggregatePolicySafeText(
+  value: string,
+): boolean {
+  const normalizedText = normalizePrompt(value);
+  return (
+    !hasPlannerIneligibleCombatRequest(normalizedText) &&
+    !hasPlannerIneligibleButtonMechanicRequest(normalizedText) &&
+    !hasUnsupportedCodePasswordDoorMechanic(normalizedText) &&
+    !hasUnsupportedPetCareScope(normalizedText)
+  );
+}
+
 function buildPixiStarterDocument({
   gameName,
   plan,

@@ -899,6 +899,211 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test("accepts key-door planner output with repeated one-key boilerplate across fields", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const { STARTER_PLANNER_TOOL_NAME } = await import(
+      "@/lib/starter-prompts/plannerAnthropic"
+    );
+    const prompt = "make a game where I decorate colorful doors and find a key";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    promptId: "ai-one-key-door",
+                    sourcePrompt: prompt,
+                    ageBand: "11-13",
+                    supportLevel: "supported_now",
+                    safetyDisposition: "allowed",
+                    intentFrame: {
+                      ageBand: "11-13",
+                      primaryCategory: "story-adventure-rpg",
+                      secondaryFacets: ["puzzle-logic"],
+                      theme: "one key castle puzzle",
+                      playerRole: "explorer",
+                      environment: "castle room",
+                      mechanics: [
+                        "Find one visible key",
+                        "Open one locked gate",
+                      ],
+                      objective: "Find the key to open the door.",
+                      requestedAssets: [
+                        "explorer",
+                        "visible key",
+                        "locked gate",
+                      ],
+                      socialOrPersistenceRequests: [],
+                      safetyNotes: [],
+                      constraints: [
+                        "Create one small single-player key-door story-puzzle scene.",
+                        "Use one visible key pickup and one locked gate goal.",
+                      ],
+                      contradictions: [],
+                    },
+                    templateId: "pixi-key-door-story-puzzle",
+                    capabilityIds: [
+                      "pixi-basic-interaction",
+                      "pixi-basic-movement",
+                      "pixi-bundled-asset-library",
+                      "pixi-key-door-story-puzzle",
+                      "pixi-top-down-adventure-shell",
+                    ],
+                    childFacingSummary:
+                      "I can make this as a small key-door puzzle with one visible key.",
+                    deferredRequests: [],
+                    blockedReasons: [],
+                  },
+                  childFacingSummary:
+                    "I can make this as a small key-door puzzle with one visible key.",
+                  proposal: {
+                    recommendedGameName: "Key Gate Quest",
+                    customizations: {
+                      entityLabels: {
+                        player: "Explorer",
+                        questItem: "Visible Key",
+                        goal: "Locked Gate",
+                        scene: "Castle Room",
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "plan_ready",
+      message: null,
+      classification: null,
+      plan: expect.objectContaining({
+        classification: expect.objectContaining({
+          templateId: "pixi-key-door-story-puzzle",
+        }),
+        origin: "ai",
+        recommendedGameName: "Key Gate Quest",
+        starterPrompt: prompt,
+        token: expect.any(String),
+      }),
+      submissionId: 1,
+    });
+  });
+
+  test("declines keypad door output split across planner fields", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const { STARTER_PLANNER_TOOL_NAME } = await import(
+      "@/lib/starter-prompts/plannerAnthropic"
+    );
+    const prompt = "make a game where I decorate colorful doors and find a key";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    promptId: "ai-split-keypad-door",
+                    sourcePrompt: prompt,
+                    ageBand: "11-13",
+                    supportLevel: "supported_now",
+                    safetyDisposition: "allowed",
+                    intentFrame: {
+                      ageBand: "11-13",
+                      primaryCategory: "story-adventure-rpg",
+                      secondaryFacets: ["puzzle-logic"],
+                      theme: "keypad castle puzzle",
+                      playerRole: "explorer",
+                      environment: "castle room",
+                      mechanics: ["Use a keypad", "Open the door"],
+                      objective: "Reach the exit.",
+                      requestedAssets: ["explorer", "keypad", "door"],
+                      socialOrPersistenceRequests: [],
+                      safetyNotes: [],
+                      constraints: [
+                        "Create one small single-player key-door story-puzzle scene.",
+                      ],
+                      contradictions: [],
+                    },
+                    templateId: "pixi-key-door-story-puzzle",
+                    capabilityIds: [
+                      "pixi-basic-interaction",
+                      "pixi-basic-movement",
+                      "pixi-bundled-asset-library",
+                      "pixi-key-door-story-puzzle",
+                      "pixi-top-down-adventure-shell",
+                    ],
+                    childFacingSummary:
+                      "I can make this as a small door puzzle.",
+                    deferredRequests: [],
+                    blockedReasons: [],
+                  },
+                  childFacingSummary: "I can make this as a small door puzzle.",
+                  proposal: {
+                    recommendedGameName: "Keypad Door Quest",
+                    customizations: {
+                      entityLabels: {
+                        player: "Explorer",
+                        goal: "Door",
+                        scene: "Castle Room",
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+  });
+
   test("declines safety-sensitive text from a syntactically valid planner response", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");

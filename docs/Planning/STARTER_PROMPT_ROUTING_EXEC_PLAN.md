@@ -224,6 +224,10 @@ and unsupported safe deterministic misses still do not call the planner.
 - [x] (2026-07-09) Plan updated to stop treating PR A as an open-ended semantic
   regex project and to slot structured LLM/capability classification as the
   next implementation PR.
+- [x] (2026-07-09) PR A GitHub reviewer follow-up made aggregate AI planner
+  output validation composition-only, so valid one-key key-door boilerplate is
+  not rejected merely because safe fields repeat "key", while split-field
+  literal code/password/keypad door output remains blocked.
 - [ ] PR A: Finish only the current safe-enough guardrail work on
   `fix/starter-planner-routing`, then merge it into
   `feat/llm-interpreted-creation` without accepting more broad semantic regex
@@ -915,11 +919,12 @@ merging to `main`.
   and the door opens" clause order.
   Date/Author: 2026-07-09 / Codex.
 
-- Decision: Validate AI planner text both per-field and as one aggregate policy
-  string.
+- Decision: Validate AI planner text per-field and with a separate aggregate
+  composition policy string.
   Rationale: Per-field checks catch unsafe or unsupported text wherever it
-  appears, while the aggregate check catches unsupported combinations split
-  across mechanics, requested assets, summaries, labels, or constraints.
+  appears. The aggregate check catches unsupported combinations split across
+  mechanics, requested assets, summaries, labels, or constraints without
+  re-running every per-field regex over unrelated safe boilerplate.
   Date/Author: 2026-07-09 / Codex.
 
 - Decision: Treat `balanced` as ordinary descriptive text unless it is tied to
@@ -1547,3 +1552,13 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   safe-enough guardrail, the old PR B deterministic-regex broadening slice is
   superseded, and the next implementation PR is now structured
   LLM/capability classification with pure capability validation.
+- 2026-07-09 / Codex: Recorded PR A GitHub reviewer follow-up for aggregate
+  output validation overcounting valid one-key key-door boilerplate. Focused
+  `npm test -- "app/(app)/my-games/actions.unit.test.ts"` first failed because
+  the deterministic key-door starter claimed the prompt, then failed as intended
+  with `needs_new_prompt` for a planner-eligible safe key-door-adjacent prompt.
+  The first local review found that the aggregate helper still needed a narrow
+  split-field literal code/password/keypad door guard; a second red test failed
+  with `plan_ready` for `Use a keypad` plus `Open the door` split across planner
+  fields. The fix split aggregate validation into a composition-only helper with
+  that literal door guard; the action test then passed with 22 tests.
