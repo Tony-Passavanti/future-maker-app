@@ -2043,6 +2043,7 @@ describe("starter prompt deterministic generation", () => {
       "make a game where i collect stars and avoid rocks while shooting bubbles",
       "make a game where a ship shoots bubbles at asteroids and collects stars",
       "make a game where a ship shoots bubbles at asteroids and picks up stars",
+      "make a game where a ship shoots bubbles at asteroids with star pickups",
       "make a game where a ship shoots the bubbles at asteroids and collects stars",
       "make a game where I collect coins and shoot stars at asteroids",
       "make a game where I collect coins and shoot the stars at asteroids",
@@ -2224,6 +2225,8 @@ describe("starter prompt deterministic generation", () => {
       "make a game where a lever opens a door",
       "make a game where a wizard casts a spell to open a door",
       "make a game where a robot enters a code to open a door",
+      "make a game where a robot uses a keypad to open a door",
+      "make a game where a robot uses a keypad code to unlock a gate",
       "make a game where the door opens with a code",
       "make a game where a door requires a code",
       "make a game where a gate needs a password",
@@ -2437,6 +2440,16 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Shoot bubbles at asteroids and pick up stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Shoot bubbles at asteroids with star pickups.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Shoot bubbles at asteroids. Star pickups.",
       ),
     ).toBe(false);
     expect(
@@ -2767,6 +2780,14 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText("Enter a code to open a door."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Use a keypad to open a door."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use a keypad code to unlock a gate.",
+      ),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(

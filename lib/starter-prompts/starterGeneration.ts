@@ -1674,7 +1674,7 @@ function hasUnsupportedCodePasswordDoorMechanic(
   normalizedPrompt: string,
 ): boolean {
   const codeSecret =
-    String.raw`(?:codes?|combinations?|passcodes?|passwords?|pins?)`;
+    String.raw`(?:codes?|combinations?|keypads?|keypad[-\s]+codes?|passcodes?|passwords?|pins?)`;
   const entryAction =
     String.raw`(?:enter|enters|entering|input|inputs|inputting|type|types|typing|use|uses|using)`;
   const doorAction = String.raw`(?:opens?|opening|unlocks?|unlocking)`;
@@ -2730,6 +2730,8 @@ function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
     /\b(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|gets?|getting|pick|picks|picking|picked)\s*(?:up)?\b/;
   const avoidanceAction =
     /\b(?:avoid|avoids|avoiding|dodge|dodges|dodging)\b/;
+  const collectionNoun =
+    /\b(?:(?:stars?|coins?|gems?|items?|rewards?|treasures?|bonuses?|collectibles?)\s+)?(?:pickups?|pick[-\s]+ups?|collectibles?)\b/;
   const projectilePolicyText = normalizedPrompt
     .replace(
       /\bshooting\s+stars?\s+(?:at\s+night|in\s+(?:the\s+)?sky|overhead)\b/g,
@@ -2773,7 +2775,8 @@ function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
     /\bbombs?\b.*\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b/.test(
       normalizedPrompt,
     ) ||
-    (collectionAction.test(normalizedPrompt) &&
+    ((collectionAction.test(normalizedPrompt) ||
+      collectionNoun.test(normalizedPrompt)) &&
       projectileAction.test(projectilePolicyText)) ||
     (avoidanceAction.test(normalizedPrompt) &&
       projectileAction.test(projectilePolicyText))

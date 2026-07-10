@@ -26,15 +26,19 @@ while avoiding or dodging bad things. The split between
 `pixi-catch-avoid-arcade` and `pixi-dodge-collect-arcade` is an implementation
 detail, not language the child should have to know.
 
-After this plan, deterministic regex classification remains a fast path, but it
-is no longer the last word for safe prompts. The app first runs the existing
-safety filter. If the prompt is blocked for safety, it never reaches the AI
-planner. If the prompt is safe and the deterministic parser recognizes it, the
-app shows a deterministic plan card as it does today. If the prompt is safe but
-the deterministic parser misses it, the prompt remains eligible for the
-consent-gated AI planner unless it asks for product scope the planner must not
-handle, such as online play, purchases, social features, protected IP cloning,
-or broad unsupported mechanics.
+After this plan, deterministic starter creation remains a fast path for prompt
+families it already understands, but semantic game-design interpretation moves
+out of regex gates. The app first runs the existing safety filter. If the prompt
+is blocked for safety, it never reaches a generative model. If the prompt is
+safe and the deterministic parser recognizes it, the app shows a deterministic
+plan card as it does today. If the prompt is safe but the deterministic parser
+misses it, the app should use a consent-gated structured LLM classifier to
+interpret intent and required capabilities, then validate that structured
+classification against the starter builders the app actually has. Regex remains
+appropriate for literal hard blockers such as purchases, online accounts, and
+protected-IP clone names, but it should not keep trying to understand ambiguous
+phrases such as `balanced`, `fire`, `shooting stars`, `party`, `pickup`, or
+`dodge`.
 
 Observable outcome: on `/my-games`, a parent/child with active `ai_logging`
 consent types the rocket/stars/asteroids prompt above. The modal shows a plan
@@ -214,20 +218,31 @@ and unsupported safe deterministic misses still do not call the planner.
 - [x] (2026-07-09) PR A local reviewer follow-up blocked direct target nouns
   such as "shoot asteroids" and descriptor-bearing balancing phrases such as
   "balance red balls".
-- [ ] PR A: Open, review, and merge `fix/starter-planner-routing` into
-  `feat/llm-interpreted-creation`.
-- [ ] PR B: Broaden deterministic arcade phrase support and add planner contract
-  coverage for arcade routing.
+- [x] (2026-07-09) PR A GitHub reviewer follow-up treated pickup/collectible
+  nouns as collection in shooter-mix policy and blocked keypad/keypad-code door
+  triggers.
+- [x] (2026-07-09) Plan updated to stop treating PR A as an open-ended semantic
+  regex project and to slot structured LLM/capability classification as the
+  next implementation PR.
+- [ ] PR A: Finish only the current safe-enough guardrail work on
+  `fix/starter-planner-routing`, then merge it into
+  `feat/llm-interpreted-creation` without accepting more broad semantic regex
+  expansion as in-scope.
+- [ ] PR B: Replace semantic regex gating for safe deterministic misses with a
+  structured LLM classifier plus capability validation.
 - [ ] PR C: Update product documentation and this ExecPlan after implementation.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
 ## Parallelization Plan
 
-This initiative is mostly serial because the first PR changes the routing policy
-that later slices rely on, and the second PR changes shared classifier tests and
-starter prompt code. Do not run the implementation slices in parallel unless a
-coordinator updates this section with disjoint file ownership after PR A lands.
+This initiative is serial. PR A changes the currently open routing policy and
+must land before the replacement architecture can be wired safely. PR B then
+replaces semantic regex gating with structured LLM/capability classification in
+the same shared starter-prompt files. PR C closes documentation after the
+combined behavior is known. Do not run these slices in parallel unless a
+coordinator rewrites this plan with disjoint file ownership; the current shared
+files make parallel work more expensive than useful.
 
 The target base branch and PR base for all implementation slices is
 `feat/llm-interpreted-creation` while the LLM-interpreted creation integration
@@ -263,34 +278,41 @@ before coding.
     then `npm run verify`
   Working features update: deferred to PR C
 
-- Slice B1: Broaden deterministic arcade classification for natural
-  catch/dodge wording
+- Slice B1: Add structured starter capability classification contracts
   Status: serial
   Depends on: PR A merged
   Parallel with: none
-  Branch: `feat/arcade-starter-prompt-coverage`
+  Branch: `feat/starter-capability-classifier`
   Target base / PR base: `feat/llm-interpreted-creation`
   Owns: `lib/starter-prompts/starterGeneration.ts`,
-    `lib/starter-prompts/starterGeneration.test.ts`
+    `lib/starter-prompts/starterGeneration.test.ts`,
+    `lib/starter-prompts/plannerAnthropic.ts`,
+    `lib/starter-prompts/plannerAnthropic.test.ts`,
+    new `lib/starter-prompts/*capability*.ts` files if introduced
   Avoids: app actions, token signing, consent, logging, migrations
-  Shared-risk locks: starter prompt regex parser behavior
+  Shared-risk locks: starter prompt routing policy and planner output contract
   Validation: `npm test -- lib/starter-prompts/starterGeneration.test.ts`,
+    `npm test -- lib/starter-prompts/plannerAnthropic.test.ts`,
     then `npm run verify`
   Working features update: deferred to PR C
 
-- Slice B2: Cover AI planner arcade routing for safe ambiguous arcade prompts
+- Slice B2: Route safe semantic misses through the structured classifier
   Status: serial, same PR as B1 unless B1 grows too large
   Depends on: B1
   Parallel with: none
-  Branch: `feat/arcade-starter-prompt-coverage`
+  Branch: `feat/starter-capability-classifier`
   Target base / PR base: `feat/llm-interpreted-creation`
-  Owns: `lib/starter-prompts/plannerAnthropic.test.ts`,
+  Owns: `lib/starter-prompts/starterGeneration.ts`,
+    `lib/starter-prompts/starterGeneration.test.ts`,
     `lib/starter-prompts/plannerAnthropic.ts`,
+    `lib/starter-prompts/plannerAnthropic.test.ts`,
     `app/(app)/my-games/actions.unit.test.ts` only if action-level coverage is
     needed
   Avoids: UI and database schema
-  Shared-risk locks: planner output contract and fake planner fixtures
+  Shared-risk locks: planner fallback eligibility, capability validation, and
+    fake planner fixtures
   Validation: `npm test -- lib/starter-prompts/plannerAnthropic.test.ts`,
+    `npm test -- lib/starter-prompts/starterGeneration.test.ts`,
     `npm test -- "app/(app)/my-games/actions.unit.test.ts"` if touched, then
     `npm run verify`
   Working features update: deferred to PR C
@@ -757,6 +779,29 @@ merging to `main`.
   `at...` wording, while "balance red balls" and "balance colorful blocks"
   stayed eligible until balancing object modifiers were bounded and local.
 
+- Observation: Collection in a shooter mix can be expressed with pickup nouns,
+  not only collection verbs.
+  Evidence: GitHub reviewer regressions showed "a ship shoots bubbles at
+  asteroids with star pickups" and aggregate planner text such as "Shoot
+  bubbles at asteroids. Star pickups." stayed eligible because no collection
+  verb appeared.
+
+- Observation: Keypad/keypad-code door prompts are code-door mechanics, not
+  visible-key door starters.
+  Evidence: GitHub reviewer regressions showed "uses a keypad to open a door"
+  and planner output "Use a keypad to open a door." stayed eligible until
+  keypad wording was included in the code/password door guard.
+
+- Observation: Semantic regex gating has become the dominant implementation
+  risk for this initiative.
+  Evidence: PR A review cycles repeatedly found ordinary English variants that
+  flipped between false positives and false negatives: `balanced colors` versus
+  balancing objects, `shooting stars` versus shooting stars at targets, noun
+  `fire` versus the verb `fire`, party idioms versus thrown party objects,
+  pickup nouns versus visible key pickups, and keypad text versus visible-key
+  door unlocking. Each patch made one local distinction but exposed the same
+  broader problem: regex is being asked to infer intent.
+
 ## Decision Log
 
 - Decision: Treat catch/avoid and dodge/collect as one user-facing arcade
@@ -792,8 +837,9 @@ merging to `main`.
   a playable starter is created. Use `pixi-catch-avoid-arcade` for catch-first
   wording such as "catch stars ... dodge asteroids"; use
   `pixi-dodge-collect-arcade` for dodge-first wording such as "dodge asteroids
-  and collect stars". If the implementation finds a stronger local pattern,
-  update this decision and its tests in the same PR.
+  and collect stars". This decision applies only to deterministic prompts the
+  parser already recognizes; it no longer directs PR B to broaden semantic
+  regex coverage.
   Date/Author: 2026-07-07 / Codex.
 
 - Decision: Keep the existing safety and consent ordering.
@@ -912,13 +958,51 @@ merging to `main`.
   stars`, `fire stars`, or `shoot asteroids` remains blocked.
   Date/Author: 2026-07-09 / Codex.
 
+- Decision: Treat pickup/collectible nouns as collection only in the mixed
+  projectile policy.
+  Rationale: A standalone visible key pickup can be valid for key-door
+  starters, but projectile templates do not implement an additional collectible
+  pickup loop. Pairing projectile action text with `star pickups` or
+  `collectibles` should therefore be planner-ineligible.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Treat keypad/keypad-code door text as unsupported code-door scope.
+  Rationale: The current key-door starter creates one visible key and one gate,
+  not keypad input or invisible code entry. Keypad wording belongs with the
+  existing code/password/combination guard.
+  Date/Author: 2026-07-09 / Codex.
+
+- Decision: Cap PR A as a safe-enough guardrail and stop expanding semantic
+  regex coverage in that PR.
+  Rationale: PR A has already made the current route safer by separating
+  planner fallback eligibility from parser-local rejection helpers and by
+  addressing concrete review findings. Continuing to encode every ambiguous
+  English variant in regex is resource-intensive and fragile. Future semantic
+  interpretation comments should move to PR B unless they reveal a safety,
+  consent, privacy, literal policy, or direct PR A regression.
+  Date/Author: 2026-07-09 / Codex with Tony.
+
+- Decision: Replace the old PR B deterministic-regex broadening slice with a
+  structured LLM/capability classifier.
+  Rationale: Deterministic starter creation remains useful for known prompt
+  shapes, and literal regex blockers remain useful for clear policy words, but
+  phrases such as `dodge`, `pickup`, `fire`, `shooting`, `balanced`, and
+  `party` require intent interpretation. The LLM should return structured
+  capabilities, and local pure code should validate those capabilities against
+  the builders the app actually has.
+  Date/Author: 2026-07-09 / Codex with Tony.
+
 ## Outcomes & Retrospective
 
-No implementation has landed yet. When PR A lands, record whether safe
-deterministic misses now reach the planner eligibility path. When PR B lands,
-record the final deterministic template choice for the rocket/stars/asteroids
-prompt. When PR C lands, record the user-visible behavior and any remaining
-prompt families that should become future starter templates.
+No implementation has landed into the integration branch yet. PR A is in
+progress as a guardrail PR and should be finished only far enough to make the
+current route safe. When PR A lands, record whether safe deterministic misses
+now reach the planner eligibility path. When PR B lands, record the structured
+classifier interface, the capability matrix behavior, and whether the
+rocket/stars/asteroids prompt routes through deterministic creation or the
+consent-gated classifier/planner path. When PR C lands, record the user-visible
+behavior and any remaining prompt families that should become future starter
+templates.
 
 ## Context and Orientation
 
@@ -951,6 +1035,16 @@ The deterministic arcade parser is in
 reject phrases for narrow deterministic templates, not to decide whether the AI
 planner may safely interpret a prompt.
 
+This plan now distinguishes literal policy regex from semantic regex. Literal
+policy regex means a word or phrase is itself enough to reject or route the
+prompt, such as `online multiplayer`, `purchase`, `password`, `keypad`, a
+protected brand name, or a safety term. Semantic regex means the code is trying
+to infer intent from ordinary language, such as whether `fire` is a noun or a
+verb, whether `balanced` describes colors or physics, or whether `party` is an
+idiom or a thrown object. PR A may keep literal policy regex and the current
+short-term guardrails. PR B should replace semantic regex gating with
+structured LLM classification and pure capability validation.
+
 `docs/product/working-features.md` is the product-facing source of truth for
 what works after merge. Because PR A and PR B both change user-visible New Game
 behavior but share a multi-slice plan, defer that documentation update to PR C
@@ -958,9 +1052,9 @@ to avoid conflicts and to describe the final combined behavior once.
 
 ## Plan of Work
 
-PR A contains Slice A1 and Slice A2. Start from
-`feat/llm-interpreted-creation` and create `fix/starter-planner-routing`. In
-A1, write a failing unit test in
+PR A contains Slice A1 and Slice A2. It is a guardrail PR, not the final
+semantic-routing architecture. Start from `feat/llm-interpreted-creation` and
+create `fix/starter-planner-routing`. In A1, write a failing unit test in
 `lib/starter-prompts/starterGeneration.test.ts` showing that a fallback-shaped
 starter plan whose source prompt contains safe arcade words like catch, collect,
 avoid, and dodge remains AI-planner eligible. The test should also prove that
@@ -989,36 +1083,55 @@ negative corpus coverage for prompts that must not route to the planner, such
 as online multiplayer, purchases, school/social, open world, platformer,
 weapons, protected-IP clone names, and broad level/timer/scope add-ons.
 
-PR B contains Slice B1 and Slice B2. Start from the updated integration branch
-after PR A merges and create `feat/arcade-starter-prompt-coverage`. In B1, add a
-failing unit test in `lib/starter-prompts/starterGeneration.test.ts` for the
-exact rocket/stars/asteroids prompt. The expected behavior is a
-`supported_now` arcade starter with `primaryCategory: "arcade-action"`,
-`safetyDisposition: "allowed"`, and a normalized document that does not contain
-the raw child prompt. Per the Decision Log, catch-first wording should route to
-`pixi-catch-avoid-arcade`; dodge-first wording should route to
-`pixi-dodge-collect-arcade`. Then extend the deterministic arcade parser with
-minimal phrase support for natural wording:
+PR A must stop after it is safe enough to merge. "Safe enough" means the
+current known reviewer findings are fixed with tests, the final local
+verification passes, the required local code review for the code diff is clean,
+and the GitHub reviewer loop either has no new findings after the latest push
+or has findings that are explicitly triaged. Fix a new reviewer finding in PR A
+only when it is a literal hard blocker, a safety/privacy boundary, a consent
+boundary, or a small direct regression in the guardrail code already changed by
+PR A. Do not keep adding semantic regex coverage for every new English variant.
+When a reviewer comment demonstrates that ambiguous wording needs semantic
+interpretation, reply that the finding is accepted as follow-up scope for PR B
+and cite this ExecPlan. If branch protection or reviewer state prevents merging
+with a follow-up-classified comment, stop and report that blocker instead of
+turning PR A into another regex-expansion loop.
 
-    Create a game where I'm a rocket trying to catch stars to earn points. There are also asteroids that I need to dodge.
-    make a rocket catch stars and dodge asteroids
-    make a basket collect apples while dodging rocks
-    make a rocket dodge asteroids and collect stars
-    a rocket dodges asteroids while catching stars
+PR B replaces the old deterministic-regex broadening slice. Start from the
+updated integration branch after PR A merges and create
+`feat/starter-capability-classifier`. In B1, define a structured starter
+capability classification contract. A "capability" is a game behavior the
+starter builders can actually implement, such as collection, avoidance,
+visible-key door unlocking, or soft shooting. The classifier output should be
+machine-readable, not prose to be rescanned with regex. It should include, at
+minimum, the support level, intended starter family, required capabilities,
+unsupported capabilities, recommended template id when one is available, and a
+short normalized starter goal. The exact TypeScript shape may be adjusted to
+match local code, but it must let tests assert capability combinations without
+parsing English sentences.
 
-Keep the parser conservative. Do not make broad natural-language parsing a new
-regex project. The goal is to cover obvious child wording for the existing
-arcade family while preserving negative tests for scope add-ons.
+In B1, also add a pure capability validator. The validator compares the
+structured classifier output with a local capability matrix that names what the
+current builders support. For example, collection plus avoidance is supported by
+the arcade collection-avoidance family; soft shooting plus a separate
+collectible pickup loop is not supported until a builder exists for that
+combination; keypad-code door unlocking is not supported by the visible-key
+door builder. The validator should reject unsupported capability combinations
+from structured data rather than scanning planner prose for words like
+`shoot`, `fire`, `pickup`, or `balanced`.
 
-In B2, add planner contract coverage proving that an AI-origin plan may select
-an available arcade template with safe catch/dodge/collect/avoid wording and
-still pass validation and output policy checks. Prefer a unit test in
-`lib/starter-prompts/plannerAnthropic.test.ts` that validates a bounded
-`StarterPromptPlan` and `StarterPlannerProposal` for an arcade prompt. Touch
-`app/(app)/my-games/actions.unit.test.ts` only if the action-level fake planner
-needs a new marker prompt to prove the end-to-end server-action branch. Do not
-add new mechanics or broaden the tool schema beyond available template IDs and
-existing customization slots.
+In B2, wire safe deterministic misses to the structured classifier instead of
+continuing to expand semantic regex gates. Preserve the existing ordering:
+safety-sensitive prompts are blocked before any generative model call, literal
+hard blockers may still be rejected cheaply, deterministic recognized starters
+still return immediately, and safe misses require active `ai_logging` consent
+before calling the classifier. The classifier may be implemented through the
+existing Anthropic planner adapter or as a new adapter next to it, but tests
+must be able to use fake structured responses without hitting the network. The
+rocket/stars/asteroids prompt should be accepted by structured classification
+as the collection-avoidance family even if no deterministic regex recognizes
+the exact wording. Do not add arbitrary mechanics, arbitrary document JSON, or
+new live-generation capabilities in PR B.
 
 PR C is documentation-only unless implementation discovers a small integration
 fix that must be made after PR B. Update `docs/product/working-features.md` to
@@ -1069,34 +1182,45 @@ Run the local pre-commit code-reviewer subagent because PR A changes production
 code. Address blocking findings, commit with a Conventional Commit such as
 `fix: keep safe starter misses planner eligible`, push, open a PR against
 `feat/llm-interpreted-creation`, wait for required checks and the GitHub PR
-reviewer cycle, then squash-merge to the integration branch when green.
+reviewer cycle, then squash-merge to the integration branch when green. If new
+review comments after the current guardrail fixes ask for more ambiguous
+English interpretation, classify them as PR B follow-up unless they meet the
+PR A stop-rule exception above.
 
 Prepare PR B from the updated integration branch:
 
     git fetch origin
     git switch feat/llm-interpreted-creation
     git pull --ff-only origin feat/llm-interpreted-creation
-    git switch -c feat/arcade-starter-prompt-coverage
+    git switch -c feat/starter-capability-classifier
 
-For B1, write the first failing test for the screenshot prompt:
+For B1, write the first failing tests for structured capability validation:
 
     npm test -- lib/starter-prompts/starterGeneration.test.ts
+    npm test -- lib/starter-prompts/plannerAnthropic.test.ts
 
-The failure should show `needs_new_prompt` where the test expects a
-`supported_now` arcade starter. Implement the narrow deterministic parser
-changes and rerun the targeted test.
+The first red should show that a structured classifier response requiring
+collection plus avoidance has no capability validator yet, or that an
+unsupported combination such as soft shooting plus star pickups is not rejected
+from structured capabilities. Implement the minimal capability types, matrix,
+and validator needed to make the tests pass. Do not add new semantic regexes to
+make these tests pass.
 
-For B2, add planner contract or action-level coverage and run the relevant
-targeted command:
+For B2, add planner contract or action-level coverage proving safe deterministic
+misses use the structured classifier and run the relevant targeted command:
 
     npm test -- lib/starter-prompts/plannerAnthropic.test.ts
+    npm test -- lib/starter-prompts/starterGeneration.test.ts
     npm test -- "app/(app)/my-games/actions.unit.test.ts"
     npm run verify
 
 Only run the action unit test if B2 touches `app/(app)/my-games/actions.unit.test.ts`.
-Run the local pre-commit code-reviewer subagent, address findings, push, open a
-PR against `feat/llm-interpreted-creation`, complete GitHub checks and reviewer
-polling, and squash-merge when green.
+The screenshot prompt should be accepted through structured capability
+classification as a collection-avoidance starter family even if deterministic
+regex still misses the exact sentence. Run the local pre-commit code-reviewer
+subagent, address findings, push, open a PR against
+`feat/llm-interpreted-creation`, complete GitHub checks and reviewer polling,
+and squash-merge when green.
 
 Prepare PR C from the updated integration branch:
 
@@ -1134,12 +1258,13 @@ The full initiative is accepted when all of the following are true:
    school/social terms, protected IP cloning, open world, platformer,
    side-scroller, combat/weapons, ads, shops, upgrade economies, or broad scope
    add-ons do not become planner-eligible by accident.
-4. Natural deterministic phrases for the arcade collection-avoidance family
-   create normalized Pixi starter documents whose `metadata.template` is an
-   available arcade template and whose serialized document does not contain the
-   raw child prompt.
-5. Planner contract tests prove safe arcade wording is allowed in bounded AI
-   starter plans without adding arbitrary mechanics or arbitrary document JSON.
+4. Structured capability tests prove safe arcade collection-avoidance wording is
+   classified as supported, and unsupported capability combinations such as
+   soft shooting plus star pickups or keypad-code door unlocking are rejected
+   without parsing proposal prose with semantic regex.
+5. Planner or classifier contract tests prove safe arcade wording is allowed in
+   bounded AI starter plans without adding arbitrary mechanics or arbitrary
+   document JSON.
 6. `npm run verify` passes on every non-documentation PR.
 7. `docs/product/working-features.md` describes the final user-visible routing
    behavior.
@@ -1148,7 +1273,9 @@ Optional manual confidence check after PR B or PR C: start the local dev server
 with the usual local Supabase prerequisites, sign in with a child profile that
 has `ai_logging` consent active, open `/my-games`, click **Start new game**,
 enter the rocket/stars/asteroids prompt, and confirm that the modal shows a plan
-card instead of the old "This idea needs a smaller first version" message.
+card instead of the old "This idea needs a smaller first version" message. The
+manual check does not require the prompt to become deterministic; it may route
+through the structured classifier and consent-gated planner path.
 
 ## Idempotence and Recovery
 
@@ -1189,8 +1316,9 @@ The desired chain is:
 
     safety filter blocks unsafe prompt before planner
     deterministic parser creates known starters immediately
-    safe deterministic miss remains planner-eligible
+    safe deterministic miss reaches structured capability classification
     active ai_logging consent gates the planner call
+    capability validation rejects unsupported builder combinations
     planner output is bounded to available templates and validated customizations
 
 Suggested first red test idea for PR A:
@@ -1228,12 +1356,15 @@ behavior must be:
     capabilityIds exactly ["pixi-top-down-adventure-shell"],
     sourcePrompt not denied by planner-specific safety/product-scope policy.
 
-At the end of PR B, `buildStarterPromptCreationOutcome` must return `kind:
-"create"` for the screenshot prompt and other narrow natural arcade prompts.
-The resulting `StarterPromptClassification` must have `supportLevel:
-"supported_now"`, `primaryCategory: "arcade-action"`, and `safetyDisposition:
-"allowed"`. The resulting `GameDocument` must validate through
-`normalizeGameDocument`.
+At the end of PR B, safe deterministic misses must be classified through
+structured capability data rather than by adding more semantic regexes. The
+exact exported interfaces may be local to `lib/starter-prompts`, but tests must
+be able to construct a classifier result for the screenshot prompt that names
+the collection-avoidance family, required collection and avoidance
+capabilities, no unsupported capabilities, and an available template or planner
+route. Tests must also prove unsupported combinations such as soft shooting plus
+separate pickups and keypad-code door unlocking are rejected by capability
+validation.
 
 The planner contract in `lib/starter-prompts/plannerAnthropic.ts` must continue
 to allow only available template IDs, bounded string lengths, known palette
@@ -1411,3 +1542,8 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   wording with explicit reward context. Focused
   `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on the new
   regressions before the helper was extended, then passed with 45 tests.
+- 2026-07-09 / Codex: Revised the plan after Tony called out the resource cost
+  and fragility of semantic regex gating. PR A is now explicitly capped as a
+  safe-enough guardrail, the old PR B deterministic-regex broadening slice is
+  superseded, and the next implementation PR is now structured
+  LLM/capability classification with pure capability validation.
