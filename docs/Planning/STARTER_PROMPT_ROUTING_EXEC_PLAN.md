@@ -228,7 +228,8 @@ and unsupported safe deterministic misses still do not call the planner.
   output validation composition-only, so valid one-key key-door boilerplate is
   not rejected merely because safe fields repeat "key", while split-field
   literal code/password/keypad door output and spell-triggered door output
-  remain blocked.
+  remain blocked. A later passive trigger follow-up also blocked "opened by a
+  button" and "unlocked by a switch" wording.
 - [ ] PR A: Finish only the current safe-enough guardrail work on
   `fix/starter-planner-routing`, then merge it into
   `feat/llm-interpreted-creation` without accepting more broad semantic regex
@@ -1567,3 +1568,8 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   The fix split aggregate validation into a composition-only helper with narrow
   literal code/password/keypad door and trigger-door guards; the action test
   then passed with 23 tests.
+- 2026-07-09 / Codex: Recorded PR A GitHub reviewer follow-up for passive
+  trigger-opened door wording. Focused
+  `npm test -- lib/starter-prompts/starterGeneration.test.ts` failed on
+  `gate is opened by a button` source/output wording before the trigger-door
+  helper included passive `opened`/`unlocked` forms, then passed with 45 tests.

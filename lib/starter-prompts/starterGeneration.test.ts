@@ -2223,7 +2223,9 @@ describe("starter prompt deterministic generation", () => {
       "make a game that uses glitter buttons as decorations and they grant points",
       "make a game that uses glitter buttons as decorations and they add one coin",
       "make a game where a lever opens a door",
+      "make a game where a gate is opened by a button",
       "make a game where a wizard casts a spell to open a door",
+      "make a game where the gate is unlocked by a switch",
       "make a game where a robot enters a code to open a door",
       "make a game where a robot uses a keypad to open a door",
       "make a game where a robot uses a keypad code to unlock a gate",
@@ -2783,6 +2785,14 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Use a keypad to open a door."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A gate is opened by a button."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The gate is unlocked by a switch.",
+      ),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(

@@ -1739,7 +1739,7 @@ function hasUnsupportedKeyDoorTriggerMechanic(
   const magicActionTrigger =
     String.raw`(?:(?:casts?|casting|uses?|used|using)\s+(?:a\s+)?(?:magic|spells?))`;
   const triggerAction =
-    String.raw`(?:opens?|opening|unlocks?|unlocking|reveals?|revealing|triggers?|triggering|toggles?|toggling)`;
+    String.raw`(?:opens?|opening|opened|unlocks?|unlocking|unlocked|reveals?|revealing|triggers?|triggering|toggles?|toggling)`;
   const lockedTarget = String.raw`(?:doors?|gates?)`;
   return (
     new RegExp(`\\bmagic\\b\\s+${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
