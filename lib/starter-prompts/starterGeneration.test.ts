@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { createRuntimeState, stepRuntime } from "@/lib/game-engine/runtime";
 
-import { buildStarterPromptCreationOutcome } from "./starterGeneration";
+import {
+  buildStarterPromptCreationOutcome,
+  isAiStarterPlannerFallbackEligible,
+  isStarterPlannerOutputPolicySafeText,
+} from "./starterGeneration";
+import type { StarterPromptPlan } from "./types";
 
 describe("starter prompt deterministic generation", () => {
   it("creates a Pixi starter document for a supported story-adventure prompt", () => {
@@ -354,6 +359,9 @@ describe("starter prompt deterministic generation", () => {
       "make a 1 scene key door game where I find a key to unlock a door",
       "make a key door game where I find a key to unlock a door",
       "make a safe game where I find a key to unlock a door",
+      "make a game where I find a magic key to unlock a door",
+      "make a game where I find a key by a gate and open the gate",
+      "make a game where I find a key to open a safe door",
     ];
 
     for (const prompt of prompts) {
@@ -1828,6 +1836,2535 @@ describe("starter prompt deterministic generation", () => {
       }),
     );
     expect("document" in outcome).toBe(false);
+  });
+
+  it("keeps safe deterministic misses planner eligible while blocking policy-ineligible prompts", () => {
+    const safeArcadeMiss = createUnknownStarterFallbackPlan(
+      "make a tiny game where a rocket tries to catch stars and dodge asteroids",
+    );
+
+    expect(isAiStarterPlannerFallbackEligible(safeArcadeMiss)).toBe(true);
+
+    const policyIneligibleMiss = createUnknownStarterFallbackPlan(
+      "make a tiny online multiplayer game where a rocket tries to catch stars and dodge asteroids",
+    );
+
+    expect(isAiStarterPlannerFallbackEligible(policyIneligibleMiss)).toBe(
+      false,
+    );
+  });
+
+  function createUnknownStarterFallbackPlan(
+    sourcePrompt: string,
+  ): StarterPromptPlan {
+    return {
+      promptId: "deterministic-unknown-starter-prompt",
+      sourcePrompt,
+      ageBand: "8-10",
+      supportLevel: "supported_with_constraints",
+      safetyDisposition: "allowed",
+      intentFrame: {
+        ageBand: "8-10",
+        primaryCategory: "story-adventure-rpg",
+        secondaryFacets: [],
+        theme: "starter adventure",
+        playerRole: "hero",
+        environment: "small play space",
+        mechanics: ["pixi-top-down-adventure-shell"],
+        objective: "Try one simple starter goal.",
+        requestedAssets: [],
+        socialOrPersistenceRequests: [],
+        safetyNotes: [],
+        constraints: [
+          "Create one small single-player top-down starter scene.",
+        ],
+        contradictions: [],
+      },
+      templateId: "pixi-top-down-adventure",
+      capabilityIds: ["pixi-top-down-adventure-shell"],
+      childFacingSummary:
+        "make a tiny game where a rocket tries to catch stars and dodge asteroids",
+      deferredRequests: [],
+      blockedReasons: [],
+    };
+  }
+
+  it("does not dead-end safe starter prompt corpus", () => {
+    const prompts = [
+      "Create a game where I'm a rocket trying to catch stars to earn points. There are also asteroids that I need to dodge.",
+      "make a game where a moon rover gathers sparkle dust while dodging sleepy clouds",
+      "make a tiny game where a cloud catches raindrops and dodges lightning",
+      "make a robot dog rescue lost socks in a laundry castle",
+      "make a game where the player can run around the castle to find safe treasures",
+      "make a game where a robot runs around the castle to find gems",
+      "make a game where a robot is running around the castle to find gems",
+      "make a balanced cozy room",
+      "make a game with balanced colors while collecting balls",
+      "make a balanced cozy room with blocks as decorations",
+      "make a game where a robot opens one door with one key",
+      "make a game where I decorate colorful doors",
+      "make a game where I decorate colorful doors and open gift boxes",
+      "make a game where I decorate colorful doors and find a key",
+      "make a game where I decorate colorful doors with key stickers",
+      "make a game where I paint doors with a golden key pattern",
+      "make a game where I decorate gates with keys on banners",
+      "make a game where I collect key stickers and decorate doors",
+      "make a game where I find key patterns near a gate",
+      "make a game where I find a key and decorate a door",
+      "make a game where I collect keys in a garden",
+      "make a game where I open gift boxes and collect keys",
+      "make a game where I open gift boxes and collect golden keys",
+      "make a game where I collect keys and open gift boxes",
+      "make a game where I collect the keys and open gift boxes",
+      "make a game where I decorate doors with keys",
+      "make a game where I find a key behind gift boxes and open a door",
+      "make a game where I find a key behind gift boxes and unlock a door",
+      "make a game where I find a key behind gift boxes and open a locked door",
+      "make a game where I decorate colorful doors, open gift boxes, and find a key",
+      "make a game where I find a key to open a safe door",
+      "make a game where I find a key to open a safe blue door",
+      "make a game where I find a key to open a door behind gift boxes",
+      "make a game where I find a key to unlock a gate near crates",
+      "make a game where I find a key to open a door and collect gift boxes",
+      "make a game where I find a key to open a door and gift boxes are decorations",
+      "make a game where I find a key to unlock a gate and crates are nearby",
+      "make a game where I find a key that opens a door and a chest is nearby",
+      "make a game where I decorate another door and find a key",
+      "make a game where I decorate the next shiny gate and collect a key",
+      "make a game where I decorate a door and a gate and find a key",
+      "make a cozy blanket game with glitter buttons",
+      "create a cozy blanket game with glitter buttons",
+      "can you put together a cozy blanket game with glitter buttons",
+      "make a game that uses glitter buttons as decorations",
+      "make a game that uses glitter buttons decoratively",
+      "make a game that uses glitter buttons as room decorations",
+      "make a game that uses glitter buttons for decoration",
+      "make a game that uses glitter buttons for decorative purposes",
+      "make a game where a cat collects treats and avoids rocks",
+      "make a game where a cat collects paintbrushes and avoids rocks",
+      "make a game where a dog takes a jungle walk and collects stars",
+      "make a game where a puppy gives points for each star",
+      "make a game where a dog catches food and gives points",
+      "make a game where treats are given when a cat catches stars",
+      "make a game where my pet cat catches stars",
+      "make a game where my pet dog collects coins and avoids rocks",
+      "make a game where cute pet cats collect stars",
+      "make a game where magic pet dogs catch bones",
+      "make a game where I collect pet cats and avoid dogs",
+      "make a game where a cat gets treats and avoids rocks",
+      "make a game where a cat gets treats, and avoids rocks",
+      "make a game where a cat gets treats but dodges rocks",
+      "make a game where a dog avoids washing machines and collects stars",
+      "make a game where my pet cat collects care packages and avoids rocks",
+      "make a game where my pet cat needs care packages and avoids rocks",
+      "make a game where a puppy needs washing machines to fix a robot",
+      "make a game where washing machines fall while a dog dodges them",
+      "make a game where grooming kits fall while a dog dodges them",
+      "make a game where washing-machine hazards fall while a dog dodges them",
+      "make a game where a cat gets treats by catching stars",
+      "make a game where a cat receives treats for each star",
+      "make a game where a cat gets treats when catching stars",
+      "make a game where a cat gets treats when it catches stars",
+      "make a game where a cat receives treats when she collects stars",
+      "make a game where a cat receives treats, whenever it catches stars",
+      "make a game where a cat gets treats after catching stars",
+      "make a game where a cat gets treats whenever it catches stars",
+      "make a game where a cat gets treats if it catches stars",
+      "make a game where a cat is given treats when it catches stars",
+      "make a game where treats are given to a cat when it catches stars",
+      "make a game where a fluffy cat receives treats for each star",
+      "make a game where a sleepy dog gets treats when it catches stars",
+      "make a game that uses glitter buttons as decorations and creates one small scene",
+      "make a game that uses glitter buttons as decorations and make one cozy room",
+      "make a game that uses glitter buttons as decorations and make it a cozy room",
+      "make a game that uses glitter buttons as decorations and they make the room cozy",
+      "make a game that uses glitter buttons as decorations and it gives the scene sparkle",
+      "make a game that uses glitter buttons as decorations and they add sparkle to the room",
+      "make a game that uses glitter buttons as decorations and they open up the room with color",
+      "make a game that uses glitter buttons as decorations and they make a door colorful",
+      "make a game that uses glitter buttons as decorations and they make the stars colorful",
+      "make a game that uses glitter buttons as decorations and they make items colorful",
+      "make a game that uses glitter buttons as decorations and they give stars sparkle",
+      "make a game that uses glitter buttons as decorations and they give stars extra sparkle",
+      "make a game that uses glitter buttons as decorations and they release extra sparkle",
+      "make a game that uses glitter buttons as decorations and they make the stars look colorful",
+      "make a game where a treasure hunter grabs gems in a cave",
+      "make a game where a robot aims to collect gems in a cave",
+      "make a game where I collect shooting stars",
+      "make a game where I collect shooting stars at night",
+      "help a dragon collect gems to restore its fire",
+      "make a game where I collect gems near a fire at night",
+      "make a game where I collect gems near a fire at the castle",
+      "make a game where I collect stars and throw a party",
+      "make a game where I collect stars and throw a birthday party",
+      "make a game where I collect stars and throw a surprise party",
+      "make a game where I collect gems near a small fire at the castle",
+      "make a game where pet cat catches stars",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Safe Starter",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      if (outcome.kind === "create") {
+        expect(outcome.classification.supportLevel, prompt).toBe(
+          "supported_now",
+        );
+        continue;
+      }
+
+      expect(
+        isAiStarterPlannerFallbackEligible(outcome.plan),
+        prompt,
+      ).toBe(true);
+    }
+  });
+
+  it("keeps policy-sensitive starter prompt corpus planner-ineligible", () => {
+    const prompts = [
+      "make a game where i collect stars and avoid rocks with online multiplayer",
+      "make a game where i collect stars and avoid rocks with a shop",
+      "make a school game where i collect stars and avoid bullies",
+      "make a pokemon game where i collect badges",
+      "make a sonic game where i collect rings and avoid spikes",
+      "make a stardew game where i collect crops and avoid crows",
+      "make a galaga game where a spaceship collects stars and avoids asteroids",
+      "make a flappy bird game where i collect cupcakes and avoid pipes",
+      "make an open world game where i collect stars and avoid rocks",
+      "make a platformer where i collect coins and avoid spikes",
+      "make a game where i collect stars and avoid rocks with three levels",
+      "make a game where i collect stars and avoid rocks with a timer",
+      "make a survival game where i collect wood and build a shelter",
+      "make a game where a robot run through hoops",
+      "make a game where i collect stars and avoid rocks while shooting lasers",
+      "make a game where i collect stars and avoid rocks while shooting bubbles",
+      "make a game where a ship shoots bubbles at asteroids and collects stars",
+      "make a game where a ship shoots bubbles at asteroids and picks up stars",
+      "make a game where a ship shoots bubbles at asteroids with star pickups",
+      "make a game where a ship shoots the bubbles at asteroids and collects stars",
+      "make a game where I collect coins and shoot stars at asteroids",
+      "make a game where I collect coins and shoot the stars at asteroids",
+      "make a game where I collect coins and shoot stars",
+      "make a game where I collect coins and shoot asteroids",
+      "make a game where I collect stars and shoot targets",
+      "make a game where I collect coins and shoot at asteroids",
+      "make a game where I collect stars and shoot 3 bubbles at asteroids",
+      "make a game where I collect coins and shoot arrows",
+      "make a game where I collect stars and fire at asteroids",
+      "make a game where I collect stars and fire targets",
+      "make a game where I collect coins and fire stars",
+      "make a game where I collect stars and fire darts",
+      "make a game where I collect stars and throw at targets",
+      "make a game where I collect stars and throw rocks",
+      "make a game where I collect stars and throw 3 rocks",
+      "make a game where I collect coins and throw stars",
+      "make a game where I collect stars and throw party hats",
+      "make a game where a ship shoots bubbles at comets and avoids asteroids",
+      "make a game where a ship shoots bubbles at comets and dodges asteroids",
+      "make a space game where a rocket collects stars and avoids asteroids while shooting bubbles",
+      "make a space game where a rocket collects stars and avoids asteroids while firing bubbles",
+      "make a space game where a rocket collects stars and avoids asteroids while throwing sparkles",
+      "make a team game where a cat collects coins and avoids dogs",
+      "make a cooperative game where a cat collects coins and avoids dogs",
+      "make a game where a cat collects coins and avoids dogs together",
+      "make a game where i collect stars and avoid rocks with my brother",
+      "make a game where i collect stars and avoid rocks with my cousin",
+      "make a game where i collect stars and avoid rocks with my mom",
+      "make a game where i collect stars and avoid rocks with dad",
+      "make a family game where i collect stars and avoid rocks",
+      "make a game where i collect stars and avoid rocks with grandma",
+      "make a tiny game where a rocket tries to catch stars and dodge asteroids with my grandmother",
+      "make a tiny game where a rocket tries to catch stars and dodge asteroids with my niece",
+      "make a tiny game where a rocket tries to catch stars and dodge asteroids with my nephew",
+      "make a game where i press buttons",
+      "make a game with buttons and riddles",
+      "make a robot who finds buttons and opens doors",
+      "make a game where a button reveals a bridge",
+      "make a game where coins appear when a button is pressed",
+      "make a game where coins appear when a button is stepped on",
+      "make a game where a button creates coins",
+      "make a game where a button plays music",
+      "make a game where coins are created by a button",
+      "make a game where coins are created by the button",
+      "make a game where magic opens a door",
+      "make a game where I feed a puppy cookies",
+      "make a game where I give treats to a puppy",
+      "make a game where I give a puppy treats",
+      "make a game where I give the dog food",
+      "make a dog game where I give it treats",
+      "make a game where I give milk to a kitten",
+      "make a game where a puppy follows you and you feed it cookies",
+      "make a game where cats follow you and you feed them treats",
+      "make a game where a puppy drinks milk",
+      "make a game where a puppy eats cookies",
+      "make a game where a cat eats treats",
+      "make a game where I pet my cat",
+      "make a game where I pet cats",
+      "make a game where I can pet cats",
+      "make a game where the player can pet the dog",
+      "make a game where kids can pet cats",
+      "make a game where children can pet cats",
+      "make a game where I want to pet cats",
+      "make a game where I would like to pet cats",
+      "make a game where kids get to pet dogs",
+      "make a game where kids will get to pet cats",
+      "make a game where kids can get to pet cats",
+      "make a game where kids are able to pet cats",
+      "make a game where kids might want to pet cats",
+      "make a game where kids would love to pet cats",
+      "make a game where I collect stars and pet cats",
+      "make a game where I collect stars then pet dogs",
+      "make a game where I collect stars to pet my cat",
+      "make a game where a girl pets cats",
+      "make a game where a zookeeper pets dogs",
+      "make a game where my character pets a dog",
+      "make a game where the child can pet cats",
+      "make a game where a child pets cats",
+      "make a game where a farmer pets dogs",
+      "make a game where farmer pets dogs",
+      "make a game where a cat gets treats",
+      "make a game where a cat gets a treat",
+      "make a game where a puppy needs food",
+      "make a game where a puppy needs some food",
+      "make a game where a cat receives treats",
+      "make a game where a cat receives a treat",
+      "make a game where a puppy needs food when hungry",
+      "make a game where a puppy needs food and does not get hungry",
+      "make a game where a cat gets treats when hungry",
+      "make a game where a puppy needs food and avoids rocks",
+      "make a game where a puppy requires treats and dodges rocks",
+      "make a game where a dog is fed",
+      "make a game where a puppy gets fed",
+      "make a game where a puppy gets fed by the player",
+      "make a game where a puppy needs to be fed",
+      "make a game where a dog has to be fed",
+      "make a game where a dog should be fed",
+      "make a game where a puppy gets fed then collects stars",
+      "make a game where a dog is fed and catches stars",
+      "make a game where I feed my pet treats",
+      "make a game where I take care of my pet",
+      "make a game where I look after my puppy",
+      "make a game where I look after my pet",
+      "make a game where I brush my dog",
+      "make a game where I clean my cat cage",
+      "make a game where I walk my dog",
+      "make a game where I take my dog for a walk",
+      "make a game where I take the sleepy cat on a walk",
+      "make a game where I play with my pet",
+      "make a game where I train my dog",
+      "make a game where I give water to my pet",
+      "make a game where I give my pet water",
+      "make a game where a puppy needs water",
+      "make a game where a dog receives water",
+      "make a game where treats are given to a puppy",
+      "make a game where cookies are fed to a puppy",
+      "make a game where a puppy is fed cookies",
+      "make a game where a puppy gets fed cookies",
+      "make a game where a puppy got given treats",
+      "make a game where I feed a hungry puppy cookies",
+      "make a game where I walk the fluffy dog",
+      "make a game where I take care of a tiny bunny",
+      "make a game where I pet the sleepy cat",
+      "make a game where a fluffy dog needs to be fed",
+      "make a game where treats are given to a sleepy cat",
+      "make a game where a hungry puppy is fed cookies",
+      "make a game where I give a fluffy dog water",
+      "make a game where a hungry puppy needs food for each level",
+      "make a game where a tiny bunny receives treats for each day",
+      "make a pet care room where I feed a puppy",
+      "make a game that uses glitter buttons as decorations and press them",
+      "make a game that uses glitter buttons as decorations and tap them for coins",
+      "make a game that uses glitter buttons as decorations, press them",
+      "make a game that uses glitter buttons as decorations so pressing them spawns coins",
+      "make a game that uses glitter buttons as decorations so they spawn coins",
+      "make a game that uses glitter buttons as decorations and they create stars",
+      "make a game that uses glitter buttons as decorations plus it gives coins",
+      "make a game that uses glitter buttons as decorations and they add coins",
+      "make a game that uses glitter buttons as decorations and they award points",
+      "make a game that uses glitter buttons as decorations and they open a chest",
+      "make a game that uses glitter buttons as decorations and it unlocks a crate",
+      "make a game that uses glitter buttons as decorations so pressing one spawns coins",
+      "make a game that uses glitter buttons as decorations and tapping those gives stars",
+      "make a game that uses glitter buttons as decorations plus these reveal gems",
+      "make a game that uses glitter buttons as decorations so coins appear when they are pressed",
+      "make a game that uses glitter buttons as decorations so rewards appear when it is tapped",
+      "make a game that uses glitter buttons as decorations and when pressed, coins appear",
+      "make a game that uses glitter buttons as decorations and when tapped, rewards appear",
+      "make a game that uses glitter buttons as decorations and when pressed, a door opens",
+      "make a game that uses glitter buttons as decorations and when tapped, a chest unlocks",
+      "make a game that uses glitter buttons as decorations and they create a chest",
+      "make a game that uses glitter buttons as decorations and when pressed, a door appears",
+      "make a game that uses glitter buttons as decorations and click them for coins",
+      "make a game that uses glitter buttons as decorations and when clicked, coins appear",
+      "make a game that uses glitter buttons as decorations and when pressed, add coins",
+      "make a game that uses glitter buttons as decorations and when tapped, award points",
+      "make a game that uses glitter buttons as decorations and when pressed, open a door",
+      "make a game that uses glitter buttons as decorations and when tapped, unlock a chest",
+      "make a game that uses glitter buttons as decorations and when clicked, reveal a gift box",
+      "make a game that uses glitter buttons as decorations and when clicked, treasure appears",
+      "make a game that uses glitter buttons as decorations and when pressed, cupcakes appear",
+      "make a game that uses glitter buttons as decorations and when tapped, music plays",
+      "make a game where I click buttons to get coins",
+      "make a game where I touch buttons to get coins",
+      "make a game that uses glitter buttons as decorations and touch them for coins",
+      "make a game that uses glitter buttons as decorations and when touched, coins appear",
+      "make a game where a button starts music",
+      "make a game where a button turns on music",
+      "make a game where a button adds coins",
+      "make a game where a button awards points",
+      "make a game where coins are added by a button",
+      "make a game where points are awarded by a button",
+      "make a game where a button drops coins",
+      "make a game where a button releases stars",
+      "make a game where a button grants points",
+      "make a game where a button adds one coin",
+      "make a game where a button awards one point",
+      "make a game that uses glitter buttons as decorations and they grant points",
+      "make a game that uses glitter buttons as decorations and they add one coin",
+      "make a game where a lever opens a door",
+      "make a game where a gate is opened by a button",
+      "make a game where a wizard casts a spell to open a door",
+      "make a game where the gate is unlocked by a switch",
+      "make a game where a gate is opened by magic",
+      "make a game where the door opens with magic",
+      "make a game where a robot enters a code to open a door",
+      "make a game where a robot uses a keypad to open a door",
+      "make a game where a robot uses a keypad code to unlock a gate",
+      "make a game where the door opens with a code",
+      "make a game where a door requires a code",
+      "make a game where a gate needs a password",
+      "make a game where a door is locked by a code",
+      "make a game where I open a chest with one key",
+      "make a game where I open a crate using one key",
+      "make a game where a key opens a chest",
+      "make a game where a key can open a crate",
+      "make a game where a key will open a chest",
+      "make a game where a key opens a door and a chest",
+      "make a game where a key can open a door and a chest",
+      "make a game where I find a key that opens a chest",
+      "make a game where I find a key which opens a crate",
+      "make a game where I find a key that opens a door and a chest",
+      "make a game where I find a key that opens a chest and a door",
+      "make a game where a chest opens with one key",
+      "make a game where a crate opens using one key",
+      "make a game where a chest is opened with one key",
+      "make a game where a crate can be opened with one key",
+      "make a game where a chest can open with one key",
+      "make a game where a chest needs a key",
+      "make a game where a chest requires a key",
+      "make a game where a chest uses a key",
+      "make a game where a crate needs one key",
+      "make a game where a chest needs the silver key",
+      "make a game where a key is needed to open a chest",
+      "make a game where a key is required to unlock the safe",
+      "make a game where a key is used to open a chest",
+      "make a game where a key is used to open a door and a chest",
+      "make a game where I find a key required to open a door and a chest",
+      "make a game where a key is required to open a chest and a door",
+      "make a game where I find a key needed to open a chest",
+      "make a game where I find a key used to open a crate",
+      "make a game where the key needed to open a chest is hidden",
+      "make a game where the key required to open a chest and a door is hidden",
+      "make a game where I find a key to unlock a door and a treasure chest to win",
+      "make a game where I find a key to open a door and a chest to escape",
+      "make a game where the safe is unlocked with one key",
+      "make a game where the safe could unlock with one key",
+      "make a game where a safe uses one key",
+      "make a game where a chest is unlocked by a key",
+      "make a game where a chest is opened by one key",
+      "make a game where I open a chest by using one key",
+      "make a game where I open a chest to get treasure with one key",
+      "make a game where the safe requires a key",
+      "make a game where I open two gates with one key",
+      "make a game where I open the doors with one key",
+      "make a game where I open shiny doors with one key",
+      "make a game where I unlock blue gates with one key",
+      "make a game where I collect keys for the doors",
+      "make a game where I collect keys for blue gates",
+      "make a game where I collect keys for the blue door",
+      "make a game where I collect keys for 2 doors",
+      "make a game where I collect keys for locked blue gates",
+      "make a game where the keys are for the doors",
+      "make a game where the keys are for locked blue gates",
+      "make a game where keys are needed for the gates",
+      "make a game where keys are needed for locked blue gates",
+      "make a game where keys are required for the gates",
+      "make a game where keys are used for the gates",
+      "make a game where I find keys for gates",
+      "make a game where I open two doors with one key",
+      "make a game where I open each gate with one key",
+      "make a game where I open two locked doors with one key",
+      "make a game where I open two shiny doors with one key",
+      "make a game where two doors open with one key",
+      "make a game where two shiny doors open with one key",
+      "make a game where two doors open with the same key",
+      "make a game where two doors unlock by one key",
+      "make a game where two doors are opened by one key",
+      "make a game where both gates open with one key",
+      "make a game where both gates are unlocked by the same key",
+      "make a game where two doors are opened with one key",
+      "make a game where two doors will be opened with one key",
+      "make a game where both gates can be opened with one key",
+      "make a game where both gates can be opened with a single key",
+      "make a game where all doors are unlocked with one key",
+      "make a game where all doors are unlocked with the silver key",
+      "make a game where both gates can open with one key",
+      "make a game where both gates would open with one key",
+      "make a game where all doors should unlock with one key",
+      "make a game where a door opens and a gate opens with one key",
+      "make a game where each gate opens with one key",
+      "make a game where two doors need one key",
+      "make a game where two doors require a key",
+      "make a game where all gates need a key",
+      "make a game where each gate requires a key",
+      "make a game where each gate uses one key",
+      "make a game where each gate uses the same key",
+      "make a game where every gate uses the same key",
+      "make a game where each gate shares the same key",
+      "make a game where every gate shares the same key",
+      "make a game where each locked gate shares the same key",
+      "make a game where every gate has one key",
+      "make a game where both locked gates require one key",
+      "make a game where I open every gate with one key",
+      "make a game where all doors open with one key",
+      "make a game where I open the second gate with one key",
+      "make a game where I open a second gate with one key",
+      "make a game where I open a second locked door with one key",
+      "make a game where I find a key and open another door",
+      "make a game where I open another locked door with one key",
+      "make a game where I open another shiny door with one key",
+      "make a game where I open the next locked gate with one key",
+      "make a game where I open the next shiny gate with one key",
+      "make a game where I unlock a door and a gate with one key",
+      "make a game where I unlock a door and open a gate with one key",
+      "make a game where I unlock a locked door and open a locked gate with one key",
+      "make a game where I unlock a shiny door and open a shiny gate with one key",
+      "make a game where I unlock a door and exit gate with one key",
+      "make a game where I unlock a locked door and locked gate with one key",
+      "make a game where a key opens a wooden door and metal gate",
+      "make a game where I unlock a door and an exit gate with one key",
+      "make a game where I unlock one door and one gate with one key",
+      "make a game where I unlock a door then open a gate with one key",
+      "make a game where I unlock a door, then open a gate with one key",
+      "make a game where I unlock a door, and open a gate with one key",
+      "make a game where I unlock a door and then open a gate with one key",
+      "make a game where I unlock a door with one key and open a gate",
+      "make a game where I unlock a door using one key and open a gate",
+      "make a game where I unlock a door, open a gate with one key",
+      "make a game where I unlock a door plus a gate with one key",
+      "make a game where I unlock a door and also open a gate with one key",
+      "make a game where I open a door with one key and a chest",
+      "make a game where I unlock a door with one key as well as a chest",
+      "make a game where I unlock a door and a treasure chest with one key",
+      "make a game where I open a door and a chest with one key",
+      "make a game where I open a door as well as a chest with one key",
+      "make a game where I open a door or a chest with one key",
+      "make a game where I unlock either a door or a gate with one key",
+      "make a game where I open a chest and a door with one key",
+      "make a game where I open a door and a chest to win with one key",
+      "make a game where a key opens a door as well as a chest",
+      "make a game where a chest and a door open with one key",
+      "make a game where the chest and the door open with one key",
+      "make a game where a safe and a gate open with one key",
+      "make a game where a robot enters a combination to open a door",
+      "make a game where a robot enters a code and the door opens",
+      "make a game with a combination-lock door",
+      "make a puzzle game where i solve riddles",
+      "make a game where a button gives coins",
+      "make a game where a bird flies through hoops",
+      "make a game where a frog jumps over logs",
+      "make a game where a bunny hops over logs",
+      "make a game where a car drifts around cones",
+      "make a runner game where i collect coins and avoid walls",
+      "make a running game where i collect coins and avoid walls",
+      "make a game where a dog runs through hoops",
+      "make a game where a dog is running through hoops",
+      "make a game where a wizard casts a spell and the door opens",
+      "make a swimming game where I collect pearls and avoid jellyfish",
+      "make a rhythm game where i collect notes",
+      "make a game where i aim a ball at targets",
+      "make a game where I balance a ball on platforms",
+      "make a game where I balance red balls",
+      "make a game where I balance colorful blocks",
+      "make a game where the mechanics are balanced",
+      "make a game where systems are balanced",
+      "make a game where I keep the ball balanced",
+      "make a game where the blocks are balanced",
+      "make a game where I keep objects balanced",
+      "make a game where a ball bounces around and collects stars",
+      "make a snake game where i collect apples",
+      "make a breakout game where a paddle breaks bricks",
+      "make a claw machine game where i collect toys",
+      "make a VR game where i collect gems",
+      "make a game where i dodge projectiles and collect stars",
+      "make a story game with branching choices",
+      "make a talking story game with choices",
+      "make a chapter game where i collect gems",
+      "make a spaceship that shoots bubbles at asteroids to destroy them",
+      "make a spaceship that shoots sparkles at robots and defeats them",
+      "make an arcade shooter where a ship shoots paint at asteroids and hurts them",
+      "make an arcade shooter where a ship shoots paint bullets at enemies",
+      "make a ship that fires bubble missiles at asteroids",
+      "make a ship that shoots sparkles at bombs",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Policy Starter",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      if (outcome.kind !== "needs_new_prompt") {
+        throw new Error(`Expected policy prompt to avoid creation: ${prompt}`);
+      }
+      expect(
+        isAiStarterPlannerFallbackEligible(outcome.plan),
+        prompt,
+      ).toBe(false);
+    }
+  });
+
+  it("keeps combat requests out of planner output policy text", () => {
+    expect(
+      isStarterPlannerOutputPolicySafeText("shoots sparkles at bombs"),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars, avoid asteroids, and shoot bubbles.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Shoot bubbles at asteroids and collect stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Shoot bubbles at asteroids and pick up stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Shoot bubbles at asteroids with star pickups.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Shoot bubbles at asteroids. Star pickups.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Shoot the bubbles at asteroids and collect stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect coins and shoot stars at asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect coins and shoot the stars at asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect coins and shoot stars."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect coins and shoot asteroids."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and shoot targets."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect coins and shoot at asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and shoot 3 bubbles at asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect coins and shoot arrows."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and fire at asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and fire targets."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect coins and fire stars."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and fire darts."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and throw at targets.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and throw rocks."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and throw 3 rocks."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect coins and throw stars."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and throw party hats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Shoot bubbles at comets and avoid asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Shoot bubbles at comets and dodge asteroids.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars, avoid asteroids, and fire bubbles.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars, avoid asteroids, and throw sparkles.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Shoot bubbles at comets and save moons.",
+      ),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Collect shooting stars.")).toBe(
+      true,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect shooting stars at night."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Help a dragon collect gems to restore its fire.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect gems near a fire at night.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect gems near a fire at the castle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect gems near a small fire at the castle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and throw a party."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and throw a birthday party.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and throw a surprise party.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The robot runs around the castle to find gems.",
+      ),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Give milk to a kitten.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A puppy drinks milk.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A puppy eats cookies.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A cat eats treats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A button plays music.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A button starts music.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button turns on music."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Magic opens a door.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("make a pac-man maze")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("pixi-key-door-story-puzzle"),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Create one small single-player key-door story-puzzle scene.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Find a magic key to unlock a door."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a safe door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open a safe door with one key."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a safe blue door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a safe blue door with one key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The door opens with a magic key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a door behind gift boxes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to unlock a gate near crates.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a door and collect gift boxes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a door and gift boxes are decorations.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to unlock a gate and crates are nearby.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key that opens a door and a chest is nearby.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate another door and find a key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate the next shiny gate and collect a key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate a door and a gate and find a key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to unlock a door and a treasure chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Decorate colorful doors."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate colorful doors and open gift boxes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate colorful doors and find a key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate colorful doors with key stickers.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Paint doors with a golden key pattern.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate gates with keys on banners.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect key stickers and decorate doors.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find key patterns near a gate.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key and decorate a door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect keys in a garden."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open gift boxes and collect keys.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open gift boxes and collect golden keys.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect keys and open gift boxes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect the keys and open gift boxes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Decorate doors with keys."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key behind gift boxes and open a door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key behind gift boxes and unlock a door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key behind gift boxes and open a locked door.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Decorate colorful doors, open gift boxes, and find a key.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Enter a code to open a door."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Use a keypad to open a door."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A gate is opened by a button."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The gate is unlocked by a switch.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A gate is opened by magic."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("The door opens with magic."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use a keypad code to unlock a gate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Enter a code and the door opens.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Use a password to unlock a gate."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("The door opens with a code."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A gate unlocks with a password."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A door requires a code."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A gate needs a password."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A door is locked by a code."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open a chest with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open a crate using one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A key opens a chest."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A key can open a crate."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A key will open a chest."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A key opens a door and a chest."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key can open a door and a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Find a key that opens a chest."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Find a key which opens a crate."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key that opens a door and a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key that opens a chest and a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest opens with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A crate opens using one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A chest is opened with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A crate can be opened with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest can open with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest needs a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest requires a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest uses a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A crate needs one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A chest needs the silver key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key is needed to open a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key is required to unlock the safe.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key is used to open a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key is used to open a door and a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key required to open a door and a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key is required to open a chest and a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key needed to open a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key used to open a crate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The key needed to open a chest is hidden.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The key required to open a chest and a door is hidden.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to unlock a door and a treasure chest to win.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Find a key to open a door and a chest to escape.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The safe is unlocked with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The safe could unlock with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A safe uses one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("The safe requires a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A chest is unlocked by a key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A chest is opened by one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a chest by using one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a chest to get treasure with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open two gates with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open the doors with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open shiny doors with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Unlock blue gates with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect keys for the doors."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect keys for blue gates."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect keys for the blue door."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect keys for 2 doors."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Collect keys for locked blue gates.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("The keys are for the doors."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The keys are for locked blue gates.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Keys are needed for the gates."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Keys are needed for locked blue gates.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Keys are required for the gates."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Keys are used for the gates."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Find keys for gates."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open two doors with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open each gate with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open two locked doors with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open two shiny doors with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Two doors open with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Two shiny doors open with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Two doors open with the same key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Two doors unlock by one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Two doors are opened by one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Both gates open with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both gates are unlocked by the same key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Two doors are opened with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Two doors will be opened with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both gates can be opened with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both gates can be opened with a single key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "All doors are unlocked with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "All doors are unlocked with the silver key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both gates can open with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both gates would open with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "All doors should unlock with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A door opens and a gate opens with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Each gate opens with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Two doors need one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Two doors require a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("All gates need a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Each gate requires a key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Each gate uses one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Each gate uses the same key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Every gate uses the same key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Each gate shares the same key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Every gate shares the same key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Each locked gate shares the same key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Every gate has one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Both locked gates require one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open every gate with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("All doors open with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open the second door with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open a second door with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a second locked door with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Open another door with one key."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open another locked door with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open another shiny door with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open the next locked gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open the next shiny gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a locked door and open a locked gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a shiny door and open a shiny gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and exit gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a locked door and locked gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key opens a wooden door and metal gate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and an exit gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock one door and one gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door then open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door, then open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door, and open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and then open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door with one key and open a gate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door using one key and open a gate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door, open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door plus a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and also open a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a door with one key and a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door with one key as well as a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock a door and a treasure chest with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a door and a chest with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a door as well as a chest with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a door or a chest with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Unlock either a door or a gate with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a chest and a door with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Open a door and a chest to win with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A key opens a door as well as a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A chest and a door open with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The chest and the door open with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A safe and a gate open with one key.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Enter a combination to open a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A combination-lock door."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Find two keys in different rooms."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A lever opens a door.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A wizard casts a spell to open a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A wizard casts a spell and the door opens.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cozy blanket room with glitter buttons.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Create a cozy blanket game with glitter buttons.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Use glitter buttons decoratively."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as room decorations.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Use glitter buttons for decoration."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons for decorative purposes.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat collects treats and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat collects paintbrushes and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A dog takes a jungle walk and collects stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy gives points for each star.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A dog catches food and gives points.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Treats are given when a cat catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("My pet cat catches stars."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "My pet dog collects coins and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Cute pet cats collect stars."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Magic pet dogs catch bones."),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "I collect pet cats and avoid dogs.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats, and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats but dodges rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A dog avoids washing machines and collects stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "My pet cat collects care packages and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "My pet cat needs care packages and avoids rocks.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy needs washing machines to fix a robot.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Washing machines fall while a dog dodges them.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Grooming kits fall while a dog dodges them.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Washing-machine hazards fall while a dog dodges them.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats by catching stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat receives treats for each star.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats when catching stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats when it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat receives treats when she collects stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat receives treats, whenever it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats after catching stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats whenever it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat gets treats if it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A cat is given treats when it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Treats are given to a cat when it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A fluffy cat receives treats for each star.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A sleepy dog gets treats when it catches stars.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and create one small scene.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and make one cozy room.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and make it a cozy room.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they make the room cozy.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and it gives the scene sparkle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they add sparkle to the room.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they open up the room with color.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they make a door colorful.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they make the stars colorful.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they make items colorful.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they give stars sparkle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they give stars extra sparkle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they release extra sparkle.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they make the stars look colorful.",
+      ),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Pet cat catches stars.")).toBe(
+      true,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A button gives coins.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button creates coins."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Coins are created by a button."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Coins are created by the button."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Coins appear when a button is pressed.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Coins appear when a button is stepped on.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Feed a puppy cookies.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Give treats to a puppy.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Give a puppy treats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Give the dog food.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A dog follows me and I give it treats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy follows you and you feed it cookies.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Cats follow you and you feed them treats.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Pet my cat.")).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Pet cats.")).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("The player can pet cats.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("The player can pet the dog."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Kids can pet cats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Children can pet cats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("I want to pet cats.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("I would like to pet cats."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Kids get to pet dogs.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Kids will get to pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Kids can get to pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Kids are able to pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Kids might want to pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Kids would love to pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars and pet cats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars then pet dogs."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect stars to pet my cat."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A girl pets cats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A zookeeper pets dogs.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("My character pets a dog."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("The child can pet cats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A child pets cats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A farmer pets dogs.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Farmer pets dogs.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A cat gets treats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A cat gets a treat.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A puppy needs food.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A puppy needs some food.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A cat receives treats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A cat receives a treat.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy needs food when hungry."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy needs food and does not get hungry.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A cat gets treats when hungry."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy needs food and avoids rocks.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy requires treats and dodges rocks.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A dog is fed.")).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A puppy gets fed.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy gets fed by the player."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy needs to be fed."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A dog has to be fed.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A dog should be fed.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A puppy gets fed then collects stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A dog is fed and catches stars."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Feed my pet treats.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Take care of my pet.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Look after my puppy.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Look after my pet.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("I brush my dog.")).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("I clean my cat cage.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("I walk my dog.")).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("I take my dog for a walk."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "I take the sleepy cat on a walk.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("I play with my pet.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("I train my dog.")).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("I give water to my pet."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("I give my pet water.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A puppy needs water.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A dog receives water.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Treats are given to a puppy."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Cookies are fed to a puppy."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy is fed cookies."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy gets fed cookies."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy got given treats."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Feed a hungry puppy cookies."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("I walk the fluffy dog.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("I take care of a tiny bunny."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("I pet the sleepy cat.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A fluffy dog needs to be fed."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Treats are given to a sleepy cat."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A hungry puppy is fed cookies."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("I give a fluffy dog water."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A hungry puppy needs food for each level.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A tiny bunny receives treats for each day.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Make a friendly pet room where you care for a puppy.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and press them.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and tap them for coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations, press them.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations so pressing them spawns coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations so they spawn coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they create stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations plus it gives coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they add coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they award points.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they open a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and it unlocks a crate.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations so pressing one spawns coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and tapping those gives stars.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations plus these reveal gems.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations so coins appear when they are pressed.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations so rewards appear when it is tapped.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, coins appear.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when tapped, rewards appear.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, a door opens.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when tapped, a chest unlocks.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they create a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, a door appears.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and click them for coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when clicked, coins appear.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, add coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when tapped, award points.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, open a door.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when tapped, unlock a chest.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when clicked, reveal a gift box.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when clicked, treasure appears.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when pressed, cupcakes appear.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when tapped, music plays.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Click buttons to get coins.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Touch buttons to get coins.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and touch them for coins.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and when touched, coins appear.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A button adds coins.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A button awards points.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Coins are added by a button."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Points are awarded by a button."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A button drops coins.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button releases stars."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A button grants points.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A button adds one coin.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button awards one point."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they grant points.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons as decorations and they add one coin.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A treasure game with my niece."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A treasure game with my nephew."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Catch stars and avoid bouncing bombs.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A survival game where you collect wood and build a shelter.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry.",
+        { templateId: "pixi-dodge-collect-arcade" },
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Small dodge-and-collect arcade with a survival timer and retry.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Small dodge-and-collect arcade with a survival timer and retry.",
+        { templateId: "pixi-dodge-collect-arcade" },
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Completes the first draft with a bounded survival timer.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Completes the first draft with a bounded survival timer.",
+        { templateId: "pixi-dodge-collect-arcade" },
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The player can run around the castle to find safe treasures.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Put together a small treasure adventure.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Play together in a small treasure adventure.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A family-friendly treasure adventure.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A family friendly treasure adventure.",
+      ),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Play with your family.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A family-friendly co-play treasure adventure.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A family friendly co play treasure adventure.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "make a game where a treasure hunter grabs gems in a cave",
+      ),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Add a timer.")).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Finish in 30 seconds."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Add a countdown clock."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Beat the clock.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Add a clock.")).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Explore a clock tower."),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Add a clock tower.")).toBe(
+      true,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A village with a clock tower."),
+    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Use balanced colors.")).toBe(
+      true,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use balanced colors while collecting balls.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Make a balanced cozy room with blocks as decorations.",
+      ),
+    ).toBe(true);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Make it a speedrun arcade game."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Make it timed.")).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Make a rhythm challenge after beat maps and audio timing systems exist.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Make a small arcade physics toy with bounded aiming, balancing, grabbing, or bouncing rules.",
+      ),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Aim a ball at targets.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Balance a ball on platforms."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Balance red balls.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Balance colorful blocks."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Make the mechanics balanced."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Make systems balanced.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Keep the ball balanced."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("The blocks are balanced."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Keep objects balanced."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A ball bounces around."),
+    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Use bouncing rules.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Use grabbing rules.")).toBe(
+      false,
+    );
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use bounded score, lives, falling hazards, optional collectibles, a survival timer, and retry. Add a countdown clock.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Small dodge-and-collect arcade with a survival timer and retry, plus a timer.",
+      ),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Use bounded score, lives, add a timer, falling hazards, optional collectibles, a survival timer, and retry.",
+      ),
+    ).toBe(false);
   });
 
   it("keeps overambitious story prompts retryable", () => {

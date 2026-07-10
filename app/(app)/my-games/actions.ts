@@ -26,6 +26,7 @@ import {
   buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
   isAiStarterPlannerFallbackEligible,
+  isStarterPlannerOutputAggregatePolicySafeText,
   isStarterPlannerOutputPolicySafeText,
   type StarterPromptClassification,
 } from "@/lib/starter-prompts/starterGeneration";
@@ -882,13 +883,23 @@ function isSafeAiStarterPlannerOutput({
     ...labels,
   ];
 
-  return textFields.every(isSafePlannerText);
+  return (
+    textFields.every((value) => isSafePlannerText(value, plan.templateId)) &&
+    isSafePlannerAggregateText(textFields.join(" "))
+  );
 }
 
-function isSafePlannerText(value: string): boolean {
+function isSafePlannerText(value: string, templateId: string): boolean {
   return (
     filterChattyPrompt(value).allowed &&
-    isStarterPlannerOutputPolicySafeText(value)
+    isStarterPlannerOutputPolicySafeText(value, { templateId })
+  );
+}
+
+function isSafePlannerAggregateText(value: string): boolean {
+  return (
+    filterChattyPrompt(value).allowed &&
+    isStarterPlannerOutputAggregatePolicySafeText(value)
   );
 }
 
