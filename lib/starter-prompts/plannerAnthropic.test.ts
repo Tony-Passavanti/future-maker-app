@@ -46,6 +46,11 @@ describe("fakeStarterPlannerClient", () => {
           objective: "Rescue the lost socks.",
         }),
       }),
+      capabilityClassification: expect.objectContaining({
+        supportLevel: "supported_now",
+        starterFamily: "top-down-adventure",
+        recommendedTemplateId: "pixi-top-down-adventure",
+      }),
       proposal: {
         recommendedGameName: "Laundry Castle Rescue",
         customizations: {
@@ -87,6 +92,17 @@ describe("STARTER_PLANNER_TOOL_SCHEMA", () => {
     expect(
       STARTER_PLANNER_TOOL_SCHEMA.properties.proposal.additionalProperties,
     ).toBe(false);
+    expect(STARTER_PLANNER_TOOL_SCHEMA.required).toEqual(
+      expect.arrayContaining(["capabilityClassification"]),
+    );
+    expect(
+      STARTER_PLANNER_TOOL_SCHEMA.properties.capabilityClassification
+        .additionalProperties,
+    ).toBe(false);
+    expect(
+      STARTER_PLANNER_TOOL_SCHEMA.properties.capabilityClassification.properties
+        .requiredCapabilities.items.enum,
+    ).toEqual(expect.arrayContaining(["collection", "avoidance"]));
     expect(
       STARTER_PLANNER_TOOL_SCHEMA.properties.plan.properties.templateId.enum,
     ).toEqual(expect.arrayContaining(availableTemplateIds));
@@ -158,6 +174,8 @@ describe("starterAnthropicPlannerClient", () => {
                 name: STARTER_PLANNER_TOOL_NAME,
                 input: {
                   plan: fakeResult.plan,
+                  capabilityClassification:
+                    fakeResult.capabilityClassification,
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: fakeResult.proposal,
                 },
@@ -221,11 +239,47 @@ describe("starterAnthropicPlannerClient", () => {
                 name: STARTER_PLANNER_TOOL_NAME,
                 input: {
                   plan: fakeResult.plan,
+                  capabilityClassification:
+                    fakeResult.capabilityClassification,
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: {
                     ...fakeResult.proposal,
                     recommendedGameName: "x".repeat(61),
                   },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+      kind: "decline",
+      reason: "invalid_planner_output",
+    });
+  });
+
+  it("declines planner payloads without structured capability classification", async () => {
+    const fakeResult = await fakeStarterPlannerClient(plannerInput);
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to produce a plan.");
+    }
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: fakeResult.plan,
+                  childFacingSummary: fakeResult.childFacingSummary,
+                  proposal: fakeResult.proposal,
                 },
               },
             ],
@@ -261,6 +315,8 @@ describe("starterAnthropicPlannerClient", () => {
                     ...fakeResult.plan,
                     childFacingSummary: "x".repeat(281),
                   },
+                  capabilityClassification:
+                    fakeResult.capabilityClassification,
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: fakeResult.proposal,
                 },
@@ -298,6 +354,8 @@ describe("starterAnthropicPlannerClient", () => {
                     ...fakeResult.plan,
                     childFacingSummary: `${fakeResult.plan.childFacingSummary}${" ".repeat(281)}`,
                   },
+                  capabilityClassification:
+                    fakeResult.capabilityClassification,
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: fakeResult.proposal,
                 },

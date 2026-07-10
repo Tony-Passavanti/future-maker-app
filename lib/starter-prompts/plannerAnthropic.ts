@@ -1,5 +1,11 @@
 import { validateStarterPromptPlan } from "./plannerContract";
 import {
+  STARTER_CAPABILITY_CLASSIFIER_CAPABILITY_IDS,
+  STARTER_CAPABILITY_CLASSIFIER_FAMILY_IDS,
+  type StarterCapabilityClassification,
+  validateStarterCapabilityClassification,
+} from "./starterCapabilityClassifier";
+import {
   STARTER_TEMPLATE_CATALOG,
   getStarterTemplateById,
 } from "./templateCatalog";
@@ -173,12 +179,52 @@ const STARTER_PLANNER_PROPOSAL_SCHEMA = {
   },
 } as const;
 
+const STARTER_CAPABILITY_CLASSIFICATION_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "supportLevel",
+    "starterFamily",
+    "requiredCapabilities",
+    "unsupportedCapabilities",
+    "recommendedTemplateId",
+    "normalizedStarterGoal",
+  ],
+  properties: {
+    supportLevel: { enum: STARTER_PROMPT_SUPPORT_LEVELS },
+    starterFamily: { enum: STARTER_CAPABILITY_CLASSIFIER_FAMILY_IDS },
+    requiredCapabilities: {
+      type: "array",
+      minItems: 1,
+      maxItems: 12,
+      items: { enum: STARTER_CAPABILITY_CLASSIFIER_CAPABILITY_IDS },
+    },
+    unsupportedCapabilities: {
+      type: "array",
+      maxItems: 12,
+      items: { enum: STARTER_CAPABILITY_CLASSIFIER_CAPABILITY_IDS },
+    },
+    recommendedTemplateId: { enum: [...AVAILABLE_TEMPLATE_IDS, null] },
+    normalizedStarterGoal: {
+      type: "string",
+      minLength: 1,
+      maxLength: 140,
+    },
+  },
+} as const;
+
 export const STARTER_PLANNER_TOOL_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["plan", "childFacingSummary", "proposal"],
+  required: [
+    "plan",
+    "capabilityClassification",
+    "childFacingSummary",
+    "proposal",
+  ],
   properties: {
     plan: STARTER_PLAN_SCHEMA,
+    capabilityClassification: STARTER_CAPABILITY_CLASSIFICATION_SCHEMA,
     childFacingSummary: {
       type: "string",
       minLength: 1,
@@ -192,6 +238,7 @@ export type StarterPlannerResult =
   | {
       kind: "plan";
       plan: StarterPromptPlan;
+      capabilityClassification: StarterCapabilityClassification;
       childFacingSummary: string;
       proposal: StarterPlannerProposal;
     }
@@ -215,6 +262,86 @@ export type StarterPlannerProposalValidationResult =
 export const fakeStarterPlannerClient: StarterPlannerClient = async (input) => {
   const prompt = normalizePrompt(input.prompt);
   if (
+    input.availableTemplateIds.includes("pixi-catch-avoid-arcade") &&
+    prompt.includes("rocket") &&
+    prompt.includes("stars") &&
+    prompt.includes("asteroids") &&
+    /\bcatch(?:es|ing)?\b/.test(prompt) &&
+    /\bdodg(?:e|es|ing)\b/.test(prompt)
+  ) {
+    const template = getStarterTemplateById("pixi-catch-avoid-arcade");
+    if (!template) {
+      return { kind: "decline", reason: "missing_template" };
+    }
+
+    const summary =
+      "I can make this as a small arcade game where a rocket catches stars and dodges asteroids.";
+    const capabilityClassification: StarterCapabilityClassification = {
+      supportLevel: "supported_now",
+      starterFamily: "collection-avoidance-arcade",
+      requiredCapabilities: [
+        "avoidance",
+        "bounded-single-scene",
+        "collection",
+        "falling-objects",
+        "top-down-movement",
+      ],
+      unsupportedCapabilities: [],
+      recommendedTemplateId: template.id,
+      normalizedStarterGoal: "Rocket catches stars and dodges asteroids.",
+    };
+    const plan: StarterPromptPlan = {
+      promptId: "fake-planner-rocket-star-catch",
+      sourcePrompt: input.prompt,
+      ageBand: input.ageBand,
+      supportLevel: "supported_now",
+      safetyDisposition: "allowed",
+      intentFrame: {
+        ageBand: input.ageBand,
+        primaryCategory: "arcade-action",
+        secondaryFacets: [],
+        theme: "rocket star catch",
+        playerRole: "rocket",
+        environment: "star field",
+        mechanics: [...template.capabilityIds],
+        objective: "Catch stars and dodge asteroids.",
+        requestedAssets: ["rocket", "stars", "asteroids"],
+        socialOrPersistenceRequests: [],
+        safetyNotes: [],
+        constraints: [
+          "Create one small single-player catch-and-avoid arcade scene.",
+          "Use an existing available starter template.",
+        ],
+        contradictions: [],
+      },
+      templateId: template.id,
+      capabilityIds: [...template.capabilityIds],
+      childFacingSummary: summary,
+      deferredRequests: [],
+      blockedReasons: [],
+    };
+
+    return {
+      kind: "plan",
+      childFacingSummary: summary,
+      capabilityClassification,
+      plan,
+      proposal: {
+        recommendedGameName: "Rocket Star Catch",
+        customizations: {
+          paletteThemeId: "space",
+          entityLabels: {
+            player: "Rocket",
+            catchObject: "Stars",
+            avoidObject: "Asteroids",
+            scene: "Star Field",
+          },
+        },
+      },
+    };
+  }
+
+  if (
     !input.availableTemplateIds.includes("pixi-top-down-adventure") ||
     !prompt.includes("robot dog") ||
     !prompt.includes("lost socks") ||
@@ -230,6 +357,20 @@ export const fakeStarterPlannerClient: StarterPlannerClient = async (input) => {
 
   const summary =
     "I can make this as a small top-down rescue adventure in a laundry castle.";
+  const capabilityClassification: StarterCapabilityClassification = {
+    supportLevel: "supported_now",
+    starterFamily: "top-down-adventure",
+    requiredCapabilities: [
+      "basic-story-interaction",
+      "bounded-single-scene",
+      "collection",
+      "container-rewards",
+      "top-down-movement",
+    ],
+    unsupportedCapabilities: [],
+    recommendedTemplateId: template.id,
+    normalizedStarterGoal: "Robot dog rescues lost socks in a laundry castle.",
+  };
   const plan: StarterPromptPlan = {
     promptId: "fake-planner-laundry-castle-rescue",
     sourcePrompt: input.prompt,
@@ -264,6 +405,7 @@ export const fakeStarterPlannerClient: StarterPlannerClient = async (input) => {
   return {
     kind: "plan",
     childFacingSummary: summary,
+    capabilityClassification,
     plan,
     proposal: {
       recommendedGameName: "Laundry Castle Rescue",
@@ -450,17 +592,25 @@ function resultFromToolInput(
   const planValidation = validateStarterPromptPlan(
     input.plan as StarterPromptPlan,
   );
+  const capabilityValidation = validateStarterCapabilityClassification(
+    input.capabilityClassification,
+  );
   const proposalValidation = validateStarterPlannerProposal(input.proposal);
   const childFacingSummary =
     typeof input.childFacingSummary === "string"
       ? input.childFacingSummary.trim()
       : "";
 
-  if (!planValidation.ok || !proposalValidation.ok) {
+  if (
+    !planValidation.ok ||
+    !capabilityValidation.ok ||
+    !proposalValidation.ok
+  ) {
     return { kind: "decline", reason: "invalid_planner_output" };
   }
 
   const plan = planValidation.plan;
+  const capabilityClassification = capabilityValidation.classification;
 
   if (
     childFacingSummary.length < 1 ||
@@ -468,6 +618,8 @@ function resultFromToolInput(
     plan.sourcePrompt !== request.prompt ||
     plan.ageBand !== request.ageBand ||
     !request.availableTemplateIds.includes(plan.templateId) ||
+    capabilityClassification.supportLevel !== plan.supportLevel ||
+    capabilityClassification.recommendedTemplateId !== plan.templateId ||
     !hasBoundedStarterPlanFields(plan)
   ) {
     return { kind: "decline", reason: "invalid_planner_output" };
@@ -476,6 +628,7 @@ function resultFromToolInput(
   return {
     kind: "plan",
     plan,
+    capabilityClassification,
     childFacingSummary,
     proposal: proposalValidation.proposal,
   };

@@ -232,10 +232,15 @@ and unsupported safe deterministic misses still do not call the planner.
   button" and "unlocked by a switch" wording.
 - [x] (2026-07-10) PR A GitHub reviewer follow-up blocked start/turn-on button
   audio wording and bare `by/with magic` door-trigger wording.
-- [ ] PR A: Finish only the current safe-enough guardrail work on
+- [x] PR A: Finish only the current safe-enough guardrail work on
   `fix/starter-planner-routing`, then merge it into
   `feat/llm-interpreted-creation` without accepting more broad semantic regex
   expansion as in-scope.
+- [x] (2026-07-10) PR B local implementation added a structured capability
+  classifier contract, required AI planner tool output to include validated
+  capability data, kept literal hard blockers in the deterministic retry gate,
+  and routed ambiguous soft-shooting, pickup, and balancing misses to the
+  consent-gated planner path instead of expanding semantic retry regexes.
 - [ ] PR B: Replace semantic regex gating for safe deterministic misses with a
   structured LLM classifier plus capability validation.
 - [ ] PR C: Update product documentation and this ExecPlan after implementation.
