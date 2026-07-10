@@ -464,6 +464,7 @@ export function isStarterPlannerOutputAggregatePolicySafeText(
     !hasPlannerIneligibleCombatRequest(normalizedText) &&
     !hasPlannerIneligibleButtonMechanicRequest(normalizedText) &&
     !hasUnsupportedCodePasswordDoorMechanic(normalizedText) &&
+    !hasUnsupportedKeyDoorTriggerMechanic(normalizedText) &&
     !hasUnsupportedPetCareScope(normalizedText)
   );
 }

@@ -227,7 +227,8 @@ and unsupported safe deterministic misses still do not call the planner.
 - [x] (2026-07-09) PR A GitHub reviewer follow-up made aggregate AI planner
   output validation composition-only, so valid one-key key-door boilerplate is
   not rejected merely because safe fields repeat "key", while split-field
-  literal code/password/keypad door output remains blocked.
+  literal code/password/keypad door output and spell-triggered door output
+  remain blocked.
 - [ ] PR A: Finish only the current safe-enough guardrail work on
   `fix/starter-planner-routing`, then merge it into
   `feat/llm-interpreted-creation` without accepting more broad semantic regex
@@ -1560,5 +1561,9 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   The first local review found that the aggregate helper still needed a narrow
   split-field literal code/password/keypad door guard; a second red test failed
   with `plan_ready` for `Use a keypad` plus `Open the door` split across planner
-  fields. The fix split aggregate validation into a composition-only helper with
-  that literal door guard; the action test then passed with 22 tests.
+  fields. A later GitHub review found the same aggregate gap for split-field
+  spell-triggered door output; a third red test failed with `plan_ready` for
+  `A wizard casts a spell` plus `The door opens` split across planner fields.
+  The fix split aggregate validation into a composition-only helper with narrow
+  literal code/password/keypad door and trigger-door guards; the action test
+  then passed with 23 tests.
