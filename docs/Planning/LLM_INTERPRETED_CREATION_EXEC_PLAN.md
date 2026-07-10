@@ -274,7 +274,11 @@ review.
 
 ## Outcomes & Retrospective
 
-(To be written as milestones complete.)
+The starter prompt routing follow-up is tracked in
+`docs/Planning/STARTER_PROMPT_ROUTING_EXEC_PLAN.md`. That plan closes the
+post-implementation work that kept safe deterministic misses eligible for the
+consent-gated planner and added structured capability validation for AI starter
+planner outputs.
 
 ## Resolved Customization Contract
 

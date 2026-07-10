@@ -241,9 +241,14 @@ and unsupported safe deterministic misses still do not call the planner.
   capability data, kept literal hard blockers in the deterministic retry gate,
   and routed ambiguous soft-shooting, pickup, and balancing misses to the
   consent-gated planner path instead of expanding semantic retry regexes.
-- [ ] PR B: Replace semantic regex gating for safe deterministic misses with a
+- [x] PR B: Replace semantic regex gating for safe deterministic misses with a
   structured LLM classifier plus capability validation.
-- [ ] PR C: Update product documentation and this ExecPlan after implementation.
+- [x] (2026-07-10) PR B merged into `feat/llm-interpreted-creation` as PR
+  #223. The rocket/stars/asteroids prompt now has action-level coverage proving
+  it can return an AI-origin `pixi-catch-avoid-arcade` plan card when
+  `ai_logging` consent is active and the fake planner returns a bounded
+  structured capability classification.
+- [x] PR C: Update product documentation and this ExecPlan after implementation.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
@@ -1008,15 +1013,31 @@ merging to `main`.
 
 ## Outcomes & Retrospective
 
-No implementation has landed into the integration branch yet. PR A is in
-progress as a guardrail PR and should be finished only far enough to make the
-current route safe. When PR A lands, record whether safe deterministic misses
-now reach the planner eligibility path. When PR B lands, record the structured
-classifier interface, the capability matrix behavior, and whether the
-rocket/stars/asteroids prompt routes through deterministic creation or the
-consent-gated classifier/planner path. When PR C lands, record the user-visible
-behavior and any remaining prompt families that should become future starter
-templates.
+PR A landed as a safe-enough guardrail PR and kept safe deterministic misses
+planner-eligible without continuing open-ended semantic regex expansion. PR B
+landed the structured capability classifier interface in
+`lib/starter-prompts/starterCapabilityClassifier.ts`, required AI starter
+planner tool calls to include `capabilityClassification`, and validates that
+the classifier's support level, starter family, required capabilities,
+unsupported capabilities, recommended template, and normalized goal fit the
+current starter capability matrix. The matrix currently supports bounded
+collection-avoidance, dodge/collect, key-door, maze-dot, soft-shooter,
+customization, and top-down adventure families while rejecting combinations
+such as soft shooting plus collectible pickups or keypad-code door unlocking.
+
+The exact rocket/stars/asteroids prompt is still a deterministic miss, but it
+now reaches the consent-gated planner path and can return an AI-origin
+`pixi-catch-avoid-arcade` plan card when `ai_logging` consent is active.
+User-visible documentation now states that New Game treats catch/collect and
+dodge/avoid arcade wording as one collection-avoidance family for AI planning,
+while literal hard blockers such as purchases, online accounts, protected-IP
+clone names, keypad/code-door wording, and unsafe terms remain blocked before a
+planner result is shown.
+
+Remaining future template opportunities include richer soft-shooter plus
+collection hybrids, keypad/code-door puzzles, broader physics/balancing toys,
+side-scrolling runners, and other families that require new builders rather
+than more semantic retry regex.
 
 ## Context and Orientation
 
