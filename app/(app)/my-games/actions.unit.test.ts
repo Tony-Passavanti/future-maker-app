@@ -225,6 +225,47 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test("returns an AI-origin collection-avoidance plan for safe deterministic misses when ai_logging consent is active", async () => {
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Create a game where I'm a rocket trying to catch stars to earn points. There are also asteroids that I need to dodge.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "plan_ready",
+      message: null,
+      classification: null,
+      plan: expect.objectContaining({
+        childFacingSummary:
+          "I can make this as a small arcade game where a rocket catches stars and dodges asteroids.",
+        classification: expect.objectContaining({
+          supportLevel: "supported_now",
+          templateId: "pixi-catch-avoid-arcade",
+          capabilityIds: expect.arrayContaining([
+            "arcade-catch-avoid-loop",
+          ]),
+        }),
+        origin: "ai",
+        recommendedGameName: "Rocket Star Catch",
+        starterPrompt:
+          "Create a game where I'm a rocket trying to catch stars to earn points. There are also asteroids that I need to dodge.",
+        token: expect.any(String),
+      }),
+      submissionId: 1,
+    });
+  });
+
   test("logs an accepted starter planner interaction when returning an AI-origin plan card", async () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
@@ -655,6 +696,8 @@ describe("createV1ProjectFromStarter action", () => {
                       objective: "Find the naked socks.",
                     },
                   },
+                  capabilityClassification:
+                    fakeResult.capabilityClassification,
                   childFacingSummary:
                     "I can make a rescue game with naked socks.",
                   proposal: fakeResult.proposal,
@@ -748,6 +791,8 @@ describe("createV1ProjectFromStarter action", () => {
                         "Buy upgrades in an online shop and climb the leaderboard.",
                     },
                   },
+                  capabilityClassification:
+                    fakeResult.capabilityClassification,
                   childFacingSummary:
                     "I can make an online shop game with purchases.",
                   proposal: {
@@ -852,6 +897,19 @@ describe("createV1ProjectFromStarter action", () => {
                         "Use harmless projectiles.",
                       ],
                     },
+                  },
+                  capabilityClassification: {
+                    supportLevel: "supported_now",
+                    starterFamily: "soft-shooter-arcade",
+                    requiredCapabilities: [
+                      "bounded-single-scene",
+                      "soft-shooting",
+                      "top-down-movement",
+                    ],
+                    unsupportedCapabilities: [],
+                    recommendedTemplateId: "pixi-soft-shooter-arcade",
+                    normalizedStarterGoal:
+                      "Spaceship shoots bubbles at asteroids.",
                   },
                   childFacingSummary:
                     "I can make a harmless bubble shooter.",
@@ -963,6 +1021,20 @@ describe("createV1ProjectFromStarter action", () => {
                     deferredRequests: [],
                     blockedReasons: [],
                   },
+                  capabilityClassification: {
+                    supportLevel: "supported_now",
+                    starterFamily: "key-door-story-puzzle",
+                    requiredCapabilities: [
+                      "basic-story-interaction",
+                      "bounded-single-scene",
+                      "top-down-movement",
+                      "visible-key-door-unlocking",
+                    ],
+                    unsupportedCapabilities: [],
+                    recommendedTemplateId: "pixi-key-door-story-puzzle",
+                    normalizedStarterGoal:
+                      "Explorer finds one key and opens one gate.",
+                  },
                   childFacingSummary:
                     "I can make this as a small key-door puzzle with one visible key.",
                   proposal: {
@@ -1065,6 +1137,20 @@ describe("createV1ProjectFromStarter action", () => {
                     deferredRequests: [],
                     blockedReasons: [],
                   },
+                  capabilityClassification: {
+                    supportLevel: "supported_now",
+                    starterFamily: "key-door-story-puzzle",
+                    requiredCapabilities: [
+                      "basic-story-interaction",
+                      "bounded-single-scene",
+                      "top-down-movement",
+                      "visible-key-door-unlocking",
+                    ],
+                    unsupportedCapabilities: [],
+                    recommendedTemplateId: "pixi-key-door-story-puzzle",
+                    normalizedStarterGoal:
+                      "Explorer opens one door in a castle room.",
+                  },
                   childFacingSummary: "I can make this as a small door puzzle.",
                   proposal: {
                     recommendedGameName: "Keypad Door Quest",
@@ -1160,6 +1246,20 @@ describe("createV1ProjectFromStarter action", () => {
                     deferredRequests: [],
                     blockedReasons: [],
                   },
+                  capabilityClassification: {
+                    supportLevel: "supported_now",
+                    starterFamily: "key-door-story-puzzle",
+                    requiredCapabilities: [
+                      "basic-story-interaction",
+                      "bounded-single-scene",
+                      "top-down-movement",
+                      "visible-key-door-unlocking",
+                    ],
+                    unsupportedCapabilities: [],
+                    recommendedTemplateId: "pixi-key-door-story-puzzle",
+                    normalizedStarterGoal:
+                      "Wizard opens one door in a castle room.",
+                  },
                   childFacingSummary: "I can make this as a small door puzzle.",
                   proposal: {
                     recommendedGameName: "Spell Door Quest",
@@ -1235,6 +1335,8 @@ describe("createV1ProjectFromStarter action", () => {
                         "Find phone clues from friends and collect an email badge.",
                     },
                   },
+                  capabilityClassification:
+                    fakeResult.capabilityClassification,
                   childFacingSummary:
                     "I can make a game about asking friends for email clues.",
                   proposal: {

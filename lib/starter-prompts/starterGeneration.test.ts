@@ -2023,6 +2023,32 @@ describe("starter prompt deterministic generation", () => {
     }
   });
 
+  it("keeps ambiguous capability-classifier prompts planner eligible", () => {
+    const prompts = [
+      "make a game where a ship shoots bubbles at asteroids with star pickups",
+      "make a space game where a rocket collects stars and avoids asteroids while shooting bubbles",
+      "make a game where I collect coins and shoot stars",
+      "make a game where I balance colorful blocks",
+    ];
+
+    for (const prompt of prompts) {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Classifier Starter",
+        prompt,
+        ageBand: "8-10",
+      });
+
+      expect(outcome.kind, prompt).toBe("needs_new_prompt");
+      if (outcome.kind !== "needs_new_prompt") {
+        throw new Error(`Expected ambiguous prompt to need planning: ${prompt}`);
+      }
+      expect(
+        isAiStarterPlannerFallbackEligible(outcome.plan),
+        prompt,
+      ).toBe(true);
+    }
+  });
+
   it("keeps policy-sensitive starter prompt corpus planner-ineligible", () => {
     const prompts = [
       "make a game where i collect stars and avoid rocks with online multiplayer",
@@ -2040,33 +2066,8 @@ describe("starter prompt deterministic generation", () => {
       "make a survival game where i collect wood and build a shelter",
       "make a game where a robot run through hoops",
       "make a game where i collect stars and avoid rocks while shooting lasers",
-      "make a game where i collect stars and avoid rocks while shooting bubbles",
-      "make a game where a ship shoots bubbles at asteroids and collects stars",
-      "make a game where a ship shoots bubbles at asteroids and picks up stars",
-      "make a game where a ship shoots bubbles at asteroids with star pickups",
-      "make a game where a ship shoots the bubbles at asteroids and collects stars",
-      "make a game where I collect coins and shoot stars at asteroids",
-      "make a game where I collect coins and shoot the stars at asteroids",
-      "make a game where I collect coins and shoot stars",
-      "make a game where I collect coins and shoot asteroids",
-      "make a game where I collect stars and shoot targets",
-      "make a game where I collect coins and shoot at asteroids",
-      "make a game where I collect stars and shoot 3 bubbles at asteroids",
       "make a game where I collect coins and shoot arrows",
-      "make a game where I collect stars and fire at asteroids",
-      "make a game where I collect stars and fire targets",
-      "make a game where I collect coins and fire stars",
       "make a game where I collect stars and fire darts",
-      "make a game where I collect stars and throw at targets",
-      "make a game where I collect stars and throw rocks",
-      "make a game where I collect stars and throw 3 rocks",
-      "make a game where I collect coins and throw stars",
-      "make a game where I collect stars and throw party hats",
-      "make a game where a ship shoots bubbles at comets and avoids asteroids",
-      "make a game where a ship shoots bubbles at comets and dodges asteroids",
-      "make a space game where a rocket collects stars and avoids asteroids while shooting bubbles",
-      "make a space game where a rocket collects stars and avoids asteroids while firing bubbles",
-      "make a space game where a rocket collects stars and avoids asteroids while throwing sparkles",
       "make a team game where a cat collects coins and avoids dogs",
       "make a cooperative game where a cat collects coins and avoids dogs",
       "make a game where a cat collects coins and avoids dogs together",
@@ -2387,13 +2388,6 @@ describe("starter prompt deterministic generation", () => {
       "make a rhythm game where i collect notes",
       "make a game where i aim a ball at targets",
       "make a game where I balance a ball on platforms",
-      "make a game where I balance red balls",
-      "make a game where I balance colorful blocks",
-      "make a game where the mechanics are balanced",
-      "make a game where systems are balanced",
-      "make a game where I keep the ball balanced",
-      "make a game where the blocks are balanced",
-      "make a game where I keep objects balanced",
       "make a game where a ball bounces around and collects stars",
       "make a snake game where i collect apples",
       "make a breakout game where a paddle breaks bricks",
