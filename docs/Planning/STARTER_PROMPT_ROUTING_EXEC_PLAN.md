@@ -249,6 +249,10 @@ and unsupported safe deterministic misses still do not call the planner.
   `ai_logging` consent is active and the fake planner returns a bounded
   structured capability classification.
 - [x] PR C: Update product documentation and this ExecPlan after implementation.
+- [x] (2026-07-11) Follow-up local implementation on
+  `fix/starter-planner-template-context` added available-template catalog
+  context to the live starter planner request and an action regression for the
+  exact "rocket ship catching stars ... dodge asteroids" prompt.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
@@ -384,6 +388,16 @@ merging to `main`.
   `pixi-catch-avoid-arcade` and `pixi-dodge-collect-arcade`; the plan-card flow
   uses signed starter plan tokens; `plannerAnthropic.ts` validates planner
   output against a closed schema.
+
+- Observation: PR B validated structured planner output, but the live planner
+  request only told the model the available template IDs. That left the model
+  under-informed about which template should handle natural catch/dodge arcade
+  wording.
+  Evidence: The red test
+  `lib/starter-prompts/plannerAnthropic.test.ts` ->
+  `sends available template context to the live planner` failed because the
+  request body contained `available_template_ids` but no
+  `available_templates` catalog entries.
 
 - Observation: Plural `keys` needs a contextual policy check. In starter
   prompts, "collect keys" can be ordinary collectible language, while "keys to
@@ -837,6 +851,14 @@ merging to `main`.
   to keep the deterministic path as a fast path and make safe misses fall
   through to the consent-gated planner.
   Date/Author: 2026-07-07 / Codex with Tony.
+
+- Decision: Send available template catalog context to the live planner, not
+  only available template IDs.
+  Rationale: The structured planner can choose an existing builder more
+  reliably when it sees each template's name, categories, capabilities, summary,
+  and constraints. This keeps interpretation in the LLM/capability path instead
+  of adding another semantic regex for every natural wording variant.
+  Date/Author: 2026-07-11 / Codex.
 
 - Decision: Planner fallback eligibility must use a planner policy denylist,
   not every parser-specific unsupported-term helper.
@@ -1609,3 +1631,11 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   magic` forms. Local review then caught the false-positive risk for `magic
   key` wording; focused testing failed until the magic preposition guard
   excluded `magic key` from bare magic triggers, then passed with 45 tests.
+- 2026-07-11 / Codex: Recorded follow-up for Tony's second
+  rocket/stars/asteroids screenshot. The issue was not another unsupported
+  `dodge` term in the fake planner path; with `ai_logging` and
+  `FMS_FAKE_STARTER_PLANNER=1`, the exact prompt returns an AI-origin
+  `pixi-catch-avoid-arcade` plan card. The live planner request was
+  under-contextualized, so the follow-up sends available template catalog
+  entries with IDs, names, categories, capabilities, summaries, and constraints
+  to the model.

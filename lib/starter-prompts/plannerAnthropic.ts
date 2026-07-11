@@ -445,7 +445,7 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
       model: STARTER_PLANNER_MODEL,
       max_tokens: 1000,
       system:
-        "You are a kid-friendly starter game planning adapter. Propose exactly one existing starter template and bounded customizations only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content. If the prompt cannot fit an available template, decline in plain text instead of using the tool.",
+        "You are a kid-friendly starter game planning adapter. Use the provided available_templates catalog to propose exactly one existing starter template and bounded customizations only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content. If the prompt cannot fit an available template, decline in plain text instead of using the tool.",
       messages: [
         {
           role: "user",
@@ -453,6 +453,9 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
             prompt: input.prompt,
             age_band: input.ageBand,
             available_template_ids: input.availableTemplateIds,
+            available_templates: starterPlannerTemplateContext(
+              input.availableTemplateIds,
+            ),
           }),
         },
       ],
@@ -495,6 +498,22 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
 
   return resultFromToolInput(toolUses[0].input, input);
 };
+
+function starterPlannerTemplateContext(templateIds: string[]) {
+  const requestedTemplateIds = new Set(templateIds);
+  return STARTER_TEMPLATE_CATALOG.filter(
+    (template) =>
+      template.availability === "available" &&
+      requestedTemplateIds.has(template.id),
+  ).map((template) => ({
+    id: template.id,
+    name: template.name,
+    category_ids: [...template.categoryIds],
+    capability_ids: [...template.capabilityIds],
+    summary: template.summaryPattern,
+    constraints: [...template.constraints],
+  }));
+}
 
 export function validateStarterPlannerProposal(
   value: unknown,
