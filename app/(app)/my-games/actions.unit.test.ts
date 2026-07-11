@@ -1,6 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import {
+  STARTER_CLASSIFIER_TOOL_NAME,
+  STARTER_PLANNER_TOOL_NAME,
+} from "@/lib/starter-prompts/plannerAnthropic";
+import type { StarterCapabilityClassification } from "@/lib/starter-prompts/starterCapabilityClassifier";
+
 const mocks = vi.hoisted(() => ({
   activeScopesForChild: vi.fn(),
   createClient: vi.fn(),
@@ -132,6 +138,96 @@ describe("createV1ProjectFromStarter action", () => {
 
         throw new Error(`Unexpected table: ${table}`);
       }),
+    };
+  }
+
+  function anthropicToolResponse({
+    toolName,
+    input,
+  }: {
+    toolName: string;
+    input: unknown;
+  }) {
+    return new Response(
+      JSON.stringify({
+        content: [
+          {
+            type: "tool_use",
+            name: toolName,
+            input,
+          },
+        ],
+      }),
+      { status: 200 },
+    );
+  }
+
+  function stubAnthropicToolSequence(
+    ...toolUses: { toolName: string; input: unknown }[]
+  ) {
+    let index = 0;
+    const fetchSpy = vi.fn(async () => {
+      const toolUse = toolUses[index] ?? toolUses[toolUses.length - 1];
+      index += 1;
+
+      return anthropicToolResponse(toolUse);
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    return fetchSpy;
+  }
+
+  function supportedTopDownClassification(
+    normalizedStarterGoal = "Robot dog rescues lost socks in a laundry castle.",
+  ): StarterCapabilityClassification {
+    return {
+      supportLevel: "supported_now",
+      starterFamily: "top-down-adventure",
+      requiredCapabilities: [
+        "basic-story-interaction",
+        "bounded-single-scene",
+        "collection",
+        "container-rewards",
+        "top-down-movement",
+      ],
+      unsupportedCapabilities: [],
+      recommendedTemplateId: "pixi-top-down-adventure",
+      normalizedStarterGoal,
+    };
+  }
+
+  function supportedKeyDoorClassification(
+    normalizedStarterGoal = "Explorer finds one key and opens one gate.",
+  ): StarterCapabilityClassification {
+    return {
+      supportLevel: "supported_now",
+      starterFamily: "key-door-story-puzzle",
+      requiredCapabilities: [
+        "basic-story-interaction",
+        "bounded-single-scene",
+        "top-down-movement",
+        "visible-key-door-unlocking",
+      ],
+      unsupportedCapabilities: [],
+      recommendedTemplateId: "pixi-key-door-story-puzzle",
+      normalizedStarterGoal,
+    };
+  }
+
+  function supportedSoftShooterClassification(
+    normalizedStarterGoal = "Spaceship shoots bubbles at asteroids.",
+  ): StarterCapabilityClassification {
+    return {
+      supportLevel: "supported_now",
+      starterFamily: "soft-shooter-arcade",
+      requiredCapabilities: [
+        "bounded-single-scene",
+        "soft-shooting",
+        "top-down-movement",
+      ],
+      unsupportedCapabilities: [],
+      recommendedTemplateId: "pixi-soft-shooter-arcade",
+      normalizedStarterGoal,
     };
   }
 
@@ -307,6 +403,123 @@ describe("createV1ProjectFromStarter action", () => {
       }),
       submissionId: 1,
     });
+  });
+
+  test("uses structured classifier output to choose the collection-avoidance template for the rocket ship prompt", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const prompt =
+      "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
+    const {
+      fakeStarterPlannerClient,
+      STARTER_CLASSIFIER_TOOL_NAME,
+      STARTER_PLANNER_TOOL_NAME,
+    } = await import("@/lib/starter-prompts/plannerAnthropic");
+    const fakeResult = await fakeStarterPlannerClient({
+      prompt,
+      ageBand: "11-13",
+      availableTemplateIds: ["pixi-catch-avoid-arcade"],
+    });
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to return a plan.");
+    }
+    const requests: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+        requests.push(request);
+
+        if (requests.length === 1) {
+          expect(request.tool_choice).toEqual({
+            type: "tool",
+            name: STARTER_CLASSIFIER_TOOL_NAME,
+          });
+          return new Response(
+            JSON.stringify({
+              content: [
+                {
+                  type: "tool_use",
+                  name: STARTER_CLASSIFIER_TOOL_NAME,
+                  input: {
+                    supportLevel: "supported_now",
+                    starterFamily: "collection-avoidance-arcade",
+                    requiredCapabilities: [
+                      "avoidance",
+                      "bounded-single-scene",
+                      "collection",
+                      "falling-objects",
+                      "top-down-movement",
+                    ],
+                    unsupportedCapabilities: [],
+                    recommendedTemplateId: "pixi-catch-avoid-arcade",
+                    normalizedStarterGoal:
+                      "Rocket catches stars and dodges asteroids.",
+                  },
+                },
+              ],
+            }),
+            { status: 200 },
+          );
+        }
+
+        expect(request.tool_choice).toEqual({ type: "auto" });
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: fakeResult.plan,
+                  capabilityClassification: fakeResult.capabilityClassification,
+                  childFacingSummary: fakeResult.childFacingSummary,
+                  proposal: fakeResult.proposal,
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "plan_ready",
+      message: null,
+      classification: null,
+      plan: expect.objectContaining({
+        classification: expect.objectContaining({
+          primaryCategory: "arcade-action",
+          templateId: "pixi-catch-avoid-arcade",
+        }),
+        origin: "ai",
+        recommendedGameName: "Rocket Star Catch",
+        starterPrompt: prompt,
+        token: expect.any(String),
+      }),
+      submissionId: 1,
+    });
+
+    const plannerRequest = requests[1] as {
+      messages: [{ content: string }];
+    };
+    expect(JSON.parse(plannerRequest.messages[0].content)).toEqual(
+      expect.objectContaining({
+        available_template_ids: ["pixi-catch-avoid-arcade"],
+      }),
+    );
   });
 
   test("logs an accepted starter planner interaction when returning an AI-origin plan card", async () => {
@@ -776,9 +989,6 @@ describe("createV1ProjectFromStarter action", () => {
 
       return { data: "event-1", error: null };
     });
-    const { STARTER_PLANNER_TOOL_NAME } = await import(
-      "@/lib/starter-prompts/plannerAnthropic"
-    );
     const { prepareV1StarterPlanForUser } = await import("./actions");
     const admin = starterPlannerAdminClient({
       rpc,
@@ -800,22 +1010,15 @@ describe("createV1ProjectFromStarter action", () => {
 
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "tool_use",
-                name: STARTER_PLANNER_TOOL_NAME,
-                input: {},
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }),
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: supportedTopDownClassification(),
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {},
+      },
     );
 
     await expect(
@@ -845,6 +1048,39 @@ describe("createV1ProjectFromStarter action", () => {
     );
   });
 
+  test("treats valid unsupported classifier output as a declined AI route", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.resolveActivePseudonym.mockResolvedValue("pseudonym-1");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    const { prepareV1StarterPlanForUser } = await import("./actions");
+    const admin = starterPlannerAdminClient() as unknown as SupabaseClient;
+    stubAnthropicToolSequence({
+      toolName: STARTER_CLASSIFIER_TOOL_NAME,
+      input: {
+        supportLevel: "supported_with_constraints",
+        starterFamily: "collection-avoidance-arcade",
+        requiredCapabilities: ["collection", "avoidance"],
+        unsupportedCapabilities: ["platforming"],
+        recommendedTemplateId: null,
+        normalizedStarterGoal:
+          "Rocket catches stars, dodges asteroids, and has platform levels.",
+      },
+    });
+
+    await expect(
+      prepareV1StarterPlanForUser(admin, {
+        authUserId: "auth-user-1",
+        activeChildId: "child-profile-1",
+        starterPrompt:
+          "a game where a robot dog rescues lost socks in a laundry castle",
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      reason: "needs_new_prompt",
+      aiRoutingStatus: "attempted_declined",
+    });
+  });
+
   test("declines unsafe text from a syntactically valid planner response", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
@@ -860,8 +1096,9 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.createAdminClient.mockReturnValueOnce(
       starterPlannerAdminClient({ rpc }),
     );
-    const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
-      await import("@/lib/starter-prompts/plannerAnthropic");
+    const { fakeStarterPlannerClient } = await import(
+      "@/lib/starter-prompts/plannerAnthropic"
+    );
     const fakeResult = await fakeStarterPlannerClient({
       prompt: "a game where a robot dog rescues lost socks in a laundry castle",
       ageBand: "11-13",
@@ -870,37 +1107,27 @@ describe("createV1ProjectFromStarter action", () => {
     if (fakeResult.kind !== "plan") {
       throw new Error("Expected fake planner to return a plan.");
     }
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "tool_use",
-                name: STARTER_PLANNER_TOOL_NAME,
-                input: {
-                  plan: {
-                    ...fakeResult.plan,
-                    childFacingSummary:
-                      "I can make a rescue game with naked socks.",
-                    intentFrame: {
-                      ...fakeResult.plan.intentFrame,
-                      objective: "Find the naked socks.",
-                    },
-                  },
-                  capabilityClassification:
-                    fakeResult.capabilityClassification,
-                  childFacingSummary:
-                    "I can make a rescue game with naked socks.",
-                  proposal: fakeResult.proposal,
-                },
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }),
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: fakeResult.capabilityClassification,
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          plan: {
+            ...fakeResult.plan,
+            childFacingSummary: "I can make a rescue game with naked socks.",
+            intentFrame: {
+              ...fakeResult.plan.intentFrame,
+              objective: "Find the naked socks.",
+            },
+          },
+          capabilityClassification: fakeResult.capabilityClassification,
+          childFacingSummary: "I can make a rescue game with naked socks.",
+          proposal: fakeResult.proposal,
+        },
+      },
     );
 
     const { createV1ProjectFromStarter } = await import("./actions");
@@ -955,8 +1182,9 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
-      await import("@/lib/starter-prompts/plannerAnthropic");
+    const { fakeStarterPlannerClient } = await import(
+      "@/lib/starter-prompts/plannerAnthropic"
+    );
     const fakeResult = await fakeStarterPlannerClient({
       prompt: "a game where a robot dog rescues lost socks in a laundry castle",
       ageBand: "11-13",
@@ -965,48 +1193,39 @@ describe("createV1ProjectFromStarter action", () => {
     if (fakeResult.kind !== "plan") {
       throw new Error("Expected fake planner to return a plan.");
     }
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "tool_use",
-                name: STARTER_PLANNER_TOOL_NAME,
-                input: {
-                  plan: {
-                    ...fakeResult.plan,
-                    childFacingSummary:
-                      "I can make an online shop game with purchases.",
-                    intentFrame: {
-                      ...fakeResult.plan.intentFrame,
-                      objective:
-                        "Buy upgrades in an online shop and climb the leaderboard.",
-                    },
-                  },
-                  capabilityClassification:
-                    fakeResult.capabilityClassification,
-                  childFacingSummary:
-                    "I can make an online shop game with purchases.",
-                  proposal: {
-                    ...fakeResult.proposal,
-                    recommendedGameName: "Online Shop",
-                    customizations: {
-                      ...fakeResult.proposal.customizations,
-                      entityLabels: {
-                        ...fakeResult.proposal.customizations.entityLabels,
-                        goal: "Leaderboard",
-                      },
-                    },
-                  },
-                },
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: fakeResult.capabilityClassification,
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          plan: {
+            ...fakeResult.plan,
+            childFacingSummary:
+              "I can make an online shop game with purchases.",
+            intentFrame: {
+              ...fakeResult.plan.intentFrame,
+              objective:
+                "Buy upgrades in an online shop and climb the leaderboard.",
+            },
+          },
+          capabilityClassification: fakeResult.capabilityClassification,
+          childFacingSummary: "I can make an online shop game with purchases.",
+          proposal: {
+            ...fakeResult.proposal,
+            recommendedGameName: "Online Shop",
+            customizations: {
+              ...fakeResult.proposal.customizations,
+              entityLabels: {
+                ...fakeResult.proposal.customizations.entityLabels,
+                goal: "Leaderboard",
               },
-            ],
-          }),
-          { status: 200 },
-        );
-      }),
+            },
+          },
+        },
+      },
     );
 
     const { createV1ProjectFromStarter } = await import("./actions");
@@ -1037,8 +1256,9 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
-      await import("@/lib/starter-prompts/plannerAnthropic");
+    const { fakeStarterPlannerClient } = await import(
+      "@/lib/starter-prompts/plannerAnthropic"
+    );
     const fakeResult = await fakeStarterPlannerClient({
       prompt: "a game where a robot dog rescues lost socks in a laundry castle",
       ageBand: "11-13",
@@ -1047,86 +1267,58 @@ describe("createV1ProjectFromStarter action", () => {
     if (fakeResult.kind !== "plan") {
       throw new Error("Expected fake planner to return a plan.");
     }
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "tool_use",
-                name: STARTER_PLANNER_TOOL_NAME,
-                input: {
-                  plan: {
-                    ...fakeResult.plan,
-                    promptId: "ai-soft-shooter-mixed-mechanics",
-                    templateId: "pixi-soft-shooter-arcade",
-                    capabilityIds: [
-                      "arcade-soft-shooter-loop",
-                      "pixi-basic-movement",
-                      "pixi-bundled-asset-library",
-                      "pixi-top-down-adventure-shell",
-                    ],
-                    childFacingSummary:
-                      "I can make a harmless bubble shooter.",
-                    intentFrame: {
-                      ...fakeResult.plan.intentFrame,
-                      primaryCategory: "arcade-action",
-                      theme: "bubble asteroid arcade",
-                      playerRole: "spaceship",
-                      environment: "space",
-                      mechanics: [
-                        "Shoot bubbles at asteroids",
-                        "Collect stars",
-                      ],
-                      objective: "Clear incoming asteroids.",
-                      requestedAssets: [
-                        "spaceship",
-                        "bubbles",
-                        "asteroids",
-                        "stars",
-                      ],
-                      constraints: [
-                        "Create one small single-player soft-shooter arcade scene.",
-                        "Use harmless projectiles.",
-                      ],
-                    },
-                  },
-                  capabilityClassification: {
-                    supportLevel: "supported_now",
-                    starterFamily: "soft-shooter-arcade",
-                    requiredCapabilities: [
-                      "bounded-single-scene",
-                      "soft-shooting",
-                      "top-down-movement",
-                    ],
-                    unsupportedCapabilities: [],
-                    recommendedTemplateId: "pixi-soft-shooter-arcade",
-                    normalizedStarterGoal:
-                      "Spaceship shoots bubbles at asteroids.",
-                  },
-                  childFacingSummary:
-                    "I can make a harmless bubble shooter.",
-                  proposal: {
-                    ...fakeResult.proposal,
-                    recommendedGameName: "Bubble Asteroids",
-                    customizations: {
-                      ...fakeResult.proposal.customizations,
-                      entityLabels: {
-                        player: "Spaceship",
-                        questItem: "Bubbles",
-                        hazard: "Asteroids",
-                        collectible: "Stars",
-                      },
-                    },
-                  },
-                },
-              },
+    const capabilityClassification = supportedSoftShooterClassification();
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: capabilityClassification,
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          plan: {
+            ...fakeResult.plan,
+            promptId: "ai-soft-shooter-mixed-mechanics",
+            templateId: "pixi-soft-shooter-arcade",
+            capabilityIds: [
+              "arcade-soft-shooter-loop",
+              "pixi-basic-movement",
+              "pixi-bundled-asset-library",
+              "pixi-top-down-adventure-shell",
             ],
-          }),
-          { status: 200 },
-        );
-      }),
+            childFacingSummary: "I can make a harmless bubble shooter.",
+            intentFrame: {
+              ...fakeResult.plan.intentFrame,
+              primaryCategory: "arcade-action",
+              theme: "bubble asteroid arcade",
+              playerRole: "spaceship",
+              environment: "space",
+              mechanics: ["Shoot bubbles at asteroids", "Collect stars"],
+              objective: "Clear incoming asteroids.",
+              requestedAssets: ["spaceship", "bubbles", "asteroids", "stars"],
+              constraints: [
+                "Create one small single-player soft-shooter arcade scene.",
+                "Use harmless projectiles.",
+              ],
+            },
+          },
+          capabilityClassification,
+          childFacingSummary: "I can make a harmless bubble shooter.",
+          proposal: {
+            ...fakeResult.proposal,
+            recommendedGameName: "Bubble Asteroids",
+            customizations: {
+              ...fakeResult.proposal.customizations,
+              entityLabels: {
+                player: "Spaceship",
+                questItem: "Bubbles",
+                hazard: "Asteroids",
+                collectible: "Stars",
+              },
+            },
+          },
+        },
+      },
     );
 
     const { createV1ProjectFromStarter } = await import("./actions");
@@ -1157,98 +1349,69 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const { STARTER_PLANNER_TOOL_NAME } = await import(
-      "@/lib/starter-prompts/plannerAnthropic"
-    );
     const prompt = "make a game where I decorate colorful doors and find a key";
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "tool_use",
-                name: STARTER_PLANNER_TOOL_NAME,
-                input: {
-                  plan: {
-                    promptId: "ai-one-key-door",
-                    sourcePrompt: prompt,
-                    ageBand: "11-13",
-                    supportLevel: "supported_now",
-                    safetyDisposition: "allowed",
-                    intentFrame: {
-                      ageBand: "11-13",
-                      primaryCategory: "story-adventure-rpg",
-                      secondaryFacets: ["puzzle-logic"],
-                      theme: "one key castle puzzle",
-                      playerRole: "explorer",
-                      environment: "castle room",
-                      mechanics: [
-                        "Find one visible key",
-                        "Open one locked gate",
-                      ],
-                      objective: "Find the key to open the door.",
-                      requestedAssets: [
-                        "explorer",
-                        "visible key",
-                        "locked gate",
-                      ],
-                      socialOrPersistenceRequests: [],
-                      safetyNotes: [],
-                      constraints: [
-                        "Create one small single-player key-door story-puzzle scene.",
-                        "Use one visible key pickup and one locked gate goal.",
-                      ],
-                      contradictions: [],
-                    },
-                    templateId: "pixi-key-door-story-puzzle",
-                    capabilityIds: [
-                      "pixi-basic-interaction",
-                      "pixi-basic-movement",
-                      "pixi-bundled-asset-library",
-                      "pixi-key-door-story-puzzle",
-                      "pixi-top-down-adventure-shell",
-                    ],
-                    childFacingSummary:
-                      "I can make this as a small key-door puzzle with one visible key.",
-                    deferredRequests: [],
-                    blockedReasons: [],
-                  },
-                  capabilityClassification: {
-                    supportLevel: "supported_now",
-                    starterFamily: "key-door-story-puzzle",
-                    requiredCapabilities: [
-                      "basic-story-interaction",
-                      "bounded-single-scene",
-                      "top-down-movement",
-                      "visible-key-door-unlocking",
-                    ],
-                    unsupportedCapabilities: [],
-                    recommendedTemplateId: "pixi-key-door-story-puzzle",
-                    normalizedStarterGoal:
-                      "Explorer finds one key and opens one gate.",
-                  },
-                  childFacingSummary:
-                    "I can make this as a small key-door puzzle with one visible key.",
-                  proposal: {
-                    recommendedGameName: "Key Gate Quest",
-                    customizations: {
-                      entityLabels: {
-                        player: "Explorer",
-                        questItem: "Visible Key",
-                        goal: "Locked Gate",
-                        scene: "Castle Room",
-                      },
-                    },
-                  },
-                },
-              },
+    const capabilityClassification = supportedKeyDoorClassification();
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: capabilityClassification,
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          plan: {
+            promptId: "ai-one-key-door",
+            sourcePrompt: prompt,
+            ageBand: "11-13",
+            supportLevel: "supported_now",
+            safetyDisposition: "allowed",
+            intentFrame: {
+              ageBand: "11-13",
+              primaryCategory: "story-adventure-rpg",
+              secondaryFacets: ["puzzle-logic"],
+              theme: "one key castle puzzle",
+              playerRole: "explorer",
+              environment: "castle room",
+              mechanics: ["Find one visible key", "Open one locked gate"],
+              objective: "Find the key to open the door.",
+              requestedAssets: ["explorer", "visible key", "locked gate"],
+              socialOrPersistenceRequests: [],
+              safetyNotes: [],
+              constraints: [
+                "Create one small single-player key-door story-puzzle scene.",
+                "Use one visible key pickup and one locked gate goal.",
+              ],
+              contradictions: [],
+            },
+            templateId: "pixi-key-door-story-puzzle",
+            capabilityIds: [
+              "pixi-basic-interaction",
+              "pixi-basic-movement",
+              "pixi-bundled-asset-library",
+              "pixi-key-door-story-puzzle",
+              "pixi-top-down-adventure-shell",
             ],
-          }),
-          { status: 200 },
-        );
-      }),
+            childFacingSummary:
+              "I can make this as a small key-door puzzle with one visible key.",
+            deferredRequests: [],
+            blockedReasons: [],
+          },
+          capabilityClassification,
+          childFacingSummary:
+            "I can make this as a small key-door puzzle with one visible key.",
+          proposal: {
+            recommendedGameName: "Key Gate Quest",
+            customizations: {
+              entityLabels: {
+                player: "Explorer",
+                questItem: "Visible Key",
+                goal: "Locked Gate",
+                scene: "Castle Room",
+              },
+            },
+          },
+        },
+      },
     );
 
     const { createV1ProjectFromStarter } = await import("./actions");
@@ -1281,88 +1444,67 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const { STARTER_PLANNER_TOOL_NAME } = await import(
-      "@/lib/starter-prompts/plannerAnthropic"
-    );
     const prompt = "make a game where I decorate colorful doors and find a key";
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "tool_use",
-                name: STARTER_PLANNER_TOOL_NAME,
-                input: {
-                  plan: {
-                    promptId: "ai-split-keypad-door",
-                    sourcePrompt: prompt,
-                    ageBand: "11-13",
-                    supportLevel: "supported_now",
-                    safetyDisposition: "allowed",
-                    intentFrame: {
-                      ageBand: "11-13",
-                      primaryCategory: "story-adventure-rpg",
-                      secondaryFacets: ["puzzle-logic"],
-                      theme: "keypad castle puzzle",
-                      playerRole: "explorer",
-                      environment: "castle room",
-                      mechanics: ["Use a keypad", "Open the door"],
-                      objective: "Reach the exit.",
-                      requestedAssets: ["explorer", "keypad", "door"],
-                      socialOrPersistenceRequests: [],
-                      safetyNotes: [],
-                      constraints: [
-                        "Create one small single-player key-door story-puzzle scene.",
-                      ],
-                      contradictions: [],
-                    },
-                    templateId: "pixi-key-door-story-puzzle",
-                    capabilityIds: [
-                      "pixi-basic-interaction",
-                      "pixi-basic-movement",
-                      "pixi-bundled-asset-library",
-                      "pixi-key-door-story-puzzle",
-                      "pixi-top-down-adventure-shell",
-                    ],
-                    childFacingSummary:
-                      "I can make this as a small door puzzle.",
-                    deferredRequests: [],
-                    blockedReasons: [],
-                  },
-                  capabilityClassification: {
-                    supportLevel: "supported_now",
-                    starterFamily: "key-door-story-puzzle",
-                    requiredCapabilities: [
-                      "basic-story-interaction",
-                      "bounded-single-scene",
-                      "top-down-movement",
-                      "visible-key-door-unlocking",
-                    ],
-                    unsupportedCapabilities: [],
-                    recommendedTemplateId: "pixi-key-door-story-puzzle",
-                    normalizedStarterGoal:
-                      "Explorer opens one door in a castle room.",
-                  },
-                  childFacingSummary: "I can make this as a small door puzzle.",
-                  proposal: {
-                    recommendedGameName: "Keypad Door Quest",
-                    customizations: {
-                      entityLabels: {
-                        player: "Explorer",
-                        goal: "Door",
-                        scene: "Castle Room",
-                      },
-                    },
-                  },
-                },
-              },
+    const capabilityClassification = supportedKeyDoorClassification(
+      "Explorer opens one door in a castle room.",
+    );
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: capabilityClassification,
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          plan: {
+            promptId: "ai-split-keypad-door",
+            sourcePrompt: prompt,
+            ageBand: "11-13",
+            supportLevel: "supported_now",
+            safetyDisposition: "allowed",
+            intentFrame: {
+              ageBand: "11-13",
+              primaryCategory: "story-adventure-rpg",
+              secondaryFacets: ["puzzle-logic"],
+              theme: "keypad castle puzzle",
+              playerRole: "explorer",
+              environment: "castle room",
+              mechanics: ["Use a keypad", "Open the door"],
+              objective: "Reach the exit.",
+              requestedAssets: ["explorer", "keypad", "door"],
+              socialOrPersistenceRequests: [],
+              safetyNotes: [],
+              constraints: [
+                "Create one small single-player key-door story-puzzle scene.",
+              ],
+              contradictions: [],
+            },
+            templateId: "pixi-key-door-story-puzzle",
+            capabilityIds: [
+              "pixi-basic-interaction",
+              "pixi-basic-movement",
+              "pixi-bundled-asset-library",
+              "pixi-key-door-story-puzzle",
+              "pixi-top-down-adventure-shell",
             ],
-          }),
-          { status: 200 },
-        );
-      }),
+            childFacingSummary: "I can make this as a small door puzzle.",
+            deferredRequests: [],
+            blockedReasons: [],
+          },
+          capabilityClassification,
+          childFacingSummary: "I can make this as a small door puzzle.",
+          proposal: {
+            recommendedGameName: "Keypad Door Quest",
+            customizations: {
+              entityLabels: {
+                player: "Explorer",
+                goal: "Door",
+                scene: "Castle Room",
+              },
+            },
+          },
+        },
+      },
     );
 
     const { createV1ProjectFromStarter } = await import("./actions");
@@ -1390,88 +1532,67 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const { STARTER_PLANNER_TOOL_NAME } = await import(
-      "@/lib/starter-prompts/plannerAnthropic"
-    );
     const prompt = "make a game where I decorate colorful doors and find a key";
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "tool_use",
-                name: STARTER_PLANNER_TOOL_NAME,
-                input: {
-                  plan: {
-                    promptId: "ai-split-spell-door",
-                    sourcePrompt: prompt,
-                    ageBand: "11-13",
-                    supportLevel: "supported_now",
-                    safetyDisposition: "allowed",
-                    intentFrame: {
-                      ageBand: "11-13",
-                      primaryCategory: "story-adventure-rpg",
-                      secondaryFacets: ["puzzle-logic"],
-                      theme: "spell castle puzzle",
-                      playerRole: "wizard",
-                      environment: "castle room",
-                      mechanics: ["A wizard casts a spell", "The door opens"],
-                      objective: "Reach the exit.",
-                      requestedAssets: ["wizard", "spell", "door"],
-                      socialOrPersistenceRequests: [],
-                      safetyNotes: [],
-                      constraints: [
-                        "Create one small single-player key-door story-puzzle scene.",
-                      ],
-                      contradictions: [],
-                    },
-                    templateId: "pixi-key-door-story-puzzle",
-                    capabilityIds: [
-                      "pixi-basic-interaction",
-                      "pixi-basic-movement",
-                      "pixi-bundled-asset-library",
-                      "pixi-key-door-story-puzzle",
-                      "pixi-top-down-adventure-shell",
-                    ],
-                    childFacingSummary:
-                      "I can make this as a small door puzzle.",
-                    deferredRequests: [],
-                    blockedReasons: [],
-                  },
-                  capabilityClassification: {
-                    supportLevel: "supported_now",
-                    starterFamily: "key-door-story-puzzle",
-                    requiredCapabilities: [
-                      "basic-story-interaction",
-                      "bounded-single-scene",
-                      "top-down-movement",
-                      "visible-key-door-unlocking",
-                    ],
-                    unsupportedCapabilities: [],
-                    recommendedTemplateId: "pixi-key-door-story-puzzle",
-                    normalizedStarterGoal:
-                      "Wizard opens one door in a castle room.",
-                  },
-                  childFacingSummary: "I can make this as a small door puzzle.",
-                  proposal: {
-                    recommendedGameName: "Spell Door Quest",
-                    customizations: {
-                      entityLabels: {
-                        player: "Wizard",
-                        goal: "Door",
-                        scene: "Castle Room",
-                      },
-                    },
-                  },
-                },
-              },
+    const capabilityClassification = supportedKeyDoorClassification(
+      "Wizard opens one door in a castle room.",
+    );
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: capabilityClassification,
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          plan: {
+            promptId: "ai-split-spell-door",
+            sourcePrompt: prompt,
+            ageBand: "11-13",
+            supportLevel: "supported_now",
+            safetyDisposition: "allowed",
+            intentFrame: {
+              ageBand: "11-13",
+              primaryCategory: "story-adventure-rpg",
+              secondaryFacets: ["puzzle-logic"],
+              theme: "spell castle puzzle",
+              playerRole: "wizard",
+              environment: "castle room",
+              mechanics: ["A wizard casts a spell", "The door opens"],
+              objective: "Reach the exit.",
+              requestedAssets: ["wizard", "spell", "door"],
+              socialOrPersistenceRequests: [],
+              safetyNotes: [],
+              constraints: [
+                "Create one small single-player key-door story-puzzle scene.",
+              ],
+              contradictions: [],
+            },
+            templateId: "pixi-key-door-story-puzzle",
+            capabilityIds: [
+              "pixi-basic-interaction",
+              "pixi-basic-movement",
+              "pixi-bundled-asset-library",
+              "pixi-key-door-story-puzzle",
+              "pixi-top-down-adventure-shell",
             ],
-          }),
-          { status: 200 },
-        );
-      }),
+            childFacingSummary: "I can make this as a small door puzzle.",
+            deferredRequests: [],
+            blockedReasons: [],
+          },
+          capabilityClassification,
+          childFacingSummary: "I can make this as a small door puzzle.",
+          proposal: {
+            recommendedGameName: "Spell Door Quest",
+            customizations: {
+              entityLabels: {
+                player: "Wizard",
+                goal: "Door",
+                scene: "Castle Room",
+              },
+            },
+          },
+        },
+      },
     );
 
     const { createV1ProjectFromStarter } = await import("./actions");
@@ -1499,8 +1620,9 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const { fakeStarterPlannerClient, STARTER_PLANNER_TOOL_NAME } =
-      await import("@/lib/starter-prompts/plannerAnthropic");
+    const { fakeStarterPlannerClient } = await import(
+      "@/lib/starter-prompts/plannerAnthropic"
+    );
     const fakeResult = await fakeStarterPlannerClient({
       prompt: "a game where a robot dog rescues lost socks in a laundry castle",
       ageBand: "11-13",
@@ -1509,48 +1631,40 @@ describe("createV1ProjectFromStarter action", () => {
     if (fakeResult.kind !== "plan") {
       throw new Error("Expected fake planner to return a plan.");
     }
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "tool_use",
-                name: STARTER_PLANNER_TOOL_NAME,
-                input: {
-                  plan: {
-                    ...fakeResult.plan,
-                    childFacingSummary:
-                      "I can make a game about asking friends for email clues.",
-                    intentFrame: {
-                      ...fakeResult.plan.intentFrame,
-                      objective:
-                        "Find phone clues from friends and collect an email badge.",
-                    },
-                  },
-                  capabilityClassification:
-                    fakeResult.capabilityClassification,
-                  childFacingSummary:
-                    "I can make a game about asking friends for email clues.",
-                  proposal: {
-                    ...fakeResult.proposal,
-                    recommendedGameName: "Friend Email Quest",
-                    customizations: {
-                      ...fakeResult.proposal.customizations,
-                      entityLabels: {
-                        ...fakeResult.proposal.customizations.entityLabels,
-                        questItem: "Phone Clue",
-                      },
-                    },
-                  },
-                },
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: fakeResult.capabilityClassification,
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          plan: {
+            ...fakeResult.plan,
+            childFacingSummary:
+              "I can make a game about asking friends for email clues.",
+            intentFrame: {
+              ...fakeResult.plan.intentFrame,
+              objective:
+                "Find phone clues from friends and collect an email badge.",
+            },
+          },
+          capabilityClassification: fakeResult.capabilityClassification,
+          childFacingSummary:
+            "I can make a game about asking friends for email clues.",
+          proposal: {
+            ...fakeResult.proposal,
+            recommendedGameName: "Friend Email Quest",
+            customizations: {
+              ...fakeResult.proposal.customizations,
+              entityLabels: {
+                ...fakeResult.proposal.customizations.entityLabels,
+                questItem: "Phone Clue",
               },
-            ],
-          }),
-          { status: 200 },
-        );
-      }),
+            },
+          },
+        },
+      },
     );
 
     const { createV1ProjectFromStarter } = await import("./actions");
@@ -1575,7 +1689,7 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
-  test("falls back to deterministic guidance when the planner is unavailable", async () => {
+  test("falls back to deterministic guidance when classifier routing is unavailable", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
@@ -1622,7 +1736,7 @@ describe("createV1ProjectFromStarter action", () => {
           starter_planner: expect.objectContaining({
             status: "unavailable",
             routing_status: "attempted_unavailable",
-            reason: "planner_unavailable",
+            reason: "classifier_unavailable",
           }),
         }),
       }),

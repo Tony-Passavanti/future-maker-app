@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   fakeStarterPlannerClient,
+  STARTER_CLASSIFIER_TOOL_NAME,
   STARTER_PLANNER_TOOL_NAME,
   STARTER_PLANNER_TOOL_SCHEMA,
+  starterAnthropicCapabilityClassifierClient,
   starterAnthropicPlannerClient,
   validateStarterPlannerProposal,
 } from "./plannerAnthropic";
@@ -106,6 +108,93 @@ describe("STARTER_PLANNER_TOOL_SCHEMA", () => {
     expect(
       STARTER_PLANNER_TOOL_SCHEMA.properties.plan.properties.templateId.enum,
     ).toEqual(expect.arrayContaining(availableTemplateIds));
+  });
+});
+
+describe("starterAnthropicCapabilityClassifierClient", () => {
+  it("forces the structured classifier tool and returns validated classification data", async () => {
+    const prompt =
+      "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
+    const classification = {
+      supportLevel: "supported_now",
+      starterFamily: "collection-avoidance-arcade",
+      requiredCapabilities: [
+        "avoidance",
+        "bounded-single-scene",
+        "collection",
+        "falling-objects",
+        "top-down-movement",
+      ],
+      unsupportedCapabilities: [],
+      recommendedTemplateId: "pixi-catch-avoid-arcade",
+      normalizedStarterGoal: "Rocket catches stars and dodges asteroids.",
+    };
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+        const userContent = JSON.parse(request.messages[0].content);
+
+        expect(request.tool_choice).toEqual({
+          type: "tool",
+          name: STARTER_CLASSIFIER_TOOL_NAME,
+        });
+        expect(request.tools).toEqual([
+          expect.objectContaining({
+            name: STARTER_CLASSIFIER_TOOL_NAME,
+            input_schema: expect.objectContaining({
+              additionalProperties: false,
+              required: [
+                "supportLevel",
+                "starterFamily",
+                "requiredCapabilities",
+                "unsupportedCapabilities",
+                "recommendedTemplateId",
+                "normalizedStarterGoal",
+              ],
+            }),
+          }),
+        ]);
+        expect(userContent).toEqual(
+          expect.objectContaining({
+            prompt,
+            age_band: "8-10",
+            available_template_ids: [
+              "pixi-catch-avoid-arcade",
+              "pixi-top-down-adventure",
+            ],
+          }),
+        );
+
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_CLASSIFIER_TOOL_NAME,
+                input: classification,
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      starterAnthropicCapabilityClassifierClient({
+        prompt,
+        ageBand: "8-10",
+        availableTemplateIds: [
+          "pixi-catch-avoid-arcade",
+          "pixi-top-down-adventure",
+        ],
+      }),
+    ).resolves.toEqual({
+      kind: "classification",
+      classification,
+    });
   });
 });
 
