@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -356,6 +357,7 @@ describe("createV1ProjectFromStarter action", () => {
         p_payload: expect.objectContaining({
           starter_planner: expect.objectContaining({
             status: "plan_returned",
+            routing_status: "attempted_plan_ready",
             template_id: "pixi-top-down-adventure",
             recommended_game_name_length: "Laundry Castle Rescue".length,
             has_palette_theme: true,
@@ -480,6 +482,7 @@ describe("createV1ProjectFromStarter action", () => {
 
   test("does not call the planner for unsupported prompts when ai_logging consent is absent", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     const fetchSpy = vi.fn(async () => {
       throw new Error("Planner should not be called without ai_logging.");
     });
@@ -526,6 +529,13 @@ describe("createV1ProjectFromStarter action", () => {
       submissionId: 1,
     });
     expect(fetchSpy).not.toHaveBeenCalled();
+    expect(infoSpy).toHaveBeenCalledWith("Starter AI routing status", {
+      aiRoutingStatus: "not_attempted_no_ai_logging",
+    });
+    expect(JSON.stringify(infoSpy.mock.calls)).not.toContain(
+      "robot dog rescues lost socks",
+    );
+    infoSpy.mockRestore();
   });
 
   test("does not call the planner for blocked starter prompts", async () => {
@@ -694,6 +704,147 @@ describe("createV1ProjectFromStarter action", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  test("returns distinct AI routing statuses for no-consent, ineligible, unavailable, and ready paths", async () => {
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.resolveActivePseudonym.mockResolvedValue("pseudonym-1");
+    const { prepareV1StarterPlanForUser } = await import("./actions");
+    const admin = starterPlannerAdminClient() as unknown as SupabaseClient;
+
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set<string>());
+    await expect(
+      prepareV1StarterPlanForUser(admin, {
+        authUserId: "auth-user-1",
+        activeChildId: "child-profile-1",
+        starterPrompt:
+          "a game where a robot dog rescues lost socks in a laundry castle",
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      reason: "needs_new_prompt",
+      aiRoutingStatus: "not_attempted_no_ai_logging",
+    });
+
+    await expect(
+      prepareV1StarterPlanForUser(admin, {
+        authUserId: "auth-user-1",
+        activeChildId: "child-profile-1",
+        starterPrompt:
+          "make a basket catch stars and avoid rocks with three levels",
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      reason: "needs_new_prompt",
+      aiRoutingStatus: "not_attempted_ineligible",
+    });
+
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    await expect(
+      prepareV1StarterPlanForUser(admin, {
+        authUserId: "auth-user-1",
+        activeChildId: "child-profile-1",
+        starterPrompt:
+          "a game where a robot dog rescues lost socks in a laundry castle",
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      reason: "needs_new_prompt",
+      aiRoutingStatus: "attempted_unavailable",
+    });
+
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    await expect(
+      prepareV1StarterPlanForUser(admin, {
+        authUserId: "auth-user-1",
+        activeChildId: "child-profile-1",
+        starterPrompt:
+          "a game where a robot dog rescues lost socks in a laundry castle",
+      }),
+    ).resolves.toMatchObject({
+      ok: true,
+      aiRoutingStatus: "attempted_plan_ready",
+    });
+  });
+
+  test("returns distinct AI routing statuses for declined and invalid planner output", async () => {
+    mocks.resolveActivePseudonym.mockResolvedValue("pseudonym-1");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    const rpc = vi.fn(async (name: string) => {
+      if (name !== "log_ai_interaction_event") {
+        throw new Error(`Unexpected rpc: ${name}`);
+      }
+
+      return { data: "event-1", error: null };
+    });
+    const { STARTER_PLANNER_TOOL_NAME } = await import(
+      "@/lib/starter-prompts/plannerAnthropic"
+    );
+    const { prepareV1StarterPlanForUser } = await import("./actions");
+    const admin = starterPlannerAdminClient({
+      rpc,
+    }) as unknown as SupabaseClient;
+
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    await expect(
+      prepareV1StarterPlanForUser(admin, {
+        authUserId: "auth-user-1",
+        activeChildId: "child-profile-1",
+        starterPrompt:
+          "make a tiny game where a cloud catches raindrops and dodges lightning",
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      reason: "needs_new_prompt",
+      aiRoutingStatus: "attempted_declined",
+    });
+
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {},
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      prepareV1StarterPlanForUser(admin, {
+        authUserId: "auth-user-1",
+        activeChildId: "child-profile-1",
+        starterPrompt:
+          "a game where a robot dog rescues lost socks in a laundry castle",
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      reason: "needs_new_prompt",
+      aiRoutingStatus: "attempted_invalid_output",
+    });
+    expect(rpc).toHaveBeenCalledWith(
+      "log_ai_interaction_event",
+      expect.objectContaining({
+        p_response_disposition: "unsupported",
+        p_payload: expect.objectContaining({
+          starter_planner: expect.objectContaining({
+            status: "invalid_output",
+            reason: "invalid_planner_output",
+            routing_status: "attempted_invalid_output",
+          }),
+        }),
+      }),
+    );
+  });
+
   test("declines unsafe text from a syntactically valid planner response", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
@@ -783,6 +934,7 @@ describe("createV1ProjectFromStarter action", () => {
         p_payload: expect.objectContaining({
           starter_planner: expect.objectContaining({
             status: "unsafe_output",
+            routing_status: "attempted_unsafe_output",
             reason: "planner_output_failed_safety_policy",
           }),
         }),
@@ -1425,6 +1577,7 @@ describe("createV1ProjectFromStarter action", () => {
 
   test("falls back to deterministic guidance when the planner is unavailable", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     const rpc = vi.fn(async (name: string) => {
@@ -1468,11 +1621,19 @@ describe("createV1ProjectFromStarter action", () => {
         p_payload: expect.objectContaining({
           starter_planner: expect.objectContaining({
             status: "unavailable",
+            routing_status: "attempted_unavailable",
             reason: "planner_unavailable",
           }),
         }),
       }),
     );
+    expect(infoSpy).toHaveBeenCalledWith("Starter AI routing status", {
+      aiRoutingStatus: "attempted_unavailable",
+    });
+    expect(JSON.stringify(infoSpy.mock.calls)).not.toContain(
+      "robot dog rescues lost socks",
+    );
+    infoSpy.mockRestore();
   });
 
   test.each([

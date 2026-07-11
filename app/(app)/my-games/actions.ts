@@ -75,8 +75,20 @@ export type PrepareV1StarterPlanResult =
   | {
       ok: true;
       planCard: StarterPlanCardState;
+      aiRoutingStatus?: StarterAiRoutingStatus;
     }
-  | Exclude<CreateV1ProjectFromStarterResult, { ok: true }>;
+  | (Exclude<CreateV1ProjectFromStarterResult, { ok: true }> & {
+      aiRoutingStatus?: StarterAiRoutingStatus;
+    });
+
+export type StarterAiRoutingStatus =
+  | "not_attempted_ineligible"
+  | "not_attempted_no_ai_logging"
+  | "attempted_plan_ready"
+  | "attempted_declined"
+  | "attempted_unavailable"
+  | "attempted_invalid_output"
+  | "attempted_unsafe_output";
 
 export type DeleteProjectActionResult =
   | { ok: true }
@@ -344,102 +356,120 @@ export async function prepareV1StarterPlanForUser(
       });
     }
 
-    if (
+    const plannerEligible =
       isAiStarterPlannerFallbackEligible(outcome.plan) &&
-      trimmedPrompt.length <= STARTER_PROMPT_MAX_LENGTH
-    ) {
-      const activeScopes = await activeScopesForChild(admin, activeChildId);
-      if (activeScopes.has("ai_logging")) {
-        const plannerResult = await safeStarterPlannerCall({
-          prompt: trimmedPrompt,
-          ageBand,
-          availableTemplateIds: availableStarterTemplateIds(),
-        });
+      trimmedPrompt.length <= STARTER_PROMPT_MAX_LENGTH;
+    if (!plannerEligible) {
+      return {
+        ok: false,
+        reason: "needs_new_prompt",
+        classification: outcome.classification,
+        aiRoutingStatus: "not_attempted_ineligible",
+      };
+    }
 
-        if (plannerResult?.kind === "plan") {
-          const recommendedGameName = normalizeStarterGameName(
-            plannerResult.proposal.recommendedGameName,
-            V1_PROJECT_NAME_PREFIX,
-          );
-          if (
-            !isSafeAiStarterPlannerOutput({
-              childFacingSummary: plannerResult.childFacingSummary,
-              plan: plannerResult.plan,
-              proposal: plannerResult.proposal,
-              recommendedGameName,
-            })
-          ) {
-            await logStarterPlannerInteraction(admin, {
-              activeChildId,
-              prompt: trimmedPrompt,
-              status: "unsafe_output",
-              reason: "planner_output_failed_safety_policy",
-              responseDisposition: "unsupported",
-            });
+    const activeScopes = await activeScopesForChild(admin, activeChildId);
+    if (!activeScopes.has("ai_logging")) {
+      return {
+        ok: false,
+        reason: "needs_new_prompt",
+        classification: outcome.classification,
+        aiRoutingStatus: "not_attempted_no_ai_logging",
+      };
+    }
 
-            return {
-              ok: false,
-              reason: "needs_new_prompt",
-              classification: outcome.classification,
-            };
-          }
+    const plannerAttempt = await safeStarterPlannerCall({
+      prompt: trimmedPrompt,
+      ageBand,
+      availableTemplateIds: availableStarterTemplateIds(),
+    });
+    const plannerResult = plannerAttempt.result;
 
-          const classification = starterClassificationFromPlan(
-            plannerResult.plan,
-          );
-
-          await logStarterPlannerInteraction(admin, {
-            activeChildId,
-            prompt: trimmedPrompt,
-            status: "plan_returned",
-            responseDisposition: "accepted",
-            responseText: plannerResult.childFacingSummary,
-            recommendedGameName,
-            plan: plannerResult.plan,
-            proposal: plannerResult.proposal,
-          });
-
-          return {
-            ok: true,
-            planCard: {
-              childFacingSummary: plannerResult.childFacingSummary,
-              classification,
-              origin: "ai",
-              recommendedGameName,
-              starterPrompt: trimmedPrompt,
-              token: signStarterPlanToken({
-                version: STARTER_PLAN_TOKEN_VERSION,
-                authUserId,
-                activeChildId,
-                origin: "ai",
-                starterPrompt: trimmedPrompt,
-                recommendedGameName,
-                plan: plannerResult.plan,
-                proposal: plannerResult.proposal,
-                expiresAt: Date.now() + STARTER_PLAN_TOKEN_TTL_MS,
-              }),
-            },
-          };
-        }
-
+    if (plannerResult?.kind === "plan") {
+      const recommendedGameName = normalizeStarterGameName(
+        plannerResult.proposal.recommendedGameName,
+        V1_PROJECT_NAME_PREFIX,
+      );
+      if (
+        !isSafeAiStarterPlannerOutput({
+          childFacingSummary: plannerResult.childFacingSummary,
+          plan: plannerResult.plan,
+          proposal: plannerResult.proposal,
+          recommendedGameName,
+        })
+      ) {
         await logStarterPlannerInteraction(admin, {
           activeChildId,
           prompt: trimmedPrompt,
-          status:
-            plannerResult?.kind === "decline" ? "declined" : "unavailable",
-          reason:
-            plannerResult?.kind === "decline"
-              ? plannerResult.reason
-              : "planner_unavailable",
+          status: "unsafe_output",
+          routingStatus: "attempted_unsafe_output",
+          reason: "planner_output_failed_safety_policy",
           responseDisposition: "unsupported",
         });
+
+        return {
+          ok: false,
+          reason: "needs_new_prompt",
+          classification: outcome.classification,
+          aiRoutingStatus: "attempted_unsafe_output",
+        };
       }
+
+      const classification = starterClassificationFromPlan(plannerResult.plan);
+
+      await logStarterPlannerInteraction(admin, {
+        activeChildId,
+        prompt: trimmedPrompt,
+        status: "plan_returned",
+        routingStatus: "attempted_plan_ready",
+        responseDisposition: "accepted",
+        responseText: plannerResult.childFacingSummary,
+        recommendedGameName,
+        plan: plannerResult.plan,
+        proposal: plannerResult.proposal,
+      });
+
+      return {
+        ok: true,
+        aiRoutingStatus: "attempted_plan_ready",
+        planCard: {
+          childFacingSummary: plannerResult.childFacingSummary,
+          classification,
+          origin: "ai",
+          recommendedGameName,
+          starterPrompt: trimmedPrompt,
+          token: signStarterPlanToken({
+            version: STARTER_PLAN_TOKEN_VERSION,
+            authUserId,
+            activeChildId,
+            origin: "ai",
+            starterPrompt: trimmedPrompt,
+            recommendedGameName,
+            plan: plannerResult.plan,
+            proposal: plannerResult.proposal,
+            expiresAt: Date.now() + STARTER_PLAN_TOKEN_TTL_MS,
+          }),
+        },
+      };
     }
+
+    await logStarterPlannerInteraction(admin, {
+      activeChildId,
+      prompt: trimmedPrompt,
+      status: plannerLogStatusFromRoutingStatus(plannerAttempt.routingStatus),
+      routingStatus: plannerAttempt.routingStatus,
+      reason:
+        plannerResult?.kind === "decline"
+          ? plannerResult.reason
+          : "planner_unavailable",
+      responseDisposition: "unsupported",
+    });
 
     return {
       ok: false,
       reason: "needs_new_prompt",
       classification: outcome.classification,
+      aiRoutingStatus: plannerAttempt.routingStatus,
     };
   }
 
@@ -580,6 +610,7 @@ export async function createV1ProjectFromStarter(
       });
 
       if (result.ok) {
+        logStarterAiRoutingStatus(result.aiRoutingStatus);
         return starterProjectStateFromPlan(result.planCard, nextSubmissionId);
       }
 
@@ -587,6 +618,7 @@ export async function createV1ProjectFromStarter(
         console.error("Starter prompt plan preparation failed", result.error);
       }
 
+      logStarterAiRoutingStatus(result.aiRoutingStatus);
       return starterProjectStateFromResult(result, nextSubmissionId);
     } catch (error) {
       return starterProjectStateFromUnknownError(error, nextSubmissionId);
@@ -738,13 +770,38 @@ async function safeStarterPlannerCall(input: {
   prompt: string;
   ageBand: StarterPromptAgeBand;
   availableTemplateIds: string[];
-}): Promise<StarterPlannerResult | null> {
+}): Promise<StarterPlannerAttemptResult> {
   try {
-    return await starterAnthropicPlannerClient(input);
+    const result = await starterAnthropicPlannerClient(input);
+    if (result.kind === "plan") {
+      return { routingStatus: "attempted_plan_ready", result };
+    }
+
+    return {
+      routingStatus:
+        result.reason === "invalid_planner_output"
+          ? "attempted_invalid_output"
+          : "attempted_declined",
+      result,
+    };
   } catch {
-    return null;
+    return { routingStatus: "attempted_unavailable", result: null };
   }
 }
+
+type StarterPlannerAttemptResult =
+  | {
+      routingStatus: "attempted_plan_ready";
+      result: Extract<StarterPlannerResult, { kind: "plan" }>;
+    }
+  | {
+      routingStatus: "attempted_declined" | "attempted_invalid_output";
+      result: Extract<StarterPlannerResult, { kind: "decline" }>;
+    }
+  | {
+      routingStatus: "attempted_unavailable";
+      result: null;
+    };
 
 function starterClassificationFromPlan(
   plan: StarterPromptPlan,
@@ -767,12 +824,38 @@ function availableStarterTemplateIds(): string[] {
   ).map((template) => template.id);
 }
 
+function logStarterAiRoutingStatus(
+  aiRoutingStatus: StarterAiRoutingStatus | undefined,
+): void {
+  if (!aiRoutingStatus) {
+    return;
+  }
+
+  console.info("Starter AI routing status", { aiRoutingStatus });
+}
+
+function plannerLogStatusFromRoutingStatus(
+  routingStatus: StarterAiRoutingStatus,
+): StarterPlannerInteractionStatus {
+  if (routingStatus === "attempted_invalid_output") return "invalid_output";
+  if (routingStatus === "attempted_unavailable") return "unavailable";
+  return "declined";
+}
+
+type StarterPlannerInteractionStatus =
+  | "plan_returned"
+  | "declined"
+  | "unavailable"
+  | "invalid_output"
+  | "unsafe_output";
+
 async function logStarterPlannerInteraction(
   admin: SupabaseClient,
   {
     activeChildId,
     prompt,
     status,
+    routingStatus,
     reason,
     responseDisposition,
     responseText,
@@ -782,7 +865,8 @@ async function logStarterPlannerInteraction(
   }: {
     activeChildId: string;
     prompt: string;
-    status: "plan_returned" | "declined" | "unavailable" | "unsafe_output";
+    status: StarterPlannerInteractionStatus;
+    routingStatus: StarterAiRoutingStatus;
     reason?: string;
     responseDisposition: "accepted" | "unsupported";
     responseText?: string;
@@ -798,6 +882,7 @@ async function logStarterPlannerInteraction(
 
   const starterPlannerPayload: Record<string, unknown> = {
     status,
+    routing_status: routingStatus,
   };
   if (reason) {
     starterPlannerPayload.reason = reason;
