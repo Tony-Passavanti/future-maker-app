@@ -387,13 +387,16 @@ export async function prepareV1StarterPlanForUser(
       availableTemplateIds,
     });
     const classifierResult = classifierAttempt.result;
-    const selectedTemplateId =
+    const supportedClassifierResult =
       classifierResult?.kind === "classification" &&
-      classifierResult.classification.supportLevel === "supported_now"
-        ? classifierResult.classification.recommendedTemplateId
+      classifierResult.classification.supportLevel === "supported_now" &&
+      classifierResult.classification.recommendedTemplateId !== null
+        ? classifierResult
         : null;
+    const selectedTemplateId =
+      supportedClassifierResult?.classification.recommendedTemplateId ?? null;
 
-    if (!selectedTemplateId) {
+    if (!supportedClassifierResult || !selectedTemplateId) {
       await logStarterPlannerInteraction(admin, {
         activeChildId,
         prompt: trimmedPrompt,
@@ -417,6 +420,10 @@ export async function prepareV1StarterPlanForUser(
         aiRoutingStatus: classifierAttempt.routingStatus,
       };
     }
+    const classifierRetryClassification =
+      starterClassificationFromCapabilityClassification(
+        supportedClassifierResult.classification,
+      ) ?? outcome.classification;
 
     const plannerAttempt = await safeStarterPlannerCall({
       prompt: trimmedPrompt,
@@ -450,7 +457,7 @@ export async function prepareV1StarterPlanForUser(
         return {
           ok: false,
           reason: "needs_new_prompt",
-          classification: outcome.classification,
+          classification: classifierRetryClassification,
           aiRoutingStatus: "attempted_unsafe_output",
         };
       }
@@ -508,7 +515,7 @@ export async function prepareV1StarterPlanForUser(
     return {
       ok: false,
       reason: "needs_new_prompt",
-      classification: outcome.classification,
+      classification: classifierRetryClassification,
       aiRoutingStatus: plannerAttempt.routingStatus,
     };
   }
@@ -905,6 +912,50 @@ function starterClassificationFromPlan(
     deferredRequests: [...plan.deferredRequests],
     blockedReasons: [...plan.blockedReasons],
   };
+}
+
+function starterClassificationFromCapabilityClassification(
+  classification: Extract<
+    StarterCapabilityClassifierResult,
+    { kind: "classification" }
+  >["classification"],
+): StarterPromptClassification | null {
+  if (
+    classification.supportLevel !== "supported_now" ||
+    classification.recommendedTemplateId === null
+  ) {
+    return null;
+  }
+
+  const template = STARTER_TEMPLATE_CATALOG.find(
+    (candidate) =>
+      candidate.availability === "available" &&
+      candidate.id === classification.recommendedTemplateId,
+  );
+  if (!template) {
+    return null;
+  }
+
+  const childFacingSummary = retrySummaryForTemplate(template.id);
+
+  return {
+    supportLevel: "supported_with_constraints",
+    primaryCategory: template.categoryIds[0],
+    safetyDisposition: "allowed",
+    templateId: template.id,
+    capabilityIds: [...template.capabilityIds],
+    childFacingSummary,
+    deferredRequests: [childFacingSummary],
+    blockedReasons: [],
+  };
+}
+
+function retrySummaryForTemplate(templateId: string): string {
+  if (templateId === "pixi-catch-avoid-arcade") {
+    return "I understood this as a small catch/avoid arcade game, but I could not prepare the starter plan. Please try again.";
+  }
+
+  return "I understood this as a supported starter, but I could not prepare the starter plan. Please try again.";
 }
 
 function availableStarterTemplateIds(): string[] {

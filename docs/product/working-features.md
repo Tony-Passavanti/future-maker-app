@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 6 through structured starter capability routing.
+Reflects: starter prompt Phase 6 through live starter capability routing closeout.
 
 ---
 
@@ -551,7 +551,7 @@ The actions check the signed-in parent and verify the project is visible through
 Reached via the **Play** button on `/my-account`. Lists the active child's projects as polished cards (newest-edited first) with last-edited metadata, hover/focus-revealed side-by-side open-editor and delete actions on pointer devices, always-visible card actions on touch devices, or a branded empty-state message when there are none. Read goes through the authed-user server client; the `projects_owner_select` RLS policy scopes the read to the active child via the JWT `pseudonym_id` claim — no service role used here.
 
 - Route: `app/(app)/my-games/page.tsx`
-- Action: `app/(app)/my-games/actions.ts` — `createV1ProjectFromStarter` authenticates the parent, resolves the active child, and classifies the submitted starter prompt before creating anything. Supported prompts return a plan card with a kid-readable summary, an editable recommended game name, and a signed starter-plan token; only the **Make it!** confirmation verifies the token, inserts a `projects` row (`genre = 'top_down'`, `template_id = 'new-engine-v1'`) using the service role, seeds a V1 document through `game_documents` / `game_document_versions`, then `revalidatePath('/my-games')` and redirects into the editor. Deterministic starter creation stays the fast path for prompt shapes the local parser already supports. Safe unsupported prompts can call the Claude starter planner only when `ai_logging` consent is active; the planner selects an existing template plus bounded palette/entity-label customizations and must return structured capability data that local validation checks against the current starter capability matrix. Every planner outcome is logged through `logEvent` as an `ai_interaction` with existing `response_disposition` values plus starter-planner status metadata. Planner output that fails local policy or capability validation is not shown and is logged without raw response text. Constrained, deferred, or blocked prompts return a classification response without creating a project; blocked prompts log encrypted safety content only through the safety-event path. `deleteProject` authenticates the parent, resolves the active child, deletes only a project matching the active child's pseudonym, revalidates `/my-games`, relies on existing database cascades for project-owned V1 document rows, and then best-effort cleans project-scoped `game-assets` / `image-previews` objects.
+- Action: `app/(app)/my-games/actions.ts` — `createV1ProjectFromStarter` authenticates the parent, resolves the active child, and classifies the submitted starter prompt before creating anything. Supported prompts return a plan card with a kid-readable summary, an editable recommended game name, and a signed starter-plan token; only the **Make it!** confirmation verifies the token, inserts a `projects` row (`genre = 'top_down'`, `template_id = 'new-engine-v1'`) using the service role, seeds a V1 document through `game_documents` / `game_document_versions`, then `revalidatePath('/my-games')` and redirects into the editor. Deterministic starter creation stays the fast path for prompt shapes the local parser already supports. Safe unsupported prompts can call live Claude starter routing only when `ai_logging` consent is active; the app first forces a structured capability-classifier tool response, validates it against the current starter capability matrix, then constrains the bounded planner to the classifier-selected existing template plus bounded palette/entity-label customizations. Every classifier/planner outcome is logged through `logEvent` as an `ai_interaction` with existing `response_disposition` values plus starter-planner status metadata. Planner output that fails local policy or capability validation is not shown and is logged without raw response text. Constrained, deferred, or blocked prompts return a classification response without creating a project; blocked prompts log encrypted safety content only through the safety-event path. `deleteProject` authenticates the parent, resolves the active child, deletes only a project matching the active child's pseudonym, revalidates `/my-games`, relies on existing database cascades for project-owned V1 document rows, and then best-effort cleans project-scoped `game-assets` / `image-previews` objects.
 
 Each project card includes a **Delete** button. Clicking it opens a confirmation dialog named for the game, moves keyboard focus to **Cancel**, traps Tab/Shift+Tab inside the dialog until it closes, and **Delete game** permanently removes the project from the active child's library. Project-owned game data is removed, but prior editor/play `sessions` rows and their linked event timelines are preserved for the admin dashboard with an unknown-project label. Another child's project returns `Project not found.` and is not deleted.
 
@@ -589,12 +589,18 @@ dodge/avoid wording as one bounded collection-avoidance capability family for
 AI planning. The exact prompt "Create a game where I'm a rocket trying to catch
 stars to earn points. There are also asteroids that I need to dodge." stays
 eligible for the consent-gated planner and can return a `pixi-catch-avoid-arcade`
-AI-origin plan card. Ambiguous wording such as `pickup`, `shooting`, `fire`,
-`balanced`, or `party` is not expanded through more semantic retry regexes;
-safe misses reach the structured capability classifier, while literal hard
-blockers such as purchases, online accounts, protected-IP clone names, keypad
-or code-door wording, and unsafe weapon/safety terms remain rejected before any
-planner result is shown.
+AI-origin plan card; the equivalent "rocket ship catching stars in space ...
+dodge asteroids" wording is classified through the same capability path instead
+of as a top-down adventure. Ambiguous wording such as `pickup`, `shooting`,
+`fire`, `balanced`, or `party` is not expanded through more semantic retry
+regexes; safe misses reach the structured capability classifier, while literal
+hard blockers such as purchases, online accounts, protected-IP clone names,
+keypad or code-door wording, and unsafe weapon/safety terms remain rejected
+before any planner result is shown. If a supported classifier result selects an
+arcade template but the bounded planner declines, errors, or returns unsafe
+output, the modal keeps the prompt open with classifier-grounded retry guidance
+for that selected arcade template instead of showing the old
+`story-adventure-rpg` / `pixi-top-down-adventure` fallback.
 
 Age 5-7 arcade starters use easier generated defaults: easy difficulty,
 slower player movement, larger catch hitboxes, and smaller avoid hitboxes.
@@ -611,8 +617,8 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 **How to test**
 
 - Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, catch/avoid, dodge/collect, soft-shooter, maze-dot arcade starter shapes, age-fit arcade defaults, prompt-shaped starter documents, constrained/deferred/blocked behavior, safe deterministic misses that stay planner-eligible, and literal policy prompts that stay planner-ineligible.
-- Unit: `npx vitest run lib/starter-prompts/starterCapabilityClassifier.test.ts lib/starter-prompts/plannerAnthropic.test.ts` - covers structured capability validation for supported collection-avoidance plans, rejection of unsupported capability combinations such as soft shooting plus collectible pickups or keypad-code door unlocking, and the closed Anthropic planner tool schema that requires capability classification.
-- Unit: `npx vitest run app/(app)/my-games/actions.unit.test.ts` - covers starter plan-card state, AI planner consent gating, bounded AI-origin plan cards including the rocket/stars/asteroids collection-avoidance prompt, planner outcome logging, unsafe planner-output rejection, signed-token safety, and consent re-checks before AI-origin confirmation.
+- Unit: `npx vitest run lib/starter-prompts/starterCapabilityClassifier.test.ts lib/starter-prompts/plannerAnthropic.test.ts` - covers structured capability validation for supported collection-avoidance plans, rejection of unsupported capability combinations such as soft shooting plus collectible pickups or keypad-code door unlocking, the forced Anthropic classifier tool request, and the bounded planner schema.
+- Unit: `npx vitest run app/(app)/my-games/actions.unit.test.ts` - covers starter plan-card state, AI planner consent gating, bounded AI-origin plan cards including the rocket/stars/asteroids collection-avoidance prompt, classifier-selected template routing, planner-failure retry guidance that does not fall back to the old story-adventure classification, planner outcome logging, unsafe planner-output rejection, signed-token safety, and consent re-checks before AI-origin confirmation.
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, hover-revealed project-card actions without card resizing, touch-visible project-card actions, confirmed project deletion, starter-modal classification, supported story starter creation, supported key-door starter creation, supported arcade starter creation cases, and the arcade editor preview avoiding dark letterbox bands around the scaled game viewport.
 - Integration: `npx vitest run lib/projects/deleteProject.test.ts` - covers active-child project deletion, V1 document cascade cleanup, another-child rejection, and retained session/event history after deleting a project.
 - Unit: `npx vitest run lib/projects/deleteProject.unit.test.ts` - covers database deletion before best-effort storage cleanup so asset cleanup failures cannot corrupt a still-visible game.

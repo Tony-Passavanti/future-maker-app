@@ -283,7 +283,7 @@ declined, unavailable, invalid, or rejected.
   breadcrumb containing only the bounded routing enum. Full `npm run verify`
   passed after transient local Supabase upstream flakes were isolated by
   focused DB test reruns.
-- [ ] PR E: Add a forced structured live starter classifier before plan
+- [x] PR E: Add a forced structured live starter classifier before plan
   generation, validate its capability output with pure local code, and route
   the rocket/stars/asteroids prompt to the collection-avoidance arcade family
   without adding semantic regex gates.
@@ -299,9 +299,22 @@ declined, unavailable, invalid, or rejected.
   `lib/starter-prompts/plannerAnthropic.test.ts` (14 tests), and
   `app/(app)/my-games/actions.unit.test.ts` (29 tests). Full `npm run verify`
   also passed with 65 test files / 625 tests, then lint and typecheck.
+- [x] (2026-07-11) PR E merged into `feat/llm-interpreted-creation` as PR
+  #227 after the GitHub reviewer bot added a `+1` reaction and no checks were
+  configured.
 - [ ] PR F: Generate the bounded starter plan from the classifier-selected
   template, clean up misleading fallback UX for AI-path failures, update product
   docs, and run the final acceptance check.
+- [x] (2026-07-11) PR F local implementation on
+  `fix/starter-live-routing-closeout` added classifier-grounded retry
+  classification for planner decline, invalid, unavailable, and unsafe-output
+  paths after a supported classifier result selects a template. The first red
+  action test showed the exact rocket/stars/asteroids prompt still returned the
+  old `story-adventure-rpg` / `pixi-top-down-adventure` classification when the
+  planner declined after catch/avoid classification; after implementation,
+  `npm test -- "app/(app)/my-games/actions.unit.test.ts"` passed with 30 tests
+  and full `npm run verify` passed with 65 test files / 626 tests, then lint
+  and typecheck.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
