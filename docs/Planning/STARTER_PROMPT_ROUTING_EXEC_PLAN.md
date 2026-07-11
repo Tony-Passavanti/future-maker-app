@@ -46,6 +46,16 @@ card and **Make it!** can create a playable Pixi arcade starter. A child without
 `ai_logging` consent still gets deterministic starters for recognized prompts,
 and unsupported safe deterministic misses still do not call the planner.
 
+As of 2026-07-11, the fake planner path and unit tests can produce the desired
+arcade plan card, but the locally running live planner path can still show the
+old deterministic `story-adventure-rpg` / `pixi-top-down-adventure` fallback for
+the same prompt. The remaining work in this plan is therefore production routing
+reliability, not more regex coverage. The fix must separate structured intent
+classification from plan generation, force structured model output where a
+classification is required, and stop presenting a deterministic fallback as if
+it were the final classification when the consent-gated AI path was skipped,
+declined, unavailable, invalid, or rejected.
+
 ## Progress
 
 - [x] (2026-07-07) Plan authored on `feat/llm-interpreted-creation`.
@@ -253,18 +263,48 @@ and unsupported safe deterministic misses still do not call the planner.
   `fix/starter-planner-template-context` added available-template catalog
   context to the live starter planner request and an action regression for the
   exact "rocket ship catching stars ... dodge asteroids" prompt.
+- [x] (2026-07-11) Tony retested the exact prompt against the locally running
+  feature branch and still saw the old `supported_with_constraints`
+  `story-adventure-rpg` classification. Investigation showed the prior fix
+  proved the fake planner path and request shape, but did not guarantee live
+  model behavior or distinguish planner skip/decline/error/invalid-output
+  cases in the UI.
+- [ ] PR D: Add planner/classifier routing observability and tests that
+  distinguish no-consent, declined, unavailable, invalid, unsafe-output, and
+  deterministic-fallback cases without exposing raw child text in unsafe logs.
+- [x] (2026-07-11) PR D local implementation on
+  `fix/starter-ai-routing-observability` added bounded server-side
+  `aiRoutingStatus` values for no-consent, ineligible, plan-ready, declined,
+  unavailable, invalid-output, and unsafe-output planner paths. Focused
+  `npm test -- "app/(app)/my-games/actions.unit.test.ts"` first failed because
+  `aiRoutingStatus` was absent, then passed with 27 tests. Local review found
+  the production server action was dropping the status, so a follow-up red test
+  failed until `createV1ProjectFromStarter` logged a non-sensitive diagnostic
+  breadcrumb containing only the bounded routing enum. Full `npm run verify`
+  passed after transient local Supabase upstream flakes were isolated by
+  focused DB test reruns.
+- [ ] PR E: Add a forced structured live starter classifier before plan
+  generation, validate its capability output with pure local code, and route
+  the rocket/stars/asteroids prompt to the collection-avoidance arcade family
+  without adding semantic regex gates.
+- [ ] PR F: Generate the bounded starter plan from the classifier-selected
+  template, clean up misleading fallback UX for AI-path failures, update product
+  docs, and run the final acceptance check.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
 ## Parallelization Plan
 
-This initiative is serial. PR A changes the currently open routing policy and
-must land before the replacement architecture can be wired safely. PR B then
-replaces semantic regex gating with structured LLM/capability classification in
-the same shared starter-prompt files. PR C closes documentation after the
-combined behavior is known. Do not run these slices in parallel unless a
-coordinator rewrites this plan with disjoint file ownership; the current shared
-files make parallel work more expensive than useful.
+This initiative is serial. PR A changed the routing guardrail policy, PR B added
+the first structured capability-classification contract, PR C updated the
+documentation, and the template-context follow-up improved the live planner
+request. Tony's 2026-07-11 local retest showed that those completed slices are
+not sufficient for production routing reliability. PR D, PR E, and PR F now
+continue the same initiative by adding observable failure states, a forced
+structured classifier, fixed-template plan generation, and fallback UX cleanup.
+Do not run these slices in parallel unless a coordinator rewrites this plan with
+disjoint file ownership; the current shared files make parallel work more
+expensive than useful.
 
 The target base branch and PR base for all implementation slices is
 `feat/llm-interpreted-creation` while the LLM-interpreted creation integration
@@ -356,10 +396,71 @@ before coding.
     because this slice should be docs-only
   Working features update: owns the combined user-visible update
 
+- Slice D1: Add starter AI routing observability
+  Status: serial
+  Depends on: PR C and the `fix/starter-planner-template-context` follow-up
+    merged into `feat/llm-interpreted-creation`
+  Parallel with: none
+  Branch: `fix/starter-ai-routing-observability`
+  Target base / PR base: `feat/llm-interpreted-creation`
+  Owns: `app/(app)/my-games/actions.ts`,
+    `app/(app)/my-games/actions.unit.test.ts`, and narrow logging/status types
+    in `lib/starter-prompts/**` only if actions need a shared enum
+  Avoids: deterministic parser regexes, template builders, migrations,
+    UI components, and product docs
+  Shared-risk locks: consent gating, AI interaction logging, and starter action
+    fallback behavior
+  Validation: `npm test -- "app/(app)/my-games/actions.unit.test.ts"`, then
+    `npm run verify`
+  Working features update: deferred to Slice F because this slice should not
+    change the intended user-visible behavior beyond non-sensitive diagnostics
+
+- Slice E1: Add forced structured starter classification
+  Status: serial
+  Depends on: Slice D1 merged
+  Parallel with: none
+  Branch: `feat/starter-forced-classifier`
+  Target base / PR base: `feat/llm-interpreted-creation`
+  Owns: `lib/starter-prompts/starterCapabilityClassifier.ts`,
+    `lib/starter-prompts/starterCapabilityClassifier.test.ts`,
+    `lib/starter-prompts/plannerAnthropic.ts`,
+    `lib/starter-prompts/plannerAnthropic.test.ts`,
+    `app/(app)/my-games/actions.ts`, and
+    `app/(app)/my-games/actions.unit.test.ts`
+  Avoids: deterministic semantic regex broadening, Pixi builder internals,
+    database schema, auth, encryption, and UI components
+  Shared-risk locks: starter planner Anthropic adapter, capability matrix, fake
+    planner/classifier fixtures, and consent-gated AI routing
+  Validation: `npm test -- lib/starter-prompts/starterCapabilityClassifier.test.ts`,
+    `npm test -- lib/starter-prompts/plannerAnthropic.test.ts`,
+    `npm test -- "app/(app)/my-games/actions.unit.test.ts"`, then
+    `npm run verify`
+  Working features update: deferred to Slice F
+
+- Slice F1: Fixed-template planning, fallback UX, and docs closeout
+  Status: serial
+  Depends on: Slice E1 merged
+  Parallel with: none
+  Branch: `fix/starter-live-routing-closeout`
+  Target base / PR base: `feat/llm-interpreted-creation`
+  Owns: `app/(app)/my-games/actions.ts`,
+    `app/(app)/my-games/actions.unit.test.ts`,
+    any narrow New Game modal files that render the fallback classification,
+    `docs/product/working-features.md`, and this ExecPlan
+  Avoids: deterministic semantic regex broadening, unrelated routes,
+    Supabase migrations, dependency files, and Pixi engine internals
+  Shared-risk locks: user-visible New Game fallback behavior and
+    `docs/product/working-features.md`
+  Validation: focused action/UI tests for touched files, optional Playwright
+    only if visible modal behavior cannot be proven by unit/action tests, then
+    `npm run verify`
+  Working features update: owns the final combined update
+
 Merge policy: one implementation PR per branch above, squash-merged into
 `feat/llm-interpreted-creation` after the required local code-reviewer subagent
 pass for non-documentation changes and the GitHub PR reviewer cycle. After PR C
-merges, update or reopen the final integration PR from
+and the new PR D through PR F production-routing slices merge, update or reopen
+the final integration PR from
 `feat/llm-interpreted-creation` to `main`, complete required checks and reviewer
 polling, and leave that final PR unmerged unless Tony explicitly approves
 merging to `main`.
@@ -398,6 +499,38 @@ merging to `main`.
   `sends available template context to the live planner` failed because the
   request body contained `available_template_ids` but no
   `available_templates` catalog entries.
+
+- Observation: The template-context follow-up improved the live request shape
+  but did not guarantee live behavior. The same rocket/stars/asteroids prompt
+  can still surface the deterministic `story-adventure-rpg` fallback in the
+  local app.
+  Evidence: Tony's 2026-07-11 screenshot shows support level
+  `supported_with_constraints`, category `story-adventure-rpg`, template
+  `pixi-top-down-adventure`, and capability
+  `pixi-top-down-adventure-shell` for the exact prompt. The existing action
+  regression uses `FMS_FAKE_STARTER_PLANNER=1`, so it proves the fake planner
+  and bounded output path, not that the live model will emit the required tool.
+
+- Observation: The current action path collapses different AI-path outcomes
+  into the same deterministic fallback. A missing `ai_logging` consent scope,
+  a network/API failure, a model text-only decline, a missing tool call, an
+  invalid tool payload, and a safety rejection can all look like the same
+  top-down-adventure classification to the user.
+  Evidence: `prepareV1StarterPlanForUser` returns the original deterministic
+  `needs_new_prompt` classification after the safe planner fallback fails to
+  return a safe validated plan. `safeStarterPlannerCall` catches errors and
+  returns `null`, so unavailable and invalid-output cases are not distinguished
+  at the routing boundary.
+
+- Observation: The live planner is currently doing two jobs at once: intent
+  classification and starter plan generation. Because the Anthropic request can
+  use automatic tool selection, a prompt that needs classification may receive a
+  prose decline or no tool call instead of structured capability data.
+  Evidence: The prior fix added `available_templates` context to the planner
+  request, but did not add a separate forced classifier tool or a distinct
+  classifier failure state. The screenshot after that fix still shows fallback,
+  which is consistent with no tool call, a decline, an invalid payload, a
+  swallowed error, or skipped consent.
 
 - Observation: Plural `keys` needs a contextual policy check. In starter
   prompts, "collect keys" can be ordinary collectible language, while "keys to
@@ -860,6 +993,36 @@ merging to `main`.
   of adding another semantic regex for every natural wording variant.
   Date/Author: 2026-07-11 / Codex.
 
+- Decision: Treat the remaining rocket/stars/asteroids failure as a production
+  routing reliability bug, not as another deterministic parser bug.
+  Rationale: The fake planner path already proves that the app can create the
+  intended `pixi-catch-avoid-arcade` plan when it receives bounded structured
+  capability data. The remaining failure is that the live path can skip,
+  decline, fail, or return invalid output and then present the deterministic
+  top-down fallback. Adding more regex would continue the fragile pattern that
+  caused PR A to become resource-intensive.
+  Date/Author: 2026-07-11 / Codex with Tony.
+
+- Decision: Add a separate forced structured classifier before bounded plan
+  generation.
+  Rationale: Classification is the step where ordinary language such as
+  "catching stars" and "dodge asteroids" should be interpreted. The model must
+  return machine-readable capability data for this step, and local pure code
+  must validate that data against the starter builders. Plan generation should
+  happen only after classification has selected a supported family and
+  recommended template.
+  Date/Author: 2026-07-11 / Codex.
+
+- Decision: Do not show the deterministic top-down-adventure fallback as the
+  final classification when a consent-gated AI path was attempted or skipped for
+  an AI-specific reason.
+  Rationale: The deterministic fallback is useful as an internal retry shape,
+  but it is misleading user-facing information for safe prompts that should be
+  interpreted by AI classification. The user needs either a plan card, a clear
+  no-consent/try-again style state, or a safe unsupported message grounded in
+  validated capability output.
+  Date/Author: 2026-07-11 / Codex.
+
 - Decision: Planner fallback eligibility must use a planner policy denylist,
   not every parser-specific unsupported-term helper.
   Rationale: Parser helpers reject words that are unsupported for that exact
@@ -1035,9 +1198,10 @@ merging to `main`.
 
 ## Outcomes & Retrospective
 
-PR A landed as a safe-enough guardrail PR and kept safe deterministic misses
-planner-eligible without continuing open-ended semantic regex expansion. PR B
-landed the structured capability classifier interface in
+Interim outcome as of 2026-07-11: PR A landed as a safe-enough guardrail PR and
+kept safe deterministic misses planner-eligible without continuing open-ended
+semantic regex expansion. PR B landed the structured capability classifier
+interface in
 `lib/starter-prompts/starterCapabilityClassifier.ts`, required AI starter
 planner tool calls to include `capabilityClassification`, and validates that
 the classifier's support level, starter family, required capabilities,
@@ -1049,12 +1213,20 @@ such as soft shooting plus collectible pickups or keypad-code door unlocking.
 
 The exact rocket/stars/asteroids prompt is still a deterministic miss, but it
 now reaches the consent-gated planner path and can return an AI-origin
-`pixi-catch-avoid-arcade` plan card when `ai_logging` consent is active.
-User-visible documentation now states that New Game treats catch/collect and
-dodge/avoid arcade wording as one collection-avoidance family for AI planning,
-while literal hard blockers such as purchases, online accounts, protected-IP
-clone names, keypad/code-door wording, and unsafe terms remain blocked before a
-planner result is shown.
+`pixi-catch-avoid-arcade` plan card when `ai_logging` consent is active and the
+fake planner returns a bounded structured response. Tony's 2026-07-11 local
+retest showed that the live app can still fall back to the old deterministic
+top-down-adventure classification. The plan is therefore not complete. PR D
+through PR F must add failure-state observability, a forced structured live
+classifier, fixed-template plan generation, and fallback UX that does not
+misrepresent an AI-path failure as a top-down adventure classification.
+
+User-visible documentation should not claim the live starter routing is fully
+fixed until PR F lands. After PR F, `docs/product/working-features.md` should
+state that New Game treats catch/collect and dodge/avoid arcade wording as one
+collection-avoidance family for AI planning, while literal hard blockers such
+as purchases, online accounts, protected-IP clone names, keypad/code-door
+wording, and unsafe terms remain blocked before a planner result is shown.
 
 Remaining future template opportunities include richer soft-shooter plus
 collection hybrids, keypad/code-door puzzles, broader physics/balancing toys,
@@ -1082,6 +1254,19 @@ within `STARTER_PROMPT_MAX_LENGTH`, and `activeScopesForChild` includes
 `StarterPromptPlan` and a bounded `StarterPlannerProposal`; it does not emit
 arbitrary game code or arbitrary document JSON.
 
+The current production-routing defect is that the fallback planner is still
+being asked to infer intent and produce a plan in one step. If that live call is
+not made, declines in prose, returns no tool call, returns invalid structured
+data, throws, or is rejected by safety validation, the server action returns the
+original deterministic fallback classification. That fallback is useful as an
+internal marker that the deterministic parser missed, but it is not reliable
+user-facing classification for safe prompts that require model interpretation.
+The next slices must introduce a separate structured classifier step. A
+classifier is a model call whose only job is to translate ordinary prompt text
+into a bounded list of intended starter family, required capabilities,
+unsupported capabilities, and recommended template. It must not generate game
+documents or arbitrary proposal prose.
+
 The deterministic arcade parser is in
 `lib/starter-prompts/starterGeneration.ts`. The relevant functions are
 `buildArcadeCatchAvoidSeed`, `buildGenericArcadeCatchAvoidSeed`,
@@ -1099,13 +1284,16 @@ protected brand name, or a safety term. Semantic regex means the code is trying
 to infer intent from ordinary language, such as whether `fire` is a noun or a
 verb, whether `balanced` describes colors or physics, or whether `party` is an
 idiom or a thrown object. PR A may keep literal policy regex and the current
-short-term guardrails. PR B should replace semantic regex gating with
-structured LLM classification and pure capability validation.
+short-term guardrails. PR B introduced structured capability validation, and PR
+E through PR F must complete the live classifier and fixed-template planning
+path without expanding semantic regex coverage.
 
 `docs/product/working-features.md` is the product-facing source of truth for
 what works after merge. Because PR A and PR B both change user-visible New Game
-behavior but share a multi-slice plan, defer that documentation update to PR C
-to avoid conflicts and to describe the final combined behavior once.
+behavior but share a multi-slice plan, their original documentation update was
+handled in PR C. The new PR D and PR E slices should defer product-doc changes
+to PR F so the docs describe the final live-routing behavior, not another
+intermediate internal state.
 
 ## Plan of Work
 
@@ -1199,6 +1387,48 @@ consent-gated AI planner. Update this ExecPlan's `Progress`,
 actual implementation results. If the older
 `docs/Planning/LLM_INTERPRETED_CREATION_EXEC_PLAN.md` needs a short pointer to
 this follow-up, add it there.
+
+PR D adds diagnostic structure before changing routing behavior. Start from the
+updated integration branch and create `fix/starter-ai-routing-observability`.
+Write action-level tests in `app/(app)/my-games/actions.unit.test.ts` that
+exercise safe deterministic misses when `ai_logging` is missing, when the AI
+adapter returns a decline, when it returns `null` for unavailable, when it
+returns invalid structured data, and when safe-output validation rejects the
+plan. The observable result can remain `needs_new_prompt` for this slice, but
+the code must record a distinct non-sensitive status for each case so future
+work can tell which path happened. Do not add deterministic regexes or change
+which prompts are eligible in this slice. Keep raw prompt/model text handling
+inside the existing consent and safety boundaries.
+
+PR E adds the production structured classifier. Start from the updated
+integration branch and create `feat/starter-forced-classifier`. Define a live
+classifier adapter next to the existing planner adapter or inside
+`plannerAnthropic.ts`, whichever is smaller in the current code. The classifier
+request must use a forced tool choice, or the closest Anthropic API equivalent
+available in the existing client, so classification cannot silently become a
+prose decline when the app requires structured capability data. The tool schema
+must return bounded fields only: support level, starter family, required
+capabilities, unsupported capabilities, recommended template id when available,
+and a normalized starter goal. Reuse the existing capability matrix and pure
+validator. The exact rocket/stars/asteroids prompt must classify as the
+collection-avoidance arcade family with `pixi-catch-avoid-arcade` or the
+appropriate existing arcade collection-avoidance template, without adding a
+regex for that sentence. The tests should mock the external model response and
+assert the app behavior from structured data.
+
+PR F finishes the live routing behavior. Start from the updated integration
+branch and create `fix/starter-live-routing-closeout`. After the classifier
+selects a supported template, call the bounded planner/generator with that
+template fixed in the prompt context or input shape so the planner is not asked
+to rediscover the category. If the planner still cannot produce a safe bounded
+plan, the UI should not show the old deterministic
+`story-adventure-rpg` / `pixi-top-down-adventure` classification for this safe
+AI-eligible prompt. Instead, the action should return a neutral retry or
+unsupported state that is grounded in classifier/capability output, or a
+no-consent state when the AI path was skipped because `ai_logging` is inactive.
+Update `docs/product/working-features.md` and this plan with the final
+behavior. Use Playwright only if the changed fallback UI cannot be proven by
+server action tests and focused component tests.
 
 ## Concrete Steps
 
@@ -1294,7 +1524,77 @@ is allowed. Run at least:
 If the docs slice also changes code, stop and follow the full TDD and local
 code-reviewer flow for non-documentation changes.
 
-After PR C merges into `feat/llm-interpreted-creation`, update the final
+Prepare PR D from the updated integration branch:
+
+    git fetch origin
+    git switch feat/llm-interpreted-creation
+    git pull --ff-only origin feat/llm-interpreted-creation
+    git switch -c fix/starter-ai-routing-observability
+
+For D1, state the required `AGENTS.md` slice plan before code edits. The first
+failing test should be in `app/(app)/my-games/actions.unit.test.ts` and should
+show that two different AI-path outcomes, such as missing `ai_logging` consent
+and planner unavailable, are currently indistinguishable at the routing/logging
+boundary. Implement the smallest status/logging structure needed to make the
+tests pass without changing deterministic regex eligibility. Then run:
+
+    npm test -- "app/(app)/my-games/actions.unit.test.ts"
+    npm run verify
+
+Run the local pre-commit code-reviewer subagent because PR D changes production
+code. Address blocking findings, commit, push, open a PR against
+`feat/llm-interpreted-creation`, complete GitHub checks and reviewer polling,
+and squash-merge when green.
+
+Prepare PR E from the updated integration branch:
+
+    git fetch origin
+    git switch feat/llm-interpreted-creation
+    git pull --ff-only origin feat/llm-interpreted-creation
+    git switch -c feat/starter-forced-classifier
+
+For E1, state the required `AGENTS.md` slice plan before code edits. Write the
+first failing tests around the classifier adapter and action routing. One test
+should prove the Anthropic request forces the classifier tool or otherwise
+cannot complete classification as plain prose. Another should mock a structured
+classification for the exact rocket/stars/asteroids prompt and assert that the
+action chooses the collection-avoidance arcade family without adding a new
+deterministic parser regex. Run the red tests first, implement the minimum
+classifier adapter/routing code, then run:
+
+    npm test -- lib/starter-prompts/starterCapabilityClassifier.test.ts
+    npm test -- lib/starter-prompts/plannerAnthropic.test.ts
+    npm test -- "app/(app)/my-games/actions.unit.test.ts"
+    npm run verify
+
+Run the local pre-commit code-reviewer subagent, address blocking findings,
+commit, push, open a PR against `feat/llm-interpreted-creation`, complete
+GitHub checks and reviewer polling, and squash-merge when green.
+
+Prepare PR F from the updated integration branch:
+
+    git fetch origin
+    git switch feat/llm-interpreted-creation
+    git pull --ff-only origin feat/llm-interpreted-creation
+    git switch -c fix/starter-live-routing-closeout
+
+For F1, state the required `AGENTS.md` slice plan before code edits. Write the
+first failing tests showing that after a supported classifier result selects
+`pixi-catch-avoid-arcade`, plan generation is constrained to that selected
+template, and that planner failure no longer returns a misleading
+`story-adventure-rpg` / `pixi-top-down-adventure` classification for the
+AI-eligible rocket/stars/asteroids prompt. Update any focused modal UI tests
+only if the server action response shape changes visible text. Then run the
+focused tests for touched files and:
+
+    npm run verify
+
+Run the local pre-commit code-reviewer subagent for any non-documentation code,
+update `docs/product/working-features.md`, update this ExecPlan's living
+sections, commit, push, open a PR against `feat/llm-interpreted-creation`,
+complete GitHub checks and reviewer polling, and squash-merge when green.
+
+After PR F merges into `feat/llm-interpreted-creation`, update the final
 integration PR from `feat/llm-interpreted-creation` to `main`. Run the required
 checks and GitHub reviewer cycle on that final PR. Do not merge that final PR
 to `main` without Tony's explicit approval.
@@ -1304,10 +1604,13 @@ to `main` without Tony's explicit approval.
 The full initiative is accepted when all of the following are true:
 
 1. The exact prompt "Create a game where I'm a rocket trying to catch stars to
-   earn points. There are also asteroids that I need to dodge." no longer
-   produces only a deterministic `supported_with_constraints` dead end. It
-   either creates a deterministic arcade starter plan card or remains eligible
-   for the AI planner when consent allows the planner.
+   earn points. There are also asteroids that I need to dodge." and the exact
+   prompt "Create a game where I'm a rocket ship catching stars in space. I
+   also need to dodge asteroids." no longer produce the deterministic
+   `story-adventure-rpg` / `pixi-top-down-adventure`
+   `supported_with_constraints` classification when `ai_logging` consent is
+   active and the structured classifier returns a supported
+   collection-avoidance result.
 2. `lib/starter-prompts/starterGeneration.test.ts` contains a regression matrix
    that proves safe prompts in the catch/collect/dodge/avoid family either
    create a starter deterministically or are planner-eligible.
@@ -1319,20 +1622,32 @@ The full initiative is accepted when all of the following are true:
    classified as supported, and unsupported capability combinations such as
    soft shooting plus star pickups or keypad-code door unlocking are rejected
    without parsing proposal prose with semantic regex.
-5. Planner or classifier contract tests prove safe arcade wording is allowed in
-   bounded AI starter plans without adding arbitrary mechanics or arbitrary
-   document JSON.
-6. `npm run verify` passes on every non-documentation PR.
-7. `docs/product/working-features.md` describes the final user-visible routing
-   behavior.
+5. Classifier contract tests prove the live classifier request requires
+   structured tool output for classification rather than relying on an automatic
+   prose response.
+6. Action tests distinguish no-consent, planner unavailable, planner declined,
+   invalid planner output, and unsafe planner output cases without exposing raw
+   child text outside the existing consent/safety boundaries.
+7. Planner tests prove safe arcade wording is allowed in bounded AI starter
+   plans after the classifier has selected an available template, without
+   adding arbitrary mechanics or arbitrary document JSON.
+8. If the planner fails after a supported classifier result, the user-facing New
+   Game state does not display the deterministic top-down-adventure fallback as
+   if it were the final classification.
+9. `npm run verify` passes on every non-documentation PR.
+10. `docs/product/working-features.md` describes the final user-visible routing
+   behavior after PR F.
 
-Optional manual confidence check after PR B or PR C: start the local dev server
+Optional manual confidence check after PR F: start the local dev server
 with the usual local Supabase prerequisites, sign in with a child profile that
 has `ai_logging` consent active, open `/my-games`, click **Start new game**,
-enter the rocket/stars/asteroids prompt, and confirm that the modal shows a plan
-card instead of the old "This idea needs a smaller first version" message. The
-manual check does not require the prompt to become deterministic; it may route
-through the structured classifier and consent-gated planner path.
+enter both rocket/stars/asteroids prompt variants, and confirm that the modal
+shows a plan card instead of the old "This idea needs a smaller first version"
+message. The manual check does not require the prompt to become deterministic;
+it should route through the structured classifier and consent-gated planner
+path. If the live model or network is unavailable during manual testing, the UI
+should show the new non-misleading fallback state, and the server-side
+diagnostic status should identify the unavailable path.
 
 ## Idempotence and Recovery
 
@@ -1358,7 +1673,7 @@ boundary explicit.
 
 ## Artifacts and Notes
 
-The bug can be summarized by this current routing chain:
+The original PR A bug was this routing chain:
 
     prepareV1StarterPlanForUser
       -> buildStarterPromptCreationOutcome
@@ -1369,14 +1684,37 @@ The bug can be summarized by this current routing chain:
       -> hasUnsupportedCatchAvoidArcadeTerms
       -> false eligibility because "dodge" is parser-unsupported
 
+That original bug has been addressed. The current 2026-07-11 live-routing bug
+is this chain:
+
+    prepareV1StarterPlanForUser
+      -> buildStarterPromptCreationOutcome
+      -> deterministic result remains a top-down-adventure fallback
+      -> safe deterministic miss becomes AI-planner eligible
+      -> active ai_logging consent may allow a live Anthropic call
+      -> live call may be skipped, unavailable, declined, text-only, invalid,
+         or rejected by safe-output validation
+      -> action returns the original deterministic fallback classification
+      -> UI shows story-adventure-rpg / pixi-top-down-adventure even though the
+         user wrote a collection-avoidance arcade prompt
+
+The fix for the current bug is not to add a regex for "rocket ship catching
+stars in space" or "dodge asteroids". The fix is to force structured
+classification before plan generation, validate that classification against the
+local starter capability matrix, constrain plan generation to the selected
+template, and show a non-misleading fallback when the AI path cannot complete.
+
 The desired chain is:
 
     safety filter blocks unsafe prompt before planner
     deterministic parser creates known starters immediately
-    safe deterministic miss reaches structured capability classification
     active ai_logging consent gates the planner call
+    safe deterministic miss reaches forced structured capability classification
     capability validation rejects unsupported builder combinations
+    supported classifier result fixes the selected template for plan generation
     planner output is bounded to available templates and validated customizations
+    AI-path skip/failure states are logged distinctly and do not render as
+    top-down adventure classifications
 
 Suggested first red test idea for PR A:
 
@@ -1426,6 +1764,41 @@ validation.
 The planner contract in `lib/starter-prompts/plannerAnthropic.ts` must continue
 to allow only available template IDs, bounded string lengths, known palette
 themes, and known entity label slots from `lib/starter-prompts/types.ts`.
+
+At the end of PR D, the starter action layer must expose or log a bounded
+AI-routing status that distinguishes at least these cases:
+
+    not_attempted_no_ai_logging
+    not_attempted_ineligible
+    attempted_plan_ready
+    attempted_declined
+    attempted_unavailable
+    attempted_invalid_output
+    attempted_unsafe_output
+
+The exact enum names may differ, but tests must assert distinct cases without
+depending on raw child prompt text or raw model response text.
+
+At the end of PR E, there must be a live starter classifier adapter that can be
+tested without network access and whose live request requires structured output
+for classification. The classifier result must be plain structured data, not
+proposal prose to be rescanned with semantic regex. Its fields must cover at
+least:
+
+    supportLevel
+    starterFamily
+    requiredCapabilities
+    unsupportedCapabilities
+    recommendedTemplateId
+    normalizedGoal
+
+At the end of PR F, `prepareV1StarterPlanForUser` must use the classifier result
+to select or constrain the planner template for safe deterministic misses. A
+supported collection-avoidance classifier result for the rocket/stars/asteroids
+prompt must lead to a `pixi-catch-avoid-arcade` plan card when the planner
+returns a safe bounded plan. If plan generation fails after a supported
+classifier result, the returned state must not claim that the prompt is a
+`story-adventure-rpg` / `pixi-top-down-adventure` idea.
 
 ## Revision Notes
 
@@ -1639,3 +2012,10 @@ themes, and known entity label slots from `lib/starter-prompts/types.ts`.
   under-contextualized, so the follow-up sends available template catalog
   entries with IDs, names, categories, capabilities, summaries, and constraints
   to the model.
+- 2026-07-11 / Codex: Revised the plan after Tony retested the same prompt and
+  still saw the deterministic top-down-adventure fallback in the local app. The
+  remaining work is now PR D through PR F: add distinct AI-routing failure
+  observability, add a forced structured starter classifier before plan
+  generation, constrain planning to the classifier-selected template, and clean
+  up fallback UX/docs. This revision explicitly rejects further semantic regex
+  expansion for ordinary game-design language as the path to fixing the prompt.
