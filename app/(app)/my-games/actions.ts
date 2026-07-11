@@ -426,6 +426,16 @@ export async function prepareV1StarterPlanForUser(
         supportedClassifierResult.classification,
       ) ?? outcome.classification;
 
+    const plannerScopes = await activeScopesForChild(admin, activeChildId);
+    if (!plannerScopes.has("ai_logging")) {
+      return {
+        ok: false,
+        reason: "needs_new_prompt",
+        classification: classifierRetryClassification,
+        aiRoutingStatus: "not_attempted_no_ai_logging",
+      };
+    }
+
     const plannerAttempt = await safeStarterPlannerCall({
       prompt: trimmedPrompt,
       ageBand,
@@ -617,6 +627,18 @@ export async function createV1ProjectFromStarter(
     return {
       status: "error",
       message: "Starter idea is required.",
+      classification: null,
+      plan: null,
+      submissionId: nextSubmissionId,
+    };
+  }
+  if (
+    starterAction === "classify" &&
+    starterPrompt.length > STARTER_PROMPT_MAX_LENGTH
+  ) {
+    return {
+      status: "error",
+      message: `Starter idea must be ${STARTER_PROMPT_MAX_LENGTH} characters or less.`,
       classification: null,
       plan: null,
       submissionId: nextSubmissionId,

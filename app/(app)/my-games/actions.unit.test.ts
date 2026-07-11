@@ -7,6 +7,8 @@ import {
 } from "@/lib/starter-prompts/plannerAnthropic";
 import type { StarterCapabilityClassification } from "@/lib/starter-prompts/starterCapabilityClassifier";
 
+import { STARTER_PROMPT_MAX_LENGTH } from "./starterPromptLimits";
+
 const mocks = vi.hoisted(() => ({
   activeScopesForChild: vi.fn(),
   createClient: vi.fn(),
@@ -287,7 +289,7 @@ describe("createV1ProjectFromStarter action", () => {
   test("returns an AI-origin plan card for fake-planner prompts when ai_logging consent is active", async () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
 
@@ -325,7 +327,7 @@ describe("createV1ProjectFromStarter action", () => {
   test("returns an AI-origin collection-avoidance plan for safe deterministic misses when ai_logging consent is active", async () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
 
@@ -366,7 +368,7 @@ describe("createV1ProjectFromStarter action", () => {
   test("returns an AI-origin collection-avoidance plan for the rocket ship catching stars prompt", async () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
 
@@ -408,7 +410,7 @@ describe("createV1ProjectFromStarter action", () => {
   test("uses structured classifier output to choose the collection-avoidance template for the rocket ship prompt", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
 
@@ -524,7 +526,7 @@ describe("createV1ProjectFromStarter action", () => {
 
   test("returns classifier-grounded retry guidance when the planner declines after the rocket ship classifier selects catch-avoid", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
 
@@ -595,7 +597,7 @@ describe("createV1ProjectFromStarter action", () => {
 
   test("uses the classifier family category for top-down-adventure retry guidance", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
 
@@ -723,7 +725,7 @@ describe("createV1ProjectFromStarter action", () => {
     let activeScopeCallCount = 0;
     mocks.activeScopesForChild.mockImplementation(async () => {
       activeScopeCallCount += 1;
-      return activeScopeCallCount === 1
+      return activeScopeCallCount <= 2
         ? new Set(["ai_logging"])
         : new Set<string>();
     });
@@ -759,7 +761,7 @@ describe("createV1ProjectFromStarter action", () => {
     let activeScopeCallCount = 0;
     mocks.activeScopesForChild.mockImplementation(async () => {
       activeScopeCallCount += 1;
-      return activeScopeCallCount <= 2
+      return activeScopeCallCount <= 3
         ? new Set(["ai_logging"])
         : new Set<string>();
     });
@@ -802,6 +804,60 @@ describe("createV1ProjectFromStarter action", () => {
     expect(logParams.p_edit_delta).toBeNull();
     expect(logParams.p_payload).not.toHaveProperty("starter_planner");
     expect(logParams.p_payload).not.toHaveProperty("edit_delta");
+  });
+
+  test("does not call the planner when ai_logging is revoked after classifier routing", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    let activeScopeCallCount = 0;
+    mocks.activeScopesForChild.mockImplementation(async () => {
+      activeScopeCallCount += 1;
+      return activeScopeCallCount === 1
+        ? new Set(["ai_logging"])
+        : new Set<string>();
+    });
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(async (_url, init) => {
+      const request = JSON.parse(String((init as RequestInit).body));
+      expect(request.tool_choice).toEqual({
+        type: "tool",
+        name: STARTER_CLASSIFIER_TOOL_NAME,
+      });
+
+      return anthropicToolResponse({
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: supportedTopDownClassification(),
+      });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a game where a robot dog rescues lost socks in a laundry castle",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        safetyDisposition: "allowed",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+    expect(activeScopeCallCount).toBe(2);
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    expect(infoSpy).toHaveBeenCalledWith("Starter AI routing status", {
+      aiRoutingStatus: "not_attempted_no_ai_logging",
+    });
+    infoSpy.mockRestore();
   });
 
   test("does not call the planner for unsupported prompts when ai_logging consent is absent", async () => {
@@ -869,7 +925,7 @@ describe("createV1ProjectFromStarter action", () => {
       throw new Error("Planner should not be called for blocked prompts.");
     });
     vi.stubGlobal("fetch", fetchSpy);
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce({
       from: vi.fn((table: string) => {
@@ -995,7 +1051,7 @@ describe("createV1ProjectFromStarter action", () => {
     },
   );
 
-  test("does not call the planner for over-length fallback prompts", async () => {
+  test("rejects over-length fallback prompts before planner routing", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
     const fetchSpy = vi.fn(async () => {
       throw new Error("Planner should not be called for over-length prompts.");
@@ -1016,12 +1072,37 @@ describe("createV1ProjectFromStarter action", () => {
     await expect(
       createV1ProjectFromStarter(initialState, formData),
     ).resolves.toEqual({
-      status: "needs_new_prompt",
-      message: null,
-      classification: expect.objectContaining({
-        supportLevel: "supported_with_constraints",
-        safetyDisposition: "allowed",
-      }),
+      status: "error",
+      message: "Starter idea must be 500 characters or less.",
+      classification: null,
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test("rejects over-length deterministic starter prompts before creating a plan card", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Planner should not be called for over-length prompts.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const prompt = `${"a fairy adventure where i save a lost teddy "}${"x".repeat(STARTER_PROMPT_MAX_LENGTH)}`;
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "error",
+      message: "Starter idea must be 500 characters or less.",
+      classification: null,
       plan: null,
       submissionId: 1,
     });
@@ -1457,7 +1538,7 @@ describe("createV1ProjectFromStarter action", () => {
   test("accepts key-door planner output with repeated one-key boilerplate across fields", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
     const prompt = "make a game where I decorate colorful doors and find a key";
@@ -1958,7 +2039,7 @@ describe("createV1ProjectFromStarter action", () => {
     let activeScopeCallCount = 0;
     mocks.activeScopesForChild.mockImplementation(async () => {
       activeScopeCallCount += 1;
-      return activeScopeCallCount === 1
+      return activeScopeCallCount <= 4
         ? new Set(["ai_logging"])
         : new Set<string>();
     });

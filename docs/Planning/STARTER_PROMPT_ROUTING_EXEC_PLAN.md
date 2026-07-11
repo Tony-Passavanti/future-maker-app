@@ -302,7 +302,7 @@ declined, unavailable, invalid, or rejected.
 - [x] (2026-07-11) PR E merged into `feat/llm-interpreted-creation` as PR
   #227 after the GitHub reviewer bot added a `+1` reaction and no checks were
   configured.
-- [ ] PR F: Generate the bounded starter plan from the classifier-selected
+- [x] PR F: Generate the bounded starter plan from the classifier-selected
   template, clean up misleading fallback UX for AI-path failures, update product
   docs, and run the final acceptance check.
 - [x] (2026-07-11) PR F local implementation on
@@ -318,6 +318,14 @@ declined, unavailable, invalid, or rejected.
   classification category for `top-down-adventure` so it uses the classifier
   family (`story-adventure-rpg`) instead of the first catalog category
   (`platformer-obstacle`).
+- [x] (2026-07-11) PR F merged into `feat/llm-interpreted-creation` as PR
+  #228 after the GitHub reviewer follow-up and a fresh reviewer bot `+1`.
+- [x] (2026-07-11) Final integration PR #221 reviewer follow-up added a
+  second `ai_logging` consent check after classifier routing but before the
+  bounded planner call, and added server-side `STARTER_PROMPT_MAX_LENGTH`
+  validation for direct classify submissions. Focused action tests passed with
+  33 tests after the fix, and full `npm run verify` passed with 65 test files /
+  629 tests, then lint and typecheck.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
