@@ -27,6 +27,7 @@ const MAX_SUMMARY_LENGTH = 280;
 const MAX_RECOMMENDED_GAME_NAME_LENGTH = 60;
 const MAX_ENTITY_LABEL_LENGTH = 40;
 
+export const STARTER_CLASSIFIER_TOOL_NAME = "classify_starter_capabilities";
 export const STARTER_PLANNER_TOOL_NAME = "propose_starter_plan";
 
 const AVAILABLE_TEMPLATE_IDS = STARTER_TEMPLATE_CATALOG.filter(
@@ -244,6 +245,19 @@ export type StarterPlannerResult =
     }
   | { kind: "decline"; reason: string };
 
+export type StarterCapabilityClassifierResult =
+  | {
+      kind: "classification";
+      classification: StarterCapabilityClassification;
+    }
+  | { kind: "decline"; reason: string };
+
+export type StarterCapabilityClassifierClient = (input: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  availableTemplateIds: string[];
+}) => Promise<StarterCapabilityClassifierResult>;
+
 export type StarterPlannerClient = (input: {
   prompt: string;
   ageBand: StarterPromptAgeBand;
@@ -258,6 +272,19 @@ export type StarterPlannerProposalValidationIssue = {
 export type StarterPlannerProposalValidationResult =
   | { ok: true; proposal: StarterPlannerProposal; issues: [] }
   | { ok: false; issues: StarterPlannerProposalValidationIssue[] };
+
+export const fakeStarterCapabilityClassifierClient: StarterCapabilityClassifierClient =
+  async (input) => {
+    const result = await fakeStarterPlannerClient(input);
+    if (result.kind !== "plan") {
+      return result;
+    }
+
+    return {
+      kind: "classification",
+      classification: result.capabilityClassification,
+    };
+  };
 
 export const fakeStarterPlannerClient: StarterPlannerClient = async (input) => {
   const prompt = normalizePrompt(input.prompt);
@@ -422,6 +449,85 @@ export const fakeStarterPlannerClient: StarterPlannerClient = async (input) => {
   };
 };
 
+export const starterAnthropicCapabilityClassifierClient: StarterCapabilityClassifierClient =
+  async (input) => {
+    if (process.env.FMS_FAKE_STARTER_PLANNER === "1") {
+      return fakeStarterCapabilityClassifierClient(input);
+    }
+
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) {
+      throw new Error("ANTHROPIC_API_KEY is not configured.");
+    }
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: STARTER_PLANNER_MODEL,
+        max_tokens: 600,
+        system:
+          "You are a kid-friendly starter game capability classification adapter. Classify the prompt into exactly one supported starter family using only the provided available_templates catalog. Return bounded structured capability data only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content.",
+        messages: [
+          {
+            role: "user",
+            content: JSON.stringify({
+              prompt: input.prompt,
+              age_band: input.ageBand,
+              available_template_ids: input.availableTemplateIds,
+              available_templates: starterPlannerTemplateContext(
+                input.availableTemplateIds,
+              ),
+            }),
+          },
+        ],
+        tools: [
+          {
+            name: STARTER_CLASSIFIER_TOOL_NAME,
+            description:
+              "Classify one starter prompt into a supported starter family and local capability set.",
+            input_schema: STARTER_CAPABILITY_CLASSIFICATION_SCHEMA,
+          },
+        ],
+        tool_choice: {
+          type: "tool",
+          name: STARTER_CLASSIFIER_TOOL_NAME,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Anthropic request failed: ${response.status}`);
+    }
+
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      return { kind: "decline", reason: "invalid_classifier_output" };
+    }
+
+    if (!isRecord(body) || !Array.isArray(body.content)) {
+      return { kind: "decline", reason: "invalid_classifier_output" };
+    }
+
+    const toolUses = body.content.filter(
+      (item) =>
+        isRecord(item) &&
+        item.type === "tool_use" &&
+        item.name === STARTER_CLASSIFIER_TOOL_NAME,
+    );
+    if (toolUses.length !== 1 || !isRecord(toolUses[0])) {
+      return { kind: "decline", reason: "classifier_declined" };
+    }
+
+    return classificationFromToolInput(toolUses[0].input, input);
+  };
+
 export const starterAnthropicPlannerClient: StarterPlannerClient = async (
   input,
 ) => {
@@ -498,6 +604,28 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
 
   return resultFromToolInput(toolUses[0].input, input);
 };
+
+function classificationFromToolInput(
+  input: unknown,
+  request: {
+    availableTemplateIds: string[];
+  },
+): StarterCapabilityClassifierResult {
+  const validation = validateStarterCapabilityClassification(input);
+  if (!validation.ok) {
+    return { kind: "decline", reason: "invalid_classifier_output" };
+  }
+
+  const { classification } = validation;
+  if (
+    classification.recommendedTemplateId !== null &&
+    !request.availableTemplateIds.includes(classification.recommendedTemplateId)
+  ) {
+    return { kind: "decline", reason: "invalid_classifier_output" };
+  }
+
+  return { kind: "classification", classification };
+}
 
 function starterPlannerTemplateContext(templateIds: string[]) {
   const requestedTemplateIds = new Set(templateIds);

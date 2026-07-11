@@ -269,7 +269,7 @@ declined, unavailable, invalid, or rejected.
   proved the fake planner path and request shape, but did not guarantee live
   model behavior or distinguish planner skip/decline/error/invalid-output
   cases in the UI.
-- [ ] PR D: Add planner/classifier routing observability and tests that
+- [x] PR D: Add planner/classifier routing observability and tests that
   distinguish no-consent, declined, unavailable, invalid, unsafe-output, and
   deterministic-fallback cases without exposing raw child text in unsafe logs.
 - [x] (2026-07-11) PR D local implementation on
@@ -287,6 +287,18 @@ declined, unavailable, invalid, or rejected.
   generation, validate its capability output with pure local code, and route
   the rocket/stars/asteroids prompt to the collection-avoidance arcade family
   without adding semantic regex gates.
+- [x] (2026-07-11) PR E local implementation on
+  `feat/starter-forced-classifier` added a forced Anthropic classifier tool
+  request, reused the pure capability validator for live classifier payloads,
+  and changed AI-eligible starter routing so a supported classifier result
+  constrains the planner to the classifier-selected template. Red tests first
+  failed because the classifier client did not exist and the exact
+  rocket/stars/asteroids action path still returned the deterministic
+  `story-adventure-rpg` fallback; after implementation, focused tests passed:
+  `lib/starter-prompts/starterCapabilityClassifier.test.ts` (1 test),
+  `lib/starter-prompts/plannerAnthropic.test.ts` (14 tests), and
+  `app/(app)/my-games/actions.unit.test.ts` (29 tests). Full `npm run verify`
+  also passed with 65 test files / 625 tests, then lint and typecheck.
 - [ ] PR F: Generate the bounded starter plan from the classifier-selected
   template, clean up misleading fallback UX for AI-path failures, update product
   docs, and run the final acceptance check.

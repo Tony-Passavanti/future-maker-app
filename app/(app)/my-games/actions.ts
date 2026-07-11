@@ -17,7 +17,9 @@ import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
 import { applyPlanCustomizations } from "@/lib/starter-prompts/applyPlanCustomizations";
 import {
   STARTER_PLANNER_MODEL,
+  starterAnthropicCapabilityClassifierClient,
   starterAnthropicPlannerClient,
+  type StarterCapabilityClassifierResult,
   type StarterPlannerResult,
   validateStarterPlannerProposal,
 } from "@/lib/starter-prompts/plannerAnthropic";
@@ -378,10 +380,48 @@ export async function prepareV1StarterPlanForUser(
       };
     }
 
+    const availableTemplateIds = availableStarterTemplateIds();
+    const classifierAttempt = await safeStarterCapabilityClassifierCall({
+      prompt: trimmedPrompt,
+      ageBand,
+      availableTemplateIds,
+    });
+    const classifierResult = classifierAttempt.result;
+    const selectedTemplateId =
+      classifierResult?.kind === "classification" &&
+      classifierResult.classification.supportLevel === "supported_now"
+        ? classifierResult.classification.recommendedTemplateId
+        : null;
+
+    if (!selectedTemplateId) {
+      await logStarterPlannerInteraction(admin, {
+        activeChildId,
+        prompt: trimmedPrompt,
+        status: plannerLogStatusFromRoutingStatus(
+          classifierAttempt.routingStatus,
+        ),
+        routingStatus: classifierAttempt.routingStatus,
+        reason:
+          classifierResult?.kind === "decline"
+            ? classifierResult.reason
+            : classifierResult?.kind === "classification"
+              ? "classifier_unsupported"
+              : "classifier_unavailable",
+        responseDisposition: "unsupported",
+      });
+
+      return {
+        ok: false,
+        reason: "needs_new_prompt",
+        classification: outcome.classification,
+        aiRoutingStatus: classifierAttempt.routingStatus,
+      };
+    }
+
     const plannerAttempt = await safeStarterPlannerCall({
       prompt: trimmedPrompt,
       ageBand,
-      availableTemplateIds: availableStarterTemplateIds(),
+      availableTemplateIds: [selectedTemplateId],
     });
     const plannerResult = plannerAttempt.result;
 
@@ -766,6 +806,37 @@ function recommendedGameNameForStarterPlan(plan: StarterPromptPlan): string {
   );
 }
 
+async function safeStarterCapabilityClassifierCall(input: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  availableTemplateIds: string[];
+}): Promise<StarterCapabilityClassifierAttemptResult> {
+  try {
+    const result = await starterAnthropicCapabilityClassifierClient(input);
+    if (result.kind === "classification") {
+      const hasSupportedTemplate =
+        result.classification.supportLevel === "supported_now" &&
+        result.classification.recommendedTemplateId !== null;
+      return {
+        routingStatus: hasSupportedTemplate
+          ? "attempted_plan_ready"
+          : "attempted_declined",
+        result,
+      };
+    }
+
+    return {
+      routingStatus:
+        result.reason === "invalid_classifier_output"
+          ? "attempted_invalid_output"
+          : "attempted_declined",
+      result,
+    };
+  } catch {
+    return { routingStatus: "attempted_unavailable", result: null };
+  }
+}
+
 async function safeStarterPlannerCall(input: {
   prompt: string;
   ageBand: StarterPromptAgeBand;
@@ -797,6 +868,24 @@ type StarterPlannerAttemptResult =
   | {
       routingStatus: "attempted_declined" | "attempted_invalid_output";
       result: Extract<StarterPlannerResult, { kind: "decline" }>;
+    }
+  | {
+      routingStatus: "attempted_unavailable";
+      result: null;
+    };
+
+type StarterCapabilityClassifierAttemptResult =
+  | {
+      routingStatus: "attempted_plan_ready";
+      result: Extract<StarterCapabilityClassifierResult, { kind: "classification" }>;
+    }
+  | {
+      routingStatus: "attempted_declined";
+      result: StarterCapabilityClassifierResult;
+    }
+  | {
+      routingStatus: "attempted_invalid_output";
+      result: Extract<StarterCapabilityClassifierResult, { kind: "decline" }>;
     }
   | {
       routingStatus: "attempted_unavailable";
