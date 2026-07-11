@@ -593,6 +593,46 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test("uses the classifier family category for top-down-adventure retry guidance", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const prompt =
+      "a game where a robot dog rescues lost socks in a laundry castle";
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: supportedTopDownClassification(),
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {},
+      },
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        primaryCategory: "story-adventure-rpg",
+        safetyDisposition: "allowed",
+        templateId: "pixi-top-down-adventure",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+  });
+
   test("logs an accepted starter planner interaction when returning an AI-origin plan card", async () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");

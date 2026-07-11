@@ -36,6 +36,7 @@ import { STARTER_TEMPLATE_CATALOG } from "@/lib/starter-prompts/templateCatalog"
 import type {
   StarterPlannerProposal,
   StarterPromptAgeBand,
+  StarterPromptCategoryId,
   StarterPromptPlan,
 } from "@/lib/starter-prompts/types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -940,7 +941,9 @@ function starterClassificationFromCapabilityClassification(
 
   return {
     supportLevel: "supported_with_constraints",
-    primaryCategory: template.categoryIds[0],
+    primaryCategory: starterPrimaryCategoryForCapabilityFamily(
+      classification.starterFamily,
+    ),
     safetyDisposition: "allowed",
     templateId: template.id,
     capabilityIds: [...template.capabilityIds],
@@ -948,6 +951,32 @@ function starterClassificationFromCapabilityClassification(
     deferredRequests: [childFacingSummary],
     blockedReasons: [],
   };
+}
+
+function starterPrimaryCategoryForCapabilityFamily(
+  starterFamily: Extract<
+    StarterCapabilityClassifierResult,
+    { kind: "classification" }
+  >["classification"]["starterFamily"],
+): StarterPromptCategoryId {
+  if (starterFamily === "customization-room") {
+    return "customization-style";
+  }
+
+  if (
+    starterFamily === "collection-avoidance-arcade" ||
+    starterFamily === "dodge-collect-arcade" ||
+    starterFamily === "maze-dot-collector" ||
+    starterFamily === "soft-shooter-arcade"
+  ) {
+    return "arcade-action";
+  }
+
+  if (starterFamily === "key-door-story-puzzle") {
+    return "story-adventure-rpg";
+  }
+
+  return "story-adventure-rpg";
 }
 
 function retrySummaryForTemplate(templateId: string): string {

@@ -312,9 +312,12 @@ declined, unavailable, invalid, or rejected.
   action test showed the exact rocket/stars/asteroids prompt still returned the
   old `story-adventure-rpg` / `pixi-top-down-adventure` classification when the
   planner declined after catch/avoid classification; after implementation,
-  `npm test -- "app/(app)/my-games/actions.unit.test.ts"` passed with 30 tests
-  and full `npm run verify` passed with 65 test files / 626 tests, then lint
-  and typecheck.
+  `npm test -- "app/(app)/my-games/actions.unit.test.ts"` passed with 31 tests
+  and full `npm run verify` passed with 65 test files / 627 tests, then lint
+  and typecheck. A GitHub reviewer follow-up then fixed the retry
+  classification category for `top-down-adventure` so it uses the classifier
+  family (`story-adventure-rpg`) instead of the first catalog category
+  (`platformer-obstacle`).
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
