@@ -152,6 +152,73 @@ describe("starterAnthropicPlannerClient", () => {
     );
   });
 
+  it("sends available template context to the live planner", async () => {
+    const catchAvoidPlannerInput = {
+      prompt:
+        "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.",
+      ageBand: "8-10" as const,
+      availableTemplateIds: [
+        "pixi-catch-avoid-arcade",
+        "pixi-top-down-adventure",
+      ],
+    };
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+        const userContent = JSON.parse(request.messages[0].content);
+
+        expect(userContent).toEqual(
+          expect.objectContaining({
+            prompt: catchAvoidPlannerInput.prompt,
+            available_template_ids: catchAvoidPlannerInput.availableTemplateIds,
+            available_templates: expect.arrayContaining([
+              expect.objectContaining({
+                id: "pixi-catch-avoid-arcade",
+                name: "Pixi Catch/Avoid Arcade",
+                category_ids: expect.arrayContaining(["arcade-action"]),
+                capability_ids: expect.arrayContaining([
+                  "arcade-catch-avoid-loop",
+                ]),
+                summary: expect.stringContaining(
+                  "catches good falling objects",
+                ),
+                constraints: expect.arrayContaining([
+                  expect.stringContaining("catch/avoid scene"),
+                ]),
+              }),
+            ]),
+          }),
+        );
+        expect(userContent.available_templates).not.toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ id: "planned-arcade-loop" }),
+          ]),
+        );
+
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: "I cannot fit that into the available starter templates.",
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      starterAnthropicPlannerClient(catchAvoidPlannerInput),
+    ).resolves.toEqual({
+      kind: "decline",
+      reason: "planner_declined",
+    });
+  });
+
   it("returns validated plan and proposal data from one tool call", async () => {
     const fakeResult = await fakeStarterPlannerClient(plannerInput);
     if (fakeResult.kind !== "plan") {

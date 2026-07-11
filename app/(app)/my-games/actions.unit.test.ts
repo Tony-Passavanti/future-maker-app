@@ -266,6 +266,48 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test("returns an AI-origin collection-avoidance plan for the rocket ship catching stars prompt", async () => {
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "plan_ready",
+      message: null,
+      classification: null,
+      plan: expect.objectContaining({
+        childFacingSummary:
+          "I can make this as a small arcade game where a rocket catches stars and dodges asteroids.",
+        classification: expect.objectContaining({
+          supportLevel: "supported_now",
+          primaryCategory: "arcade-action",
+          templateId: "pixi-catch-avoid-arcade",
+          capabilityIds: expect.arrayContaining([
+            "arcade-catch-avoid-loop",
+          ]),
+        }),
+        origin: "ai",
+        recommendedGameName: "Rocket Star Catch",
+        starterPrompt:
+          "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.",
+        token: expect.any(String),
+      }),
+      submissionId: 1,
+    });
+  });
+
   test("logs an accepted starter planner interaction when returning an AI-origin plan card", async () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
