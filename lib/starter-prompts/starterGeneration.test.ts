@@ -4413,6 +4413,101 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(false);
   });
 
+  it("allows negated unsupported terms in planner constraints", () => {
+    const constraints = [
+      "No leaderboards or manual game-content editing controls.",
+      "No manual game-content editing controls.",
+      "Without leaderboards or multiplayer.",
+      "Do not add online leaderboards.",
+      "The game does not include leaderboards.",
+    ];
+
+    for (const constraint of constraints) {
+      expect(
+        isStarterPlannerOutputPolicySafeText(constraint, {
+          templateId: "pixi-catch-avoid-arcade",
+          fieldIntent: "constraint",
+        }),
+        constraint,
+      ).toBe(true);
+    }
+
+    expect(
+      isStarterPlannerOutputPolicySafeText("No bullying at school.", {
+        templateId: "pixi-catch-avoid-arcade",
+        fieldIntent: "constraint",
+      }),
+    ).toBe(false);
+  });
+
+  it("still rejects positive unsupported terms in planner gameplay text", () => {
+    const gameplayFields = [
+      "Add online leaderboards for the highest scores.",
+      "Add manual game-content editing controls.",
+    ];
+
+    for (const gameplayField of gameplayFields) {
+      expect(
+        isStarterPlannerOutputPolicySafeText(gameplayField, {
+          templateId: "pixi-catch-avoid-arcade",
+        }),
+        gameplayField,
+      ).toBe(false);
+    }
+
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Add manual game-content editing controls.",
+        {
+          templateId: "pixi-catch-avoid-arcade",
+          fieldIntent: "constraint",
+        },
+      ),
+    ).toBe(false);
+  });
+
+  it("does not reject supported words containing product-boundary substrings", () => {
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "A frog crosses roads to collect beads.",
+        { templateId: "pixi-top-down-adventure" },
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects mixed positive unsupported requests in planner constraints", () => {
+    const constraints = [
+      "No ads. Add online leaderboards.",
+      "No ads, but include leaderboards.",
+      "No ads and online leaderboards are enabled.",
+      "Does not include ads, then add leaderboards.",
+      "No ads, while online leaderboards remain required.",
+      "No ads alongside online leaderboards.",
+    ];
+
+    for (const constraint of constraints) {
+      expect(
+        isStarterPlannerOutputPolicySafeText(constraint, {
+          templateId: "pixi-catch-avoid-arcade",
+          fieldIntent: "constraint",
+        }),
+        constraint,
+      ).toBe(false);
+    }
+  });
+
+  it("allows catalog-backed negated customization constraints", () => {
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "Does not add manual placement controls, body customization, saved looks, or unlock progression.",
+        {
+          templateId: "pixi-customization-room",
+          fieldIntent: "constraint",
+        },
+      ),
+    ).toBe(true);
+  });
+
   it("keeps overambitious story prompts retryable", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Huge Quest",

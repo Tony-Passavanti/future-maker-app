@@ -1156,7 +1156,7 @@ function isSafeAiStarterPlannerOutput({
   recommendedGameName: string;
 }): boolean {
   const labels = Object.values(proposal.customizations.entityLabels ?? {});
-  const textFields = [
+  const gameplayTextFields = [
     childFacingSummary,
     plan.sourcePrompt,
     plan.childFacingSummary,
@@ -1169,16 +1169,22 @@ function isSafeAiStarterPlannerOutput({
     ...plan.intentFrame.requestedAssets,
     ...plan.intentFrame.socialOrPersistenceRequests,
     ...plan.intentFrame.safetyNotes,
-    ...plan.intentFrame.constraints,
     ...plan.intentFrame.contradictions,
     ...plan.deferredRequests,
     ...plan.blockedReasons,
     ...labels,
   ];
+  const constraintTextFields = plan.intentFrame.constraints;
+  const aggregateTextFields = [...gameplayTextFields, ...constraintTextFields];
 
   return (
-    textFields.every((value) => isSafePlannerText(value, plan.templateId)) &&
-    isSafePlannerAggregateText(textFields.join(" "))
+    gameplayTextFields.every((value) =>
+      isSafePlannerText(value, plan.templateId),
+    ) &&
+    constraintTextFields.every((value) =>
+      isSafePlannerConstraintText(value, plan.templateId),
+    ) &&
+    isSafePlannerAggregateText(aggregateTextFields.join(" "))
   );
 }
 
@@ -1186,6 +1192,19 @@ function isSafePlannerText(value: string, templateId: string): boolean {
   return (
     filterChattyPrompt(value).allowed &&
     isStarterPlannerOutputPolicySafeText(value, { templateId })
+  );
+}
+
+function isSafePlannerConstraintText(
+  value: string,
+  templateId: string,
+): boolean {
+  return (
+    filterChattyPrompt(value).allowed &&
+    isStarterPlannerOutputPolicySafeText(value, {
+      templateId,
+      fieldIntent: "constraint",
+    })
   );
 }
 
