@@ -97,6 +97,7 @@ export const STARTER_CAPABILITY_MATRIX = [
       "avoidance",
       "bounded-single-scene",
       "collection",
+      "collectible-pickups",
       "falling-objects",
       "top-down-movement",
     ],

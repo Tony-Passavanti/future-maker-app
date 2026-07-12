@@ -326,6 +326,15 @@ declined, unavailable, invalid, or rejected.
   validation for direct classify submissions. Focused action tests passed with
   33 tests after the fix, and full `npm run verify` passed with 65 test files /
   629 tests, then lint and typecheck.
+- [x] (2026-07-12) Follow-up branch
+  `fix/starter-live-capability-validation` captured Tony's local live failure
+  where Claude selected the right catch/avoid arcade family but local validation
+  rejected `collectible-pickups`, then updated the capability matrix, neutral
+  classifier-failure UX, and forced planner tool choice. Red tests first showed
+  the live-shaped classifier output was rejected and invalid classifier output
+  displayed the old top-down fallback; after implementation, focused starter
+  tests passed and a direct live client sanity check returned a
+  `pixi-catch-avoid-arcade` plan for the exact rocket/stars/asteroids prompt.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
@@ -557,6 +566,28 @@ merging to `main`.
   return a safe validated plan. `safeStarterPlannerCall` catches errors and
   returns `null`, so unavailable and invalid-output cases are not distinguished
   at the routing boundary.
+
+- Observation: The live forced classifier can understand the exact
+  rocket/stars/asteroids prompt correctly and still be rejected by local
+  capability validation.
+  Evidence: A 2026-07-12 direct local call returned
+  `starterFamily: collection-avoidance-arcade`,
+  `recommendedTemplateId: pixi-catch-avoid-arcade`, and required capabilities
+  including `collection`, `avoidance`, `falling-objects`, and
+  `collectible-pickups`. `validateStarterCapabilityClassification` rejected the
+  payload as `unsupported_capability_combination` only because
+  `collectible-pickups` was allowed for `dodge-collect-arcade` but not for
+  `collection-avoidance-arcade`. This is a capability-matrix mismatch, not a
+  need for another semantic prompt regex.
+
+- Observation: After the classifier output validates, the planner should also
+  use a forced bounded tool call when the classifier has already selected one
+  supported template.
+  Evidence: A 2026-07-12 direct local sanity check after the capability-matrix
+  fix returned a valid `collection-avoidance-arcade` classification, then the
+  planner declined when `tool_choice` was still `auto`. Changing the planner
+  request to `tool_choice: { type: "tool", name: "propose_starter_plan" }`
+  made the same exact prompt return a validated `pixi-catch-avoid-arcade` plan.
 
 - Observation: The live planner is currently doing two jobs at once: intent
   classification and starter plan generation. Because the Anthropic request can
@@ -1048,6 +1079,16 @@ merging to `main`.
   happen only after classification has selected a supported family and
   recommended template.
   Date/Author: 2026-07-11 / Codex.
+
+- Decision: Force the bounded planner tool after a supported classifier result
+  selects one template.
+  Rationale: At that point the product decision has already been made by the
+  structured classifier and local capability validation. Allowing automatic
+  tool choice lets the model decline in prose even though the request has been
+  validated as supported. The planner should still be locally validated and
+  rejected if its tool payload is unsafe or out of bounds, but it should be
+  asked for the bounded plan shape explicitly.
+  Date/Author: 2026-07-12 / Codex.
 
 - Decision: Do not show the deterministic top-down-adventure fallback as the
   final classification when a consent-gated AI path was attempted or skipped for

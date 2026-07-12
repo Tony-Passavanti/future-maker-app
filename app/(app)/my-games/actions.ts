@@ -56,6 +56,8 @@ const V1_PROJECT_TEMPLATE_ID = "new-engine-v1";
 const V1_PROJECT_NAME_PREFIX = "Adventure";
 const STARTER_PLAN_TOKEN_VERSION = 1;
 const STARTER_PLAN_TOKEN_TTL_MS = 10 * 60 * 1000;
+const AI_STARTER_CLASSIFIER_RETRY_MESSAGE =
+  "I had trouble interpreting this starter idea. Please try again.";
 
 export type CreateV1ProjectFromStarterResult =
   | {
@@ -66,7 +68,8 @@ export type CreateV1ProjectFromStarterResult =
   | {
       ok: false;
       reason: "needs_new_prompt";
-      classification: StarterPromptClassification;
+      classification: StarterPromptClassification | null;
+      message?: string | null;
     }
   | {
       ok: false;
@@ -398,6 +401,12 @@ export async function prepareV1StarterPlanForUser(
       supportedClassifierResult?.classification.recommendedTemplateId ?? null;
 
     if (!supportedClassifierResult || !selectedTemplateId) {
+      const classifierRetryClassification =
+        classifierResult?.kind === "classification"
+          ? starterClassificationFromCapabilityClassification(
+              classifierResult.classification,
+            )
+          : null;
       await logStarterPlannerInteraction(admin, {
         activeChildId,
         prompt: trimmedPrompt,
@@ -417,7 +426,11 @@ export async function prepareV1StarterPlanForUser(
       return {
         ok: false,
         reason: "needs_new_prompt",
-        classification: outcome.classification,
+        classification: classifierRetryClassification,
+        message:
+          classifierRetryClassification === null
+            ? AI_STARTER_CLASSIFIER_RETRY_MESSAGE
+            : null,
         aiRoutingStatus: classifierAttempt.routingStatus,
       };
     }

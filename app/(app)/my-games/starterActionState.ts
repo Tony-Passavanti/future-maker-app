@@ -9,7 +9,8 @@ type StarterProjectResult =
   | {
       ok: false;
       reason: "needs_new_prompt";
-      classification: StarterPromptClassification;
+      classification: StarterPromptClassification | null;
+      message?: string | null;
     }
   | {
       ok: false;
@@ -44,8 +45,8 @@ export function starterProjectStateFromResult(
   if (result.reason === "needs_new_prompt") {
     return {
       status: "needs_new_prompt",
-      message: null,
-      classification: result.classification,
+      message: result.message ?? null,
+      classification: result.classification ?? null,
       plan: null,
       submissionId,
     };

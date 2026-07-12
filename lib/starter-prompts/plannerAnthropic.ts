@@ -551,7 +551,7 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
       model: STARTER_PLANNER_MODEL,
       max_tokens: 1000,
       system:
-        "You are a kid-friendly starter game planning adapter. Use the provided available_templates catalog to propose exactly one existing starter template and bounded customizations only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content. If the prompt cannot fit an available template, decline in plain text instead of using the tool.",
+        "You are a kid-friendly starter game planning adapter. Use the provided available_templates catalog to propose exactly one existing starter template and bounded customizations only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content. The prompt has already passed capability validation for the provided templates, so use the propose_starter_plan tool.",
       messages: [
         {
           role: "user",
@@ -573,7 +573,7 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
           input_schema: STARTER_PLANNER_TOOL_SCHEMA,
         },
       ],
-      tool_choice: { type: "auto" },
+      tool_choice: { type: "tool", name: STARTER_PLANNER_TOOL_NAME },
     }),
   });
 
