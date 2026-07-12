@@ -678,13 +678,16 @@ function buildPixiCatchAvoidArcadeDocument({
   gameName: string;
   plan: StarterPromptPlan;
 }): GameDocument {
-  const seed = buildArcadeCatchAvoidSeed(plan.sourcePrompt) ?? {
-    catchLabel: "stars",
-    avoidLabel: "rocks",
-    playerRoleLabel: "basket",
-    themeLabel: "catch and avoid arcade",
-    objectiveLabel: "Catch stars and avoid rocks.",
-  };
+  const seed =
+    buildArcadeCatchAvoidSeed(plan.sourcePrompt) ??
+    buildArcadeCatchAvoidSeedFromIntentFrame(plan) ??
+    {
+      catchLabel: "stars",
+      avoidLabel: "rocks",
+      playerRoleLabel: "basket",
+      themeLabel: "catch and avoid arcade",
+      objectiveLabel: "Catch stars and avoid rocks.",
+    };
   const title = sanitizeGameName(gameName);
   const catchName = toTitleLabel(seed.catchLabel);
   const avoidName = toTitleLabel(seed.avoidLabel);
@@ -2399,6 +2402,102 @@ function createArcadeCatchAvoidSeed({
     themeLabel: `${cleanPlayerLabel || cleanCatchLabel} catch arcade`,
     objectiveLabel: `Catch ${cleanCatchLabel} and avoid ${cleanAvoidLabel}.`,
   };
+}
+
+function buildArcadeCatchAvoidSeedFromIntentFrame(
+  plan: StarterPromptPlan,
+): ArcadeCatchAvoidSeed | null {
+  const playerRoleLabel = plan.intentFrame.playerRole;
+  const candidateAssets = plan.intentFrame.requestedAssets.filter(
+    (asset) =>
+      normalizePrompt(asset) !== normalizePrompt(playerRoleLabel) &&
+      cleanArcadePromptLabel(asset),
+  );
+  const mechanicTexts = [...plan.intentFrame.mechanics];
+  const objectiveText = [plan.intentFrame.objective];
+  const catchLabel =
+    findArcadeIntentAsset(
+      candidateAssets,
+      mechanicTexts,
+      /\b(?:catch(?:es|ing)?|collect(?:s|ing)?|grab(?:s|bing)?|get(?:s|ting)?|pick(?:s|ing)?\s+up)\b/,
+    ) ??
+    findArcadeIntentAsset(
+      candidateAssets,
+      objectiveText,
+      /\b(?:catch(?:es|ing)?|collect(?:s|ing)?|grab(?:s|bing)?|get(?:s|ting)?|pick(?:s|ing)?\s+up)\b/,
+    ) ?? candidateAssets[0];
+  const avoidCandidateAssets = candidateAssets.filter(
+    (asset) => normalizePrompt(asset) !== normalizePrompt(catchLabel ?? ""),
+  );
+  const avoidLabel =
+    findArcadeIntentAsset(
+      avoidCandidateAssets,
+      mechanicTexts,
+      /\b(?:avoid(?:s|ing)?|dodg(?:e|es|ing))\b/,
+    ) ??
+    findArcadeIntentAsset(
+      avoidCandidateAssets,
+      objectiveText,
+      /\b(?:avoid(?:s|ing)?|dodg(?:e|es|ing))\b/,
+    ) ??
+    avoidCandidateAssets.find(
+      (asset) => normalizePrompt(asset) !== normalizePrompt(catchLabel ?? ""),
+    );
+
+  if (!catchLabel || !avoidLabel) {
+    return null;
+  }
+
+  return createArcadeCatchAvoidSeed({
+    playerRoleLabel,
+    catchLabel,
+    avoidLabel,
+  });
+}
+
+function findArcadeIntentAsset(
+  assets: string[],
+  texts: string[],
+  verbPattern: RegExp,
+): string | null {
+  for (const text of texts) {
+    const normalizedText = normalizePrompt(text);
+    const verbMatches = normalizedText.matchAll(
+      new RegExp(verbPattern.source, "g"),
+    );
+    for (const verbMatch of verbMatches) {
+      if (verbMatch.index === undefined) {
+        continue;
+      }
+      const textAfterVerb = normalizedText.slice(
+        verbMatch.index + verbMatch[0].length,
+      );
+      const matchingAsset = assets
+        .map((asset) => {
+          const rawIndex = textAfterVerb.indexOf(normalizePrompt(asset));
+          const cleanedIndex = textAfterVerb.indexOf(
+            normalizePrompt(cleanArcadePromptLabel(asset)),
+          );
+          const candidateIndexes = [rawIndex, cleanedIndex].filter(
+            (index) => index >= 0,
+          );
+          return {
+            asset,
+            index:
+              candidateIndexes.length > 0
+                ? Math.min(...candidateIndexes)
+                : -1,
+          };
+        })
+        .filter(({ index }) => index >= 0)
+        .sort((left, right) => left.index - right.index)[0]?.asset;
+      if (matchingAsset) {
+        return matchingAsset;
+      }
+    }
+  }
+
+  return null;
 }
 
 function cleanArcadePromptLabel(value: string): string {

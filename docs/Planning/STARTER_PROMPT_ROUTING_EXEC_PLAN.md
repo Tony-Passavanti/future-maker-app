@@ -335,6 +335,12 @@ declined, unavailable, invalid, or rejected.
   displayed the old top-down fallback; after implementation, focused starter
   tests passed and a direct live client sanity check returned a
   `pixi-catch-avoid-arcade` plan for the exact rocket/stars/asteroids prompt.
+- [x] (2026-07-12) Final integration PR #221 reviewer follow-up made AI-origin
+  catch/avoid document creation use the validated plan intent frame as the seed
+  fallback when the source prompt does not match deterministic seed parsing. Red
+  test first showed a valid AI catch/avoid plan with generic source text created
+  a Basket/Stars/Rocks document instead of Rocket Ship/Stars/Asteroids; focused
+  starter-generation and action tests passed after the fix.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
@@ -588,6 +594,13 @@ merging to `main`.
   planner declined when `tool_choice` was still `auto`. Changing the planner
   request to `tool_choice: { type: "tool", name: "propose_starter_plan" }`
   made the same exact prompt return a validated `pixi-catch-avoid-arcade` plan.
+
+- Observation: The confirm path must seed AI-origin starter documents from the
+  validated plan intent, not only from deterministic source-prompt parsing.
+  Evidence: Final integration PR #221 review found that a valid AI catch/avoid
+  plan may omit optional `entityLabels`. A red unit test with generic source text
+  and validated intent assets first created a Basket/Stars/Rocks document, even
+  though the plan described a Rocket Ship catching Stars and avoiding Asteroids.
 
 - Observation: The live planner is currently doing two jobs at once: intent
   classification and starter plan generation. Because the Anthropic request can

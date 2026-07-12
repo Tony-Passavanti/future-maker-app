@@ -4,6 +4,7 @@ import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { createRuntimeState, stepRuntime } from "@/lib/game-engine/runtime";
 
 import {
+  buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
   isAiStarterPlannerFallbackEligible,
   isStarterPlannerOutputPolicySafeText,
@@ -523,6 +524,57 @@ describe("starter prompt deterministic generation", () => {
 
     const normalized = normalizeGameDocument(outcome.document);
     expect(normalized.ok).toBe(true);
+  });
+
+  it("builds AI catch/avoid documents from plan intent when source text is generic", () => {
+    const plan: StarterPromptPlan = {
+      promptId: "ai-starter-planner",
+      sourcePrompt: "space arcade idea",
+      supportLevel: "supported_now",
+      safetyDisposition: "allowed",
+      templateId: "pixi-catch-avoid-arcade",
+      ageBand: "8-10",
+      intentFrame: {
+        primaryCategory: "arcade-action",
+        secondaryFacets: [],
+        theme: "space arcade",
+        playerRole: "rocket ship",
+        environment: "space",
+        objective: "Dodge asteroids while catching stars.",
+        mechanics: ["dodge asteroids", "catch stars"],
+        requestedAssets: ["rocket ship", "incoming asteroids", "falling stars"],
+        socialOrPersistenceRequests: [],
+        safetyNotes: [],
+        constraints: [],
+        contradictions: [],
+        ageBand: "8-10",
+      },
+      capabilityIds: [
+        "arcade-catch-avoid-loop",
+        "pixi-basic-collection",
+        "pixi-basic-movement",
+        "pixi-bundled-asset-library",
+        "pixi-top-down-adventure-shell",
+      ],
+      childFacingSummary: "A rocket ship catches stars and dodges asteroids.",
+      deferredRequests: [],
+      blockedReasons: [],
+    };
+
+    const document = buildStarterDocumentFromPlan({
+      gameName: "Rocket Star Dash",
+      plan,
+    });
+
+    expect(document).not.toBeNull();
+    const scene = document?.scenes[0];
+    expect(scene?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "player", name: "Rocket Ship" }),
+        expect.objectContaining({ id: "falling-star", name: "Stars" }),
+        expect.objectContaining({ id: "falling-rock", name: "Asteroids" }),
+      ]),
+    );
   });
 
   it("applies age-fit arcade defaults to generated starter documents", () => {
