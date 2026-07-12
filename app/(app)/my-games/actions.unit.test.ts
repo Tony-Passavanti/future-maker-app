@@ -1202,6 +1202,79 @@ describe("createV1ProjectFromStarter action", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  test("logs blocked over-length prompts before returning the length error", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", TEST_SAFETY_ENCRYPTION_KEY);
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Planner should not be called for over-length prompts.");
+    });
+    const rpc = vi.fn(async (name: string) => {
+      if (name !== "log_safety_event") {
+        throw new Error(`Unexpected rpc: ${name}`);
+      }
+
+      return { data: "safety-event-1", error: null };
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const adminClient = starterPlannerAdminClient({ rpc });
+    mocks.createAdminClient.mockReturnValueOnce({
+      ...adminClient,
+      from: vi.fn((table: string) => {
+        if (table === "consent_records") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                order: vi.fn(async () => ({
+                  data: [
+                    {
+                      scopes: ["ai_logging"],
+                      revoked_at: null,
+                      created_at: "2026-07-06T00:00:00.000Z",
+                    },
+                  ],
+                  error: null,
+                })),
+              })),
+            })),
+          };
+        }
+
+        return adminClient.from(table);
+      }),
+    });
+    const overLengthUnsafePrompt =
+      `make a game with guns and blood ${"x".repeat(STARTER_PROMPT_MAX_LENGTH)}`;
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", overLengthUnsafePrompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "error",
+      message: "Starter idea must be 500 characters or less.",
+      classification: null,
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledOnce();
+    expect(rpc).toHaveBeenCalledWith(
+      "log_safety_event",
+      expect.objectContaining({
+        p_guardrail_type: "input_filter",
+        p_layer: "starter_prompt",
+        p_severity: "block",
+        p_trigger_content_encrypted: expect.any(String),
+        p_trigger_content_hash: expect.any(String),
+      }),
+    );
+  });
+
   test("rejects over-length deterministic starter prompts before creating a plan card", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
     const fetchSpy = vi.fn(async () => {

@@ -341,6 +341,12 @@ declined, unavailable, invalid, or rejected.
   test first showed a valid AI catch/avoid plan with generic source text created
   a Basket/Stars/Rocks document instead of Rocket Ship/Stars/Asteroids; focused
   starter-generation and action tests passed after the fix.
+- [x] (2026-07-12) Final integration PR #221 reviewer follow-up moved
+  over-length classify rejection behind deterministic safety classification so
+  blocked over-500-character prompts still write encrypted safety events while
+  planner/model calls remain skipped. Red test first showed the safety RPC was
+  not called for an unsafe over-length prompt; focused action tests passed after
+  the fix.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 

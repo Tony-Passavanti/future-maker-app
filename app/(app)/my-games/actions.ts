@@ -334,6 +334,7 @@ export async function prepareV1StarterPlanForUser(
       error: "Starter idea is required.",
     };
   }
+  const promptIsOverLength = trimmedPrompt.length > STARTER_PROMPT_MAX_LENGTH;
 
   const pseudonymId = await resolveActivePseudonym(admin, {
     authUserId,
@@ -360,6 +361,14 @@ export async function prepareV1StarterPlanForUser(
         prompt: trimmedPrompt,
         classification: outcome.classification,
       });
+    }
+
+    if (promptIsOverLength) {
+      return {
+        ok: false,
+        reason: "invalid_input",
+        error: `Starter idea must be ${STARTER_PROMPT_MAX_LENGTH} characters or less.`,
+      };
     }
 
     const plannerEligible =
@@ -544,6 +553,14 @@ export async function prepareV1StarterPlanForUser(
     };
   }
 
+  if (promptIsOverLength) {
+    return {
+      ok: false,
+      reason: "invalid_input",
+      error: `Starter idea must be ${STARTER_PROMPT_MAX_LENGTH} characters or less.`,
+    };
+  }
+
   const recommendedGameName = recommendedGameNameForStarterPlan(outcome.plan);
 
   return {
@@ -645,19 +662,6 @@ export async function createV1ProjectFromStarter(
       submissionId: nextSubmissionId,
     };
   }
-  if (
-    starterAction === "classify" &&
-    starterPrompt.length > STARTER_PROMPT_MAX_LENGTH
-  ) {
-    return {
-      status: "error",
-      message: `Starter idea must be ${STARTER_PROMPT_MAX_LENGTH} characters or less.`,
-      classification: null,
-      plan: null,
-      submissionId: nextSubmissionId,
-    };
-  }
-
   const supabase = await createClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) {
