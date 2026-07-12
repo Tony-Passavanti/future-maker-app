@@ -593,6 +593,10 @@ AI-origin plan card; the equivalent "rocket ship catching stars in space ...
 dodge asteroids" wording is classified through the same capability path, and
 classifier output that calls the stars `collectible-pickups` is accepted for the
 same catch/avoid arcade family instead of being treated as a separate game type.
+The post-planner safety gate treats `intentFrame.constraints` as template
+boundaries: clearly negated product-scope limits such as "No leaderboards or
+manual game-content editing controls" are allowed, while the same unsupported
+features in gameplay-facing fields or mixed positive requests remain blocked.
 Ambiguous wording such as `pickup`, `shooting`, `fire`, `balanced`, or `party`
 is not expanded through more semantic retry regexes; safe misses reach the
 structured capability classifier, while literal hard blockers such as purchases,
@@ -619,9 +623,9 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 
 **How to test**
 
-- Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, catch/avoid, dodge/collect, soft-shooter, maze-dot arcade starter shapes, age-fit arcade defaults, prompt-shaped starter documents, constrained/deferred/blocked behavior, safe deterministic misses that stay planner-eligible, and literal policy prompts that stay planner-ineligible.
+- Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, catch/avoid, dodge/collect, soft-shooter, maze-dot arcade starter shapes, age-fit arcade defaults, prompt-shaped starter documents, constrained/deferred/blocked behavior, safe deterministic misses that stay planner-eligible, literal policy prompts that stay planner-ineligible, and field-aware planner constraint safety.
 - Unit: `npx vitest run lib/starter-prompts/starterCapabilityClassifier.test.ts lib/starter-prompts/plannerAnthropic.test.ts` - covers structured capability validation for supported collection-avoidance plans, rejection of unsupported capability combinations such as soft shooting plus collectible pickups or keypad-code door unlocking, the forced Anthropic classifier and planner tool requests, and the bounded planner schema.
-- Unit: `npx vitest run app/(app)/my-games/actions.unit.test.ts` - covers starter plan-card state, AI planner consent gating, bounded AI-origin plan cards including the rocket/stars/asteroids collection-avoidance prompt, classifier-selected template routing, planner-failure retry guidance that does not fall back to the old story-adventure classification, planner outcome logging, unsafe planner-output rejection, signed-token safety, and consent re-checks before AI-origin confirmation.
+- Unit: `npx vitest run app/(app)/my-games/actions.unit.test.ts` - covers starter plan-card state, AI planner consent gating, bounded AI-origin plan cards including the rocket/stars/asteroids collection-avoidance prompt with negated template boundaries, classifier-selected template routing, planner-failure retry guidance that does not fall back to the old story-adventure classification, planner outcome logging, unsafe planner-output rejection, signed-token safety, and consent re-checks before AI-origin confirmation.
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, hover-revealed project-card actions without card resizing, touch-visible project-card actions, confirmed project deletion, starter-modal classification, supported story starter creation, supported key-door starter creation, supported arcade starter creation cases, and the arcade editor preview avoiding dark letterbox bands around the scaled game viewport.
 - Integration: `npx vitest run lib/projects/deleteProject.test.ts` - covers active-child project deletion, V1 document cascade cleanup, another-child rejection, and retained session/event history after deleting a project.
 - Unit: `npx vitest run lib/projects/deleteProject.unit.test.ts` - covers database deletion before best-effort storage cleanup so asset cleanup failures cannot corrupt a still-visible game.

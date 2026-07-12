@@ -545,7 +545,7 @@ describe("createV1ProjectFromStarter action", () => {
     );
   });
 
-  test("returns an arcade plan for the exact rocket ship prompt with live-shaped classifier output", async () => {
+  test("returns a starter plan when catch-avoid planner output contains negated template constraints", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
@@ -574,7 +574,15 @@ describe("createV1ProjectFromStarter action", () => {
       {
         toolName: STARTER_PLANNER_TOOL_NAME,
         input: {
-          plan: fakeResult.plan,
+          plan: {
+            ...fakeResult.plan,
+            intentFrame: {
+              ...fakeResult.plan.intentFrame,
+              constraints: [
+                "No leaderboards or manual game-content editing controls.",
+              ],
+            },
+          },
           capabilityClassification,
           childFacingSummary: fakeResult.childFacingSummary,
           proposal: fakeResult.proposal,

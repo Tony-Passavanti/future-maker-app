@@ -347,6 +347,16 @@ declined, unavailable, invalid, or rejected.
   planner/model calls remain skipped. Red test first showed the safety RPC was
   not called for an unsafe over-length prompt; focused action tests passed after
   the fix.
+- [x] (2026-07-12) Follow-up branch
+  `fix/starter-field-aware-planner-safety` made the post-planner safety gate
+  field-aware. Planner gameplay text remains strict, while clearly negated
+  unsupported product boundaries in `intentFrame.constraints` are accepted.
+  Red tests first showed the exact rocket/stars/asteroids plan was classified as
+  `attempted_unsafe_output`; focused starter-generation and action tests then
+  passed with 52 and 36 tests respectively. Local review then found mixed-clause
+  and catalog-backed constraint gaps; adversarial red tests reproduced both
+  before bounded negated-feature validation and exact catalog constraints made
+  the focused suites green again.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
@@ -2115,3 +2125,7 @@ classifier result, the returned state must not claim that the prompt is a
   generation, constrain planning to the classifier-selected template, and clean
   up fallback UX/docs. This revision explicitly rejects further semantic regex
   expansion for ordinary game-design language as the path to fixing the prompt.
+- 2026-07-12 / Codex: Recorded the field-aware post-planner safety follow-up.
+  Constraint fields may carry clearly negated product-scope boundaries from the
+  template catalog, while gameplay fields, mixed positive requests, and
+  safety-sensitive language continue through the strict existing policy gates.

@@ -15,6 +15,7 @@ import {
   buildFixtureStarterPromptPlan,
   validateStarterPromptPlan,
 } from "./plannerContract";
+import { getStarterTemplateById } from "./templateCatalog";
 import type {
   StarterPromptAgeBand,
   StarterPromptCategoryId,
@@ -431,6 +432,7 @@ export function isAiStarterPlannerFallbackEligible(
 
 type StarterPlannerOutputPolicyOptions = {
   templateId?: string;
+  fieldIntent?: "gameplay" | "constraint";
 };
 
 export function isStarterPlannerOutputPolicySafeText(
@@ -438,22 +440,123 @@ export function isStarterPlannerOutputPolicySafeText(
   options: StarterPlannerOutputPolicyOptions = {},
 ): boolean {
   const normalizedText = normalizePrompt(value);
+  const positiveScopeText =
+    options.fieldIntent === "constraint"
+      ? plannerConstraintPositiveScopeText(
+          normalizedText,
+          options.templateId,
+        )
+      : normalizedText;
   const outputDenylistText =
-    starterPlannerOutputDenylistText(normalizedText);
+    starterPlannerOutputDenylistText(positiveScopeText);
   return (
     !STORY_SAFETY_SENSITIVE_TERMS.test(normalizedText) &&
     !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(outputDenylistText) &&
+    !hasUnsupportedPlannerProductBoundary(positiveScopeText) &&
     !hasStarterPlannerPlannedOnlyOutputTerms(normalizedText) &&
     !hasPlannerIneligibleCombatRequest(normalizedText) &&
     !hasPlannerIneligibleButtonMechanicRequest(normalizedText) &&
     !hasUnsupportedSurvivalCraftingScope(normalizedText) &&
     !hasUnsupportedPetCareScope(normalizedText) &&
-    !hasUnsupportedPlannerOutputScopeClause(normalizedText, {
+    !hasUnsupportedPlannerOutputScopeClause(positiveScopeText, {
       allowBoundedSurvivalTimer:
         options.templateId === "pixi-dodge-collect-arcade",
     }) &&
-    !hasUnsupportedCustomizationStyleScope(normalizedText)
+    !hasUnsupportedCustomizationStyleScope(positiveScopeText)
   );
+}
+
+function plannerConstraintPositiveScopeText(
+  normalizedText: string,
+  templateId?: string,
+): string {
+  return normalizedText
+    .split(/[.;!?]+/)
+    .map((sentence) => sentence.trim())
+    .filter(
+      (sentence) =>
+        !isClearlyNegatedPlannerConstraint(sentence, templateId),
+    )
+    .join(" ");
+}
+
+const NEGATABLE_PLANNER_PRODUCT_BOUNDARIES = [
+  "manual game-content editing controls",
+  "online leaderboards",
+  "online multiplayer",
+  "leaderboards",
+  "multiplayer",
+  "ads",
+] as const;
+
+function hasUnsupportedPlannerProductBoundary(value: string): boolean {
+  return NEGATABLE_PLANNER_PRODUCT_BOUNDARIES.some((boundary) =>
+    plannerProductBoundaryPattern(boundary).test(value),
+  );
+}
+
+function plannerProductBoundaryPattern(boundary: string): RegExp {
+  const escapedBoundary = boundary.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b${escapedBoundary}\\b`, "g");
+}
+
+function isClearlyNegatedPlannerConstraint(
+  sentence: string,
+  templateId?: string,
+): boolean {
+  if (isCatalogPlannerConstraint(sentence, templateId)) {
+    return true;
+  }
+
+  if (!STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(sentence)) {
+    return false;
+  }
+
+  const nounBoundaryPrefix = sentence.match(/^(?:no|without)\b/);
+  if (nounBoundaryPrefix) {
+    return isBoundedNegatedProductBoundaryList(
+      sentence.slice(nounBoundaryPrefix[0].length),
+    );
+  }
+
+  const negatedActionPrefix = sentence.match(
+    /^(?:(?:the (?:game|starter|plan|first draft)|this (?:game|starter|plan)|it)\s+)?(?:(?:do|does|must|should|will)\s+not|don't|doesn't|mustn't|shouldn't|won't)\s+(?:add|allow|enable|have|include|offer|provide|support|use)\b/,
+  );
+  return Boolean(
+    negatedActionPrefix &&
+      isBoundedNegatedProductBoundaryList(
+        sentence.slice(negatedActionPrefix[0].length),
+      ),
+  );
+}
+
+function isCatalogPlannerConstraint(
+  sentence: string,
+  templateId?: string,
+): boolean {
+  if (!templateId) {
+    return false;
+  }
+
+  const template = getStarterTemplateById(templateId);
+  return Boolean(
+    template?.constraints.some(
+      (constraint) =>
+        normalizePrompt(constraint).replace(/[.;!?]+$/, "") === sentence,
+    ),
+  );
+}
+
+function isBoundedNegatedProductBoundaryList(value: string): boolean {
+  let remainder = value;
+  for (const boundary of NEGATABLE_PLANNER_PRODUCT_BOUNDARIES) {
+    remainder = remainder.replace(plannerProductBoundaryPattern(boundary), " ");
+  }
+
+  return !remainder
+    .replace(/\b(?:and|nor|or)\b/g, " ")
+    .replace(/[,\s]+/g, "")
+    .trim();
 }
 
 export function isStarterPlannerOutputAggregatePolicySafeText(
