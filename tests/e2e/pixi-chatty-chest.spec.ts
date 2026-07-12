@@ -61,11 +61,12 @@ test("adds and opens a Chatty-created treasure chest", async ({ page }) => {
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const starterDialog = page.getByRole("dialog", { name: /start a new game/i });
-  await starterDialog.getByLabel(/game name/i).fill("Dragon Fire");
   await starterDialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill("make a story game about a dragon who lost its fire");
-  await starterDialog.getByRole("button", { name: /create game/i }).click();
+  await starterDialog.getByRole("button", { name: /see plan/i }).click();
+  await starterDialog.getByLabel(/game name/i).fill("Dragon Fire");
+  await starterDialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
   await expect(page.getByTestId("editor-session-id")).toHaveAttribute(
     "data-session-id",

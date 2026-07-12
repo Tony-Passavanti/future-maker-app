@@ -357,6 +357,15 @@ declined, unavailable, invalid, or rejected.
   and catalog-backed constraint gaps; adversarial red tests reproduced both
   before bounded negated-feature validation and exact catalog constraints made
   the focused suites green again.
+- [x] (2026-07-12) Final integration PR #221 reviewer follow-up updated all 13
+  remaining Pixi Chatty/full-screen E2E setup flows from the removed one-step
+  New Game controls to `See plan` -> plan-card name -> `Make it!`. The chest
+  spec first timed out waiting for the old pre-plan Game name field and then
+  for the old `Starter prompt` label. A browser probe of the corrected `Starter
+  idea` -> `See plan` -> plan-card name -> `Make it!` flow passed, Playwright
+  discovered all 13 updated tests, and `npm run verify` passed 65 test files /
+  638 tests, lint, and typecheck. The full fake-service Chatty specs could not
+  start while an existing Next dev server held the workspace lock.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
