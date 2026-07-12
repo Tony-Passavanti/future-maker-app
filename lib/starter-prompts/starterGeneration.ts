@@ -508,7 +508,10 @@ function isClearlyNegatedPlannerConstraint(
     return true;
   }
 
-  if (!STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(sentence)) {
+  if (
+    !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(sentence) &&
+    !hasUnsupportedPlannerProductBoundary(sentence)
+  ) {
     return false;
   }
 

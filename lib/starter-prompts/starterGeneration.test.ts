@@ -4416,6 +4416,7 @@ describe("starter prompt deterministic generation", () => {
   it("allows negated unsupported terms in planner constraints", () => {
     const constraints = [
       "No leaderboards or manual game-content editing controls.",
+      "No manual game-content editing controls.",
       "Without leaderboards or multiplayer.",
       "Do not add online leaderboards.",
       "The game does not include leaderboards.",
