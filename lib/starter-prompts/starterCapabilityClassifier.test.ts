@@ -10,7 +10,9 @@ describe("validateStarterCapabilityClassification", () => {
         starterFamily: "collection-avoidance-arcade",
         requiredCapabilities: [
           "collection",
+          "collectible-pickups",
           "avoidance",
+          "falling-objects",
           "top-down-movement",
         ],
         unsupportedCapabilities: [],

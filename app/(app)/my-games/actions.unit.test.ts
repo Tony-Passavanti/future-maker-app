@@ -233,6 +233,24 @@ describe("createV1ProjectFromStarter action", () => {
     };
   }
 
+  function liveRocketCatchAvoidClassification(): StarterCapabilityClassification {
+    return {
+      supportLevel: "supported_now",
+      starterFamily: "collection-avoidance-arcade",
+      requiredCapabilities: [
+        "collection",
+        "collectible-pickups",
+        "avoidance",
+        "falling-objects",
+        "bounded-single-scene",
+      ],
+      unsupportedCapabilities: [],
+      recommendedTemplateId: "pixi-catch-avoid-arcade",
+      normalizedStarterGoal:
+        "Pilot a rocket ship that catches falling stars for points while dodging falling asteroids in a space-themed catch/avoid arcade game.",
+    };
+  }
+
   test("returns a recoverable generic error when admin client creation throws", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.createAdminClient.mockImplementationOnce(() => {
@@ -469,7 +487,10 @@ describe("createV1ProjectFromStarter action", () => {
           );
         }
 
-        expect(request.tool_choice).toEqual({ type: "auto" });
+        expect(request.tool_choice).toEqual({
+          type: "tool",
+          name: STARTER_PLANNER_TOOL_NAME,
+        });
         return new Response(
           JSON.stringify({
             content: [
@@ -522,6 +543,69 @@ describe("createV1ProjectFromStarter action", () => {
         available_template_ids: ["pixi-catch-avoid-arcade"],
       }),
     );
+  });
+
+  test("returns an arcade plan for the exact rocket ship prompt with live-shaped classifier output", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const prompt =
+      "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
+    const { fakeStarterPlannerClient } = await import(
+      "@/lib/starter-prompts/plannerAnthropic"
+    );
+    const fakeResult = await fakeStarterPlannerClient({
+      prompt,
+      ageBand: "11-13",
+      availableTemplateIds: ["pixi-catch-avoid-arcade"],
+    });
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to return a plan.");
+    }
+    const capabilityClassification = liveRocketCatchAvoidClassification();
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: capabilityClassification,
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          plan: fakeResult.plan,
+          capabilityClassification,
+          childFacingSummary: fakeResult.childFacingSummary,
+          proposal: fakeResult.proposal,
+        },
+      },
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "plan_ready",
+      message: null,
+      classification: null,
+      plan: expect.objectContaining({
+        classification: expect.objectContaining({
+          supportLevel: "supported_now",
+          primaryCategory: "arcade-action",
+          templateId: "pixi-catch-avoid-arcade",
+        }),
+        origin: "ai",
+        recommendedGameName: "Rocket Star Catch",
+        starterPrompt: prompt,
+        token: expect.any(String),
+      }),
+      submissionId: 1,
+    });
   });
 
   test("returns classifier-grounded retry guidance when the planner declines after the rocket ship classifier selects catch-avoid", async () => {
@@ -590,6 +674,43 @@ describe("createV1ProjectFromStarter action", () => {
         capabilityIds: expect.arrayContaining(["arcade-catch-avoid-loop"]),
         childFacingSummary: expect.stringContaining("catch/avoid arcade"),
       }),
+      plan: null,
+      submissionId: 1,
+    });
+  });
+
+  test("does not show deterministic top-down fallback after invalid classifier output", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const prompt =
+      "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
+    stubAnthropicToolSequence({
+      toolName: STARTER_CLASSIFIER_TOOL_NAME,
+      input: {
+        ...liveRocketCatchAvoidClassification(),
+        requiredCapabilities: [
+          "collection",
+          "avoidance",
+          "soft-shooting",
+          "bounded-single-scene",
+        ],
+      },
+    });
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message:
+        "I had trouble interpreting this starter idea. Please try again.",
+      classification: null,
       plan: null,
       submissionId: 1,
     });
@@ -1881,7 +2002,7 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
-  test("falls back to deterministic guidance when classifier routing is unavailable", async () => {
+  test("returns neutral retry guidance when classifier routing is unavailable", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
@@ -1909,11 +2030,9 @@ describe("createV1ProjectFromStarter action", () => {
       createV1ProjectFromStarter(initialState, formData),
     ).resolves.toEqual({
       status: "needs_new_prompt",
-      message: null,
-      classification: expect.objectContaining({
-        supportLevel: "supported_with_constraints",
-        safetyDisposition: "allowed",
-      }),
+      message:
+        "I had trouble interpreting this starter idea. Please try again.",
+      classification: null,
       plan: null,
       submissionId: 1,
     });

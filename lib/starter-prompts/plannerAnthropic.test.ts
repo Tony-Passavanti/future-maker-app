@@ -319,7 +319,8 @@ describe("starterAnthropicPlannerClient", () => {
       vi.fn(async (_url, init) => {
         const request = JSON.parse(String((init as RequestInit).body));
         expect(request.tool_choice).toEqual({
-          type: "auto",
+          type: "tool",
+          name: STARTER_PLANNER_TOOL_NAME,
         });
 
         return new Response(
@@ -348,14 +349,15 @@ describe("starterAnthropicPlannerClient", () => {
     );
   });
 
-  it("declines text-only planner responses without forcing a tool payload", async () => {
+  it("declines responses that omit the forced planner tool payload", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url, init) => {
         const request = JSON.parse(String((init as RequestInit).body));
         expect(request.tool_choice).toEqual({
-          type: "auto",
+          type: "tool",
+          name: STARTER_PLANNER_TOOL_NAME,
         });
 
         return new Response(
