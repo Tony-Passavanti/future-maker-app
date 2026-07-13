@@ -1164,18 +1164,19 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const fetchSpy = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          content: [
-            {
-              type: "text",
-              text: "I cannot classify that starter idea.",
-            },
-          ],
-        }),
-        { status: 200 },
-      ),
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: "I cannot classify that starter idea.",
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
     );
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -2065,6 +2066,16 @@ describe("createV1ProjectFromStarter action", () => {
             status: "unsafe_output",
             routing_status: "attempted_unsafe_output",
             reason: "planner_output_failed_safety_policy",
+            safety_validation_codes: expect.arrayContaining([
+              "prompt_filter",
+              "aggregate_prompt_filter",
+            ]),
+            safety_validation_paths: expect.arrayContaining([
+              "childFacingSummary",
+              "plan.childFacingSummary",
+              "plan.intentFrame.objective",
+              "$aggregate",
+            ]),
           }),
         }),
       }),
@@ -2076,6 +2087,7 @@ describe("createV1ProjectFromStarter action", () => {
       ]
     )[1];
     expect(unsafeLogParams.p_payload).not.toHaveProperty("response_text");
+    expect(JSON.stringify(unsafeLogParams)).not.toContain("naked socks");
   });
 
   test("declines starter-policy text from a syntactically valid planner response", async () => {
