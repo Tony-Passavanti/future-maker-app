@@ -104,6 +104,28 @@ new playable game.
       stages without rejected text. Focused action/field-aware safety suites
       passed 95 tests; `npm run verify` passed 65 files / 649 tests, lint, and
       typecheck, and the required local reviewer returned no findings.
+- [x] (2026-07-13) The post-R5 diagnostic reproduction identified one bounded
+      failure: `output_policy` at `plan.intentFrame.environment`, with one
+      classifier attempt and one planner attempt. No prompt-filter, aggregate,
+      catalog-owned, or constraint field failed, and no rejected text was
+      retained.
+- [x] (2026-07-13) Slice R6 removed `environment` from the model-authored
+      interpretation contract and now assembles it from the selected template
+      catalog entry. The first planner test failed because the tool schema still
+      required `environment`; it passed after the contract change. A local
+      reviewer then identified the missing catalog length invariant, whose
+      follow-up test failed before the 1-80 character validator was added.
+      Focused suites passed 144 tests, `npm run verify` passed 65 files / 650
+      tests, lint, and typecheck, and the final local reviewer reported no
+      findings. The first live submission no longer failed environment safety,
+      but both recoverable planner attempts omitted or invalidated
+      `interpretation.playerRole`; bounded telemetry recorded
+      `interpretation_contract` / `invalid_interpretation` at that path.
+      GitHub review remains pending.
+- [ ] Slice R7 makes the existing recoverable planner retry a bounded repair
+      request by including only the prior validation stage, codes, and paths.
+      Raw model text remains excluded, and safety rejections remain
+      non-retryable.
 - [ ] Run focused tests, `npm run verify`, local code review, and the GitHub
       reviewer/check loop for each non-documentation slice.
 - [ ] Complete the repeated live-prompt confidence run and create one game from
@@ -117,7 +139,7 @@ new playable game.
 
 ## Parallelization Plan
 
-This initiative is intentionally serial. All five slices modify
+This initiative is intentionally serial. All seven slices modify
 `lib/starter-prompts/plannerAnthropic.ts` and its contract with
 `app/(app)/my-games/actions.ts`. Running them in parallel would create merge
 conflicts and could let the retry slice encode assumptions from the old planner
@@ -214,6 +236,45 @@ contract. Each slice starts only after the previous slice has merged into
   Working-features update: not required because this slice changes bounded
   diagnostics only, not user-visible behavior.
 
+- Slice R6: make the selected template own the plan environment.
+  Status: serial.
+  Depends on: R5 merged and the bounded reproduction identifying only
+  `plan.intentFrame.environment` at `output_policy`.
+  Parallel with: none.
+  Slice branch: `fix/starter-catalog-environment`.
+  Target base and PR base: `feat/llm-interpreted-creation`.
+  Owns: the template catalog contract, planner interpretation schema and
+  assembly, focused planner/action fixtures, and this ExecPlan.
+  Avoids: safety-policy changes, safety retries, denylist changes, classifier
+  routing, semantic regex routing, new templates, migrations, auth, consent,
+  and UI changes.
+  Shared-risk locks: planner tool schema and server-owned intent-frame
+  assembly.
+  Dev-server port: 3000 for the final repeated confidence run.
+  Validation: focused planner and action tests, `npm run verify`, local review,
+  GitHub review, then ten live plan-card attempts and one created game.
+  Working-features update: not required because the intended user-visible
+  capability is unchanged; this narrows an internal model boundary.
+
+- Slice R7: give a recoverable planner retry bounded repair guidance.
+  Status: serial.
+  Depends on: R6 merged and the post-R6 live event showing two identical
+  `interpretation.playerRole` contract failures.
+  Parallel with: none.
+  Slice branch: `fix/starter-planner-repair-retry`.
+  Target base and PR base: `feat/llm-interpreted-creation`.
+  Owns: planner retry input, Anthropic planner request context, focused adapter
+  and action tests, and this ExecPlan.
+  Avoids: raw model-output feedback, safety retries, denylist changes,
+  classifier routing, semantic regex routing, templates, migrations, auth,
+  consent, and UI changes.
+  Shared-risk locks: retry consent checks and bounded planner diagnostics.
+  Dev-server port: 3000 for the final repeated confidence run.
+  Validation: focused planner and action tests, `npm run verify`, local review,
+  GitHub review, then restart the ten-run live confidence sequence.
+  Working-features update: not required because the existing one-retry policy
+  is unchanged; this makes that retry corrective rather than identical.
+
 After the final reliability slice merges, update the existing PR from
 `feat/llm-interpreted-creation` to `main`. Run required GitHub checks and the
 GitHub reviewer cycle after the latest push. Resolve or respond to findings and
@@ -281,6 +342,35 @@ branch into `main`.
   `classifier_attempt_count: 1`, and `planner_attempt_count: 1`. The current
   boolean gate did not identify which bounded field or policy failed.
 
+- Observation: the R5 reproduction isolated the failure to product-output
+  policy on `plan.intentFrame.environment`.
+  Evidence: the consent-gated event at `2026-07-13T13:58:41.872Z` recorded
+  `safety_validation_codes: ["output_policy"]` and
+  `safety_validation_paths: ["plan.intentFrame.environment"]`, with no raw
+  model text.
+
+- Observation: model-authored `environment` is not needed by catch/avoid game
+  generation and has only one runtime consumer across all current builders: a
+  coarse story-scene background-color selector.
+  Evidence: the only game-generation read of `plan.intentFrame.environment`
+  is `backgroundColorForEnvironment`, which recognizes `jungle` and `village`
+  and otherwise returns the existing default color.
+
+- Observation: after R6, the environment safety rejection disappeared, but a
+  completed live submission exhausted both recoverable planner attempts on the
+  same model-owned field.
+  Evidence: the event at `2026-07-13T14:23:56.914Z` recorded
+  `status: invalid_output`, `attempt_count: 2`,
+  `validation_stage: interpretation_contract`,
+  `validation_codes: ["invalid_interpretation"]`, and
+  `validation_paths: ["interpretation.playerRole"]`.
+
+- Observation: the current planner retry repeats the same temperature-zero
+  request without telling the model which bounded contract field failed.
+  Evidence: retry orchestration reuses the accepted classification and invokes
+  the same planner client input; the adapter request contains no prior
+  diagnostic context.
+
 ## Decision Log
 
 - Decision: keep the structured classifier as the authority for support level,
@@ -301,9 +391,27 @@ branch into `main`.
 
 - Decision: retain a small model-owned interpretation object containing only
   bounded descriptive fields needed to customize the game.
-  Rationale: the game-document builders need theme, player role, environment,
-  objective, and requested assets. These fields benefit from language-model
+  Rationale: the game-document builders need theme, player role, objective,
+  and requested assets. These fields benefit from language-model
   interpretation, while the remaining plan structure does not.
+  Date/Author: 2026-07-13 / Codex.
+
+- Decision: make `environment` a required catalog-owned template default and
+  remove it from the planner tool schema.
+  Rationale: live diagnostics identified this unused catch/avoid free-text
+  field as the remaining safety-policy instability. Catalog ownership removes
+  the model failure surface without accepting, rewriting, or retrying unsafe
+  output, and preserves the only current visual behavior through safe template
+  defaults.
+  Date/Author: 2026-07-13 / Codex.
+
+- Decision: include only bounded prior validation stage, code, and path data in
+  a recoverable planner retry request.
+  Rationale: the live event proves an identical temperature-zero retry can
+  reproduce the same missing field. Stable diagnostic identifiers give the
+  model corrective context without returning raw rejected output, validator
+  messages, prompt-filter details, or secrets. The existing fresh-consent check,
+  two-attempt limit, and non-retryable safety behavior remain unchanged.
   Date/Author: 2026-07-13 / Codex.
 
 - Decision: copy template constraints and capability IDs directly from
@@ -586,6 +694,51 @@ R5 is complete when the red test is green, existing safety tests remain green,
 `npm run verify` and both reviewer layers pass, and one local reproduction
 identifies the failing bounded field/policy for the next focused decision.
 
+### Milestone R6: make environment catalog-owned
+
+After R5 identifies `plan.intentFrame.environment` as the sole failing field,
+create `fix/starter-catalog-environment`. Add the failing planner adapter test
+`uses the selected template environment without asking the planner to author
+it`. The request must omit `environment` from both the interpretation schema and
+the model tool payload, while the assembled plan must contain the selected
+catalog entry's bounded environment.
+
+Add a required environment string to every template catalog entry so future
+templates must choose this boundary explicitly. Remove `environment` from the
+model-owned interpretation type, schema, parser, and test fixtures. Assemble
+`intentFrame.environment` from the validated selected template. Do not accept,
+rewrite, or retry rejected model text, and do not change any post-planner safety
+check.
+
+R6 is complete when the red test is green, all supported-template adapter tests
+remain green, focused action and safety tests pass, `npm run verify` and both
+reviewer layers pass, ten consecutive protected-prompt submissions return the
+catch/avoid plan card, and accepting one creates the intended game.
+
+### Milestone R7: turn retry into a bounded repair request
+
+After the post-R6 event records the same interpretation field failure on both
+attempts, create `fix/starter-planner-repair-retry`. Add the failing action test
+`includes bounded validation guidance in a recoverable planner retry`. The
+first mocked planner payload should omit `playerRole`; the test must inspect the
+second Anthropic request and require the prior diagnostic stage, code, and path.
+The current second request is identical and should fail that assertion.
+
+Extend the planner client input with optional bounded repair guidance derived
+only from `StarterPlannerInvalidOutputDiagnostic`. Pass it only on the existing
+second recoverable attempt and only after the existing fresh `ai_logging`
+consent check succeeds. Include it as a separate structured user-message field,
+not system-prompt prose. Never include raw tool payloads, rejected values,
+validator messages, prompt-filter matches, or safety diagnostics. Preserve the
+same maximum of two planner attempts and do not make safety, explicit decline,
+unavailable, or missing-consent paths retryable.
+
+R7 is complete when request-contract and action tests prove the second request
+contains bounded repair guidance, first attempts do not, consent revocation
+still prevents retry, exhausted failure remains truthful, focused tests and
+`npm run verify` pass, both reviewer layers pass, and the restarted ten-run
+confidence sequence plus one created game succeeds.
+
 ## Concrete Steps
 
 Run all commands from:
@@ -779,10 +932,12 @@ fields with live consumers:
     type StarterPlannerInterpretation = {
       theme: string;
       playerRole: string;
-      environment: string;
       objective: string;
       requestedAssets: string[];
     };
+
+Each `StarterTemplateCatalogEntry` must provide a bounded `environment` string,
+and server assembly must copy that value to `plan.intentFrame.environment`.
 
 The planner proposal continues to use `StarterPlannerProposal` for recommended
 name, palette, and entity labels. The server assembly function must return a
@@ -824,3 +979,14 @@ library.
 - 2026-07-13 / Codex: Recorded R3 red/green evidence for one recoverable retry,
   generic temporary failure after two invalid responses, bounded attempt
   logging, and single-attempt decline, unavailable, consent, and safety paths.
+- 2026-07-13 / Codex: Added R6 after bounded R5 evidence isolated the remaining
+  live rejection to product-output policy on the model-owned environment field.
+  The revision moves that low-value field to the trusted template catalog and
+  leaves every safety and retry decision unchanged.
+- 2026-07-13 / Codex: Recorded R6 red/green evidence and the local-review
+  follow-up that restored the former planner schema's trimmed 1-80 character
+  bound at the catalog lookup boundary.
+- 2026-07-13 / Codex: Added R7 after the first post-R6 live submission exhausted
+  two identical recoverable attempts at `interpretation.playerRole`. The
+  revision supplies only bounded validation identifiers to the existing retry
+  and does not change safety, consent, or retry-count boundaries.
