@@ -49,8 +49,8 @@ new playable game.
 - [x] (2026-07-13) Slice R1 implemented bounded invalid-planner stages and
       issue codes on `fix/starter-planner-diagnostics`. Red tests first failed
       because diagnostics and `max_tokens` handling were absent; focused suites
-      then passed with 16 planner tests and 36 action tests, and `npm run verify`
-      passed with 65 files / 640 tests followed by lint and typecheck. The first
+      then passed with 17 planner tests and 36 action tests, and `npm run verify`
+      passed with 65 files / 641 tests followed by lint and typecheck. The first
       full rerun hit an unrelated admin-session timeout; that focused test passed
       4/4 on retry before the complete verification gate passed.
 - [ ] Slice R2: replace model-authored complete plans with server-assembled
@@ -623,3 +623,6 @@ library.
   chooses bounded diagnostics, server-owned plan assembly, a narrow
   model-owned interpretation contract, temperature zero, and one recoverable
   retry while preserving every existing safety and consent boundary.
+- 2026-07-13 / Codex: Recorded the R1 GitHub reviewer follow-up that preserved
+  the fixed `intentFrame` diagnostic path segment while numeric indexes remain
+  normalized to `$index` and model-supplied segments remain `$unknown`.

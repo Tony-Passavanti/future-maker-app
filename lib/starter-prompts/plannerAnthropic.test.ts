@@ -475,8 +475,7 @@ describe("starterAnthropicPlannerClient", () => {
                     ...fakeResult.plan,
                     [modelSuppliedProperty]: true,
                   },
-                  capabilityClassification:
-                    fakeResult.capabilityClassification,
+                  capabilityClassification: fakeResult.capabilityClassification,
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: fakeResult.proposal,
                 },
@@ -500,6 +499,55 @@ describe("starterAnthropicPlannerClient", () => {
       },
     });
     expect(JSON.stringify(result)).not.toContain(modelSuppliedProperty);
+  });
+
+  it("preserves bounded intent-frame paths in diagnostics", async () => {
+    const fakeResult = await fakeStarterPlannerClient(plannerInput);
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to produce a plan.");
+    }
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    ...fakeResult.plan,
+                    intentFrame: {
+                      ...fakeResult.plan.intentFrame,
+                      requestedAssets: [
+                        ...fakeResult.plan.intentFrame.requestedAssets,
+                        42,
+                      ],
+                    },
+                  },
+                  capabilityClassification: fakeResult.capabilityClassification,
+                  childFacingSummary: fakeResult.childFacingSummary,
+                  proposal: fakeResult.proposal,
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+      kind: "decline",
+      reason: "invalid_planner_output",
+      diagnostic: {
+        stage: "plan_contract",
+        codes: ["invalid-plan-shape"],
+        paths: ["intentFrame.requestedAssets.$index"],
+      },
+    });
   });
 
   it("declines planner payloads without structured capability classification", async () => {

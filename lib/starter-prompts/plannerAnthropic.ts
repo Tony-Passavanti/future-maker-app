@@ -82,6 +82,7 @@ const STARTER_PLANNER_DIAGNOSTIC_PATH_SEGMENTS = new Set([
   "deferredRequests",
   "entityLabels",
   "environment",
+  "intentFrame",
   "mechanics",
   "normalizedStarterGoal",
   "objective",
