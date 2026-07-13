@@ -92,6 +92,18 @@ new playable game.
       image-preview integration timeout, that exact test passed on focused
       retry, and the final complete rerun passed 65 files / 649 tests, lint, and
       typecheck.
+- [x] (2026-07-13) The post-R4 confidence run returned two consecutive plan
+      cards, then one classifier-supported catch/avoid result was rejected by
+      the post-planner safety gate. The bounded event recorded
+      `attempted_unsafe_output` with one classifier and one planner attempt, but
+      the boolean safety result did not identify a failing field or policy.
+- [x] (2026-07-13) Slice R5 refactored the boolean post-planner safety result
+      into the same fail-closed decision plus bounded policy codes and stable
+      field paths. The red unsafe-output action test first found no diagnostic
+      metadata; after implementation it records prompt-filter and aggregate
+      stages without rejected text. Focused action/field-aware safety suites
+      passed 95 tests; `npm run verify` passed 65 files / 649 tests, lint, and
+      typecheck, and the required local reviewer returned no findings.
 - [ ] Run focused tests, `npm run verify`, local code review, and the GitHub
       reviewer/check loop for each non-documentation slice.
 - [ ] Complete the repeated live-prompt confidence run and create one game from
@@ -105,7 +117,7 @@ new playable game.
 
 ## Parallelization Plan
 
-This initiative is intentionally serial. All four slices modify
+This initiative is intentionally serial. All five slices modify
 `lib/starter-prompts/plannerAnthropic.ts` and its contract with
 `app/(app)/my-games/actions.ts`. Running them in parallel would create merge
 conflicts and could let the retry slice encode assumptions from the old planner
@@ -185,7 +197,24 @@ contract. Each slice starts only after the previous slice has merged into
   repeated live-prompt confidence run.
   Working-features update: extends the R3 reliability description.
 
-After R4 merges, update the existing PR from
+- Slice R5: report bounded post-planner safety diagnostics.
+  Status: serial.
+  Depends on: R4 merged and the post-R4 unsafe-output event captured.
+  Parallel with: none.
+  Slice branch: `fix/starter-planner-safety-diagnostics`.
+  Target base and PR base: `feat/llm-interpreted-creation`.
+  Owns: post-planner safety evaluation, bounded consent-gated diagnostics,
+  focused action tests, and this ExecPlan.
+  Avoids: accepting, rewriting, or retrying unsafe planner output; denylist
+  changes; semantic regex routing; templates; migrations; auth; and UI changes.
+  Shared-risk locks: post-planner safety gate and privacy-safe AI metadata.
+  Dev-server port: 3000 for the diagnostic live reproduction after merge.
+  Validation: focused action tests, `npm run verify`, local review, and GitHub
+  review before one diagnostic live retry.
+  Working-features update: not required because this slice changes bounded
+  diagnostics only, not user-visible behavior.
+
+After the final reliability slice merges, update the existing PR from
 `feat/llm-interpreted-creation` to `main`. Run required GitHub checks and the
 GitHub reviewer cycle after the latest push. Resolve or respond to findings and
 leave that final PR unmerged. Only Tony may approve merging the integration
@@ -244,6 +273,14 @@ branch into `main`.
   diagnostic or attempt count. The UI showed the generic interpretation retry
   message and no plan card.
 
+- Observation: after R4, model-output instability also appears at the strict
+  post-planner safety gate.
+  Evidence: two consecutive live attempts returned catch/avoid plan cards; the
+  third event recorded `status: unsafe_output`,
+  `reason: planner_output_failed_safety_policy`,
+  `classifier_attempt_count: 1`, and `planner_attempt_count: 1`. The current
+  boolean gate did not identify which bounded field or policy failed.
+
 ## Decision Log
 
 - Decision: keep the structured classifier as the authority for support level,
@@ -298,6 +335,13 @@ branch into `main`.
   consent.
   Date/Author: 2026-07-13 / Codex.
 
+- Decision: add bounded field-path and policy-stage diagnostics before changing
+  post-planner safety behavior.
+  Rationale: the safety gate must remain fail-closed. Recording only field paths
+  and policy stages can distinguish a policy false positive from unsafe model
+  content without persisting rejected values or weakening any boundary.
+  Date/Author: 2026-07-13 / Codex.
+
 - Decision: do not add a generic deterministic game fallback in this plan.
   Rationale: silently replacing a requested rocket/stars/asteroids game with
   generic labels would hide planner failure and could misrepresent what will be
@@ -320,7 +364,8 @@ classifier-format retry. The classifier is now the sole authority
 for support and template selection. The second model call cannot author or vary
 template ID, categories, capabilities, constraints, prompt, age, or policy
 arrays; the server reconstructs and validates those fields. The repeated
-live-run acceptance criterion remains outstanding after R4.
+live-run acceptance criterion remains outstanding while R5's bounded live
+diagnostic is completed.
 
 ## Context and Orientation
 
@@ -521,6 +566,25 @@ Update working-features and both starter-routing plans with the final behavior
 and evidence. R4 is complete when focused tests, `npm run verify`, local code
 review, the GitHub reviewer loop, ten consecutive live plan-card attempts, and
 one created rocket/star/asteroid catch-avoid game all succeed.
+
+### Milestone R5: diagnose post-planner safety rejection by field
+
+After R4 merges and the live event records `attempted_unsafe_output`, create
+`fix/starter-planner-safety-diagnostics`. Extend the existing unsafe-output
+action test first so it requires bounded safety policy codes and field paths in
+the consent-gated starter metadata while asserting that rejected field values
+are absent. The current boolean gate should fail that assertion.
+
+Refactor the field-aware safety evaluation to return a bounded result containing
+only safe/unsafe status, policy-stage codes, and stable field paths. Preserve
+the existing gameplay, constraint, aggregate, prompt-filter, child-safety, and
+product-scope checks exactly. The action must still reject the same output and
+must not retry it. Log the bounded diagnostic only when `ai_logging` consent is
+active; never log rejected text, matched terms, validator messages, or secrets.
+
+R5 is complete when the red test is green, existing safety tests remain green,
+`npm run verify` and both reviewer layers pass, and one local reproduction
+identifies the failing bounded field/policy for the next focused decision.
 
 ## Concrete Steps
 

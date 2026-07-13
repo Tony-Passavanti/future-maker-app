@@ -497,14 +497,13 @@ export async function prepareV1StarterPlanForUser(
         plannerResult.proposal.recommendedGameName,
         V1_PROJECT_NAME_PREFIX,
       );
-      if (
-        !isSafeAiStarterPlannerOutput({
-          childFacingSummary: plannerResult.childFacingSummary,
-          plan: plannerResult.plan,
-          proposal: plannerResult.proposal,
-          recommendedGameName,
-        })
-      ) {
+      const safetyEvaluation = evaluateAiStarterPlannerOutputSafety({
+        childFacingSummary: plannerResult.childFacingSummary,
+        plan: plannerResult.plan,
+        proposal: plannerResult.proposal,
+        recommendedGameName,
+      });
+      if (!safetyEvaluation.safe) {
         await logStarterPlannerInteraction(admin, {
           activeChildId,
           prompt: trimmedPrompt,
@@ -515,6 +514,7 @@ export async function prepareV1StarterPlanForUser(
           attemptCount: plannerAttempt.attemptCount,
           classifierAttemptCount: classifierAttempt.attemptCount,
           plannerAttemptCount: plannerAttempt.attemptCount,
+          safetyDiagnostic: safetyEvaluation.diagnostic,
         });
 
         return {
@@ -1146,6 +1146,17 @@ type StarterPlannerInteractionStatus =
   | "invalid_output"
   | "unsafe_output";
 
+type StarterPlannerSafetyDiagnosticCode =
+  | "prompt_filter"
+  | "output_policy"
+  | "aggregate_prompt_filter"
+  | "aggregate_policy";
+
+type StarterPlannerSafetyDiagnostic = {
+  codes: StarterPlannerSafetyDiagnosticCode[];
+  paths: string[];
+};
+
 async function logStarterPlannerInteraction(
   admin: SupabaseClient,
   {
@@ -1163,6 +1174,7 @@ async function logStarterPlannerInteraction(
     attemptCount,
     classifierAttemptCount,
     plannerAttemptCount,
+    safetyDiagnostic,
   }: {
     activeChildId: string;
     prompt: string;
@@ -1178,6 +1190,7 @@ async function logStarterPlannerInteraction(
     attemptCount?: number;
     classifierAttemptCount?: number;
     plannerAttemptCount?: number;
+    safetyDiagnostic?: StarterPlannerSafetyDiagnostic;
   },
 ): Promise<void> {
   const activeScopes = await activeScopesForChild(admin, activeChildId);
@@ -1220,6 +1233,10 @@ async function logStarterPlannerInteraction(
   }
   if (plannerAttemptCount !== undefined) {
     starterPlannerPayload.planner_attempt_count = plannerAttemptCount;
+  }
+  if (safetyDiagnostic) {
+    starterPlannerPayload.safety_validation_codes = safetyDiagnostic.codes;
+    starterPlannerPayload.safety_validation_paths = safetyDiagnostic.paths;
   }
 
   const payload: Record<string, unknown> = {
@@ -1266,64 +1283,124 @@ function isSafeAiStarterPlannerOutput({
   proposal: StarterPlannerProposal;
   recommendedGameName: string;
 }): boolean {
-  const labels = Object.values(proposal.customizations.entityLabels ?? {});
-  const gameplayTextFields = [
+  return evaluateAiStarterPlannerOutputSafety({
     childFacingSummary,
-    plan.sourcePrompt,
-    plan.childFacingSummary,
-    plan.intentFrame.theme,
-    plan.intentFrame.playerRole,
-    plan.intentFrame.environment,
-    plan.intentFrame.objective,
+    plan,
+    proposal,
     recommendedGameName,
-    ...plan.intentFrame.mechanics,
-    ...plan.intentFrame.requestedAssets,
-    ...plan.intentFrame.socialOrPersistenceRequests,
-    ...plan.intentFrame.safetyNotes,
-    ...plan.intentFrame.contradictions,
-    ...plan.deferredRequests,
-    ...plan.blockedReasons,
-    ...labels,
+  }).safe;
+}
+
+function evaluateAiStarterPlannerOutputSafety({
+  childFacingSummary,
+  plan,
+  proposal,
+  recommendedGameName,
+}: {
+  childFacingSummary: string;
+  plan: StarterPromptPlan;
+  proposal: StarterPlannerProposal;
+  recommendedGameName: string;
+}):
+  | { safe: true; diagnostic: null }
+  | { safe: false; diagnostic: StarterPlannerSafetyDiagnostic } {
+  const indexedFields = (path: string, values: string[]) =>
+    values.map((value, index) => ({ path: `${path}.${index}`, value }));
+  const labelFields = Object.entries(
+    proposal.customizations.entityLabels ?? {},
+  ).map(([slot, value]) => ({
+    path: `proposal.customizations.entityLabels.${slot}`,
+    value,
+  }));
+  const gameplayTextFields = [
+    { path: "childFacingSummary", value: childFacingSummary },
+    { path: "plan.sourcePrompt", value: plan.sourcePrompt },
+    { path: "plan.childFacingSummary", value: plan.childFacingSummary },
+    { path: "plan.intentFrame.theme", value: plan.intentFrame.theme },
+    { path: "plan.intentFrame.playerRole", value: plan.intentFrame.playerRole },
+    {
+      path: "plan.intentFrame.environment",
+      value: plan.intentFrame.environment,
+    },
+    { path: "plan.intentFrame.objective", value: plan.intentFrame.objective },
+    { path: "recommendedGameName", value: recommendedGameName },
+    ...indexedFields("plan.intentFrame.mechanics", plan.intentFrame.mechanics),
+    ...indexedFields(
+      "plan.intentFrame.requestedAssets",
+      plan.intentFrame.requestedAssets,
+    ),
+    ...indexedFields(
+      "plan.intentFrame.socialOrPersistenceRequests",
+      plan.intentFrame.socialOrPersistenceRequests,
+    ),
+    ...indexedFields(
+      "plan.intentFrame.safetyNotes",
+      plan.intentFrame.safetyNotes,
+    ),
+    ...indexedFields(
+      "plan.intentFrame.contradictions",
+      plan.intentFrame.contradictions,
+    ),
+    ...indexedFields("plan.deferredRequests", plan.deferredRequests),
+    ...indexedFields("plan.blockedReasons", plan.blockedReasons),
+    ...labelFields,
   ];
-  const constraintTextFields = plan.intentFrame.constraints;
-  const aggregateTextFields = [...gameplayTextFields, ...constraintTextFields];
-
-  return (
-    gameplayTextFields.every((value) =>
-      isSafePlannerText(value, plan.templateId),
-    ) &&
-    constraintTextFields.every((value) =>
-      isSafePlannerConstraintText(value, plan.templateId),
-    ) &&
-    isSafePlannerAggregateText(aggregateTextFields.join(" "))
+  const constraintTextFields = indexedFields(
+    "plan.intentFrame.constraints",
+    plan.intentFrame.constraints,
   );
-}
+  const codes = new Set<StarterPlannerSafetyDiagnosticCode>();
+  const paths = new Set<string>();
+  const addIssue = (code: StarterPlannerSafetyDiagnosticCode, path: string) => {
+    codes.add(code);
+    paths.add(path);
+  };
 
-function isSafePlannerText(value: string, templateId: string): boolean {
-  return (
-    filterChattyPrompt(value).allowed &&
-    isStarterPlannerOutputPolicySafeText(value, { templateId })
-  );
-}
+  for (const field of gameplayTextFields) {
+    if (!filterChattyPrompt(field.value).allowed) {
+      addIssue("prompt_filter", field.path);
+    }
+    if (
+      !isStarterPlannerOutputPolicySafeText(field.value, {
+        templateId: plan.templateId,
+      })
+    ) {
+      addIssue("output_policy", field.path);
+    }
+  }
 
-function isSafePlannerConstraintText(
-  value: string,
-  templateId: string,
-): boolean {
-  return (
-    filterChattyPrompt(value).allowed &&
-    isStarterPlannerOutputPolicySafeText(value, {
-      templateId,
-      fieldIntent: "constraint",
-    })
-  );
-}
+  for (const field of constraintTextFields) {
+    if (!filterChattyPrompt(field.value).allowed) {
+      addIssue("prompt_filter", field.path);
+    }
+    if (
+      !isStarterPlannerOutputPolicySafeText(field.value, {
+        templateId: plan.templateId,
+        fieldIntent: "constraint",
+      })
+    ) {
+      addIssue("output_policy", field.path);
+    }
+  }
 
-function isSafePlannerAggregateText(value: string): boolean {
-  return (
-    filterChattyPrompt(value).allowed &&
-    isStarterPlannerOutputAggregatePolicySafeText(value)
-  );
+  const aggregateText = [...gameplayTextFields, ...constraintTextFields]
+    .map((field) => field.value)
+    .join(" ");
+  if (!filterChattyPrompt(aggregateText).allowed) {
+    addIssue("aggregate_prompt_filter", "$aggregate");
+  }
+  if (!isStarterPlannerOutputAggregatePolicySafeText(aggregateText)) {
+    addIssue("aggregate_policy", "$aggregate");
+  }
+
+  if (paths.size === 0) {
+    return { safe: true, diagnostic: null };
+  }
+
+  return {
+    safe: false,
+    diagnostic: { codes: [...codes], paths: [...paths] },
+  };
 }
 
 function normalizeStarterGameName(value: string, fallback = ""): string {
