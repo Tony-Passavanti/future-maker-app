@@ -60,6 +60,17 @@ const STARTER_PLAN_TOKEN_VERSION = 1;
 const STARTER_PLAN_TOKEN_TTL_MS = 10 * 60 * 1000;
 const AI_STARTER_CLASSIFIER_RETRY_MESSAGE =
   "I had trouble interpreting this starter idea. Please try again.";
+const RECOVERABLE_STARTER_PLANNER_STAGES = new Set<
+  StarterPlannerInvalidOutputDiagnostic["stage"]
+>([
+  "response_json",
+  "response_shape",
+  "max_tokens",
+  "tool_payload",
+  "interpretation_contract",
+  "proposal_contract",
+  "bounds",
+]);
 
 export type CreateV1ProjectFromStarterResult =
   | {
@@ -464,6 +475,9 @@ export async function prepareV1StarterPlanForUser(
       prompt: trimmedPrompt,
       ageBand,
       classification: supportedClassifierResult.classification,
+    }, async () => {
+      const retryScopes = await activeScopesForChild(admin, activeChildId);
+      return retryScopes.has("ai_logging");
     });
     const plannerResult = plannerAttempt.result;
 
@@ -553,6 +567,18 @@ export async function prepareV1StarterPlanForUser(
           : undefined,
       attemptCount: plannerAttempt.attemptCount,
     });
+
+    if (
+      plannerAttempt.routingStatus === "attempted_invalid_output" &&
+      plannerAttempt.attemptCount === 2
+    ) {
+      return {
+        ok: false,
+        reason: "server_error",
+        error: "Starter planner returned invalid output after retry.",
+        aiRoutingStatus: plannerAttempt.routingStatus,
+      };
+    }
 
     return {
       ok: false,
@@ -895,28 +921,54 @@ async function safeStarterCapabilityClassifierCall(input: {
 
 async function safeStarterPlannerCall(
   input: StarterPlannerClientInput,
+  isRetryAuthorized: () => Promise<boolean>,
 ): Promise<StarterPlannerAttemptResult> {
-  try {
-    const result = await starterAnthropicPlannerClient(input);
-    if (result.kind === "plan") {
-      return { routingStatus: "attempted_plan_ready", result, attemptCount: 1 };
-    }
+  for (let attemptCount = 1; attemptCount <= 2; attemptCount += 1) {
+    try {
+      const result = await starterAnthropicPlannerClient(input);
+      if (result.kind === "plan") {
+        return { routingStatus: "attempted_plan_ready", result, attemptCount };
+      }
 
-    return {
-      routingStatus:
-        result.reason === "invalid_planner_output"
-          ? "attempted_invalid_output"
-          : "attempted_declined",
-      result,
-      attemptCount: 1,
-    };
-  } catch {
-    return {
-      routingStatus: "attempted_unavailable",
-      result: null,
-      attemptCount: 1,
-    };
+      if (attemptCount === 1 && isRecoverableStarterPlannerResult(result)) {
+        if (!(await isRetryAuthorized())) {
+          return {
+            routingStatus: "attempted_invalid_output",
+            result,
+            attemptCount,
+          };
+        }
+        continue;
+      }
+
+      return {
+        routingStatus:
+          result.reason === "invalid_planner_output"
+            ? "attempted_invalid_output"
+            : "attempted_declined",
+        result,
+        attemptCount,
+      };
+    } catch {
+      return {
+        routingStatus: "attempted_unavailable",
+        result: null,
+        attemptCount,
+      };
+    }
   }
+
+  throw new Error("Starter planner retry loop exhausted unexpectedly.");
+}
+
+function isRecoverableStarterPlannerResult(
+  result: Extract<StarterPlannerResult, { kind: "decline" }>,
+): boolean {
+  return (
+    result.reason === "invalid_planner_output" &&
+    result.diagnostic !== undefined &&
+    RECOVERABLE_STARTER_PLANNER_STAGES.has(result.diagnostic.stage)
+  );
 }
 
 type StarterPlannerAttemptResult =
