@@ -94,6 +94,7 @@ export type StarterTemplateCatalogEntry = {
   name: string;
   availability: StarterTemplateAvailability;
   engine: "pixi-top-down-v1";
+  environment: string;
   categoryIds: StarterPromptCategoryId[];
   capabilityIds: string[];
   ageBands: StarterPromptAgeBand[];

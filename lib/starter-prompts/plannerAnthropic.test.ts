@@ -55,7 +55,6 @@ function plannerToolInputFromResult(result: FakePlanResult) {
     interpretation: {
       theme: result.plan.intentFrame.theme,
       playerRole: result.plan.intentFrame.playerRole,
-      environment: result.plan.intentFrame.environment,
       objective: result.plan.intentFrame.objective,
       requestedAssets: result.plan.intentFrame.requestedAssets,
     },
@@ -85,7 +84,7 @@ describe("fakeStarterPlannerClient", () => {
         templateId: "pixi-top-down-adventure",
         intentFrame: expect.objectContaining({
           playerRole: "robot dog",
-          environment: "laundry castle",
+          environment: "small forest scene",
           objective: "Rescue the lost socks.",
         }),
       }),
@@ -425,7 +424,6 @@ describe("starterAnthropicPlannerClient", () => {
                   interpretation: {
                     theme: fakeResult.plan.intentFrame.theme,
                     playerRole: fakeResult.plan.intentFrame.playerRole,
-                    environment: fakeResult.plan.intentFrame.environment,
                     objective: fakeResult.plan.intentFrame.objective,
                     requestedAssets:
                       fakeResult.plan.intentFrame.requestedAssets,
@@ -444,6 +442,63 @@ describe("starterAnthropicPlannerClient", () => {
     await expect(
       starterAnthropicPlannerClient(livePlannerInput),
     ).resolves.toEqual(fakeResult);
+  });
+
+  it("uses the selected template environment without asking the planner to author it", async () => {
+    const fakeResult = await fakeStarterPlannerClient(plannerInput);
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to produce a plan.");
+    }
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+        const interpretationSchema =
+          request.tools[0].input_schema.properties.interpretation;
+
+        expect(interpretationSchema.required).not.toContain("environment");
+        expect(interpretationSchema.properties).not.toHaveProperty(
+          "environment",
+        );
+
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  interpretation: {
+                    theme: fakeResult.plan.intentFrame.theme,
+                    playerRole: fakeResult.plan.intentFrame.playerRole,
+                    objective: fakeResult.plan.intentFrame.objective,
+                    requestedAssets:
+                      fakeResult.plan.intentFrame.requestedAssets,
+                  },
+                  childFacingSummary: fakeResult.childFacingSummary,
+                  proposal: fakeResult.proposal,
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const result = await starterAnthropicPlannerClient(livePlannerInput);
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        kind: "plan",
+        plan: expect.objectContaining({
+          intentFrame: expect.objectContaining({
+            environment: "small forest scene",
+          }),
+        }),
+      }),
+    );
   });
 
   it("declines responses that omit the forced planner tool payload", async () => {

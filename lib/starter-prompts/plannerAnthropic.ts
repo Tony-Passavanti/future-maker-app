@@ -122,14 +122,12 @@ const STARTER_PLANNER_INTERPRETATION_SCHEMA = {
   required: [
     "theme",
     "playerRole",
-    "environment",
     "objective",
     "requestedAssets",
   ],
   properties: {
     theme: { type: "string", minLength: 1, maxLength: 80 },
     playerRole: { type: "string", minLength: 1, maxLength: 60 },
-    environment: { type: "string", minLength: 1, maxLength: 80 },
     objective: { type: "string", minLength: 1, maxLength: 140 },
     requestedAssets: {
       type: "array",
@@ -258,7 +256,6 @@ export type StarterPlannerInvalidOutputDiagnostic = {
 export type StarterPlannerInterpretation = {
   theme: string;
   playerRole: string;
-  environment: string;
   objective: string;
   requestedAssets: string[];
 };
@@ -363,7 +360,7 @@ export const fakeStarterPlannerClient = async (
         secondaryFacets: [],
         theme: "rocket star catch",
         playerRole: "rocket",
-        environment: "star field",
+        environment: template.environment,
         mechanics: [...template.capabilityIds],
         objective: "Catch stars and dodge asteroids.",
         requestedAssets: ["rocket", "stars", "asteroids"],
@@ -400,7 +397,6 @@ export const fakeStarterPlannerClient = async (
         {
           theme: plan.intentFrame.theme,
           playerRole: plan.intentFrame.playerRole,
-          environment: plan.intentFrame.environment,
           objective: plan.intentFrame.objective,
           requestedAssets: plan.intentFrame.requestedAssets,
         },
@@ -463,7 +459,7 @@ export const fakeStarterPlannerClient = async (
       secondaryFacets: [],
       theme: "laundry castle rescue",
       playerRole: "robot dog",
-      environment: "laundry castle",
+      environment: template.environment,
       mechanics: [...template.capabilityIds],
       objective: "Rescue the lost socks.",
       requestedAssets: ["lost socks", "laundry helper"],
@@ -498,7 +494,6 @@ export const fakeStarterPlannerClient = async (
       {
         theme: plan.intentFrame.theme,
         playerRole: plan.intentFrame.playerRole,
-        environment: plan.intentFrame.environment,
         objective: plan.intentFrame.objective,
         requestedAssets: plan.intentFrame.requestedAssets,
       },
@@ -920,7 +915,6 @@ function validateStarterPlannerInterpretation(
   const allowedFields = new Set([
     "theme",
     "playerRole",
-    "environment",
     "objective",
     "requestedAssets",
   ]);
@@ -943,12 +937,6 @@ function validateStarterPlannerInterpretation(
     value.playerRole,
     "interpretation.playerRole",
     60,
-    issues,
-  );
-  const environment = readBoundedString(
-    value.environment,
-    "interpretation.environment",
-    80,
     issues,
   );
   const objective = readBoundedString(
@@ -985,7 +973,6 @@ function validateStarterPlannerInterpretation(
     issues.length > 0 ||
     theme === null ||
     playerRole === null ||
-    environment === null ||
     objective === null
   ) {
     return { ok: false, issues };
@@ -996,7 +983,6 @@ function validateStarterPlannerInterpretation(
     interpretation: {
       theme,
       playerRole,
-      environment,
       objective,
       requestedAssets,
     },
@@ -1038,7 +1024,7 @@ function buildServerOwnedStarterPlan(
       ),
       theme: interpretation.theme,
       playerRole: interpretation.playerRole,
-      environment: interpretation.environment,
+      environment: template.environment,
       mechanics: [...template.capabilityIds],
       objective: interpretation.objective,
       requestedAssets: [...interpretation.requestedAssets],

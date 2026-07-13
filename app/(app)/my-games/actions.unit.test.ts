@@ -182,7 +182,6 @@ describe("createV1ProjectFromStarter action", () => {
       interpretation: {
         theme: intentFrame.theme,
         playerRole: intentFrame.playerRole,
-        environment: intentFrame.environment,
         objective: intentFrame.objective,
         requestedAssets: intentFrame.requestedAssets,
       },
@@ -599,7 +598,6 @@ describe("createV1ProjectFromStarter action", () => {
           interpretation: {
             theme: fakeResult.plan.intentFrame.theme,
             playerRole: fakeResult.plan.intentFrame.playerRole,
-            environment: fakeResult.plan.intentFrame.environment,
             objective: fakeResult.plan.intentFrame.objective,
             requestedAssets: fakeResult.plan.intentFrame.requestedAssets,
           },
@@ -990,7 +988,6 @@ describe("createV1ProjectFromStarter action", () => {
           interpretation: {
             theme: fakeResult.plan.intentFrame.theme,
             playerRole: fakeResult.plan.intentFrame.playerRole,
-            environment: fakeResult.plan.intentFrame.environment,
             objective: fakeResult.plan.intentFrame.objective,
             requestedAssets: fakeResult.plan.intentFrame.requestedAssets,
           },
@@ -1906,7 +1903,6 @@ describe("createV1ProjectFromStarter action", () => {
           interpretation: {
             theme: validPlannerResult.plan.intentFrame.theme,
             playerRole: validPlannerResult.plan.intentFrame.playerRole,
-            environment: validPlannerResult.plan.intentFrame.environment,
             objective: validPlannerResult.plan.intentFrame.objective,
             requestedAssets:
               validPlannerResult.plan.intentFrame.requestedAssets,

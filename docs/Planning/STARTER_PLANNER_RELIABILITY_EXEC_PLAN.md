@@ -104,6 +104,20 @@ new playable game.
       stages without rejected text. Focused action/field-aware safety suites
       passed 95 tests; `npm run verify` passed 65 files / 649 tests, lint, and
       typecheck, and the required local reviewer returned no findings.
+- [x] (2026-07-13) The post-R5 diagnostic reproduction identified one bounded
+      failure: `output_policy` at `plan.intentFrame.environment`, with one
+      classifier attempt and one planner attempt. No prompt-filter, aggregate,
+      catalog-owned, or constraint field failed, and no rejected text was
+      retained.
+- [x] (2026-07-13) Slice R6 removed `environment` from the model-authored
+      interpretation contract and now assembles it from the selected template
+      catalog entry. The first planner test failed because the tool schema still
+      required `environment`; it passed after the contract change. A local
+      reviewer then identified the missing catalog length invariant, whose
+      follow-up test failed before the 1-80 character validator was added.
+      Focused suites passed 144 tests, `npm run verify` passed 65 files / 650
+      tests, lint, and typecheck, and the final local reviewer reported no
+      findings. GitHub review and live confidence evidence remain pending.
 - [ ] Run focused tests, `npm run verify`, local code review, and the GitHub
       reviewer/check loop for each non-documentation slice.
 - [ ] Complete the repeated live-prompt confidence run and create one game from
@@ -117,7 +131,7 @@ new playable game.
 
 ## Parallelization Plan
 
-This initiative is intentionally serial. All five slices modify
+This initiative is intentionally serial. All six slices modify
 `lib/starter-prompts/plannerAnthropic.ts` and its contract with
 `app/(app)/my-games/actions.ts`. Running them in parallel would create merge
 conflicts and could let the retry slice encode assumptions from the old planner
@@ -214,6 +228,26 @@ contract. Each slice starts only after the previous slice has merged into
   Working-features update: not required because this slice changes bounded
   diagnostics only, not user-visible behavior.
 
+- Slice R6: make the selected template own the plan environment.
+  Status: serial.
+  Depends on: R5 merged and the bounded reproduction identifying only
+  `plan.intentFrame.environment` at `output_policy`.
+  Parallel with: none.
+  Slice branch: `fix/starter-catalog-environment`.
+  Target base and PR base: `feat/llm-interpreted-creation`.
+  Owns: the template catalog contract, planner interpretation schema and
+  assembly, focused planner/action fixtures, and this ExecPlan.
+  Avoids: safety-policy changes, safety retries, denylist changes, classifier
+  routing, semantic regex routing, new templates, migrations, auth, consent,
+  and UI changes.
+  Shared-risk locks: planner tool schema and server-owned intent-frame
+  assembly.
+  Dev-server port: 3000 for the final repeated confidence run.
+  Validation: focused planner and action tests, `npm run verify`, local review,
+  GitHub review, then ten live plan-card attempts and one created game.
+  Working-features update: not required because the intended user-visible
+  capability is unchanged; this narrows an internal model boundary.
+
 After the final reliability slice merges, update the existing PR from
 `feat/llm-interpreted-creation` to `main`. Run required GitHub checks and the
 GitHub reviewer cycle after the latest push. Resolve or respond to findings and
@@ -281,6 +315,20 @@ branch into `main`.
   `classifier_attempt_count: 1`, and `planner_attempt_count: 1`. The current
   boolean gate did not identify which bounded field or policy failed.
 
+- Observation: the R5 reproduction isolated the failure to product-output
+  policy on `plan.intentFrame.environment`.
+  Evidence: the consent-gated event at `2026-07-13T13:58:41.872Z` recorded
+  `safety_validation_codes: ["output_policy"]` and
+  `safety_validation_paths: ["plan.intentFrame.environment"]`, with no raw
+  model text.
+
+- Observation: model-authored `environment` is not needed by catch/avoid game
+  generation and has only one runtime consumer across all current builders: a
+  coarse story-scene background-color selector.
+  Evidence: the only game-generation read of `plan.intentFrame.environment`
+  is `backgroundColorForEnvironment`, which recognizes `jungle` and `village`
+  and otherwise returns the existing default color.
+
 ## Decision Log
 
 - Decision: keep the structured classifier as the authority for support level,
@@ -301,9 +349,18 @@ branch into `main`.
 
 - Decision: retain a small model-owned interpretation object containing only
   bounded descriptive fields needed to customize the game.
-  Rationale: the game-document builders need theme, player role, environment,
-  objective, and requested assets. These fields benefit from language-model
+  Rationale: the game-document builders need theme, player role, objective,
+  and requested assets. These fields benefit from language-model
   interpretation, while the remaining plan structure does not.
+  Date/Author: 2026-07-13 / Codex.
+
+- Decision: make `environment` a required catalog-owned template default and
+  remove it from the planner tool schema.
+  Rationale: live diagnostics identified this unused catch/avoid free-text
+  field as the remaining safety-policy instability. Catalog ownership removes
+  the model failure surface without accepting, rewriting, or retrying unsafe
+  output, and preserves the only current visual behavior through safe template
+  defaults.
   Date/Author: 2026-07-13 / Codex.
 
 - Decision: copy template constraints and capability IDs directly from
@@ -586,6 +643,27 @@ R5 is complete when the red test is green, existing safety tests remain green,
 `npm run verify` and both reviewer layers pass, and one local reproduction
 identifies the failing bounded field/policy for the next focused decision.
 
+### Milestone R6: make environment catalog-owned
+
+After R5 identifies `plan.intentFrame.environment` as the sole failing field,
+create `fix/starter-catalog-environment`. Add the failing planner adapter test
+`uses the selected template environment without asking the planner to author
+it`. The request must omit `environment` from both the interpretation schema and
+the model tool payload, while the assembled plan must contain the selected
+catalog entry's bounded environment.
+
+Add a required environment string to every template catalog entry so future
+templates must choose this boundary explicitly. Remove `environment` from the
+model-owned interpretation type, schema, parser, and test fixtures. Assemble
+`intentFrame.environment` from the validated selected template. Do not accept,
+rewrite, or retry rejected model text, and do not change any post-planner safety
+check.
+
+R6 is complete when the red test is green, all supported-template adapter tests
+remain green, focused action and safety tests pass, `npm run verify` and both
+reviewer layers pass, ten consecutive protected-prompt submissions return the
+catch/avoid plan card, and accepting one creates the intended game.
+
 ## Concrete Steps
 
 Run all commands from:
@@ -779,10 +857,12 @@ fields with live consumers:
     type StarterPlannerInterpretation = {
       theme: string;
       playerRole: string;
-      environment: string;
       objective: string;
       requestedAssets: string[];
     };
+
+Each `StarterTemplateCatalogEntry` must provide a bounded `environment` string,
+and server assembly must copy that value to `plan.intentFrame.environment`.
 
 The planner proposal continues to use `StarterPlannerProposal` for recommended
 name, palette, and entity labels. The server assembly function must return a
@@ -824,3 +904,10 @@ library.
 - 2026-07-13 / Codex: Recorded R3 red/green evidence for one recoverable retry,
   generic temporary failure after two invalid responses, bounded attempt
   logging, and single-attempt decline, unavailable, consent, and safety paths.
+- 2026-07-13 / Codex: Added R6 after bounded R5 evidence isolated the remaining
+  live rejection to product-output policy on the model-owned environment field.
+  The revision moves that low-value field to the trusted template catalog and
+  leaves every safety and retry decision unchanged.
+- 2026-07-13 / Codex: Recorded R6 red/green evidence and the local-review
+  follow-up that restored the former planner schema's trimmed 1-80 character
+  bound at the catalog lookup boundary.
