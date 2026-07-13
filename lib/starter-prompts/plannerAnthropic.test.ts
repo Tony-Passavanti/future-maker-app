@@ -383,6 +383,11 @@ describe("starterAnthropicPlannerClient", () => {
       (candidate) => candidate.id === "pixi-top-down-adventure",
     );
     expect(result.plan.templateId).toBe("pixi-top-down-adventure");
+    expect(result.plan.intentFrame.primaryCategory).toBe("story-adventure-rpg");
+    expect(result.plan.intentFrame.secondaryFacets).toEqual([
+      "platformer-obstacle",
+      "puzzle-logic",
+    ]);
     expect(result.plan.capabilityIds).toEqual(template?.capabilityIds);
     expect(result.plan.intentFrame.constraints).toEqual(template?.constraints);
     expect(result.plan.intentFrame).toEqual(

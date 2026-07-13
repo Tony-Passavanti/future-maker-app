@@ -1,6 +1,7 @@
 import { getStarterTemplateById } from "./templateCatalog";
 import {
   STARTER_PROMPT_SUPPORT_LEVELS,
+  type StarterPromptCategoryId,
   type StarterPromptSupportLevel,
 } from "./types";
 
@@ -44,6 +45,25 @@ export const STARTER_CAPABILITY_CLASSIFIER_FAMILY_IDS = [
 
 export type StarterCapabilityClassifierFamilyId =
   (typeof STARTER_CAPABILITY_CLASSIFIER_FAMILY_IDS)[number];
+
+const STARTER_CAPABILITY_FAMILY_PRIMARY_CATEGORIES = {
+  "collection-avoidance-arcade": "arcade-action",
+  "customization-room": "customization-style",
+  "dodge-collect-arcade": "arcade-action",
+  "key-door-story-puzzle": "story-adventure-rpg",
+  "maze-dot-collector": "arcade-action",
+  "soft-shooter-arcade": "arcade-action",
+  "top-down-adventure": "story-adventure-rpg",
+} as const satisfies Record<
+  StarterCapabilityClassifierFamilyId,
+  StarterPromptCategoryId
+>;
+
+export function starterPrimaryCategoryForCapabilityFamily(
+  starterFamily: StarterCapabilityClassifierFamilyId,
+): StarterPromptCategoryId {
+  return STARTER_CAPABILITY_FAMILY_PRIMARY_CATEGORIES[starterFamily];
+}
 
 export type StarterCapabilityClassification = {
   supportLevel: StarterPromptSupportLevel;

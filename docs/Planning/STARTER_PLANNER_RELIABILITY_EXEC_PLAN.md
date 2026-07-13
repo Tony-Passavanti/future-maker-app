@@ -181,6 +181,15 @@ branch into `main`.
   constraints directly from `STARTER_TEMPLATE_CATALOG`; the model returns only
   five descriptive interpretation fields, a summary, and proposal data.
 
+- Observation: catalog category order is not a reliable primary-category
+  signal for every template. `pixi-top-down-adventure` lists
+  `platformer-obstacle` before `story-adventure-rpg`, while its classifier
+  family and existing retry guidance use `story-adventure-rpg`.
+  Evidence: the R2 GitHub reviewer identified the mismatch; a red adapter test
+  reproduced it. Plan assembly and retry guidance now share one exhaustive
+  classifier-family primary-category mapping and keep the other catalog
+  categories as secondary facets.
+
 ## Decision Log
 
 - Decision: keep the structured classifier as the authority for support level,
@@ -644,3 +653,7 @@ library.
   now uses forced tool selection at temperature zero, accepts only bounded
   interpretation and proposal fields, and reconstructs a complete validated
   plan from the accepted classification and trusted template catalog.
+- 2026-07-13 / Codex: Recorded the R2 GitHub reviewer follow-up that made
+  classifier-family primary categories authoritative while requiring that the
+  selected primary category still belong to the selected template's catalog
+  categories.

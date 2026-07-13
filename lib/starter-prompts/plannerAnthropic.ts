@@ -2,6 +2,7 @@ import { validateStarterPromptPlan } from "./plannerContract";
 import {
   STARTER_CAPABILITY_CLASSIFIER_CAPABILITY_IDS,
   STARTER_CAPABILITY_CLASSIFIER_FAMILY_IDS,
+  starterPrimaryCategoryForCapabilityFamily,
   type StarterCapabilityClassification,
   validateStarterCapabilityClassification,
 } from "./starterCapabilityClassifier";
@@ -16,6 +17,7 @@ import {
   type StarterPlanCustomizations,
   type StarterPlannerProposal,
   type StarterPromptAgeBand,
+  type StarterPromptCategoryId,
   type StarterPromptPlan,
 } from "./types";
 
@@ -1008,8 +1010,16 @@ function buildServerOwnedStarterPlan(
 ): StarterPromptPlan {
   const templateId = request.classification.recommendedTemplateId;
   const template = templateId ? getStarterTemplateById(templateId) : undefined;
-  const primaryCategory = template?.categoryIds[0];
-  if (!template || template.availability !== "available" || !primaryCategory) {
+  const primaryCategory = starterPrimaryCategoryForCapabilityFamily(
+    request.classification.starterFamily,
+  );
+  if (
+    !template ||
+    template.availability !== "available" ||
+    !(template.categoryIds as readonly StarterPromptCategoryId[]).includes(
+      primaryCategory,
+    )
+  ) {
     throw new Error("Validated starter classification must select a template.");
   }
 
@@ -1022,7 +1032,9 @@ function buildServerOwnedStarterPlan(
     intentFrame: {
       ageBand: request.ageBand,
       primaryCategory,
-      secondaryFacets: [...template.categoryIds.slice(1)],
+      secondaryFacets: template.categoryIds.filter(
+        (category) => category !== primaryCategory,
+      ),
       theme: interpretation.theme,
       playerRole: interpretation.playerRole,
       environment: interpretation.environment,
