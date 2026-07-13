@@ -371,6 +371,16 @@ declined, unavailable, invalid, or rejected.
   R3 suites passed with 59 tests and `npm run verify` passed with 65 files / 645
   tests, lint, and typecheck. The ten-run local confidence check and one created
   game remain before the reliability follow-up can be marked complete.
+- [x] (2026-07-13) The first post-R3 live attempt exposed a separate
+  `invalid_classifier_output` before planning. Reliability slice R4 adds one
+  malformed-classifier retry with a fresh `ai_logging` consent check,
+  temperature-zero forced tool use, bounded terminal attempt metadata, and no
+  retry for valid unsupported results or unavailable calls. Review-driven
+  bounded telemetry and explicit-decline coverage brought focused
+  adapter/action suites to 61 passing tests; after one unrelated image-preview
+  timeout passed on focused retry, the final `npm run verify` passed 65 files /
+  649 tests, lint, and typecheck. The repeated live confidence run remains
+  pending.
 - [x] (2026-07-12) Final integration PR #221 reviewer follow-up updated all 13
   remaining Pixi Chatty/full-screen E2E setup flows from the removed one-step
   New Game controls to `See plan` -> plan-card name -> `Make it!`. The chest
@@ -2157,3 +2167,8 @@ classifier result, the returned state must not claim that the prompt is a
   despite stable classifier and template selection. The child plan owns the
   diagnostic, server-assembly, and bounded-retry slices against
   `feat/llm-interpreted-creation`.
+- 2026-07-13 / Codex: Extended the reliability follow-up with serial slice R4
+  after the first post-R3 live event recorded `invalid_classifier_output`.
+  Retry only malformed classifier structure once, require fresh consent before
+  retry, and preserve valid unsupported, unavailable, safety, and routing
+  decisions without adding semantic regex gates.

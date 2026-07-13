@@ -173,6 +173,7 @@ describe("starterAnthropicCapabilityClassifierClient", () => {
           type: "tool",
           name: STARTER_CLASSIFIER_TOOL_NAME,
         });
+        expect(request.temperature).toBe(0);
         expect(request.tools).toEqual([
           expect.objectContaining({
             name: STARTER_CLASSIFIER_TOOL_NAME,

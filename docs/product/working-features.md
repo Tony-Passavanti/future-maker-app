@@ -602,15 +602,18 @@ is not expanded through more semantic retry regexes; safe misses reach the
 structured capability classifier, while literal hard blockers such as purchases,
 online accounts, protected-IP clone names, keypad or code-door wording, and
 unsafe weapon/safety terms remain rejected before any planner result is shown. If
-a supported classifier result selects an arcade template, one recoverable
-invalid bounded-planner response is retried once without rerunning the
-classifier. A valid second response returns the plan card; two recoverable
-invalid responses show the generic temporary error instead of a misleading
-`supported_with_constraints` classification. Explicit planner declines,
+a classifier response is structurally invalid, the app rechecks `ai_logging`
+consent and retries that classifier call once with temperature zero. Valid
+unsupported classifications, explicit declines, transport failures, and revoked
+consent are not retried. If a supported classifier result selects an arcade
+template, one recoverable invalid bounded-planner response is retried once
+without rerunning the classifier. A valid second response returns the plan
+card; two recoverable invalid responses show the generic temporary error
+instead of a misleading `supported_with_constraints` classification. Explicit planner declines,
 transport unavailability, and post-planner safety rejection are not retried and
 keep classifier-grounded retry guidance for the selected template. If the AI
-classifier itself is unavailable or returns invalid structured output, the modal
-shows neutral retry guidance instead of showing the old
+classifier itself is unavailable or returns invalid structured output twice, the
+modal shows neutral retry guidance instead of showing the old
 `story-adventure-rpg` / `pixi-top-down-adventure` deterministic fallback.
 
 Age 5-7 arcade starters use easier generated defaults: easy difficulty,
@@ -628,8 +631,8 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 **How to test**
 
 - Unit: `npx vitest run lib/starter-prompts/starterGeneration.test.ts` - covers deterministic supported story-adventure variants, the first key-door story-puzzle prompt shape, catch/avoid, dodge/collect, soft-shooter, maze-dot arcade starter shapes, age-fit arcade defaults, prompt-shaped starter documents, constrained/deferred/blocked behavior, safe deterministic misses that stay planner-eligible, literal policy prompts that stay planner-ineligible, and field-aware planner constraint safety.
-- Unit: `npx vitest run lib/starter-prompts/starterCapabilityClassifier.test.ts lib/starter-prompts/plannerAnthropic.test.ts` - covers structured capability validation for supported collection-avoidance plans, rejection of unsupported capability combinations such as soft shooting plus collectible pickups or keypad-code door unlocking, forced Anthropic classifier and planner tool requests, the bounded interpretation/proposal schema, and server-owned catalog-backed plan assembly.
-- Unit: `npx vitest run app/(app)/my-games/actions.unit.test.ts` - covers starter plan-card state, AI planner consent gating, bounded AI-origin plan cards including the rocket/stars/asteroids collection-avoidance prompt with catalog-owned negated template boundaries, classifier-selected template routing, one recoverable planner retry, generic temporary failure after retry exhaustion, single-attempt decline/unavailable/safety paths, bounded planner outcome logging, signed-token safety, and consent re-checks before AI-origin confirmation.
+- Unit: `npx vitest run lib/starter-prompts/starterCapabilityClassifier.test.ts lib/starter-prompts/plannerAnthropic.test.ts` - covers structured capability validation for supported collection-avoidance plans, rejection of unsupported capability combinations such as soft shooting plus collectible pickups or keypad-code door unlocking, forced temperature-zero Anthropic classifier and planner tool requests, the bounded interpretation/proposal schema, and server-owned catalog-backed plan assembly.
+- Unit: `npx vitest run app/(app)/my-games/actions.unit.test.ts` - covers starter plan-card state, AI planner consent gating, bounded AI-origin plan cards including the rocket/stars/asteroids collection-avoidance prompt with catalog-owned negated template boundaries, classifier-selected template routing, one invalid classifier retry, one recoverable planner retry, bounded exhaustion metadata, generic temporary failure after planner retry exhaustion, single-attempt decline/unavailable/safety paths, bounded planner outcome logging, signed-token safety, and consent re-checks before AI retries and AI-origin confirmation.
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, hover-revealed project-card actions without card resizing, touch-visible project-card actions, confirmed project deletion, starter-modal classification, supported story starter creation, supported key-door starter creation, supported arcade starter creation cases, and the arcade editor preview avoiding dark letterbox bands around the scaled game viewport.
 - Integration: `npx vitest run lib/projects/deleteProject.test.ts` - covers active-child project deletion, V1 document cascade cleanup, another-child rejection, and retained session/event history after deleting a project.
 - Unit: `npx vitest run lib/projects/deleteProject.unit.test.ts` - covers database deletion before best-effort storage cleanup so asset cleanup failures cannot corrupt a still-visible game.
