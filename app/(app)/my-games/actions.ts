@@ -20,6 +20,7 @@ import {
   starterAnthropicCapabilityClassifierClient,
   starterAnthropicPlannerClient,
   type StarterCapabilityClassifierResult,
+  type StarterPlannerInvalidOutputDiagnostic,
   type StarterPlannerResult,
   validateStarterPlannerProposal,
 } from "@/lib/starter-prompts/plannerAnthropic";
@@ -485,6 +486,7 @@ export async function prepareV1StarterPlanForUser(
           routingStatus: "attempted_unsafe_output",
           reason: "planner_output_failed_safety_policy",
           responseDisposition: "unsupported",
+          attemptCount: plannerAttempt.attemptCount,
         });
 
         return {
@@ -507,6 +509,7 @@ export async function prepareV1StarterPlanForUser(
         recommendedGameName,
         plan: plannerResult.plan,
         proposal: plannerResult.proposal,
+        attemptCount: plannerAttempt.attemptCount,
       });
 
       return {
@@ -543,6 +546,11 @@ export async function prepareV1StarterPlanForUser(
           ? plannerResult.reason
           : "planner_unavailable",
       responseDisposition: "unsupported",
+      diagnostic:
+        plannerResult?.kind === "decline"
+          ? plannerResult.diagnostic
+          : undefined,
+      attemptCount: plannerAttempt.attemptCount,
     });
 
     return {
@@ -892,7 +900,7 @@ async function safeStarterPlannerCall(input: {
   try {
     const result = await starterAnthropicPlannerClient(input);
     if (result.kind === "plan") {
-      return { routingStatus: "attempted_plan_ready", result };
+      return { routingStatus: "attempted_plan_ready", result, attemptCount: 1 };
     }
 
     return {
@@ -901,9 +909,14 @@ async function safeStarterPlannerCall(input: {
           ? "attempted_invalid_output"
           : "attempted_declined",
       result,
+      attemptCount: 1,
     };
   } catch {
-    return { routingStatus: "attempted_unavailable", result: null };
+    return {
+      routingStatus: "attempted_unavailable",
+      result: null,
+      attemptCount: 1,
+    };
   }
 }
 
@@ -911,14 +924,17 @@ type StarterPlannerAttemptResult =
   | {
       routingStatus: "attempted_plan_ready";
       result: Extract<StarterPlannerResult, { kind: "plan" }>;
+      attemptCount: number;
     }
   | {
       routingStatus: "attempted_declined" | "attempted_invalid_output";
       result: Extract<StarterPlannerResult, { kind: "decline" }>;
+      attemptCount: number;
     }
   | {
       routingStatus: "attempted_unavailable";
       result: null;
+      attemptCount: number;
     };
 
 type StarterCapabilityClassifierAttemptResult =
@@ -1070,6 +1086,8 @@ async function logStarterPlannerInteraction(
     recommendedGameName,
     plan,
     proposal,
+    diagnostic,
+    attemptCount,
   }: {
     activeChildId: string;
     prompt: string;
@@ -1081,6 +1099,8 @@ async function logStarterPlannerInteraction(
     recommendedGameName?: string;
     plan?: StarterPromptPlan;
     proposal?: StarterPlannerProposal;
+    diagnostic?: StarterPlannerInvalidOutputDiagnostic;
+    attemptCount?: number;
   },
 ): Promise<void> {
   const activeScopes = await activeScopesForChild(admin, activeChildId);
@@ -1109,6 +1129,14 @@ async function logStarterPlannerInteraction(
     starterPlannerPayload.entity_label_slots = Object.keys(
       proposal.customizations.entityLabels,
     );
+  }
+  if (diagnostic) {
+    starterPlannerPayload.validation_stage = diagnostic.stage;
+    starterPlannerPayload.validation_codes = diagnostic.codes;
+    starterPlannerPayload.validation_paths = diagnostic.paths;
+  }
+  if (attemptCount !== undefined) {
+    starterPlannerPayload.attempt_count = attemptCount;
   }
 
   const payload: Record<string, unknown> = {

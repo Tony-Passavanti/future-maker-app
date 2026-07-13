@@ -26,6 +26,87 @@ export const STARTER_PLANNER_MODEL = "claude-sonnet-4-6";
 const MAX_SUMMARY_LENGTH = 280;
 const MAX_RECOMMENDED_GAME_NAME_LENGTH = 60;
 const MAX_ENTITY_LABEL_LENGTH = 40;
+const MAX_DIAGNOSTIC_ITEMS = 8;
+
+const STARTER_PLANNER_DIAGNOSTIC_CODES = new Set([
+  "$unknown",
+  "arbitrary-code-operation",
+  "blocked-plan-has-template",
+  "blocked-plan-needs-reason",
+  "duplicate_capability",
+  "extra_field",
+  "invalid-age-band",
+  "invalid-category",
+  "invalid-plan-shape",
+  "invalid_capability",
+  "invalid_family",
+  "invalid_goal",
+  "invalid_json",
+  "invalid_planner_output",
+  "invalid_proposal",
+  "invalid_recommended_template",
+  "invalid_response_shape",
+  "invalid_support_level",
+  "invalid_tool_payload",
+  "max_tokens",
+  "mismatch",
+  "missing-capability",
+  "missing-template",
+  "missing_field",
+  "missing_recommended_template",
+  "out_of_bounds",
+  "private-preview-asset",
+  "template-capability-mismatch",
+  "template_family_mismatch",
+  "unavailable-template-for-supported-now",
+  "unsafe-unblocked-content",
+  "unsupported-safety-disposition",
+  "unsupported-support-level",
+  "unsupported-supported-now-capability",
+  "unsupported_capabilities_present",
+  "unsupported_capability_combination",
+]);
+
+const STARTER_PLANNER_DIAGNOSTIC_PATH_SEGMENTS = new Set([
+  "$index",
+  "$unknown",
+  "ageBand",
+  "blockedReasons",
+  "capabilityClassification",
+  "capabilityIds",
+  "childFacingSummary",
+  "classification",
+  "constraints",
+  "contradictions",
+  "customizations",
+  "deferredRequests",
+  "entityLabels",
+  "environment",
+  "intentFrame",
+  "mechanics",
+  "normalizedStarterGoal",
+  "objective",
+  "paletteThemeId",
+  "plan",
+  "playerRole",
+  "primaryCategory",
+  "promptId",
+  "proposal",
+  "recommendedGameName",
+  "recommendedTemplateId",
+  "requestedAssets",
+  "requiredCapabilities",
+  "safetyDisposition",
+  "safetyNotes",
+  "secondaryFacets",
+  "socialOrPersistenceRequests",
+  "sourcePrompt",
+  "starterFamily",
+  "supportLevel",
+  "templateId",
+  "theme",
+  "unsupportedCapabilities",
+]);
 
 export const STARTER_CLASSIFIER_TOOL_NAME = "classify_starter_capabilities";
 export const STARTER_PLANNER_TOOL_NAME = "propose_starter_plan";
@@ -243,7 +324,28 @@ export type StarterPlannerResult =
       childFacingSummary: string;
       proposal: StarterPlannerProposal;
     }
-  | { kind: "decline"; reason: string };
+  | {
+      kind: "decline";
+      reason: string;
+      diagnostic?: StarterPlannerInvalidOutputDiagnostic;
+    };
+
+export type StarterPlannerInvalidOutputStage =
+  | "response_json"
+  | "response_shape"
+  | "max_tokens"
+  | "tool_payload"
+  | "plan_contract"
+  | "classification_contract"
+  | "proposal_contract"
+  | "cross_field"
+  | "bounds";
+
+export type StarterPlannerInvalidOutputDiagnostic = {
+  stage: StarterPlannerInvalidOutputStage;
+  codes: string[];
+  paths: string[];
+};
 
 export type StarterCapabilityClassifierResult =
   | {
@@ -585,11 +687,15 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
   try {
     body = await response.json();
   } catch {
-    return { kind: "decline", reason: "invalid_planner_output" };
+    return invalidPlannerOutput("response_json", ["invalid_json"]);
+  }
+
+  if (isRecord(body) && body.stop_reason === "max_tokens") {
+    return invalidPlannerOutput("max_tokens", ["max_tokens"]);
   }
 
   if (!isRecord(body) || !Array.isArray(body.content)) {
-    return { kind: "decline", reason: "invalid_planner_output" };
+    return invalidPlannerOutput("response_shape", ["invalid_response_shape"]);
   }
 
   const toolUses = body.content.filter(
@@ -733,7 +839,7 @@ function resultFromToolInput(
   },
 ): StarterPlannerResult {
   if (!isRecord(input)) {
-    return { kind: "decline", reason: "invalid_planner_output" };
+    return invalidPlannerOutput("tool_payload", ["invalid_tool_payload"]);
   }
 
   const planValidation = validateStarterPromptPlan(
@@ -748,28 +854,60 @@ function resultFromToolInput(
       ? input.childFacingSummary.trim()
       : "";
 
-  if (
-    !planValidation.ok ||
-    !capabilityValidation.ok ||
-    !proposalValidation.ok
-  ) {
-    return { kind: "decline", reason: "invalid_planner_output" };
+  if (!planValidation.ok) {
+    return invalidPlannerOutput(
+      "plan_contract",
+      planValidation.issues.map((issue) => issue.code),
+      planValidation.issues.map((issue) => issue.path),
+    );
+  }
+  if (!capabilityValidation.ok) {
+    return invalidPlannerOutput(
+      "classification_contract",
+      capabilityValidation.issues.map((issue) => issue.code),
+      capabilityValidation.issues.map((issue) => issue.path),
+    );
+  }
+  if (!proposalValidation.ok) {
+    return invalidPlannerOutput(
+      "proposal_contract",
+      ["invalid_proposal"],
+      proposalValidation.issues.map((issue) => issue.path),
+    );
   }
 
   const plan = planValidation.plan;
   const capabilityClassification = capabilityValidation.classification;
 
+  const crossFieldPaths: string[] = [];
+  if (plan.sourcePrompt !== request.prompt) {
+    crossFieldPaths.push("plan.sourcePrompt");
+  }
+  if (plan.ageBand !== request.ageBand) {
+    crossFieldPaths.push("plan.ageBand");
+  }
+  if (!request.availableTemplateIds.includes(plan.templateId)) {
+    crossFieldPaths.push("plan.templateId");
+  }
+  if (capabilityClassification.supportLevel !== plan.supportLevel) {
+    crossFieldPaths.push("capabilityClassification.supportLevel");
+  }
+  if (capabilityClassification.recommendedTemplateId !== plan.templateId) {
+    crossFieldPaths.push("capabilityClassification.recommendedTemplateId");
+  }
+  if (crossFieldPaths.length > 0) {
+    return invalidPlannerOutput("cross_field", ["mismatch"], crossFieldPaths);
+  }
+
+  const boundedPaths = starterPlanBoundedIssuePaths(plan);
   if (
     childFacingSummary.length < 1 ||
-    childFacingSummary.length > MAX_SUMMARY_LENGTH ||
-    plan.sourcePrompt !== request.prompt ||
-    plan.ageBand !== request.ageBand ||
-    !request.availableTemplateIds.includes(plan.templateId) ||
-    capabilityClassification.supportLevel !== plan.supportLevel ||
-    capabilityClassification.recommendedTemplateId !== plan.templateId ||
-    !hasBoundedStarterPlanFields(plan)
+    childFacingSummary.length > MAX_SUMMARY_LENGTH
   ) {
-    return { kind: "decline", reason: "invalid_planner_output" };
+    boundedPaths.unshift("childFacingSummary");
+  }
+  if (boundedPaths.length > 0 || !hasBoundedStarterPlanFields(plan)) {
+    return invalidPlannerOutput("bounds", ["out_of_bounds"], boundedPaths);
   }
 
   return {
@@ -781,31 +919,123 @@ function resultFromToolInput(
   };
 }
 
-function hasBoundedStarterPlanFields(plan: StarterPromptPlan): boolean {
-  const frame = plan.intentFrame;
+function invalidPlannerOutput(
+  stage: StarterPlannerInvalidOutputStage,
+  codes: string[] = [],
+  paths: string[] = [],
+): StarterPlannerResult {
+  return {
+    kind: "decline",
+    reason: "invalid_planner_output",
+    diagnostic: {
+      stage,
+      codes: boundedDiagnosticCodes(codes),
+      paths: boundedDiagnosticPaths(paths),
+    },
+  };
+}
 
-  return (
-    plan.supportLevel === "supported_now" &&
-    plan.safetyDisposition === "allowed" &&
-    isBoundedString(plan.promptId, 1, 80) &&
-    isBoundedString(plan.sourcePrompt, 1, 500) &&
-    isBoundedString(plan.templateId, 1, 80) &&
-    isBoundedString(plan.childFacingSummary, 1, MAX_SUMMARY_LENGTH) &&
-    isBoundedStringArray(plan.capabilityIds, 1, 16, 80) &&
-    isBoundedStringArray(plan.deferredRequests, 0, 4, 120) &&
-    isBoundedStringArray(plan.blockedReasons, 0, 4, 120) &&
-    isBoundedString(frame.theme, 1, 80) &&
-    isBoundedString(frame.playerRole, 1, 60) &&
-    isBoundedString(frame.environment, 1, 80) &&
-    isBoundedString(frame.objective, 1, 140) &&
-    isBoundedStringArray(frame.secondaryFacets, 0, 4, 80) &&
-    isBoundedStringArray(frame.mechanics, 0, 12, 80) &&
-    isBoundedStringArray(frame.requestedAssets, 0, 8, 60) &&
-    isBoundedStringArray(frame.socialOrPersistenceRequests, 0, 4, 80) &&
-    isBoundedStringArray(frame.safetyNotes, 0, 4, 120) &&
-    isBoundedStringArray(frame.constraints, 1, 8, 140) &&
-    isBoundedStringArray(frame.contradictions, 0, 4, 120)
+function boundedDiagnosticCodes(codes: string[]): string[] {
+  return [
+    ...new Set(
+      codes.map((code) =>
+        STARTER_PLANNER_DIAGNOSTIC_CODES.has(code) ? code : "$unknown",
+      ),
+    ),
+  ].slice(0, MAX_DIAGNOSTIC_ITEMS);
+}
+
+function boundedDiagnosticPaths(paths: string[]): string[] {
+  return [
+    ...new Set(
+      paths.map((path) =>
+        path
+          .split(".")
+          .slice(0, MAX_DIAGNOSTIC_ITEMS)
+          .map((segment) => {
+            if (/^\d+$/.test(segment)) return "$index";
+            return STARTER_PLANNER_DIAGNOSTIC_PATH_SEGMENTS.has(segment)
+              ? segment
+              : "$unknown";
+          })
+          .join("."),
+      ),
+    ),
+  ].slice(0, MAX_DIAGNOSTIC_ITEMS);
+}
+
+function hasBoundedStarterPlanFields(plan: StarterPromptPlan): boolean {
+  return starterPlanBoundedIssuePaths(plan).length === 0;
+}
+
+function starterPlanBoundedIssuePaths(plan: StarterPromptPlan): string[] {
+  const frame = plan.intentFrame;
+  const paths: string[] = [];
+  const check = (valid: boolean, path: string) => {
+    if (!valid) paths.push(path);
+  };
+
+  check(plan.supportLevel === "supported_now", "plan.supportLevel");
+  check(plan.safetyDisposition === "allowed", "plan.safetyDisposition");
+  check(isBoundedString(plan.promptId, 1, 80), "plan.promptId");
+  check(isBoundedString(plan.sourcePrompt, 1, 500), "plan.sourcePrompt");
+  check(isBoundedString(plan.templateId, 1, 80), "plan.templateId");
+  check(
+    isBoundedString(plan.childFacingSummary, 1, MAX_SUMMARY_LENGTH),
+    "plan.childFacingSummary",
   );
+  check(
+    isBoundedStringArray(plan.capabilityIds, 1, 16, 80),
+    "plan.capabilityIds",
+  );
+  check(
+    isBoundedStringArray(plan.deferredRequests, 0, 4, 120),
+    "plan.deferredRequests",
+  );
+  check(
+    isBoundedStringArray(plan.blockedReasons, 0, 4, 120),
+    "plan.blockedReasons",
+  );
+  check(isBoundedString(frame.theme, 1, 80), "plan.intentFrame.theme");
+  check(
+    isBoundedString(frame.playerRole, 1, 60),
+    "plan.intentFrame.playerRole",
+  );
+  check(
+    isBoundedString(frame.environment, 1, 80),
+    "plan.intentFrame.environment",
+  );
+  check(isBoundedString(frame.objective, 1, 140), "plan.intentFrame.objective");
+  check(
+    isBoundedStringArray(frame.secondaryFacets, 0, 4, 80),
+    "plan.intentFrame.secondaryFacets",
+  );
+  check(
+    isBoundedStringArray(frame.mechanics, 0, 12, 80),
+    "plan.intentFrame.mechanics",
+  );
+  check(
+    isBoundedStringArray(frame.requestedAssets, 0, 8, 60),
+    "plan.intentFrame.requestedAssets",
+  );
+  check(
+    isBoundedStringArray(frame.socialOrPersistenceRequests, 0, 4, 80),
+    "plan.intentFrame.socialOrPersistenceRequests",
+  );
+  check(
+    isBoundedStringArray(frame.safetyNotes, 0, 4, 120),
+    "plan.intentFrame.safetyNotes",
+  );
+  check(
+    isBoundedStringArray(frame.constraints, 1, 8, 140),
+    "plan.intentFrame.constraints",
+  );
+  check(
+    isBoundedStringArray(frame.contradictions, 0, 4, 120),
+    "plan.intentFrame.contradictions",
+  );
+
+  return paths;
 }
 
 function validateEntityLabels(

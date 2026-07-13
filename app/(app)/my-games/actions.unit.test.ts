@@ -1404,6 +1404,19 @@ describe("createV1ProjectFromStarter action", () => {
 
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const modelSuppliedProperty = "raw child text must not be logged";
+    const { fakeStarterPlannerClient } = await import(
+      "@/lib/starter-prompts/plannerAnthropic"
+    );
+    const validPlannerResult = await fakeStarterPlannerClient({
+      prompt:
+        "a game where a robot dog rescues lost socks in a laundry castle",
+      ageBand: "11-13",
+      availableTemplateIds: ["pixi-top-down-adventure"],
+    });
+    if (validPlannerResult.kind !== "plan") {
+      throw new Error("Expected fake planner to return a plan.");
+    }
     stubAnthropicToolSequence(
       {
         toolName: STARTER_CLASSIFIER_TOOL_NAME,
@@ -1411,7 +1424,16 @@ describe("createV1ProjectFromStarter action", () => {
       },
       {
         toolName: STARTER_PLANNER_TOOL_NAME,
-        input: {},
+        input: {
+          plan: {
+            ...validPlannerResult.plan,
+            [modelSuppliedProperty]: true,
+          },
+          capabilityClassification:
+            validPlannerResult.capabilityClassification,
+          childFacingSummary: validPlannerResult.childFacingSummary,
+          proposal: validPlannerResult.proposal,
+        },
       },
     );
 
@@ -1436,10 +1458,15 @@ describe("createV1ProjectFromStarter action", () => {
             status: "invalid_output",
             reason: "invalid_planner_output",
             routing_status: "attempted_invalid_output",
+            validation_stage: "plan_contract",
+            validation_codes: ["arbitrary-code-operation"],
+            validation_paths: ["$unknown"],
+            attempt_count: 1,
           }),
         }),
       }),
     );
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain(modelSuppliedProperty);
   });
 
   test("treats valid unsupported classifier output as a declined AI route", async () => {

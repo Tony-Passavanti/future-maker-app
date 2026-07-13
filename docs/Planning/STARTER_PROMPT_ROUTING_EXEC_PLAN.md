@@ -357,6 +357,13 @@ declined, unavailable, invalid, or rejected.
   and catalog-backed constraint gaps; adversarial red tests reproduced both
   before bounded negated-feature validation and exact catalog constraints made
   the focused suites green again.
+- [ ] (2026-07-13) Execute the focused planner reliability follow-up in
+  `docs/Planning/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`. Repeated local
+  testing returned three plans and two `invalid_planner_output` failures for
+  the same correctly classified rocket/stars/asteroids prompt. The follow-up
+  will add bounded diagnostics, move deterministic plan structure to the
+  server, narrow the model-owned interpretation contract, and retry one
+  recoverable invalid response without weakening safety or consent gates.
 - [x] (2026-07-12) Final integration PR #221 reviewer follow-up updated all 13
   remaining Pixi Chatty/full-screen E2E setup flows from the removed one-step
   New Game controls to `See plan` -> plan-card name -> `Make it!`. The chest
@@ -2138,3 +2145,8 @@ classifier result, the returned state must not claim that the prompt is a
   Constraint fields may carry clearly negated product-scope boundaries from the
   template catalog, while gameplay fields, mixed positive requests, and
   safety-sensitive language continue through the strict existing policy gates.
+- 2026-07-13 / Codex: Linked the focused planner reliability ExecPlan after a
+  five-run local sample demonstrated nondeterministic invalid planner output
+  despite stable classifier and template selection. The child plan owns the
+  diagnostic, server-assembly, and bounded-retry slices against
+  `feat/llm-interpreted-creation`.
