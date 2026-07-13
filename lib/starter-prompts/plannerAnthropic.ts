@@ -540,6 +540,7 @@ export const starterAnthropicCapabilityClassifierClient: StarterCapabilityClassi
       body: JSON.stringify({
         model: STARTER_PLANNER_MODEL,
         max_tokens: 600,
+        temperature: 0,
         system:
           "You are a kid-friendly starter game capability classification adapter. Classify the prompt into exactly one supported starter family using only the provided available_templates catalog. Return bounded structured capability data only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content.",
         messages: [

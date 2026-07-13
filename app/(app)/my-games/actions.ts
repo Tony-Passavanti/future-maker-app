@@ -407,11 +407,17 @@ export async function prepareV1StarterPlanForUser(
     }
 
     const availableTemplateIds = availableStarterTemplateIds();
-    const classifierAttempt = await safeStarterCapabilityClassifierCall({
-      prompt: trimmedPrompt,
-      ageBand,
-      availableTemplateIds,
-    });
+    const classifierAttempt = await safeStarterCapabilityClassifierCall(
+      {
+        prompt: trimmedPrompt,
+        ageBand,
+        availableTemplateIds,
+      },
+      async () => {
+        const retryScopes = await activeScopesForChild(admin, activeChildId);
+        return retryScopes.has("ai_logging");
+      },
+    );
     const classifierResult = classifierAttempt.result;
     const supportedClassifierResult =
       classifierResult?.kind === "classification" &&
@@ -443,6 +449,8 @@ export async function prepareV1StarterPlanForUser(
               ? "classifier_unsupported"
               : "classifier_unavailable",
         responseDisposition: "unsupported",
+        attemptCount: classifierAttempt.attemptCount,
+        classifierAttemptCount: classifierAttempt.attemptCount,
       });
 
       return {
@@ -471,14 +479,17 @@ export async function prepareV1StarterPlanForUser(
       };
     }
 
-    const plannerAttempt = await safeStarterPlannerCall({
-      prompt: trimmedPrompt,
-      ageBand,
-      classification: supportedClassifierResult.classification,
-    }, async () => {
-      const retryScopes = await activeScopesForChild(admin, activeChildId);
-      return retryScopes.has("ai_logging");
-    });
+    const plannerAttempt = await safeStarterPlannerCall(
+      {
+        prompt: trimmedPrompt,
+        ageBand,
+        classification: supportedClassifierResult.classification,
+      },
+      async () => {
+        const retryScopes = await activeScopesForChild(admin, activeChildId);
+        return retryScopes.has("ai_logging");
+      },
+    );
     const plannerResult = plannerAttempt.result;
 
     if (plannerResult?.kind === "plan") {
@@ -502,6 +513,8 @@ export async function prepareV1StarterPlanForUser(
           reason: "planner_output_failed_safety_policy",
           responseDisposition: "unsupported",
           attemptCount: plannerAttempt.attemptCount,
+          classifierAttemptCount: classifierAttempt.attemptCount,
+          plannerAttemptCount: plannerAttempt.attemptCount,
         });
 
         return {
@@ -525,6 +538,8 @@ export async function prepareV1StarterPlanForUser(
         plan: plannerResult.plan,
         proposal: plannerResult.proposal,
         attemptCount: plannerAttempt.attemptCount,
+        classifierAttemptCount: classifierAttempt.attemptCount,
+        plannerAttemptCount: plannerAttempt.attemptCount,
       });
 
       return {
@@ -566,6 +581,8 @@ export async function prepareV1StarterPlanForUser(
           ? plannerResult.diagnostic
           : undefined,
       attemptCount: plannerAttempt.attemptCount,
+      classifierAttemptCount: classifierAttempt.attemptCount,
+      plannerAttemptCount: plannerAttempt.attemptCount,
     });
 
     if (
@@ -888,35 +905,59 @@ function recommendedGameNameForStarterPlan(plan: StarterPromptPlan): string {
   );
 }
 
-async function safeStarterCapabilityClassifierCall(input: {
-  prompt: string;
-  ageBand: StarterPromptAgeBand;
-  availableTemplateIds: string[];
-}): Promise<StarterCapabilityClassifierAttemptResult> {
-  try {
-    const result = await starterAnthropicCapabilityClassifierClient(input);
-    if (result.kind === "classification") {
-      const hasSupportedTemplate =
-        result.classification.supportLevel === "supported_now" &&
-        result.classification.recommendedTemplateId !== null;
+async function safeStarterCapabilityClassifierCall(
+  input: {
+    prompt: string;
+    ageBand: StarterPromptAgeBand;
+    availableTemplateIds: string[];
+  },
+  isRetryAuthorized: () => Promise<boolean>,
+): Promise<StarterCapabilityClassifierAttemptResult> {
+  for (let attemptCount = 1; attemptCount <= 2; attemptCount += 1) {
+    try {
+      const result = await starterAnthropicCapabilityClassifierClient(input);
+      if (result.kind === "classification") {
+        const hasSupportedTemplate =
+          result.classification.supportLevel === "supported_now" &&
+          result.classification.recommendedTemplateId !== null;
+        return {
+          routingStatus: hasSupportedTemplate
+            ? "attempted_plan_ready"
+            : "attempted_declined",
+          result,
+          attemptCount,
+        };
+      }
+
+      if (attemptCount === 1 && result.reason === "invalid_classifier_output") {
+        if (!(await isRetryAuthorized())) {
+          return {
+            routingStatus: "attempted_invalid_output",
+            result,
+            attemptCount,
+          };
+        }
+        continue;
+      }
+
       return {
-        routingStatus: hasSupportedTemplate
-          ? "attempted_plan_ready"
-          : "attempted_declined",
+        routingStatus:
+          result.reason === "invalid_classifier_output"
+            ? "attempted_invalid_output"
+            : "attempted_declined",
         result,
+        attemptCount,
+      };
+    } catch {
+      return {
+        routingStatus: "attempted_unavailable",
+        result: null,
+        attemptCount,
       };
     }
-
-    return {
-      routingStatus:
-        result.reason === "invalid_classifier_output"
-          ? "attempted_invalid_output"
-          : "attempted_declined",
-      result,
-    };
-  } catch {
-    return { routingStatus: "attempted_unavailable", result: null };
   }
+
+  throw new Error("Starter classifier retry loop exhausted unexpectedly.");
 }
 
 async function safeStarterPlannerCall(
@@ -995,18 +1036,22 @@ type StarterCapabilityClassifierAttemptResult =
         StarterCapabilityClassifierResult,
         { kind: "classification" }
       >;
+      attemptCount: number;
     }
   | {
       routingStatus: "attempted_declined";
       result: StarterCapabilityClassifierResult;
+      attemptCount: number;
     }
   | {
       routingStatus: "attempted_invalid_output";
       result: Extract<StarterCapabilityClassifierResult, { kind: "decline" }>;
+      attemptCount: number;
     }
   | {
       routingStatus: "attempted_unavailable";
       result: null;
+      attemptCount: number;
     };
 
 function starterClassificationFromPlan(
@@ -1116,6 +1161,8 @@ async function logStarterPlannerInteraction(
     proposal,
     diagnostic,
     attemptCount,
+    classifierAttemptCount,
+    plannerAttemptCount,
   }: {
     activeChildId: string;
     prompt: string;
@@ -1129,6 +1176,8 @@ async function logStarterPlannerInteraction(
     proposal?: StarterPlannerProposal;
     diagnostic?: StarterPlannerInvalidOutputDiagnostic;
     attemptCount?: number;
+    classifierAttemptCount?: number;
+    plannerAttemptCount?: number;
   },
 ): Promise<void> {
   const activeScopes = await activeScopesForChild(admin, activeChildId);
@@ -1165,6 +1214,12 @@ async function logStarterPlannerInteraction(
   }
   if (attemptCount !== undefined) {
     starterPlannerPayload.attempt_count = attemptCount;
+  }
+  if (classifierAttemptCount !== undefined) {
+    starterPlannerPayload.classifier_attempt_count = classifierAttemptCount;
+  }
+  if (plannerAttemptCount !== undefined) {
+    starterPlannerPayload.planner_attempt_count = plannerAttemptCount;
   }
 
   const payload: Record<string, unknown> = {

@@ -73,6 +73,25 @@ new playable game.
       are not retried. Focused planner/action/action-state suites
       passed with 59 tests; `npm run verify` passed with 65 files / 645 tests,
       lint, and typecheck.
+- [x] (2026-07-13) R3's local and GitHub review loops completed. The GitHub
+      reviewer found that consent needed to be rechecked immediately before a
+      planner retry; a red action test reproduced the leak window, the retry
+      now requires fresh `ai_logging` authorization, and the follow-up passed
+      with 60 focused tests and 65 files / 646 tests in `npm run verify`.
+- [x] (2026-07-13) The first post-R3 live confidence attempt failed before the
+      planner. Its consent-gated event recorded `invalid_classifier_output`,
+      disproving the earlier assumption that classifier output was stable.
+- [x] (2026-07-13) Slice R4 implemented one retry for
+      `invalid_classifier_output`, a fresh `ai_logging` consent check before
+      retry, temperature-zero classifier requests, bounded terminal attempt
+      metadata, and single-attempt behavior for valid unsupported results and
+      unavailable calls. The first red action test returned neutral retry
+      guidance after one malformed response. Review-driven telemetry and
+      explicit-decline coverage brought the focused adapter/action suites to 61
+      passing tests. The first full verification run hit an unrelated
+      image-preview integration timeout, that exact test passed on focused
+      retry, and the final complete rerun passed 65 files / 649 tests, lint, and
+      typecheck.
 - [ ] Run focused tests, `npm run verify`, local code review, and the GitHub
       reviewer/check loop for each non-documentation slice.
 - [ ] Complete the repeated live-prompt confidence run and create one game from
@@ -86,7 +105,7 @@ new playable game.
 
 ## Parallelization Plan
 
-This initiative is intentionally serial. All three slices modify
+This initiative is intentionally serial. All four slices modify
 `lib/starter-prompts/plannerAnthropic.ts` and its contract with
 `app/(app)/my-games/actions.ts`. Running them in parallel would create merge
 conflicts and could let the retry slice encode assumptions from the old planner
@@ -148,7 +167,25 @@ contract. Each slice starts only after the previous slice has merged into
   tests, then `npm run verify` and the repeated live-prompt confidence run.
   Working-features update: owns the combined post-merge update.
 
-After R3 merges, update the existing PR from
+- Slice R4: retry malformed classifier output once.
+  Status: serial.
+  Depends on: R3 merged and the post-R3 live failure captured.
+  Parallel with: none.
+  Slice branch: `fix/starter-classifier-retry`.
+  Target base and PR base: `feat/llm-interpreted-creation`.
+  Owns: classifier request configuration, classifier retry orchestration,
+  focused adapter/action tests, `docs/product/working-features.md`, this
+  ExecPlan, and the parent starter-routing ExecPlan.
+  Avoids: retrying valid unsupported classifications, safety decisions,
+  transport failures, missing or revoked consent, new semantic regex routing,
+  new templates, migrations, auth changes, and UI redesign.
+  Shared-risk locks: consent-gated classifier dispatch and AI routing telemetry.
+  Dev-server port: 3000 for final local verification.
+  Validation: focused adapter and action tests, `npm run verify`, then the
+  repeated live-prompt confidence run.
+  Working-features update: extends the R3 reliability description.
+
+After R4 merges, update the existing PR from
 `feat/llm-interpreted-creation` to `main`. Run required GitHub checks and the
 GitHub reviewer cycle after the latest push. Resolve or respond to findings and
 leave that final PR unmerged. Only Tony may approve merging the integration
@@ -200,6 +237,13 @@ branch into `main`.
   classifier-family primary-category mapping and keep the other catalog
   categories as secondary facets.
 
+- Observation: after R3, the first live confidence attempt failed in the
+  classifier rather than the planner.
+  Evidence: the bounded local event at `2026-07-13T13:08:35.703Z` recorded
+  `status: invalid_output`, `reason: invalid_classifier_output`, and no planner
+  diagnostic or attempt count. The UI showed the generic interpretation retry
+  message and no plan card.
+
 ## Decision Log
 
 - Decision: keep the structured classifier as the authority for support level,
@@ -245,6 +289,15 @@ branch into `main`.
   and post-planner safety failures keep their existing fail-closed behavior.
   Date/Author: 2026-07-13 / Codex.
 
+- Decision: permit one classifier retry only when the first result is
+  `invalid_classifier_output` and fresh `ai_logging` consent remains active.
+  Rationale: the live event proves structured classifier output has the same
+  transient format risk as planner output. A bounded retry addresses that risk
+  without changing the classifier's product authority or retrying a valid
+  unsupported classification, transport error, safety decision, or revoked
+  consent.
+  Date/Author: 2026-07-13 / Codex.
+
 - Decision: do not add a generic deterministic game fallback in this plan.
   Rationale: silently replacing a requested rocket/stars/asteroids game with
   generic labels would hide planner failure and could misrepresent what will be
@@ -261,12 +314,13 @@ branch into `main`.
 ## Outcomes & Retrospective
 
 Outcome as of July 13, 2026: R1 made invalid planner output diagnosable, R2
-removed the primary structural instability, and R3 added one bounded retry plus
-truthful temporary-error exhaustion. The classifier is now the sole authority
+removed the primary structural instability, R3 added one bounded planner retry
+plus truthful temporary-error exhaustion, and R4 added one consent-gated
+classifier-format retry. The classifier is now the sole authority
 for support and template selection. The second model call cannot author or vary
 template ID, categories, capabilities, constraints, prompt, age, or policy
 arrays; the server reconstructs and validates those fields. The repeated
-live-run acceptance criterion remains outstanding.
+live-run acceptance criterion remains outstanding after R4.
 
 ## Context and Orientation
 
@@ -275,23 +329,23 @@ The New Game flow starts in `app/(app)/my-games/actions.ts`. The function
 When that path safely misses and AI logging consent exists, it calls the live
 structured classifier. A supported classifier result supplies a family and an
 available template ID. The action then calls `safeStarterPlannerCall` with the
-prompt, age band, and only that selected template ID.
+prompt, age band, and validated classification. Both structured calls permit
+one bounded invalid-output retry only after fresh `ai_logging` authorization.
 
 `lib/starter-prompts/plannerAnthropic.ts` contains both Anthropic adapters. The
 classifier tool returns a `StarterCapabilityClassification`. The planner tool
-currently returns four large fields: a complete `StarterPromptPlan`, another
-capability classification, a child-facing summary, and a proposal. A proposal
-contains a recommended game name and optional palette and entity-label
-customizations.
+returns only a bounded interpretation, a child-facing summary, and a proposal.
+The interpretation contains theme, player role, environment, objective, and
+requested assets. A proposal contains a recommended game name and optional
+palette and entity-label customizations.
 
-`resultFromToolInput` validates the complete model response. It invokes
+`resultFromToolInput` validates the model-owned interpretation, summary, and
+proposal. It then assembles the complete `StarterPromptPlan` from the request,
+validated classifier result, and trusted template catalog before invoking
 `validateStarterPromptPlan` from
-`lib/starter-prompts/plannerContract.ts`,
-`validateStarterCapabilityClassification` from
-`lib/starter-prompts/starterCapabilityClassifier.ts`, and
-`validateStarterPlannerProposal`. It then applies exact prompt, age, template,
-support-level, and length checks. Any failure becomes
-`invalid_planner_output`.
+`lib/starter-prompts/plannerContract.ts`. Any bounded contract failure becomes
+`invalid_planner_output`; the model cannot vary source prompt, age, template,
+categories, capabilities, mechanics, constraints, or policy arrays.
 
 `lib/starter-prompts/templateCatalog.ts` is the trusted catalog of templates.
 Each available template defines category IDs, capability IDs, supported ages, a
@@ -439,6 +493,35 @@ R3 is complete when retry tests prove the exact attempt policy, safety failures
 remain single-attempt and fail closed, focused tests and `npm run verify` pass,
 and the local confidence run succeeds.
 
+### Milestone R4: retry malformed classifier output once
+
+After R3 merges, create `fix/starter-classifier-retry`. The first failing
+action test is `retries one invalid classifier response before preparing the
+starter plan`. Mock only the Anthropic network boundary: return one structurally
+invalid classifier tool payload, then a valid supported classification, then a
+valid narrow planner payload. The current action should stop after the first
+classifier response; after implementation it must make two classifier requests,
+one planner request, and return the catch/avoid plan card.
+
+Update `safeStarterCapabilityClassifierCall` to allow at most two classifier
+attempts. Retry only `invalid_classifier_output`. Require a fresh
+`ai_logging` consent check immediately before the retry and preserve truthful
+attempted-invalid telemetry if authorization is absent. Do not retry a valid
+unsupported classification, an explicit classifier decline, transport
+unavailability, or any safety result. Record the final bounded attempt count in
+the existing consent-gated starter metadata.
+
+Set the Anthropic classifier request temperature to zero while preserving
+forced tool use and strict schema validation. Add companion tests proving two
+invalid payloads stop after two classifier requests, valid unsupported output
+and transport failure remain single-attempt, and consent revocation prevents
+the second request.
+
+Update working-features and both starter-routing plans with the final behavior
+and evidence. R4 is complete when focused tests, `npm run verify`, local code
+review, the GitHub reviewer loop, ten consecutive live plan-card attempts, and
+one created rocket/star/asteroid catch-avoid game all succeed.
+
 ## Concrete Steps
 
 Run all commands from:
@@ -459,7 +542,7 @@ prior slice merges:
     git pull --ff-only origin feat/llm-interpreted-creation
     git switch -c fix/starter-planner-diagnostics
 
-Use the equivalent R2 and R3 branch name for later slices. Do not discard the
+Use the equivalent R2, R3, and R4 branch name for later slices. Do not discard the
 untracked local findings document or any unrelated user changes.
 
 For R1, run the new failing test first and capture the failure:
@@ -480,6 +563,11 @@ For R3, run:
     npm test -- "app/(app)/my-games/actions.unit.test.ts"
     npm test -- "app/(app)/my-games/starterActionState.test.ts"
 
+For R4, run:
+
+    npm test -- lib/starter-prompts/plannerAnthropic.test.ts
+    npm test -- "app/(app)/my-games/actions.unit.test.ts"
+
 If a red test fails for a reason other than the stated missing behavior, stop
 and update this plan before production edits. After each green/refactor cycle,
 run:
@@ -499,6 +587,7 @@ Conventional Commit subject:
     fix: expose bounded planner validation diagnostics
     fix: build starter plans from planner customizations
     fix: retry invalid starter planner output
+    fix: retry invalid starter classifier output
 
 Push each slice, open a PR targeting `feat/llm-interpreted-creation`, complete
 required GitHub checks and reviewer polling, resolve findings, and squash-merge
