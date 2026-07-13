@@ -331,8 +331,7 @@ describe("starterAnthropicPlannerClient", () => {
                 name: STARTER_PLANNER_TOOL_NAME,
                 input: {
                   plan: fakeResult.plan,
-                  capabilityClassification:
-                    fakeResult.capabilityClassification,
+                  capabilityClassification: fakeResult.capabilityClassification,
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: fakeResult.proposal,
                 },
@@ -397,8 +396,7 @@ describe("starterAnthropicPlannerClient", () => {
                 name: STARTER_PLANNER_TOOL_NAME,
                 input: {
                   plan: fakeResult.plan,
-                  capabilityClassification:
-                    fakeResult.capabilityClassification,
+                  capabilityClassification: fakeResult.capabilityClassification,
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: {
                     ...fakeResult.proposal,
@@ -416,7 +414,92 @@ describe("starterAnthropicPlannerClient", () => {
     await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
+      diagnostic: {
+        stage: "proposal_contract",
+        codes: ["invalid_proposal"],
+        paths: ["recommendedGameName"],
+      },
     });
+  });
+
+  it("reports maximum-token truncation before validating a partial tool payload", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            stop_reason: "max_tokens",
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {},
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+      kind: "decline",
+      reason: "invalid_planner_output",
+      diagnostic: {
+        stage: "max_tokens",
+        codes: ["max_tokens"],
+        paths: [],
+      },
+    });
+  });
+
+  it("does not expose model-supplied property names in diagnostics", async () => {
+    const fakeResult = await fakeStarterPlannerClient(plannerInput);
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to produce a plan.");
+    }
+    const modelSuppliedProperty = "raw child text must not be logged";
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  plan: {
+                    ...fakeResult.plan,
+                    [modelSuppliedProperty]: true,
+                  },
+                  capabilityClassification:
+                    fakeResult.capabilityClassification,
+                  childFacingSummary: fakeResult.childFacingSummary,
+                  proposal: fakeResult.proposal,
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const result = await starterAnthropicPlannerClient(plannerInput);
+
+    expect(result).toEqual({
+      kind: "decline",
+      reason: "invalid_planner_output",
+      diagnostic: {
+        stage: "plan_contract",
+        codes: ["arbitrary-code-operation"],
+        paths: ["$unknown"],
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain(modelSuppliedProperty);
   });
 
   it("declines planner payloads without structured capability classification", async () => {
@@ -450,6 +533,11 @@ describe("starterAnthropicPlannerClient", () => {
     await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
+      diagnostic: {
+        stage: "classification_contract",
+        codes: ["missing_field"],
+        paths: ["classification"],
+      },
     });
   });
 
@@ -473,8 +561,7 @@ describe("starterAnthropicPlannerClient", () => {
                     ...fakeResult.plan,
                     childFacingSummary: "x".repeat(281),
                   },
-                  capabilityClassification:
-                    fakeResult.capabilityClassification,
+                  capabilityClassification: fakeResult.capabilityClassification,
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: fakeResult.proposal,
                 },
@@ -489,6 +576,11 @@ describe("starterAnthropicPlannerClient", () => {
     await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
+      diagnostic: {
+        stage: "bounds",
+        codes: ["out_of_bounds"],
+        paths: ["plan.childFacingSummary"],
+      },
     });
   });
 
@@ -512,8 +604,7 @@ describe("starterAnthropicPlannerClient", () => {
                     ...fakeResult.plan,
                     childFacingSummary: `${fakeResult.plan.childFacingSummary}${" ".repeat(281)}`,
                   },
-                  capabilityClassification:
-                    fakeResult.capabilityClassification,
+                  capabilityClassification: fakeResult.capabilityClassification,
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: fakeResult.proposal,
                 },
@@ -528,6 +619,11 @@ describe("starterAnthropicPlannerClient", () => {
     await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
+      diagnostic: {
+        stage: "bounds",
+        codes: ["out_of_bounds"],
+        paths: ["plan.childFacingSummary"],
+      },
     });
   });
 
@@ -541,6 +637,11 @@ describe("starterAnthropicPlannerClient", () => {
     await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
+      diagnostic: {
+        stage: "response_json",
+        codes: ["invalid_json"],
+        paths: [],
+      },
     });
   });
 });
