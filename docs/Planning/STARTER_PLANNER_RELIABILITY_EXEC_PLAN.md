@@ -62,14 +62,24 @@ new playable game.
       65 files / 642 tests followed by lint and typecheck after two unrelated
       local Supabase seed requests transiently returned upstream-server errors;
       each affected focused suite passed before the full rerun passed.
-- [ ] Slice R3: retry one recoverable invalid planner response and surface a
-      temporary error rather than a product constraint if both attempts fail.
+- [x] (2026-07-13) Slice R3 implemented exactly one retry for bounded
+      recoverable planner-output stages. Red action tests first showed one
+      invalid interpretation returned classifier-grounded constraints instead
+      of retrying, then showed two invalid responses still returned that same
+      misleading classification. After implementation, a valid second response
+      returns the plan card, two failures return the existing generic temporary
+      error, final bounded diagnostics record `attempt_count: 2`, and explicit
+      declines, transport unavailability, missing consent, and safety rejection
+      are not retried. Focused planner/action/action-state suites
+      passed with 59 tests; `npm run verify` passed with 65 files / 645 tests,
+      lint, and typecheck.
 - [ ] Run focused tests, `npm run verify`, local code review, and the GitHub
       reviewer/check loop for each non-documentation slice.
 - [ ] Complete the repeated live-prompt confidence run and create one game from
       the resulting plan.
-- [ ] Update `docs/product/working-features.md`, this plan, and the parent
-      starter-routing plan with the final post-merge behavior.
+- [x] (2026-07-13) Updated `docs/product/working-features.md`, this plan, and
+      the parent starter-routing plan with server-owned assembly, bounded retry,
+      and truthful terminal behavior. Final live-run evidence remains pending.
 - [ ] Update the existing integration PR from
       `feat/llm-interpreted-creation` to `main`, complete its reviewer/check loop,
       and leave it unmerged for Tony.
@@ -250,12 +260,13 @@ branch into `main`.
 
 ## Outcomes & Retrospective
 
-Outcome as of July 13, 2026: R1 made invalid planner output diagnosable and R2
-removed the primary structural instability. The classifier is now the sole
-authority for support and template selection. The second model call cannot
-author or vary template ID, categories, capabilities, constraints, prompt, age,
-or policy arrays; the server reconstructs and validates those fields. R3 retry
-semantics and the repeated live-run acceptance criterion remain outstanding.
+Outcome as of July 13, 2026: R1 made invalid planner output diagnosable, R2
+removed the primary structural instability, and R3 added one bounded retry plus
+truthful temporary-error exhaustion. The classifier is now the sole authority
+for support and template selection. The second model call cannot author or vary
+template ID, categories, capabilities, constraints, prompt, age, or policy
+arrays; the server reconstructs and validates those fields. The repeated
+live-run acceptance criterion remains outstanding.
 
 ## Context and Orientation
 
@@ -657,3 +668,6 @@ library.
   classifier-family primary categories authoritative while requiring that the
   selected primary category still belong to the selected template's catalog
   categories.
+- 2026-07-13 / Codex: Recorded R3 red/green evidence for one recoverable retry,
+  generic temporary failure after two invalid responses, bounded attempt
+  logging, and single-attempt decline, unavailable, consent, and safety paths.

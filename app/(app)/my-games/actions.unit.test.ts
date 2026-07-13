@@ -195,7 +195,9 @@ describe("createV1ProjectFromStarter action", () => {
     ...toolUses: { toolName: string; input: unknown }[]
   ) {
     let index = 0;
-    const fetchSpy = vi.fn(async () => {
+    const fetchSpy = vi.fn(async (_url: string, _init?: RequestInit) => {
+      void _url;
+      void _init;
       const toolUse = toolUses[index] ?? toolUses[toolUses.length - 1];
       index += 1;
 
@@ -654,6 +656,140 @@ describe("createV1ProjectFromStarter action", () => {
     );
   });
 
+  test("retries one recoverable invalid planner response before returning the starter plan", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const prompt =
+      "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
+    const { fakeStarterPlannerClient } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
+    const fakeResult = await fakeStarterPlannerClient({
+      prompt,
+      ageBand: "11-13",
+      availableTemplateIds: ["pixi-catch-avoid-arcade"],
+    });
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to return a plan.");
+    }
+    const fetchSpy = stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: liveRocketCatchAvoidClassification(),
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {},
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          plan: fakeResult.plan,
+          childFacingSummary: fakeResult.childFacingSummary,
+          proposal: fakeResult.proposal,
+        },
+      },
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "plan_ready",
+      message: null,
+      classification: null,
+      plan: expect.objectContaining({
+        classification: expect.objectContaining({
+          templateId: "pixi-catch-avoid-arcade",
+        }),
+        origin: "ai",
+        recommendedGameName: "Rocket Star Catch",
+        starterPrompt: prompt,
+        token: expect.any(String),
+      }),
+      submissionId: 1,
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(
+      fetchSpy.mock.calls.map(([, init]) => {
+        if (!init) throw new Error("Expected Anthropic request options.");
+        const request = JSON.parse(String((init as RequestInit).body));
+        return request.tool_choice.name;
+      }),
+    ).toEqual([
+      STARTER_CLASSIFIER_TOOL_NAME,
+      STARTER_PLANNER_TOOL_NAME,
+      STARTER_PLANNER_TOOL_NAME,
+    ]);
+  });
+
+  test("returns a temporary error after two recoverable planner failures", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const rpc = vi.fn(async (name: string) => {
+      if (name !== "log_ai_interaction_event") {
+        throw new Error(`Unexpected rpc: ${name}`);
+      }
+      return { data: "event-1", error: null };
+    });
+    mocks.createAdminClient.mockReturnValueOnce(
+      starterPlannerAdminClient({ rpc }),
+    );
+    const fetchSpy = stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: liveRocketCatchAvoidClassification(),
+      },
+      { toolName: STARTER_PLANNER_TOOL_NAME, input: {} },
+      { toolName: STARTER_PLANNER_TOOL_NAME, input: {} },
+    );
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "error",
+      message: "Game creation is temporarily unavailable. Please try again.",
+      classification: null,
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(rpc).toHaveBeenCalledWith(
+      "log_ai_interaction_event",
+      expect.objectContaining({
+        p_payload: expect.objectContaining({
+          starter_planner: expect.objectContaining({
+            status: "invalid_output",
+            routing_status: "attempted_invalid_output",
+            reason: "invalid_planner_output",
+            validation_stage: "interpretation_contract",
+            validation_codes: ["invalid_interpretation"],
+            validation_paths: ["interpretation"],
+            attempt_count: 2,
+          }),
+        }),
+      }),
+    );
+    errorSpy.mockRestore();
+  });
+
   test("returns classifier-grounded retry guidance when the planner declines after the rocket ship classifier selects catch-avoid", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
@@ -662,45 +798,42 @@ describe("createV1ProjectFromStarter action", () => {
 
     const prompt =
       "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_url, init) => {
-        const request = JSON.parse(String((init as RequestInit).body));
+    const fetchSpy = vi.fn(async (_url, init) => {
+      const request = JSON.parse(String((init as RequestInit).body));
 
-        if (request.tool_choice.type === "tool") {
-          return anthropicToolResponse({
-            toolName: STARTER_CLASSIFIER_TOOL_NAME,
-            input: {
-              supportLevel: "supported_now",
-              starterFamily: "collection-avoidance-arcade",
-              requiredCapabilities: [
-                "avoidance",
-                "bounded-single-scene",
-                "collection",
-                "falling-objects",
-                "top-down-movement",
-              ],
-              unsupportedCapabilities: [],
-              recommendedTemplateId: "pixi-catch-avoid-arcade",
-              normalizedStarterGoal:
-                "Rocket catches stars and dodges asteroids.",
-            },
-          });
-        }
-
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "text",
-                text: "I cannot prepare that starter plan.",
-              },
+      if (request.tool_choice.name === STARTER_CLASSIFIER_TOOL_NAME) {
+        return anthropicToolResponse({
+          toolName: STARTER_CLASSIFIER_TOOL_NAME,
+          input: {
+            supportLevel: "supported_now",
+            starterFamily: "collection-avoidance-arcade",
+            requiredCapabilities: [
+              "avoidance",
+              "bounded-single-scene",
+              "collection",
+              "falling-objects",
+              "top-down-movement",
             ],
-          }),
-          { status: 200 },
-        );
-      }),
-    );
+            unsupportedCapabilities: [],
+            recommendedTemplateId: "pixi-catch-avoid-arcade",
+            normalizedStarterGoal: "Rocket catches stars and dodges asteroids.",
+          },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({
+          content: [
+            {
+              type: "text",
+              text: "I cannot prepare that starter plan.",
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchSpy);
 
     const { createV1ProjectFromStarter } = await import("./actions");
     const formData = new FormData();
@@ -723,6 +856,47 @@ describe("createV1ProjectFromStarter action", () => {
       plan: null,
       submissionId: 1,
     });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  test("does not retry an unavailable planner request", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(async (_url, init) => {
+      const request = JSON.parse(String((init as RequestInit).body));
+      if (request.tool_choice.name === STARTER_CLASSIFIER_TOOL_NAME) {
+        return anthropicToolResponse({
+          toolName: STARTER_CLASSIFIER_TOOL_NAME,
+          input: liveRocketCatchAvoidClassification(),
+        });
+      }
+      throw new Error("Anthropic planner unavailable");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        templateId: "pixi-catch-avoid-arcade",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
   test("does not show deterministic top-down fallback after invalid classifier output", async () => {
@@ -732,7 +906,7 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
     const prompt =
       "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
-    stubAnthropicToolSequence({
+    const fetchSpy = stubAnthropicToolSequence({
       toolName: STARTER_CLASSIFIER_TOOL_NAME,
       input: {
         ...liveRocketCatchAvoidClassification(),
@@ -760,6 +934,7 @@ describe("createV1ProjectFromStarter action", () => {
       plan: null,
       submissionId: 1,
     });
+    expect(fetchSpy).toHaveBeenCalledOnce();
   });
 
   test("uses the classifier family category for top-down-adventure retry guidance", async () => {
@@ -770,13 +945,13 @@ describe("createV1ProjectFromStarter action", () => {
 
     const prompt =
       "a game where a robot dog rescues lost socks in a laundry castle";
-    stubAnthropicToolSequence(
+    const fetchSpy = stubAnthropicToolSequence(
       {
         toolName: STARTER_CLASSIFIER_TOOL_NAME,
         input: supportedTopDownClassification(),
       },
       {
-        toolName: STARTER_PLANNER_TOOL_NAME,
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
         input: {},
       },
     );
@@ -800,6 +975,7 @@ describe("createV1ProjectFromStarter action", () => {
       plan: null,
       submissionId: 1,
     });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
   test("logs an accepted starter planner interaction when returning an AI-origin plan card", async () => {
@@ -1487,7 +1663,7 @@ describe("createV1ProjectFromStarter action", () => {
       }),
     ).resolves.toMatchObject({
       ok: false,
-      reason: "needs_new_prompt",
+      reason: "server_error",
       aiRoutingStatus: "attempted_invalid_output",
     });
     expect(rpc).toHaveBeenCalledWith(
@@ -1502,7 +1678,7 @@ describe("createV1ProjectFromStarter action", () => {
             validation_stage: "interpretation_contract",
             validation_codes: ["invalid_interpretation"],
             validation_paths: ["interpretation.$unknown"],
-            attempt_count: 1,
+            attempt_count: 2,
           }),
         }),
       }),
@@ -1568,7 +1744,7 @@ describe("createV1ProjectFromStarter action", () => {
     if (fakeResult.kind !== "plan") {
       throw new Error("Expected fake planner to return a plan.");
     }
-    stubAnthropicToolSequence(
+    const fetchSpy = stubAnthropicToolSequence(
       {
         toolName: STARTER_CLASSIFIER_TOOL_NAME,
         input: fakeResult.capabilityClassification,
@@ -1611,6 +1787,7 @@ describe("createV1ProjectFromStarter action", () => {
       plan: null,
       submissionId: 1,
     });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(rpc).toHaveBeenCalledWith(
       "log_ai_interaction_event",
       expect.objectContaining({

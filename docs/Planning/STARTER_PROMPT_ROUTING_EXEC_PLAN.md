@@ -364,6 +364,13 @@ declined, unavailable, invalid, or rejected.
   will add bounded diagnostics, move deterministic plan structure to the
   server, narrow the model-owned interpretation contract, and retry one
   recoverable invalid response without weakening safety or consent gates.
+- [x] (2026-07-13) Reliability slices R1-R3 implemented bounded validation
+  diagnostics, server-owned catalog-backed plan assembly from a narrow
+  interpretation response, temperature-zero forced tool use, one recoverable
+  planner retry, and a generic temporary error after retry exhaustion. Focused
+  R3 suites passed with 59 tests and `npm run verify` passed with 65 files / 645
+  tests, lint, and typecheck. The ten-run local confidence check and one created
+  game remain before the reliability follow-up can be marked complete.
 - [x] (2026-07-12) Final integration PR #221 reviewer follow-up updated all 13
   remaining Pixi Chatty/full-screen E2E setup flows from the removed one-step
   New Game controls to `See plan` -> plan-card name -> `Make it!`. The chest
