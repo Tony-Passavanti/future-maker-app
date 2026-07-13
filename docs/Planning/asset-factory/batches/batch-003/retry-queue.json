@@ -1,0 +1,188 @@
+{
+  "batchId": "batch-003",
+  "updatedAt": "2026-07-13T13:13:00.000Z",
+  "items": [
+    {
+      "retryWorkItemId": "retry-batch-003-sun-sail-catcher-01-01",
+      "assetId": "sun-sail-catcher-01",
+      "owningAgent": "character-production",
+      "status": "accepted-after-retry",
+      "retryAttempt": 1,
+      "sourceQaResult": {
+        "reviewedAt": "2026-07-13T12:50:00.000Z",
+        "status": "needs-retry",
+        "findings": [
+          "Initial non-idle frames changed the canonical object's scale, silhouette, and proportions."
+        ]
+      },
+      "instructions": [
+        "Regenerate the three non-idle frames from the canonical idle reference.",
+        "Preserve the identity lock and keep subject scale and placement constant across equal cells."
+      ],
+      "requiredGates": [
+        "Every manifest-required file exists and is nonzero.",
+        "The retried asset passes visual, identity, provenance, credential-boundary, and manifest QA.",
+        "The retried asset returns through normalization and QA before acceptance."
+      ],
+      "createdAt": "2026-07-13T12:50:00.000Z",
+      "startedAt": "2026-07-13T12:52:00.000Z",
+      "completedAt": "2026-07-13T13:13:00.000Z",
+      "outcome": {
+        "status": "accepted-after-retry",
+        "generationRequestId": "exec-78e597c9-2cf5-4c41-83db-6ac9da01cf17"
+      }
+    },
+    {
+      "retryWorkItemId": "retry-batch-003-petal-catcher-cart-01-01",
+      "assetId": "petal-catcher-cart-01",
+      "owningAgent": "character-production",
+      "status": "accepted-after-retry",
+      "retryAttempt": 1,
+      "sourceQaResult": {
+        "reviewedAt": "2026-07-13T12:50:00.000Z",
+        "status": "needs-retry",
+        "findings": [
+          "Initial non-idle frames drifted in scale and cart proportions from the canonical idle frame."
+        ]
+      },
+      "instructions": [
+        "Regenerate the three non-idle frames from the canonical idle reference.",
+        "Preserve the flower cart identity lock and fixed cell scale."
+      ],
+      "requiredGates": [
+        "Every manifest-required file exists and is nonzero.",
+        "The retried asset passes visual, identity, provenance, credential-boundary, and manifest QA.",
+        "The retried asset returns through normalization and QA before acceptance."
+      ],
+      "createdAt": "2026-07-13T12:50:00.000Z",
+      "startedAt": "2026-07-13T12:52:00.000Z",
+      "completedAt": "2026-07-13T13:13:00.000Z",
+      "outcome": {
+        "status": "accepted-after-retry",
+        "generationRequestId": "exec-bc3c61e6-0e59-49a8-a2e6-43e696775c67"
+      }
+    },
+    {
+      "retryWorkItemId": "retry-batch-003-recycler-rover-01-01",
+      "assetId": "recycler-rover-01",
+      "owningAgent": "character-production",
+      "status": "accepted-after-retry",
+      "retryAttempt": 1,
+      "sourceQaResult": {
+        "reviewedAt": "2026-07-13T12:50:00.000Z",
+        "status": "needs-retry",
+        "findings": [
+          "Initial non-idle frames changed the rover scale and silhouette relative to the canonical idle frame."
+        ]
+      },
+      "instructions": [
+        "Regenerate the three non-idle frames from the canonical idle reference.",
+        "Preserve the rover identity lock and fixed cell scale."
+      ],
+      "requiredGates": [
+        "Every manifest-required file exists and is nonzero.",
+        "The retried asset passes visual, identity, provenance, credential-boundary, and manifest QA.",
+        "The retried asset returns through normalization and QA before acceptance."
+      ],
+      "createdAt": "2026-07-13T12:50:00.000Z",
+      "startedAt": "2026-07-13T12:52:00.000Z",
+      "completedAt": "2026-07-13T13:13:00.000Z",
+      "outcome": {
+        "status": "accepted-after-retry",
+        "generationRequestId": "exec-76f74874-ef46-48e6-a8bf-dd89ff3c3432"
+      }
+    },
+    {
+      "retryWorkItemId": "retry-batch-003-crystal-cup-catcher-01-01",
+      "assetId": "crystal-cup-catcher-01",
+      "owningAgent": "character-production",
+      "status": "accepted-after-retry",
+      "retryAttempt": 1,
+      "sourceQaResult": {
+        "reviewedAt": "2026-07-13T13:10:00.000Z",
+        "status": "needs-retry",
+        "findings": [
+          "Initial non-idle frames exceeded the identity lock's scale tolerance and changed the cup body profile."
+        ]
+      },
+      "instructions": [
+        "Regenerate the three non-idle frames from the canonical idle reference.",
+        "Preserve the crystal cup identity lock and fixed cell scale within the 10% tolerance."
+      ],
+      "requiredGates": [
+        "Every manifest-required file exists and is nonzero.",
+        "The retried asset passes visual, identity, provenance, credential-boundary, and manifest QA.",
+        "The retried asset returns through normalization and QA before acceptance."
+      ],
+      "createdAt": "2026-07-13T13:10:00.000Z",
+      "startedAt": "2026-07-13T13:11:00.000Z",
+      "completedAt": "2026-07-13T13:13:00.000Z",
+      "outcome": {
+        "status": "accepted-after-retry",
+        "generationRequestId": "exec-40eddd85-deaf-4672-b578-960faea2630b"
+      }
+    },
+    {
+      "retryWorkItemId": "retry-batch-003-storm-puff-01-01",
+      "assetId": "storm-puff-01",
+      "owningAgent": "prop-production",
+      "status": "accepted-after-retry",
+      "retryAttempt": 1,
+      "sourceQaResult": {
+        "reviewedAt": "2026-07-13T12:50:00.000Z",
+        "status": "needs-retry",
+        "findings": [
+          "The initial storm puff included an unrequested large lightning-bolt form."
+        ]
+      },
+      "instructions": [
+        "Regenerate a compact storm-cloud puff without a detached or hanging lightning bolt."
+      ],
+      "requiredGates": [
+        "Every manifest-required file exists and is nonzero.",
+        "The retried asset passes visual, identity, provenance, credential-boundary, and manifest QA.",
+        "The retried asset returns through normalization and QA before acceptance."
+      ],
+      "createdAt": "2026-07-13T12:50:00.000Z",
+      "startedAt": "2026-07-13T12:52:00.000Z",
+      "completedAt": "2026-07-13T13:13:00.000Z",
+      "outcome": {
+        "status": "accepted-after-retry",
+        "generationRequestId": "exec-924bc119-3761-4d5c-8b93-60ee211bc06b"
+      }
+    },
+    {
+      "retryWorkItemId": "retry-batch-003-leaf-swirl-catch-effect-01-01",
+      "assetId": "leaf-swirl-catch-effect-01",
+      "owningAgent": "prop-production",
+      "status": "accepted-after-retry",
+      "retryAttempt": 1,
+      "sourceQaResult": {
+        "reviewedAt": "2026-07-13T12:50:00.000Z",
+        "status": "needs-retry",
+        "findings": [
+          "The initial first frame read as a solid apple/leaf object rather than a swirl effect."
+        ]
+      },
+      "instructions": [
+        "Regenerate a four-cell progression made only of separate swirling leaves and spark motes.",
+        "Use magenta chroma so green leaf edges remain intact."
+      ],
+      "requiredGates": [
+        "Every manifest-required file exists and is nonzero.",
+        "The retried asset passes visual, identity, provenance, credential-boundary, and manifest QA.",
+        "The retried asset returns through normalization and QA before acceptance."
+      ],
+      "createdAt": "2026-07-13T12:50:00.000Z",
+      "startedAt": "2026-07-13T12:52:00.000Z",
+      "completedAt": "2026-07-13T13:13:00.000Z",
+      "outcome": {
+        "status": "accepted-after-retry",
+        "generationRequestId": "exec-3bcafee1-af62-4ba9-9db4-7752418c5d67"
+      }
+    }
+  ],
+  "notes": [
+    "All five specialist-owned retry handoffs completed and passed final QA; no queued or in-progress item appears in the accepted manifest."
+  ]
+}

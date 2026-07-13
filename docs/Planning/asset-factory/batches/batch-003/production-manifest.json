@@ -1,0 +1,3026 @@
+{
+  "batchId": "batch-003",
+  "assets": [
+    {
+      "assetId": "sun-sail-catcher-01",
+      "packId": "sky-harvest-arcade-pack",
+      "role": "arcade-player-object",
+      "assetSubtype": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-001"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Small crescent-shaped sky catcher with a golden sail, turquoise hull, white cloud trim, and round amber center badge. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Canonical centered idle frame, directly overhead arcade object, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+          "Small crescent-shaped sky catcher with a golden sail, turquoise hull, white cloud trim, and round amber center badge. Preserve the canonical identity exactly. Create three centered arcade animation frames in one horizontal strip: catch anticipation, catch success, and gentle hit wobble. Equal cells, flat solid #00ff00 background, no dividers, no labels, no shadows, no text or logos."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-61fc6bae-9d5b-47e1-a8c0-01473f03269d",
+          "exec-e28324af-1d12-42c7-b0ef-d014c40123ed",
+          "exec-78e597c9-2cf5-4c41-83db-6ac9da01cf17"
+        ],
+        "operatorAgent": "character-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Small crescent-shaped sky catcher with a golden sail, turquoise hull, white cloud trim, and round amber center badge. Retry: Regenerate the three non-idle frames from the canonical idle reference. Preserve the identity lock and keep subject scale and placement constant across equal cells.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T13:03:00.000Z"
+      },
+      "description": "Small crescent-shaped sky catcher with a golden sail, turquoise hull, white cloud trim, and round amber center badge.",
+      "defaultSize": {
+        "width": 72,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "sky",
+        "sail",
+        "catcher",
+        "player",
+        "lane",
+        "arcade",
+        "arcade-player-object"
+      ],
+      "aliases": [
+        "sun sail catcher",
+        "sail",
+        "catcher"
+      ],
+      "safePrompt": "Small crescent-shaped sky catcher with a golden sail, turquoise hull, white cloud trim, and round amber center badge. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Canonical centered idle frame, directly overhead arcade object, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/players/sun-sail-catcher-01",
+        "files": [
+          "idle.png",
+          "catch/1.png",
+          "catch/2.png",
+          "hit/1.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted",
+      "characterIdentityLock": {
+        "subjectKind": "vehicle",
+        "bodyPlan": "wide crescent-shaped sky catcher with stable horizontal proportions",
+        "skinFurOrSurfaceTone": "turquoise painted hull with a golden fabric sail",
+        "hairHornsEarsOrHeadFeatures": "not applicable",
+        "clothingOrCovering": "white cloud trim around the hull rim",
+        "accessories": "golden sail, round amber center badge, and two small white tail streamers always present",
+        "palette": [
+          "turquoise",
+          "gold",
+          "amber",
+          "white"
+        ],
+        "silhouette": "low crescent hull beneath one centered triangular sail",
+        "nonHumanFeatures": "vehicle hull, sail, badge, and paired streamers",
+        "canonicalReferenceImagePath": "public/game-engine-assets/arcade/players/sun-sail-catcher-01/idle.png",
+        "allowedVariations": [
+          "idle pose",
+          "catch anticipation",
+          "catch success",
+          "gentle hit wobble"
+        ],
+        "forbiddenVariations": [
+          "body plan changes",
+          "material or palette changes",
+          "missing markings or accessories",
+          "silhouette changes that alter the hitbox",
+          "proportion drift"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 10,
+          "maxSilhouetteHeightChangePercent": 10,
+          "maxAnchorOffsetPixels": 2
+        }
+      },
+      "animationContract": {
+        "kind": "arcade-profile",
+        "profile": "arcade-catcher",
+        "states": [
+          "idle",
+          "catch",
+          "hit"
+        ],
+        "directions": [
+          "none"
+        ],
+        "framesPerAnimation": {
+          "idle": 1,
+          "catch": 2,
+          "hit": 1
+        }
+      }
+    },
+    {
+      "assetId": "sun-drop-01",
+      "packId": "sky-harvest-arcade-pack",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-002"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Round golden sun drop with eight soft rays and a white center sparkle. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-e4e33ef2-6f99-47f7-b918-06a3da6b4cb0"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Round golden sun drop with eight soft rays and a white center sparkle.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Round golden sun drop with eight soft rays and a white center sparkle.",
+      "defaultSize": {
+        "width": 34,
+        "height": 34
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "sun",
+        "collectible",
+        "score",
+        "sky",
+        "round",
+        "arcade",
+        "collectible"
+      ],
+      "aliases": [
+        "sun drop",
+        "sun",
+        "drop"
+      ],
+      "safePrompt": "Round golden sun drop with eight soft rays and a white center sparkle. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/collectibles",
+        "files": [
+          "sun-drop-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "cloud-pearl-01",
+      "packId": "sky-harvest-arcade-pack",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-003"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Pearly white orb wrapped by two pale-blue cloud curls. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-70fb0804-98d2-4226-9931-10c6f5206ab8"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Pearly white orb wrapped by two pale-blue cloud curls.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Pearly white orb wrapped by two pale-blue cloud curls.",
+      "defaultSize": {
+        "width": 34,
+        "height": 34
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "cloud",
+        "pearl",
+        "collectible",
+        "score",
+        "sky",
+        "arcade",
+        "collectible"
+      ],
+      "aliases": [
+        "cloud pearl",
+        "cloud",
+        "pearl"
+      ],
+      "safePrompt": "Pearly white orb wrapped by two pale-blue cloud curls. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/collectibles",
+        "files": [
+          "cloud-pearl-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "storm-puff-01",
+      "packId": "sky-harvest-arcade-pack",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-004"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Dark violet rounded storm cloud with a bold zigzag underside and thick pale outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-98eba2c0-13c6-4f68-aef2-42c591ad7f45",
+          "exec-924bc119-3761-4d5c-8b93-60ee211bc06b"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Dark violet rounded storm cloud with a bold zigzag underside and thick pale outline. Retry: Regenerate a compact storm-cloud puff without a detached or hanging lightning bolt.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T13:03:00.000Z"
+      },
+      "description": "Dark violet rounded storm cloud with a bold zigzag underside and thick pale outline.",
+      "defaultSize": {
+        "width": 42,
+        "height": 42
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "storm",
+        "cloud",
+        "hazard",
+        "avoid",
+        "sky",
+        "arcade",
+        "hazard"
+      ],
+      "aliases": [
+        "storm puff",
+        "storm",
+        "puff"
+      ],
+      "safePrompt": "Dark violet rounded storm cloud with a bold zigzag underside and thick pale outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/hazards",
+        "files": [
+          "storm-puff-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "lightning-seed-01",
+      "packId": "sky-harvest-arcade-pack",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-005"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Angular navy seed pod with a bright yellow lightning-shaped crack and spiked outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-3eba27f5-2119-4314-8c37-b5141f2a4412"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Angular navy seed pod with a bright yellow lightning-shaped crack and spiked outline.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Angular navy seed pod with a bright yellow lightning-shaped crack and spiked outline.",
+      "defaultSize": {
+        "width": 40,
+        "height": 44
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "lightning",
+        "seed",
+        "hazard",
+        "avoid",
+        "angular",
+        "arcade",
+        "hazard"
+      ],
+      "aliases": [
+        "lightning seed",
+        "lightning",
+        "seed"
+      ],
+      "safePrompt": "Angular navy seed pod with a bright yellow lightning-shaped crack and spiked outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/hazards",
+        "files": [
+          "lightning-seed-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "sunburst-catch-effect-01",
+      "packId": "sky-harvest-arcade-pack",
+      "role": "effect",
+      "assetSubtype": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-006"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Four-frame expanding golden sunburst and white sparkle reward effect. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Four sequential animation frames in a precise 2 by 2 grid with equal cells, centered consistently, perfectly flat solid #00ff00 in every cell, no dividers, no labels, no shadows, do not use #00ff00 in the effect."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-4942e2c7-4606-460c-a17a-c09b6f82ffd0"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Four-frame expanding golden sunburst and white sparkle reward effect.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Four-frame expanding golden sunburst and white sparkle reward effect.",
+      "defaultSize": {
+        "width": 48,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "sunburst",
+        "effect",
+        "catch",
+        "reward",
+        "sky",
+        "arcade",
+        "effect"
+      ],
+      "aliases": [
+        "sunburst catch effect",
+        "catch",
+        "effect"
+      ],
+      "safePrompt": "Four-frame expanding golden sunburst and white sparkle reward effect. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Four sequential animation frames in a precise 2 by 2 grid with equal cells, centered consistently, perfectly flat solid #00ff00 in every cell, no dividers, no labels, no shadows, do not use #00ff00 in the effect.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/effects/sunburst-catch-effect-01",
+        "files": [
+          "1.png",
+          "2.png",
+          "3.png",
+          "4.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "sky-lanes-bg-01",
+      "packId": "sky-harvest-arcade-pack",
+      "role": "background",
+      "assetSubtype": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-007"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Low-contrast blue sky course with broad cloud lanes and generous clear play space. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Fixed overhead arcade playfield, 4:3 composition, lower contrast than gameplay objects, no embedded foreground objects."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-e6dd0be1-d88d-4ef2-b6f1-2476fcbac767"
+        ],
+        "operatorAgent": "terrain-scenery-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Low-contrast blue sky course with broad cloud lanes and generous clear play space.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Low-contrast blue sky course with broad cloud lanes and generous clear play space.",
+      "defaultSize": {
+        "width": 640,
+        "height": 480
+      },
+      "defaultAnchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tags": [
+        "sky",
+        "cloud",
+        "background",
+        "lanes",
+        "arcade",
+        "arcade",
+        "background"
+      ],
+      "aliases": [
+        "sky lanes background",
+        "lanes",
+        "background"
+      ],
+      "safePrompt": "Low-contrast blue sky course with broad cloud lanes and generous clear play space. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Fixed overhead arcade playfield, 4:3 composition, lower contrast than gameplay objects, no embedded foreground objects.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/backgrounds",
+        "files": [
+          "sky-lanes-bg-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Low-contrast 640 by 480 background with top-left anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "score-sun-icon-01",
+      "packId": "sky-harvest-arcade-pack",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-008"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Simple golden sun HUD icon with a white sparkle center. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-75a069a5-7842-43fe-8036-0a15356c8af0"
+        ],
+        "operatorAgent": "ui-hud-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Simple golden sun HUD icon with a white sparkle center.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Simple golden sun HUD icon with a white sparkle center.",
+      "defaultSize": {
+        "width": 24,
+        "height": 24
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "sun",
+        "score",
+        "hud",
+        "icon",
+        "sky",
+        "arcade",
+        "ui-icon"
+      ],
+      "aliases": [
+        "sun score icon",
+        "score",
+        "icon"
+      ],
+      "safePrompt": "Simple golden sun HUD icon with a white sparkle center. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/ui",
+        "files": [
+          "score-sun-icon-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "timer-hourglass-icon-01",
+      "packId": "sky-harvest-arcade-pack",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-009"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Rounded teal-and-gold hourglass HUD icon without numbers. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-4d8c9866-1fcb-475a-b66a-5ddab72cdab2"
+        ],
+        "operatorAgent": "ui-hud-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Rounded teal-and-gold hourglass HUD icon without numbers.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Rounded teal-and-gold hourglass HUD icon without numbers.",
+      "defaultSize": {
+        "width": 24,
+        "height": 24
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "timer",
+        "hourglass",
+        "hud",
+        "icon",
+        "arcade",
+        "arcade",
+        "ui-icon"
+      ],
+      "aliases": [
+        "hourglass timer icon",
+        "timer",
+        "icon"
+      ],
+      "safePrompt": "Rounded teal-and-gold hourglass HUD icon without numbers. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/ui",
+        "files": [
+          "timer-hourglass-icon-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "storm-warning-marker-01",
+      "packId": "sky-harvest-arcade-pack",
+      "role": "effect",
+      "assetSubtype": "warning-spawn-marker",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-010"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Dashed violet warning ring with a bold lightning silhouette in the center. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-9e67b0a3-885f-406f-9f2b-3631817c3dbb"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Dashed violet warning ring with a bold lightning silhouette in the center.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Dashed violet warning ring with a bold lightning silhouette in the center.",
+      "defaultSize": {
+        "width": 48,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "warning-marker",
+        "spawn",
+        "storm",
+        "telegraph",
+        "effect",
+        "arcade",
+        "effect"
+      ],
+      "aliases": [
+        "storm warning marker",
+        "warning",
+        "marker"
+      ],
+      "safePrompt": "Dashed violet warning ring with a bold lightning silhouette in the center. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/markers",
+        "files": [
+          "storm-warning-marker-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "petal-catcher-cart-01",
+      "packId": "garden-picnic-arcade-pack",
+      "role": "arcade-player-object",
+      "assetSubtype": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-011"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Wide pink flower-petal cart with mint wheels, yellow rim, and a leaf-shaped handle. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Canonical centered idle frame, directly overhead arcade object, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+          "Wide pink flower-petal cart with mint wheels, yellow rim, and a leaf-shaped handle. Preserve the canonical identity exactly. Create three centered arcade animation frames in one horizontal strip: catch anticipation, catch success, and gentle hit wobble. Equal cells, flat solid #00ff00 background, no dividers, no labels, no shadows, no text or logos."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-c146a792-a7ed-4fc5-9d76-2e85be246224",
+          "exec-b3d8b472-ae3c-4aa9-aebe-cb0076587132",
+          "exec-bc3c61e6-0e59-49a8-a2e6-43e696775c67"
+        ],
+        "operatorAgent": "character-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Wide pink flower-petal cart with mint wheels, yellow rim, and a leaf-shaped handle. Retry: Regenerate the three non-idle frames from the canonical idle reference. Preserve the flower cart identity lock and fixed cell scale.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T13:03:00.000Z"
+      },
+      "description": "Wide pink flower-petal cart with mint wheels, yellow rim, and a leaf-shaped handle.",
+      "defaultSize": {
+        "width": 72,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "garden",
+        "cart",
+        "catcher",
+        "player",
+        "lane",
+        "arcade",
+        "arcade-player-object"
+      ],
+      "aliases": [
+        "petal catcher cart",
+        "catcher",
+        "cart"
+      ],
+      "safePrompt": "Wide pink flower-petal cart with mint wheels, yellow rim, and a leaf-shaped handle. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Canonical centered idle frame, directly overhead arcade object, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/players/petal-catcher-cart-01",
+        "files": [
+          "idle.png",
+          "catch/1.png",
+          "catch/2.png",
+          "hit/1.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted",
+      "characterIdentityLock": {
+        "subjectKind": "vehicle",
+        "bodyPlan": "wide shallow flower-petal cart with stable low proportions",
+        "skinFurOrSurfaceTone": "pink painted petal body with mint wheels",
+        "hairHornsEarsOrHeadFeatures": "not applicable",
+        "clothingOrCovering": "yellow catch rim around the open cart",
+        "accessories": "four mint wheels and one leaf-shaped rear handle always present",
+        "palette": [
+          "pink",
+          "mint",
+          "yellow",
+          "dark plum"
+        ],
+        "silhouette": "five-petal shallow cart on four round wheels",
+        "nonHumanFeatures": "vehicle cart body, wheels, rim, and leaf handle",
+        "canonicalReferenceImagePath": "public/game-engine-assets/arcade/players/petal-catcher-cart-01/idle.png",
+        "allowedVariations": [
+          "idle pose",
+          "catch anticipation",
+          "catch success",
+          "gentle hit wobble"
+        ],
+        "forbiddenVariations": [
+          "body plan changes",
+          "material or palette changes",
+          "missing markings or accessories",
+          "silhouette changes that alter the hitbox",
+          "proportion drift"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 10,
+          "maxSilhouetteHeightChangePercent": 10,
+          "maxAnchorOffsetPixels": 2
+        }
+      },
+      "animationContract": {
+        "kind": "arcade-profile",
+        "profile": "arcade-catcher",
+        "states": [
+          "idle",
+          "catch",
+          "hit"
+        ],
+        "directions": [
+          "none"
+        ],
+        "framesPerAnimation": {
+          "idle": 1,
+          "catch": 2,
+          "hit": 1
+        }
+      }
+    },
+    {
+      "assetId": "berry-bloom-01",
+      "packId": "garden-picnic-arcade-pack",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-012"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Round purple berry cluster surrounded by five pale-pink petals. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-5a37e303-460d-47b6-afc4-73539cc65c2d"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Round purple berry cluster surrounded by five pale-pink petals.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Round purple berry cluster surrounded by five pale-pink petals.",
+      "defaultSize": {
+        "width": 34,
+        "height": 34
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "berry",
+        "flower",
+        "collectible",
+        "score",
+        "garden",
+        "arcade",
+        "collectible"
+      ],
+      "aliases": [
+        "berry bloom",
+        "berry",
+        "bloom"
+      ],
+      "safePrompt": "Round purple berry cluster surrounded by five pale-pink petals. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/collectibles",
+        "files": [
+          "berry-bloom-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "golden-acorn-01",
+      "packId": "garden-picnic-arcade-pack",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-013"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Plump gold acorn with a warm-brown cap and one small leaf. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-3a7da239-6f30-4bd2-8dd6-cf9240d7a36c"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Plump gold acorn with a warm-brown cap and one small leaf.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Plump gold acorn with a warm-brown cap and one small leaf.",
+      "defaultSize": {
+        "width": 32,
+        "height": 36
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "acorn",
+        "gold",
+        "collectible",
+        "score",
+        "garden",
+        "arcade",
+        "collectible"
+      ],
+      "aliases": [
+        "golden acorn",
+        "golden",
+        "acorn"
+      ],
+      "safePrompt": "Plump gold acorn with a warm-brown cap and one small leaf. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/collectibles",
+        "files": [
+          "golden-acorn-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "thorn-pod-01",
+      "packId": "garden-picnic-arcade-pack",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-014"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Purple oval seed pod with large blunt orange thorns and a heavy outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-116239ff-679f-430a-8a11-cfce5fa38f7b"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Purple oval seed pod with large blunt orange thorns and a heavy outline.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Purple oval seed pod with large blunt orange thorns and a heavy outline.",
+      "defaultSize": {
+        "width": 42,
+        "height": 42
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "thorn",
+        "pod",
+        "hazard",
+        "avoid",
+        "garden",
+        "arcade",
+        "hazard"
+      ],
+      "aliases": [
+        "thorn pod",
+        "thorn",
+        "pod"
+      ],
+      "safePrompt": "Purple oval seed pod with large blunt orange thorns and a heavy outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/hazards",
+        "files": [
+          "thorn-pod-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "muddy-splash-01",
+      "packId": "garden-picnic-arcade-pack",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-015"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Irregular brown mud splash with three rounded droplets and a pale warning rim. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-5cc90647-40fa-407b-9047-081d076f0d8c"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Irregular brown mud splash with three rounded droplets and a pale warning rim.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Irregular brown mud splash with three rounded droplets and a pale warning rim.",
+      "defaultSize": {
+        "width": 44,
+        "height": 36
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "mud",
+        "splash",
+        "hazard",
+        "avoid",
+        "garden",
+        "arcade",
+        "hazard"
+      ],
+      "aliases": [
+        "muddy splash",
+        "muddy",
+        "splash"
+      ],
+      "safePrompt": "Irregular brown mud splash with three rounded droplets and a pale warning rim. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/hazards",
+        "files": [
+          "muddy-splash-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "leaf-swirl-catch-effect-01",
+      "packId": "garden-picnic-arcade-pack",
+      "role": "effect",
+      "assetSubtype": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-016"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Four-frame expanding swirl of mint leaves and golden specks. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Four sequential animation frames in a precise 2 by 2 grid with equal cells, centered consistently, perfectly flat solid #00ff00 in every cell, no dividers, no labels, no shadows, do not use #00ff00 in the effect."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-8ccf2b0a-dec8-4177-9c5e-ab0c81711cfe",
+          "exec-3bcafee1-af62-4ba9-9db4-7752418c5d67"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Four-frame expanding swirl of mint leaves and golden specks. Retry: Regenerate a four-cell progression made only of separate swirling leaves and spark motes. Use magenta chroma so green leaf edges remain intact.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T13:03:00.000Z"
+      },
+      "description": "Four-frame expanding swirl of mint leaves and golden specks.",
+      "defaultSize": {
+        "width": 48,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "leaf",
+        "swirl",
+        "effect",
+        "catch",
+        "garden",
+        "arcade",
+        "effect"
+      ],
+      "aliases": [
+        "leaf swirl catch effect",
+        "catch",
+        "effect"
+      ],
+      "safePrompt": "Four-frame expanding swirl of mint leaves and golden specks. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Four sequential animation frames in a precise 2 by 2 grid with equal cells, centered consistently, perfectly flat solid #00ff00 in every cell, no dividers, no labels, no shadows, do not use #00ff00 in the effect.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01",
+        "files": [
+          "1.png",
+          "2.png",
+          "3.png",
+          "4.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "garden-lanes-bg-01",
+      "packId": "garden-picnic-arcade-pack",
+      "role": "background",
+      "assetSubtype": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-017"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Low-contrast garden field with broad soft lanes, flower borders, and clear center space. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Fixed overhead arcade playfield, 4:3 composition, lower contrast than gameplay objects, no embedded foreground objects."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-6d54453b-ac34-4649-8705-2edb50fd0c71"
+        ],
+        "operatorAgent": "terrain-scenery-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Low-contrast garden field with broad soft lanes, flower borders, and clear center space.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Low-contrast garden field with broad soft lanes, flower borders, and clear center space.",
+      "defaultSize": {
+        "width": 640,
+        "height": 480
+      },
+      "defaultAnchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tags": [
+        "garden",
+        "flowers",
+        "background",
+        "lanes",
+        "arcade",
+        "arcade",
+        "background"
+      ],
+      "aliases": [
+        "garden lanes background",
+        "lanes",
+        "background"
+      ],
+      "safePrompt": "Low-contrast garden field with broad soft lanes, flower borders, and clear center space. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Fixed overhead arcade playfield, 4:3 composition, lower contrast than gameplay objects, no embedded foreground objects.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/backgrounds",
+        "files": [
+          "garden-lanes-bg-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Low-contrast 640 by 480 background with top-left anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "life-leaf-icon-01",
+      "packId": "garden-picnic-arcade-pack",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-018"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Simple mint leaf inside a soft pink life badge. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-25fe8d67-373d-4e3a-897a-4e14f51f063c"
+        ],
+        "operatorAgent": "ui-hud-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Simple mint leaf inside a soft pink life badge.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Simple mint leaf inside a soft pink life badge.",
+      "defaultSize": {
+        "width": 24,
+        "height": 24
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "life",
+        "leaf",
+        "hud",
+        "icon",
+        "garden",
+        "arcade",
+        "ui-icon"
+      ],
+      "aliases": [
+        "leaf life icon",
+        "life",
+        "icon"
+      ],
+      "safePrompt": "Simple mint leaf inside a soft pink life badge. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/ui",
+        "files": [
+          "life-leaf-icon-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "thorn-spawn-marker-01",
+      "packId": "garden-picnic-arcade-pack",
+      "role": "effect",
+      "assetSubtype": "warning-spawn-marker",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-019"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Dashed orange warning ring around a bold purple thorn silhouette. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-e8caf818-3027-4e64-a89c-5ce05206bfc8"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Dashed orange warning ring around a bold purple thorn silhouette.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Dashed orange warning ring around a bold purple thorn silhouette.",
+      "defaultSize": {
+        "width": 48,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "warning-marker",
+        "spawn",
+        "thorn",
+        "telegraph",
+        "effect",
+        "arcade",
+        "effect"
+      ],
+      "aliases": [
+        "thorn spawn marker",
+        "spawn",
+        "marker"
+      ],
+      "safePrompt": "Dashed orange warning ring around a bold purple thorn silhouette. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/markers",
+        "files": [
+          "thorn-spawn-marker-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "recycler-rover-01",
+      "packId": "rooftop-sort-arcade-pack",
+      "role": "arcade-player-object",
+      "assetSubtype": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-020"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Compact rounded teal sorting rover with four navy wheels, yellow intake rim, and three white side chevrons. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Canonical centered idle frame, directly overhead arcade object, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+          "Compact rounded teal sorting rover with four navy wheels, yellow intake rim, and three white side chevrons. Preserve the canonical identity exactly. Create three centered arcade animation frames in one horizontal strip: catch anticipation, catch success, and gentle hit wobble. Equal cells, flat solid #00ff00 background, no dividers, no labels, no shadows, no text or logos."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-ad74eb56-bd1d-4fd9-a3b6-18f696ebcc3a",
+          "exec-c2f224ab-20b1-4d0d-9e0d-aabe9074de35",
+          "exec-76f74874-ef46-48e6-a8bf-dd89ff3c3432"
+        ],
+        "operatorAgent": "character-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Compact rounded teal sorting rover with four navy wheels, yellow intake rim, and three white side chevrons. Retry: Regenerate the three non-idle frames from the canonical idle reference. Preserve the rover identity lock and fixed cell scale.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T13:03:00.000Z"
+      },
+      "description": "Compact rounded teal sorting rover with four navy wheels, yellow intake rim, and three white side chevrons.",
+      "defaultSize": {
+        "width": 72,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "rover",
+        "sorting",
+        "catcher",
+        "player",
+        "rooftop",
+        "arcade",
+        "arcade-player-object"
+      ],
+      "aliases": [
+        "recycler rover",
+        "recycler",
+        "rover"
+      ],
+      "safePrompt": "Compact rounded teal sorting rover with four navy wheels, yellow intake rim, and three white side chevrons. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Canonical centered idle frame, directly overhead arcade object, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/players/recycler-rover-01",
+        "files": [
+          "idle.png",
+          "catch/1.png",
+          "catch/2.png",
+          "hit/1.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted",
+      "characterIdentityLock": {
+        "subjectKind": "vehicle",
+        "bodyPlan": "compact rounded sorting rover with stable horizontal proportions",
+        "skinFurOrSurfaceTone": "teal painted chassis with navy wheels",
+        "hairHornsEarsOrHeadFeatures": "not applicable",
+        "clothingOrCovering": "yellow intake rim at the top front",
+        "accessories": "four navy wheels and three white side chevrons always present",
+        "palette": [
+          "teal",
+          "navy",
+          "yellow",
+          "white"
+        ],
+        "silhouette": "rounded low rover with four wheels and wide top intake",
+        "nonHumanFeatures": "vehicle chassis, four wheels, intake, and side chevrons",
+        "canonicalReferenceImagePath": "public/game-engine-assets/arcade/players/recycler-rover-01/idle.png",
+        "allowedVariations": [
+          "idle pose",
+          "catch anticipation",
+          "catch success",
+          "gentle hit wobble"
+        ],
+        "forbiddenVariations": [
+          "body plan changes",
+          "material or palette changes",
+          "missing markings or accessories",
+          "silhouette changes that alter the hitbox",
+          "proportion drift"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 10,
+          "maxSilhouetteHeightChangePercent": 10,
+          "maxAnchorOffsetPixels": 2
+        }
+      },
+      "animationContract": {
+        "kind": "arcade-profile",
+        "profile": "arcade-catcher",
+        "states": [
+          "idle",
+          "catch",
+          "hit"
+        ],
+        "directions": [
+          "none"
+        ],
+        "framesPerAnimation": {
+          "idle": 1,
+          "catch": 2,
+          "hit": 1
+        }
+      }
+    },
+    {
+      "assetId": "clean-can-01",
+      "packId": "rooftop-sort-arcade-pack",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-021"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Original unbranded silver can with a teal band and bright sparkle, no label. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-1c1ce8bd-8ae5-435d-9999-53ac68a9a199"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Original unbranded silver can with a teal band and bright sparkle, no label.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Original unbranded silver can with a teal band and bright sparkle, no label.",
+      "defaultSize": {
+        "width": 30,
+        "height": 38
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "can",
+        "clean",
+        "collectible",
+        "sorting",
+        "score",
+        "arcade",
+        "collectible"
+      ],
+      "aliases": [
+        "clean can",
+        "clean",
+        "can"
+      ],
+      "safePrompt": "Original unbranded silver can with a teal band and bright sparkle, no label. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/collectibles",
+        "files": [
+          "clean-can-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "paper-star-01",
+      "packId": "rooftop-sort-arcade-pack",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-022"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Folded pale-blue paper star with a yellow center dot and thick outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-46453943-7f07-42d3-9905-1c5a33495e7f"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Folded pale-blue paper star with a yellow center dot and thick outline.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Folded pale-blue paper star with a yellow center dot and thick outline.",
+      "defaultSize": {
+        "width": 36,
+        "height": 36
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "paper",
+        "star",
+        "collectible",
+        "sorting",
+        "score",
+        "arcade",
+        "collectible"
+      ],
+      "aliases": [
+        "paper star",
+        "paper",
+        "star"
+      ],
+      "safePrompt": "Folded pale-blue paper star with a yellow center dot and thick outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/collectibles",
+        "files": [
+          "paper-star-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "sticky-goop-01",
+      "packId": "rooftop-sort-arcade-pack",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-023"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Irregular magenta sticky blob with three square bubbles and dark outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-a2111cda-aeef-49d2-94dc-022777a519a6"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Irregular magenta sticky blob with three square bubbles and dark outline.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Irregular magenta sticky blob with three square bubbles and dark outline.",
+      "defaultSize": {
+        "width": 42,
+        "height": 36
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "goop",
+        "sticky",
+        "hazard",
+        "avoid",
+        "rooftop",
+        "arcade",
+        "hazard"
+      ],
+      "aliases": [
+        "sticky goop",
+        "sticky",
+        "goop"
+      ],
+      "safePrompt": "Irregular magenta sticky blob with three square bubbles and dark outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/hazards",
+        "files": [
+          "sticky-goop-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "broken-crate-01",
+      "packId": "rooftop-sort-arcade-pack",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-024"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Small orange wooden crate with a broken diagonal slat and blunt splinter shapes. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-3fd55dc3-9151-48eb-ad77-1e5c0ff2d0aa"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Small orange wooden crate with a broken diagonal slat and blunt splinter shapes.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Small orange wooden crate with a broken diagonal slat and blunt splinter shapes.",
+      "defaultSize": {
+        "width": 44,
+        "height": 42
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "crate",
+        "broken",
+        "hazard",
+        "avoid",
+        "rooftop",
+        "arcade",
+        "hazard"
+      ],
+      "aliases": [
+        "broken crate",
+        "broken",
+        "crate"
+      ],
+      "safePrompt": "Small orange wooden crate with a broken diagonal slat and blunt splinter shapes. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/hazards",
+        "files": [
+          "broken-crate-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "recycle-spark-effect-01",
+      "packId": "rooftop-sort-arcade-pack",
+      "role": "effect",
+      "assetSubtype": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-025"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Four-frame teal circular-arrow sparkle made only of abstract curved shapes, no symbol text. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Four sequential animation frames in a precise 2 by 2 grid with equal cells, centered consistently, perfectly flat solid #00ff00 in every cell, no dividers, no labels, no shadows, do not use #00ff00 in the effect."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-504a0432-a2d4-43e9-8b45-c0aac2430378"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Four-frame teal circular-arrow sparkle made only of abstract curved shapes, no symbol text.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Four-frame teal circular-arrow sparkle made only of abstract curved shapes, no symbol text.",
+      "defaultSize": {
+        "width": 48,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "sorting",
+        "spark",
+        "effect",
+        "catch",
+        "rooftop",
+        "arcade",
+        "effect"
+      ],
+      "aliases": [
+        "recycle spark effect",
+        "spark",
+        "effect"
+      ],
+      "safePrompt": "Four-frame teal circular-arrow sparkle made only of abstract curved shapes, no symbol text. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Four sequential animation frames in a precise 2 by 2 grid with equal cells, centered consistently, perfectly flat solid #00ff00 in every cell, no dividers, no labels, no shadows, do not use #00ff00 in the effect.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/effects/recycle-spark-effect-01",
+        "files": [
+          "1.png",
+          "2.png",
+          "3.png",
+          "4.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "rooftop-sort-bg-01",
+      "packId": "rooftop-sort-arcade-pack",
+      "role": "background",
+      "assetSubtype": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-026"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Low-contrast colorful rooftop with broad sorting lanes and distant soft city blocks without signs. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Fixed overhead arcade playfield, 4:3 composition, lower contrast than gameplay objects, no embedded foreground objects."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-f0065b53-985a-453b-ae04-687f17b58490"
+        ],
+        "operatorAgent": "terrain-scenery-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Low-contrast colorful rooftop with broad sorting lanes and distant soft city blocks without signs.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Low-contrast colorful rooftop with broad sorting lanes and distant soft city blocks without signs.",
+      "defaultSize": {
+        "width": 640,
+        "height": 480
+      },
+      "defaultAnchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tags": [
+        "rooftop",
+        "city",
+        "background",
+        "lanes",
+        "sorting",
+        "arcade",
+        "background"
+      ],
+      "aliases": [
+        "rooftop sort background",
+        "sort",
+        "background"
+      ],
+      "safePrompt": "Low-contrast colorful rooftop with broad sorting lanes and distant soft city blocks without signs. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Fixed overhead arcade playfield, 4:3 composition, lower contrast than gameplay objects, no embedded foreground objects.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/backgrounds",
+        "files": [
+          "rooftop-sort-bg-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Low-contrast 640 by 480 background with top-left anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "recycle-score-icon-01",
+      "packId": "rooftop-sort-arcade-pack",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-027"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Three abstract teal curved arrows forming a simple loop HUD icon, no text. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-9c70820a-e92e-4adb-a321-bfc5f6d646d1"
+        ],
+        "operatorAgent": "ui-hud-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Three abstract teal curved arrows forming a simple loop HUD icon, no text.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Three abstract teal curved arrows forming a simple loop HUD icon, no text.",
+      "defaultSize": {
+        "width": 24,
+        "height": 24
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "sorting",
+        "score",
+        "hud",
+        "icon",
+        "rooftop",
+        "arcade",
+        "ui-icon"
+      ],
+      "aliases": [
+        "recycle score icon",
+        "score",
+        "icon"
+      ],
+      "safePrompt": "Three abstract teal curved arrows forming a simple loop HUD icon, no text. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/ui",
+        "files": [
+          "recycle-score-icon-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "shield-badge-icon-01",
+      "packId": "rooftop-sort-arcade-pack",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-028"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Rounded navy shield with a yellow center sparkle, no letters. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-17b47070-b4ca-45bb-8f72-2229164d33df"
+        ],
+        "operatorAgent": "ui-hud-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Rounded navy shield with a yellow center sparkle, no letters.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Rounded navy shield with a yellow center sparkle, no letters.",
+      "defaultSize": {
+        "width": 24,
+        "height": 24
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "shield",
+        "life",
+        "hud",
+        "icon",
+        "arcade",
+        "arcade",
+        "ui-icon"
+      ],
+      "aliases": [
+        "shield badge icon",
+        "badge",
+        "icon"
+      ],
+      "safePrompt": "Rounded navy shield with a yellow center sparkle, no letters. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/ui",
+        "files": [
+          "shield-badge-icon-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "drop-zone-warning-marker-01",
+      "packId": "rooftop-sort-arcade-pack",
+      "role": "effect",
+      "assetSubtype": "warning-spawn-marker",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-029"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Dashed yellow target ring with three inward navy chevrons, no letters. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-c72aa4a2-65e4-48af-a7d8-66a5c422ccff"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Dashed yellow target ring with three inward navy chevrons, no letters.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Dashed yellow target ring with three inward navy chevrons, no letters.",
+      "defaultSize": {
+        "width": 48,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "warning-marker",
+        "spawn",
+        "drop-zone",
+        "telegraph",
+        "effect",
+        "arcade",
+        "effect"
+      ],
+      "aliases": [
+        "drop zone warning marker",
+        "warning",
+        "marker"
+      ],
+      "safePrompt": "Dashed yellow target ring with three inward navy chevrons, no letters. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/markers",
+        "files": [
+          "drop-zone-warning-marker-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "crystal-cup-catcher-01",
+      "packId": "crystal-glowfall-arcade-pack",
+      "role": "arcade-player-object",
+      "assetSubtype": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-030"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Wide translucent-looking lavender crystal cup with opaque facets, cyan rim, golden base, and central moon-shaped inlay. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Canonical centered idle frame, directly overhead arcade object, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+          "Wide translucent-looking lavender crystal cup with opaque facets, cyan rim, golden base, and central moon-shaped inlay. Preserve the canonical identity exactly. Create three centered arcade animation frames in one horizontal strip: catch anticipation, catch success, and gentle hit wobble. Equal cells, flat solid #00ff00 background, no dividers, no labels, no shadows, no text or logos."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-d689026a-5d05-42dc-ac01-0a76a5f48289",
+          "exec-9d3086f3-1c49-4bc6-a4aa-ebca8adf6c50",
+          "exec-40eddd85-deaf-4672-b578-960faea2630b"
+        ],
+        "operatorAgent": "character-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Wide translucent-looking lavender crystal cup with opaque facets, cyan rim, golden base, and central moon-shaped inlay. Retry: Regenerate the three non-idle frames from the canonical idle reference. Preserve the crystal cup identity lock and fixed cell scale within the 10% tolerance.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T13:12:00.000Z"
+      },
+      "description": "Wide translucent-looking lavender crystal cup with opaque facets, cyan rim, golden base, and central moon-shaped inlay.",
+      "defaultSize": {
+        "width": 68,
+        "height": 52
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "crystal",
+        "cup",
+        "catcher",
+        "player",
+        "cave",
+        "arcade",
+        "arcade-player-object"
+      ],
+      "aliases": [
+        "crystal cup catcher",
+        "cup",
+        "catcher"
+      ],
+      "safePrompt": "Wide translucent-looking lavender crystal cup with opaque facets, cyan rim, golden base, and central moon-shaped inlay. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Canonical centered idle frame, directly overhead arcade object, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/players/crystal-cup-catcher-01",
+        "files": [
+          "idle.png",
+          "catch/1.png",
+          "catch/2.png",
+          "hit/1.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted",
+      "characterIdentityLock": {
+        "subjectKind": "object-character",
+        "bodyPlan": "wide shallow faceted crystal cup with stable symmetrical proportions",
+        "skinFurOrSurfaceTone": "opaque lavender crystal facets with cyan rim",
+        "hairHornsEarsOrHeadFeatures": "not applicable",
+        "clothingOrCovering": "not applicable",
+        "accessories": "golden base and central moon-shaped inlay always present",
+        "palette": [
+          "lavender",
+          "cyan",
+          "gold",
+          "deep violet"
+        ],
+        "silhouette": "symmetrical wide cup with six broad facets and a short base",
+        "nonHumanFeatures": "faceted cup body, cyan rim, golden base, and moon inlay",
+        "canonicalReferenceImagePath": "public/game-engine-assets/arcade/players/crystal-cup-catcher-01/idle.png",
+        "allowedVariations": [
+          "idle pose",
+          "catch anticipation",
+          "catch success",
+          "gentle hit wobble"
+        ],
+        "forbiddenVariations": [
+          "body plan changes",
+          "material or palette changes",
+          "missing markings or accessories",
+          "silhouette changes that alter the hitbox",
+          "proportion drift"
+        ],
+        "tolerances": {
+          "maxSilhouetteWidthChangePercent": 10,
+          "maxSilhouetteHeightChangePercent": 10,
+          "maxAnchorOffsetPixels": 2
+        }
+      },
+      "animationContract": {
+        "kind": "arcade-profile",
+        "profile": "arcade-catcher",
+        "states": [
+          "idle",
+          "catch",
+          "hit"
+        ],
+        "directions": [
+          "none"
+        ],
+        "framesPerAnimation": {
+          "idle": 1,
+          "catch": 2,
+          "hit": 1
+        }
+      }
+    },
+    {
+      "assetId": "glow-gem-01",
+      "packId": "crystal-glowfall-arcade-pack",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-031"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Rounded cyan gem with six broad facets and a white star highlight. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-4ae0c73a-878d-4df9-bac6-a0809d8f951c"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Rounded cyan gem with six broad facets and a white star highlight.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Rounded cyan gem with six broad facets and a white star highlight.",
+      "defaultSize": {
+        "width": 34,
+        "height": 34
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "gem",
+        "glow",
+        "collectible",
+        "score",
+        "crystal",
+        "arcade",
+        "collectible"
+      ],
+      "aliases": [
+        "glow gem",
+        "glow",
+        "gem"
+      ],
+      "safePrompt": "Rounded cyan gem with six broad facets and a white star highlight. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/collectibles",
+        "files": [
+          "glow-gem-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "moon-token-01",
+      "packId": "crystal-glowfall-arcade-pack",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-032"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Round lavender token with an embossed golden crescent shape and thick rim, no text. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-a94a4ba2-c4c2-4cd9-aebc-0aa69a20b1e2"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Round lavender token with an embossed golden crescent shape and thick rim, no text.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Round lavender token with an embossed golden crescent shape and thick rim, no text.",
+      "defaultSize": {
+        "width": 34,
+        "height": 34
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "moon",
+        "token",
+        "collectible",
+        "score",
+        "crystal",
+        "arcade",
+        "collectible"
+      ],
+      "aliases": [
+        "moon token",
+        "moon",
+        "token"
+      ],
+      "safePrompt": "Round lavender token with an embossed golden crescent shape and thick rim, no text. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/collectibles",
+        "files": [
+          "moon-token-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "wobble-boulder-01",
+      "packId": "crystal-glowfall-arcade-pack",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-033"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Lumpy dark-blue boulder with orange vibration marks and a pale outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-cabc9961-46d7-4a01-9281-12909f28b5b6"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Lumpy dark-blue boulder with orange vibration marks and a pale outline.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Lumpy dark-blue boulder with orange vibration marks and a pale outline.",
+      "defaultSize": {
+        "width": 44,
+        "height": 42
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "boulder",
+        "stone",
+        "hazard",
+        "avoid",
+        "cave",
+        "arcade",
+        "hazard"
+      ],
+      "aliases": [
+        "wobble boulder",
+        "wobble",
+        "boulder"
+      ],
+      "safePrompt": "Lumpy dark-blue boulder with orange vibration marks and a pale outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/hazards",
+        "files": [
+          "wobble-boulder-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "crystal-shard-hazard-01",
+      "packId": "crystal-glowfall-arcade-pack",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-034"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Angular magenta crystal cluster with three sharp upward facets and black-violet outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-7472f050-bdd7-4780-8abb-ef9189557483"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Angular magenta crystal cluster with three sharp upward facets and black-violet outline.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Angular magenta crystal cluster with three sharp upward facets and black-violet outline.",
+      "defaultSize": {
+        "width": 40,
+        "height": 46
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "crystal",
+        "shard",
+        "hazard",
+        "avoid",
+        "angular",
+        "arcade",
+        "hazard"
+      ],
+      "aliases": [
+        "crystal shard hazard",
+        "shard",
+        "hazard"
+      ],
+      "safePrompt": "Angular magenta crystal cluster with three sharp upward facets and black-violet outline. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/hazards",
+        "files": [
+          "crystal-shard-hazard-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "prism-pop-effect-01",
+      "packId": "crystal-glowfall-arcade-pack",
+      "role": "effect",
+      "assetSubtype": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-035"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Four-frame expanding cyan-and-lavender prism sparkle with golden dots. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Four sequential animation frames in a precise 2 by 2 grid with equal cells, centered consistently, perfectly flat solid #00ff00 in every cell, no dividers, no labels, no shadows, do not use #00ff00 in the effect."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-36f625b3-331a-4d13-a426-3e811fb177fc"
+        ],
+        "operatorAgent": "prop-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Four-frame expanding cyan-and-lavender prism sparkle with golden dots.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Four-frame expanding cyan-and-lavender prism sparkle with golden dots.",
+      "defaultSize": {
+        "width": 48,
+        "height": 48
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "prism",
+        "sparkle",
+        "effect",
+        "catch",
+        "crystal",
+        "arcade",
+        "effect"
+      ],
+      "aliases": [
+        "prism pop effect",
+        "pop",
+        "effect"
+      ],
+      "safePrompt": "Four-frame expanding cyan-and-lavender prism sparkle with golden dots. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Four sequential animation frames in a precise 2 by 2 grid with equal cells, centered consistently, perfectly flat solid #00ff00 in every cell, no dividers, no labels, no shadows, do not use #00ff00 in the effect.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/effects/prism-pop-effect-01",
+        "files": [
+          "1.png",
+          "2.png",
+          "3.png",
+          "4.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "crystal-cave-bg-01",
+      "packId": "crystal-glowfall-arcade-pack",
+      "role": "background",
+      "assetSubtype": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-036"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Low-contrast blue-violet crystal chamber with broad empty play space and soft edge formations. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Fixed overhead arcade playfield, 4:3 composition, lower contrast than gameplay objects, no embedded foreground objects."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-df907d40-a957-43b0-afc0-e413c12ae709"
+        ],
+        "operatorAgent": "terrain-scenery-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Low-contrast blue-violet crystal chamber with broad empty play space and soft edge formations.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Low-contrast blue-violet crystal chamber with broad empty play space and soft edge formations.",
+      "defaultSize": {
+        "width": 640,
+        "height": 480
+      },
+      "defaultAnchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tags": [
+        "crystal",
+        "cave",
+        "background",
+        "arena",
+        "arcade",
+        "arcade",
+        "background"
+      ],
+      "aliases": [
+        "crystal cave background",
+        "cave",
+        "background"
+      ],
+      "safePrompt": "Low-contrast blue-violet crystal chamber with broad empty play space and soft edge formations. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Fixed overhead arcade playfield, 4:3 composition, lower contrast than gameplay objects, no embedded foreground objects.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/backgrounds",
+        "files": [
+          "crystal-cave-bg-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Low-contrast 640 by 480 background with top-left anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    },
+    {
+      "assetId": "timer-crystal-icon-01",
+      "packId": "crystal-glowfall-arcade-pack",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "sourceNeedIds": [
+        "need-037"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "credentialSource": "codex-managed",
+        "appRuntimeApiKeyUsed": false,
+        "manualImageConstructionAllowed": false,
+        "fallbackModelIfPrimaryUnavailable": "image-gen-1.5",
+        "promptsUsed": [
+          "Small cyan crystal clock silhouette with two simple gold hands and no numbers. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject."
+        ],
+        "generatedAt": "2026-07-13T12:30:00.000Z",
+        "generationRequestIds": [
+          "exec-b6c8cd4a-fa15-4095-a829-f380b8c9f5ff"
+        ],
+        "operatorAgent": "ui-hud-production",
+        "provenanceIdType": "Codex image generation execution ID exposed in generated filename",
+        "promptSummary": "Small cyan crystal clock silhouette with two simple gold hands and no numbers.",
+        "toolInvocation": "image_gen.imagegen",
+        "modelVersionBasis": "Latest documented GPT Image 2 snapshot; the Codex built-in tool did not expose a separate serving snapshot.",
+        "latestGenerationAt": "2026-07-13T12:30:00.000Z"
+      },
+      "description": "Small cyan crystal clock silhouette with two simple gold hands and no numbers.",
+      "defaultSize": {
+        "width": 24,
+        "height": 24
+      },
+      "defaultAnchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "tags": [
+        "timer",
+        "crystal",
+        "hud",
+        "icon",
+        "cave",
+        "arcade",
+        "ui-icon"
+      ],
+      "aliases": [
+        "crystal timer icon",
+        "timer",
+        "icon"
+      ],
+      "safePrompt": "Small cyan crystal clock silhouette with two simple gold hands and no numbers. Original kid-safe 2D game art for pixi-overhead-arcade-v1, crisp readable silhouette, bright polished illustration, no text, no logo, no signature, no watermark, no franchise reference. Single centered isolated subject, perfectly flat solid #00ff00 chroma-key background, no shadow, generous padding, do not use #00ff00 in the subject.",
+      "output": {
+        "directory": "public/game-engine-assets/arcade/ui",
+        "files": [
+          "timer-crystal-icon-01.png"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Matches pixi-overhead-arcade-v1 style contract",
+        "Every manifest-required PNG exists and is nonblank",
+        "Transparent background after non-creative normalization with center anchor",
+        "No text, logos, signatures, watermarks, or franchise references",
+        "Generation provenance confirms Codex-managed access and no app runtime API key usage"
+      ],
+      "license": {
+        "type": "pending-codex-image-gen-internal-prototype",
+        "notes": "Internal prototype/non-commercial use only. Rights/licensing review is required before public or commercial launch.",
+        "status": "internal prototype / pending final rights review"
+      },
+      "status": "accepted"
+    }
+  ]
+}

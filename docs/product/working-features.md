@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 6 through arcade creation V1 Slice S12.
+Reflects: starter prompt Phase 6 through arcade creation V1 Slice S12 and asset-factory batch-003.
 
 ---
 
@@ -208,6 +208,11 @@ The current Pixi JSON editor surface shows:
   a coral-cove diver, reef NPCs, props, a collectible, reef lagoon tiles, an
   arcade submarine, bubble/jellyfish arcade objects, a bubble-pop effect, a reef
   background, and an oxygen HUD icon
+- the bundled V1 asset catalog includes the third accepted asset-factory batch:
+  37 catch/avoid-only assets across four arcade themes, including four animated
+  player objects, eight falling collectibles, eight falling hazards, four
+  animated catch effects, four lane backgrounds, six HUD icons, and three
+  warning/spawn markers; all 61 PNGs use `pixi-overhead-arcade-v1`
 - document-owned starter terrain rows and palette entries that render forest
   boundary, grass, path, water, and forest-floor tiles from
   `GameDocument.assets` instead of renderer hardcoding
@@ -454,7 +459,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - Unit: `npx vitest run lib/game-engine/assets.test.ts` - verifies the bundled
   asset catalog can search compatible assets by role/tags and copy selected
   catalog entries into a document manifest, including the `girl-avatar-sprite`
-  player-character catalog entry and accepted asset-factory batch entries.
+  player-character catalog entry and the 37 QA-accepted batch-003 catch/avoid
+  assets with runtime-safe anchors and animations.
 - Integration: `npx vitest run lib/game-engine/logging.test.ts` - writes a
   `v1_game_saved` event with project, document version, and session context.
 - Unit: `npx vitest run lib/game-engine/chattyOperations.test.ts` - converts

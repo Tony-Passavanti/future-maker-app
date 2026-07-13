@@ -1,0 +1,79 @@
+{
+  "batchId": "batch-003",
+  "status": "completed",
+  "owner": "codex-asset-factory-arcade-run",
+  "parentBatchId": "batch-002",
+  "startedAt": "2026-07-13T11:47:56.000Z",
+  "completedAt": "2026-07-13T13:13:00.000Z",
+  "targetCounts": [
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "arcade-player-object",
+      "targetCount": 4
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "collectible",
+      "targetCount": 8
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "hazard",
+      "targetCount": 8
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "effect",
+      "targetCount": 7
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "background",
+      "targetCount": 4
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "ui-icon",
+      "targetCount": 6
+    }
+  ],
+  "targetCategories": [
+    {
+      "category": "arcade-player-object",
+      "targetCount": 4
+    },
+    {
+      "category": "collectible",
+      "targetCount": 8
+    },
+    {
+      "category": "hazard",
+      "targetCount": 8
+    },
+    {
+      "category": "animated-effect",
+      "targetCount": 4
+    },
+    {
+      "category": "background",
+      "targetCount": 4
+    },
+    {
+      "category": "ui-icon",
+      "targetCount": 6
+    },
+    {
+      "category": "warning-spawn-marker",
+      "targetCount": 3
+    }
+  ],
+  "expectedPngCount": 61,
+  "notes": [
+    "Arcade catch/avoid only; adventure characters, NPCs, terrain tilesets, quest props, and map-footprint scenery are excluded.",
+    "Warning and spawn markers use the schema effect role with assetSubtype warning-spawn-marker.",
+    "Public/commercial rights remain pending; assets are internal prototype/non-commercial only."
+  ],
+  "actualCatalogAssetCount": 37,
+  "actualPngCount": 61,
+  "completedRetryCount": 6
+}

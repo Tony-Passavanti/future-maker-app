@@ -1,0 +1,1140 @@
+{
+  "batchId": "batch-003",
+  "reviewedAt": "2026-07-13T13:13:00.000Z",
+  "summary": {
+    "accepted": 37,
+    "needsRetry": 0,
+    "rejected": 0,
+    "pngFilesChecked": 61
+  },
+  "results": [
+    {
+      "assetId": "sun-sail-catcher-01",
+      "status": "accepted",
+      "retryWorkItemId": "retry-batch-003-sun-sail-catcher-01-01",
+      "retryAttempt": 1,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/players/sun-sail-catcher-01/idle.png",
+          "byteLength": 2584,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/sun-sail-catcher-01/catch/1.png",
+          "byteLength": 3846,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/sun-sail-catcher-01/catch/2.png",
+          "byteLength": 4116,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/sun-sail-catcher-01/hit/1.png",
+          "byteLength": 4014,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": [
+        "Initial non-idle frames changed the canonical object's scale, silhouette, and proportions. Owning specialist character-production completed retry attempt 1; final visual QA passed."
+      ]
+    },
+    {
+      "assetId": "sun-drop-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/sun-drop-01.png",
+          "byteLength": 1410,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "cloud-pearl-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/cloud-pearl-01.png",
+          "byteLength": 1087,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "storm-puff-01",
+      "status": "accepted",
+      "retryWorkItemId": "retry-batch-003-storm-puff-01-01",
+      "retryAttempt": 1,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/storm-puff-01.png",
+          "byteLength": 1471,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": [
+        "The initial storm puff included an unrequested large lightning-bolt form. Owning specialist prop-production completed retry attempt 1; final visual QA passed."
+      ]
+    },
+    {
+      "assetId": "lightning-seed-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/lightning-seed-01.png",
+          "byteLength": 2930,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "sunburst-catch-effect-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/sunburst-catch-effect-01/1.png",
+          "byteLength": 1050,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/sunburst-catch-effect-01/2.png",
+          "byteLength": 3960,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/sunburst-catch-effect-01/3.png",
+          "byteLength": 4297,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/sunburst-catch-effect-01/4.png",
+          "byteLength": 4144,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "sky-lanes-bg-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/sky-lanes-bg-01.png",
+          "byteLength": 284494,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "score-sun-icon-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/score-sun-icon-01.png",
+          "byteLength": 1353,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "timer-hourglass-icon-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/timer-hourglass-icon-01.png",
+          "byteLength": 983,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "storm-warning-marker-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/markers/storm-warning-marker-01.png",
+          "byteLength": 3307,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "petal-catcher-cart-01",
+      "status": "accepted",
+      "retryWorkItemId": "retry-batch-003-petal-catcher-cart-01-01",
+      "retryAttempt": 1,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/players/petal-catcher-cart-01/idle.png",
+          "byteLength": 2973,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/petal-catcher-cart-01/catch/1.png",
+          "byteLength": 3551,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/petal-catcher-cart-01/catch/2.png",
+          "byteLength": 3314,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/petal-catcher-cart-01/hit/1.png",
+          "byteLength": 3547,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": [
+        "Initial non-idle frames drifted in scale and cart proportions from the canonical idle frame. Owning specialist character-production completed retry attempt 1; final visual QA passed."
+      ]
+    },
+    {
+      "assetId": "berry-bloom-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/berry-bloom-01.png",
+          "byteLength": 1325,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "golden-acorn-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/golden-acorn-01.png",
+          "byteLength": 1245,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "thorn-pod-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/thorn-pod-01.png",
+          "byteLength": 2985,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "muddy-splash-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/muddy-splash-01.png",
+          "byteLength": 1720,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "leaf-swirl-catch-effect-01",
+      "status": "accepted",
+      "retryWorkItemId": "retry-batch-003-leaf-swirl-catch-effect-01-01",
+      "retryAttempt": 1,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01/1.png",
+          "byteLength": 1744,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01/2.png",
+          "byteLength": 4462,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01/3.png",
+          "byteLength": 3623,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01/4.png",
+          "byteLength": 2442,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": [
+        "The initial first frame read as a solid apple/leaf object rather than a swirl effect. Owning specialist prop-production completed retry attempt 1; final visual QA passed."
+      ]
+    },
+    {
+      "assetId": "garden-lanes-bg-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/garden-lanes-bg-01.png",
+          "byteLength": 489224,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "life-leaf-icon-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/life-leaf-icon-01.png",
+          "byteLength": 1495,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "thorn-spawn-marker-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/markers/thorn-spawn-marker-01.png",
+          "byteLength": 4333,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "recycler-rover-01",
+      "status": "accepted",
+      "retryWorkItemId": "retry-batch-003-recycler-rover-01-01",
+      "retryAttempt": 1,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/players/recycler-rover-01/idle.png",
+          "byteLength": 2808,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/recycler-rover-01/catch/1.png",
+          "byteLength": 3492,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/recycler-rover-01/catch/2.png",
+          "byteLength": 3490,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/recycler-rover-01/hit/1.png",
+          "byteLength": 3769,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": [
+        "Initial non-idle frames changed the rover scale and silhouette relative to the canonical idle frame. Owning specialist character-production completed retry attempt 1; final visual QA passed."
+      ]
+    },
+    {
+      "assetId": "clean-can-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/clean-can-01.png",
+          "byteLength": 1584,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "paper-star-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/paper-star-01.png",
+          "byteLength": 1081,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "sticky-goop-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/sticky-goop-01.png",
+          "byteLength": 1801,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "broken-crate-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/broken-crate-01.png",
+          "byteLength": 3123,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "recycle-spark-effect-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/recycle-spark-effect-01/1.png",
+          "byteLength": 404,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/recycle-spark-effect-01/2.png",
+          "byteLength": 569,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/recycle-spark-effect-01/3.png",
+          "byteLength": 1428,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/recycle-spark-effect-01/4.png",
+          "byteLength": 706,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "rooftop-sort-bg-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/rooftop-sort-bg-01.png",
+          "byteLength": 374256,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "recycle-score-icon-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/recycle-score-icon-01.png",
+          "byteLength": 1449,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "shield-badge-icon-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/shield-badge-icon-01.png",
+          "byteLength": 645,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "drop-zone-warning-marker-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/markers/drop-zone-warning-marker-01.png",
+          "byteLength": 1243,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "crystal-cup-catcher-01",
+      "status": "accepted",
+      "retryWorkItemId": "retry-batch-003-crystal-cup-catcher-01-01",
+      "retryAttempt": 1,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": true,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/players/crystal-cup-catcher-01/idle.png",
+          "byteLength": 4521,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/crystal-cup-catcher-01/catch/1.png",
+          "byteLength": 6116,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/crystal-cup-catcher-01/catch/2.png",
+          "byteLength": 6673,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/crystal-cup-catcher-01/hit/1.png",
+          "byteLength": 7045,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": [
+        "Initial non-idle frames exceeded the identity lock's scale tolerance and changed the cup body profile. Owning specialist character-production completed retry attempt 1; final visual QA passed."
+      ]
+    },
+    {
+      "assetId": "glow-gem-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/glow-gem-01.png",
+          "byteLength": 1507,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "moon-token-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/moon-token-01.png",
+          "byteLength": 1622,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "wobble-boulder-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/wobble-boulder-01.png",
+          "byteLength": 3109,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "crystal-shard-hazard-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/crystal-shard-hazard-01.png",
+          "byteLength": 1846,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "prism-pop-effect-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/prism-pop-effect-01/1.png",
+          "byteLength": 993,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/prism-pop-effect-01/2.png",
+          "byteLength": 2908,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/prism-pop-effect-01/3.png",
+          "byteLength": 3082,
+          "exists": true,
+          "nonzero": true
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/prism-pop-effect-01/4.png",
+          "byteLength": 1840,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "crystal-cave-bg-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/crystal-cave-bg-01.png",
+          "byteLength": 501269,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    },
+    {
+      "assetId": "timer-crystal-icon-01",
+      "status": "accepted",
+      "retryAttempt": 0,
+      "checks": {
+        "filesExist": true,
+        "dimensionsValid": true,
+        "transparencyValid": true,
+        "styleValid": true,
+        "identityConsistencyValid": null,
+        "safetyValid": true,
+        "generationProvenanceValid": true,
+        "credentialBoundaryValid": true,
+        "manifestValid": true,
+        "sampleRenderValid": true
+      },
+      "files": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/timer-crystal-icon-01.png",
+          "byteLength": 642,
+          "exists": true,
+          "nonzero": true
+        }
+      ],
+      "findings": []
+    }
+  ],
+  "notes": [
+    "Codex visual QA reviewed normalized assets at runtime size for catch/avoid readability, transparency, dimensions, kid-safe presentation, text/logo absence, and player identity consistency.",
+    "Six initial assets were routed through durable specialist retry work items; all six passed re-review after new model-generated source art and non-creative normalization."
+  ]
+}

@@ -5,6 +5,7 @@ import type {
   SharedAssetCatalogRole,
   SharedAssetStyleContract,
 } from "./assetCatalog";
+import batch003ArcadeCatalog from "./batch003ArcadeCatalog.json";
 import type { GameAsset, Size2, Vector2 } from "./types";
 
 const GAME_ENGINE_ASSET_ROOT = "/game-engine-assets";
@@ -57,11 +58,35 @@ type SimpleCatalogAssetDefinition = {
   tags: string[];
   aliases: string[];
   animations?: GameAsset["animations"];
+  animationContract?: SharedAssetAnimationContract;
   packId?: string;
   style?: string;
   defaultSize: Size2;
   defaultAnchor: Vector2;
 };
+
+const batch003ArcadeAssetDefinitions: SimpleCatalogAssetDefinition[] =
+  batch003ArcadeCatalog.map((entry) => ({
+    id: entry.assetId,
+    src: entry.src,
+    roles: [entry.role as SharedAssetCatalogRole],
+    tags: [...entry.tags],
+    aliases: [...entry.aliases],
+    animations: entry.animations,
+    ...(Object.hasOwn(entry, "animationContract")
+      ? {
+          animationContract: (
+            entry as typeof entry & {
+              animationContract: SharedAssetAnimationContract;
+            }
+          ).animationContract,
+        }
+      : {}),
+    packId: entry.packId,
+    style: entry.styleContract,
+    defaultSize: { ...entry.defaultSize },
+    defaultAnchor: { ...entry.defaultAnchor },
+  }));
 
 const forestGroundTiles = [
   "forest-boundary-01",
@@ -176,6 +201,7 @@ export const bundledStarterAssetIds = [
 export type BundledStarterAssetId = (typeof bundledStarterAssetIds)[number];
 
 const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
+  ...batch003ArcadeAssetDefinitions,
   {
     id: "star-seed-01",
     src: bundledAssetPath("items/star-seed-01.png"),
@@ -1257,6 +1283,13 @@ function createSimpleCatalogEntry(
     style: definition.style ?? "first-pixi-forest",
     defaultSize: { ...definition.defaultSize },
     defaultAnchor: { ...definition.defaultAnchor },
+    ...(definition.animationContract
+      ? {
+          animationContract: cloneAnimationContract(
+            definition.animationContract,
+          ),
+        }
+      : {}),
   };
 }
 

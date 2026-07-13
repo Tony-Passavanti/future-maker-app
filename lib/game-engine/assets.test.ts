@@ -364,6 +364,85 @@ describe("V1 bundled starter assets", () => {
     }
   });
 
+  it("exposes the batch-003 arcade catch/avoid warehouse assets with runtime-safe metadata", () => {
+    const expectedRoleById = new Map<string, string>([
+      ["sun-sail-catcher-01", "arcade-player-object"],
+      ["petal-catcher-cart-01", "arcade-player-object"],
+      ["recycler-rover-01", "arcade-player-object"],
+      ["crystal-cup-catcher-01", "arcade-player-object"],
+      ["sun-drop-01", "collectible"],
+      ["cloud-pearl-01", "collectible"],
+      ["berry-bloom-01", "collectible"],
+      ["golden-acorn-01", "collectible"],
+      ["clean-can-01", "collectible"],
+      ["paper-star-01", "collectible"],
+      ["glow-gem-01", "collectible"],
+      ["moon-token-01", "collectible"],
+      ["storm-puff-01", "hazard"],
+      ["lightning-seed-01", "hazard"],
+      ["thorn-pod-01", "hazard"],
+      ["muddy-splash-01", "hazard"],
+      ["sticky-goop-01", "hazard"],
+      ["broken-crate-01", "hazard"],
+      ["wobble-boulder-01", "hazard"],
+      ["crystal-shard-hazard-01", "hazard"],
+      ["sunburst-catch-effect-01", "effect"],
+      ["leaf-swirl-catch-effect-01", "effect"],
+      ["recycle-spark-effect-01", "effect"],
+      ["prism-pop-effect-01", "effect"],
+      ["sky-lanes-bg-01", "background"],
+      ["garden-lanes-bg-01", "background"],
+      ["rooftop-sort-bg-01", "background"],
+      ["crystal-cave-bg-01", "background"],
+      ["score-sun-icon-01", "ui-icon"],
+      ["timer-hourglass-icon-01", "ui-icon"],
+      ["life-leaf-icon-01", "ui-icon"],
+      ["recycle-score-icon-01", "ui-icon"],
+      ["shield-badge-icon-01", "ui-icon"],
+      ["timer-crystal-icon-01", "ui-icon"],
+      ["storm-warning-marker-01", "effect"],
+      ["thorn-spawn-marker-01", "effect"],
+      ["drop-zone-warning-marker-01", "effect"],
+    ]);
+    const batchEntries = findSharedAssetCatalogEntries({
+      styleContract: "pixi-overhead-arcade-v1",
+    }).filter((entry) => expectedRoleById.has(entry.id));
+
+    expect(batchEntries).toHaveLength(37);
+
+    for (const entry of batchEntries) {
+      expect(entry.roles).toEqual([expectedRoleById.get(entry.id)]);
+      expect(entry.defaultAnchor).toEqual(
+        entry.roles[0] === "background" ? { x: 0, y: 0 } : { x: 0.5, y: 0.5 },
+      );
+
+      const [asset] = resolveBundledCatalogAsset(entry.id);
+
+      expect(asset).toBeDefined();
+      expect(asset?.src).toMatch(/^\/game-engine-assets\/arcade\/.+\.png$/);
+      expect(
+        existsSync(join(process.cwd(), "public", asset?.src.slice(1) ?? "")),
+      ).toBe(true);
+    }
+
+    const players = batchEntries.filter((entry) =>
+      entry.roles.includes("arcade-player-object"),
+    );
+    const effects = batchEntries.filter(
+      (entry) =>
+        entry.roles.includes("effect") && entry.id.endsWith("effect-01"),
+    );
+
+    for (const entry of players) {
+      expect(resolveBundledCatalogAsset(entry.id)[0]?.animations).toHaveLength(3);
+    }
+    for (const entry of effects) {
+      expect(
+        resolveBundledCatalogAsset(entry.id)[0]?.animations[0]?.frames,
+      ).toHaveLength(4);
+    }
+  });
+
   it("preserves accepted factory tags and aliases in catalog search", () => {
     const acceptedAssets = [
       ...batch001AcceptedCatalog.acceptedAssets,
