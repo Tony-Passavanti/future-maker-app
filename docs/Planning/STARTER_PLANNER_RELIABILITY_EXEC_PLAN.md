@@ -129,15 +129,20 @@ new playable game.
       tests, including sanitization and first-attempt omission. Two full runs
       encountered unrelated local Supabase upstream insert failures; each
       affected integration file passed alone, and the final `npm run verify`
-      passed 65 files / 651 tests, lint, and typecheck. Local and GitHub review
-      plus final live confidence evidence remain pending.
+      passed 65 files / 651 tests, lint, and typecheck. Local review found no
+      issues. Ten consecutive live submissions then returned the
+      `pixi-catch-avoid-arcade` plan card, and accepting the tenth created
+      `Star Catcher: Rocket Rescue` with Rocket Ship, Star, and Asteroid
+      entities plus top-down movement, collection, and arcade-loop systems.
+      GitHub review remains pending.
 - [ ] Run focused tests, `npm run verify`, local code review, and the GitHub
       reviewer/check loop for each non-documentation slice.
-- [ ] Complete the repeated live-prompt confidence run and create one game from
-      the resulting plan.
+- [x] (2026-07-13) Completed ten consecutive live protected-prompt submissions
+      with ten plan cards and zero constrained/temporary outcomes, then created
+      and inspected one rocket/star/asteroid catch/avoid game.
 - [x] (2026-07-13) Updated `docs/product/working-features.md`, this plan, and
       the parent starter-routing plan with server-owned assembly, bounded retry,
-      and truthful terminal behavior. Final live-run evidence remains pending.
+      truthful terminal behavior, and final live acceptance evidence.
 - [ ] Update the existing integration PR from
       `feat/llm-interpreted-creation` to `main`, complete its reviewer/check loop,
       and leave it unmerged for Tony.
@@ -999,3 +1004,7 @@ library.
   repair metadata, the authorized second request receives sanitized bounded
   identifiers, and the final complete verification rerun passed after isolated
   confirmation of transient local Supabase setup failures.
+- 2026-07-13 / Codex: Recorded final live acceptance: 10/10 consecutive plan
+  cards, followed by a created `pixi-catch-avoid-arcade` project whose persisted
+  document contains Rocket Ship, Star, and Asteroid entities and the expected
+  movement, collection, and arcade-loop systems.
