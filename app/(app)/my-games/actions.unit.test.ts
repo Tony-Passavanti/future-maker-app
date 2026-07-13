@@ -6,6 +6,7 @@ import {
   STARTER_PLANNER_TOOL_NAME,
 } from "@/lib/starter-prompts/plannerAnthropic";
 import type { StarterCapabilityClassification } from "@/lib/starter-prompts/starterCapabilityClassifier";
+import { STARTER_TEMPLATE_CATALOG } from "@/lib/starter-prompts/templateCatalog";
 
 import { STARTER_PROMPT_MAX_LENGTH } from "./starterPromptLimits";
 
@@ -54,6 +55,10 @@ vi.mock("next/navigation", () => ({
     throw new Error(`redirect:${path}`);
   }),
 }));
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 describe("createV1ProjectFromStarter action", () => {
   const initialState = {
@@ -150,18 +155,40 @@ describe("createV1ProjectFromStarter action", () => {
     toolName: string;
     input: unknown;
   }) {
+    const boundedInput =
+      toolName === STARTER_PLANNER_TOOL_NAME
+        ? boundedPlannerToolInput(input)
+        : input;
     return new Response(
       JSON.stringify({
         content: [
           {
             type: "tool_use",
             name: toolName,
-            input,
+            input: boundedInput,
           },
         ],
       }),
       { status: 200 },
     );
+  }
+
+  function boundedPlannerToolInput(input: unknown): unknown {
+    if (!isRecord(input) || !isRecord(input.plan)) return input;
+    const intentFrame = input.plan.intentFrame;
+    if (!isRecord(intentFrame)) return input;
+
+    return {
+      interpretation: {
+        theme: intentFrame.theme,
+        playerRole: intentFrame.playerRole,
+        environment: intentFrame.environment,
+        objective: intentFrame.objective,
+        requestedAssets: intentFrame.requestedAssets,
+      },
+      childFacingSummary: input.childFacingSummary,
+      proposal: input.proposal,
+    };
   }
 
   function stubAnthropicToolSequence(
@@ -369,9 +396,7 @@ describe("createV1ProjectFromStarter action", () => {
         classification: expect.objectContaining({
           supportLevel: "supported_now",
           templateId: "pixi-catch-avoid-arcade",
-          capabilityIds: expect.arrayContaining([
-            "arcade-catch-avoid-loop",
-          ]),
+          capabilityIds: expect.arrayContaining(["arcade-catch-avoid-loop"]),
         }),
         origin: "ai",
         recommendedGameName: "Rocket Star Catch",
@@ -411,9 +436,7 @@ describe("createV1ProjectFromStarter action", () => {
           supportLevel: "supported_now",
           primaryCategory: "arcade-action",
           templateId: "pixi-catch-avoid-arcade",
-          capabilityIds: expect.arrayContaining([
-            "arcade-catch-avoid-loop",
-          ]),
+          capabilityIds: expect.arrayContaining(["arcade-catch-avoid-loop"]),
         }),
         origin: "ai",
         recommendedGameName: "Rocket Star Catch",
@@ -491,23 +514,14 @@ describe("createV1ProjectFromStarter action", () => {
           type: "tool",
           name: STARTER_PLANNER_TOOL_NAME,
         });
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "tool_use",
-                name: STARTER_PLANNER_TOOL_NAME,
-                input: {
-                  plan: fakeResult.plan,
-                  capabilityClassification: fakeResult.capabilityClassification,
-                  childFacingSummary: fakeResult.childFacingSummary,
-                  proposal: fakeResult.proposal,
-                },
-              },
-            ],
-          }),
-          { status: 200 },
-        );
+        return anthropicToolResponse({
+          toolName: STARTER_PLANNER_TOOL_NAME,
+          input: {
+            plan: fakeResult.plan,
+            childFacingSummary: fakeResult.childFacingSummary,
+            proposal: fakeResult.proposal,
+          },
+        });
       }),
     );
 
@@ -540,7 +554,14 @@ describe("createV1ProjectFromStarter action", () => {
     };
     expect(JSON.parse(plannerRequest.messages[0].content)).toEqual(
       expect.objectContaining({
-        available_template_ids: ["pixi-catch-avoid-arcade"],
+        capability_classification: expect.objectContaining({
+          supportLevel: "supported_now",
+          starterFamily: "collection-avoidance-arcade",
+          recommendedTemplateId: "pixi-catch-avoid-arcade",
+        }),
+        selected_template: expect.objectContaining({
+          id: "pixi-catch-avoid-arcade",
+        }),
       }),
     );
   });
@@ -554,9 +575,8 @@ describe("createV1ProjectFromStarter action", () => {
 
     const prompt =
       "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
-    const { fakeStarterPlannerClient } = await import(
-      "@/lib/starter-prompts/plannerAnthropic"
-    );
+    const { fakeStarterPlannerClient } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
     const fakeResult = await fakeStarterPlannerClient({
       prompt,
       ageBand: "11-13",
@@ -574,16 +594,13 @@ describe("createV1ProjectFromStarter action", () => {
       {
         toolName: STARTER_PLANNER_TOOL_NAME,
         input: {
-          plan: {
-            ...fakeResult.plan,
-            intentFrame: {
-              ...fakeResult.plan.intentFrame,
-              constraints: [
-                "No leaderboards or manual game-content editing controls.",
-              ],
-            },
+          interpretation: {
+            theme: fakeResult.plan.intentFrame.theme,
+            playerRole: fakeResult.plan.intentFrame.playerRole,
+            environment: fakeResult.plan.intentFrame.environment,
+            objective: fakeResult.plan.intentFrame.objective,
+            requestedAssets: fakeResult.plan.intentFrame.requestedAssets,
           },
-          capabilityClassification,
           childFacingSummary: fakeResult.childFacingSummary,
           proposal: fakeResult.proposal,
         },
@@ -595,9 +612,9 @@ describe("createV1ProjectFromStarter action", () => {
     formData.set("starterAction", "classify");
     formData.set("starterPrompt", prompt);
 
-    await expect(
-      createV1ProjectFromStarter(initialState, formData),
-    ).resolves.toEqual({
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result).toEqual({
       status: "plan_ready",
       message: null,
       classification: null,
@@ -614,6 +631,27 @@ describe("createV1ProjectFromStarter action", () => {
       }),
       submissionId: 1,
     });
+    if (result.status !== "plan_ready" || !result.plan) {
+      throw new Error("Expected catch/avoid planner output to return a plan.");
+    }
+    const [encodedPayload] = result.plan.token.split(".");
+    if (!encodedPayload) {
+      throw new Error("Expected encoded starter plan token payload.");
+    }
+    const payload = JSON.parse(
+      Buffer.from(encodedPayload, "base64url").toString("utf8"),
+    ) as { plan: { intentFrame: { constraints: string[] } } };
+    const catchAvoidTemplate = STARTER_TEMPLATE_CATALOG.find(
+      (template) => template.id === "pixi-catch-avoid-arcade",
+    );
+    expect(payload.plan.intentFrame.constraints).toEqual(
+      catchAvoidTemplate?.constraints,
+    );
+    expect(payload.plan.intentFrame.constraints).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/does not add.*leaderboards/i),
+      ]),
+    );
   });
 
   test("returns classifier-grounded retry guidance when the planner declines after the rocket ship classifier selects catch-avoid", async () => {
@@ -1133,50 +1171,52 @@ describe("createV1ProjectFromStarter action", () => {
   ])(
     "does not call the planner for constrained retryable prompts: $name",
     async ({ prompt }) => {
-    vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
-    const fetchSpy = vi.fn(async () => {
-      throw new Error("Planner should not be called for constrained prompts.");
-    });
-    vi.stubGlobal("fetch", fetchSpy);
-    mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
-    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValueOnce({
-      from: vi.fn((table: string) => {
-        if (table !== "child_profiles") {
-          throw new Error(`Unexpected table: ${table}`);
-        }
+      vi.stubEnv("ANTHROPIC_API_KEY", "should-not-be-used");
+      const fetchSpy = vi.fn(async () => {
+        throw new Error(
+          "Planner should not be called for constrained prompts.",
+        );
+      });
+      vi.stubGlobal("fetch", fetchSpy);
+      mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
+      mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+      mocks.createAdminClient.mockReturnValueOnce({
+        from: vi.fn((table: string) => {
+          if (table !== "child_profiles") {
+            throw new Error(`Unexpected table: ${table}`);
+          }
 
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              maybeSingle: vi.fn(async () => ({
-                data: { age_bracket: "10-12", birth_year: 2014 },
-                error: null,
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                maybeSingle: vi.fn(async () => ({
+                  data: { age_bracket: "10-12", birth_year: 2014 },
+                  error: null,
+                })),
               })),
             })),
-          })),
-        };
-      }),
-    });
+          };
+        }),
+      });
 
-    const { createV1ProjectFromStarter } = await import("./actions");
-    const formData = new FormData();
-    formData.set("starterAction", "classify");
-    formData.set("starterPrompt", prompt);
+      const { createV1ProjectFromStarter } = await import("./actions");
+      const formData = new FormData();
+      formData.set("starterAction", "classify");
+      formData.set("starterPrompt", prompt);
 
-    await expect(
-      createV1ProjectFromStarter(initialState, formData),
-    ).resolves.toEqual({
-      status: "needs_new_prompt",
-      message: null,
-      classification: expect.objectContaining({
-        supportLevel: "supported_with_constraints",
-        safetyDisposition: "allowed",
-      }),
-      plan: null,
-      submissionId: 1,
-    });
-    expect(fetchSpy).not.toHaveBeenCalled();
+      await expect(
+        createV1ProjectFromStarter(initialState, formData),
+      ).resolves.toEqual({
+        status: "needs_new_prompt",
+        message: null,
+        classification: expect.objectContaining({
+          supportLevel: "supported_with_constraints",
+          safetyDisposition: "allowed",
+        }),
+        plan: null,
+        submissionId: 1,
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
     },
   );
 
@@ -1189,9 +1229,10 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const overLengthPrompt = (
-      "a game where a robot dog rescues lost socks in a laundry castle "
-    ).repeat(9);
+    const overLengthPrompt =
+      "a game where a robot dog rescues lost socks in a laundry castle ".repeat(
+        9,
+      );
 
     const { createV1ProjectFromStarter } = await import("./actions");
     const formData = new FormData();
@@ -1252,8 +1293,7 @@ describe("createV1ProjectFromStarter action", () => {
         return adminClient.from(table);
       }),
     });
-    const overLengthUnsafePrompt =
-      `make a game with guns and blood ${"x".repeat(STARTER_PROMPT_MAX_LENGTH)}`;
+    const overLengthUnsafePrompt = `make a game with guns and blood ${"x".repeat(STARTER_PROMPT_MAX_LENGTH)}`;
 
     const { createV1ProjectFromStarter } = await import("./actions");
     const formData = new FormData();
@@ -1405,12 +1445,10 @@ describe("createV1ProjectFromStarter action", () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     const modelSuppliedProperty = "raw child text must not be logged";
-    const { fakeStarterPlannerClient } = await import(
-      "@/lib/starter-prompts/plannerAnthropic"
-    );
+    const { fakeStarterPlannerClient } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
     const validPlannerResult = await fakeStarterPlannerClient({
-      prompt:
-        "a game where a robot dog rescues lost socks in a laundry castle",
+      prompt: "a game where a robot dog rescues lost socks in a laundry castle",
       ageBand: "11-13",
       availableTemplateIds: ["pixi-top-down-adventure"],
     });
@@ -1425,12 +1463,15 @@ describe("createV1ProjectFromStarter action", () => {
       {
         toolName: STARTER_PLANNER_TOOL_NAME,
         input: {
-          plan: {
-            ...validPlannerResult.plan,
+          interpretation: {
+            theme: validPlannerResult.plan.intentFrame.theme,
+            playerRole: validPlannerResult.plan.intentFrame.playerRole,
+            environment: validPlannerResult.plan.intentFrame.environment,
+            objective: validPlannerResult.plan.intentFrame.objective,
+            requestedAssets:
+              validPlannerResult.plan.intentFrame.requestedAssets,
             [modelSuppliedProperty]: true,
           },
-          capabilityClassification:
-            validPlannerResult.capabilityClassification,
           childFacingSummary: validPlannerResult.childFacingSummary,
           proposal: validPlannerResult.proposal,
         },
@@ -1458,9 +1499,9 @@ describe("createV1ProjectFromStarter action", () => {
             status: "invalid_output",
             reason: "invalid_planner_output",
             routing_status: "attempted_invalid_output",
-            validation_stage: "plan_contract",
-            validation_codes: ["arbitrary-code-operation"],
-            validation_paths: ["$unknown"],
+            validation_stage: "interpretation_contract",
+            validation_codes: ["invalid_interpretation"],
+            validation_paths: ["interpretation.$unknown"],
             attempt_count: 1,
           }),
         }),
@@ -1517,9 +1558,8 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.createAdminClient.mockReturnValueOnce(
       starterPlannerAdminClient({ rpc }),
     );
-    const { fakeStarterPlannerClient } = await import(
-      "@/lib/starter-prompts/plannerAnthropic"
-    );
+    const { fakeStarterPlannerClient } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
     const fakeResult = await fakeStarterPlannerClient({
       prompt: "a game where a robot dog rescues lost socks in a laundry castle",
       ageBand: "11-13",
@@ -1603,9 +1643,8 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const { fakeStarterPlannerClient } = await import(
-      "@/lib/starter-prompts/plannerAnthropic"
-    );
+    const { fakeStarterPlannerClient } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
     const fakeResult = await fakeStarterPlannerClient({
       prompt: "a game where a robot dog rescues lost socks in a laundry castle",
       ageBand: "11-13",
@@ -1677,9 +1716,8 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const { fakeStarterPlannerClient } = await import(
-      "@/lib/starter-prompts/plannerAnthropic"
-    );
+    const { fakeStarterPlannerClient } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
     const fakeResult = await fakeStarterPlannerClient({
       prompt: "a game where a robot dog rescues lost socks in a laundry castle",
       ageBand: "11-13",
@@ -2041,9 +2079,8 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValueOnce(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const { fakeStarterPlannerClient } = await import(
-      "@/lib/starter-prompts/plannerAnthropic"
-    );
+    const { fakeStarterPlannerClient } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
     const fakeResult = await fakeStarterPlannerClient({
       prompt: "a game where a robot dog rescues lost socks in a laundry castle",
       ageBand: "11-13",

@@ -12,9 +12,6 @@ import {
 import {
   STARTER_PLAN_ENTITY_LABEL_SLOTS,
   STARTER_PLAN_PALETTE_THEME_IDS,
-  STARTER_PROMPT_AGE_BANDS,
-  STARTER_PROMPT_CATEGORY_IDS,
-  STARTER_PROMPT_SAFETY_DISPOSITIONS,
   STARTER_PROMPT_SUPPORT_LEVELS,
   type StarterPlanCustomizations,
   type StarterPlannerProposal,
@@ -41,6 +38,7 @@ const STARTER_PLANNER_DIAGNOSTIC_CODES = new Set([
   "invalid_capability",
   "invalid_family",
   "invalid_goal",
+  "invalid_interpretation",
   "invalid_json",
   "invalid_planner_output",
   "invalid_proposal",
@@ -83,6 +81,7 @@ const STARTER_PLANNER_DIAGNOSTIC_PATH_SEGMENTS = new Set([
   "entityLabels",
   "environment",
   "intentFrame",
+  "interpretation",
   "mechanics",
   "normalizedStarterGoal",
   "objective",
@@ -115,114 +114,26 @@ const AVAILABLE_TEMPLATE_IDS = STARTER_TEMPLATE_CATALOG.filter(
   (template) => template.availability === "available",
 ).map((template) => template.id);
 
-const STARTER_PLAN_INTENT_FRAME_SCHEMA = {
+const STARTER_PLANNER_INTERPRETATION_SCHEMA = {
   type: "object",
   additionalProperties: false,
   required: [
-    "ageBand",
-    "primaryCategory",
-    "secondaryFacets",
     "theme",
     "playerRole",
     "environment",
-    "mechanics",
     "objective",
     "requestedAssets",
-    "socialOrPersistenceRequests",
-    "safetyNotes",
-    "constraints",
-    "contradictions",
   ],
   properties: {
-    ageBand: { enum: STARTER_PROMPT_AGE_BANDS },
-    primaryCategory: { enum: STARTER_PROMPT_CATEGORY_IDS },
-    secondaryFacets: {
-      type: "array",
-      maxItems: 4,
-      items: { enum: STARTER_PROMPT_CATEGORY_IDS },
-    },
     theme: { type: "string", minLength: 1, maxLength: 80 },
     playerRole: { type: "string", minLength: 1, maxLength: 60 },
     environment: { type: "string", minLength: 1, maxLength: 80 },
-    mechanics: {
-      type: "array",
-      maxItems: 12,
-      items: { type: "string", minLength: 1, maxLength: 80 },
-    },
     objective: { type: "string", minLength: 1, maxLength: 140 },
     requestedAssets: {
       type: "array",
+      minItems: 1,
       maxItems: 8,
       items: { type: "string", minLength: 1, maxLength: 60 },
-    },
-    socialOrPersistenceRequests: {
-      type: "array",
-      maxItems: 4,
-      items: { type: "string", minLength: 1, maxLength: 80 },
-    },
-    safetyNotes: {
-      type: "array",
-      maxItems: 4,
-      items: { type: "string", minLength: 1, maxLength: 120 },
-    },
-    constraints: {
-      type: "array",
-      minItems: 1,
-      maxItems: 8,
-      items: { type: "string", minLength: 1, maxLength: 140 },
-    },
-    contradictions: {
-      type: "array",
-      maxItems: 4,
-      items: { type: "string", minLength: 1, maxLength: 120 },
-    },
-  },
-} as const;
-
-const STARTER_PLAN_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: [
-    "promptId",
-    "sourcePrompt",
-    "ageBand",
-    "supportLevel",
-    "safetyDisposition",
-    "intentFrame",
-    "templateId",
-    "capabilityIds",
-    "childFacingSummary",
-    "deferredRequests",
-    "blockedReasons",
-  ],
-  properties: {
-    promptId: { type: "string", minLength: 1, maxLength: 80 },
-    sourcePrompt: { type: "string", minLength: 1, maxLength: 500 },
-    ageBand: { enum: STARTER_PROMPT_AGE_BANDS },
-    supportLevel: { enum: STARTER_PROMPT_SUPPORT_LEVELS },
-    safetyDisposition: { enum: STARTER_PROMPT_SAFETY_DISPOSITIONS },
-    intentFrame: STARTER_PLAN_INTENT_FRAME_SCHEMA,
-    templateId: { enum: AVAILABLE_TEMPLATE_IDS },
-    capabilityIds: {
-      type: "array",
-      minItems: 1,
-      maxItems: 16,
-      items: { type: "string", minLength: 1, maxLength: 80 },
-    },
-    childFacingSummary: {
-      type: "string",
-      minLength: 1,
-      maxLength: MAX_SUMMARY_LENGTH,
-    },
-    deferredRequests: {
-      type: "array",
-      maxItems: 4,
-      items: { type: "string", minLength: 1, maxLength: 120 },
-    },
-    blockedReasons: {
-      type: "array",
-      maxItems: 4,
-      items: { type: "string", minLength: 1, maxLength: 120 },
     },
   },
 } as const;
@@ -298,15 +209,9 @@ const STARTER_CAPABILITY_CLASSIFICATION_SCHEMA = {
 export const STARTER_PLANNER_TOOL_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: [
-    "plan",
-    "capabilityClassification",
-    "childFacingSummary",
-    "proposal",
-  ],
+  required: ["interpretation", "childFacingSummary", "proposal"],
   properties: {
-    plan: STARTER_PLAN_SCHEMA,
-    capabilityClassification: STARTER_CAPABILITY_CLASSIFICATION_SCHEMA,
+    interpretation: STARTER_PLANNER_INTERPRETATION_SCHEMA,
     childFacingSummary: {
       type: "string",
       minLength: 1,
@@ -337,6 +242,7 @@ export type StarterPlannerInvalidOutputStage =
   | "tool_payload"
   | "plan_contract"
   | "classification_contract"
+  | "interpretation_contract"
   | "proposal_contract"
   | "cross_field"
   | "bounds";
@@ -347,6 +253,14 @@ export type StarterPlannerInvalidOutputDiagnostic = {
   paths: string[];
 };
 
+export type StarterPlannerInterpretation = {
+  theme: string;
+  playerRole: string;
+  environment: string;
+  objective: string;
+  requestedAssets: string[];
+};
+
 export type StarterCapabilityClassifierResult =
   | {
       kind: "classification";
@@ -354,17 +268,25 @@ export type StarterCapabilityClassifierResult =
     }
   | { kind: "decline"; reason: string };
 
-export type StarterCapabilityClassifierClient = (input: {
+export type StarterCapabilityClassifierInput = {
   prompt: string;
   ageBand: StarterPromptAgeBand;
   availableTemplateIds: string[];
-}) => Promise<StarterCapabilityClassifierResult>;
+};
 
-export type StarterPlannerClient = (input: {
+export type StarterCapabilityClassifierClient = (
+  input: StarterCapabilityClassifierInput,
+) => Promise<StarterCapabilityClassifierResult>;
+
+export type StarterPlannerClientInput = {
   prompt: string;
   ageBand: StarterPromptAgeBand;
-  availableTemplateIds: string[];
-}) => Promise<StarterPlannerResult>;
+  classification: StarterCapabilityClassification;
+};
+
+export type StarterPlannerClient = (
+  input: StarterPlannerClientInput,
+) => Promise<StarterPlannerResult>;
 
 export type StarterPlannerProposalValidationIssue = {
   path: string;
@@ -388,10 +310,18 @@ export const fakeStarterCapabilityClassifierClient: StarterCapabilityClassifierC
     };
   };
 
-export const fakeStarterPlannerClient: StarterPlannerClient = async (input) => {
+export const fakeStarterPlannerClient = async (
+  input: StarterPlannerClientInput | StarterCapabilityClassifierInput,
+): Promise<StarterPlannerResult> => {
   const prompt = normalizePrompt(input.prompt);
+  const availableTemplateIds =
+    "classification" in input
+      ? input.classification.recommendedTemplateId === null
+        ? []
+        : [input.classification.recommendedTemplateId]
+      : input.availableTemplateIds;
   if (
-    input.availableTemplateIds.includes("pixi-catch-avoid-arcade") &&
+    availableTemplateIds.includes("pixi-catch-avoid-arcade") &&
     prompt.includes("rocket") &&
     prompt.includes("stars") &&
     prompt.includes("asteroids") &&
@@ -450,11 +380,30 @@ export const fakeStarterPlannerClient: StarterPlannerClient = async (input) => {
       blockedReasons: [],
     };
 
+    const authoritativeClassification =
+      "classification" in input
+        ? input.classification
+        : capabilityClassification;
+
     return {
       kind: "plan",
       childFacingSummary: summary,
-      capabilityClassification,
-      plan,
+      capabilityClassification: authoritativeClassification,
+      plan: buildServerOwnedStarterPlan(
+        {
+          prompt: input.prompt,
+          ageBand: input.ageBand,
+          classification: authoritativeClassification,
+        },
+        {
+          theme: plan.intentFrame.theme,
+          playerRole: plan.intentFrame.playerRole,
+          environment: plan.intentFrame.environment,
+          objective: plan.intentFrame.objective,
+          requestedAssets: plan.intentFrame.requestedAssets,
+        },
+        summary,
+      ),
       proposal: {
         recommendedGameName: "Rocket Star Catch",
         customizations: {
@@ -471,7 +420,7 @@ export const fakeStarterPlannerClient: StarterPlannerClient = async (input) => {
   }
 
   if (
-    !input.availableTemplateIds.includes("pixi-top-down-adventure") ||
+    !availableTemplateIds.includes("pixi-top-down-adventure") ||
     !prompt.includes("robot dog") ||
     !prompt.includes("lost socks") ||
     !prompt.includes("laundry castle")
@@ -531,11 +480,28 @@ export const fakeStarterPlannerClient: StarterPlannerClient = async (input) => {
     blockedReasons: [],
   };
 
+  const authoritativeClassification =
+    "classification" in input ? input.classification : capabilityClassification;
+
   return {
     kind: "plan",
     childFacingSummary: summary,
-    capabilityClassification,
-    plan,
+    capabilityClassification: authoritativeClassification,
+    plan: buildServerOwnedStarterPlan(
+      {
+        prompt: input.prompt,
+        ageBand: input.ageBand,
+        classification: authoritativeClassification,
+      },
+      {
+        theme: plan.intentFrame.theme,
+        playerRole: plan.intentFrame.playerRole,
+        environment: plan.intentFrame.environment,
+        objective: plan.intentFrame.objective,
+        requestedAssets: plan.intentFrame.requestedAssets,
+      },
+      summary,
+    ),
     proposal: {
       recommendedGameName: "Laundry Castle Rescue",
       customizations: {
@@ -642,6 +608,36 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
     throw new Error("ANTHROPIC_API_KEY is not configured.");
   }
 
+  const classificationValidation = validateStarterCapabilityClassification(
+    input.classification,
+  );
+  if (!classificationValidation.ok) {
+    return invalidPlannerOutput(
+      "classification_contract",
+      classificationValidation.issues.map((issue) => issue.code),
+      classificationValidation.issues.map((issue) => issue.path),
+    );
+  }
+  const classification = classificationValidation.classification;
+  if (
+    classification.supportLevel !== "supported_now" ||
+    classification.recommendedTemplateId === null
+  ) {
+    return invalidPlannerOutput(
+      "classification_contract",
+      ["missing_recommended_template"],
+      ["recommendedTemplateId"],
+    );
+  }
+  const template = getStarterTemplateById(classification.recommendedTemplateId);
+  if (!template || template.availability !== "available") {
+    return invalidPlannerOutput(
+      "classification_contract",
+      ["invalid_recommended_template"],
+      ["recommendedTemplateId"],
+    );
+  }
+
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -651,19 +647,18 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
     },
     body: JSON.stringify({
       model: STARTER_PLANNER_MODEL,
-      max_tokens: 1000,
+      max_tokens: 700,
+      temperature: 0,
       system:
-        "You are a kid-friendly starter game planning adapter. Use the provided available_templates catalog to propose exactly one existing starter template and bounded customizations only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content. The prompt has already passed capability validation for the provided templates, so use the propose_starter_plan tool.",
+        "You are a kid-friendly starter game interpretation adapter. The server has already selected and validated the provided starter template. Return only bounded descriptive interpretation fields and customizations for that template. Never generate code, a complete game plan, capabilities, constraints, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content. Use the propose_starter_plan tool.",
       messages: [
         {
           role: "user",
           content: JSON.stringify({
             prompt: input.prompt,
             age_band: input.ageBand,
-            available_template_ids: input.availableTemplateIds,
-            available_templates: starterPlannerTemplateContext(
-              input.availableTemplateIds,
-            ),
+            capability_classification: classification,
+            selected_template: starterPlannerTemplateContext([template.id])[0],
           }),
         },
       ],
@@ -671,7 +666,7 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
         {
           name: STARTER_PLANNER_TOOL_NAME,
           description:
-            "Propose one validated starter template plus bounded name, palette, and entity-label customizations.",
+            "Interpret and customize the selected starter template with bounded descriptive fields, name, palette, and entity labels.",
           input_schema: STARTER_PLANNER_TOOL_SCHEMA,
         },
       ],
@@ -708,7 +703,11 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
     return { kind: "decline", reason: "planner_declined" };
   }
 
-  return resultFromToolInput(toolUses[0].input, input);
+  return resultFromToolInput(toolUses[0].input, {
+    prompt: input.prompt,
+    ageBand: input.ageBand,
+    classification,
+  });
 };
 
 function classificationFromToolInput(
@@ -832,40 +831,26 @@ export function validateStarterPlannerProposal(
 
 function resultFromToolInput(
   input: unknown,
-  request: {
-    prompt: string;
-    ageBand: StarterPromptAgeBand;
-    availableTemplateIds: string[];
-  },
+  request: StarterPlannerClientInput,
 ): StarterPlannerResult {
   if (!isRecord(input)) {
     return invalidPlannerOutput("tool_payload", ["invalid_tool_payload"]);
   }
 
-  const planValidation = validateStarterPromptPlan(
-    input.plan as StarterPromptPlan,
-  );
-  const capabilityValidation = validateStarterCapabilityClassification(
-    input.capabilityClassification,
+  const interpretationValidation = validateStarterPlannerInterpretation(
+    input.interpretation,
   );
   const proposalValidation = validateStarterPlannerProposal(input.proposal);
   const childFacingSummary =
     typeof input.childFacingSummary === "string"
-      ? input.childFacingSummary.trim()
+      ? normalizeWhitespace(input.childFacingSummary)
       : "";
 
-  if (!planValidation.ok) {
+  if (!interpretationValidation.ok) {
     return invalidPlannerOutput(
-      "plan_contract",
-      planValidation.issues.map((issue) => issue.code),
-      planValidation.issues.map((issue) => issue.path),
-    );
-  }
-  if (!capabilityValidation.ok) {
-    return invalidPlannerOutput(
-      "classification_contract",
-      capabilityValidation.issues.map((issue) => issue.code),
-      capabilityValidation.issues.map((issue) => issue.path),
+      "interpretation_contract",
+      ["invalid_interpretation"],
+      interpretationValidation.issues.map((issue) => issue.path),
     );
   }
   if (!proposalValidation.ok) {
@@ -875,47 +860,185 @@ function resultFromToolInput(
       proposalValidation.issues.map((issue) => issue.path),
     );
   }
-
-  const plan = planValidation.plan;
-  const capabilityClassification = capabilityValidation.classification;
-
-  const crossFieldPaths: string[] = [];
-  if (plan.sourcePrompt !== request.prompt) {
-    crossFieldPaths.push("plan.sourcePrompt");
-  }
-  if (plan.ageBand !== request.ageBand) {
-    crossFieldPaths.push("plan.ageBand");
-  }
-  if (!request.availableTemplateIds.includes(plan.templateId)) {
-    crossFieldPaths.push("plan.templateId");
-  }
-  if (capabilityClassification.supportLevel !== plan.supportLevel) {
-    crossFieldPaths.push("capabilityClassification.supportLevel");
-  }
-  if (capabilityClassification.recommendedTemplateId !== plan.templateId) {
-    crossFieldPaths.push("capabilityClassification.recommendedTemplateId");
-  }
-  if (crossFieldPaths.length > 0) {
-    return invalidPlannerOutput("cross_field", ["mismatch"], crossFieldPaths);
-  }
-
-  const boundedPaths = starterPlanBoundedIssuePaths(plan);
   if (
     childFacingSummary.length < 1 ||
     childFacingSummary.length > MAX_SUMMARY_LENGTH
   ) {
-    boundedPaths.unshift("childFacingSummary");
+    return invalidPlannerOutput(
+      "bounds",
+      ["out_of_bounds"],
+      ["childFacingSummary"],
+    );
   }
-  if (boundedPaths.length > 0 || !hasBoundedStarterPlanFields(plan)) {
-    return invalidPlannerOutput("bounds", ["out_of_bounds"], boundedPaths);
+
+  const plan = buildServerOwnedStarterPlan(
+    request,
+    interpretationValidation.interpretation,
+    childFacingSummary,
+  );
+  const planValidation = validateStarterPromptPlan(plan);
+  if (!planValidation.ok) {
+    return invalidPlannerOutput(
+      "plan_contract",
+      planValidation.issues.map((issue) => issue.code),
+      planValidation.issues.map((issue) => issue.path),
+    );
   }
 
   return {
     kind: "plan",
-    plan,
-    capabilityClassification,
+    plan: planValidation.plan,
+    capabilityClassification: request.classification,
     childFacingSummary,
     proposal: proposalValidation.proposal,
+  };
+}
+
+type StarterPlannerInterpretationValidationResult =
+  | { ok: true; interpretation: StarterPlannerInterpretation; issues: [] }
+  | { ok: false; issues: StarterPlannerProposalValidationIssue[] };
+
+function validateStarterPlannerInterpretation(
+  value: unknown,
+): StarterPlannerInterpretationValidationResult {
+  const issues: StarterPlannerProposalValidationIssue[] = [];
+  if (!isRecord(value)) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: "interpretation",
+          message: "Interpretation must be an object.",
+        },
+      ],
+    };
+  }
+
+  const allowedFields = new Set([
+    "theme",
+    "playerRole",
+    "environment",
+    "objective",
+    "requestedAssets",
+  ]);
+  for (const key of Object.keys(value)) {
+    if (!allowedFields.has(key)) {
+      issues.push({
+        path: `interpretation.${key}`,
+        message: "Interpretations must not contain extra fields.",
+      });
+    }
+  }
+
+  const theme = readBoundedString(
+    value.theme,
+    "interpretation.theme",
+    80,
+    issues,
+  );
+  const playerRole = readBoundedString(
+    value.playerRole,
+    "interpretation.playerRole",
+    60,
+    issues,
+  );
+  const environment = readBoundedString(
+    value.environment,
+    "interpretation.environment",
+    80,
+    issues,
+  );
+  const objective = readBoundedString(
+    value.objective,
+    "interpretation.objective",
+    140,
+    issues,
+  );
+  const requestedAssets: string[] = [];
+  if (!Array.isArray(value.requestedAssets)) {
+    issues.push({
+      path: "interpretation.requestedAssets",
+      message: "Requested assets must be an array.",
+    });
+  } else {
+    if (value.requestedAssets.length < 1 || value.requestedAssets.length > 8) {
+      issues.push({
+        path: "interpretation.requestedAssets",
+        message: "Requested assets must contain between one and eight items.",
+      });
+    }
+    value.requestedAssets.forEach((asset, index) => {
+      const normalizedAsset = readBoundedString(
+        asset,
+        `interpretation.requestedAssets.${index}`,
+        60,
+        issues,
+      );
+      if (normalizedAsset !== null) requestedAssets.push(normalizedAsset);
+    });
+  }
+
+  if (
+    issues.length > 0 ||
+    theme === null ||
+    playerRole === null ||
+    environment === null ||
+    objective === null
+  ) {
+    return { ok: false, issues };
+  }
+
+  return {
+    ok: true,
+    interpretation: {
+      theme,
+      playerRole,
+      environment,
+      objective,
+      requestedAssets,
+    },
+    issues: [],
+  };
+}
+
+function buildServerOwnedStarterPlan(
+  request: StarterPlannerClientInput,
+  interpretation: StarterPlannerInterpretation,
+  childFacingSummary: string,
+): StarterPromptPlan {
+  const templateId = request.classification.recommendedTemplateId;
+  const template = templateId ? getStarterTemplateById(templateId) : undefined;
+  const primaryCategory = template?.categoryIds[0];
+  if (!template || template.availability !== "available" || !primaryCategory) {
+    throw new Error("Validated starter classification must select a template.");
+  }
+
+  return {
+    promptId: `ai-planner-${template.id}`,
+    sourcePrompt: request.prompt,
+    ageBand: request.ageBand,
+    supportLevel: request.classification.supportLevel,
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand: request.ageBand,
+      primaryCategory,
+      secondaryFacets: [...template.categoryIds.slice(1)],
+      theme: interpretation.theme,
+      playerRole: interpretation.playerRole,
+      environment: interpretation.environment,
+      mechanics: [...template.capabilityIds],
+      objective: interpretation.objective,
+      requestedAssets: [...interpretation.requestedAssets],
+      socialOrPersistenceRequests: [],
+      safetyNotes: [],
+      constraints: [...template.constraints],
+      contradictions: [],
+    },
+    templateId: template.id,
+    capabilityIds: [...template.capabilityIds],
+    childFacingSummary,
+    deferredRequests: [],
+    blockedReasons: [],
   };
 }
 
@@ -962,80 +1085,6 @@ function boundedDiagnosticPaths(paths: string[]): string[] {
       ),
     ),
   ].slice(0, MAX_DIAGNOSTIC_ITEMS);
-}
-
-function hasBoundedStarterPlanFields(plan: StarterPromptPlan): boolean {
-  return starterPlanBoundedIssuePaths(plan).length === 0;
-}
-
-function starterPlanBoundedIssuePaths(plan: StarterPromptPlan): string[] {
-  const frame = plan.intentFrame;
-  const paths: string[] = [];
-  const check = (valid: boolean, path: string) => {
-    if (!valid) paths.push(path);
-  };
-
-  check(plan.supportLevel === "supported_now", "plan.supportLevel");
-  check(plan.safetyDisposition === "allowed", "plan.safetyDisposition");
-  check(isBoundedString(plan.promptId, 1, 80), "plan.promptId");
-  check(isBoundedString(plan.sourcePrompt, 1, 500), "plan.sourcePrompt");
-  check(isBoundedString(plan.templateId, 1, 80), "plan.templateId");
-  check(
-    isBoundedString(plan.childFacingSummary, 1, MAX_SUMMARY_LENGTH),
-    "plan.childFacingSummary",
-  );
-  check(
-    isBoundedStringArray(plan.capabilityIds, 1, 16, 80),
-    "plan.capabilityIds",
-  );
-  check(
-    isBoundedStringArray(plan.deferredRequests, 0, 4, 120),
-    "plan.deferredRequests",
-  );
-  check(
-    isBoundedStringArray(plan.blockedReasons, 0, 4, 120),
-    "plan.blockedReasons",
-  );
-  check(isBoundedString(frame.theme, 1, 80), "plan.intentFrame.theme");
-  check(
-    isBoundedString(frame.playerRole, 1, 60),
-    "plan.intentFrame.playerRole",
-  );
-  check(
-    isBoundedString(frame.environment, 1, 80),
-    "plan.intentFrame.environment",
-  );
-  check(isBoundedString(frame.objective, 1, 140), "plan.intentFrame.objective");
-  check(
-    isBoundedStringArray(frame.secondaryFacets, 0, 4, 80),
-    "plan.intentFrame.secondaryFacets",
-  );
-  check(
-    isBoundedStringArray(frame.mechanics, 0, 12, 80),
-    "plan.intentFrame.mechanics",
-  );
-  check(
-    isBoundedStringArray(frame.requestedAssets, 0, 8, 60),
-    "plan.intentFrame.requestedAssets",
-  );
-  check(
-    isBoundedStringArray(frame.socialOrPersistenceRequests, 0, 4, 80),
-    "plan.intentFrame.socialOrPersistenceRequests",
-  );
-  check(
-    isBoundedStringArray(frame.safetyNotes, 0, 4, 120),
-    "plan.intentFrame.safetyNotes",
-  );
-  check(
-    isBoundedStringArray(frame.constraints, 1, 8, 140),
-    "plan.intentFrame.constraints",
-  );
-  check(
-    isBoundedStringArray(frame.contradictions, 0, 4, 120),
-    "plan.intentFrame.contradictions",
-  );
-
-  return paths;
 }
 
 function validateEntityLabels(
@@ -1099,30 +1148,8 @@ function readBoundedString(
   return trimmed;
 }
 
-function isBoundedString(
-  value: unknown,
-  minLength: number,
-  maxLength: number,
-): value is string {
-  if (typeof value !== "string") {
-    return false;
-  }
-
-  return value.trim().length >= minLength && value.length <= maxLength;
-}
-
-function isBoundedStringArray(
-  value: unknown,
-  minItems: number,
-  maxItems: number,
-  maxLength: number,
-): value is string[] {
-  return (
-    Array.isArray(value) &&
-    value.length >= minItems &&
-    value.length <= maxItems &&
-    value.every((item) => isBoundedString(item, 1, maxLength))
-  );
+function normalizeWhitespace(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
 }
 
 function normalizePrompt(prompt: string): string {

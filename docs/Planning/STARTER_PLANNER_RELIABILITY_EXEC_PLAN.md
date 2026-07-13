@@ -53,8 +53,15 @@ new playable game.
       passed with 65 files / 641 tests followed by lint and typecheck. The first
       full rerun hit an unrelated admin-session timeout; that focused test passed
       4/4 on retry before the complete verification gate passed.
-- [ ] Slice R2: replace model-authored complete plans with server-assembled
-      plans built from bounded planner interpretation fields.
+- [x] (2026-07-13) Slice R2 implemented the bounded interpretation tool
+      contract and server-owned plan assembly on
+      `fix/starter-server-owned-plans`. The red adapter test first observed the
+      missing deterministic request configuration (`temperature` was absent),
+      then the focused planner, plan-contract, starter-generation, and action
+      suites passed with 128 tests. The complete verification gate passed with
+      65 files / 642 tests followed by lint and typecheck after two unrelated
+      local Supabase seed requests transiently returned upstream-server errors;
+      each affected focused suite passed before the full rerun passed.
 - [ ] Slice R3: retry one recoverable invalid planner response and surface a
       temporary error rather than a product constraint if both attempts fail.
 - [ ] Run focused tests, `npm run verify`, local code review, and the GitHub
@@ -167,6 +174,13 @@ branch into `main`.
   incomplete tool use as a case that should be retried with sufficient output
   space.
 
+- Observation: the catalog already contains every deterministic field needed
+  to assemble a validated plan after classification, including the negated
+  leaderboard boundary for the catch/avoid template.
+  Evidence: R2 now copies template categories, capability IDs, mechanics, and
+  constraints directly from `STARTER_TEMPLATE_CATALOG`; the model returns only
+  five descriptive interpretation fields, a summary, and proposal data.
+
 ## Decision Log
 
 - Decision: keep the structured classifier as the authority for support level,
@@ -227,12 +241,12 @@ branch into `main`.
 
 ## Outcomes & Retrospective
 
-Planning outcome as of July 13, 2026: the remaining regression has been narrowed
-from routing and post-planner safety to a nondeterministic planner-output
-contract. No production code has been changed under this plan. Update this
-section after every merged slice with the observed reliability, any remaining
-failure stages, and whether the protected prompt met the repeated live-run
-acceptance criterion.
+Outcome as of July 13, 2026: R1 made invalid planner output diagnosable and R2
+removed the primary structural instability. The classifier is now the sole
+authority for support and template selection. The second model call cannot
+author or vary template ID, categories, capabilities, constraints, prompt, age,
+or policy arrays; the server reconstructs and validates those fields. R3 retry
+semantics and the repeated live-run acceptance criterion remain outstanding.
 
 ## Context and Orientation
 
@@ -626,3 +640,7 @@ library.
 - 2026-07-13 / Codex: Recorded the R1 GitHub reviewer follow-up that preserved
   the fixed `intentFrame` diagnostic path segment while numeric indexes remain
   normalized to `$index` and model-supplied segments remain `$unknown`.
+- 2026-07-13 / Codex: Recorded R2 implementation evidence. The planner request
+  now uses forced tool selection at temperature zero, accepts only bounded
+  interpretation and proposal fields, and reconstructs a complete validated
+  plan from the accepted classification and trusted template catalog.

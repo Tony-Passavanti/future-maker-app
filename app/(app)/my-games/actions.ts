@@ -21,6 +21,7 @@ import {
   starterAnthropicPlannerClient,
   type StarterCapabilityClassifierResult,
   type StarterPlannerInvalidOutputDiagnostic,
+  type StarterPlannerClientInput,
   type StarterPlannerResult,
   validateStarterPlannerProposal,
 } from "@/lib/starter-prompts/plannerAnthropic";
@@ -462,7 +463,7 @@ export async function prepareV1StarterPlanForUser(
     const plannerAttempt = await safeStarterPlannerCall({
       prompt: trimmedPrompt,
       ageBand,
-      availableTemplateIds: [selectedTemplateId],
+      classification: supportedClassifierResult.classification,
     });
     const plannerResult = plannerAttempt.result;
 
@@ -892,11 +893,9 @@ async function safeStarterCapabilityClassifierCall(input: {
   }
 }
 
-async function safeStarterPlannerCall(input: {
-  prompt: string;
-  ageBand: StarterPromptAgeBand;
-  availableTemplateIds: string[];
-}): Promise<StarterPlannerAttemptResult> {
+async function safeStarterPlannerCall(
+  input: StarterPlannerClientInput,
+): Promise<StarterPlannerAttemptResult> {
   try {
     const result = await starterAnthropicPlannerClient(input);
     if (result.kind === "plan") {
@@ -940,7 +939,10 @@ type StarterPlannerAttemptResult =
 type StarterCapabilityClassifierAttemptResult =
   | {
       routingStatus: "attempted_plan_ready";
-      result: Extract<StarterCapabilityClassifierResult, { kind: "classification" }>;
+      result: Extract<
+        StarterCapabilityClassifierResult,
+        { kind: "classification" }
+      >;
     }
   | {
       routingStatus: "attempted_declined";
