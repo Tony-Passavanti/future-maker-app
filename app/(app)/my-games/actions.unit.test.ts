@@ -730,6 +730,58 @@ describe("createV1ProjectFromStarter action", () => {
     ]);
   });
 
+  test("does not retry invalid planner output after ai_logging consent is revoked", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    let activeScopeCallCount = 0;
+    mocks.activeScopesForChild.mockImplementation(async () => {
+      activeScopeCallCount += 1;
+      return activeScopeCallCount <= 2
+        ? new Set(["ai_logging"])
+        : new Set<string>();
+    });
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const prompt =
+      "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
+    const fetchSpy = stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: liveRocketCatchAvoidClassification(),
+      },
+      { toolName: STARTER_PLANNER_TOOL_NAME, input: {} },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: { shouldNotBeSent: true },
+      },
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+        templateId: "pixi-catch-avoid-arcade",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(activeScopeCallCount).toBeGreaterThanOrEqual(3);
+    expect(infoSpy).toHaveBeenCalledWith("Starter AI routing status", {
+      aiRoutingStatus: "attempted_invalid_output",
+    });
+    infoSpy.mockRestore();
+  });
+
   test("returns a temporary error after two recoverable planner failures", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));

@@ -475,6 +475,9 @@ export async function prepareV1StarterPlanForUser(
       prompt: trimmedPrompt,
       ageBand,
       classification: supportedClassifierResult.classification,
+    }, async () => {
+      const retryScopes = await activeScopesForChild(admin, activeChildId);
+      return retryScopes.has("ai_logging");
     });
     const plannerResult = plannerAttempt.result;
 
@@ -918,6 +921,7 @@ async function safeStarterCapabilityClassifierCall(input: {
 
 async function safeStarterPlannerCall(
   input: StarterPlannerClientInput,
+  isRetryAuthorized: () => Promise<boolean>,
 ): Promise<StarterPlannerAttemptResult> {
   for (let attemptCount = 1; attemptCount <= 2; attemptCount += 1) {
     try {
@@ -927,6 +931,13 @@ async function safeStarterPlannerCall(
       }
 
       if (attemptCount === 1 && isRecoverableStarterPlannerResult(result)) {
+        if (!(await isRetryAuthorized())) {
+          return {
+            routingStatus: "attempted_invalid_output",
+            result,
+            attemptCount,
+          };
+        }
         continue;
       }
 
