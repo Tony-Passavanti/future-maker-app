@@ -654,7 +654,7 @@ describe("createV1ProjectFromStarter action", () => {
     );
   });
 
-  test("retries one recoverable invalid planner response before returning the starter plan", async () => {
+  test("includes bounded validation guidance in a recoverable planner retry", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
@@ -680,7 +680,15 @@ describe("createV1ProjectFromStarter action", () => {
       },
       {
         toolName: STARTER_PLANNER_TOOL_NAME,
-        input: {},
+        input: {
+          interpretation: {
+            theme: fakeResult.plan.intentFrame.theme,
+            objective: fakeResult.plan.intentFrame.objective,
+            requestedAssets: fakeResult.plan.intentFrame.requestedAssets,
+          },
+          childFacingSummary: fakeResult.childFacingSummary,
+          proposal: fakeResult.proposal,
+        },
       },
       {
         toolName: STARTER_PLANNER_TOOL_NAME,
@@ -726,6 +734,21 @@ describe("createV1ProjectFromStarter action", () => {
       STARTER_PLANNER_TOOL_NAME,
       STARTER_PLANNER_TOOL_NAME,
     ]);
+    const plannerRequests = fetchSpy.mock.calls.slice(1).map(([, init]) => {
+      if (!init) throw new Error("Expected Anthropic request options.");
+      const request = JSON.parse(String((init as RequestInit).body));
+      return JSON.parse(request.messages[0].content);
+    });
+    expect(plannerRequests[0]).not.toHaveProperty("repair_guidance");
+    expect(plannerRequests[1]).toEqual(
+      expect.objectContaining({
+        repair_guidance: {
+          stage: "interpretation_contract",
+          codes: ["invalid_interpretation"],
+          paths: ["interpretation.playerRole"],
+        },
+      }),
+    );
   });
 
   test("does not retry invalid planner output after ai_logging consent is revoked", async () => {

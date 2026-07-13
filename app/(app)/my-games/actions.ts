@@ -964,14 +964,22 @@ async function safeStarterPlannerCall(
   input: StarterPlannerClientInput,
   isRetryAuthorized: () => Promise<boolean>,
 ): Promise<StarterPlannerAttemptResult> {
+  let repairGuidance: StarterPlannerInvalidOutputDiagnostic | undefined;
+
   for (let attemptCount = 1; attemptCount <= 2; attemptCount += 1) {
     try {
-      const result = await starterAnthropicPlannerClient(input);
+      const result = await starterAnthropicPlannerClient(
+        repairGuidance ? { ...input, repairGuidance } : input,
+      );
       if (result.kind === "plan") {
         return { routingStatus: "attempted_plan_ready", result, attemptCount };
       }
 
-      if (attemptCount === 1 && isRecoverableStarterPlannerResult(result)) {
+      if (
+        attemptCount === 1 &&
+        result.diagnostic &&
+        isRecoverableStarterPlannerResult(result)
+      ) {
         if (!(await isRetryAuthorized())) {
           return {
             routingStatus: "attempted_invalid_output",
@@ -979,6 +987,7 @@ async function safeStarterPlannerCall(
             attemptCount,
           };
         }
+        repairGuidance = result.diagnostic;
         continue;
       }
 

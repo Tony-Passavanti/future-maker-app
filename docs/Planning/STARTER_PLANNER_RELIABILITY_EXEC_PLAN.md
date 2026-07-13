@@ -122,10 +122,15 @@ new playable game.
       `interpretation.playerRole`; bounded telemetry recorded
       `interpretation_contract` / `invalid_interpretation` at that path.
       GitHub review remains pending.
-- [ ] Slice R7 makes the existing recoverable planner retry a bounded repair
-      request by including only the prior validation stage, codes, and paths.
-      Raw model text remains excluded, and safety rejections remain
-      non-retryable.
+- [x] (2026-07-13) Slice R7 makes the existing recoverable planner retry a
+      bounded repair request by including only the prior validation stage,
+      codes, and paths. The first action test failed because the second request
+      had no `repair_guidance`; focused adapter/action suites then passed 63
+      tests, including sanitization and first-attempt omission. Two full runs
+      encountered unrelated local Supabase upstream insert failures; each
+      affected integration file passed alone, and the final `npm run verify`
+      passed 65 files / 651 tests, lint, and typecheck. Local and GitHub review
+      plus final live confidence evidence remain pending.
 - [ ] Run focused tests, `npm run verify`, local code review, and the GitHub
       reviewer/check loop for each non-documentation slice.
 - [ ] Complete the repeated live-prompt confidence run and create one game from
@@ -990,3 +995,7 @@ library.
   two identical recoverable attempts at `interpretation.playerRole`. The
   revision supplies only bounded validation identifiers to the existing retry
   and does not change safety, consent, or retry-count boundaries.
+- 2026-07-13 / Codex: Recorded R7 red/green evidence. The first request omits
+  repair metadata, the authorized second request receives sanitized bounded
+  identifiers, and the final complete verification rerun passed after isolated
+  confirmation of transient local Supabase setup failures.
