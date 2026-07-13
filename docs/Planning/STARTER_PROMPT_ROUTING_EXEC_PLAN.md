@@ -357,13 +357,17 @@ declined, unavailable, invalid, or rejected.
   and catalog-backed constraint gaps; adversarial red tests reproduced both
   before bounded negated-feature validation and exact catalog constraints made
   the focused suites green again.
-- [ ] (2026-07-13) Execute the focused planner reliability follow-up in
+- [x] (2026-07-13) Execute the focused planner reliability follow-up in
   `docs/Planning/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`. Repeated local
   testing returned three plans and two `invalid_planner_output` failures for
   the same correctly classified rocket/stars/asteroids prompt. The follow-up
-  will add bounded diagnostics, move deterministic plan structure to the
-  server, narrow the model-owned interpretation contract, and retry one
-  recoverable invalid response without weakening safety or consent gates.
+  added bounded diagnostics, moved deterministic plan structure and environment
+  text to trusted server/catalog ownership, narrowed the model-owned
+  interpretation contract, retried malformed classifier/planner output once,
+  and supplied bounded repair identifiers to the authorized planner retry
+  without weakening safety or consent gates. Final acceptance returned ten plan
+  cards in ten consecutive live submissions and created one verified
+  rocket/star/asteroid catch/avoid game.
 - [x] (2026-07-13) Reliability slices R1-R3 implemented bounded validation
   diagnostics, server-owned catalog-backed plan assembly from a narrow
   interpretation response, temperature-zero forced tool use, one recoverable
@@ -1367,6 +1371,14 @@ collection-avoidance family for AI planning, while literal hard blockers such
 as purchases, online accounts, protected-IP clone names, keypad/code-door
 wording, and unsafe terms remain blocked before a planner result is shown.
 
+Final reliability outcome as of 2026-07-13: the protected live prompt returned
+the `pixi-catch-avoid-arcade` plan card in ten consecutive submissions. The
+tenth plan created `Star Catcher: Rocket Rescue`; its persisted document uses
+Rocket Ship, Star, and Asteroid entities with top-down movement, collection,
+and arcade-loop systems. The routing initiative is behaviorally complete on
+`feat/llm-interpreted-creation`; the integration PR to `main` remains open and
+must not be merged without Tony's explicit approval.
+
 Remaining future template opportunities include richer soft-shooter plus
 collection hybrids, keypad/code-door puzzles, broader physics/balancing toys,
 side-scrolling runners, and other families that require new builders rather
@@ -2172,3 +2184,8 @@ classifier result, the returned state must not claim that the prompt is a
   Retry only malformed classifier structure once, require fresh consent before
   retry, and preserve valid unsupported, unavailable, safety, and routing
   decisions without adding semantic regex gates.
+- 2026-07-13 / Codex: Closed the reliability follow-up after catalog-owned
+  environment assembly and bounded planner-repair guidance produced ten
+  consecutive live plan cards and one verified rocket/star/asteroid game. The
+  post-planner safety gate, fresh-consent retry checks, two-attempt maximum, and
+  non-retryable safety behavior remain intact.

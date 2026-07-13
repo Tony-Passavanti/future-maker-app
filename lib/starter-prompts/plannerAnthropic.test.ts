@@ -320,6 +320,7 @@ describe("starterAnthropicPlannerClient", () => {
           }),
         );
         expect(userContent).not.toHaveProperty("available_templates");
+        expect(userContent).not.toHaveProperty("repair_guidance");
 
         return new Response(
           JSON.stringify({
@@ -341,6 +342,55 @@ describe("starterAnthropicPlannerClient", () => {
       kind: "decline",
       reason: "planner_declined",
     });
+  });
+
+  it("sends only bounded validation identifiers as planner repair guidance", async () => {
+    const fakeResult = await fakeStarterPlannerClient(plannerInput);
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to produce a plan.");
+    }
+    const rawDiagnosticValue = "raw child text must not be returned";
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+        const userContent = JSON.parse(request.messages[0].content);
+
+        expect(userContent.repair_guidance).toEqual({
+          stage: "interpretation_contract",
+          codes: ["$unknown"],
+          paths: ["interpretation.$unknown"],
+        });
+        expect(JSON.stringify(userContent.repair_guidance)).not.toContain(
+          rawDiagnosticValue,
+        );
+
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: plannerToolInputFromResult(fakeResult),
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      starterAnthropicPlannerClient({
+        ...livePlannerInput,
+        repairGuidance: {
+          stage: "interpretation_contract",
+          codes: [rawDiagnosticValue],
+          paths: [`interpretation.${rawDiagnosticValue}`],
+        },
+      }),
+    ).resolves.toEqual(fakeResult);
   });
 
   it("returns validated plan and proposal data from one tool call", async () => {

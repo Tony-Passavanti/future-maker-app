@@ -281,6 +281,7 @@ export type StarterPlannerClientInput = {
   prompt: string;
   ageBand: StarterPromptAgeBand;
   classification: StarterCapabilityClassification;
+  repairGuidance?: StarterPlannerInvalidOutputDiagnostic;
 };
 
 export type StarterPlannerClient = (
@@ -657,6 +658,15 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
             age_band: input.ageBand,
             capability_classification: classification,
             selected_template: starterPlannerTemplateContext([template.id])[0],
+            ...(input.repairGuidance
+              ? {
+                  repair_guidance: {
+                    stage: input.repairGuidance.stage,
+                    codes: boundedDiagnosticCodes(input.repairGuidance.codes),
+                    paths: boundedDiagnosticPaths(input.repairGuidance.paths),
+                  },
+                }
+              : {}),
           }),
         },
       ],
