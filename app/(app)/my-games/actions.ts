@@ -21,10 +21,12 @@ import {
   starterAnthropicPlannerClient,
   type StarterCapabilityClassifierResult,
   type StarterPlannerInvalidOutputDiagnostic,
+  type StarterPlannerClientInput,
   type StarterPlannerResult,
   validateStarterPlannerProposal,
 } from "@/lib/starter-prompts/plannerAnthropic";
 import { validateStarterPromptPlan } from "@/lib/starter-prompts/plannerContract";
+import { starterPrimaryCategoryForCapabilityFamily } from "@/lib/starter-prompts/starterCapabilityClassifier";
 import {
   buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
@@ -37,7 +39,6 @@ import { STARTER_TEMPLATE_CATALOG } from "@/lib/starter-prompts/templateCatalog"
 import type {
   StarterPlannerProposal,
   StarterPromptAgeBand,
-  StarterPromptCategoryId,
   StarterPromptPlan,
 } from "@/lib/starter-prompts/types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -462,7 +463,7 @@ export async function prepareV1StarterPlanForUser(
     const plannerAttempt = await safeStarterPlannerCall({
       prompt: trimmedPrompt,
       ageBand,
-      availableTemplateIds: [selectedTemplateId],
+      classification: supportedClassifierResult.classification,
     });
     const plannerResult = plannerAttempt.result;
 
@@ -892,11 +893,9 @@ async function safeStarterCapabilityClassifierCall(input: {
   }
 }
 
-async function safeStarterPlannerCall(input: {
-  prompt: string;
-  ageBand: StarterPromptAgeBand;
-  availableTemplateIds: string[];
-}): Promise<StarterPlannerAttemptResult> {
+async function safeStarterPlannerCall(
+  input: StarterPlannerClientInput,
+): Promise<StarterPlannerAttemptResult> {
   try {
     const result = await starterAnthropicPlannerClient(input);
     if (result.kind === "plan") {
@@ -940,7 +939,10 @@ type StarterPlannerAttemptResult =
 type StarterCapabilityClassifierAttemptResult =
   | {
       routingStatus: "attempted_plan_ready";
-      result: Extract<StarterCapabilityClassifierResult, { kind: "classification" }>;
+      result: Extract<
+        StarterCapabilityClassifierResult,
+        { kind: "classification" }
+      >;
     }
   | {
       routingStatus: "attempted_declined";
@@ -1006,32 +1008,6 @@ function starterClassificationFromCapabilityClassification(
     deferredRequests: [childFacingSummary],
     blockedReasons: [],
   };
-}
-
-function starterPrimaryCategoryForCapabilityFamily(
-  starterFamily: Extract<
-    StarterCapabilityClassifierResult,
-    { kind: "classification" }
-  >["classification"]["starterFamily"],
-): StarterPromptCategoryId {
-  if (starterFamily === "customization-room") {
-    return "customization-style";
-  }
-
-  if (
-    starterFamily === "collection-avoidance-arcade" ||
-    starterFamily === "dodge-collect-arcade" ||
-    starterFamily === "maze-dot-collector" ||
-    starterFamily === "soft-shooter-arcade"
-  ) {
-    return "arcade-action";
-  }
-
-  if (starterFamily === "key-door-story-puzzle") {
-    return "story-adventure-rpg";
-  }
-
-  return "story-adventure-rpg";
 }
 
 function retrySummaryForTemplate(templateId: string): string {

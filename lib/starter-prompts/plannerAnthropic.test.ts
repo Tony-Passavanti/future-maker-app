@@ -9,6 +9,7 @@ import {
   starterAnthropicPlannerClient,
   validateStarterPlannerProposal,
 } from "./plannerAnthropic";
+import type { StarterCapabilityClassification } from "./starterCapabilityClassifier";
 import { STARTER_TEMPLATE_CATALOG } from "./templateCatalog";
 
 const laundryCastlePrompt =
@@ -22,6 +23,46 @@ const plannerInput = {
     "pixi-key-door-story-puzzle",
   ],
 };
+
+const laundryClassification = {
+  supportLevel: "supported_now",
+  starterFamily: "top-down-adventure",
+  requiredCapabilities: [
+    "basic-story-interaction",
+    "bounded-single-scene",
+    "collection",
+    "container-rewards",
+    "top-down-movement",
+  ],
+  unsupportedCapabilities: [],
+  recommendedTemplateId: "pixi-top-down-adventure",
+  normalizedStarterGoal: "Robot dog rescues lost socks in a laundry castle.",
+} satisfies StarterCapabilityClassification;
+
+const livePlannerInput = {
+  prompt: laundryCastlePrompt,
+  ageBand: "8-10" as const,
+  classification: laundryClassification,
+};
+
+type FakePlanResult = Extract<
+  Awaited<ReturnType<typeof fakeStarterPlannerClient>>,
+  { kind: "plan" }
+>;
+
+function plannerToolInputFromResult(result: FakePlanResult) {
+  return {
+    interpretation: {
+      theme: result.plan.intentFrame.theme,
+      playerRole: result.plan.intentFrame.playerRole,
+      environment: result.plan.intentFrame.environment,
+      objective: result.plan.intentFrame.objective,
+      requestedAssets: result.plan.intentFrame.requestedAssets,
+    },
+    childFacingSummary: result.childFacingSummary,
+    proposal: result.proposal,
+  };
+}
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -82,32 +123,24 @@ describe("fakeStarterPlannerClient", () => {
 });
 
 describe("STARTER_PLANNER_TOOL_SCHEMA", () => {
-  it("uses a closed schema that enumerates available starter templates", () => {
-    const availableTemplateIds = STARTER_TEMPLATE_CATALOG.filter(
-      (template) => template.availability === "available",
-    ).map((template) => template.id);
-
+  it("uses a closed schema for bounded interpretation and proposal fields", () => {
     expect(STARTER_PLANNER_TOOL_SCHEMA.additionalProperties).toBe(false);
     expect(
-      STARTER_PLANNER_TOOL_SCHEMA.properties.plan.additionalProperties,
+      STARTER_PLANNER_TOOL_SCHEMA.properties.interpretation
+        .additionalProperties,
     ).toBe(false);
     expect(
       STARTER_PLANNER_TOOL_SCHEMA.properties.proposal.additionalProperties,
     ).toBe(false);
-    expect(STARTER_PLANNER_TOOL_SCHEMA.required).toEqual(
-      expect.arrayContaining(["capabilityClassification"]),
+    expect(STARTER_PLANNER_TOOL_SCHEMA.required).toEqual([
+      "interpretation",
+      "childFacingSummary",
+      "proposal",
+    ]);
+    expect(STARTER_PLANNER_TOOL_SCHEMA.required).not.toContain("plan");
+    expect(STARTER_PLANNER_TOOL_SCHEMA.required).not.toContain(
+      "capabilityClassification",
     );
-    expect(
-      STARTER_PLANNER_TOOL_SCHEMA.properties.capabilityClassification
-        .additionalProperties,
-    ).toBe(false);
-    expect(
-      STARTER_PLANNER_TOOL_SCHEMA.properties.capabilityClassification.properties
-        .requiredCapabilities.items.enum,
-    ).toEqual(expect.arrayContaining(["collection", "avoidance"]));
-    expect(
-      STARTER_PLANNER_TOOL_SCHEMA.properties.plan.properties.templateId.enum,
-    ).toEqual(expect.arrayContaining(availableTemplateIds));
   });
 });
 
@@ -229,7 +262,7 @@ describe("starterAnthropicPlannerClient", () => {
   it("uses the fake planner when FMS_FAKE_STARTER_PLANNER is set", async () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
 
-    const result = await starterAnthropicPlannerClient(plannerInput);
+    const result = await starterAnthropicPlannerClient(livePlannerInput);
 
     expect(result).toEqual(
       expect.objectContaining({
@@ -241,15 +274,25 @@ describe("starterAnthropicPlannerClient", () => {
     );
   });
 
-  it("sends available template context to the live planner", async () => {
+  it("sends the selected template and prior classification to the live planner", async () => {
     const catchAvoidPlannerInput = {
       prompt:
         "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.",
       ageBand: "8-10" as const,
-      availableTemplateIds: [
-        "pixi-catch-avoid-arcade",
-        "pixi-top-down-adventure",
-      ],
+      classification: {
+        supportLevel: "supported_now",
+        starterFamily: "collection-avoidance-arcade",
+        requiredCapabilities: [
+          "avoidance",
+          "bounded-single-scene",
+          "collection",
+          "falling-objects",
+          "top-down-movement",
+        ],
+        unsupportedCapabilities: [],
+        recommendedTemplateId: "pixi-catch-avoid-arcade",
+        normalizedStarterGoal: "Rocket catches stars and dodges asteroids.",
+      } satisfies StarterCapabilityClassification,
     };
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubGlobal(
@@ -261,30 +304,22 @@ describe("starterAnthropicPlannerClient", () => {
         expect(userContent).toEqual(
           expect.objectContaining({
             prompt: catchAvoidPlannerInput.prompt,
-            available_template_ids: catchAvoidPlannerInput.availableTemplateIds,
-            available_templates: expect.arrayContaining([
-              expect.objectContaining({
-                id: "pixi-catch-avoid-arcade",
-                name: "Pixi Catch/Avoid Arcade",
-                category_ids: expect.arrayContaining(["arcade-action"]),
-                capability_ids: expect.arrayContaining([
-                  "arcade-catch-avoid-loop",
-                ]),
-                summary: expect.stringContaining(
-                  "catches good falling objects",
-                ),
-                constraints: expect.arrayContaining([
-                  expect.stringContaining("catch/avoid scene"),
-                ]),
-              }),
-            ]),
+            capability_classification: catchAvoidPlannerInput.classification,
+            selected_template: expect.objectContaining({
+              id: "pixi-catch-avoid-arcade",
+              name: "Pixi Catch/Avoid Arcade",
+              category_ids: expect.arrayContaining(["arcade-action"]),
+              capability_ids: expect.arrayContaining([
+                "arcade-catch-avoid-loop",
+              ]),
+              summary: expect.stringContaining("catches good falling objects"),
+              constraints: expect.arrayContaining([
+                expect.stringContaining("catch/avoid scene"),
+              ]),
+            }),
           }),
         );
-        expect(userContent.available_templates).not.toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({ id: "planned-arcade-loop" }),
-          ]),
-        );
+        expect(userContent).not.toHaveProperty("available_templates");
 
         return new Response(
           JSON.stringify({
@@ -329,9 +364,71 @@ describe("starterAnthropicPlannerClient", () => {
               {
                 type: "tool_use",
                 name: STARTER_PLANNER_TOOL_NAME,
+                input: plannerToolInputFromResult(fakeResult),
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const result = await starterAnthropicPlannerClient(livePlannerInput);
+
+    expect(result).toEqual(fakeResult);
+    if (result.kind !== "plan") {
+      throw new Error("Expected live planner adapter to assemble a plan.");
+    }
+    const template = STARTER_TEMPLATE_CATALOG.find(
+      (candidate) => candidate.id === "pixi-top-down-adventure",
+    );
+    expect(result.plan.templateId).toBe("pixi-top-down-adventure");
+    expect(result.plan.intentFrame.primaryCategory).toBe("story-adventure-rpg");
+    expect(result.plan.intentFrame.secondaryFacets).toEqual([
+      "platformer-obstacle",
+      "puzzle-logic",
+    ]);
+    expect(result.plan.capabilityIds).toEqual(template?.capabilityIds);
+    expect(result.plan.intentFrame.constraints).toEqual(template?.constraints);
+    expect(result.plan.intentFrame).toEqual(
+      expect.objectContaining({
+        playerRole: "robot dog",
+        requestedAssets: expect.arrayContaining(["lost socks"]),
+      }),
+    );
+  });
+
+  it("accepts bounded interpretation fields without a model-authored plan or repeated classification", async () => {
+    const fakeResult = await fakeStarterPlannerClient(plannerInput);
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to produce a plan.");
+    }
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+        expect(request.temperature).toBe(0);
+        expect(request.tools[0].input_schema.required).not.toContain("plan");
+        expect(request.tools[0].input_schema.required).not.toContain(
+          "capabilityClassification",
+        );
+
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
                 input: {
-                  plan: fakeResult.plan,
-                  capabilityClassification: fakeResult.capabilityClassification,
+                  interpretation: {
+                    theme: fakeResult.plan.intentFrame.theme,
+                    playerRole: fakeResult.plan.intentFrame.playerRole,
+                    environment: fakeResult.plan.intentFrame.environment,
+                    objective: fakeResult.plan.intentFrame.objective,
+                    requestedAssets:
+                      fakeResult.plan.intentFrame.requestedAssets,
+                  },
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: fakeResult.proposal,
                 },
@@ -343,9 +440,9 @@ describe("starterAnthropicPlannerClient", () => {
       }),
     );
 
-    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual(
-      fakeResult,
-    );
+    await expect(
+      starterAnthropicPlannerClient(livePlannerInput),
+    ).resolves.toEqual(fakeResult);
   });
 
   it("declines responses that omit the forced planner tool payload", async () => {
@@ -373,7 +470,9 @@ describe("starterAnthropicPlannerClient", () => {
       }),
     );
 
-    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+    await expect(
+      starterAnthropicPlannerClient(livePlannerInput),
+    ).resolves.toEqual({
       kind: "decline",
       reason: "planner_declined",
     });
@@ -395,9 +494,7 @@ describe("starterAnthropicPlannerClient", () => {
                 type: "tool_use",
                 name: STARTER_PLANNER_TOOL_NAME,
                 input: {
-                  plan: fakeResult.plan,
-                  capabilityClassification: fakeResult.capabilityClassification,
-                  childFacingSummary: fakeResult.childFacingSummary,
+                  ...plannerToolInputFromResult(fakeResult),
                   proposal: {
                     ...fakeResult.proposal,
                     recommendedGameName: "x".repeat(61),
@@ -411,7 +508,9 @@ describe("starterAnthropicPlannerClient", () => {
       }),
     );
 
-    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+    await expect(
+      starterAnthropicPlannerClient(livePlannerInput),
+    ).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
       diagnostic: {
@@ -443,7 +542,9 @@ describe("starterAnthropicPlannerClient", () => {
       }),
     );
 
-    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+    await expect(
+      starterAnthropicPlannerClient(livePlannerInput),
+    ).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
       diagnostic: {
@@ -471,13 +572,11 @@ describe("starterAnthropicPlannerClient", () => {
                 type: "tool_use",
                 name: STARTER_PLANNER_TOOL_NAME,
                 input: {
-                  plan: {
-                    ...fakeResult.plan,
+                  ...plannerToolInputFromResult(fakeResult),
+                  interpretation: {
+                    ...plannerToolInputFromResult(fakeResult).interpretation,
                     [modelSuppliedProperty]: true,
                   },
-                  capabilityClassification: fakeResult.capabilityClassification,
-                  childFacingSummary: fakeResult.childFacingSummary,
-                  proposal: fakeResult.proposal,
                 },
               },
             ],
@@ -487,21 +586,21 @@ describe("starterAnthropicPlannerClient", () => {
       }),
     );
 
-    const result = await starterAnthropicPlannerClient(plannerInput);
+    const result = await starterAnthropicPlannerClient(livePlannerInput);
 
     expect(result).toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
       diagnostic: {
-        stage: "plan_contract",
-        codes: ["arbitrary-code-operation"],
-        paths: ["$unknown"],
+        stage: "interpretation_contract",
+        codes: ["invalid_interpretation"],
+        paths: ["interpretation.$unknown"],
       },
     });
     expect(JSON.stringify(result)).not.toContain(modelSuppliedProperty);
   });
 
-  it("preserves bounded intent-frame paths in diagnostics", async () => {
+  it("preserves bounded interpretation paths in diagnostics", async () => {
     const fakeResult = await fakeStarterPlannerClient(plannerInput);
     if (fakeResult.kind !== "plan") {
       throw new Error("Expected fake planner to produce a plan.");
@@ -517,19 +616,14 @@ describe("starterAnthropicPlannerClient", () => {
                 type: "tool_use",
                 name: STARTER_PLANNER_TOOL_NAME,
                 input: {
-                  plan: {
-                    ...fakeResult.plan,
-                    intentFrame: {
-                      ...fakeResult.plan.intentFrame,
-                      requestedAssets: [
-                        ...fakeResult.plan.intentFrame.requestedAssets,
-                        42,
-                      ],
-                    },
+                  ...plannerToolInputFromResult(fakeResult),
+                  interpretation: {
+                    ...plannerToolInputFromResult(fakeResult).interpretation,
+                    requestedAssets: [
+                      ...fakeResult.plan.intentFrame.requestedAssets,
+                      42,
+                    ],
                   },
-                  capabilityClassification: fakeResult.capabilityClassification,
-                  childFacingSummary: fakeResult.childFacingSummary,
-                  proposal: fakeResult.proposal,
                 },
               },
             ],
@@ -539,18 +633,20 @@ describe("starterAnthropicPlannerClient", () => {
       }),
     );
 
-    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+    await expect(
+      starterAnthropicPlannerClient(livePlannerInput),
+    ).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
       diagnostic: {
-        stage: "plan_contract",
-        codes: ["invalid-plan-shape"],
-        paths: ["intentFrame.requestedAssets.$index"],
+        stage: "interpretation_contract",
+        codes: ["invalid_interpretation"],
+        paths: ["interpretation.requestedAssets.$index"],
       },
     });
   });
 
-  it("declines planner payloads without structured capability classification", async () => {
+  it("declines planner payloads without bounded interpretation", async () => {
     const fakeResult = await fakeStarterPlannerClient(plannerInput);
     if (fakeResult.kind !== "plan") {
       throw new Error("Expected fake planner to produce a plan.");
@@ -566,7 +662,6 @@ describe("starterAnthropicPlannerClient", () => {
                 type: "tool_use",
                 name: STARTER_PLANNER_TOOL_NAME,
                 input: {
-                  plan: fakeResult.plan,
                   childFacingSummary: fakeResult.childFacingSummary,
                   proposal: fakeResult.proposal,
                 },
@@ -578,18 +673,20 @@ describe("starterAnthropicPlannerClient", () => {
       }),
     );
 
-    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+    await expect(
+      starterAnthropicPlannerClient(livePlannerInput),
+    ).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
       diagnostic: {
-        stage: "classification_contract",
-        codes: ["missing_field"],
-        paths: ["classification"],
+        stage: "interpretation_contract",
+        codes: ["invalid_interpretation"],
+        paths: ["interpretation"],
       },
     });
   });
 
-  it("declines oversized plan fields even when the starter plan contract accepts the shape", async () => {
+  it("declines oversized interpretation fields", async () => {
     const fakeResult = await fakeStarterPlannerClient(plannerInput);
     if (fakeResult.kind !== "plan") {
       throw new Error("Expected fake planner to produce a plan.");
@@ -605,13 +702,11 @@ describe("starterAnthropicPlannerClient", () => {
                 type: "tool_use",
                 name: STARTER_PLANNER_TOOL_NAME,
                 input: {
-                  plan: {
-                    ...fakeResult.plan,
-                    childFacingSummary: "x".repeat(281),
+                  ...plannerToolInputFromResult(fakeResult),
+                  interpretation: {
+                    ...plannerToolInputFromResult(fakeResult).interpretation,
+                    objective: "x".repeat(141),
                   },
-                  capabilityClassification: fakeResult.capabilityClassification,
-                  childFacingSummary: fakeResult.childFacingSummary,
-                  proposal: fakeResult.proposal,
                 },
               },
             ],
@@ -621,18 +716,20 @@ describe("starterAnthropicPlannerClient", () => {
       }),
     );
 
-    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+    await expect(
+      starterAnthropicPlannerClient(livePlannerInput),
+    ).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
       diagnostic: {
-        stage: "bounds",
-        codes: ["out_of_bounds"],
-        paths: ["plan.childFacingSummary"],
+        stage: "interpretation_contract",
+        codes: ["invalid_interpretation"],
+        paths: ["interpretation.objective"],
       },
     });
   });
 
-  it("declines whitespace-padded plan fields that exceed raw bounds", async () => {
+  it("normalizes whitespace in bounded interpretation fields", async () => {
     const fakeResult = await fakeStarterPlannerClient(plannerInput);
     if (fakeResult.kind !== "plan") {
       throw new Error("Expected fake planner to produce a plan.");
@@ -648,13 +745,11 @@ describe("starterAnthropicPlannerClient", () => {
                 type: "tool_use",
                 name: STARTER_PLANNER_TOOL_NAME,
                 input: {
-                  plan: {
-                    ...fakeResult.plan,
-                    childFacingSummary: `${fakeResult.plan.childFacingSummary}${" ".repeat(281)}`,
+                  ...plannerToolInputFromResult(fakeResult),
+                  interpretation: {
+                    ...plannerToolInputFromResult(fakeResult).interpretation,
+                    theme: `  ${fakeResult.plan.intentFrame.theme}  `,
                   },
-                  capabilityClassification: fakeResult.capabilityClassification,
-                  childFacingSummary: fakeResult.childFacingSummary,
-                  proposal: fakeResult.proposal,
                 },
               },
             ],
@@ -664,15 +759,9 @@ describe("starterAnthropicPlannerClient", () => {
       }),
     );
 
-    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
-      kind: "decline",
-      reason: "invalid_planner_output",
-      diagnostic: {
-        stage: "bounds",
-        codes: ["out_of_bounds"],
-        paths: ["plan.childFacingSummary"],
-      },
-    });
+    await expect(
+      starterAnthropicPlannerClient(livePlannerInput),
+    ).resolves.toEqual(fakeResult);
   });
 
   it("declines invalid JSON responses instead of throwing parser errors", async () => {
@@ -682,7 +771,9 @@ describe("starterAnthropicPlannerClient", () => {
       vi.fn(async () => new Response("not json", { status: 200 })),
     );
 
-    await expect(starterAnthropicPlannerClient(plannerInput)).resolves.toEqual({
+    await expect(
+      starterAnthropicPlannerClient(livePlannerInput),
+    ).resolves.toEqual({
       kind: "decline",
       reason: "invalid_planner_output",
       diagnostic: {
