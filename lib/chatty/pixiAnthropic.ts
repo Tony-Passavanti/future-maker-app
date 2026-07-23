@@ -42,9 +42,9 @@ const MODEL = "claude-sonnet-4-6";
 const MAX_OPERATIONS_PER_RESPONSE = 6;
 const TOOL_NAME = "apply_pixi_domain_operations";
 const CHILD_PROVENANCE_PATTERN =
-  /\b(?:catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/i;
+  /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/i;
 const CHILD_PROVENANCE_GLOBAL_PATTERN =
-  /\b(?:catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/gi;
+  /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/gi;
 
 export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
   type: "object",
@@ -888,11 +888,11 @@ const pluralizeVisualLabel = (label: string): string =>
 const safeSharedVisualLabel = (terms: string[]): string =>
   terms
     .join(" ")
+    .replace(CHILD_PROVENANCE_GLOBAL_PATTERN, "")
     .replace(
-      /\b(?:shared assets?|asset packs?|stock art|art librar(?:y|ies)|pre-generated|warehouses?|catalogs?|collections?|reused?|existing assets?|fresh(?:ly)?|new|unique|exclusive|drawn|generated|made just)\b/gi,
+      /\b(?:fresh(?:ly)?|new|unique|exclusive|drawn|generated|made just)\b/gi,
       "",
     )
-    .replace(CHILD_PROVENANCE_GLOBAL_PATTERN, "")
     .replace(/\s+/g, " ")
     .trim() || "different design";
 

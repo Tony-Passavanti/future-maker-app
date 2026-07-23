@@ -1,14 +1,14 @@
 import { isArcadeGameplayOnlyText } from "./arcadeGameplayText";
-import type {
-  SharedAssetCatalogEntry,
-  SharedAssetCatalogRole,
-  SharedAssetStyleContract,
-} from "./assetCatalog";
 import {
   ARCADE_BACKGROUND_ENTITY_ID,
   findArcadeVisualTargetEntities,
   type ArcadeVisualTargetRole,
 } from "./arcadeVisualTargets";
+import type {
+  SharedAssetCatalogEntry,
+  SharedAssetCatalogRole,
+  SharedAssetStyleContract,
+} from "./assetCatalog";
 import { findSharedAssetCatalogEntries } from "./assets";
 import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
@@ -874,7 +874,7 @@ const validateSharedVisualTerms = (
       (term) =>
         term.length > 40 ||
         /https?:|[\\/]|\.png\b/i.test(term) ||
-        /^[a-z0-9]+(?:-[a-z0-9]+){2,}$/.test(term) ||
+        isCatalogIdLikeVisualTerm(term) ||
         (term.toLowerCase().match(/[a-z0-9]+/g) ?? []).some((token) =>
           FORBIDDEN_SHARED_VISUAL_TERMS.has(token),
         ),
@@ -887,6 +887,19 @@ const validateSharedVisualTerms = (
   }
 
   return validation;
+};
+
+const isCatalogIdLikeVisualTerm = (term: string): boolean => {
+  const normalized = term
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  const boundedNormalized = `-${normalized}-`;
+  return findSharedAssetCatalogEntries({}).some((entry) =>
+    boundedNormalized.includes(`-${entry.id}-`),
+  );
 };
 
 const validateIntegerInRange = (
@@ -1144,6 +1157,7 @@ const convertSharedVisualReplacement = (
   >,
 ): DomainOperationResult => {
   const styleContract = sharedVisualStyleContract(document);
+  const descriptiveTerms = normalizeDescriptiveVisualTerms(operation.terms);
   const targets = sharedVisualTargets(document, operation.role).filter(
     (entity) => !operation.entityId || entity.id === operation.entityId,
   );
@@ -1193,19 +1207,19 @@ const convertSharedVisualReplacement = (
       ":",
     ),
     usageScope: "internal-prototype",
-    intentTerms: operation.terms,
+    intentTerms: descriptiveTerms,
     slots: [
       {
         id: "visual",
         role: operation.role,
         required: true,
-        explicitIntentTerms: operation.terms,
+        explicitIntentTerms: descriptiveTerms,
         ...animationRequirement,
       },
     ],
   });
   const entry = selection.selectedBySlot.visual;
-  if (!entry || !matchesSharedVisualTerms(entry, operation.terms)) {
+  if (!entry || !matchesSharedVisualTerms(entry, descriptiveTerms)) {
     return invalidOperation(
       "visual",
       "Domain operation cannot safely apply that visual change yet.",
@@ -1220,6 +1234,7 @@ const convertSharedVisualPack = (
   terms: string[],
 ): DomainOperationResult => {
   const styleContract = sharedVisualStyleContract(document);
+  const descriptiveTerms = normalizeDescriptiveVisualTerms(terms);
   const targetsByRole = SHARED_VISUAL_ROLES.map((role) => ({
     role,
     targets: sharedVisualTargets(document, role),
@@ -1241,7 +1256,7 @@ const convertSharedVisualPack = (
     ageBand: "8-10",
     stableSeed: `${document.id}:theme`,
     usageScope: "internal-prototype",
-    intentTerms: terms,
+    intentTerms: descriptiveTerms,
     slots: targetsByRole.flatMap(({ role, targets }) => {
       const animationRequirement = compatibleAnimationRequirement(
         targets[0],
@@ -1269,7 +1284,7 @@ const convertSharedVisualPack = (
   const packMatchesTheme = Object.values(selection.selectedBySlot).some(
     (entry) =>
       entry.packId === selection.preferredPackId &&
-      matchesSharedVisualTerms(entry, terms),
+      matchesSharedVisualTerms(entry, descriptiveTerms),
   );
   if (!packMatchesTheme) {
     return invalidOperation(
@@ -1490,6 +1505,27 @@ const matchesSharedVisualTerms = (
   );
   return requestedTokens.some((token) => candidateTokens.has(token));
 };
+
+const singularVisualIntentToken = (token: string): string =>
+  token.length > 3 &&
+  token.endsWith("s") &&
+  !token.endsWith("ss") &&
+  !token.endsWith("us") &&
+  !token.endsWith("is")
+    ? token.slice(0, -1)
+    : token;
+
+const normalizeDescriptiveVisualTerms = (terms: string[]): string[] =>
+  terms.flatMap((term) => {
+    const originalTokens = (
+      term.toLowerCase().match(/[a-z0-9]+/g) ?? []
+    ).filter((token) => !/^\d+$/.test(token));
+    if (originalTokens.length === 0) return [];
+
+    const original = originalTokens.join(" ");
+    const alternate = originalTokens.map(singularVisualIntentToken).join(" ");
+    return alternate === original ? [original] : [original, alternate];
+  });
 
 const convertPlayerSpeed = (document: GameDocument): DomainOperationResult => {
   const player = findStartScenePlayer(document);

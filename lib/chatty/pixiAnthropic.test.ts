@@ -845,6 +845,13 @@ describe("pixiAnthropicChattyModelClient", () => {
     "pack",
     "reuse",
     "provenance",
+    "pre-generated",
+    "pregenerated",
+    "stock art",
+    "stock assets",
+    "existing asset",
+    "collection",
+    "found in our collection",
   ])("fails closed on bare child-facing provenance term %s", async (term) => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubGlobal(

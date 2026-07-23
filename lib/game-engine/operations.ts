@@ -1,11 +1,11 @@
 import {
-  copySharedCatalogAssetToManifest,
-  resolveSharedAssetCatalogEntry,
-} from "./assets";
-import {
   ARCADE_BACKGROUND_ENTITY_ID,
   upsertArcadeBackgroundEntity,
 } from "./arcadeVisualTargets";
+import {
+  copySharedCatalogAssetToManifest,
+  resolveSharedAssetCatalogEntry,
+} from "./assets";
 import { normalizeGameDocument } from "./document";
 import { parseSupportTextLines } from "./supportText";
 import type {
@@ -1631,7 +1631,15 @@ const changeEntityAsset = (
     ? resolveSharedAssetCatalogEntry(catalogEntryId)
     : undefined;
   if (catalogEntry && entity.components.transform) {
-    entity.components.transform.size = { ...catalogEntry.defaultSize };
+    const containingScene =
+      entity.id === ARCADE_BACKGROUND_ENTITY_ID
+        ? document.scenes.find((scene) =>
+            scene.entities.some((candidate) => candidate.id === entity.id),
+          )
+        : undefined;
+    entity.components.transform.size = containingScene
+      ? { ...containingScene.world.size }
+      : { ...catalogEntry.defaultSize };
   }
 
   const itemId = entity.components.inventoryPickup?.itemId;
