@@ -9,7 +9,10 @@ import type {
   SharedAssetCatalogRole,
   SharedAssetStyleContract,
 } from "./assetCatalog";
-import { findSharedAssetCatalogEntries } from "./assets";
+import {
+  findSharedAssetCatalogEntries,
+  resolveBundledCatalogAsset,
+} from "./assets";
 import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
 import { selectSharedAssetSet } from "./sharedAssetSelection";
@@ -1170,9 +1173,11 @@ const convertSharedVisualReplacement = (
 ): DomainOperationResult => {
   const styleContract = sharedVisualStyleContract(document);
   const descriptiveTerms = normalizeDescriptiveVisualTerms(operation.terms);
-  const targets = sharedVisualTargets(document, operation.role).filter(
-    (entity) => !operation.entityId || entity.id === operation.entityId,
-  );
+  const targets = sharedVisualTargets(
+    document,
+    operation.role,
+    Boolean(operation.entityId),
+  ).filter((entity) => !operation.entityId || entity.id === operation.entityId);
   if (operation.entityId && targets.length === 0) {
     return invalidOperation(
       "entityId",
@@ -1388,6 +1393,7 @@ const sharedVisualStyleContract = (
 const sharedVisualTargets = (
   document: GameDocument,
   role: SharedVisualRole,
+  allowNamedBundledProp = false,
 ): GameEntity[] => {
   if (isArcadeDocument(document) && isArcadeVisualTargetRole(role)) {
     const scene = document.scenes.find(
@@ -1399,7 +1405,9 @@ const sharedVisualTargets = (
   return document.scenes
     .flatMap((scene) => scene.entities)
     .filter((entity) => entity.components.visual?.mode === "asset")
-    .filter((entity) => isSharedVisualTarget(document, entity, role));
+    .filter((entity) =>
+      isSharedVisualTarget(document, entity, role, allowNamedBundledProp),
+    );
 };
 
 const isArcadeVisualTargetRole = (
@@ -1413,6 +1421,7 @@ const isSharedVisualTarget = (
   document: GameDocument,
   entity: GameEntity,
   role: SharedVisualRole,
+  allowNamedBundledProp: boolean,
 ): boolean => {
   switch (role) {
     case "arcade-player-object":
@@ -1439,11 +1448,39 @@ const isSharedVisualTarget = (
     case "prop":
       return (
         entity.kind === "decoration" &&
-        currentVisualRole(document, entity) === "prop"
+        (currentVisualRole(document, entity) === "prop" ||
+          (allowNamedBundledProp &&
+            isKnownBundledPropDecoration(document, entity)))
       );
     case "background":
       return currentVisualRole(document, entity) === "background";
   }
+};
+
+const isKnownBundledPropDecoration = (
+  document: GameDocument,
+  entity: GameEntity,
+): boolean => {
+  const visual = entity.components.visual;
+  if (entity.kind !== "decoration" || visual?.mode !== "asset") {
+    return false;
+  }
+  const documentAsset = document.assets.find(
+    (asset) => asset.id === visual.assetId,
+  );
+  if (!documentAsset) {
+    return false;
+  }
+  const catalogEntry = findSharedAssetCatalogEntries({ role: "prop" }).find(
+    (entry) => entry.assetIds.includes(visual.assetId),
+  );
+  if (!catalogEntry) {
+    return false;
+  }
+  const bundledAsset = resolveBundledCatalogAsset(catalogEntry.id).find(
+    (asset) => asset.id === visual.assetId,
+  );
+  return bundledAsset?.src === documentAsset.src;
 };
 
 const isArcadeDocument = (document: GameDocument): boolean =>

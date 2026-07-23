@@ -1818,6 +1818,66 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("replaces a named bundled adventure decoration with a compatible shared prop", () => {
+    const document = createDefaultGameDocument();
+    const originalBush = document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === "bush-01");
+    const untouchedBush = document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === "bush-02");
+    expect(originalBush?.components.visual).toEqual(
+      expect.objectContaining({ assetId: "bush-01" }),
+    );
+
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "replace-visual-from-shared-catalog",
+          role: "prop",
+          entityId: "bush-01",
+          terms: ["coral lantern"],
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.operations).toEqual([
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: "coral-lantern-01",
+      },
+      {
+        type: "changeEntityAsset",
+        entityId: "bush-01",
+        assetId: "coral-lantern-01",
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const changedBush = applied.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === "bush-01");
+    const stillUntouchedBush = applied.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === "bush-02");
+    expect(changedBush?.components.visual).toEqual(
+      expect.objectContaining({ assetId: "coral-lantern-01" }),
+    );
+    expect(stillUntouchedBush).toEqual(untouchedBush);
+  });
+
   it("replaces only the named compatible adventure NPC visual", () => {
     const document = createDefaultGameDocument();
     const guide = document.scenes
