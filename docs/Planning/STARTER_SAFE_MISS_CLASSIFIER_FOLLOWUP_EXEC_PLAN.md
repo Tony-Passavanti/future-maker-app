@@ -69,8 +69,15 @@ arcade game.
       classifier attempts. Its consent-gated event recorded
       `attempted_invalid_output`, `invalid_classifier_output`, and
       `classifier_attempt_count: 2`.
-- [ ] Implement Slice C1, separating safe-miss classifier eligibility from
-      broad planner-output semantic terms.
+- [ ] (2026-07-23 15:08Z) Slice C1 implementation and review are locally
+      complete: raw-prompt
+      eligibility and post-planner source-prompt validation are separated from
+      strict model-output policy. The first local review found that the input
+      gate still rejected ambiguous `fly`, `swim`, `jump`, `hop`, and `drift`
+      wording; those token bans are now removed and covered by positive
+      eligibility counterfactuals. The post-fix `npm run verify` is green and a
+      fresh local review returned no findings. Remaining: commit, PR review,
+      and squash-merge.
 - [ ] Implement Slice C2, generating classifier-facing family capability
       context from the trusted local capability and template data.
 - [ ] Implement Slice C3, adding bounded validation guidance to the existing
@@ -221,6 +228,27 @@ explicit approval.
   `invalid_classifier_output` event, but the original false positive required
   code-level reproduction to distinguish it from classifier failure.
 
+- Observation: This isolated worktree initially had no installed dependencies,
+  so the first focused commands stopped before reaching Vitest.
+  Evidence: both commands returned `'vitest' is not recognized`; `npm ci`
+  installed the locked dependency tree, after which the required behavioral
+  reds reproduced exactly.
+
+- Observation: Merely copying the output denylist and removing `drive` did not
+  satisfy the accepted field-intent boundary.
+  Evidence: the first local code review found that equally ambiguous `fly`,
+  `swim`, `jump`, `hop`, and `drift` tokens still prevented classification.
+  Moving those prompts from the policy-sensitive corpus into positive
+  classifier-eligibility counterfactuals produced 97/97 focused passing tests
+  while strict model-output validation remained unchanged.
+
+- Observation: One unrelated image-preview consent integration test was flaky
+  under the first full run.
+  Evidence: `does not accept a Pixi image after AI logging consent is revoked`
+  failed once in the 65-file run, passed 20/20 when its file ran alone, and the
+  complete rerun then passed 65 files / 653 tests followed by lint and
+  typecheck.
+
 ## Decision Log
 
 - Decision: Treat the exact submarine prompt as a supported collection-and-
@@ -295,12 +323,22 @@ explicit approval.
 
 ## Outcomes & Retrospective
 
-The implementation work has not started. The current evidence establishes two
-serial defects: an over-broad input eligibility gate prevents the original
-prompt from reaching classification, and a classifier-context mismatch can
-reject a near-correct structured result once eligibility is restored. Completion
-requires all four slices, full verification, local and GitHub review, ten
-consecutive successful local submissions, and one verified created project.
+C1 is locally green but not yet merged. Its behavioral red first showed
+`drive a submarine` returning `false` from eligibility and the action logging
+`not_attempted_ineligible` with no classifier call. The green implementation
+uses a distinct raw-input policy at eligibility and for the trusted
+`plan.sourcePrompt`, while model-authored output keeps the strict positive
+policy. The first local review correctly identified additional ambiguous
+movement tokens in the new input gate; after removing those token bans and
+adding positive counterfactuals, focused results are 53/53 starter-generation
+tests and 44/44 action tests. The post-review `npm run verify` passed 65 files /
+653 tests, ESLint, and TypeScript, and the fresh local code-reviewer returned no
+findings. The remaining classifier-context defect and C2 assumptions are
+unchanged.
+
+Initiative completion still requires C1 review and merge, C2-C4, full
+verification for every slice, ten consecutive successful local submissions,
+and one verified created project.
 
 At each slice boundary, update this section with the behavior delivered, any
 remaining gap, and whether the next slice assumptions still hold. Do not mark
@@ -679,6 +717,11 @@ the existing event contract, but it must truthfully distinguish a no-model route
 decision from an Anthropic interaction.
 
 ## Revision Notes
+
+- 2026-07-23 / Codex: Recorded C1's behavioral red and focused green evidence.
+  The exact submarine prompt now reaches classification and survives the
+  post-planner source-prompt check without weakening model-authored output
+  policy; full verification and review remain pending.
 
 - 2026-07-23 / Codex: Addressed GitHub review by making C1 cover the second
   raw-prompt policy boundary in post-planner safety. The server-owned

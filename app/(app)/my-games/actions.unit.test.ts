@@ -567,6 +567,86 @@ describe("createV1ProjectFromStarter action", () => {
     );
   });
 
+  test("attempts classification for a safe submarine collection-avoidance prompt", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const prompt =
+      "Make a game where you drive a submarine and try to collect sea gems while avoiding sharks.";
+    const fetchSpy = stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: {
+          supportLevel: "supported_now",
+          starterFamily: "dodge-collect-arcade",
+          requiredCapabilities: [
+            "avoidance",
+            "bounded-single-scene",
+            "collection",
+            "collectible-pickups",
+            "top-down-movement",
+          ],
+          unsupportedCapabilities: [],
+          recommendedTemplateId: "pixi-dodge-collect-arcade",
+          normalizedStarterGoal:
+            "Collect sea gems while avoiding sharks in a submarine.",
+        },
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          interpretation: {
+            theme: "undersea gem hunt",
+            playerRole: "submarine",
+            objective: "Collect sea gems while avoiding sharks.",
+            requestedAssets: ["sea gems", "sharks"],
+          },
+          childFacingSummary:
+            "I can make an undersea arcade game where a submarine collects sea gems and avoids sharks.",
+          proposal: {
+            recommendedGameName: "Submarine Gem Quest",
+            customizations: {
+              paletteThemeId: "ocean",
+              entityLabels: {
+                player: "Submarine",
+                collectible: "Sea Gem",
+                hazard: "Shark",
+              },
+            },
+          },
+        },
+      },
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "plan_ready",
+      message: null,
+      classification: null,
+      plan: expect.objectContaining({
+        classification: expect.objectContaining({
+          primaryCategory: "arcade-action",
+          templateId: "pixi-dodge-collect-arcade",
+        }),
+        origin: "ai",
+        recommendedGameName: "Submarine Gem Quest",
+        starterPrompt: prompt,
+        token: expect.any(String),
+      }),
+      submissionId: 1,
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
   test("returns a starter plan when catch-avoid planner output contains negated template constraints", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
