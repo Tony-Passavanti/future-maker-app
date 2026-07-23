@@ -1162,6 +1162,152 @@ describe("pixiAnthropicChattyModelClient", () => {
     );
   });
 
+  it.each(
+    [
+      {
+        label: "single visual",
+        operationForClaim: (claim: string) => ({
+          type: "replace-visual-from-shared-catalog",
+          role: "collectible",
+          terms: [claim, "glow gem"],
+        }),
+        safeReply: "I changed the good objects to glow gems.",
+      },
+      {
+        label: "visual theme",
+        operationForClaim: (claim: string) => ({
+          type: "apply-shared-catalog-pack",
+          terms: [claim, "garden"],
+        }),
+        safeReply: "I gave your game a garden look.",
+      },
+    ].flatMap(({ label, operationForClaim, safeReply }) =>
+      [
+        "I drew",
+        "I generated",
+        "brand-new art",
+        "unique image",
+        "made just for you",
+        "drawn",
+        "generated",
+      ].map((claim) => ({
+        label,
+        operation: operationForClaim(claim),
+        safeReply,
+        claim,
+      })),
+    ),
+  )(
+    "removes false-origin structured terms from shared visual reply: $label / $claim",
+    async ({ operation, safeReply }) => {
+      vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({
+                content: [
+                  { type: "text", text: "I updated your game." },
+                  {
+                    type: "tool_use",
+                    name: "apply_pixi_domain_operations",
+                    input: {
+                      schemaVersion: 1,
+                      operations: [operation],
+                    },
+                  },
+                ],
+              }),
+              { status: 200 },
+            ),
+        ),
+      );
+
+      const result = await pixiAnthropicChattyModelClient({
+        prompt: "Update the game art.",
+        document: createDefaultGameDocument(),
+      });
+
+      expect(result).toEqual(
+        expect.objectContaining({ kind: "operations", reply: safeReply }),
+      );
+      expect(result.reply).not.toMatch(
+        /catalog|warehouse|shared asset|asset pack|reus|library|\bi drew\b|\bi generated\b|brand-new art|unique image|made just for you|drawn|generated/i,
+      );
+    },
+  );
+
+  it.each(
+    [
+      {
+        label: "shared decoration",
+        operation: {
+          type: "add-shared-catalog-decoration",
+          tags: ["mushroom"],
+          aliases: ["mushroom"],
+        },
+        safeReply: "I added a mushroom decoration.",
+      },
+      {
+        label: "player avatar",
+        operation: {
+          type: "change-player-avatar-from-catalog",
+          tags: ["girl"],
+          aliases: ["girl avatar"],
+        },
+        safeReply: "I changed the player avatar to the girl avatar.",
+      },
+    ].flatMap(({ label, operation, safeReply }) =>
+      [
+        "I drew this art.",
+        "I generated this art.",
+        "I added brand-new art.",
+        "I used a unique image.",
+        "I made this just for you.",
+      ].map((modelReply) => ({ label, operation, safeReply, modelReply })),
+    ),
+  )(
+    "replaces false fresh-origin copy for legacy warehouse operation: $label / $modelReply",
+    async ({ operation, safeReply, modelReply }) => {
+      vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({
+                content: [
+                  { type: "text", text: modelReply },
+                  {
+                    type: "tool_use",
+                    name: "apply_pixi_domain_operations",
+                    input: {
+                      schemaVersion: 1,
+                      operations: [operation],
+                    },
+                  },
+                ],
+              }),
+              { status: 200 },
+            ),
+        ),
+      );
+
+      const result = await pixiAnthropicChattyModelClient({
+        prompt: "Update the game art.",
+        document: createDefaultGameDocument(),
+      });
+
+      expect(result).toEqual(
+        expect.objectContaining({ kind: "operations", reply: safeReply }),
+      );
+      expect(result.reply).not.toMatch(
+        /catalog|warehouse|shared asset|asset pack|reus|library|\bi drew\b|\bi generated\b|brand-new art|unique image|made (?:just )?for you/i,
+      );
+    },
+  );
+
   it("rejects repair operations from automatic Chatty tool payloads", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubGlobal(

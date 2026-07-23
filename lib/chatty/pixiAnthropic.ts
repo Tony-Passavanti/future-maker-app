@@ -45,6 +45,8 @@ const CHILD_PROVENANCE_PATTERN =
   /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/i;
 const CHILD_PROVENANCE_GLOBAL_PATTERN =
   /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/gi;
+const CHILD_FALSE_FRESH_ORIGIN_GLOBAL_PATTERN =
+  /\b(?:brand[-\s]+new\s+art|unique\s+image|made\s+just\s+for\s+you|i\s+(?:draw|drew|drawn|drawing|generate|generated|generating)|fresh(?:ly)?|new(?:ly)?|unique|exclusive|draw|drew|drawn|drawing|generate|generated|generating|made\s+just)\b/gi;
 
 export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
   type: "object",
@@ -843,11 +845,13 @@ const replyForOperation = (operation: DomainOperation): string => {
     case "add-key-door-quest":
       return "I added a key-door quest.";
     case "add-shared-catalog-decoration": {
-      const [label] = operation.aliases ?? operation.tags ?? [];
+      const [rawLabel] = operation.aliases ?? operation.tags ?? [];
+      const label = rawLabel ? safeSharedVisualLabel([rawLabel]) : null;
       return label ? `I added a ${label} decoration.` : "I added a decoration.";
     }
     case "change-player-avatar-from-catalog": {
-      const [label] = operation.aliases ?? operation.tags ?? [];
+      const [rawLabel] = operation.aliases ?? operation.tags ?? [];
+      const label = rawLabel ? safeSharedVisualLabel([rawLabel]) : null;
       return label
         ? `I changed the player avatar to the ${label}.`
         : "I changed the player avatar.";
@@ -889,10 +893,7 @@ const safeSharedVisualLabel = (terms: string[]): string =>
   terms
     .join(" ")
     .replace(CHILD_PROVENANCE_GLOBAL_PATTERN, "")
-    .replace(
-      /\b(?:fresh(?:ly)?|new|unique|exclusive|drawn|generated|made just)\b/gi,
-      "",
-    )
+    .replace(CHILD_FALSE_FRESH_ORIGIN_GLOBAL_PATTERN, "")
     .replace(/\s+/g, " ")
     .trim() || "different design";
 
@@ -905,9 +906,13 @@ const isSharedVisualOperation = (
   DomainOperation,
   | { type: "replace-visual-from-shared-catalog" }
   | { type: "apply-shared-catalog-pack" }
+  | { type: "add-shared-catalog-decoration" }
+  | { type: "change-player-avatar-from-catalog" }
 > =>
   operation.type === "replace-visual-from-shared-catalog" ||
-  operation.type === "apply-shared-catalog-pack";
+  operation.type === "apply-shared-catalog-pack" ||
+  operation.type === "add-shared-catalog-decoration" ||
+  operation.type === "change-player-avatar-from-catalog";
 
 const operationsFromToolInput = (input: unknown): DomainOperation[] => {
   if (
