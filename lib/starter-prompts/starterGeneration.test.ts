@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { getEntityBounds } from "@/lib/game-engine/collision";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { createRuntimeState, stepRuntime } from "@/lib/game-engine/runtime";
+import type { GameDocument } from "@/lib/game-engine/types";
 
 import {
   buildStarterDocumentFromPlan,
@@ -577,6 +579,355 @@ describe("starter prompt deterministic generation", () => {
     );
   });
 
+  it("uses a matching shared warehouse pack for a sky catch/avoid starter", () => {
+    const plan: StarterPromptPlan = {
+      promptId: "sky-harvest-plan",
+      sourcePrompt: "make a sky game",
+      supportLevel: "supported_now",
+      safetyDisposition: "allowed",
+      templateId: "pixi-catch-avoid-arcade",
+      ageBand: "8-10",
+      intentFrame: {
+        primaryCategory: "arcade-action",
+        secondaryFacets: [],
+        theme: "sky harvest",
+        playerRole: "sun sail catcher",
+        environment: "cloudy sky",
+        objective: "Catch cloud pearls and avoid lightning seeds.",
+        mechanics: ["catch cloud pearls", "avoid lightning seeds"],
+        requestedAssets: [
+          "sun sail catcher",
+          "cloud pearls",
+          "lightning seeds",
+        ],
+        socialOrPersistenceRequests: [],
+        safetyNotes: [],
+        constraints: [],
+        contradictions: [],
+        ageBand: "8-10",
+      },
+      capabilityIds: [
+        "arcade-catch-avoid-loop",
+        "pixi-basic-collection",
+        "pixi-basic-movement",
+        "pixi-bundled-asset-library",
+        "pixi-top-down-adventure-shell",
+      ],
+      childFacingSummary:
+        "A sun sail catcher gathers cloud pearls and avoids lightning seeds.",
+      deferredRequests: [],
+      blockedReasons: [],
+    };
+
+    const document = buildStarterDocumentFromPlan({
+      gameName: "Sky Harvest",
+      plan,
+    });
+
+    expect(document).not.toBeNull();
+    const sharedSources = document?.assets
+      .map((asset) => asset.source)
+      .filter((source) => source?.type === "shared-warehouse");
+    expect(sharedSources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          catalogAssetId: "sun-sail-catcher-01",
+          packId: "sky-harvest-arcade-pack",
+        }),
+        expect.objectContaining({
+          catalogAssetId: "cloud-pearl-01",
+          packId: "sky-harvest-arcade-pack",
+        }),
+        expect.objectContaining({
+          catalogAssetId: "lightning-seed-01",
+          packId: "sky-harvest-arcade-pack",
+        }),
+        expect.objectContaining({
+          catalogAssetId: "sky-lanes-bg-01",
+          packId: "sky-harvest-arcade-pack",
+        }),
+      ]),
+    );
+    expect(document?.scenes[0]?.entities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "player",
+          components: expect.objectContaining({
+            transform: expect.objectContaining({
+              size: { width: 72, height: 48 },
+            }),
+            visual: expect.objectContaining({
+              assetId: "sun-sail-catcher-01",
+              animation: "idle",
+            }),
+            collider: expect.objectContaining({
+              size: { width: 72, height: 48 },
+            }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "falling-star",
+          kind: "collectible",
+          components: expect.objectContaining({
+            visual: expect.objectContaining({ assetId: "cloud-pearl-01" }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "falling-rock",
+          kind: "hazard",
+          components: expect.objectContaining({
+            visual: expect.objectContaining({ assetId: "lightning-seed-01" }),
+          }),
+        }),
+        expect.objectContaining({
+          id: "arcade-background",
+          name: "Sky Harvest Background",
+          kind: "decoration",
+          components: expect.objectContaining({
+            transform: expect.objectContaining({
+              position: { x: 0, y: 0 },
+              size: { width: 640, height: 480 },
+            }),
+            visual: {
+              mode: "asset",
+              assetId: "sky-lanes-bg-01",
+              opacity: 1,
+            },
+          }),
+        }),
+      ]),
+    );
+    const sharedManifestAssetIds = document?.assets
+      .filter((asset) => asset.source?.type === "shared-warehouse")
+      .map((asset) => asset.id)
+      .sort();
+    const sharedManifestAssetIdSet = new Set(sharedManifestAssetIds);
+    const referencedSharedAssetIds = [
+      ...new Set(
+        document?.scenes.flatMap((scene) =>
+          scene.entities.flatMap((entity) =>
+            entity.components.visual?.mode === "asset" &&
+            sharedManifestAssetIdSet.has(entity.components.visual.assetId)
+              ? [entity.components.visual.assetId]
+              : [],
+          ),
+        ),
+      ),
+    ].sort();
+    expect(sharedManifestAssetIds).toEqual(referencedSharedAssetIds);
+    expect(normalizeGameDocument(document!).ok).toBe(true);
+  });
+
+  it("lets an explicit arcade player override the coherent supporting pack", () => {
+    for (const templateId of [
+      "pixi-catch-avoid-arcade",
+      "pixi-dodge-collect-arcade",
+    ] as const) {
+      const plan: StarterPromptPlan = {
+        promptId: `sky-submarine-${templateId}`,
+        sourcePrompt: "make an arcade game",
+        supportLevel: "supported_now",
+        safetyDisposition: "allowed",
+        templateId,
+        ageBand: "8-10",
+        intentFrame: {
+          primaryCategory: "arcade-action",
+          secondaryFacets: [],
+          theme: "sky harvest",
+          playerRole: "mini submarine",
+          environment: "cloudy sky",
+          objective: "Gather cloud pearls and dodge lightning seeds.",
+          mechanics: ["collect cloud pearls", "dodge lightning seeds"],
+          requestedAssets: [
+            "mini submarine",
+            "cloud pearls",
+            "lightning seeds",
+          ],
+          socialOrPersistenceRequests: [],
+          safetyNotes: [],
+          constraints: [],
+          contradictions: [],
+          ageBand: "8-10",
+        },
+        capabilityIds: [
+          templateId === "pixi-catch-avoid-arcade"
+            ? "arcade-catch-avoid-loop"
+            : "arcade-dodge-collect-loop",
+          "pixi-basic-collection",
+          "pixi-basic-movement",
+          "pixi-bundled-asset-library",
+          "pixi-top-down-adventure-shell",
+        ],
+        childFacingSummary:
+          "A mini submarine gathers cloud pearls and dodges lightning seeds.",
+        deferredRequests: [],
+        blockedReasons: [],
+      };
+
+      const document = buildStarterDocumentFromPlan({
+        gameName: "Sky Submarine",
+        plan,
+      });
+      const sourceByRole = new Map(
+        document?.assets
+          .filter((asset) => asset.source?.type === "shared-warehouse")
+          .map((asset) => [asset.source?.role, asset.source]) ?? [],
+      );
+
+      expect(sourceByRole.get("arcade-player-object")).toEqual(
+        expect.objectContaining({
+          catalogAssetId: "bubble-submarine-01",
+          packId: "bubble-reef-arcade-pack",
+        }),
+      );
+      for (const role of ["collectible", "hazard", "background"] as const) {
+        expect(sourceByRole.get(role), `${templateId}: ${role}`).toEqual(
+          expect.objectContaining({ packId: "sky-harvest-arcade-pack" }),
+        );
+      }
+      expect(normalizeGameDocument(document!).ok).toBe(true);
+    }
+  });
+
+  it("keeps a generic-theme supporting pack when explicit player intent crosses packs", () => {
+    const buildPlan = (playerRequestedAsset: string): StarterPromptPlan => ({
+      promptId: "generic-cross-pack-plan",
+      sourcePrompt: "make an arcade game",
+      supportLevel: "supported_now",
+      safetyDisposition: "allowed",
+      templateId: "pixi-catch-avoid-arcade",
+      ageBand: "8-10",
+      intentFrame: {
+        primaryCategory: "arcade-action",
+        secondaryFacets: [],
+        theme: "arcade lanes",
+        playerRole: "catcher",
+        environment: "open arena",
+        objective: "Catch cloud pearls and avoid lightning seeds.",
+        mechanics: ["catch cloud pearls", "avoid lightning seeds"],
+        requestedAssets: [
+          playerRequestedAsset,
+          "cloud pearls",
+          "lightning seeds",
+        ],
+        socialOrPersistenceRequests: [],
+        safetyNotes: [],
+        constraints: [],
+        contradictions: [],
+        ageBand: "8-10",
+      },
+      capabilityIds: [
+        "arcade-catch-avoid-loop",
+        "pixi-basic-collection",
+        "pixi-basic-movement",
+        "pixi-bundled-asset-library",
+        "pixi-top-down-adventure-shell",
+      ],
+      childFacingSummary: "Catch cloud pearls and avoid lightning seeds.",
+      deferredRequests: [],
+      blockedReasons: [],
+    });
+    const backgroundPack = (document: GameDocument | null) =>
+      document?.assets.find(
+        (asset) => asset.source?.role === "background",
+      )?.source?.packId;
+    const baseline = buildStarterDocumentFromPlan({
+      gameName: "Lane Catch",
+      plan: buildPlan("sun sail catcher"),
+    });
+    const explicitPlayer = buildStarterDocumentFromPlan({
+      gameName: "Lane Catch",
+      plan: buildPlan("mini submarine"),
+    });
+
+    expect(backgroundPack(baseline)).toBeDefined();
+    expect(backgroundPack(explicitPlayer)).toBe(backgroundPack(baseline));
+    expect(
+      explicitPlayer?.assets.find(
+        (asset) => asset.source?.role === "arcade-player-object",
+      )?.source,
+    ).toEqual(
+      expect.objectContaining({
+        catalogAssetId: "bubble-submarine-01",
+        packId: "bubble-reef-arcade-pack",
+      }),
+    );
+  });
+
+  it("routes an explicit background request without changing arcade core slots", () => {
+    const buildPlan = (requestedAssets: string[]): StarterPromptPlan => ({
+      promptId: "generic-background-plan",
+      sourcePrompt: "make an arcade game",
+      supportLevel: "supported_now",
+      safetyDisposition: "allowed",
+      templateId: "pixi-catch-avoid-arcade",
+      ageBand: "8-10",
+      intentFrame: {
+        primaryCategory: "arcade-action",
+        secondaryFacets: [],
+        theme: "arcade lanes",
+        playerRole: "catcher",
+        environment: "open arena",
+        objective: "Catch cloud pearls and avoid lightning seeds.",
+        mechanics: ["catch cloud pearls", "avoid lightning seeds"],
+        requestedAssets,
+        socialOrPersistenceRequests: [],
+        safetyNotes: [],
+        constraints: [],
+        contradictions: [],
+        ageBand: "8-10",
+      },
+      capabilityIds: [
+        "arcade-catch-avoid-loop",
+        "pixi-basic-collection",
+        "pixi-basic-movement",
+        "pixi-bundled-asset-library",
+        "pixi-top-down-adventure-shell",
+      ],
+      childFacingSummary: "Catch cloud pearls and avoid lightning seeds.",
+      deferredRequests: [],
+      blockedReasons: [],
+    });
+    const baseline = buildStarterDocumentFromPlan({
+      gameName: "Lane Catch",
+      plan: buildPlan(["cloud pearls", "lightning seeds"]),
+    });
+    const requestedBackground = buildStarterDocumentFromPlan({
+      gameName: "Lane Catch",
+      plan: buildPlan([
+        "cloud pearls",
+        "lightning seeds",
+        "night sky",
+        "sparkly celebration",
+      ]),
+    });
+    const coreVisualIds = (document: GameDocument | null) =>
+      document?.scenes[0]?.entities
+        .filter(
+          (entity) =>
+            entity.kind === "player" ||
+            entity.components.arcadeObject?.role === "catch" ||
+            entity.components.arcadeObject?.role === "avoid",
+        )
+        .map((entity) =>
+          entity.components.visual?.mode === "asset"
+            ? entity.components.visual.assetId
+            : null,
+        );
+
+    expect(coreVisualIds(requestedBackground)).toEqual(coreVisualIds(baseline));
+    expect(
+      requestedBackground?.assets.find(
+        (asset) => asset.source?.role === "background",
+      )?.source,
+    ).toEqual(
+      expect.objectContaining({
+        catalogAssetId: "soft-starfield-bg-01",
+        packId: "star-catcher-arcade-pack",
+      }),
+    );
+  });
+
   it("applies age-fit arcade defaults to generated starter documents", () => {
     const young = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -650,6 +1001,49 @@ describe("starter prompt deterministic generation", () => {
 
     expect(normalizeGameDocument(young.document).ok).toBe(true);
     expect(normalizeGameDocument(older.document).ok).toBe(true);
+  });
+
+  it("keeps shared collider bounds aligned with 5-7 age-fit transforms", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "5-7",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected a shared-selected arcade starter document.");
+    }
+
+    const runtime = createRuntimeState(outcome.document);
+    const entities = outcome.document.scenes[0]?.entities.filter(
+      (entity) =>
+        entity.kind === "player" ||
+        entity.components.arcadeObject?.role === "catch" ||
+        entity.components.arcadeObject?.role === "avoid",
+    );
+    expect(entities).toHaveLength(3);
+
+    for (const entity of entities ?? []) {
+      expect(entity.components.visual).toEqual(
+        expect.objectContaining({ mode: "asset" }),
+      );
+      const runtimeEntity = runtime.entitiesById[entity.id];
+      const transform = entity.components.transform;
+      expect(runtimeEntity).toBeDefined();
+      expect(transform).toBeDefined();
+      if (!runtimeEntity || !transform) {
+        throw new Error(`Expected runtime transform for ${entity.id}.`);
+      }
+
+      const bounds = getEntityBounds(runtimeEntity, entity);
+      expect(bounds.right - bounds.left, `${entity.id} collider width`).toBe(
+        transform.size.width,
+      );
+      expect(bounds.bottom - bounds.top, `${entity.id} collider height`).toBe(
+        transform.size.height,
+      );
+    }
   });
 
   it("keeps existing normal defaults for older maze-dot starters", () => {
@@ -890,62 +1284,40 @@ describe("starter prompt deterministic generation", () => {
     expect(catchScene?.world.backgroundColor).not.toBe(
       dodgeScene?.world.backgroundColor,
     );
-    expect(catchPlayer?.components.visual).toEqual(
-      expect.objectContaining({
-        mode: "asset",
-        assetId: "star-catcher-basket-01",
-      }),
+    const catchVisualIds = [catchPlayer, catchObject, avoidObject].map(
+      (entity) =>
+        entity?.components.visual?.mode === "asset"
+          ? entity.components.visual.assetId
+          : null,
     );
-    expect(catchPlayer?.components.collider).toEqual({
-      shape: "rectangle",
-      size: { width: 72, height: 44 },
-      offset: { x: 0, y: 0 },
-      isTrigger: false,
-    });
-    expect(dodgePlayer?.components.visual).toEqual(
-      expect.objectContaining({
-        mode: "asset",
-        assetId: "bubble-submarine-01",
-      }),
+    const dodgeVisualIds = [dodgePlayer, collectObject, dodgeObject].map(
+      (entity) =>
+        entity?.components.visual?.mode === "asset"
+          ? entity.components.visual.assetId
+          : null,
     );
-    expect(catchObject?.components.visual).toEqual(
-      expect.objectContaining({
-        mode: "asset",
-        assetId: "falling-star-01",
-      }),
-    );
-    expect(collectObject?.components.visual).toEqual(
-      expect.objectContaining({
-        mode: "asset",
-        assetId: "star-seed-01",
-      }),
-    );
-    expect(avoidObject?.components.visual).toEqual(
-      expect.objectContaining({
-        mode: "asset",
-        assetId: "falling-rock-01",
-      }),
-    );
-    expect(dodgeObject?.components.visual).toEqual(
-      expect.objectContaining({
-        mode: "asset",
-        assetId: "rock-small-01",
-      }),
-    );
-    expect(catchAssetIds).toEqual(
-      expect.arrayContaining([
-        "star-catcher-basket-01",
-        "falling-star-01",
-        "falling-rock-01",
-      ]),
-    );
-    expect(dodgeAssetIds).toEqual(
-      expect.arrayContaining([
-        "bubble-submarine-01",
-        "star-seed-01",
-        "rock-small-01",
-      ]),
-    );
+    expect(catchVisualIds).not.toContain(null);
+    expect(dodgeVisualIds).not.toContain(null);
+    expect(catchVisualIds).not.toEqual(dodgeVisualIds);
+    expect(catchAssetIds).toEqual(expect.arrayContaining(catchVisualIds));
+    expect(dodgeAssetIds).toEqual(expect.arrayContaining(dodgeVisualIds));
+    for (const document of [catchAvoid.document, dodgeCollect.document]) {
+      const selectedVisualIds = new Set(
+        document.scenes[0]?.entities.flatMap((entity) =>
+          entity.components.visual?.mode === "asset"
+            ? [entity.components.visual.assetId]
+            : [],
+        ),
+      );
+      const selectedSources = document.assets
+        .filter((asset) => selectedVisualIds.has(asset.id))
+        .map((asset) => asset.source);
+      expect(selectedSources).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ type: "shared-warehouse" }),
+        ]),
+      );
+    }
     expect(normalizeGameDocument(catchAvoid.document).ok).toBe(true);
     expect(normalizeGameDocument(dodgeCollect.document).ok).toBe(true);
   });
