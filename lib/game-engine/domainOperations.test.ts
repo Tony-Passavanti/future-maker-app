@@ -1355,9 +1355,13 @@ describe("V1 domain operation helpers", () => {
     ["collectible", "glow_gem_01"],
     ["collectible", "glow gem 01 please"],
     ["collectible", "please glow_gem_01"],
+    ["collectible", "glow gem 001"],
+    ["collectible", "glow_gem_0001"],
     ["arcade-player-object", "recycler rover 01"],
     ["arcade-player-object", "recycler_rover_01 art"],
+    ["arcade-player-object", "recycler rover 00001"],
     ["background", "rooftop_sort_bg_01"],
+    ["background", "rooftop sort bg 001 please"],
   ] as const)(
     "rejects normalized catalog id intent for %s: %s",
     (role, term) => {

@@ -890,17 +890,29 @@ const validateSharedVisualTerms = (
 };
 
 const isCatalogIdLikeVisualTerm = (term: string): boolean => {
-  const normalized = term
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  const normalized = canonicalizeCatalogIdNumericSegments(
+    term
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, ""),
+  );
 
   const boundedNormalized = `-${normalized}-`;
   return findSharedAssetCatalogEntries({}).some((entry) =>
-    boundedNormalized.includes(`-${entry.id}-`),
+    boundedNormalized.includes(
+      `-${canonicalizeCatalogIdNumericSegments(entry.id)}-`,
+    ),
   );
 };
+
+const canonicalizeCatalogIdNumericSegments = (value: string): string =>
+  value
+    .split("-")
+    .map((segment) =>
+      /^\d+$/.test(segment) ? segment.replace(/^0+(?=\d)/, "") : segment,
+    )
+    .join("-");
 
 const validateIntegerInRange = (
   value: unknown,
