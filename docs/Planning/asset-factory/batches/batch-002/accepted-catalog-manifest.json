@@ -279,6 +279,26 @@
         "x": 0.5,
         "y": 1
       },
+      "animationContract": {
+        "kind": "adventure-character",
+        "states": ["idle", "walk", "jump", "crouch"],
+        "directions": [
+          "up",
+          "down",
+          "left",
+          "right",
+          "up-left",
+          "up-right",
+          "down-left",
+          "down-right"
+        ],
+        "framesPerAnimation": {
+          "idle": 1,
+          "walk": 3,
+          "jump": 3,
+          "crouch": 1
+        }
+      },
       "tags": ["child", "diver", "reef", "adventure", "player"],
       "aliases": ["reef diver", "main diver", "coral cove hero"],
       "generation": {
