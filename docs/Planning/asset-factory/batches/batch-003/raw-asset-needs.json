@@ -1,0 +1,745 @@
+{
+  "batchId": "batch-003",
+  "needs": [
+    {
+      "needId": "need-001",
+      "sourceBriefId": "brief-001",
+      "label": "sun sail catcher",
+      "role": "arcade-player-object",
+      "assetSubtype": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Small crescent-shaped sky catcher with a golden sail, turquoise hull, white cloud trim, and round amber center badge.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "sky",
+        "sail",
+        "catcher",
+        "player",
+        "lane",
+        "arcade",
+        "arcade-player-object"
+      ]
+    },
+    {
+      "needId": "need-002",
+      "sourceBriefId": "brief-001",
+      "label": "sun drop",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Round golden sun drop with eight soft rays and a white center sparkle.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "sun",
+        "collectible",
+        "score",
+        "sky",
+        "round",
+        "arcade",
+        "collectible"
+      ]
+    },
+    {
+      "needId": "need-003",
+      "sourceBriefId": "brief-001",
+      "label": "cloud pearl",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Pearly white orb wrapped by two pale-blue cloud curls.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "cloud",
+        "pearl",
+        "collectible",
+        "score",
+        "sky",
+        "arcade",
+        "collectible"
+      ]
+    },
+    {
+      "needId": "need-004",
+      "sourceBriefId": "brief-001",
+      "label": "storm puff",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Dark violet rounded storm cloud with a bold zigzag underside and thick pale outline.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "storm",
+        "cloud",
+        "hazard",
+        "avoid",
+        "sky",
+        "arcade",
+        "hazard"
+      ]
+    },
+    {
+      "needId": "need-005",
+      "sourceBriefId": "brief-001",
+      "label": "lightning seed",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Angular navy seed pod with a bright yellow lightning-shaped crack and spiked outline.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "lightning",
+        "seed",
+        "hazard",
+        "avoid",
+        "angular",
+        "arcade",
+        "hazard"
+      ]
+    },
+    {
+      "needId": "need-006",
+      "sourceBriefId": "brief-001",
+      "label": "sunburst catch effect",
+      "role": "effect",
+      "assetSubtype": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Four-frame expanding golden sunburst and white sparkle reward effect.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "sunburst",
+        "effect",
+        "catch",
+        "reward",
+        "sky",
+        "arcade",
+        "effect"
+      ]
+    },
+    {
+      "needId": "need-007",
+      "sourceBriefId": "brief-001",
+      "label": "sky lanes background",
+      "role": "background",
+      "assetSubtype": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Low-contrast blue sky course with broad cloud lanes and generous clear play space.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "sky",
+        "cloud",
+        "background",
+        "lanes",
+        "arcade",
+        "arcade",
+        "background"
+      ]
+    },
+    {
+      "needId": "need-008",
+      "sourceBriefId": "brief-001",
+      "label": "sun score icon",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Simple golden sun HUD icon with a white sparkle center.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "sun",
+        "score",
+        "hud",
+        "icon",
+        "sky",
+        "arcade",
+        "ui-icon"
+      ]
+    },
+    {
+      "needId": "need-009",
+      "sourceBriefId": "brief-001",
+      "label": "hourglass timer icon",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Rounded teal-and-gold hourglass HUD icon without numbers.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "timer",
+        "hourglass",
+        "hud",
+        "icon",
+        "arcade",
+        "arcade",
+        "ui-icon"
+      ]
+    },
+    {
+      "needId": "need-010",
+      "sourceBriefId": "brief-001",
+      "label": "storm warning marker",
+      "role": "effect",
+      "assetSubtype": "warning-spawn-marker",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Dashed violet warning ring with a bold lightning silhouette in the center.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "warning-marker",
+        "spawn",
+        "storm",
+        "telegraph",
+        "effect",
+        "arcade",
+        "effect"
+      ]
+    },
+    {
+      "needId": "need-011",
+      "sourceBriefId": "brief-002",
+      "label": "petal catcher cart",
+      "role": "arcade-player-object",
+      "assetSubtype": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Wide pink flower-petal cart with mint wheels, yellow rim, and a leaf-shaped handle.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "garden",
+        "cart",
+        "catcher",
+        "player",
+        "lane",
+        "arcade",
+        "arcade-player-object"
+      ]
+    },
+    {
+      "needId": "need-012",
+      "sourceBriefId": "brief-002",
+      "label": "berry bloom",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Round purple berry cluster surrounded by five pale-pink petals.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "berry",
+        "flower",
+        "collectible",
+        "score",
+        "garden",
+        "arcade",
+        "collectible"
+      ]
+    },
+    {
+      "needId": "need-013",
+      "sourceBriefId": "brief-002",
+      "label": "golden acorn",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Plump gold acorn with a warm-brown cap and one small leaf.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "acorn",
+        "gold",
+        "collectible",
+        "score",
+        "garden",
+        "arcade",
+        "collectible"
+      ]
+    },
+    {
+      "needId": "need-014",
+      "sourceBriefId": "brief-002",
+      "label": "thorn pod",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Purple oval seed pod with large blunt orange thorns and a heavy outline.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "thorn",
+        "pod",
+        "hazard",
+        "avoid",
+        "garden",
+        "arcade",
+        "hazard"
+      ]
+    },
+    {
+      "needId": "need-015",
+      "sourceBriefId": "brief-002",
+      "label": "muddy splash",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Irregular brown mud splash with three rounded droplets and a pale warning rim.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "mud",
+        "splash",
+        "hazard",
+        "avoid",
+        "garden",
+        "arcade",
+        "hazard"
+      ]
+    },
+    {
+      "needId": "need-016",
+      "sourceBriefId": "brief-002",
+      "label": "leaf swirl catch effect",
+      "role": "effect",
+      "assetSubtype": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Four-frame expanding swirl of mint leaves and golden specks.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "leaf",
+        "swirl",
+        "effect",
+        "catch",
+        "garden",
+        "arcade",
+        "effect"
+      ]
+    },
+    {
+      "needId": "need-017",
+      "sourceBriefId": "brief-002",
+      "label": "garden lanes background",
+      "role": "background",
+      "assetSubtype": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Low-contrast garden field with broad soft lanes, flower borders, and clear center space.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "garden",
+        "flowers",
+        "background",
+        "lanes",
+        "arcade",
+        "arcade",
+        "background"
+      ]
+    },
+    {
+      "needId": "need-018",
+      "sourceBriefId": "brief-002",
+      "label": "leaf life icon",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Simple mint leaf inside a soft pink life badge.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "life",
+        "leaf",
+        "hud",
+        "icon",
+        "garden",
+        "arcade",
+        "ui-icon"
+      ]
+    },
+    {
+      "needId": "need-019",
+      "sourceBriefId": "brief-002",
+      "label": "thorn spawn marker",
+      "role": "effect",
+      "assetSubtype": "warning-spawn-marker",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Dashed orange warning ring around a bold purple thorn silhouette.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "warning-marker",
+        "spawn",
+        "thorn",
+        "telegraph",
+        "effect",
+        "arcade",
+        "effect"
+      ]
+    },
+    {
+      "needId": "need-020",
+      "sourceBriefId": "brief-003",
+      "label": "recycler rover",
+      "role": "arcade-player-object",
+      "assetSubtype": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Compact rounded teal sorting rover with four navy wheels, yellow intake rim, and three white side chevrons.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "rover",
+        "sorting",
+        "catcher",
+        "player",
+        "rooftop",
+        "arcade",
+        "arcade-player-object"
+      ]
+    },
+    {
+      "needId": "need-021",
+      "sourceBriefId": "brief-003",
+      "label": "clean can",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Original unbranded silver can with a teal band and bright sparkle, no label.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "can",
+        "clean",
+        "collectible",
+        "sorting",
+        "score",
+        "arcade",
+        "collectible"
+      ]
+    },
+    {
+      "needId": "need-022",
+      "sourceBriefId": "brief-003",
+      "label": "paper star",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Folded pale-blue paper star with a yellow center dot and thick outline.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "paper",
+        "star",
+        "collectible",
+        "sorting",
+        "score",
+        "arcade",
+        "collectible"
+      ]
+    },
+    {
+      "needId": "need-023",
+      "sourceBriefId": "brief-003",
+      "label": "sticky goop",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Irregular magenta sticky blob with three square bubbles and dark outline.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "goop",
+        "sticky",
+        "hazard",
+        "avoid",
+        "rooftop",
+        "arcade",
+        "hazard"
+      ]
+    },
+    {
+      "needId": "need-024",
+      "sourceBriefId": "brief-003",
+      "label": "broken crate",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Small orange wooden crate with a broken diagonal slat and blunt splinter shapes.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "crate",
+        "broken",
+        "hazard",
+        "avoid",
+        "rooftop",
+        "arcade",
+        "hazard"
+      ]
+    },
+    {
+      "needId": "need-025",
+      "sourceBriefId": "brief-003",
+      "label": "recycle spark effect",
+      "role": "effect",
+      "assetSubtype": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Four-frame teal circular-arrow sparkle made only of abstract curved shapes, no symbol text.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "sorting",
+        "spark",
+        "effect",
+        "catch",
+        "rooftop",
+        "arcade",
+        "effect"
+      ]
+    },
+    {
+      "needId": "need-026",
+      "sourceBriefId": "brief-003",
+      "label": "rooftop sort background",
+      "role": "background",
+      "assetSubtype": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Low-contrast colorful rooftop with broad sorting lanes and distant soft city blocks without signs.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "rooftop",
+        "city",
+        "background",
+        "lanes",
+        "sorting",
+        "arcade",
+        "background"
+      ]
+    },
+    {
+      "needId": "need-027",
+      "sourceBriefId": "brief-003",
+      "label": "recycle score icon",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Three abstract teal curved arrows forming a simple loop HUD icon, no text.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "sorting",
+        "score",
+        "hud",
+        "icon",
+        "rooftop",
+        "arcade",
+        "ui-icon"
+      ]
+    },
+    {
+      "needId": "need-028",
+      "sourceBriefId": "brief-003",
+      "label": "shield badge icon",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Rounded navy shield with a yellow center sparkle, no letters.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "shield",
+        "life",
+        "hud",
+        "icon",
+        "arcade",
+        "arcade",
+        "ui-icon"
+      ]
+    },
+    {
+      "needId": "need-029",
+      "sourceBriefId": "brief-003",
+      "label": "drop zone warning marker",
+      "role": "effect",
+      "assetSubtype": "warning-spawn-marker",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Dashed yellow target ring with three inward navy chevrons, no letters.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "warning-marker",
+        "spawn",
+        "drop-zone",
+        "telegraph",
+        "effect",
+        "arcade",
+        "effect"
+      ]
+    },
+    {
+      "needId": "need-030",
+      "sourceBriefId": "brief-004",
+      "label": "crystal cup catcher",
+      "role": "arcade-player-object",
+      "assetSubtype": "arcade-player-object",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Wide translucent-looking lavender crystal cup with opaque facets, cyan rim, golden base, and central moon-shaped inlay.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "crystal",
+        "cup",
+        "catcher",
+        "player",
+        "cave",
+        "arcade",
+        "arcade-player-object"
+      ]
+    },
+    {
+      "needId": "need-031",
+      "sourceBriefId": "brief-004",
+      "label": "glow gem",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Rounded cyan gem with six broad facets and a white star highlight.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "gem",
+        "glow",
+        "collectible",
+        "score",
+        "crystal",
+        "arcade",
+        "collectible"
+      ]
+    },
+    {
+      "needId": "need-032",
+      "sourceBriefId": "brief-004",
+      "label": "moon token",
+      "role": "collectible",
+      "assetSubtype": "collectible",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Round lavender token with an embossed golden crescent shape and thick rim, no text.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "moon",
+        "token",
+        "collectible",
+        "score",
+        "crystal",
+        "arcade",
+        "collectible"
+      ]
+    },
+    {
+      "needId": "need-033",
+      "sourceBriefId": "brief-004",
+      "label": "wobble boulder",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Lumpy dark-blue boulder with orange vibration marks and a pale outline.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "boulder",
+        "stone",
+        "hazard",
+        "avoid",
+        "cave",
+        "arcade",
+        "hazard"
+      ]
+    },
+    {
+      "needId": "need-034",
+      "sourceBriefId": "brief-004",
+      "label": "crystal shard hazard",
+      "role": "hazard",
+      "assetSubtype": "hazard",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Angular magenta crystal cluster with three sharp upward facets and black-violet outline.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "crystal",
+        "shard",
+        "hazard",
+        "avoid",
+        "angular",
+        "arcade",
+        "hazard"
+      ]
+    },
+    {
+      "needId": "need-035",
+      "sourceBriefId": "brief-004",
+      "label": "prism pop effect",
+      "role": "effect",
+      "assetSubtype": "effect",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Four-frame expanding cyan-and-lavender prism sparkle with golden dots.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "prism",
+        "sparkle",
+        "effect",
+        "catch",
+        "crystal",
+        "arcade",
+        "effect"
+      ]
+    },
+    {
+      "needId": "need-036",
+      "sourceBriefId": "brief-004",
+      "label": "crystal cave background",
+      "role": "background",
+      "assetSubtype": "background",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Low-contrast blue-violet crystal chamber with broad empty play space and soft edge formations.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "crystal",
+        "cave",
+        "background",
+        "arena",
+        "arcade",
+        "arcade",
+        "background"
+      ]
+    },
+    {
+      "needId": "need-037",
+      "sourceBriefId": "brief-004",
+      "label": "crystal timer icon",
+      "role": "ui-icon",
+      "assetSubtype": "ui-icon",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "description": "Small cyan crystal clock silhouette with two simple gold hands and no numbers.",
+      "requiredForGameplay": true,
+      "quantity": 1,
+      "tags": [
+        "timer",
+        "crystal",
+        "hud",
+        "icon",
+        "cave",
+        "arcade",
+        "ui-icon"
+      ]
+    }
+  ]
+}

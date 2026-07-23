@@ -1,0 +1,481 @@
+{
+  "batchId": "batch-003",
+  "packs": [
+    {
+      "packId": "sky-harvest-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "sky",
+        "weather",
+        "lanes",
+        "catch"
+      ],
+      "plannedAssetIds": [
+        "sun-sail-catcher-01",
+        "sun-drop-01",
+        "cloud-pearl-01",
+        "storm-puff-01",
+        "lightning-seed-01",
+        "sunburst-catch-effect-01",
+        "sky-lanes-bg-01",
+        "score-sun-icon-01",
+        "timer-hourglass-icon-01",
+        "storm-warning-marker-01"
+      ]
+    },
+    {
+      "packId": "garden-picnic-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "garden",
+        "picnic",
+        "lanes",
+        "catch"
+      ],
+      "plannedAssetIds": [
+        "petal-catcher-cart-01",
+        "berry-bloom-01",
+        "golden-acorn-01",
+        "thorn-pod-01",
+        "muddy-splash-01",
+        "leaf-swirl-catch-effect-01",
+        "garden-lanes-bg-01",
+        "life-leaf-icon-01",
+        "thorn-spawn-marker-01"
+      ]
+    },
+    {
+      "packId": "rooftop-sort-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "rooftop",
+        "sorting",
+        "city",
+        "catch"
+      ],
+      "plannedAssetIds": [
+        "recycler-rover-01",
+        "clean-can-01",
+        "paper-star-01",
+        "sticky-goop-01",
+        "broken-crate-01",
+        "recycle-spark-effect-01",
+        "rooftop-sort-bg-01",
+        "recycle-score-icon-01",
+        "shield-badge-icon-01",
+        "drop-zone-warning-marker-01"
+      ]
+    },
+    {
+      "packId": "crystal-glowfall-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "crystal",
+        "cave",
+        "glow",
+        "catch"
+      ],
+      "plannedAssetIds": [
+        "crystal-cup-catcher-01",
+        "glow-gem-01",
+        "moon-token-01",
+        "wobble-boulder-01",
+        "crystal-shard-hazard-01",
+        "prism-pop-effect-01",
+        "crystal-cave-bg-01",
+        "timer-crystal-icon-01"
+      ]
+    }
+  ],
+  "dedupeDecisions": [
+    {
+      "decisionId": "dedupe-001",
+      "sourceNeedIds": [
+        "need-001"
+      ],
+      "plannedAssetIds": [
+        "sun-sail-catcher-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-002",
+      "sourceNeedIds": [
+        "need-002"
+      ],
+      "plannedAssetIds": [
+        "sun-drop-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-003",
+      "sourceNeedIds": [
+        "need-003"
+      ],
+      "plannedAssetIds": [
+        "cloud-pearl-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-004",
+      "sourceNeedIds": [
+        "need-004"
+      ],
+      "plannedAssetIds": [
+        "storm-puff-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-005",
+      "sourceNeedIds": [
+        "need-005"
+      ],
+      "plannedAssetIds": [
+        "lightning-seed-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-006",
+      "sourceNeedIds": [
+        "need-006"
+      ],
+      "plannedAssetIds": [
+        "sunburst-catch-effect-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-007",
+      "sourceNeedIds": [
+        "need-007"
+      ],
+      "plannedAssetIds": [
+        "sky-lanes-bg-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-008",
+      "sourceNeedIds": [
+        "need-008"
+      ],
+      "plannedAssetIds": [
+        "score-sun-icon-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-009",
+      "sourceNeedIds": [
+        "need-009"
+      ],
+      "plannedAssetIds": [
+        "timer-hourglass-icon-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-010",
+      "sourceNeedIds": [
+        "need-010"
+      ],
+      "plannedAssetIds": [
+        "storm-warning-marker-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-011",
+      "sourceNeedIds": [
+        "need-011"
+      ],
+      "plannedAssetIds": [
+        "petal-catcher-cart-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-012",
+      "sourceNeedIds": [
+        "need-012"
+      ],
+      "plannedAssetIds": [
+        "berry-bloom-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-013",
+      "sourceNeedIds": [
+        "need-013"
+      ],
+      "plannedAssetIds": [
+        "golden-acorn-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-014",
+      "sourceNeedIds": [
+        "need-014"
+      ],
+      "plannedAssetIds": [
+        "thorn-pod-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-015",
+      "sourceNeedIds": [
+        "need-015"
+      ],
+      "plannedAssetIds": [
+        "muddy-splash-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-016",
+      "sourceNeedIds": [
+        "need-016"
+      ],
+      "plannedAssetIds": [
+        "leaf-swirl-catch-effect-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-017",
+      "sourceNeedIds": [
+        "need-017"
+      ],
+      "plannedAssetIds": [
+        "garden-lanes-bg-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-018",
+      "sourceNeedIds": [
+        "need-018"
+      ],
+      "plannedAssetIds": [
+        "life-leaf-icon-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-019",
+      "sourceNeedIds": [
+        "need-019"
+      ],
+      "plannedAssetIds": [
+        "thorn-spawn-marker-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-020",
+      "sourceNeedIds": [
+        "need-020"
+      ],
+      "plannedAssetIds": [
+        "recycler-rover-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-021",
+      "sourceNeedIds": [
+        "need-021"
+      ],
+      "plannedAssetIds": [
+        "clean-can-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-022",
+      "sourceNeedIds": [
+        "need-022"
+      ],
+      "plannedAssetIds": [
+        "paper-star-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-023",
+      "sourceNeedIds": [
+        "need-023"
+      ],
+      "plannedAssetIds": [
+        "sticky-goop-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-024",
+      "sourceNeedIds": [
+        "need-024"
+      ],
+      "plannedAssetIds": [
+        "broken-crate-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-025",
+      "sourceNeedIds": [
+        "need-025"
+      ],
+      "plannedAssetIds": [
+        "recycle-spark-effect-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-026",
+      "sourceNeedIds": [
+        "need-026"
+      ],
+      "plannedAssetIds": [
+        "rooftop-sort-bg-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-027",
+      "sourceNeedIds": [
+        "need-027"
+      ],
+      "plannedAssetIds": [
+        "recycle-score-icon-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-028",
+      "sourceNeedIds": [
+        "need-028"
+      ],
+      "plannedAssetIds": [
+        "shield-badge-icon-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-029",
+      "sourceNeedIds": [
+        "need-029"
+      ],
+      "plannedAssetIds": [
+        "drop-zone-warning-marker-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-030",
+      "sourceNeedIds": [
+        "need-030"
+      ],
+      "plannedAssetIds": [
+        "crystal-cup-catcher-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-031",
+      "sourceNeedIds": [
+        "need-031"
+      ],
+      "plannedAssetIds": [
+        "glow-gem-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-032",
+      "sourceNeedIds": [
+        "need-032"
+      ],
+      "plannedAssetIds": [
+        "moon-token-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-033",
+      "sourceNeedIds": [
+        "need-033"
+      ],
+      "plannedAssetIds": [
+        "wobble-boulder-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-034",
+      "sourceNeedIds": [
+        "need-034"
+      ],
+      "plannedAssetIds": [
+        "crystal-shard-hazard-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-035",
+      "sourceNeedIds": [
+        "need-035"
+      ],
+      "plannedAssetIds": [
+        "prism-pop-effect-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-036",
+      "sourceNeedIds": [
+        "need-036"
+      ],
+      "plannedAssetIds": [
+        "crystal-cave-bg-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    },
+    {
+      "decisionId": "dedupe-037",
+      "sourceNeedIds": [
+        "need-037"
+      ],
+      "plannedAssetIds": [
+        "timer-crystal-icon-01"
+      ],
+      "reason": "Kept as a distinct reusable catch/avoid asset because its silhouette, gameplay readability, or theme coverage differs from the current warehouse."
+    }
+  ],
+  "reuseCandidates": [],
+  "existingArcadeCatalogAssetIds": [
+    "star-catcher-basket-01",
+    "falling-star-01",
+    "falling-rock-01",
+    "soft-starfield-bg-01",
+    "life-heart-icon-01",
+    "sparkle-catch-effect-01",
+    "bubble-submarine-01",
+    "air-bubble-01",
+    "jellyfish-hazard-01",
+    "reef-depth-bg-01",
+    "oxygen-tank-icon-01",
+    "bubble-pop-effect-01"
+  ],
+  "notes": [
+    "Existing runtime catalog entries were enumerated from lib/game-engine/assets.ts before planning.",
+    "No existing asset was reused because this batch targets 37 new catalog assets and each planned silhouette adds missing thematic catch/avoid coverage."
+  ]
+}

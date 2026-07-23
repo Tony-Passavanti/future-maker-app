@@ -1,0 +1,150 @@
+{
+  "batchId": "batch-003",
+  "briefs": [
+    {
+      "briefId": "brief-001",
+      "title": "Sun Sail Harvest",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "Guide a bright sail catcher between sky lanes to collect gentle weather treasures while avoiding storm shapes.",
+      "gameplay": {
+        "playerGoal": "Catch sun drops and cloud pearls before the timer ends.",
+        "coreLoop": [
+          "move between lanes",
+          "catch collectibles",
+          "avoid hazards",
+          "build score"
+        ],
+        "winCondition": "Reach the target score before the timer expires.",
+        "failCondition": "Lose all lives by touching storm hazards."
+      },
+      "world": {
+        "setting": "sunlit sky lanes",
+        "tone": "bright, breezy, gentle",
+        "scenes": [
+          "layered cloud course"
+        ]
+      },
+      "assetHints": [
+        "sun sail catcher",
+        "sun drop",
+        "cloud pearl",
+        "storm puff",
+        "lightning seed",
+        "sunburst catch effect",
+        "sky lanes background",
+        "sun score icon",
+        "hourglass timer icon",
+        "storm warning marker"
+      ]
+    },
+    {
+      "briefId": "brief-002",
+      "title": "Petal Cart Picnic",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "5-7",
+      "summary": "Roll a flower cart across garden lanes to gather picnic treats and steer away from spiky or muddy obstacles.",
+      "gameplay": {
+        "playerGoal": "Catch berry blooms and golden acorns.",
+        "coreLoop": [
+          "move horizontally",
+          "catch garden treats",
+          "avoid obstacles",
+          "protect lives"
+        ],
+        "winCondition": "Fill the score meter before time runs out.",
+        "failCondition": "Lose all lives by catching hazards."
+      },
+      "world": {
+        "setting": "cheerful garden lanes",
+        "tone": "cozy, playful, safe",
+        "scenes": [
+          "flower-bed catch field"
+        ]
+      },
+      "assetHints": [
+        "petal catcher cart",
+        "berry bloom",
+        "golden acorn",
+        "thorn pod",
+        "muddy splash",
+        "leaf swirl catch effect",
+        "garden lanes background",
+        "leaf life icon",
+        "thorn spawn marker"
+      ]
+    },
+    {
+      "briefId": "brief-003",
+      "title": "Rooftop Sort Sprint",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "Drive a compact sorting rover beneath falling reusable objects while avoiding messy rooftop debris.",
+      "gameplay": {
+        "playerGoal": "Catch clean cans and folded paper stars.",
+        "coreLoop": [
+          "move in bounded space",
+          "sort collectibles",
+          "avoid debris",
+          "build combo score"
+        ],
+        "winCondition": "Sort the target number of collectibles before the timer ends.",
+        "failCondition": "Lose all lives by colliding with debris."
+      },
+      "world": {
+        "setting": "colorful rooftop sorting course",
+        "tone": "upbeat, tidy, constructive",
+        "scenes": [
+          "rooftop lane field"
+        ]
+      },
+      "assetHints": [
+        "recycler rover",
+        "clean can",
+        "paper star",
+        "sticky goop",
+        "broken crate",
+        "recycle spark effect",
+        "rooftop sort background",
+        "recycle score icon",
+        "shield badge icon",
+        "drop zone warning marker"
+      ]
+    },
+    {
+      "briefId": "brief-004",
+      "title": "Crystal Cup Glowfall",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "11-13",
+      "summary": "Slide a crystal cup through a quiet cave arena to gather glow treasures and dodge angular falling stones.",
+      "gameplay": {
+        "playerGoal": "Catch glow gems and moon tokens.",
+        "coreLoop": [
+          "move freely",
+          "catch glowing objects",
+          "avoid stone hazards",
+          "maintain lives"
+        ],
+        "winCondition": "Reach the glow score before the timer expires.",
+        "failCondition": "Lose all lives by contacting hazards."
+      },
+      "world": {
+        "setting": "soft crystal cave arena",
+        "tone": "calm, luminous, adventurous",
+        "scenes": [
+          "low-contrast crystal chamber"
+        ]
+      },
+      "assetHints": [
+        "crystal cup catcher",
+        "glow gem",
+        "moon token",
+        "wobble boulder",
+        "crystal shard hazard",
+        "prism pop effect",
+        "crystal cave background",
+        "crystal timer icon"
+      ]
+    }
+  ]
+}

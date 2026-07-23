@@ -1,0 +1,33 @@
+{
+  "batchId": "batch-003",
+  "generatedAt": "2026-07-13T13:13:00.000Z",
+  "scope": "arcade catch/avoid games using pixi-overhead-arcade-v1",
+  "postIntegrationCoverage": {
+    "arcadePlayerObjects": 6,
+    "collectibles": 10,
+    "hazards": 10,
+    "animatedEffects": 6,
+    "backgrounds": 6,
+    "uiIcons": 8,
+    "warningSpawnMarkers": 3
+  },
+  "remainingGaps": [
+    {
+      "priority": "medium",
+      "gap": "Additional accessibility-tested high-contrast variants for each catch/avoid theme.",
+      "recommendedFutureSlice": "Generate alternate palette variants under a separately approved batch."
+    },
+    {
+      "priority": "low",
+      "gap": "More theme-neutral warning markers and timer states.",
+      "recommendedFutureSlice": "Expand reusable HUD feedback without adding new gameplay categories."
+    }
+  ],
+  "excludedFromThisRun": [
+    "adventure walk cycles",
+    "NPCs",
+    "terrain tilesets",
+    "quest props",
+    "map-footprint scenery"
+  ]
+}
