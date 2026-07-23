@@ -2,6 +2,7 @@ import { validateStarterPromptPlan } from "./plannerContract";
 import {
   STARTER_CAPABILITY_CLASSIFIER_CAPABILITY_IDS,
   STARTER_CAPABILITY_CLASSIFIER_FAMILY_IDS,
+  getStarterCapabilityMatrixEntryByTemplateId,
   starterPrimaryCategoryForCapabilityFamily,
   type StarterCapabilityClassification,
   validateStarterCapabilityClassification,
@@ -538,7 +539,7 @@ export const starterAnthropicCapabilityClassifierClient: StarterCapabilityClassi
         max_tokens: 600,
         temperature: 0,
         system:
-          "You are a kid-friendly starter game capability classification adapter. Classify the prompt into exactly one supported starter family using only the provided available_templates catalog. Return bounded structured capability data only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content.",
+          "You are a kid-friendly starter game capability classification adapter. Classify the prompt into exactly one supported starter family using only the provided available_templates catalog and available_starter_families capability rules. Ordinary hazards use avoidance; patrol-hazards is reserved for the maze patrol family. Return bounded structured capability data only. Never generate code, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content.",
         messages: [
           {
             role: "user",
@@ -547,6 +548,9 @@ export const starterAnthropicCapabilityClassifierClient: StarterCapabilityClassi
               age_band: input.ageBand,
               available_template_ids: input.availableTemplateIds,
               available_templates: starterPlannerTemplateContext(
+                input.availableTemplateIds,
+              ),
+              available_starter_families: starterClassifierFamilyContext(
                 input.availableTemplateIds,
               ),
             }),
@@ -754,6 +758,31 @@ function starterPlannerTemplateContext(templateIds: string[]) {
     summary: template.summaryPattern,
     constraints: [...template.constraints],
   }));
+}
+
+function starterClassifierFamilyContext(templateIds: string[]) {
+  return starterPlannerTemplateContext(templateIds).map((template) => {
+    const matrixEntry = getStarterCapabilityMatrixEntryByTemplateId(
+      template.id,
+    );
+    if (!matrixEntry) {
+      throw new Error(
+        `Available starter template is missing capability-family context: ${template.id}`,
+      );
+    }
+
+    return {
+      starter_family: matrixEntry.starterFamily,
+      template_id: matrixEntry.templateId,
+      primary_category: starterPrimaryCategoryForCapabilityFamily(
+        matrixEntry.starterFamily,
+      ),
+      name: template.name,
+      summary: template.summary,
+      constraints: [...template.constraints],
+      supported_capabilities: [...matrixEntry.supportedCapabilities],
+    };
+  });
 }
 
 export function validateStarterPlannerProposal(

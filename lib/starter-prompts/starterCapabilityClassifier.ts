@@ -103,10 +103,10 @@ export type StarterCapabilityClassificationValidationResult =
       issues: StarterCapabilityClassificationIssue[];
     };
 
-type StarterCapabilityMatrixEntry = {
-  starterFamily: StarterCapabilityClassifierFamilyId;
-  templateId: string;
-  supportedCapabilities: readonly StarterCapabilityClassifierCapabilityId[];
+export type StarterCapabilityMatrixEntry = {
+  readonly starterFamily: StarterCapabilityClassifierFamilyId;
+  readonly templateId: string;
+  readonly supportedCapabilities: readonly StarterCapabilityClassifierCapabilityId[];
 };
 
 export const STARTER_CAPABILITY_MATRIX = [
@@ -187,6 +187,49 @@ export const STARTER_CAPABILITY_MATRIX = [
     ],
   },
 ] as const satisfies readonly StarterCapabilityMatrixEntry[];
+
+export function getStarterCapabilityMatrixEntryByTemplateId(
+  templateId: string,
+): StarterCapabilityMatrixEntry | null {
+  return copyUniqueStarterCapabilityMatrixEntry(
+    (candidate) => candidate.templateId === templateId,
+  );
+}
+
+function getStarterCapabilityMatrixEntryByFamilyId(
+  starterFamily: StarterCapabilityClassifierFamilyId,
+): StarterCapabilityMatrixEntry | null {
+  return copyUniqueStarterCapabilityMatrixEntry(
+    (candidate) => candidate.starterFamily === starterFamily,
+  );
+}
+
+function copyUniqueStarterCapabilityMatrixEntry(
+  predicate: (entry: StarterCapabilityMatrixEntry) => boolean,
+): StarterCapabilityMatrixEntry | null {
+  const hasUniqueFamilies =
+    new Set(STARTER_CAPABILITY_MATRIX.map((entry) => entry.starterFamily))
+      .size === STARTER_CAPABILITY_MATRIX.length;
+  const hasUniqueTemplates =
+    new Set(STARTER_CAPABILITY_MATRIX.map((entry) => entry.templateId)).size ===
+    STARTER_CAPABILITY_MATRIX.length;
+  const matches = STARTER_CAPABILITY_MATRIX.filter(predicate);
+
+  if (!hasUniqueFamilies || !hasUniqueTemplates || matches.length !== 1) {
+    return null;
+  }
+
+  const [entry] = matches;
+  if (!entry) {
+    return null;
+  }
+
+  return {
+    starterFamily: entry.starterFamily,
+    templateId: entry.templateId,
+    supportedCapabilities: [...entry.supportedCapabilities],
+  };
+}
 
 const MAX_NORMALIZED_GOAL_LENGTH = 140;
 
@@ -282,9 +325,15 @@ export function validateStarterCapabilityClassification(
     return { ok: false, issues };
   }
 
-  const matrixEntry = STARTER_CAPABILITY_MATRIX.find(
-    (entry) => entry.starterFamily === starterFamily,
-  );
+  const matrixEntry =
+    getStarterCapabilityMatrixEntryByFamilyId(starterFamily);
+  if (!matrixEntry) {
+    issues.push({
+      path: "starterFamily",
+      code: "invalid_family",
+      message: "Starter family must have one unique capability mapping.",
+    });
+  }
   if (supportLevel === "supported_now") {
     if (recommendedTemplateId === null) {
       issues.push({

@@ -69,17 +69,29 @@ arcade game.
       classifier attempts. Its consent-gated event recorded
       `attempted_invalid_output`, `invalid_classifier_output`, and
       `classifier_attempt_count: 2`.
-- [ ] (2026-07-23 15:08Z) Slice C1 implementation and review are locally
-      complete: raw-prompt
-      eligibility and post-planner source-prompt validation are separated from
+- [x] (2026-07-23 15:12Z) Slice C1 separated raw-prompt eligibility and
+      post-planner source-prompt validation from
       strict model-output policy. The first local review found that the input
       gate still rejected ambiguous `fly`, `swim`, `jump`, `hop`, and `drift`
       wording; those token bans are now removed and covered by positive
       eligibility counterfactuals. The post-fix `npm run verify` is green and a
-      fresh local review returned no findings. Remaining: commit, PR review,
-      and squash-merge.
-- [ ] Implement Slice C2, generating classifier-facing family capability
-      context from the trusted local capability and template data.
+      fresh local review returned no findings. GitHub PR #240 received one
+      source-prompt-policy finding; it was answered and resolved because raw
+      soft-shooter input cannot create an omitted mechanic, while model-authored
+      promises remain strict. PR #240 then squash-merged into the integration
+      branch at `08018d0`.
+- [ ] (2026-07-23 15:21Z) Slice C2 implementation is locally green. The
+      classifier request now receives family-specific abstract capabilities
+      joined to available templates from the authoritative validation matrix;
+      the first local review required a true joined catalog projection,
+      fail-closed catalog/matrix drift handling, and a defensive readonly
+      lookup. The fresh review then found that duplicate family or template rows
+      could still be hidden by `.find()`; both validator and request lookup now
+      require globally unique family and template IDs. The final focused tests
+      pass 24/24, and `npm run verify` passes 65 files / 656 tests, ESLint, and
+      TypeScript. The final local review returned no findings and independently
+      reran the focused suite 24/24. Remaining: commit, PR review, and
+      squash-merge.
 - [ ] Implement Slice C3, adding bounded validation guidance to the existing
       second classifier attempt.
 - [ ] Implement Slice C4, recording bounded early-gate reasons and completing
@@ -249,6 +261,27 @@ explicit approval.
   complete rerun then passed 65 files / 653 tests followed by lint and
   typecheck.
 
+- Observation: The C2 request-context test failed without changing validator
+  behavior.
+  Evidence: the first focused run had 22 passing tests and one exact failure:
+  `available_starter_families` was `undefined`. The submarine-shaped
+  dodge/collect fixture already validated successfully without
+  `patrol-hazards`, confirming that the missing behavior was request context,
+  not a capability-matrix gap.
+
+- Observation: A parallel template array and family array were not sufficient
+  to express the intended joined request contract safely.
+  Evidence: the first C2 local review found that family entries omitted the
+  template name, summary, and constraints; an unmatched available template was
+  silently dropped from family context; and the exported lookup returned a live
+  matrix object. The corrected builder carries the joined catalog fields,
+  throws on catalog/matrix drift, and returns defensive readonly matrix
+  projections. A regression test also checks that every currently available
+  template maps to exactly one family. A fresh review caught one further
+  cardinality edge: `.find()` could hide duplicate matrix rows. The lookup and
+  validator now both reject non-unique matrix family or template IDs, and the
+  invariant test asserts uniqueness directly over the authoritative matrix.
+
 ## Decision Log
 
 - Decision: Treat the exact submarine prompt as a supported collection-and-
@@ -323,7 +356,7 @@ explicit approval.
 
 ## Outcomes & Retrospective
 
-C1 is locally green but not yet merged. Its behavioral red first showed
+C1 is merged into the integration branch. Its behavioral red first showed
 `drive a submarine` returning `false` from eligibility and the action logging
 `not_attempted_ineligible` with no classifier call. The green implementation
 uses a distinct raw-input policy at eligibility and for the trusted
@@ -333,12 +366,25 @@ movement tokens in the new input gate; after removing those token bans and
 adding positive counterfactuals, focused results are 53/53 starter-generation
 tests and 44/44 action tests. The post-review `npm run verify` passed 65 files /
 653 tests, ESLint, and TypeScript, and the fresh local code-reviewer returned no
-findings. The remaining classifier-context defect and C2 assumptions are
-unchanged.
+findings. PR #240's GitHub reviewer raised a concern about relaxed raw
+soft-projectile wording; the thread was answered and resolved because raw input
+cannot become a created mechanic unless the server-owned classification and
+trusted template support it, while all model-authored promises remain strict.
 
-Initiative completion still requires C1 review and merge, C2-C4, full
-verification for every slice, ten consecutive successful local submissions,
-and one verified created project.
+C2's first red showed `available_starter_families` missing from the outbound
+classifier request while the valid submarine fixture already passed local
+validation. The focused green is 23/23 tests: request context now joins each
+available template to the validator's authoritative family, primary category,
+and exact supported abstract capabilities. The first local review then found
+three implementation gaps in the join and one stale plan sentence; all were
+addressed. A fresh review then found the duplicate-row cardinality gap; that is
+also fixed. The final focused result is 24/24, and `npm run verify` passes 65
+files / 656 tests, ESLint, and TypeScript. The final local review returned no
+findings and independently reran the focused suite 24/24.
+
+Initiative completion still requires C2-C4, full verification for every
+remaining slice, ten consecutive successful local submissions, and one verified
+created project.
 
 At each slice boundary, update this section with the behavior delivered, any
 remaining gap, and whether the next slice assumptions still hold. Do not mark
