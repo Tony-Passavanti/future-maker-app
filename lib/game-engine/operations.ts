@@ -2,6 +2,10 @@ import {
   copySharedCatalogAssetToManifest,
   resolveSharedAssetCatalogEntry,
 } from "./assets";
+import {
+  ARCADE_BACKGROUND_ENTITY_ID,
+  upsertArcadeBackgroundEntity,
+} from "./arcadeVisualTargets";
 import { normalizeGameDocument } from "./document";
 import { parseSupportTextLines } from "./supportText";
 import type {
@@ -328,8 +332,17 @@ const applyValidatedOperation = (
         operation.catalogEntryId,
       );
       return;
-    case "add-asset-decoration":
-      findScene(document, operation.sceneId).entities.push({
+    case "add-asset-decoration": {
+      const scene = findScene(document, operation.sceneId);
+      if (operation.entityId === ARCADE_BACKGROUND_ENTITY_ID) {
+        scene.entities = upsertArcadeBackgroundEntity(
+          scene,
+          operation.assetId,
+          operation.name,
+        ).entities;
+        return;
+      }
+      scene.entities.push({
         id: operation.entityId,
         name: operation.name,
         kind: "decoration",
@@ -347,6 +360,7 @@ const applyValidatedOperation = (
         },
       });
       return;
+    }
     case "set-goal-required-item": {
       const goal = findEntityInScene(
         document,
@@ -516,7 +530,7 @@ const applyValidatedOperation = (
         document,
         findEntity(document, operation.entityId),
       )) {
-        changeEntityAsset(entity, operation);
+        changeEntityAsset(document, entity, operation);
       }
       return;
     case "changePlayerSpeed":
@@ -1590,6 +1604,7 @@ const matchingPlayerEntities = (
 };
 
 const changeEntityAsset = (
+  document: GameDocument,
   entity: GameEntity,
   operation: Extract<GameDocumentOperation, { type: "changeEntityAsset" }>,
 ) => {
@@ -1604,6 +1619,28 @@ const changeEntityAsset = (
   };
 
   entity.components.visual = visual;
+
+  const manifestAsset = document.assets.find(
+    (asset) => asset.id === operation.assetId,
+  );
+  const catalogEntryId =
+    manifestAsset?.source?.type === "shared-warehouse"
+      ? manifestAsset.source.catalogAssetId
+      : undefined;
+  const catalogEntry = catalogEntryId
+    ? resolveSharedAssetCatalogEntry(catalogEntryId)
+    : undefined;
+  if (catalogEntry && entity.components.transform) {
+    entity.components.transform.size = { ...catalogEntry.defaultSize };
+  }
+
+  const itemId = entity.components.inventoryPickup?.itemId;
+  const inventoryItem = itemId
+    ? document.inventory.items.find((item) => item.id === itemId)
+    : undefined;
+  if (inventoryItem) {
+    inventoryItem.assetId = operation.assetId;
+  }
 };
 
 const createSceneFromTemplate = (

@@ -1,8 +1,18 @@
 import { isArcadeGameplayOnlyText } from "./arcadeGameplayText";
-import type { SharedAssetCatalogEntry } from "./assetCatalog";
+import type {
+  SharedAssetCatalogEntry,
+  SharedAssetCatalogRole,
+  SharedAssetStyleContract,
+} from "./assetCatalog";
+import {
+  ARCADE_BACKGROUND_ENTITY_ID,
+  findArcadeVisualTargetEntities,
+  type ArcadeVisualTargetRole,
+} from "./arcadeVisualTargets";
 import { findSharedAssetCatalogEntries } from "./assets";
 import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
+import { selectSharedAssetSet } from "./sharedAssetSelection";
 import { parseSupportTextLines } from "./supportText";
 import type {
   GameDocument,
@@ -24,6 +34,26 @@ const ARCADE_SPAWN_RATE_MIN = 0.5;
 const ARCADE_SPAWN_RATE_MAX = 2;
 const ARCADE_OBJECT_LABEL_MAX_LENGTH = 40;
 const DEFAULT_PLAYER_AVATAR_ANIMATION = "idle-down";
+const SHARED_VISUAL_ROLES = [
+  "arcade-player-object",
+  "collectible",
+  "hazard",
+  "background",
+  "player-character",
+  "npc",
+  "item",
+  "prop",
+] as const satisfies readonly SharedAssetCatalogRole[];
+type SharedVisualRole = (typeof SHARED_VISUAL_ROLES)[number];
+const FORBIDDEN_SHARED_VISUAL_TERMS = new Set([
+  "catalog",
+  "shared",
+  "warehouse",
+  "library",
+  "pack",
+  "reuse",
+  "provenance",
+]);
 const TREASURE_CHEST_CANDIDATE_POSITIONS = [
   { x: 544, y: 992 },
   { x: 608, y: 992 },
@@ -108,6 +138,16 @@ export type DomainOperation =
       type: "change-player-avatar-from-catalog";
       tags?: string[];
       aliases?: string[];
+    }
+  | {
+      type: "replace-visual-from-shared-catalog";
+      role: SharedVisualRole;
+      terms: string[];
+      entityId?: string;
+    }
+  | {
+      type: "apply-shared-catalog-pack";
+      terms: string[];
     }
   | {
       type: "set-goal-required-existing-item";
@@ -540,6 +580,69 @@ const parseDomainOperation = (
         },
       };
     }
+    case "replace-visual-from-shared-catalog": {
+      if (!SHARED_VISUAL_ROLES.includes(operation.role as SharedVisualRole)) {
+        return invalidOperation(
+          `${path}.role`,
+          "Domain operation shared visual role is not supported.",
+        );
+      }
+      const termsValidation = validateSharedVisualTerms(
+        operation.terms,
+        `${path}.terms`,
+      );
+      if (!termsValidation.ok) {
+        return termsValidation;
+      }
+      if (termsValidation.terms.length === 0) {
+        return invalidOperation(
+          `${path}.terms`,
+          "Domain operation requires at least one visual description term.",
+        );
+      }
+      if ("entityId" in operation && operation.entityId !== undefined) {
+        const entityIdValidation = validateOptionalSceneId(
+          operation.entityId,
+          `${path}.entityId`,
+          "entityId",
+        );
+        if (!entityIdValidation.ok) {
+          return entityIdValidation;
+        }
+      }
+
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          role: operation.role as SharedVisualRole,
+          terms: termsValidation.terms,
+          ...(typeof operation.entityId === "string"
+            ? { entityId: operation.entityId }
+            : {}),
+        },
+      };
+    }
+    case "apply-shared-catalog-pack": {
+      const termsValidation = validateSharedVisualTerms(
+        operation.terms,
+        `${path}.terms`,
+      );
+      if (!termsValidation.ok) {
+        return termsValidation;
+      }
+      if (termsValidation.terms.length === 0) {
+        return invalidOperation(
+          `${path}.terms`,
+          "Domain operation requires at least one visual theme term.",
+        );
+      }
+
+      return {
+        ok: true,
+        operation: { type: operation.type, terms: termsValidation.terms },
+      };
+    }
     case "set-goal-required-existing-item": {
       if ("sceneId" in operation && operation.sceneId !== undefined) {
         const sceneIdValidation = validateOptionalSceneId(
@@ -755,6 +858,37 @@ const validateOptionalTerms = (
   return { ok: true, terms };
 };
 
+const validateSharedVisualTerms = (
+  value: unknown,
+  path: string,
+):
+  | { ok: true; terms: string[] }
+  | { ok: false; issues: GameDocumentIssue[] } => {
+  const validation = validateOptionalTerms(value, path, "terms");
+  if (!validation.ok) {
+    return validation;
+  }
+  if (
+    validation.terms.length > 3 ||
+    validation.terms.some(
+      (term) =>
+        term.length > 40 ||
+        /https?:|[\\/]|\.png\b/i.test(term) ||
+        /^[a-z0-9]+(?:-[a-z0-9]+){2,}$/.test(term) ||
+        (term.toLowerCase().match(/[a-z0-9]+/g) ?? []).some((token) =>
+          FORBIDDEN_SHARED_VISUAL_TERMS.has(token),
+        ),
+    )
+  ) {
+    return invalidOperation(
+      path,
+      "Domain operation visual terms must be one to three short descriptions without ids or URLs.",
+    );
+  }
+
+  return validation;
+};
+
 const validateIntegerInRange = (
   value: unknown,
   path: string,
@@ -804,9 +938,7 @@ const validateLabel = (
   path: string,
   fieldName: string,
   maxLength: number,
-):
-  | { ok: true; value: string }
-  | { ok: false; issues: GameDocumentIssue[] } => {
+): { ok: true; value: string } | { ok: false; issues: GameDocumentIssue[] } => {
   if (typeof value !== "string") {
     return invalidOperation(
       path,
@@ -919,6 +1051,10 @@ const convertDomainOperation = (
         operation.tags,
         operation.aliases,
       );
+    case "replace-visual-from-shared-catalog":
+      return convertSharedVisualReplacement(document, operation);
+    case "apply-shared-catalog-pack":
+      return convertSharedVisualPack(document, operation.terms);
     case "set-goal-required-existing-item":
       return convertSetGoalRequiredExistingItem(
         document,
@@ -998,6 +1134,361 @@ const convertPlayerAvatarFromCatalog = (
       },
     ],
   };
+};
+
+const convertSharedVisualReplacement = (
+  document: GameDocument,
+  operation: Extract<
+    DomainOperation,
+    { type: "replace-visual-from-shared-catalog" }
+  >,
+): DomainOperationResult => {
+  const styleContract = sharedVisualStyleContract(document);
+  const targets = sharedVisualTargets(document, operation.role).filter(
+    (entity) => !operation.entityId || entity.id === operation.entityId,
+  );
+  if (operation.entityId && targets.length === 0) {
+    return invalidOperation(
+      "entityId",
+      "Domain operation entityId must identify a compatible existing visual target.",
+    );
+  }
+  const canCreateArcadeBackground =
+    isArcadeDocument(document) && operation.role === "background";
+  if (targets.length === 0 && !canCreateArcadeBackground) {
+    return invalidOperation(
+      "target",
+      "Domain operation requires a compatible existing visual target.",
+    );
+  }
+  if (
+    targets.length > 1 &&
+    !operation.entityId &&
+    !(
+      isArcadeDocument(document) &&
+      ["collectible", "hazard"].includes(operation.role)
+    )
+  ) {
+    return invalidOperation(
+      "entityId",
+      "Domain operation requires an unambiguous existing visual target.",
+    );
+  }
+  const animationRequirement = compatibleAnimationRequirement(
+    targets[0],
+    operation.role,
+  );
+  if (animationRequirement === null) {
+    return invalidOperation(
+      "animation",
+      "Domain operation cannot establish a compatible player animation contract.",
+    );
+  }
+
+  const selection = selectSharedAssetSet({
+    styleContract,
+    templateId: document.metadata.template,
+    ageBand: "8-10",
+    stableSeed: [document.id, operation.role, operation.entityId ?? "all"].join(
+      ":",
+    ),
+    usageScope: "internal-prototype",
+    intentTerms: operation.terms,
+    slots: [
+      {
+        id: "visual",
+        role: operation.role,
+        required: true,
+        explicitIntentTerms: operation.terms,
+        ...animationRequirement,
+      },
+    ],
+  });
+  const entry = selection.selectedBySlot.visual;
+  if (!entry || !matchesSharedVisualTerms(entry, operation.terms)) {
+    return invalidOperation(
+      "visual",
+      "Domain operation cannot safely apply that visual change yet.",
+    );
+  }
+
+  return sharedVisualOperations(document, entry, targets, operation.role);
+};
+
+const convertSharedVisualPack = (
+  document: GameDocument,
+  terms: string[],
+): DomainOperationResult => {
+  const styleContract = sharedVisualStyleContract(document);
+  const targetsByRole = SHARED_VISUAL_ROLES.map((role) => ({
+    role,
+    targets: sharedVisualTargets(document, role),
+  })).filter(
+    ({ role, targets }) =>
+      targets.length > 0 ||
+      (isArcadeDocument(document) && role === "background"),
+  );
+  if (targetsByRole.length === 0) {
+    return invalidOperation(
+      "target",
+      "Domain operation requires compatible existing visual targets.",
+    );
+  }
+
+  const selection = selectSharedAssetSet({
+    styleContract,
+    templateId: document.metadata.template,
+    ageBand: "8-10",
+    stableSeed: `${document.id}:theme`,
+    usageScope: "internal-prototype",
+    intentTerms: terms,
+    slots: targetsByRole.flatMap(({ role, targets }) => {
+      const animationRequirement = compatibleAnimationRequirement(
+        targets[0],
+        role,
+      );
+      return animationRequirement === null
+        ? []
+        : [
+            {
+              id: role,
+              role,
+              required: false,
+              ...animationRequirement,
+            },
+          ];
+    }),
+  });
+  if (!selection.preferredPackId) {
+    return invalidOperation(
+      "visual",
+      "Domain operation cannot safely apply that visual theme yet.",
+    );
+  }
+
+  const packMatchesTheme = Object.values(selection.selectedBySlot).some(
+    (entry) =>
+      entry.packId === selection.preferredPackId &&
+      matchesSharedVisualTerms(entry, terms),
+  );
+  if (!packMatchesTheme) {
+    return invalidOperation(
+      "visual",
+      "Domain operation cannot safely apply that visual theme yet.",
+    );
+  }
+
+  const selected = targetsByRole.flatMap(({ role, targets }) => {
+    const entry = selection.selectedBySlot[role];
+    return entry?.packId === selection.preferredPackId
+      ? [{ entry, targets, role }]
+      : [];
+  });
+  if (selected.length === 0) {
+    return invalidOperation(
+      "visual",
+      "Domain operation cannot safely apply that visual theme yet.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: selected.flatMap(
+      ({ entry, targets, role }) =>
+        sharedVisualOperations(document, entry, targets, role).operations,
+    ),
+  };
+};
+
+const sharedVisualOperations = (
+  document: GameDocument,
+  entry: SharedAssetCatalogEntry,
+  targets: GameEntity[],
+  role: SharedVisualRole,
+): Extract<DomainOperationResult, { ok: true }> => {
+  const [assetId] = entry.assetIds;
+  if (!assetId) {
+    return { ok: true, operations: [] };
+  }
+
+  if (role === "background" && targets.length === 0) {
+    const scene = document.scenes.find(
+      (candidate) => candidate.id === document.startSceneId,
+    );
+    if (!scene) {
+      return { ok: true, operations: [] };
+    }
+    return {
+      ok: true,
+      operations: [
+        { type: "copy-shared-catalog-asset", catalogEntryId: entry.id },
+        {
+          type: "add-asset-decoration",
+          sceneId: scene.id,
+          entityId: ARCADE_BACKGROUND_ENTITY_ID,
+          assetId,
+          name: "Arcade background",
+          position: { x: 0, y: 0 },
+          size: { ...scene.world.size },
+        },
+      ],
+    };
+  }
+
+  return {
+    ok: true,
+    operations: [
+      { type: "copy-shared-catalog-asset", catalogEntryId: entry.id },
+      ...targets.map((target) => ({
+        type: "changeEntityAsset" as const,
+        entityId: target.id,
+        assetId,
+        ...sharedVisualAnimation(target, entry),
+      })),
+    ],
+  };
+};
+
+const sharedVisualStyleContract = (
+  document: GameDocument,
+): SharedAssetStyleContract =>
+  document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  )
+    ? "pixi-overhead-arcade-v1"
+    : "pixi-top-down-adventure-v1";
+
+const sharedVisualTargets = (
+  document: GameDocument,
+  role: SharedVisualRole,
+): GameEntity[] => {
+  if (isArcadeDocument(document) && isArcadeVisualTargetRole(role)) {
+    const scene = document.scenes.find(
+      (candidate) => candidate.id === document.startSceneId,
+    );
+    return scene ? findArcadeVisualTargetEntities(scene, role) : [];
+  }
+
+  return document.scenes
+    .flatMap((scene) => scene.entities)
+    .filter((entity) => entity.components.visual?.mode === "asset")
+    .filter((entity) => isSharedVisualTarget(document, entity, role));
+};
+
+const isArcadeVisualTargetRole = (
+  role: SharedVisualRole,
+): role is ArcadeVisualTargetRole =>
+  ["arcade-player-object", "collectible", "hazard", "background"].includes(
+    role,
+  );
+
+const isSharedVisualTarget = (
+  document: GameDocument,
+  entity: GameEntity,
+  role: SharedVisualRole,
+): boolean => {
+  switch (role) {
+    case "arcade-player-object":
+      return (
+        Boolean(entity.components.playerControl) && isArcadeDocument(document)
+      );
+    case "collectible":
+      return isArcadeDocument(document)
+        ? entity.components.arcadeObject?.role === "catch"
+        : entity.kind === "collectible" ||
+            Boolean(entity.components.inventoryPickup);
+    case "hazard":
+      return entity.components.arcadeObject?.role === "avoid";
+    case "player-character":
+      return (
+        Boolean(entity.components.playerControl) && !isArcadeDocument(document)
+      );
+    case "npc":
+      return entity.kind === "npc";
+    case "item":
+      return (
+        entity.kind === "item" || Boolean(entity.components.inventoryPickup)
+      );
+    case "prop":
+      return (
+        entity.kind === "decoration" &&
+        currentVisualRole(document, entity) === "prop"
+      );
+    case "background":
+      return currentVisualRole(document, entity) === "background";
+  }
+};
+
+const isArcadeDocument = (document: GameDocument): boolean =>
+  document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+
+const currentVisualRole = (
+  document: GameDocument,
+  entity: GameEntity,
+): string | undefined => {
+  const visual = entity?.components.visual;
+  if (visual?.mode !== "asset") {
+    return undefined;
+  }
+  return document.assets.find((asset) => asset.id === visual.assetId)?.source
+    ?.role;
+};
+
+const compatibleAnimationRequirement = (
+  entity: GameEntity | undefined,
+  role: SharedVisualRole,
+): Pick<
+  import("./sharedAssetSelection").SharedAssetSelectionSlot,
+  "compatibleAnimation"
+> | null => {
+  if (!["player-character", "arcade-player-object"].includes(role)) {
+    return {};
+  }
+  const visual = entity?.components.visual;
+  const animation = visual?.mode === "asset" ? visual.animation : undefined;
+  if (!animation) {
+    return null;
+  }
+  const [requiredState, ...directionParts] = animation.split("-");
+  return {
+    compatibleAnimation: {
+      kind:
+        role === "player-character" ? "adventure-character" : "arcade-profile",
+      requiredState,
+      ...(role === "player-character" && directionParts.length > 0
+        ? { requiredDirection: directionParts.join("-") }
+        : {}),
+    },
+  };
+};
+
+const sharedVisualAnimation = (
+  target: GameEntity,
+  entry: SharedAssetCatalogEntry,
+): { animation?: string } => {
+  const visual = target.components.visual;
+  const animation = visual?.mode === "asset" ? visual.animation : undefined;
+  return animation &&
+    entry.animationContract?.framesPerAnimation[animation] !== undefined
+    ? { animation }
+    : {};
+};
+
+const matchesSharedVisualTerms = (
+  entry: SharedAssetCatalogEntry,
+  terms: string[],
+): boolean => {
+  const requestedTokens = terms.flatMap(
+    (term) => term.toLowerCase().match(/[a-z0-9]+/g) ?? [],
+  );
+  const candidateTokens = new Set(
+    [entry.id, entry.packId, ...entry.tags, ...entry.aliases].flatMap(
+      (term) => term.toLowerCase().match(/[a-z0-9]+/g) ?? [],
+    ),
+  );
+  return requestedTokens.some((token) => candidateTokens.has(token));
 };
 
 const convertPlayerSpeed = (document: GameDocument): DomainOperationResult => {
@@ -1223,10 +1714,10 @@ const convertArcadeObjectLabel = (
   return {
     ok: true,
     operations: targets.map((target) => ({
-        type: "renameEntity",
-        entityId: target.id,
-        name: label,
-      })),
+      type: "renameEntity",
+      entityId: target.id,
+      name: label,
+    })),
   };
 };
 

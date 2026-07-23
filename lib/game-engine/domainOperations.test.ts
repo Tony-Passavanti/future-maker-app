@@ -987,6 +987,492 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("replaces an arcade collectible with a compatible shared warehouse asset", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const original = outcome.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.components.arcadeObject?.role === "catch");
+    if (!original?.components.transform || !original.components.collider) {
+      throw new Error("Expected an arcade catch object with collision data.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "collectible",
+            terms: ["glow gem"],
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.operations).toEqual([
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: "glow-gem-01",
+      },
+      {
+        type: "changeEntityAsset",
+        entityId: original.id,
+        assetId: "glow-gem-01",
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const changed = applied.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === original.id);
+    expect(changed?.components.visual).toEqual(
+      expect.objectContaining({ assetId: "glow-gem-01" }),
+    );
+    expect(changed?.components.arcadeObject).toEqual(
+      original.components.arcadeObject,
+    );
+    expect(changed?.components.collider).toEqual(original.components.collider);
+    expect(changed?.components.transform).toEqual({
+      ...original.components.transform,
+      size: { width: 34, height: 34 },
+    });
+    expect(original.components.visual).toEqual(
+      expect.objectContaining({ assetId: "falling-star-01" }),
+    );
+  });
+
+  it("applies one compatible shared theme pack to existing arcade visuals", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [{ type: "apply-shared-catalog-pack", terms: ["rooftop"] }],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    const copiedIds = result.operations.flatMap((operation) =>
+      operation.type === "copy-shared-catalog-asset"
+        ? [operation.catalogEntryId]
+        : [],
+    );
+    expect(copiedIds).toHaveLength(4);
+    expect(copiedIds).toContain("recycler-rover-01");
+    expect(copiedIds).toContain("rooftop-sort-bg-01");
+    expect(copiedIds.every((id) => id !== "falling-star-01")).toBe(true);
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const arcadeEntities = applied.document.scenes
+      .flatMap((scene) => scene.entities)
+      .filter(
+        (entity) =>
+          entity.components.playerControl || entity.components.arcadeObject,
+      );
+    const selectedPackIds = arcadeEntities.map((entity) => {
+      const visual = entity.components.visual;
+      const asset =
+        visual?.mode === "asset"
+          ? applied.document.assets.find(
+              (candidate) => candidate.id === visual.assetId,
+            )
+          : undefined;
+      return asset?.source?.packId;
+    });
+    expect(new Set(selectedPackIds)).toEqual(
+      new Set(["rooftop-sort-arcade-pack"]),
+    );
+    const background = applied.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === "generated-arcade-background");
+    const backgroundVisual = background?.components.visual;
+    const backgroundAsset =
+      backgroundVisual?.mode === "asset"
+        ? applied.document.assets.find(
+            (asset) => asset.id === backgroundVisual.assetId,
+          )
+        : undefined;
+    expect(backgroundAsset?.source?.packId).toBe("rooftop-sort-arcade-pack");
+  });
+
+  it("adds a shared arcade background when the document has no background entity", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    expect(
+      outcome.document.scenes
+        .flatMap((scene) => scene.entities)
+        .some((entity) => entity.id === "generated-arcade-background"),
+    ).toBe(false);
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "background",
+            terms: ["crystal cave"],
+          },
+        ],
+      },
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.operations).toEqual([
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: "crystal-cave-bg-01",
+      },
+      expect.objectContaining({
+        type: "add-asset-decoration",
+        entityId: "generated-arcade-background",
+        assetId: "crystal-cave-bg-01",
+      }),
+    ]);
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const scene = applied.document.scenes.find(
+      (candidate) => candidate.id === applied.document.startSceneId,
+    );
+    const background = scene?.entities.find(
+      (entity) => entity.id === "generated-arcade-background",
+    );
+    expect(background?.components.visual).toEqual(
+      expect.objectContaining({ assetId: "crystal-cave-bg-01" }),
+    );
+    expect(background?.components.transform).toEqual({
+      position: { x: 0, y: 0 },
+      size: scene?.world.size,
+      layer: 0,
+    });
+  });
+
+  it("rejects a wrong background entity id when no arcade background exists", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const original = structuredClone(outcome.document);
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "background",
+            entityId: "falling-star",
+            terms: ["crystal cave"],
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result).not.toHaveProperty("operations");
+    expect(outcome.document).toEqual(original);
+    expect(
+      outcome.document.scenes
+        .flatMap((scene) => scene.entities)
+        .filter((entity) => entity.id === "generated-arcade-background"),
+    ).toHaveLength(0);
+  });
+
+  it("rejects a wrong background entity id when the reserved background exists", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const seed = convertDomainOperationsToDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "replace-visual-from-shared-catalog",
+          role: "background",
+          terms: ["crystal cave"],
+        },
+      ],
+    });
+    if (!seed.ok) {
+      throw new Error(seed.issues.map((issue) => issue.message).join("\n"));
+    }
+    const seeded = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: seed.operations,
+    });
+    if (!seeded.ok) {
+      throw new Error(seeded.issues.map((issue) => issue.message).join("\n"));
+    }
+    const original = structuredClone(seeded.document);
+
+    const result = convertDomainOperationsToDocumentOperations(
+      seeded.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "background",
+            entityId: "falling-star",
+            terms: ["rooftop"],
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result).not.toHaveProperty("operations");
+    expect(seeded.document).toEqual(original);
+    expect(
+      seeded.document.scenes
+        .flatMap((scene) => scene.entities)
+        .filter((entity) => entity.id === "generated-arcade-background"),
+    ).toHaveLength(1);
+  });
+
+  it("leaves the document unchanged when no compatible shared visual exists", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const original = structuredClone(outcome.document);
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "collectible",
+            terms: ["purple dragon bicycle"],
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    expect(outcome.document).toEqual(original);
+  });
+
+  it("rejects asset ids and URLs as shared visual intent", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    for (const term of ["glow-gem-01", "https://example.com/collectible.png"]) {
+      const result = convertDomainOperationsToDocumentOperations(
+        outcome.document,
+        {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "replace-visual-from-shared-catalog",
+              role: "collectible",
+              terms: [term],
+            },
+          ],
+        },
+      );
+      expect(result.ok).toBe(false);
+    }
+  });
+
+  it.each([
+    "catalog",
+    "shared",
+    "warehouse",
+    "library",
+    "pack",
+    "reuse",
+    "provenance",
+  ])("rejects bare provenance term %s as shared visual intent", (term) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "collectible",
+            terms: [term],
+          },
+        ],
+      },
+    );
+    expect(result.ok).toBe(false);
+  });
+
+  it.each([undefined, "walk-left"])(
+    "rejects arcade player swaps without a compatible current animation (%s)",
+    (animation) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "make a game where I catch stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const player = outcome.document.scenes
+        .flatMap((scene) => scene.entities)
+        .find((entity) => entity.components.playerControl);
+      if (player?.components.visual?.mode !== "asset") {
+        throw new Error("Expected an asset-backed arcade player.");
+      }
+      player.components.visual = {
+        ...player.components.visual,
+        ...(animation ? { animation } : {}),
+      };
+      if (!animation) {
+        delete player.components.visual.animation;
+      }
+
+      const result = convertDomainOperationsToDocumentOperations(
+        outcome.document,
+        {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "replace-visual-from-shared-catalog",
+              role: "arcade-player-object",
+              terms: ["recycler rover"],
+            },
+          ],
+        },
+      );
+      expect(result.ok).toBe(false);
+    },
+  );
+
+  it("replaces only the named compatible adventure NPC visual", () => {
+    const document = createDefaultGameDocument();
+    const guide = document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === "guide-npc");
+    if (!guide?.components.collider || !guide.components.transform) {
+      throw new Error("Expected the default guide NPC.");
+    }
+    const originalCollider = structuredClone(guide.components.collider);
+
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "replace-visual-from-shared-catalog",
+          role: "npc",
+          entityId: "guide-npc",
+          terms: ["garden robot"],
+        },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const applied = applyGameDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const changedGuide = applied.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === "guide-npc");
+    expect(changedGuide?.components.visual).toEqual(
+      expect.objectContaining({ assetId: "garden-helper-robot-01" }),
+    );
+    expect(changedGuide?.components.transform?.size).toEqual({
+      width: 42,
+      height: 48,
+    });
+    expect(changedGuide?.components.collider).toEqual(originalCollider);
+  });
+
   it("adds a key-door quest with a bounded domain operation", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Dragon Fire",

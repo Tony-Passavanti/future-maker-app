@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { findArcadeVisualTargetEntities } from "@/lib/game-engine/arcadeVisualTargets";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
 
@@ -9,6 +10,53 @@ const publicUrl =
   "https://example.supabase.co/storage/v1/object/public/game-assets/projects/project-1/asset.png";
 
 describe("applyGeneratedArcadeAsset", () => {
+  it("uses player control as the shared and generated arcade player target", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+      gameName: "Star Catcher",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error(`Expected catch/avoid starter, got ${outcome.kind}`);
+    }
+    const player = outcome.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.components.playerControl);
+    if (!player) {
+      throw new Error("Expected an arcade player-control entity.");
+    }
+    player.kind = "decoration";
+
+    const generated = applyGeneratedArcadeAsset({
+      document: outcome.document,
+      publicUrl,
+      role: "arcade-player-object",
+    });
+    expect(generated.ok).toBe(true);
+    if (!generated.ok) {
+      throw new Error(generated.error);
+    }
+    const generatedPlayer = generated.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === player.id);
+    expect(generatedPlayer?.components.visual).toEqual(
+      expect.objectContaining({ assetId: generated.assetId }),
+    );
+
+    const startScene = outcome.document.scenes.find(
+      (scene) => scene.id === outcome.document.startSceneId,
+    );
+    expect(startScene).toBeDefined();
+    expect(
+      startScene
+        ? findArcadeVisualTargetEntities(
+            startScene,
+            "arcade-player-object",
+          ).map((entity) => entity.id)
+        : [],
+    ).toEqual([player.id]);
+  });
+
   it("applies generated arcade assets to matching player, collectible, and hazard roles", () => {
     const outcome = buildStarterPromptCreationOutcome({
       prompt: "make a rocket dodge astroids and get space gems",
@@ -227,7 +275,8 @@ describe("applyGeneratedArcadeAsset", () => {
 
   it("rejects unsupported arcade projectile and effect image roles", () => {
     const outcome = buildStarterPromptCreationOutcome({
-      prompt: "make a space ship game where I shoot bubbles at comets and save moons",
+      prompt:
+        "make a space ship game where I shoot bubbles at comets and save moons",
       ageBand: "8-10",
       gameName: "Bubble Stars",
     });
