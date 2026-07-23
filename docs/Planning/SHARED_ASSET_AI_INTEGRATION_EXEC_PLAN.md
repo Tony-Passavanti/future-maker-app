@@ -123,12 +123,17 @@ not hide legally required attribution.
   claims.
 - [x] (2026-07-23 18:40Z) Clarified that packs are soft cohesion signals and
   explicit visual requests search all compatible accepted assets globally.
-- [x] (2026-07-23 19:31Z) Implemented S1 red/green locally: the canonical
+- [x] (2026-07-23 19:40Z) Completed S1 through reviewed PR #245: the canonical
   projection contains all 64 accepted assets once, validates runtime files and
   eligibility metadata, and passes 30 focused catalog tests. Three independent
-  local review passes resolved five P2 findings and ended with no findings; the
-  slice PR remains pending.
-- [ ] S1: Make accepted factory manifests the canonical runtime projection.
+  local review passes resolved five P2 findings and ended with no findings.
+- [x] (2026-07-23 19:54Z) Implemented S2 red/green locally: nine selector tests
+  cover coherent packs, global explicit intent, hard compatibility, structured
+  misses, retry determinism, seeded within-pack distribution, optional-slot
+  omission, and lexicographic intent precedence. Two local review passes
+  resolved three P2 findings and ended with no findings; the slice PR remains
+  pending.
+- [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [ ] S2: Add deterministic, pack-aware shared asset selection.
 - [ ] S3: Use selected shared core visuals in arcade starter generation.
 - [ ] S4: Let Chatty apply compatible warehouse-backed arcade and adventure
