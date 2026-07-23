@@ -604,6 +604,31 @@
       "main diver",
       "coral cove hero"
     ],
+    "animationContract": {
+      "kind": "adventure-character",
+      "states": [
+        "idle",
+        "walk",
+        "jump",
+        "crouch"
+      ],
+      "directions": [
+        "up",
+        "down",
+        "left",
+        "right",
+        "up-left",
+        "up-right",
+        "down-left",
+        "down-right"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "walk": 3,
+        "jump": 3,
+        "crouch": 1
+      }
+    },
     "status": "accepted",
     "batchId": "batch-002",
     "licenseType": "internal-prototype-codex-image-gen-terms",

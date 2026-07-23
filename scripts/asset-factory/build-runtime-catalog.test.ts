@@ -62,6 +62,42 @@ describe("runtime factory catalog projection", () => {
       },
       expectedError: "generation.promptsUsed[0]",
     },
+    {
+      label: "missing player-character animation contract",
+      mutate: (entry: FactoryFixtureEntry) => {
+        entry.role = "player-character";
+        entry.styleContract = "pixi-top-down-adventure-v1";
+      },
+      expectedError: "Missing animation contract",
+    },
+    {
+      label: "incompatible player-character animation contract",
+      mutate: (entry: FactoryFixtureEntry) => {
+        entry.role = "player-character";
+        entry.styleContract = "pixi-top-down-adventure-v1";
+        entry.animationContract = {
+          kind: "arcade-profile",
+          profile: "arcade-catcher",
+          states: ["idle", "catch", "hit"],
+          directions: ["none"],
+          framesPerAnimation: { idle: 1, catch: 2, hit: 2 },
+        };
+      },
+      expectedError: "Incompatible animation contract kind",
+    },
+    {
+      label: "incompatible arcade player animation contract",
+      mutate: (entry: FactoryFixtureEntry) => {
+        entry.role = "arcade-player-object";
+        entry.animationContract = {
+          kind: "adventure-character",
+          states: ["idle", "walk"],
+          directions: ["down"],
+          framesPerAnimation: { idle: 1, walk: 3 },
+        };
+      },
+      expectedError: "Incompatible animation contract kind",
+    },
   ])("rejects $label", ({ mutate, expectedError }) => {
     const { root, entry, manifestPath } = createFixtureRepository();
     mutate(entry);
@@ -154,6 +190,21 @@ const createAcceptedEntry = () => ({
   defaultAnchor: { x: 0.5, y: 0.5 },
   tags: ["test"],
   aliases: ["test asset"],
+  animationContract: undefined as
+    | {
+        kind: "adventure-character";
+        states: string[];
+        directions: string[];
+        framesPerAnimation: Record<string, number>;
+      }
+    | {
+        kind: "arcade-profile";
+        profile: "arcade-catcher";
+        states: string[];
+        directions: string[];
+        framesPerAnimation: Record<string, number>;
+      }
+    | undefined,
   setMembers: undefined as Record<string, string | string[]> | undefined,
   source: {
     batchId: "batch-001",

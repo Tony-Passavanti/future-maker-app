@@ -422,6 +422,34 @@ describe("V1 bundled starter assets", () => {
     }
   });
 
+  it("preserves the authored coral cove diver animation contract", () => {
+    const diver = findSharedAssetCatalogEntries({
+      role: "player-character",
+      styleContract: "pixi-top-down-adventure-v1",
+    }).find((entry) => entry.id === "coral-cove-diver-01");
+
+    expect(diver?.animationContract).toEqual({
+      kind: "adventure-character",
+      states: ["idle", "walk", "jump", "crouch"],
+      directions: [
+        "up",
+        "down",
+        "left",
+        "right",
+        "up-left",
+        "up-right",
+        "down-left",
+        "down-right",
+      ],
+      framesPerAnimation: {
+        idle: 1,
+        walk: 3,
+        jump: 3,
+        crouch: 1,
+      },
+    });
+  });
+
   it("exposes the batch-003 arcade catch/avoid warehouse assets with runtime-safe metadata", () => {
     const expectedRoleById = new Map<string, string>([
       ["sun-sail-catcher-01", "arcade-player-object"],
