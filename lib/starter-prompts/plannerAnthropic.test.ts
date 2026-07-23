@@ -144,6 +144,101 @@ describe("STARTER_PLANNER_TOOL_SCHEMA", () => {
 });
 
 describe("starterAnthropicCapabilityClassifierClient", () => {
+  it("sends family-specific abstract capabilities in classifier context", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+        const userContent = JSON.parse(request.messages[0].content);
+
+        expect(userContent.available_starter_families).toEqual([
+          expect.objectContaining({
+            starter_family: "dodge-collect-arcade",
+            template_id: "pixi-dodge-collect-arcade",
+            primary_category: "arcade-action",
+            name: "Pixi Dodge/Collect Arcade",
+            summary:
+              "Make a small arcade game where the player dodges moving hazards, collects optional rewards, and survives to a clear goal.",
+            constraints: [
+              "Uses the current Pixi V1 top-down engine.",
+              "Keeps the first draft to one single-player dodge/collect scene.",
+              "Uses deterministic falling hazards and optional collectibles.",
+              "Completes the first draft with a bounded survival timer.",
+            ],
+            supported_capabilities: [
+              "avoidance",
+              "bounded-single-scene",
+              "collection",
+              "collectible-pickups",
+              "falling-objects",
+              "top-down-movement",
+            ],
+          }),
+          expect.objectContaining({
+            starter_family: "maze-dot-collector",
+            template_id: "pixi-maze-dot-collector",
+            primary_category: "arcade-action",
+            name: "Pixi Maze Dot Collector",
+            summary:
+              "Make a small maze arcade game where the player collects dots or themed pickups while avoiding simple patrol hazards.",
+            constraints: [
+              "Uses the current Pixi V1 top-down engine with terrain walkability.",
+              "Keeps the first draft to one small original maze, three dot pickups, and one simple patrol hazard.",
+              "Does not copy protected maze layouts or full chase behavior.",
+              "Does not add power states, complex enemy AI, leaderboards, or multiplayer.",
+            ],
+            supported_capabilities: [
+              "avoidance",
+              "bounded-single-scene",
+              "collection",
+              "maze-dot-collection",
+              "patrol-hazards",
+              "top-down-movement",
+            ],
+          }),
+        ]);
+
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_CLASSIFIER_TOOL_NAME,
+                input: {
+                  supportLevel: "supported_now",
+                  starterFamily: "dodge-collect-arcade",
+                  requiredCapabilities: [
+                    "avoidance",
+                    "bounded-single-scene",
+                    "collection",
+                    "collectible-pickups",
+                    "top-down-movement",
+                  ],
+                  unsupportedCapabilities: [],
+                  recommendedTemplateId: "pixi-dodge-collect-arcade",
+                  normalizedStarterGoal:
+                    "Collect sea gems while avoiding sharks in a submarine.",
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await starterAnthropicCapabilityClassifierClient({
+      prompt:
+        "Make a game where you drive a submarine and try to collect sea gems while avoiding sharks.",
+      ageBand: "8-10",
+      availableTemplateIds: [
+        "pixi-dodge-collect-arcade",
+        "pixi-maze-dot-collector",
+      ],
+    });
+  });
+
   it("forces the structured classifier tool and returns validated classification data", async () => {
     const prompt =
       "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
