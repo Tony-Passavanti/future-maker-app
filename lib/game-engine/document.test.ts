@@ -739,6 +739,48 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("requires arcade presentation assets to exist with compatible roles", () => {
+    const document = createDefaultGameDocument();
+    document.assets.push({
+      id: "not-a-hud-icon",
+      kind: "image",
+      src: "/game-engine-assets/effects/not-a-hud-icon.png",
+      animations: [],
+      source: { type: "shared-warehouse", role: "effect" },
+    });
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: { start: 0, min: 0, max: 9999 },
+      lives: { start: 3, min: 0, max: 3 },
+      retry: { enabled: true },
+      presentation: {
+        scoreIconAssetId: "not-a-hud-icon",
+        timerIconAssetId: "missing-timer-icon",
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected invalid arcade presentation references.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: "systems[4].presentation.scoreIconAssetId",
+          code: "invalid_value",
+        }),
+        expect.objectContaining({
+          path: "systems[4].presentation.timerIconAssetId",
+          code: "missing_reference",
+        }),
+      ]),
+    );
+  });
+
   it("rejects out-of-bounds arcade timer values", () => {
     const document = createDefaultGameDocument();
     document.systems.push({

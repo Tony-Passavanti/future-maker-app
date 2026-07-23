@@ -87,7 +87,16 @@ export const createRenderFrame = (
     .map((entity) => createRenderItem(document, runtime, entity))
     .filter((item): item is RenderItem => Boolean(item));
   const promptItems = createPromptRenderItems(document, runtime, camera);
-  const renderItems = [...terrainItems, ...entityItems, ...promptItems];
+  const arcadePresentationItems = createArcadePresentationRenderItems(
+    document,
+    runtime,
+  );
+  const renderItems = [
+    ...terrainItems,
+    ...entityItems,
+    ...arcadePresentationItems,
+    ...promptItems,
+  ];
   const renderOrder = new Map(
     renderItems.map((item, index) => [
       item.id,
@@ -108,6 +117,66 @@ export const createRenderFrame = (
       return renderOrder.get(first.id)! - renderOrder.get(second.id)!;
     }),
   };
+};
+
+const createArcadePresentationRenderItems = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+): RenderItem[] => {
+  const effects = [
+    ...(runtime.arcade?.catchEffect
+      ? [
+          {
+            id: "arcade:presentation:catch-effect",
+            effect: runtime.arcade.catchEffect,
+          },
+        ]
+      : []),
+    ...Object.entries(runtime.arcade?.spawners ?? {}).flatMap(
+      ([entityId, spawner]) =>
+        spawner.warning
+          ? [
+              {
+                id: `arcade:presentation:warning:${entityId}`,
+                effect: spawner.warning,
+              },
+            ]
+          : [],
+    ),
+  ];
+
+  return effects.flatMap(({ id, effect }) => {
+    const asset = document.assets.find(
+      (candidate) => candidate.id === effect.assetId,
+    );
+    if (!asset) {
+      return [];
+    }
+
+    const animation = asset.animations.find(
+      (candidate) => candidate.frames.length > 0,
+    );
+    const src = animation
+      ? (selectAnimationFrame(animation, effect.elapsedMs) ?? asset.src)
+      : asset.src;
+
+    return [
+      {
+        type: "asset" as const,
+        id,
+        layer: 999,
+        position: {
+          x: effect.position.x - effect.size.width / 2,
+          y: effect.position.y - effect.size.height / 2,
+        },
+        size: { ...effect.size },
+        assetId: asset.id,
+        src,
+        ...(animation ? { animation: animation.name } : {}),
+        opacity: 1,
+      },
+    ];
+  });
 };
 
 export const usesFixedFullWorldCamera = (document: GameDocument): boolean =>

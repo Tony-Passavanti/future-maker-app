@@ -72,6 +72,58 @@ describe("V1 game render frame", () => {
     });
   });
 
+  it("renders transient arcade presentation through manifest assets", () => {
+    const document = createDefaultGameDocument();
+    document.assets.push({
+      id: "catch-effect",
+      kind: "image",
+      src: "/game-engine-assets/effects/catch-effect.png",
+      animations: [
+        {
+          name: "play",
+          frames: [
+            "/game-engine-assets/effects/catch-effect-01.png",
+            "/game-engine-assets/effects/catch-effect-02.png",
+          ],
+          frameDurationMs: 100,
+        },
+      ],
+      source: { type: "shared-warehouse", role: "effect" },
+    });
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: { start: 0, min: 0, max: 9999 },
+      lives: { start: 3, min: 0, max: 3 },
+      retry: { enabled: true },
+      presentation: { catchEffectAssetId: "catch-effect" },
+    });
+    const runtime = createRuntimeState(document);
+    runtime.arcade!.catchEffect = {
+      assetId: "catch-effect",
+      position: { x: 128, y: 128 },
+      size: { width: 48, height: 48 },
+      elapsedMs: 100,
+      durationMs: 200,
+    };
+
+    const frame = createRenderFrame(document, runtime);
+
+    expect(frame.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "arcade:presentation:catch-effect",
+          type: "asset",
+          assetId: "catch-effect",
+          src: "/game-engine-assets/effects/catch-effect-02.png",
+          position: { x: 104, y: 104 },
+          size: { width: 48, height: 48 },
+        }),
+      ]),
+    );
+  });
+
   it("preserves valid primitive render items", () => {
     const document = createDefaultGameDocument();
     const player = document.scenes[0].entities.find(
