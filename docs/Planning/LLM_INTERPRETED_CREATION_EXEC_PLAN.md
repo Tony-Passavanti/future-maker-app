@@ -90,6 +90,12 @@ title, quest item, and helper NPC echo their words.
   `feat/llm-interpreted-creation` to `main` for Tony's final review; leave it
   unmerged until Tony explicitly approves merging the integration branch into
   `main`.
+- [x] (2026-07-23) Reproduced a broader safe-miss routing gap with the exact
+  submarine/sea-gems/sharks prompt. The word `drive` is rejected by a semantic
+  pre-classifier gate, while `pilot` and `are` controls reach the classifier.
+- [ ] Execute the serial C1-C4 follow-up in
+  `docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md` before
+  treating broad safe-miss routing as complete.
 
 ## Parallelization Plan
 
@@ -180,6 +186,14 @@ review.
   `StarterPromptClassification.childFacingSummary` in
   `lib/starter-prompts/starterGeneration.ts`.
 
+- Observation: a planner-output denylist is still reused as a raw-prompt
+  eligibility gate, so an ambiguous gameplay verb can prevent structured
+  interpretation entirely.
+  Evidence: on 2026-07-23, the exact submarine prompt returned
+  `not_attempted_ineligible` because it contained `drive`; otherwise identical
+  `pilot` and `are` variants passed eligibility. The failure happened before the
+  classifier and was not a template-capability decision.
+
 ## Decision Log
 
 - Decision: The AI planner selects an existing template and fills bounded
@@ -197,6 +211,17 @@ review.
   already covers the highest-volume prompt shapes. Model calls add cost and
   latency only where they add capability.
   Date/Author: 2026-07-05 / Claude with Tony.
+
+- Decision: deterministic pre-model checks may make final routing decisions only
+  for literal safety, privacy, consent, protected-IP, and clearly unsupported
+  product boundaries; safe ambiguous gameplay language must reach the structured
+  classifier when consent permits.
+  Rationale: the deterministic parser remains a useful fast path, but semantic
+  output terms such as `drive` cannot reliably distinguish an unsupported driving
+  system from ordinary player-role wording. Letting safe misses reach the
+  bounded classifier preserves fail-closed policy while removing prompt-wording
+  as a hidden product gate.
+  Date/Author: 2026-07-23 / Codex with Tony.
 
 - Decision: The planner call is gated on active `ai_logging` consent, the same
   gate the Chatty edit path uses. Without consent, behavior is exactly today's
@@ -274,11 +299,16 @@ review.
 
 ## Outcomes & Retrospective
 
-The starter prompt routing follow-up is tracked in
-`docs/Planning/STARTER_PROMPT_ROUTING_EXEC_PLAN.md`. That plan closes the
-post-implementation work that kept safe deterministic misses eligible for the
-consent-gated planner and added structured capability validation for AI starter
-planner outputs.
+The first starter prompt routing and reliability follow-ups are tracked in
+`docs/Planning/STARTER_PROMPT_ROUTING_EXEC_PLAN.md` and
+`docs/Planning/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`. They established the
+deterministic fast path, consent-gated structured classification, server-owned
+plan assembly, and bounded retries, and they proved the protected rocket prompt
+could create a game reliably. The 2026-07-23 submarine reproduction showed that
+the broader safe-miss invariant is not yet complete: semantic pre-classifier
+gating can still reject ordinary gameplay language, and the classifier is not
+shown the same capability rules its output must satisfy. The remaining work is
+defined in `docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`.
 
 ## Resolved Customization Contract
 
@@ -497,3 +527,10 @@ validated proposal object.
 Revision note, 2026-07-06 / Codex: Recorded Tony's decision to use the separate
 validated `StarterPlannerProposal` object for AI customizations instead of
 extending `StarterPromptPlan`, and updated the interface notes accordingly.
+
+Revision note, 2026-07-23 / Codex: Reopened the broader safe-miss acceptance
+criterion after the submarine/sea-gems/sharks prompt was blocked before
+classification by the ambiguous verb `drive`. Linked the focused C1-C4 follow-up
+that separates literal pre-model policy from semantic output validation, aligns
+classifier context with local capability validation, and adds bounded repair and
+observability.

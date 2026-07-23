@@ -394,6 +394,16 @@ declined, unavailable, invalid, or rejected.
   discovered all 13 updated tests, and `npm run verify` passed 65 test files /
   638 tests, lint, and typecheck. The full fake-service Chatty specs could not
   start while an existing Next dev server held the workspace lock.
+- [x] (2026-07-23) Reproduced a new safe deterministic miss with the exact
+  submarine/sea-gems/sharks prompt. The original `drive` wording was blocked
+  before classification, while `pilot` and `are` variants reached the live
+  classifier. An eligible control then exposed capability-context drift when
+  `patrol-hazards` was rejected for the selected dodge/collect family.
+- [ ] Execute the serial C1-C4 follow-up in
+  `docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`: narrow
+  pre-classifier decisions to literal boundaries, derive classifier context from
+  trusted capability rules, add bounded classifier repair guidance, and close
+  with observable multi-prompt live acceptance.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
@@ -1100,6 +1110,22 @@ merging to `main`.
   door unlocking. Each patch made one local distinction but exposed the same
   broader problem: regex is being asked to infer intent.
 
+- Observation: the `drive` false positive proves the semantic-regex risk remains
+  on the current feature branch even after the protected rocket prompt passed
+  its live acceptance run.
+  Evidence: `drive a submarine ... collect sea gems ... avoiding sharks` returns
+  `not_attempted_ineligible`, so the classifier is never called. Replacing only
+  `drive` with `pilot` or `are` makes the request eligible. This is ordinary
+  player-role wording, not a literal safety or product boundary.
+
+- Observation: classifier eligibility alone is insufficient when the model is
+  not shown the same abstract family capability rules used by local validation.
+  Evidence: an eligible submarine control selected `dodge-collect-arcade` and
+  `pixi-dodge-collect-arcade`, but returned `patrol-hazards`; local validation
+  rejected both attempts because that family permits avoidance and
+  falling-object capabilities instead. Runtime template IDs and the validator's
+  abstract capability matrix currently describe related but different contracts.
+
 ## Decision Log
 
 - Decision: Treat catch/avoid and dodge/collect as one user-facing arcade
@@ -1193,6 +1219,32 @@ merging to `main`.
   deterministic misses may call the AI planner only when active `ai_logging`
   consent is present and the starter prompt length cap is respected.
   Date/Author: 2026-07-07 / Codex.
+
+- Decision: every deterministic miss that passes literal input safety and product
+  boundaries must reach structured classification when `ai_logging` consent and
+  request bounds permit.
+  Rationale: deterministic matching is a fast path, not the semantic authority.
+  Ambiguous verbs such as `drive`, `pilot`, `control`, `shoot`, or `balance`
+  require surrounding intent and must not independently produce a final
+  ineligibility decision.
+  Date/Author: 2026-07-23 / Codex with Tony.
+
+- Decision: raw-prompt eligibility policy and planner-output policy are separate
+  contracts, even when they share literal safety helpers.
+  Rationale: output validation must stay strict about unsupported promises, but
+  applying its semantic feature terms to unclassified child language creates
+  false pre-model blocks. Shared safety, privacy, protected-IP, and consent
+  boundaries remain fail closed; ambiguous product semantics move to structured
+  classification and local capability validation.
+  Date/Author: 2026-07-23 / Codex.
+
+- Decision: classifier request context and classifier validation must be derived
+  from the same versioned capability and template data.
+  Rationale: a model cannot reliably satisfy a hidden abstract family matrix by
+  seeing only runtime-oriented template capability IDs. One trusted contract
+  prevents prompt-specific instruction patches and makes future template changes
+  visible to both the classifier and validator.
+  Date/Author: 2026-07-23 / Codex.
 
 - Decision: Pet-care policy may match bounded descriptive pet subjects, but
   reward exceptions must name collectible or scoring objects.
@@ -1371,13 +1423,19 @@ collection-avoidance family for AI planning, while literal hard blockers such
 as purchases, online accounts, protected-IP clone names, keypad/code-door
 wording, and unsafe terms remain blocked before a planner result is shown.
 
-Final reliability outcome as of 2026-07-13: the protected live prompt returned
-the `pixi-catch-avoid-arcade` plan card in ten consecutive submissions. The
-tenth plan created `Star Catcher: Rocket Rescue`; its persisted document uses
-Rocket Ship, Star, and Asteroid entities with top-down movement, collection,
-and arcade-loop systems. The routing initiative is behaviorally complete on
-`feat/llm-interpreted-creation`; the integration PR to `main` remains open and
-must not be merged without Tony's explicit approval.
+Prompt-specific reliability outcome as of 2026-07-13: the protected live prompt
+returned the `pixi-catch-avoid-arcade` plan card in ten consecutive submissions.
+The tenth plan created `Star Catcher: Rocket Rescue`; its persisted document
+uses Rocket Ship, Star, and Asteroid entities with top-down movement, collection,
+and arcade-loop systems.
+
+Broader routing outcome as of 2026-07-23: the initiative is not behaviorally
+complete across safe deterministic misses. The submarine/sea-gems/sharks prompt
+is blocked before the classifier by `drive`, and an eligible control reveals
+classifier-context drift around `patrol-hazards`. The serial C1-C4 work in
+`docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md` now owns that
+remaining acceptance gap. The integration PR to `main` remains open and must not
+be merged without Tony's explicit approval.
 
 Remaining future template opportunities include richer soft-shooter plus
 collection hybrids, keypad/code-door puzzles, broader physics/balancing toys,
@@ -2189,3 +2247,10 @@ classifier result, the returned state must not claim that the prompt is a
   consecutive live plan cards and one verified rocket/star/asteroid game. The
   post-planner safety gate, fresh-consent retry checks, two-attempt maximum, and
   non-retryable safety behavior remain intact.
+- 2026-07-23 / Codex: Reopened broad safe-miss routing acceptance after the
+  submarine/sea-gems/sharks prompt was blocked before classification by `drive`.
+  Linked the focused C1-C4 follow-up for literal-only pre-classifier boundaries,
+  shared classifier/validator capability context, bounded classifier repair, and
+  observable counterfactual live acceptance. The completed rocket prompt result
+  remains valid but is now described as prompt-specific evidence rather than
+  proof of general routing completeness.
