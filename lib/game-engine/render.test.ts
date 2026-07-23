@@ -10,7 +10,11 @@ import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starter
 import { createDefaultGameDocument } from "./defaultDocument";
 import { applyGameDocumentOperations } from "./operations";
 import { createRenderFrame } from "./render";
-import { createRuntimeState } from "./runtime";
+import {
+  ARCADE_SPAWN_WARNING_DURATION_MS,
+  createRuntimeState,
+  stepRuntime,
+} from "./runtime";
 
 describe("V1 game render frame", () => {
   it("sorts render items by layer and scene order", () => {
@@ -121,6 +125,121 @@ describe("V1 game render frame", () => {
           size: { width: 48, height: 48 },
         }),
       ]),
+    );
+  });
+
+  it("keeps a negative-reset spawn warning visible without changing spawn timing", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcadeSystem = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop") {
+      throw new Error("Expected arcade loop system.");
+    }
+    const configured = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "storm-warning-marker-01",
+        },
+        {
+          type: "set-arcade-presentation",
+          presentation: {
+            ...(arcadeSystem.presentation ?? {}),
+            hazardWarningAssetId: "storm-warning-marker-01",
+          },
+        },
+      ],
+    });
+    expect(configured.ok).toBe(true);
+    if (!configured.ok) {
+      throw new Error(
+        configured.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const avoidSpawner = configured.document.scenes[0].entities.find(
+      (entity) => entity.components.spawner?.objectRole === "avoid",
+    );
+    const motion = avoidSpawner?.components.fallingMotion;
+    const spawner = avoidSpawner?.components.spawner;
+    const size = avoidSpawner?.components.transform?.size;
+    if (!avoidSpawner || !motion || !spawner || !size) {
+      throw new Error("Expected built-in avoid spawner.");
+    }
+    expect(motion.resetY).toBeLessThan(0);
+
+    let runtime = createRuntimeState(configured.document);
+    for (let elapsedMs = 0; elapsedMs < spawner.intervalMs; elapsedMs += 100) {
+      runtime = stepRuntime(configured.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: Math.min(100, spawner.intervalMs - elapsedMs),
+      });
+    }
+    const warning = runtime.arcade?.spawners?.[avoidSpawner.id].warning;
+    expect(warning).toEqual(
+      expect.objectContaining({
+        elapsedMs: 0,
+        durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
+      }),
+    );
+    expect(runtime.entitiesById[avoidSpawner.id].active).toBe(false);
+
+    const warningItem = createRenderFrame(configured.document, runtime).items.find(
+      (item) => item.id === `arcade:presentation:warning:${avoidSpawner.id}`,
+    );
+    if (!warningItem || warningItem.type === "text") {
+      throw new Error("Expected warning marker render item.");
+    }
+    expect(warningItem).toEqual(
+      expect.objectContaining({
+        position: {
+          x: warning!.position.x - warning!.size.width / 2,
+          y: 0,
+        },
+        size: warning!.size,
+      }),
+    );
+    expect(warningItem!.position.y + warningItem!.size.height).toBeLessThanOrEqual(
+      configured.document.scenes[0].world.size.height,
+    );
+
+    for (
+      let elapsedMs = 0;
+      elapsedMs < ARCADE_SPAWN_WARNING_DURATION_MS - 1;
+      elapsedMs += 100
+    ) {
+      runtime = stepRuntime(configured.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: Math.min(
+          100,
+          ARCADE_SPAWN_WARNING_DURATION_MS - 1 - elapsedMs,
+        ),
+      });
+    }
+    expect(runtime.arcade?.spawners?.[avoidSpawner.id].warning).toBeDefined();
+    expect(runtime.entitiesById[avoidSpawner.id].active).toBe(false);
+
+    runtime = stepRuntime(configured.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(runtime.arcade?.spawners?.[avoidSpawner.id].warning).toBeUndefined();
+    expect(runtime.entitiesById[avoidSpawner.id]).toEqual(
+      expect.objectContaining({
+        active: true,
+        position: {
+          x: warning!.position.x - size.width / 2,
+          y: motion.resetY + motion.speedY / 1000,
+        },
+      }),
     );
   });
 

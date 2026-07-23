@@ -89,6 +89,7 @@ export const createRenderFrame = (
   const promptItems = createPromptRenderItems(document, runtime, camera);
   const arcadePresentationItems = createArcadePresentationRenderItems(
     document,
+    scene,
     runtime,
   );
   const renderItems = [
@@ -121,6 +122,7 @@ export const createRenderFrame = (
 
 const createArcadePresentationRenderItems = (
   document: GameDocument,
+  scene: GameScene,
   runtime: GameRuntimeState,
 ): RenderItem[] => {
   const effects = [
@@ -129,6 +131,7 @@ const createArcadePresentationRenderItems = (
           {
             id: "arcade:presentation:catch-effect",
             effect: runtime.arcade.catchEffect,
+            clampToScene: false,
           },
         ]
       : []),
@@ -139,13 +142,14 @@ const createArcadePresentationRenderItems = (
               {
                 id: `arcade:presentation:warning:${entityId}`,
                 effect: spawner.warning,
+                clampToScene: true,
               },
             ]
           : [],
     ),
   ];
 
-  return effects.flatMap(({ id, effect }) => {
+  return effects.flatMap(({ id, effect, clampToScene }) => {
     const asset = document.assets.find(
       (candidate) => candidate.id === effect.assetId,
     );
@@ -167,7 +171,13 @@ const createArcadePresentationRenderItems = (
         layer: 999,
         position: {
           x: effect.position.x - effect.size.width / 2,
-          y: effect.position.y - effect.size.height / 2,
+          y: clampToScene
+            ? clamp(
+                effect.position.y - effect.size.height / 2,
+                0,
+                Math.max(0, scene.world.size.height - effect.size.height),
+              )
+            : effect.position.y - effect.size.height / 2,
         },
         size: { ...effect.size },
         assetId: asset.id,
