@@ -20,6 +20,7 @@ import {
   starterAnthropicCapabilityClassifierClient,
   starterAnthropicPlannerClient,
   type StarterCapabilityClassifierResult,
+  type StarterClassifierInvalidOutputDiagnostic,
   type StarterPlannerInvalidOutputDiagnostic,
   type StarterPlannerClientInput,
   type StarterPlannerResult,
@@ -914,9 +915,13 @@ async function safeStarterCapabilityClassifierCall(
   },
   isRetryAuthorized: () => Promise<boolean>,
 ): Promise<StarterCapabilityClassifierAttemptResult> {
+  let repairGuidance: StarterClassifierInvalidOutputDiagnostic | undefined;
+
   for (let attemptCount = 1; attemptCount <= 2; attemptCount += 1) {
     try {
-      const result = await starterAnthropicCapabilityClassifierClient(input);
+      const result = await starterAnthropicCapabilityClassifierClient(
+        repairGuidance ? { ...input, repairGuidance } : input,
+      );
       if (result.kind === "classification") {
         const hasSupportedTemplate =
           result.classification.supportLevel === "supported_now" &&
@@ -930,7 +935,11 @@ async function safeStarterCapabilityClassifierCall(
         };
       }
 
-      if (attemptCount === 1 && result.reason === "invalid_classifier_output") {
+      if (
+        attemptCount === 1 &&
+        result.reason === "invalid_classifier_output" &&
+        result.diagnostic
+      ) {
         if (!(await isRetryAuthorized())) {
           return {
             routingStatus: "attempted_invalid_output",
@@ -938,6 +947,7 @@ async function safeStarterCapabilityClassifierCall(
             attemptCount,
           };
         }
+        repairGuidance = result.diagnostic;
         continue;
       }
 

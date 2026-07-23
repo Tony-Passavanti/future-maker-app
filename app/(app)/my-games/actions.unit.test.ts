@@ -1052,7 +1052,7 @@ describe("createV1ProjectFromStarter action", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
-  test("retries one invalid classifier response before preparing the starter plan", async () => {
+  test("includes bounded validation guidance in a recoverable classifier retry", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
@@ -1079,8 +1079,21 @@ describe("createV1ProjectFromStarter action", () => {
     if (fakeResult.kind !== "plan") {
       throw new Error("Expected fake planner to return a plan.");
     }
+    const invalidClassification = {
+      ...liveRocketCatchAvoidClassification(),
+      requiredCapabilities: [
+        "avoidance",
+        "bounded-single-scene",
+        "collection",
+        "patrol-hazards",
+        "top-down-movement",
+      ],
+    };
     const fetchSpy = stubAnthropicToolSequence(
-      { toolName: STARTER_CLASSIFIER_TOOL_NAME, input: {} },
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: invalidClassification,
+      },
       {
         toolName: STARTER_CLASSIFIER_TOOL_NAME,
         input: liveRocketCatchAvoidClassification(),
@@ -1133,6 +1146,23 @@ describe("createV1ProjectFromStarter action", () => {
       STARTER_CLASSIFIER_TOOL_NAME,
       STARTER_PLANNER_TOOL_NAME,
     ]);
+    const classifierRequests = fetchSpy.mock.calls
+      .slice(0, 2)
+      .map(([, init]) => {
+        if (!init) throw new Error("Expected Anthropic request options.");
+        const request = JSON.parse(String((init as RequestInit).body));
+        return JSON.parse(request.messages[0].content);
+      });
+    expect(classifierRequests[0]).not.toHaveProperty("repair_guidance");
+    expect(classifierRequests[1]).toEqual(
+      expect.objectContaining({
+        repair_guidance: {
+          stage: "classification_contract",
+          codes: ["unsupported_capability_combination"],
+          paths: ["requiredCapabilities"],
+        },
+      }),
+    );
     expect(rpc).toHaveBeenCalledWith(
       "log_ai_interaction_event",
       expect.objectContaining({
@@ -1143,6 +1173,101 @@ describe("createV1ProjectFromStarter action", () => {
             planner_attempt_count: 1,
           }),
         }),
+      }),
+    );
+  });
+
+  test("includes bounded response-shape guidance after duplicate classifier tool calls", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const prompt =
+      "Create a game where I'm a rocket ship catching stars in space. I also need to dodge asteroids.";
+    const { fakeStarterPlannerClient } =
+      await import("@/lib/starter-prompts/plannerAnthropic");
+    const fakeResult = await fakeStarterPlannerClient({
+      prompt,
+      ageBand: "11-13",
+      availableTemplateIds: ["pixi-catch-avoid-arcade"],
+    });
+    if (fakeResult.kind !== "plan") {
+      throw new Error("Expected fake planner to return a plan.");
+    }
+
+    const responses = [
+      new Response(
+        JSON.stringify({
+          content: [
+            {
+              type: "tool_use",
+              name: STARTER_CLASSIFIER_TOOL_NAME,
+              input: {},
+            },
+            {
+              type: "tool_use",
+              name: STARTER_CLASSIFIER_TOOL_NAME,
+              input: {},
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+      anthropicToolResponse({
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: liveRocketCatchAvoidClassification(),
+      }),
+      anthropicToolResponse({
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          interpretation: {
+            theme: fakeResult.plan.intentFrame.theme,
+            playerRole: fakeResult.plan.intentFrame.playerRole,
+            objective: fakeResult.plan.intentFrame.objective,
+            requestedAssets: fakeResult.plan.intentFrame.requestedAssets,
+          },
+          childFacingSummary: fakeResult.childFacingSummary,
+          proposal: fakeResult.proposal,
+        },
+      }),
+    ];
+    let responseIndex = 0;
+    const fetchSpy = vi.fn(async (_url: string, _init?: RequestInit) => {
+      void _url;
+      void _init;
+      return responses[responseIndex++];
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        status: "plan_ready",
+        plan: expect.objectContaining({
+          origin: "ai",
+          starterPrompt: prompt,
+        }),
+      }),
+    );
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    const secondRequest = JSON.parse(
+      String((fetchSpy.mock.calls[1]?.[1] as RequestInit | undefined)?.body),
+    );
+    expect(JSON.parse(secondRequest.messages[0].content)).toEqual(
+      expect.objectContaining({
+        repair_guidance: {
+          stage: "response_shape",
+          codes: ["invalid_response_shape"],
+          paths: ["classification"],
+        },
       }),
     );
   });
