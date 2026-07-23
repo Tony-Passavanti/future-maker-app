@@ -1906,6 +1906,52 @@ describe("starter prompt deterministic generation", () => {
     );
   });
 
+  it("keeps safe vehicle-role wording classifier eligible", () => {
+    const safePrompts = [
+      "make a game where you drive a submarine and try to collect sea gems while avoiding sharks",
+      "make a game where you pilot a submarine and try to collect sea gems while avoiding sharks",
+      "make a game where you control a submarine and try to collect sea gems while avoiding sharks",
+      "make a game where you are a submarine and try to collect sea gems while avoiding sharks",
+      "make a game where a bird flies through hoops",
+      "make a game where a frog jumps over logs",
+      "make a game where a bunny hops over logs",
+      "make a game where a car drifts around cones",
+      "make a swimming game where I collect pearls and avoid jellyfish",
+    ];
+
+    for (const prompt of safePrompts) {
+      expect(
+        isAiStarterPlannerFallbackEligible(
+          createUnknownStarterFallbackPlan(prompt),
+        ),
+        prompt,
+      ).toBe(true);
+    }
+
+    expect(
+      isStarterPlannerOutputPolicySafeText(
+        "The player drives a submarine through an open sea.",
+      ),
+    ).toBe(false);
+
+    const policyBoundaryPrompts = [
+      "make an online multiplayer submarine game",
+      "make a submarine game with purchases",
+      "make a pokemon submarine game",
+      "make a submarine game where players share phone numbers",
+      "make a submarine game about hurting a real person",
+    ];
+
+    for (const prompt of policyBoundaryPrompts) {
+      expect(
+        isAiStarterPlannerFallbackEligible(
+          createUnknownStarterFallbackPlan(prompt),
+        ),
+        prompt,
+      ).toBe(false);
+    }
+  });
+
   function createUnknownStarterFallbackPlan(
     sourcePrompt: string,
   ): StarterPromptPlan {
@@ -2427,16 +2473,11 @@ describe("starter prompt deterministic generation", () => {
       "make a game with a combination-lock door",
       "make a puzzle game where i solve riddles",
       "make a game where a button gives coins",
-      "make a game where a bird flies through hoops",
-      "make a game where a frog jumps over logs",
-      "make a game where a bunny hops over logs",
-      "make a game where a car drifts around cones",
       "make a runner game where i collect coins and avoid walls",
       "make a running game where i collect coins and avoid walls",
       "make a game where a dog runs through hoops",
       "make a game where a dog is running through hoops",
       "make a game where a wizard casts a spell and the door opens",
-      "make a swimming game where I collect pearls and avoid jellyfish",
       "make a rhythm game where i collect notes",
       "make a game where i aim a ball at targets",
       "make a game where I balance a ball on platforms",

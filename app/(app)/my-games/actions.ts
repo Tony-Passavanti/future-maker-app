@@ -31,6 +31,7 @@ import {
   buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
   isAiStarterPlannerFallbackEligible,
+  isStarterPlannerInputPolicySafeText,
   isStarterPlannerOutputAggregatePolicySafeText,
   isStarterPlannerOutputPolicySafeText,
   type StarterPromptClassification,
@@ -1323,7 +1324,6 @@ function evaluateAiStarterPlannerOutputSafety({
   }));
   const gameplayTextFields = [
     { path: "childFacingSummary", value: childFacingSummary },
-    { path: "plan.sourcePrompt", value: plan.sourcePrompt },
     { path: "plan.childFacingSummary", value: plan.childFacingSummary },
     { path: "plan.intentFrame.theme", value: plan.intentFrame.theme },
     { path: "plan.intentFrame.playerRole", value: plan.intentFrame.playerRole },
@@ -1364,6 +1364,13 @@ function evaluateAiStarterPlannerOutputSafety({
     codes.add(code);
     paths.add(path);
   };
+
+  if (!filterChattyPrompt(plan.sourcePrompt).allowed) {
+    addIssue("prompt_filter", "plan.sourcePrompt");
+  }
+  if (!isStarterPlannerInputPolicySafeText(plan.sourcePrompt)) {
+    addIssue("output_policy", "plan.sourcePrompt");
+  }
 
   for (const field of gameplayTextFields) {
     if (!filterChattyPrompt(field.value).allowed) {
