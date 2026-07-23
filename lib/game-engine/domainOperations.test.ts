@@ -1057,11 +1057,11 @@ describe("V1 domain operation helpers", () => {
       size: { width: 34, height: 34 },
     });
     expect(original.components.visual).toEqual(
-      expect.objectContaining({ assetId: "falling-star-01" }),
+      expect.objectContaining({ assetId: "golden-acorn-01" }),
     );
   });
 
-  it("applies one compatible shared theme pack to existing arcade visuals", () => {
+  it("applies compatible entries from one shared theme pack", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
       prompt: "make a game where I catch stars and avoid rocks",
@@ -1088,8 +1088,7 @@ describe("V1 domain operation helpers", () => {
         ? [operation.catalogEntryId]
         : [],
     );
-    expect(copiedIds).toHaveLength(4);
-    expect(copiedIds).toContain("recycler-rover-01");
+    expect(copiedIds).toHaveLength(7);
     expect(copiedIds).toContain("rooftop-sort-bg-01");
     expect(copiedIds.every((id) => id !== "falling-star-01")).toBe(true);
 
@@ -1118,7 +1117,7 @@ describe("V1 domain operation helpers", () => {
       return asset?.source?.packId;
     });
     expect(new Set(selectedPackIds)).toEqual(
-      new Set(["rooftop-sort-arcade-pack"]),
+      new Set(["rooftop-sort-arcade-pack", "star-catcher-arcade-pack"]),
     );
     const background = applied.document.scenes
       .flatMap((scene) => scene.entities)
@@ -1131,6 +1130,109 @@ describe("V1 domain operation helpers", () => {
           )
         : undefined;
     expect(backgroundAsset?.source?.packId).toBe("rooftop-sort-arcade-pack");
+  });
+
+  it("applies coherent presentation assets with a whole-theme replacement", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const converted = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          { type: "apply-shared-catalog-pack", terms: ["rooftop"] },
+        ],
+      },
+    );
+    expect(converted.ok).toBe(true);
+    if (!converted.ok) {
+      throw new Error(
+        converted.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(converted.operations).toEqual(
+      expect.arrayContaining([
+        {
+          type: "set-arcade-presentation",
+          presentation: {
+            catchEffectAssetId: "recycle-spark-effect-01",
+            hazardWarningAssetId: "drop-zone-warning-marker-01",
+            scoreIconAssetId: "recycle-score-icon-01",
+            livesIconAssetId: "shield-badge-icon-01",
+          },
+        },
+      ]),
+    );
+    expect(
+      converted.operations
+        .flatMap((operation) =>
+          operation.type === "copy-shared-catalog-asset"
+            ? [operation.catalogEntryId]
+            : [],
+        )
+        .sort(),
+    ).toEqual(
+      [
+        "drop-zone-warning-marker-01",
+        "paper-star-01",
+        "recycle-score-icon-01",
+        "recycle-spark-effect-01",
+        "rooftop-sort-bg-01",
+        "shield-badge-icon-01",
+        "sticky-goop-01",
+      ].sort(),
+    );
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: converted.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const arcadeSystem = applied.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(arcadeSystem).toEqual(
+      expect.objectContaining({
+        presentation: {
+          catchEffectAssetId: "recycle-spark-effect-01",
+          hazardWarningAssetId: "drop-zone-warning-marker-01",
+          scoreIconAssetId: "recycle-score-icon-01",
+          livesIconAssetId: "shield-badge-icon-01",
+        },
+      }),
+    );
+    const presentationAssetIds = Object.values(
+      arcadeSystem?.id === "arcade-loop"
+        ? (arcadeSystem.presentation ?? {})
+        : {},
+    );
+    expect(
+      presentationAssetIds.map(
+        (assetId) =>
+          applied.document.assets.find((asset) => asset.id === assetId)?.source
+            ?.packId,
+      ),
+    ).toEqual(Array(4).fill("rooftop-sort-arcade-pack"));
+    expect(
+      applied.document.assets.map((asset) => asset.id),
+    ).not.toEqual(
+      expect.arrayContaining([
+        "sunburst-catch-effect-01",
+        "storm-warning-marker-01",
+        "score-sun-icon-01",
+        "timer-hourglass-icon-01",
+      ]),
+    );
   });
 
   it("applies a requested reef theme without requiring optional player coverage", () => {

@@ -142,6 +142,32 @@ describe("selectSharedAssetSet", () => {
     expect(result.selectedBySlot.warning?.tags).toContain("warning-marker");
   });
 
+  it("accepts a candidate matching any one bounded alternative tag", () => {
+    const result = selectSharedAssetSet({
+      styleContract: "pixi-overhead-arcade-v1",
+      templateId: "pixi-catch-avoid-arcade",
+      ageBand: "11-13",
+      stableSeed: "any-3",
+      usageScope: "internal-prototype",
+      intentTerms: [],
+      slots: [
+        {
+          id: "effect",
+          role: "effect",
+          required: true,
+          requiredAnyTags: ["catch", "spawn"],
+        },
+      ],
+    });
+
+    expect(result.selectedBySlot.effect?.id).not.toBe("bubble-pop-effect-01");
+    expect(
+      result.selectedBySlot.effect?.tags.some((tag) =>
+        ["catch", "spawn"].includes(tag),
+      ),
+    ).toBe(true);
+  });
+
   it("uses the stable seed to distribute equally suitable assets within a pack", () => {
     const selectedIds = new Set(
       Array.from(

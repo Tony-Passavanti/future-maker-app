@@ -1,9 +1,58 @@
 import { describe, expect, it } from "vitest";
 
 import { createDefaultGameDocument } from "./defaultDocument";
-import { normalizeGameDocument } from "./document";
+import {
+  collectReferencedGameAssetIds,
+  normalizeGameDocument,
+} from "./document";
 
 describe("V1 game document normalization", () => {
+  it("collects every persisted game asset reference", () => {
+    const document = createDefaultGameDocument();
+    document.inventory.items[0].assetId = "inventory-asset";
+    document.scenes[0].entities[0].components.visual = {
+      mode: "asset",
+      assetId: "visual-asset",
+      opacity: 1,
+    };
+    document.scenes[0].entities[0].components.container = {
+      closedAssetId: "container-closed-asset",
+      openAssetId: "container-open-asset",
+      rewardItemIds: [],
+    };
+    document.scenes[0].terrain!.palette.G = {
+      terrain: "grass",
+      walkable: true,
+      baseAssetIds: ["terrain-base-asset"],
+      overlayAssetIds: ["terrain-overlay-asset"],
+    };
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: { start: 0, min: 0, max: 100 },
+      lives: { start: 3, min: 0, max: 3 },
+      retry: { enabled: true },
+      presentation: {
+        catchEffectAssetId: "presentation-effect-asset",
+        scoreIconAssetId: "presentation-icon-asset",
+      },
+    });
+
+    expect([...collectReferencedGameAssetIds(document)]).toEqual(
+      expect.arrayContaining([
+        "inventory-asset",
+        "visual-asset",
+        "container-closed-asset",
+        "container-open-asset",
+        "terrain-base-asset",
+        "terrain-overlay-asset",
+        "presentation-effect-asset",
+        "presentation-icon-asset",
+      ]),
+    );
+  });
+
   it("accepts the default Pixi game document shape", () => {
     const result = normalizeGameDocument(createDefaultGameDocument());
 
@@ -736,6 +785,48 @@ describe("V1 game document normalization", () => {
           laneX: 96,
         },
       }),
+    );
+  });
+
+  it("requires arcade presentation assets to exist with compatible roles", () => {
+    const document = createDefaultGameDocument();
+    document.assets.push({
+      id: "not-a-hud-icon",
+      kind: "image",
+      src: "/game-engine-assets/effects/not-a-hud-icon.png",
+      animations: [],
+      source: { type: "shared-warehouse", role: "effect" },
+    });
+    document.systems.push({
+      id: "arcade-loop",
+      enabled: true,
+      mode: "catch-avoid",
+      score: { start: 0, min: 0, max: 9999 },
+      lives: { start: 3, min: 0, max: 3 },
+      retry: { enabled: true },
+      presentation: {
+        scoreIconAssetId: "not-a-hud-icon",
+        timerIconAssetId: "missing-timer-icon",
+      },
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected invalid arcade presentation references.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: "systems[4].presentation.scoreIconAssetId",
+          code: "invalid_value",
+        }),
+        expect.objectContaining({
+          path: "systems[4].presentation.timerIconAssetId",
+          code: "missing_reference",
+        }),
+      ]),
     );
   });
 

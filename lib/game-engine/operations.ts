@@ -6,7 +6,10 @@ import {
   copySharedCatalogAssetToManifest,
   resolveSharedAssetCatalogEntry,
 } from "./assets";
-import { normalizeGameDocument } from "./document";
+import {
+  collectReferencedGameAssetIds,
+  normalizeGameDocument,
+} from "./document";
 import { parseSupportTextLines } from "./supportText";
 import type {
   AssetVisualComponent,
@@ -181,6 +184,12 @@ const applyValidatedOperation = (
         start: operation.lives,
         max: operation.lives,
       };
+      return;
+    }
+    case "set-arcade-presentation": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      arcadeSystem.presentation = { ...operation.presentation };
+      pruneUnreferencedSharedAssets(document);
       return;
     }
     case "set-arcade-timer": {
@@ -587,6 +596,8 @@ const validateOperation = (
         ...validateArcadeLoopSystem(document),
         ...validateIntegerInRange(operation.lives, "lives", 1, 9),
       ];
+    case "set-arcade-presentation":
+      return validateArcadeLoopSystem(document);
     case "set-arcade-timer":
       return [
         ...validateArcadeLoopSystem(document),
@@ -1945,6 +1956,16 @@ const maybeFindEntity = (
     .flatMap((scene) => scene.entities)
     .find((entity) => entity.id === entityId);
 
+const pruneUnreferencedSharedAssets = (document: GameDocument): void => {
+  const referencedAssetIds = collectReferencedGameAssetIds(document);
+
+  document.assets = document.assets.filter(
+    (asset) =>
+      asset.source?.type !== "shared-warehouse" ||
+      referencedAssetIds.has(asset.id),
+  );
+};
+
 const summarizeOperation = (operation: GameDocumentOperation): string => {
   switch (operation.type) {
     case "set-player-move-speed":
@@ -1953,6 +1974,8 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Set player jump height to ${operation.jumpVisualHeight}.`;
     case "set-arcade-lives":
       return `Set arcade lives to ${operation.lives}.`;
+    case "set-arcade-presentation":
+      return "Set arcade presentation.";
     case "set-arcade-timer":
       return `Set arcade timer to ${operation.durationSeconds} seconds.`;
     case "set-arcade-difficulty":

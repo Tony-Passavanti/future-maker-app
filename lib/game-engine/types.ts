@@ -357,7 +357,16 @@ export type GameSystem =
       checkpoints?: {
         enabled: boolean;
       };
+      presentation?: ArcadePresentation;
     };
+
+export type ArcadePresentation = {
+  catchEffectAssetId?: string;
+  hazardWarningAssetId?: string;
+  scoreIconAssetId?: string;
+  livesIconAssetId?: string;
+  timerIconAssetId?: string;
+};
 
 export type GameDocumentIssue = {
   path: string;
@@ -395,6 +404,10 @@ export type GameDocumentOperation =
   | {
       type: "set-arcade-lives";
       lives: number;
+    }
+  | {
+      type: "set-arcade-presentation";
+      presentation: ArcadePresentation;
     }
   | {
       type: "set-arcade-timer";
@@ -595,6 +608,7 @@ export type GameRuntimeState = {
       {
         elapsedMs: number;
         sequence: number;
+        warning?: RuntimeArcadePresentationEffect;
       }
     >;
     projectiles?: Record<
@@ -614,7 +628,16 @@ export type GameRuntimeState = {
       sceneId: string;
       spawnId: string;
     };
+    catchEffect?: RuntimeArcadePresentationEffect;
   };
+};
+
+export type RuntimeArcadePresentationEffect = {
+  assetId: string;
+  position: Vector2;
+  size: Size2;
+  elapsedMs: number;
+  durationMs: number;
 };
 
 export type RuntimeInputState = {

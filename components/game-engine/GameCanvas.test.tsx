@@ -33,6 +33,29 @@ vi.mock("@/lib/game-engine/GameRenderer", () => ({
 
 const createArcadeCanvasDocument = () => {
   const document = createDefaultGameDocument();
+  document.assets.push(
+    {
+      id: "score-icon",
+      kind: "image",
+      src: "/game-engine-assets/ui/score.png",
+      animations: [],
+      source: { type: "shared-warehouse", role: "ui-icon" },
+    },
+    {
+      id: "lives-icon",
+      kind: "image",
+      src: "/game-engine-assets/ui/lives.png",
+      animations: [],
+      source: { type: "shared-warehouse", role: "ui-icon" },
+    },
+    {
+      id: "timer-icon",
+      kind: "image",
+      src: "/game-engine-assets/ui/timer.png",
+      animations: [],
+      source: { type: "shared-warehouse", role: "ui-icon" },
+    },
+  );
   document.systems.push({
     id: "arcade-loop",
     enabled: true,
@@ -40,6 +63,11 @@ const createArcadeCanvasDocument = () => {
     score: { start: 0, min: 0, max: 9999 },
     lives: { start: 3, min: 0, max: 3 },
     retry: { enabled: true },
+    presentation: {
+      scoreIconAssetId: "score-icon",
+      livesIconAssetId: "lives-icon",
+      timerIconAssetId: "timer-icon",
+    },
   });
   document.scenes = document.scenes.map((scene) => ({
     ...scene,
@@ -129,9 +157,7 @@ describe("GameCanvas", () => {
     const host = screen.getByTestId("game-engine-canvas-host");
 
     await waitFor(() => {
-      expect(host.style.transform).toBe(
-        "translate(-50%, -50%) scale(1.125)",
-      );
+      expect(host.style.transform).toBe("translate(-50%, -50%) scale(1.125)");
     });
     expect(host.style.width).toBe("960px");
     expect(host.style.height).toBe("640px");
@@ -153,9 +179,7 @@ describe("GameCanvas", () => {
     const host = screen.getByTestId("game-engine-canvas-host");
 
     await waitFor(() => {
-      expect(host.style.transform).toBe(
-        "translate(-50%, -50%) scale(2)",
-      );
+      expect(host.style.transform).toBe("translate(-50%, -50%) scale(2)");
     });
     expect(host.style.width).toBe("960px");
     expect(host.style.height).toBe("640px");
@@ -238,6 +262,49 @@ describe("GameCanvas", () => {
     expect(host.getAttribute("data-arcade-retry-count")).toBe("2");
     expect(host.getAttribute("data-arcade-timer-ms")).toBe("45000");
     expect(host.getAttribute("data-arcade-status")).toBe("game-over");
+  });
+
+  it("renders configured shared HUD icons without replacing score lives or timer text", () => {
+    render(<GameCanvas document={createArcadeCanvasDocument()} />);
+    const rendererOptions = vi.mocked(GameRenderer).mock.calls.at(-1)?.[0];
+    const onRuntimeUpdate = rendererOptions?.onRuntimeUpdate;
+    if (!onRuntimeUpdate) {
+      throw new Error("Expected GameCanvas to subscribe to runtime updates.");
+    }
+
+    act(() => {
+      onRuntimeUpdate({
+        activePrompt: "",
+        arcadeLives: 2,
+        arcadeScore: 10,
+        arcadeStatus: "playing",
+        arcadeRetryCount: 0,
+        arcadeTimerMsRemaining: 45000,
+        collectedItems: [],
+        collectedItemCount: 0,
+        containerStates: [],
+        openedInteractionIds: [],
+        sceneBackground: "#8fcf7a",
+        sceneId: "forest-crossing",
+        playerPosition: { x: 96, y: 320 },
+        camera: { x: 0, y: 0, width: 640, height: 480 },
+      } satisfies GameRuntimeView);
+    });
+
+    expect(screen.getByText("Score 10")).toBeTruthy();
+    expect(screen.getByText("Lives 2")).toBeTruthy();
+    expect(screen.getByText("Time 45s")).toBeTruthy();
+    const scoreIcon = screen.getByTestId("arcade-score-icon");
+    expect(scoreIcon.getAttribute("alt")).toBe("");
+    expect(screen.getByTestId("arcade-lives-icon").getAttribute("alt")).toBe(
+      "",
+    );
+    expect(screen.getByTestId("arcade-timer-icon").getAttribute("alt")).toBe(
+      "",
+    );
+    fireEvent.error(scoreIcon);
+    expect(screen.queryByTestId("arcade-score-icon")).toBeNull();
+    expect(screen.getByText("Score 10")).toBeTruthy();
   });
 
   it("retries arcade game-over runs from the visible control", () => {

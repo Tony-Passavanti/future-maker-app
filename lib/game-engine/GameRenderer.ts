@@ -397,15 +397,19 @@ export class GameRenderer {
   }
 
   private shouldTickWithoutInput(): boolean {
-    if (
-      !this.interactive ||
-      this.runtime.status === "completed" ||
-      this.runtime.status === "game-over"
-    ) {
+    if (!this.interactive) {
       return false;
     }
 
+    if (
+      this.runtime.status === "completed" ||
+      this.runtime.status === "game-over"
+    ) {
+      return Boolean(this.runtime.arcade?.catchEffect);
+    }
+
     return (
+      Boolean(this.runtime.arcade?.catchEffect) ||
       hasActiveFallingMotion(this.currentDocument, this.runtime) ||
       hasActivePatrolMotion(this.currentDocument, this.runtime) ||
       hasArcadeSpawner(this.currentDocument, this.runtime) ||

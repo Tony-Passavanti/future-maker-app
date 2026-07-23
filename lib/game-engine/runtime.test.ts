@@ -848,11 +848,11 @@ describe("V1 game runtime state", () => {
     expect(afterCatch).toEqual(
       expect.objectContaining({
         status: "playing",
-        arcade: {
+        arcade: expect.objectContaining({
           score: 10,
           lives: 3,
           retryCount: 0,
-        },
+        }),
       }),
     );
     expect(afterCatch.entitiesById["falling-star"].active).toBe(false);
@@ -870,11 +870,11 @@ describe("V1 game runtime state", () => {
     expect(afterFirstAvoid.status).toBe("playing");
     expect(afterFirstAvoid).toEqual(
       expect.objectContaining({
-        arcade: {
+        arcade: expect.objectContaining({
           score: 10,
           lives: 2,
           retryCount: 0,
-        },
+        }),
       }),
     );
 
@@ -902,11 +902,11 @@ describe("V1 game runtime state", () => {
     expect(afterGameOver.completed).toBe(false);
     expect(afterGameOver).toEqual(
       expect.objectContaining({
-        arcade: {
+        arcade: expect.objectContaining({
           score: 10,
           lives: 0,
           retryCount: 0,
-        },
+        }),
       }),
     );
 
@@ -934,6 +934,115 @@ describe("V1 game runtime state", () => {
     expect(afterRetry.entitiesById.player.position).toEqual({ x: 96, y: 320 });
     expect(afterRetry.entitiesById["falling-star"].active).toBe(true);
     expect(afterRetry.entitiesById["rock-three"].active).toBe(true);
+  });
+
+  it("emits the configured shared catch effect after a positive arcade contact", () => {
+    const normalized = normalizeGameDocument(createCatchAvoidArcadeDocument());
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 96, y: 160 };
+
+    const afterCatch = stepRuntime(normalized.document, runtime, {
+      input: {
+        moveX: 0,
+        moveY: 0,
+        interact: false,
+      },
+      deltaMs: 1,
+    });
+
+    expect(afterCatch.arcade?.catchEffect).toEqual({
+      assetId: "catch-effect",
+      position: { x: 110, y: 174.12 },
+      size: { width: 28, height: 28 },
+      elapsedMs: 0,
+      durationMs: 200,
+    });
+
+    const afterFirstEffectFrame = stepRuntime(normalized.document, afterCatch, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+    const afterEffectExpires = stepRuntime(
+      normalized.document,
+      afterFirstEffectFrame,
+      {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      },
+    );
+
+    expect(afterEffectExpires.arcade?.catchEffect).toBeUndefined();
+  });
+
+  it("finishes a configured catch effect without resuming a completed run", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            score: { start: 0, min: 0, max: 9999, winScore: 10 },
+          }
+        : system,
+    );
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 96, y: 160 };
+
+    const afterWinningCatch = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(afterWinningCatch.status).toBe("completed");
+    expect(afterWinningCatch.arcade?.catchEffect).toEqual(
+      expect.objectContaining({
+        assetId: "catch-effect",
+        elapsedMs: 0,
+        durationMs: 200,
+      }),
+    );
+
+    const afterFirstTerminalFrame = stepRuntime(
+      normalized.document,
+      afterWinningCatch,
+      {
+        input: { moveX: 1, moveY: 0, interact: false },
+        deltaMs: 100,
+      },
+    );
+    expect(afterFirstTerminalFrame.status).toBe("completed");
+    expect(afterFirstTerminalFrame.entitiesById).toEqual(
+      afterWinningCatch.entitiesById,
+    );
+    expect(afterFirstTerminalFrame.arcade?.catchEffect?.elapsedMs).toBe(100);
+
+    const afterEffectExpires = stepRuntime(
+      normalized.document,
+      afterFirstTerminalFrame,
+      {
+        input: { moveX: 1, moveY: 0, interact: false },
+        deltaMs: 100,
+      },
+    );
+    expect(afterEffectExpires.status).toBe("completed");
+    expect(afterEffectExpires.entitiesById).toEqual(
+      afterWinningCatch.entitiesById,
+    );
+    expect(afterEffectExpires.arcade?.catchEffect).toBeUndefined();
   });
 
   it("counts down arcade timers and ends the run when time expires", () => {
@@ -1395,6 +1504,148 @@ describe("V1 game runtime state", () => {
     );
   });
 
+  it("shows a deterministic warning before spawning a configured avoid object", () => {
+    const source = createCatchAvoidArcadeDocument();
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    );
+    const rockComponents = rock?.components as
+      | {
+          spawner?: {
+            seed: string;
+            intervalMs: number;
+            maxActive: number;
+            lanes: number[];
+            objectRole: "catch" | "avoid";
+          };
+        }
+      | undefined;
+    if (!rockComponents) {
+      throw new Error("Expected arcade rock components.");
+    }
+    rockComponents.spawner = {
+      seed: "warning-seed",
+      intervalMs: 250,
+      maxActive: 1,
+      lanes: [160, 224],
+      objectRole: "avoid",
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(false);
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toEqual({
+      assetId: "warning-marker",
+      position: { x: 174, y: 14 },
+      size: { width: 28, height: 28 },
+      elapsedMs: 0,
+      durationMs: 300,
+    });
+
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+    expect(runtime.entitiesById["rock-one"]).toEqual(
+      expect.objectContaining({
+        active: true,
+        position: expect.objectContaining({ x: 160 }),
+      }),
+    );
+  });
+
+  it("reserves an avoid spawn slot while synchronized warnings are active", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "shared-warning-seed");
+    configureAvoidSpawner(source, "rock-two", "shared-warning-seed");
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(
+      Object.values(runtime.arcade?.spawners ?? {}).filter(
+        (spawner) => spawner.warning,
+      ),
+    ).toHaveLength(1);
+
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(
+      ["rock-one", "rock-two"].filter(
+        (entityId) => runtime.entitiesById[entityId].active,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("clears a pending spawn warning when the arcade timer completes the run", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            timer: { durationMs: 1000, endBehavior: "complete" },
+          }
+        : system,
+    );
+    configureAvoidSpawner(source, "rock-one", "terminal-warning-seed", 800);
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 10; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.status).toBe("completed");
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+    expect(runtime.entitiesById["rock-one"].active).toBe(false);
+  });
+
   it("retries from the active arcade checkpoint", () => {
     const source = createCatchAvoidArcadeDocument();
     source.systems = source.systems.map((system) =>
@@ -1713,11 +1964,54 @@ function createCatchAvoidArcadeDocument() {
       template: "pixi-catch-avoid-arcade",
       documentVersion: 1,
     },
-    assets: [],
+    assets: [
+      {
+        id: "catch-effect",
+        kind: "image",
+        src: "/game-engine-assets/effects/catch-effect.png",
+        animations: [
+          {
+            name: "play",
+            frames: [
+              "/game-engine-assets/effects/catch-effect-01.png",
+              "/game-engine-assets/effects/catch-effect-02.png",
+            ],
+            frameDurationMs: 100,
+          },
+        ],
+        source: {
+          type: "shared-warehouse",
+          role: "effect",
+        },
+      },
+      {
+        id: "warning-marker",
+        kind: "image",
+        src: "/game-engine-assets/effects/warning-marker.png",
+        animations: [],
+        source: {
+          type: "shared-warehouse",
+          role: "effect",
+        },
+      },
+    ],
     inventory: { items: [] },
     systems: [
       { id: "top-down-movement", enabled: true },
-      { id: "arcade-loop", enabled: true, mode: "catch-avoid" },
+      {
+        id: "arcade-loop",
+        enabled: true,
+        mode: "catch-avoid",
+        presentation: {
+          catchEffectAssetId: "catch-effect",
+          hazardWarningAssetId: "warning-marker",
+        } as
+          | {
+              catchEffectAssetId?: string;
+              hazardWarningAssetId?: string;
+            }
+          | undefined,
+      },
     ],
     scenes: [
       {
@@ -1780,6 +2074,39 @@ function createCatchAvoidArcadeDocument() {
         ],
       },
     ],
+  };
+}
+
+function configureAvoidSpawner(
+  source: ReturnType<typeof createCatchAvoidArcadeDocument>,
+  entityId: string,
+  seed: string,
+  intervalMs = 250,
+) {
+  const entity = source.scenes[0].entities.find(
+    (candidate) => candidate.id === entityId,
+  );
+  const components = entity?.components as
+    | {
+        spawner?: {
+          seed: string;
+          intervalMs: number;
+          maxActive: number;
+          lanes: number[];
+          objectRole: "catch" | "avoid";
+        };
+      }
+    | undefined;
+  if (!components) {
+    throw new Error(`Expected arcade entity ${entityId}.`);
+  }
+
+  components.spawner = {
+    seed,
+    intervalMs,
+    maxActive: 1,
+    lanes: [160, 224],
+    objectRole: "avoid",
   };
 }
 

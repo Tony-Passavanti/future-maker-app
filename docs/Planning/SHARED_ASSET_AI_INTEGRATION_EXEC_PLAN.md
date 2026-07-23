@@ -133,12 +133,24 @@ not hide legally required attribution.
   omission, and lexicographic intent precedence. Two local review passes
   resolved three P2 findings and ended with no findings; the slice PR remains
   pending.
+- [x] (2026-07-23 20:09Z) Completed S2 through reviewed PR #246 and
+  squash-merged it into `feat/shared-asset-ai-integration`.
+- [x] (2026-07-23 20:39Z) Completed S3 through reviewed PR #247. Supported
+  catch/avoid and dodge/collect starters now copy only selected coherent core
+  visuals, preserve gameplay, and retain known-good fallbacks.
+- [x] (2026-07-23 22:37Z) Completed S4 through reviewed PR #248 after eight
+  GitHub review threads. Chatty now applies bounded single-role and whole-theme
+  visual changes without exposing warehouse provenance or claiming fresh art.
+- [x] (2026-07-23 22:58Z) Implemented and locally reviewed S5. The optional
+  arcade presentation contract, transient catch/warning runtime state,
+  accessible HUD icons, starter/Chatty pack wiring, reference-safe pruning,
+  and the port-3003 Playwright path are green; the slice PR remains pending.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
-- [ ] S2: Add deterministic, pack-aware shared asset selection.
-- [ ] S3: Use selected shared core visuals in arcade starter generation.
-- [ ] S4: Let Chatty apply compatible warehouse-backed arcade and adventure
+- [x] S2: Add deterministic, pack-aware shared asset selection.
+- [x] S3: Use selected shared core visuals in arcade starter generation.
+- [x] S4: Let Chatty apply compatible warehouse-backed arcade and adventure
   visual changes.
-- [ ] S5: Add the arcade presentation contract for backgrounds, effects,
+- [x] S5: Add the arcade presentation contract for backgrounds, effects,
   warning markers, and HUD icons.
 - [ ] S6: Use compatible shared packs in adventure starter generation.
 - [ ] S7: Complete combined E2E validation, product documentation, and the
@@ -433,7 +445,7 @@ must not be edited outside their assigned serialized slice.
   truth for future batches.
   Date/Author: 2026-07-23 / Codex.
 
-- Decision: use one optional `arcadePresentation` object on the existing
+- Decision: use one optional `presentation` object on the existing
   `arcade-loop` system for effect, warning-marker, and HUD asset IDs; keep the
   background as a normal full-scene asset entity.
   Rationale: effects, spawn telegraphs, and HUD icons are system presentation,
@@ -493,9 +505,22 @@ internal mechanics should appear in creation or editing copy. The visible
 result must be presented as one prompt-shaped game, not as a catalog assembly
 or stock-art selection workflow.
 
-No runtime behavior has changed yet. Update this section after every milestone
-with the actual asset coverage gained, test evidence, any roles deliberately
-deferred, and the final public/commercial licensing state.
+Implementation outcome through S5: the integration branch now projects all 64
+accepted internal-prototype assets, selects compatible entries deterministically,
+uses coherent core visuals in supported arcade starters, and lets Chatty apply
+bounded single-role or whole-theme changes. Arcade documents may declare catch
+effects, spawn warnings, and score/lives/timer icons without migrating older
+documents. Runtime effects are bounded and reset safely; HUD text stays visible
+and accessible when optional images are absent or fail to load.
+
+Focused S5 verification passes 298 unit/component tests and the port-3003
+Playwright HUD path. The full local suite reaches 47 passing files and 687
+passing tests; 20 Supabase-dependent suites cannot start without the local
+`NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` configuration. The
+public/commercial licensing state is unchanged: every selected factory asset
+remains restricted to internal-prototype eligibility pending explicit rights
+approval. S6 adventure starter coverage and S7 combined validation/reporting
+remain.
 
 ## Context and Orientation
 
