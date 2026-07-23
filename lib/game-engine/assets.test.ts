@@ -1,9 +1,14 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import type { SharedAssetCatalogQuery } from "./assetCatalog";
+import type {
+  SharedAssetAnimationContract,
+  SharedAssetCatalogQuery,
+  SharedAssetCatalogRole,
+  SharedAssetStyleContract,
+} from "./assetCatalog";
 import {
   copyBundledCatalogAssetToManifest,
   copySharedCatalogAssetToManifest,
@@ -15,10 +20,61 @@ import {
   resolveBundledStarterAsset,
 } from "./assets";
 import type { GameAsset } from "./types";
-import batch001AcceptedCatalog from "../../docs/Planning/asset-factory/batches/batch-001/accepted-catalog-manifest.json";
-import batch002AcceptedCatalog from "../../docs/Planning/asset-factory/batches/batch-002/accepted-catalog-manifest.json";
 
 describe("V1 bundled starter assets", () => {
+  it("projects every accepted factory manifest entry into the runtime catalog once", () => {
+    const acceptedAssets = loadAcceptedFactoryAssets();
+    const runtimeEntries = findSharedAssetCatalogEntries({}).filter(
+      (entry) => entry.batchId,
+    );
+
+    expect(runtimeEntries.map((entry) => entry.id).sort()).toEqual(
+      acceptedAssets.map((entry) => entry.assetId).sort(),
+    );
+
+    for (const acceptedAsset of acceptedAssets) {
+      const matches = runtimeEntries.filter(
+        (entry) => entry.id === acceptedAsset.assetId,
+      );
+
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toEqual(
+        expect.objectContaining({
+          packId: acceptedAsset.packId,
+          roles: [acceptedAsset.role],
+          styleContract: acceptedAsset.styleContract,
+          usageEligibility: "internal-prototype",
+          licenseType: acceptedAsset.license.type,
+          batchId: acceptedAsset.source.batchId,
+          defaultSize: acceptedAsset.defaultSize,
+          defaultAnchor: acceptedAsset.defaultAnchor,
+          ...(acceptedAsset.animationContract
+            ? { animationContract: acceptedAsset.animationContract }
+            : {}),
+        }),
+      );
+      expect(matches[0]?.tags).toEqual(
+        expect.arrayContaining(normalizeFixtureTerms(acceptedAsset.tags)),
+      );
+      expect(matches[0]?.aliases).toEqual(
+        normalizeFixtureTerms(acceptedAsset.aliases),
+      );
+
+      const runtimeAssets = resolveBundledCatalogAsset(acceptedAsset.assetId);
+      const expectedSources = acceptedAsset.setMembers
+        ? Object.values(acceptedAsset.setMembers).flatMap((value) =>
+            Array.isArray(value) ? value : [value],
+          )
+        : [acceptedAsset.src];
+      expect(runtimeAssets.map((asset) => asset.src).sort()).toEqual(
+        [...new Set(expectedSources)].sort(),
+      );
+      if (!acceptedAsset.setMembers) {
+        expect(runtimeAssets[0]?.animations).toEqual(acceptedAsset.animations);
+      }
+    }
+  });
+
   it("resolves bundled starter assets from the manifest", () => {
     const starterAssets = createBundledStarterAssets();
 
@@ -434,7 +490,9 @@ describe("V1 bundled starter assets", () => {
     );
 
     for (const entry of players) {
-      expect(resolveBundledCatalogAsset(entry.id)[0]?.animations).toHaveLength(3);
+      expect(resolveBundledCatalogAsset(entry.id)[0]?.animations).toHaveLength(
+        3,
+      );
     }
     for (const entry of effects) {
       expect(
@@ -444,10 +502,7 @@ describe("V1 bundled starter assets", () => {
   });
 
   it("preserves accepted factory tags and aliases in catalog search", () => {
-    const acceptedAssets = [
-      ...batch001AcceptedCatalog.acceptedAssets,
-      ...batch002AcceptedCatalog.acceptedAssets,
-    ];
+    const acceptedAssets = loadAcceptedFactoryAssets();
 
     for (const acceptedAsset of acceptedAssets) {
       const matches = findSharedAssetCatalogEntries({
@@ -745,6 +800,57 @@ describe("V1 bundled starter assets", () => {
     expect(existsSync(join(assetRoot, "dist"))).toBe(false);
   });
 });
+
+type AcceptedFactoryAssetFixture = {
+  assetId: string;
+  packId: string;
+  role: SharedAssetCatalogRole;
+  styleContract: SharedAssetStyleContract;
+  src: string;
+  animations: GameAsset["animations"];
+  defaultSize: { width: number; height: number };
+  defaultAnchor: { x: number; y: number };
+  tags: string[];
+  aliases: string[];
+  animationContract?: SharedAssetAnimationContract;
+  setMembers?: Record<string, string | string[]>;
+  source: { batchId: string };
+  license: { type: string };
+  status: string;
+};
+
+const loadAcceptedFactoryAssets = (): AcceptedFactoryAssetFixture[] => {
+  const batchesRoot = join(
+    process.cwd(),
+    "docs",
+    "Planning",
+    "asset-factory",
+    "batches",
+  );
+
+  return readdirSync(batchesRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith("batch-"))
+    .flatMap((entry) => {
+      const manifestPath = join(
+        batchesRoot,
+        entry.name,
+        "accepted-catalog-manifest.json",
+      );
+      if (!existsSync(manifestPath)) {
+        return [];
+      }
+      const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+        acceptedAssets: AcceptedFactoryAssetFixture[];
+      };
+
+      return manifest.acceptedAssets.filter(
+        (acceptedAsset) => acceptedAsset.status === "accepted",
+      );
+    });
+};
+
+const normalizeFixtureTerms = (terms: string[]): string[] =>
+  terms.map((term) => term.trim().toLowerCase()).filter(Boolean);
 
 const listRuntimeAssetFiles = (assetRoot: string): string[] => {
   if (!existsSync(assetRoot)) {

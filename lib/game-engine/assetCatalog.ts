@@ -61,7 +61,12 @@ export type SharedAssetCatalogEntry = {
   defaultAnchor: Vector2;
   animationContract?: SharedAssetAnimationContract;
   setMembers?: Record<string, string | string[]>;
+  batchId?: string;
+  licenseType?: string;
+  usageEligibility?: SharedAssetUsageEligibility;
 };
+
+export type SharedAssetUsageEligibility = "internal-prototype";
 
 export type SharedAssetCatalogQuery = {
   role?: SharedAssetCatalogRole;
@@ -80,6 +85,8 @@ export type FactoryAssetCatalogStatus =
 
 export type FactoryAssetCatalogEntry = {
   assetId: string;
+  assetIds: string[];
+  assetSources: Record<string, string>;
   packId: string;
   role: SharedAssetCatalogRole;
   styleContract: SharedAssetStyleContract;
@@ -90,7 +97,11 @@ export type FactoryAssetCatalogEntry = {
   tags: string[];
   aliases: string[];
   animationContract?: SharedAssetAnimationContract;
+  setMembers?: Record<string, string | string[]>;
   status: FactoryAssetCatalogStatus;
+  batchId: string;
+  licenseType: string;
+  usageEligibility: SharedAssetUsageEligibility;
 };
 
 export type AssetCatalogValidationIssue = {
@@ -106,24 +117,25 @@ const sharedAssetStyleContractSet = new Set<string>(sharedAssetStyleContracts);
 
 export const validateSharedAssetCatalogEntries = (
   entries: readonly SharedAssetCatalogEntry[],
-): AssetCatalogValidationIssue[] =>
-  [
-    ...validateUniqueEntryIds(entries),
-    ...entries.flatMap((entry, index) =>
-      validateSharedAssetCatalogEntry(entry, index),
-    ),
-  ];
+): AssetCatalogValidationIssue[] => [
+  ...validateUniqueEntryIds(entries),
+  ...entries.flatMap((entry, index) =>
+    validateSharedAssetCatalogEntry(entry, index),
+  ),
+];
 
 export const adaptFactoryAssetCatalogEntry = (
   entry: FactoryAssetCatalogEntry,
 ): SharedAssetCatalogEntry => {
   if (entry.status !== "accepted") {
-    throw new Error(`Cannot adapt non-accepted factory asset: ${entry.assetId}`);
+    throw new Error(
+      `Cannot adapt non-accepted factory asset: ${entry.assetId}`,
+    );
   }
 
   return {
     id: entry.assetId,
-    assetIds: [entry.assetId],
+    assetIds: [...entry.assetIds],
     packId: entry.packId,
     roles: [entry.role],
     tags: [...entry.tags],
@@ -131,10 +143,23 @@ export const adaptFactoryAssetCatalogEntry = (
     styleContract: entry.styleContract,
     defaultSize: { ...entry.defaultSize },
     defaultAnchor: { ...entry.defaultAnchor },
+    batchId: entry.batchId,
+    licenseType: entry.licenseType,
+    usageEligibility: entry.usageEligibility,
     ...(entry.animationContract
       ? {
           animationContract: cloneSharedAnimationContract(
             entry.animationContract,
+          ),
+        }
+      : {}),
+    ...(entry.setMembers
+      ? {
+          setMembers: Object.fromEntries(
+            Object.entries(entry.setMembers).map(([key, value]) => [
+              key,
+              Array.isArray(value) ? [...value] : value,
+            ]),
           ),
         }
       : {}),
