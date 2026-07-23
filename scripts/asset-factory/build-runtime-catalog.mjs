@@ -237,7 +237,19 @@ const validateSizeAndAnchor = (entry) => {
 const validateAnimationContract = (entry) => {
   const contract = entry.animationContract;
   if (!contract) {
+    if (entry.role === "player-character") {
+      fail(`Missing animation contract for ${entry.assetId}`);
+    }
     return;
+  }
+  const expectedKind =
+    entry.role === "player-character"
+      ? "adventure-character"
+      : entry.role === "arcade-player-object"
+        ? "arcade-profile"
+        : null;
+  if (expectedKind && contract.kind !== expectedKind) {
+    fail(`Incompatible animation contract kind for ${entry.assetId}`);
   }
   if (
     contract.kind !== "adventure-character" &&

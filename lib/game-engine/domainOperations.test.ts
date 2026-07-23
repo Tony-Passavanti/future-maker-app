@@ -1762,6 +1762,62 @@ describe("V1 domain operation helpers", () => {
     });
   });
 
+  it("replaces the adventure player with the advertised animated reef diver", () => {
+    const document = createDefaultGameDocument();
+    const originalPlayer = document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.kind === "player");
+    expect(originalPlayer?.components.visual).toEqual(
+      expect.objectContaining({ animation: "idle-down" }),
+    );
+
+    const result = convertDomainOperationsToDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "replace-visual-from-shared-catalog",
+          role: "player-character",
+          terms: ["reef diver"],
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.operations).toEqual([
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: "coral-cove-diver-01",
+      },
+      {
+        type: "changeEntityAsset",
+        entityId: originalPlayer?.id,
+        assetId: "coral-cove-diver-01",
+        animation: "idle-down",
+      },
+    ]);
+
+    const applied = applyGameDocumentOperations(document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const changedPlayer = applied.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === originalPlayer?.id);
+    expect(changedPlayer?.components.visual).toEqual(
+      expect.objectContaining({
+        assetId: "coral-cove-diver-01",
+        animation: "idle-down",
+      }),
+    );
+  });
+
   it("replaces only the named compatible adventure NPC visual", () => {
     const document = createDefaultGameDocument();
     const guide = document.scenes

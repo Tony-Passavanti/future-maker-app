@@ -1497,10 +1497,22 @@ const sharedVisualAnimation = (
 ): { animation?: string } => {
   const visual = target.components.visual;
   const animation = visual?.mode === "asset" ? visual.animation : undefined;
-  return animation &&
-    entry.animationContract?.framesPerAnimation[animation] !== undefined
-    ? { animation }
-    : {};
+  const contract = entry.animationContract;
+  if (!animation || !contract) {
+    return {};
+  }
+
+  const [state, ...directionParts] = animation.split("-");
+  const supportsState =
+    contract.states.includes(state) &&
+    contract.framesPerAnimation[state] !== undefined;
+  const supportsDirection =
+    contract.kind === "adventure-character"
+      ? directionParts.length > 0 &&
+        contract.directions.includes(directionParts.join("-"))
+      : directionParts.length === 0 && contract.directions.includes("none");
+
+  return supportsState && supportsDirection ? { animation } : {};
 };
 
 const matchesSharedVisualTerms = (
