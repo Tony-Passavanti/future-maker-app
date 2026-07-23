@@ -1133,6 +1133,85 @@ describe("V1 domain operation helpers", () => {
     expect(backgroundAsset?.source?.packId).toBe("rooftop-sort-arcade-pack");
   });
 
+  it("applies a requested reef theme without requiring optional player coverage", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const originalPlayer = outcome.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.components.playerControl);
+    if (!originalPlayer) {
+      throw new Error("Expected an arcade player.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "apply-shared-catalog-pack",
+            terms: ["reef", "bubble reef"],
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      result.operations.flatMap((operation) =>
+        operation.type === "copy-shared-catalog-asset"
+          ? [operation.catalogEntryId]
+          : [],
+      ),
+    ).toEqual(["air-bubble-01", "jellyfish-hazard-01", "reef-depth-bg-01"]);
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: result.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const changedPlayer = applied.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === originalPlayer.id);
+    expect(changedPlayer?.components.visual).toEqual(
+      originalPlayer.components.visual,
+    );
+    const changedThemeEntities = applied.document.scenes
+      .flatMap((scene) => scene.entities)
+      .filter(
+        (entity) =>
+          entity.components.arcadeObject ||
+          entity.id === "generated-arcade-background",
+      );
+    expect(changedThemeEntities).toHaveLength(3);
+    expect(
+      changedThemeEntities.map((entity) => {
+        const visual = entity.components.visual;
+        return visual?.mode === "asset"
+          ? applied.document.assets.find((asset) => asset.id === visual.assetId)
+              ?.source?.packId
+          : undefined;
+      }),
+    ).toEqual([
+      "bubble-reef-arcade-pack",
+      "bubble-reef-arcade-pack",
+      "bubble-reef-arcade-pack",
+    ]);
+  });
+
   it("adds a shared arcade background when the document has no background entity", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",

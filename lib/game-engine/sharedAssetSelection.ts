@@ -162,7 +162,7 @@ const selectPreferredPack = (
 
     return {
       value: packId,
-      score: [requiredCoverage, optionalCoverage, themeScore],
+      score: [requiredCoverage, themeScore, optionalCoverage],
       stableRank: stableRank(request, "preferred-pack", packIds, packId),
     };
   });
