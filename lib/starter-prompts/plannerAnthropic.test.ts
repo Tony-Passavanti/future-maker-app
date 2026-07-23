@@ -144,6 +144,151 @@ describe("STARTER_PLANNER_TOOL_SCHEMA", () => {
 });
 
 describe("starterAnthropicCapabilityClassifierClient", () => {
+  it.each([
+    { label: "empty content", content: [] },
+    {
+      label: "a whitespace-only text block",
+      content: [{ type: "text", text: "   " }],
+    },
+    {
+      label: "a wrong-name tool call",
+      content: [
+        {
+          type: "tool_use",
+          name: "wrong_classifier_tool",
+          input: {},
+        },
+      ],
+    },
+  ])("returns bounded response-shape diagnostics for $label", async ({ content }) => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ content }), { status: 200 }),
+      ),
+    );
+
+    await expect(
+      starterAnthropicCapabilityClassifierClient({
+        prompt: "Make a small game where a rocket collects stars.",
+        ageBand: "8-10",
+        availableTemplateIds: ["pixi-catch-avoid-arcade"],
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reason: "invalid_classifier_output",
+      diagnostic: {
+        stage: "response_shape",
+        codes: ["invalid_response_shape"],
+        paths: ["classification"],
+      },
+    });
+  });
+
+  it("returns bounded response-shape diagnostics for duplicate classifier tool calls", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_CLASSIFIER_TOOL_NAME,
+                input: {},
+              },
+              {
+                type: "tool_use",
+                name: STARTER_CLASSIFIER_TOOL_NAME,
+                input: {},
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    await expect(
+      starterAnthropicCapabilityClassifierClient({
+        prompt: "Make a small game where a rocket collects stars.",
+        ageBand: "8-10",
+        availableTemplateIds: ["pixi-catch-avoid-arcade"],
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reason: "invalid_classifier_output",
+      diagnostic: {
+        stage: "response_shape",
+        codes: ["invalid_response_shape"],
+        paths: ["classification"],
+      },
+    });
+  });
+
+  it("sends only bounded validation identifiers as classifier repair guidance", async () => {
+    const rawDiagnosticValue = "raw child text must not be returned";
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+        const userContent = JSON.parse(request.messages[0].content);
+
+        expect(userContent.repair_guidance).toEqual({
+          stage: "classification_contract",
+          codes: ["$unknown"],
+          paths: ["requiredCapabilities.$unknown"],
+        });
+        expect(JSON.stringify(userContent.repair_guidance)).not.toContain(
+          rawDiagnosticValue,
+        );
+
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_CLASSIFIER_TOOL_NAME,
+                input: {
+                  supportLevel: "supported_now",
+                  starterFamily: "dodge-collect-arcade",
+                  requiredCapabilities: [
+                    "avoidance",
+                    "bounded-single-scene",
+                    "collection",
+                    "collectible-pickups",
+                    "top-down-movement",
+                  ],
+                  unsupportedCapabilities: [],
+                  recommendedTemplateId: "pixi-dodge-collect-arcade",
+                  normalizedStarterGoal:
+                    "Collect sea gems while avoiding sharks in a submarine.",
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await starterAnthropicCapabilityClassifierClient({
+      prompt:
+        "Make a game where you drive a submarine and try to collect sea gems while avoiding sharks.",
+      ageBand: "8-10",
+      availableTemplateIds: ["pixi-dodge-collect-arcade"],
+      repairGuidance: {
+        stage: "classification_contract",
+        codes: [rawDiagnosticValue],
+        paths: [`requiredCapabilities.${rawDiagnosticValue}`],
+      },
+    });
+  });
+
   it("sends family-specific abstract capabilities in classifier context", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubGlobal(

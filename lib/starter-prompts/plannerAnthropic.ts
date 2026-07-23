@@ -254,6 +254,16 @@ export type StarterPlannerInvalidOutputDiagnostic = {
   paths: string[];
 };
 
+export type StarterClassifierInvalidOutputDiagnostic = {
+  stage:
+    | "response_json"
+    | "response_shape"
+    | "tool_payload"
+    | "classification_contract";
+  codes: string[];
+  paths: string[];
+};
+
 export type StarterPlannerInterpretation = {
   theme: string;
   playerRole: string;
@@ -266,12 +276,17 @@ export type StarterCapabilityClassifierResult =
       kind: "classification";
       classification: StarterCapabilityClassification;
     }
-  | { kind: "decline"; reason: string };
+  | {
+      kind: "decline";
+      reason: string;
+      diagnostic?: StarterClassifierInvalidOutputDiagnostic;
+    };
 
 export type StarterCapabilityClassifierInput = {
   prompt: string;
   ageBand: StarterPromptAgeBand;
   availableTemplateIds: string[];
+  repairGuidance?: StarterClassifierInvalidOutputDiagnostic;
 };
 
 export type StarterCapabilityClassifierClient = (
@@ -302,7 +317,7 @@ export const fakeStarterCapabilityClassifierClient: StarterCapabilityClassifierC
   async (input) => {
     const result = await fakeStarterPlannerClient(input);
     if (result.kind !== "plan") {
-      return result;
+      return { kind: "decline", reason: result.reason };
     }
 
     return {
@@ -553,6 +568,19 @@ export const starterAnthropicCapabilityClassifierClient: StarterCapabilityClassi
               available_starter_families: starterClassifierFamilyContext(
                 input.availableTemplateIds,
               ),
+              ...(input.repairGuidance
+                ? {
+                    repair_guidance: {
+                      stage: input.repairGuidance.stage,
+                      codes: boundedDiagnosticCodes(
+                        input.repairGuidance.codes,
+                      ),
+                      paths: boundedDiagnosticPaths(
+                        input.repairGuidance.paths,
+                      ),
+                    },
+                  }
+                : {}),
             }),
           },
         ],
@@ -579,21 +607,53 @@ export const starterAnthropicCapabilityClassifierClient: StarterCapabilityClassi
     try {
       body = await response.json();
     } catch {
-      return { kind: "decline", reason: "invalid_classifier_output" };
+      return invalidClassifierOutput("response_json", ["invalid_json"]);
     }
 
     if (!isRecord(body) || !Array.isArray(body.content)) {
-      return { kind: "decline", reason: "invalid_classifier_output" };
+      return invalidClassifierOutput("response_shape", [
+        "invalid_response_shape",
+      ]);
     }
 
-    const toolUses = body.content.filter(
+    const allToolUses = body.content.filter(
+      (item) => isRecord(item) && item.type === "tool_use",
+    );
+    const toolUses = allToolUses.filter(
       (item) =>
         isRecord(item) &&
-        item.type === "tool_use" &&
         item.name === STARTER_CLASSIFIER_TOOL_NAME,
     );
-    if (toolUses.length !== 1 || !isRecord(toolUses[0])) {
+    const isTextOnlyDecline =
+      body.content.length > 0 &&
+      body.content.every(
+        (item) =>
+          isRecord(item) &&
+          item.type === "text" &&
+          typeof item.text === "string" &&
+          item.text.trim().length > 0,
+      );
+    if (allToolUses.length === 0 && isTextOnlyDecline) {
       return { kind: "decline", reason: "classifier_declined" };
+    }
+    if (
+      allToolUses.length !== 1 ||
+      toolUses.length !== 1 ||
+      !isRecord(toolUses[0])
+    ) {
+      return invalidClassifierOutput(
+        "response_shape",
+        ["invalid_response_shape"],
+        ["classification"],
+      );
+    }
+
+    if (!isRecord(toolUses[0].input)) {
+      return invalidClassifierOutput(
+        "tool_payload",
+        ["invalid_tool_payload"],
+        ["classification"],
+      );
     }
 
     return classificationFromToolInput(toolUses[0].input, input);
@@ -730,7 +790,11 @@ function classificationFromToolInput(
 ): StarterCapabilityClassifierResult {
   const validation = validateStarterCapabilityClassification(input);
   if (!validation.ok) {
-    return { kind: "decline", reason: "invalid_classifier_output" };
+    return invalidClassifierOutput(
+      "classification_contract",
+      validation.issues.map((issue) => issue.code),
+      validation.issues.map((issue) => issue.path),
+    );
   }
 
   const { classification } = validation;
@@ -738,7 +802,11 @@ function classificationFromToolInput(
     classification.recommendedTemplateId !== null &&
     !request.availableTemplateIds.includes(classification.recommendedTemplateId)
   ) {
-    return { kind: "decline", reason: "invalid_classifier_output" };
+    return invalidClassifierOutput(
+      "classification_contract",
+      ["invalid_recommended_template"],
+      ["recommendedTemplateId"],
+    );
   }
 
   return { kind: "classification", classification };
@@ -1088,6 +1156,22 @@ function invalidPlannerOutput(
   return {
     kind: "decline",
     reason: "invalid_planner_output",
+    diagnostic: {
+      stage,
+      codes: boundedDiagnosticCodes(codes),
+      paths: boundedDiagnosticPaths(paths),
+    },
+  };
+}
+
+function invalidClassifierOutput(
+  stage: StarterClassifierInvalidOutputDiagnostic["stage"],
+  codes: string[] = [],
+  paths: string[] = [],
+): StarterCapabilityClassifierResult {
+  return {
+    kind: "decline",
+    reason: "invalid_classifier_output",
     diagnostic: {
       stage,
       codes: boundedDiagnosticCodes(codes),

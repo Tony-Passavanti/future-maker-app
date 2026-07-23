@@ -80,7 +80,8 @@ arcade game.
       soft-shooter input cannot create an omitted mechanic, while model-authored
       promises remain strict. PR #240 then squash-merged into the integration
       branch at `08018d0`.
-- [ ] (2026-07-23 15:21Z) Slice C2 implementation is locally green. The
+- [x] (2026-07-23 15:32Z) Slice C2 aligned live classifier context with the
+      authoritative capability matrix. The
       classifier request now receives family-specific abstract capabilities
       joined to available templates from the authoritative validation matrix;
       the first local review required a true joined catalog projection,
@@ -90,10 +91,23 @@ arcade game.
       require globally unique family and template IDs. The final focused tests
       pass 24/24, and `npm run verify` passes 65 files / 656 tests, ESLint, and
       TypeScript. The final local review returned no findings and independently
-      reran the focused suite 24/24. Remaining: commit, PR review, and
-      squash-merge.
-- [ ] Implement Slice C3, adding bounded validation guidance to the existing
-      second classifier attempt.
+      reran the focused suite 24/24. PR #241 received the GitHub reviewer `+1`
+      and squash-merged into the integration branch at `279028f`.
+- [ ] (2026-07-23 15:45Z) Slice C3 implementation is locally green. One invalid
+      classifier contract now sends bounded validation identifiers only to the
+      existing consent-authorized second attempt. The first local review found
+      malformed duplicate/wrong-name tool calls were treated as explicit
+      declines; they now produce bounded response-shape diagnostics while true
+      text-only declines remain non-retryable. A fresh review further required
+      malformed tool-free content to differ from genuine non-empty text-only
+      declines; empty and wrong-name shapes now have explicit regressions.
+      A final review caught whitespace-only text as one remaining malformed
+      shape; explicit declines now require trimmed non-empty text. Final focused
+      tests pass 71/71, and `npm run verify` passes 65 files / 662 tests, ESLint,
+      and TypeScript. The final local review returned no findings and
+      independently passed 71/71 focused tests plus diff-check. Remaining:
+      commit, PR review, and squash-merge.
+      Remaining: fresh local review, commit, PR review, and squash-merge.
 - [ ] Implement Slice C4, recording bounded early-gate reasons and completing
       combined documentation and live acceptance.
 - [ ] Update the open integration PR from `feat/llm-interpreted-creation` to
@@ -282,6 +296,47 @@ explicit approval.
   validator now both reject non-unique matrix family or template IDs, and the
   invariant test asserts uniqueness directly over the authoritative matrix.
 
+- Observation: The classifier retry already made two calls, but the second was
+  indistinguishable from the first.
+  Evidence: C3's first action run had 65 passing focused tests and one exact
+  failure: the second classifier request contained the ordinary prompt and
+  catalog context but no `repair_guidance`. After carrying the first validation
+  diagnostic, the same focused action and adapter suites pass 66/66.
+
+- Observation: The first full C3 run exposed a fake-adapter-only diagnostic type
+  mismatch after tests and lint passed.
+  Evidence: TypeScript rejected forwarding the broader planner diagnostic union
+  from `fakeStarterPlannerClient` through the classifier result. Returning only
+  the fake decline reason preserves prior semantics; the complete rerun then
+  passed 65 files / 657 tests, ESLint, and TypeScript.
+
+- Observation: Matching-tool cardinality alone did not distinguish a deliberate
+  text decline from malformed tool output.
+  Evidence: the first C3 local reviewer found duplicate or wrong-name tool calls
+  returned `classifier_declined`, so they could not receive corrective guidance.
+  The adapter now treats zero tool calls as an explicit decline but any non-one
+  or wrong-name tool-call shape as bounded `response_shape` invalid output.
+  Adapter and action regressions prove the second request receives only stage,
+  code, and path identifiers. The post-finding full rerun passed 65 files / 659
+  tests, ESLint, and TypeScript before the subsequent tool-free distinction was
+  added.
+
+- Observation: Absence of a tool call is only an explicit decline when the
+  response is genuinely non-empty text-only content.
+  Evidence: the fresh C3 review found empty or malformed tool-free content still
+  took the non-retryable decline path. The tightened parser accepts only
+  well-formed text blocks as an explicit decline; empty content, malformed
+  blocks, duplicate calls, and wrong-name calls now yield bounded
+  `response_shape` diagnostics. Focused tests pass 70/70 and the full gate passes
+  65 files / 661 tests, ESLint, and TypeScript.
+
+- Observation: A text block must contain meaningful non-whitespace text to count
+  as an explicit classifier decline.
+  Evidence: the final C3 reviewer identified that `text: "   "` still bypassed
+  repair. The parser now requires trimmed non-empty text, the parameterized
+  malformed-content regression includes whitespace-only text, focused tests pass
+  71/71, and the full gate passes 65 files / 662 tests, ESLint, and TypeScript.
+
 ## Decision Log
 
 - Decision: Treat the exact submarine prompt as a supported collection-and-
@@ -382,7 +437,19 @@ also fixed. The final focused result is 24/24, and `npm run verify` passes 65
 files / 656 tests, ESLint, and TypeScript. The final local review returned no
 findings and independently reran the focused suite 24/24.
 
-Initiative completion still requires C2-C4, full verification for every
+C2 is now merged through PR #241 at `279028f`. C3's behavioral red showed an
+invalid family/capability combination triggering the existing second call with
+no corrective metadata. The final focused green is 71/71: the first invalid result
+now exposes a bounded stage/code/path diagnostic, the action forwards it only
+after the existing fresh consent check, and the adapter re-sanitizes it before
+the second request. The first local review's malformed-tool-call finding is
+fixed with text-decline versus invalid-shape separation and action/adapter
+coverage. The follow-up malformed tool-free distinction is also covered.
+`npm run verify` passes 65 files / 662 tests, ESLint, and TypeScript. Final local
+review returned no findings and independently passed 71/71 focused tests plus
+diff-check.
+
+Initiative completion still requires C3-C4, full verification for every
 remaining slice, ten consecutive successful local submissions, and one verified
 created project.
 
