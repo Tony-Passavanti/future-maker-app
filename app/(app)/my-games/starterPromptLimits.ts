@@ -1,0 +1,1 @@
+export const STARTER_PROMPT_MAX_LENGTH = 500;

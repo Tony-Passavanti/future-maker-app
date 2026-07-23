@@ -10,11 +10,13 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { createV1ProjectFromStarter } from "./actions";
 import type { CreateStarterProjectState } from "./starterActionState";
+import { STARTER_PROMPT_MAX_LENGTH } from "./starterPromptLimits";
 
 const initialStarterProjectState: CreateStarterProjectState = {
   status: "idle",
   message: null,
   classification: null,
+  plan: null,
   submissionId: 0,
 };
 
@@ -41,12 +43,20 @@ export function NewGameStarterModal() {
 }
 
 function StarterDialog({ onClose }: { onClose: () => void }) {
-  const [gameName, setGameName] = useState("");
   const [starterPrompt, setStarterPrompt] = useState("");
+  const [dismissedPlanSubmissionId, setDismissedPlanSubmissionId] = useState<
+    number | null
+  >(null);
   const [state, formAction, isPending] = useActionState(
     createV1ProjectFromStarter,
     initialStarterProjectState,
   );
+  const activePlan =
+    state.status === "plan_ready" &&
+    state.plan !== null &&
+    state.submissionId !== dismissedPlanSubmissionId
+      ? state.plan
+      : null;
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -83,7 +93,7 @@ function StarterDialog({ onClose }: { onClose: () => void }) {
               </h2>
             </div>
             <p id="new-game-starter-description" className="sr-only">
-              Enter a game name and starter prompt.
+              Enter a starter idea and review the plan before creating a game.
             </p>
           </div>
           <Button
@@ -103,33 +113,32 @@ function StarterDialog({ onClose }: { onClose: () => void }) {
           className="flex flex-col overflow-y-auto p-4 sm:p-5"
         >
           <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="starter-game-name">Game name</Label>
-              <Input
-                id="starter-game-name"
-                name="gameName"
-                value={gameName}
-                onChange={(event) => setGameName(event.target.value)}
-                disabled={isPending}
-                required
-                maxLength={60}
+            {activePlan ? (
+              <PlanCard
+                key={activePlan.token}
+                isPending={isPending}
+                onChangeIdea={() =>
+                  setDismissedPlanSubmissionId(state.submissionId)
+                }
+                plan={activePlan}
               />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="starter-prompt">Starter prompt</Label>
-              <Textarea
-                id="starter-prompt"
-                name="starterPrompt"
-                value={starterPrompt}
-                onChange={(event) => setStarterPrompt(event.target.value)}
-                disabled={isPending}
-                required
-                rows={4}
-                className="min-h-28"
-                placeholder="a fairy adventure where i save a lost teddy"
-              />
-            </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="starter-prompt">Starter idea</Label>
+                <Textarea
+                  id="starter-prompt"
+                  name="starterPrompt"
+                  value={starterPrompt}
+                  onChange={(event) => setStarterPrompt(event.target.value)}
+                  disabled={isPending}
+                  required
+                  maxLength={STARTER_PROMPT_MAX_LENGTH}
+                  rows={4}
+                  className="min-h-28"
+                  placeholder="a fairy adventure where i save a lost teddy"
+                />
+              </div>
+            )}
 
             {state.message ? (
               <p
@@ -140,10 +149,23 @@ function StarterDialog({ onClose }: { onClose: () => void }) {
               </p>
             ) : null}
 
-            {state.classification ? (
+            {!activePlan && state.classification ? (
               <ClassificationResult classification={state.classification} />
             ) : null}
           </div>
+
+          <input
+            type="hidden"
+            name="starterAction"
+            value={activePlan ? "confirm" : "classify"}
+          />
+          {activePlan ? (
+            <input
+              type="hidden"
+              name="starterPlanToken"
+              value={activePlan.token}
+            />
+          ) : null}
 
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
@@ -155,12 +177,76 @@ function StarterDialog({ onClose }: { onClose: () => void }) {
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Creating" : "Create game"}
+              {activePlan
+                ? isPending
+                  ? "Making"
+                  : "Make it!"
+                : isPending
+                  ? "Thinking"
+                  : "See plan"}
             </Button>
           </div>
         </form>
       </div>
     </div>
+  );
+}
+
+function PlanCard({
+  isPending,
+  onChangeIdea,
+  plan,
+}: {
+  isPending: boolean;
+  onChangeIdea: () => void;
+  plan: NonNullable<CreateStarterProjectState["plan"]>;
+}) {
+  const [gameName, setGameName] = useState(plan.recommendedGameName);
+
+  return (
+    <section
+      aria-live="polite"
+      className="border-border bg-muted/30 rounded-lg border p-4"
+    >
+      <div className="flex flex-col gap-3">
+        <div className="space-y-1">
+          <h3 className="font-heading text-base font-semibold tracking-normal">
+            Here&apos;s the plan
+          </h3>
+          {plan.origin === "ai" ? (
+            <p className="text-muted-foreground text-xs font-medium tracking-normal uppercase">
+              AI interpretation
+            </p>
+          ) : null}
+          <p className="text-muted-foreground text-sm">
+            {plan.childFacingSummary}
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="starter-game-name">Game name</Label>
+          <Input
+            id="starter-game-name"
+            name="gameName"
+            value={gameName}
+            onChange={(event) => setGameName(event.target.value)}
+            disabled={isPending}
+            required
+            maxLength={60}
+          />
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onChangeIdea}
+          disabled={isPending}
+          className="self-start"
+        >
+          Change my idea
+        </Button>
+      </div>
+    </section>
   );
 }
 

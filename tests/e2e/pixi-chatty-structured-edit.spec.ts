@@ -118,11 +118,12 @@ test("Chatty makes the Pixi character move faster", async ({ page }) => {
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Teddy Rescue");
   await dialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill("a fairy adventure where i save a lost teddy bear");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Teddy Rescue");
+  await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const sessionMarker = page.getByTestId("editor-session-id");
   await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
@@ -165,11 +166,12 @@ test("Chatty changes arcade lives for a Pixi catch/avoid game", async ({
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Star Catcher");
   await dialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill("catch falling stars and avoid rocks");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
@@ -224,11 +226,12 @@ test("Chatty changes arcade timer for a Pixi catch/avoid game", async ({
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Timed Star Catcher");
   await dialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill("catch falling stars and avoid rocks");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Timed Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
@@ -294,11 +297,12 @@ test("Chatty changes arcade difficulty for a Pixi catch/avoid game", async ({
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Hard Star Catcher");
   await dialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill("catch falling stars and avoid rocks");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Hard Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
@@ -358,11 +362,12 @@ test("Chatty adds an arcade checkpoint for a Pixi catch/avoid game", async ({
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Checkpoint Star Catcher");
   await dialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill("catch falling stars and avoid rocks");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Checkpoint Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
@@ -427,11 +432,12 @@ test("Chatty adds a key-door quest for a Pixi story game", async ({ page }) => {
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Dragon Fire");
   await dialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill("make a story game about a dragon who lost its fire");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Dragon Fire");
+  await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
@@ -511,11 +517,12 @@ test("Chatty places a shared catalog decoration for a Pixi story game", async ({
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Mushroom Grove");
   await dialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill("a fairy adventure where i save a lost teddy bear");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Mushroom Grove");
+  await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
@@ -588,11 +595,12 @@ test("Chatty swaps the player avatar to a shared catalog character for a Pixi st
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Avatar Grove");
   await dialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill("a fairy adventure where i save a lost teddy bear");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Avatar Grove");
+  await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 
@@ -679,13 +687,14 @@ test("Chatty adds bounded guide support text for a key-door game", async ({
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Garden Key");
   await dialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill(
       "make a fairy quest where I find a silver key and open the garden gate",
     );
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Garden Key");
+  await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
   const projectId = page.url().split("/").at(-1)!;
 

@@ -50,6 +50,7 @@ async function loadCurrentGameDocument(projectId: string) {
     .single();
 
   return version?.document as {
+    title?: string;
     metadata?: { template?: string };
     assets?: Array<{
       id?: string;
@@ -66,11 +67,17 @@ async function loadCurrentGameDocument(projectId: string) {
     };
     scenes?: Array<{
       id?: string;
+      name?: string;
+      themeId?: string;
+      world?: {
+        backgroundColor?: string;
+      };
       terrain?: {
         rows?: string[];
       };
       entities?: Array<{
         id?: string;
+        name?: string;
         kind?: string;
         components?: {
           interaction?: { action?: string; prompt?: string };
@@ -88,84 +95,7 @@ async function loadCurrentGameDocument(projectId: string) {
   };
 }
 
-test("New Game modal classifies retry prompts and creates supported starter games", async ({
-  page,
-}) => {
-  const email = `e4-${randomUUID()}@fms.local`;
-  await signUpAndOnboard(page, email);
-
-  await page.goto("/my-games");
-  await expect(page.getByText("Ready to make your first game?")).toBeVisible();
-
-  await page.getByRole("button", { name: /new game/i }).click();
-  const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await expect(dialog).toBeVisible();
-
-  await dialog.getByLabel(/game name/i).fill("Teddy Rescue");
-  await dialog
-    .getByLabel(/starter prompt/i)
-    .fill("make a bunny jump over puddles and get stars");
-  await dialog.getByRole("button", { name: /create game/i }).click();
-
-  await expect(
-    dialog.getByText("deferred_with_substitute", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    dialog.getByText("platformer-obstacle", { exact: true }),
-  ).toBeVisible();
-  await expect(page).toHaveURL(/\/my-games$/);
-
-  await dialog
-    .getByLabel(/starter prompt/i)
-    .fill("a fairy adventure where i save a lost teddy bear");
-  await dialog.getByRole("button", { name: /create game/i }).click();
-
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
-    timeout: createGameRedirectTimeoutMs,
-  });
-  await page.goto("/my-games");
-  await expect(
-    page.locator("[data-slot='card-title']").getByText("Teddy Rescue"),
-  ).toBeVisible();
-});
-
-test("New Game modal creates named V1 projects", async ({ page }) => {
-  const email = `e4-multi-${randomUUID()}@fms.local`;
-  await signUpAndOnboard(page, email);
-
-  await page.goto("/my-games");
-  await page.getByRole("button", { name: /new game/i }).click();
-  let dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Teddy Rescue 1");
-  await dialog
-    .getByLabel(/starter prompt/i)
-    .fill("a fairy adventure where i save a lost teddy bear");
-  await dialog.getByRole("button", { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
-    timeout: createGameRedirectTimeoutMs,
-  });
-
-  await page.goto("/my-games");
-  await page.getByRole("button", { name: /new game/i }).click();
-  dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Teddy Rescue 2");
-  await dialog
-    .getByLabel(/starter prompt/i)
-    .fill("a fairy adventure where i save a lost teddy bear");
-  await dialog.getByRole("button", { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
-    timeout: createGameRedirectTimeoutMs,
-  });
-
-  await page.goto("/my-games");
-  await expect(
-    page.locator("[data-slot='card-title']").getByText("Teddy Rescue 1"),
-  ).toBeVisible();
-  await expect(
-    page.locator("[data-slot='card-title']").getByText("Teddy Rescue 2"),
-  ).toBeVisible();
-
-  // Sanity-check both rows exist server-side.
+async function loadProjectsForEmail(email: string) {
   const admin = adminClient();
   const { data: account } = await admin
     .from("accounts")
@@ -187,10 +117,198 @@ test("New Game modal creates named V1 projects", async ({ page }) => {
     .select("id, name, genre, template_id")
     .eq("pseudonym_id", pseudo!.pseudonym_id)
     .order("name");
+
+  return rows ?? [];
+}
+
+async function createStarterGameFromModal(
+  dialog: import("@playwright/test").Locator,
+  {
+    gameName,
+    prompt,
+  }: {
+    gameName: string;
+    prompt: string;
+  },
+) {
+  await dialog.getByLabel(/starter idea/i).fill(prompt);
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await expect(
+    dialog.getByRole("heading", { name: /here.s the plan/i }),
+  ).toBeVisible();
+  await dialog.getByLabel(/game name/i).fill(gameName);
+  await dialog.getByRole("button", { name: /make it/i }).click();
+}
+
+test("New Game modal shows a plan card before creating supported starter games", async ({
+  page,
+}) => {
+  const email = `e4-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await expect(page.getByText("Ready to make your first game?")).toBeVisible();
+
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await expect(dialog).toBeVisible();
+
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+
+  await expect(
+    dialog.getByRole("heading", { name: /here.s the plan/i }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "I can make this as a small arcade game with score, lives, and retry.",
+    ),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/my-games$/);
+  await expect.poll(async () => loadProjectsForEmail(email)).toEqual([]);
+
+  const gameName = dialog.getByLabel(/game name/i);
+  await expect(gameName).toBeVisible();
+  await expect(gameName).toHaveValue("Star Catcher Arcade");
+  await gameName.fill("Star Dash");
+  await dialog.getByRole("button", { name: /change my idea/i }).click();
+  await expect(dialog.getByLabel(/starter idea/i)).toHaveValue(
+    "catch falling stars and avoid rocks",
+  );
+  await expect.poll(async () => loadProjectsForEmail(email)).toEqual([]);
+
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Star Dash");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
+  await page.goto("/my-games");
+  await expect(
+    page.locator("[data-slot='card-title']").getByText("Star Dash"),
+  ).toBeVisible();
+});
+
+test("New Game modal creates a fake-planner interpreted starter game", async ({
+  page,
+}) => {
+  const email = `e4-ai-planner-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await expect(dialog).toBeVisible();
+
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("a game where a robot dog rescues lost socks in a laundry castle");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+
+  await expect(dialog.getByText("AI interpretation")).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "I can make this as a small top-down rescue adventure in a laundry castle.",
+    ),
+  ).toBeVisible();
+  await expect(dialog.getByLabel(/game name/i)).toHaveValue(
+    "Laundry Castle Rescue",
+  );
+  await expect.poll(async () => loadProjectsForEmail(email)).toEqual([]);
+
+  await dialog.getByLabel(/game name/i).fill("Sock Rescue");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
+  const projectId = page.url().split("/").at(-1)!;
+  await page.goto("/my-games");
+  await expect(
+    page.locator("[data-slot='card-title']").getByText("Sock Rescue"),
+  ).toBeVisible();
+
+  const document = await loadCurrentGameDocument(projectId);
+  expect(document).toEqual(
+    expect.objectContaining({
+      title: "Sock Rescue",
+      metadata: expect.objectContaining({
+        template: "pixi-top-down-adventure",
+      }),
+    }),
+  );
+  expect(document.scenes?.[0]).toEqual(
+    expect.objectContaining({
+      name: "Laundry Castle",
+      themeId: "laundry-castle",
+      world: expect.objectContaining({
+        backgroundColor: "#efe7ff",
+      }),
+    }),
+  );
+  expect(document.inventory?.items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: "quest-token", name: "Lost Socks" }),
+    ]),
+  );
+  expect(document.scenes?.[0]?.entities).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: "player", name: "Robot Dog" }),
+      expect.objectContaining({ id: "helper-npc", name: "Laundry Helper" }),
+      expect.objectContaining({ id: "quest-item", name: "Lost Socks" }),
+    ]),
+  );
+});
+
+test("New Game modal creates named V1 projects", async ({ page }) => {
+  const email = `e4-multi-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  let dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await createStarterGameFromModal(dialog, {
+    gameName: "Teddy Rescue 1",
+    prompt: "a fairy adventure where i save a lost teddy bear",
+  });
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await createStarterGameFromModal(dialog, {
+    gameName: "Teddy Rescue 2",
+    prompt: "a fairy adventure where i save a lost teddy bear",
+  });
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
+
+  await page.goto("/my-games");
+  await expect(
+    page.locator("[data-slot='card-title']").getByText("Teddy Rescue 1"),
+  ).toBeVisible();
+  await expect(
+    page.locator("[data-slot='card-title']").getByText("Teddy Rescue 2"),
+  ).toBeVisible();
+
+  const rows = await loadProjectsForEmail(email);
+  const admin = adminClient();
   const { data: documents } = await admin
     .from("game_documents")
     .select("project_id, current_version_id")
-    .in("project_id", rows?.map((row) => row.id) ?? []);
+    .in(
+      "project_id",
+      rows.map((row) => row.id),
+    );
   expect(rows).toEqual([
     {
       id: expect.any(String),
@@ -220,13 +338,11 @@ test("New Game modal creates a bounded Pixi customization starter game", async (
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Mushroom Makeover");
-  await dialog
-    .getByLabel(/starter prompt/i)
-    .fill(
+  await createStarterGameFromModal(dialog, {
+    gameName: "Mushroom Makeover",
+    prompt:
       "make a forest room where I decorate with mushrooms and choose a girl avatar",
-    );
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  });
 
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
     timeout: createGameRedirectTimeoutMs,
@@ -300,11 +416,10 @@ test("New Game modal creates a Pixi arcade catch/avoid starter game", async ({
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Star Catcher");
-  await dialog
-    .getByLabel(/starter prompt/i)
-    .fill("catch falling stars and avoid rocks");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await createStarterGameFromModal(dialog, {
+    gameName: "Star Catcher",
+    prompt: "catch falling stars and avoid rocks",
+  });
 
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
     timeout: createGameRedirectTimeoutMs,
@@ -353,13 +468,11 @@ test("New Game modal creates a Pixi soft-shooter arcade starter game", async ({
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Bubble Patrol");
-  await dialog
-    .getByLabel(/starter prompt/i)
-    .fill(
+  await createStarterGameFromModal(dialog, {
+    gameName: "Bubble Patrol",
+    prompt:
       "make a space ship game where i shoot bubbles at asteroids and save moons",
-    );
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  });
 
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
     timeout: createGameRedirectTimeoutMs,
@@ -428,21 +541,17 @@ test("New Game modal creates a Pixi maze-dot arcade starter game", async ({
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Tiny Dot Reef");
-  await dialog
-    .getByLabel(/starter prompt/i)
-    .fill("make a game where a fish swims and eats tiny dots");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await createStarterGameFromModal(dialog, {
+    gameName: "Tiny Dot Reef",
+    prompt: "make a game where a fish swims and eats tiny dots",
+  });
 
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
     timeout: createGameRedirectTimeoutMs,
   });
   const projectId = page.url().split("/").at(-1)!;
   const previewHost = page.getByTestId("game-engine-canvas-host");
-  await expect(previewHost).toHaveAttribute(
-    "data-scene-id",
-    "maze-dot-field",
-  );
+  await expect(previewHost).toHaveAttribute("data-scene-id", "maze-dot-field");
   await expect(previewHost).toHaveAttribute("data-camera-x", "0");
   await expect(previewHost).toHaveAttribute("data-camera-y", "0");
   await expect(previewHost).toHaveAttribute("data-viewport-width", "640");
@@ -510,11 +619,10 @@ test("New Game modal creates a Pixi key-door story puzzle starter game", async (
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Garden Key");
-  await dialog
-    .getByLabel(/starter prompt/i)
-    .fill("make a game where I find a key to unlock a door");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await createStarterGameFromModal(dialog, {
+    gameName: "Garden Key",
+    prompt: "make a game where I find a key to unlock a door",
+  });
 
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
     timeout: createGameRedirectTimeoutMs,

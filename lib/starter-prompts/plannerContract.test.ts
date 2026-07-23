@@ -274,6 +274,19 @@ describe("starter prompt planner contract", () => {
     expectIssueCodes(plan, ["unsupported-supported-now-capability"]);
   });
 
+  it("rejects supported-now plans with capabilities outside the selected template", () => {
+    const plan = {
+      ...buildFixtureStarterPromptPlan(STARTER_PROMPT_FIXTURES[6]),
+      templateId: "pixi-top-down-adventure",
+      capabilityIds: [
+        ...STARTER_PROMPT_FIXTURES[6].expectedCapabilityIds,
+        "arcade-catch-avoid-loop",
+      ],
+    };
+
+    expectIssueCodes(plan, ["template-capability-mismatch"]);
+  });
+
   it("rejects supported-now plans that require parent or policy design", () => {
     const plan = {
       ...buildFixtureStarterPromptPlan(STARTER_PROMPT_FIXTURES[6]),
