@@ -30,6 +30,15 @@ Adventure starters can also draw compatible players, NPCs, collectibles, props,
 and terrain palettes from the accepted adventure packs without changing their
 bounded gameplay.
 
+The warehouse, catalog, pack, reuse, and provenance concepts are internal
+implementation details. The child-facing creation flow must not announce or
+hint that a visual came from pre-generated art. It should present the result as
+the child's game, shaped from the child's prompt through its theme, objective,
+names, palette, difficulty, layout, and coherent visual combination. This does
+not permit a false claim that an individual reused image was freshly drawn or
+generated. Child-facing copy should describe what was made or changed without
+describing where the underlying visual file came from.
+
 The feature is observable by creating multiple supported games with distinct
 themes, inspecting their `GameDocument.assets` manifests for
 `source.type = "shared-warehouse"`, playing them without asset-load warnings,
@@ -44,6 +53,49 @@ public or commercial launch of generated factory art. That rollout remains
 blocked until `docs/Planning/asset-factory/imagine-gen-license.md` records an
 approved rights decision.
 
+## Child-facing Custom Creation Contract
+
+The following rules are product requirements, not optional copy polish:
+
+- New Game plan cards, progress messages, success replies, editor summaries,
+  Chatty replies, image dialogs, History summaries, and help text must not use
+  internal provenance terms such as `asset catalog`, `shared asset`,
+  `warehouse`, `asset pack`, `pre-generated`, `stock art`, `reused asset`,
+  `existing asset`, or `art library`.
+- A child may see concrete game language such as "I made a sky-catching game
+  with a Sun Sail catcher" or "I changed the bad objects to storm puffs."
+  This is truthful because the system created or changed the game composition.
+- The app must not say "I drew," "I generated," "brand-new art," "unique
+  image," or "made just for you" for a visual selected from the warehouse.
+  Those claims are reserved for the existing approved image-generation flow
+  when they accurately describe what happened.
+- A warehouse miss should be phrased as a current customization limit, for
+  example "I can't make that visual change yet. Want to try a different look?"
+  If the product offers image generation, that is a separate explicit action;
+  the reply must not explain that the internal library lacked a match.
+- Internal logs, tests, source metadata, admin diagnostics, and developer docs
+  should continue to record `shared-warehouse`, catalog IDs, pack IDs, and
+  license provenance. Concealing implementation detail from the child must not
+  weaken auditability or rights review.
+- Custom feeling comes from prompt-grounded composition rather than claiming
+  exclusive art. Selection should use the prompt's theme, player role,
+  requested objects, and environment; starter construction should also apply
+  the prompt's bounded labels, objective, palette, age-fit difficulty, and
+  layout choices. When a pack contains multiple compatible candidates for a
+  role, the stable prompt-derived selector should choose among them rather than
+  always using the first registered item.
+- No child-facing asset picker, catalog badge, provenance tooltip, or "found in
+  our collection" offer is added by this initiative. Chatty remains the game
+  customization surface.
+- Limited coverage must degrade privately. The child sees the best coherent
+  supported game or a normal customization limit; internal tooling records the
+  missing role/theme combination so a future asset-factory run can improve
+  coverage.
+
+If future approved license terms require child-visible attribution, stop before
+rollout and reconcile that legal requirement with this product contract. Do
+not hide legally required attribution.
+
 ## Progress
 
 - [x] (2026-07-23 18:00Z) Started a clean planning worktree and branch from
@@ -56,6 +108,9 @@ approved rights decision.
 - [x] (2026-07-23 18:22Z) Authored this initial implementation plan.
 - [x] (2026-07-23 18:24Z) Self-reviewed the documentation-only change against
   repository workflow, TDD, licensing, and ExecPlan requirements.
+- [x] (2026-07-23 18:30Z) Revised the plan so warehouse reuse remains invisible
+  in child-facing creation and editing copy without making false fresh-image
+  claims.
 - [ ] S1: Make accepted factory manifests the canonical runtime projection.
 - [ ] S2: Add deterministic, pack-aware shared asset selection.
 - [ ] S3: Use selected shared core visuals in arcade starter generation.
@@ -197,7 +252,10 @@ shared-risk integration files.
   Target base and PR base: `feat/shared-asset-ai-integration`.
   Suggested branch: `test/shared-asset-ai-integration`.
   Owns: focused E2E specs, integration fixes found by those specs,
-  `docs/product/working-features.md`, and updates to this ExecPlan.
+  `scripts/asset-factory/report-runtime-coverage.mjs`,
+  `docs/Planning/asset-factory/runtime-coverage-gaps.json`, the related schema
+  and workflow documentation, `docs/product/working-features.md`, and updates
+  to this ExecPlan.
   Avoids: unrelated product work, dependency changes unless a failing test
   proves one is necessary, and all production infrastructure.
   Shared-risk locks: `docs/product/working-features.md` and cross-slice
@@ -277,6 +335,12 @@ must not be edited outside their assigned serialized slice.
   the current starter plan already supplies structured theme/role/requested
   asset terms.
 
+- Observation: the existing semantic cache plan proposes child-facing copy
+  such as "I found this in our art collection" and a catalog-offer card.
+  Evidence: its Purpose and S4 sections explicitly expose catalog discovery.
+  That presentation conflicts with the Custom Creation Contract in this plan
+  and must be revised before the semantic cache plan is implemented.
+
 ## Decision Log
 
 - Decision: use a trusted deterministic selector between AI interpretation and
@@ -348,6 +412,37 @@ must not be edited outside their assigned serialized slice.
   public/commercial use is enabled.
   Date/Author: 2026-07-23 / Codex.
 
+- Decision: keep warehouse provenance out of every child-facing surface while
+  retaining it in documents, logs, admin diagnostics, and developer tooling.
+  Rationale: the product experience should feel like the child's prompt became
+  a custom game, while internal provenance remains necessary for safety,
+  debugging, licensing, and future catalog migration.
+  Date/Author: 2026-07-23 / Tony and Codex.
+
+- Decision: describe composition truthfully instead of claiming fresh or
+  exclusive image generation.
+  Rationale: "I made your sky-catching game" accurately describes assembling
+  and configuring the game. "I drew unique art just for you" would be false
+  when the selected image already existed.
+  Date/Author: 2026-07-23 / Tony and Codex.
+
+- Decision: make prompt-grounded variation part of selection acceptance.
+  Rationale: hiding provenance alone is insufficient if every prompt visibly
+  receives the same default set. Pack choice and same-role candidate choice
+  should respond to theme, requested objects, environment, player role, and a
+  stable prompt-derived seed, while labels, palette, objective, difficulty,
+  and layout continue to personalize the complete game.
+  Date/Author: 2026-07-23 / Tony and Codex.
+
+- Decision: create a fixture-based warehouse coverage report for future asset
+  runs without storing raw child prompts.
+  Rationale: the library must grow where supported game ideas actually lack
+  compatible roles or themes, but warehouse planning does not need private
+  prompt text or user identity. Existing curated starter fixtures and bounded
+  selector terms can identify the initial gaps safely. Production usage
+  telemetry, if desired later, requires its own consent/privacy slice.
+  Date/Author: 2026-07-23 / Tony and Codex.
+
 ## Outcomes & Retrospective
 
 Planning outcome as of 2026-07-23: the needed work is not a new asset warehouse.
@@ -355,6 +450,10 @@ The warehouse and manifest-copy primitives already exist. The initiative should
 standardize how accepted manifests enter that warehouse, introduce one trusted
 selection layer, call it from starter generation and Chatty, and add document
 bindings for the arcade presentation roles that are currently catalog-only.
+The child-facing requirement adds a second success criterion: none of those
+internal mechanics should appear in creation or editing copy. The visible
+result must be presented as one prompt-shaped game, not as a catalog assembly
+or stock-art selection workflow.
 
 No runtime behavior has changed yet. Update this section after every milestone
 with the actual asset coverage gained, test evidence, any roles deliberately
@@ -491,6 +590,9 @@ The selector must perform these steps:
    intent, age band, and sorted candidate IDs. The same validated plan must
    produce the same selection across retries, while generic but different
    prompts can distribute across equally suitable packs.
+   Apply the same stable ranking within a selected pack when it has multiple
+   compatible collectibles, hazards, effects, or icons; do not always choose
+   the first registered entry.
 6. Fill a missing optional slot with nothing. Fill a missing required slot from
    an individually compatible entry. If none exists, return a structured miss
    so the caller can retain its current known-good fallback.
@@ -573,6 +675,19 @@ add a background entity using the same full-scene shape already proven in
 `lib/chatty/arcadeImageAssets.ts`. Extract a pure background application helper
 if that avoids duplicating the shape.
 
+Preserve and apply the rest of the existing prompt customizations so the visual
+selection is only one part of a prompt-shaped result. The created document's
+title, objective, scene/entity names, palette, age-fit difficulty, spawner
+settings, and safe layout variation must continue to come from the validated
+plan or trusted template rules. When a pack offers two compatible good or bad
+objects, use S2's prompt-derived stable ranking to choose the closer one.
+
+Audit every child-facing New Game string touched by this path. Plan-card and
+creation-success copy may describe the theme and concrete game objects, but
+must not mention the catalog, warehouse, pack, reuse, stock art, or asset
+selection. Do not add a badge or disclosure to the plan card. Internal test
+assertions may inspect pack IDs and provenance.
+
 Retain the current fixed asset helpers as fallback selections. A selector miss
 must still create a valid playable game. Applying labels after asset choice must
 not change gameplay role: the catch/collect object remains positive and the
@@ -592,6 +707,10 @@ Test level: unit, followed by existing E2E regression.
 First failing test:
 `lib/starter-prompts/starterGeneration.test.ts` —
 `"uses a matching shared warehouse pack for a sky catch/avoid starter"`.
+
+Add a second child-copy regression in the closest existing New Game action or
+component test:
+`"keeps shared visual provenance out of the starter plan card"`.
 
 Why it fails now: catch/avoid and dodge/collect builder helpers hardcode their
 player, collectible, and hazard IDs.
@@ -638,6 +757,14 @@ normal friendly unsupported/validation response and leave the document
 unchanged. It may offer the existing generated-image flow separately, but must
 not call image generation automatically.
 
+The model schema and server may retain internal operation names containing
+`catalog` or `shared`, but the reply rendered to the child must not. Replies
+should name the visible result, for example "I changed the good objects to glow
+gems" or "I gave your game a crystal-cave look." A miss should describe a
+current customization limit without saying that no library or catalog match
+was found. Sanitized logging summaries may retain catalog IDs because they are
+not child-facing.
+
 Behavior: Chatty can persist one compatible shared-warehouse visual change
 without generating a new image.
 
@@ -649,6 +776,9 @@ Test level: unit and focused integration.
 First failing test:
 `lib/game-engine/domainOperations.test.ts` —
 `"replaces an arcade collectible with a compatible shared warehouse asset"`.
+
+Add a child-copy regression in `lib/chatty/pixiAnthropic.test.ts`:
+`"describes a shared visual change without exposing catalog provenance"`.
 
 Why it fails now: shared-catalog domain operations are hardcoded to top-down
 props and player characters, and the model schema has no arcade shared-asset
@@ -787,6 +917,24 @@ external model access. At minimum prove:
   generated asset, a missing manifest asset, an incompatible style, or a
   nonaccepted factory entry;
 - all visible images load without browser warnings.
+- New Game, Chatty, History, editor summaries, and approval surfaces do not
+  display `catalog`, `warehouse`, `shared asset`, `asset pack`, `pre-generated`,
+  `stock art`, `reused asset`, `existing asset`, `art library`, or "found in
+  our collection" for the warehouse-backed path;
+- warehouse-backed replies do not falsely claim that an individual image was
+  drawn, generated, brand new, unique, or made just for the child;
+- child-facing summaries name the requested theme or visible game objects so
+  the result reads as a prompt-shaped game rather than a generic template.
+
+Run the selector across the repository's curated supported starter fixtures and
+write `docs/Planning/asset-factory/runtime-coverage-gaps.json`. The report must
+contain only bounded fields such as style contract, required role, sanitized
+theme tags, whether fallback was used, and a recommended future pack target.
+It must not contain raw child prompts, project IDs, account/profile IDs,
+session IDs, names, or model response text. Update
+`docs/Planning/asset-factory/catalog-schema.md` and `workflow.md` so the next
+asset-factory Game Brief Generator reads this report alongside the most recent
+batch's `warehouse-gaps.json`.
 
 Update `docs/product/working-features.md` with the actual shipped coverage,
 examples, fallback behavior, tests, and internal-prototype licensing boundary.
@@ -805,6 +953,10 @@ Test level: Playwright plus focused unit/integration regression.
 First failing test:
 `tests/e2e/new-game.spec.ts` —
 `"creates and edits an arcade game with one coherent shared warehouse pack"`.
+
+Add the visible-language E2E regression:
+`tests/e2e/new-game.spec.ts` —
+`"presents warehouse-backed creation as one custom game without exposing provenance"`.
 
 Why it fails now: starter documents use fixed visual IDs and Chatty lacks the
 bounded shared-arcade operations needed for the edit half of the journey.
@@ -854,6 +1006,8 @@ Focused commands by milestone:
 
     npx playwright test tests/e2e/new-game.spec.ts tests/e2e/pixi-starter-assets.spec.ts
 
+    node scripts/asset-factory/report-runtime-coverage.mjs --check
+
 Before every slice PR:
 
     npm run lint
@@ -899,21 +1053,33 @@ The initiative is accepted only when all of these statements are true:
     valid and playable.
 12. New Game, Chatty edit, save, reload, restore/history, full-screen play, and
     asset loading pass their focused tests.
-13. Lint and typecheck pass, and full test results or the precise local
+13. No child-facing creation, editing, History, help, or approval surface
+    exposes catalog/warehouse/reuse provenance for a selected visual.
+14. Child-facing copy describes the concrete game result without claiming that
+    a reused image was freshly drawn, newly generated, unique, or exclusive.
+15. Two prompts with materially different supported themes can select different
+    compatible visual combinations, while repeating the same validated plan is
+    deterministic.
+16. The fixture-based runtime coverage report identifies unmatched or fallback
+    role/theme combinations without containing raw prompts or user/project
+    identifiers.
+17. Lint and typecheck pass, and full test results or the precise local
     environment blocker are recorded.
-14. `docs/product/working-features.md` describes the post-merge behavior and
+18. `docs/product/working-features.md` describes the post-merge behavior and
     still states the unresolved public/commercial rights boundary.
-15. The final integration PR to `main` is reviewed and left unmerged for Tony
+19. The final integration PR to `main` is reviewed and left unmerged for Tony
     unless Tony explicitly approves the merge.
 
 For a human demonstration, start the app with the repository's normal fake
 model/image test settings, create a supported sky catch/avoid game, and inspect
 the preview. The player, good object, bad object, and background should visibly
 belong together; the HUD and catch/warning feedback should use pack art when
-available. Ask Chatty to use the rooftop recycling pack, accept the structured
-edit, reload, and verify the changed art persists. History should show the new
-saved version. No generated-image approval dialog should appear for this
-warehouse-backed edit.
+available. Ask Chatty to "make it a rooftop recycling game," accept the
+structured edit, reload, and verify the changed art persists. History should
+show the new saved version without mentioning catalogs, warehouses, packs, or
+reused art. No generated-image approval dialog should appear for this internal
+reuse path, and Chatty should describe the visible rooftop recycling result
+rather than its provenance.
 
 ## Idempotence and Recovery
 
@@ -1021,7 +1187,11 @@ changing starter/document application logic.
 When the semantic cache plan is implemented later, amend its assumption that
 all catalog entries are license-cleared. Its candidate source must first apply
 the S1 usage-eligibility and style/role filters, then rank only those eligible
-candidates semantically.
+candidates semantically. Also remove its proposed child-facing "art
+collection" explanation and catalog-offer presentation. A semantic match may
+be previewed or applied as a normal proposed game customization, but its copy
+must follow this plan's Custom Creation Contract and must not claim fresh image
+generation.
 
 Revision note (2026-07-23): created the initial ExecPlan after auditing the
 post-batch-003 `origin/main`. The plan records that the catalog is already
@@ -1029,3 +1199,10 @@ populated, identifies fixed starter selection and narrow Chatty operations as
 the main gaps, standardizes the batch projection, and separates immediate
 deterministic reuse from later semantic matching and public/commercial rights
 approval.
+
+Revision note (2026-07-23): added the Child-facing Custom Creation Contract at
+Tony's direction. The revision makes reuse provenance an internal-only detail,
+requires prompt-grounded composition and same-pack variation, prohibits both
+catalog-revealing copy and false fresh-image claims, adds focused unit/E2E copy
+regressions, records the required future change to the semantic cache plan, and
+adds a privacy-safe fixture coverage report to guide future asset-factory runs.
