@@ -23,6 +23,14 @@ import {
 } from "./types";
 
 export const STARTER_PLANNER_MODEL = "claude-sonnet-4-6";
+const DODGE_COLLECT_CHILD_FACING_SUMMARY =
+  "I can make a small collection-and-avoidance arcade game.";
+const DODGE_COLLECT_SERVER_INTERPRETATION = {
+  theme: "collection-and-avoidance arcade",
+  playerRole: "player",
+  objective: "Collect treasures while avoiding hazards.",
+  requestedAssets: ["treasures", "hazards"],
+} as const;
 const MAX_SUMMARY_LENGTH = 280;
 const MAX_RECOMMENDED_GAME_NAME_LENGTH = 60;
 const MAX_ENTITY_LABEL_LENGTH = 40;
@@ -222,12 +230,41 @@ export const STARTER_PLANNER_TOOL_SCHEMA = {
   },
 } as const;
 
+function starterPlannerToolSchemaFor(templateId: string) {
+  if (templateId !== "pixi-dodge-collect-arcade") {
+    return STARTER_PLANNER_TOOL_SCHEMA;
+  }
+
+  return {
+    ...STARTER_PLANNER_TOOL_SCHEMA,
+    properties: {
+      ...STARTER_PLANNER_TOOL_SCHEMA.properties,
+      interpretation: {
+        type: "object",
+        additionalProperties: false,
+        required: ["theme", "playerRole", "objective", "requestedAssets"],
+        properties: {
+          theme: { enum: ["collection-and-avoidance arcade"] },
+          playerRole: { enum: ["player"] },
+          objective: { enum: ["Collect treasures while avoiding hazards."] },
+          requestedAssets: { enum: [["treasures", "hazards"]] },
+        },
+      },
+      childFacingSummary: {
+        enum: [DODGE_COLLECT_CHILD_FACING_SUMMARY],
+      },
+    },
+  } as const;
+}
+
 export type StarterPlannerResult =
   | {
       kind: "plan";
       plan: StarterPromptPlan;
       capabilityClassification: StarterCapabilityClassification;
       childFacingSummary: string;
+      modelChildFacingSummary?: string;
+      modelInterpretation?: StarterPlannerInterpretation;
       proposal: StarterPlannerProposal;
     }
   | {
@@ -713,7 +750,7 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
       max_tokens: 700,
       temperature: 0,
       system:
-        "You are a kid-friendly starter game interpretation adapter. The server has already selected and validated the provided starter template. Return only bounded descriptive interpretation fields and customizations for that template. Never generate code, a complete game plan, capabilities, constraints, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content. Use the propose_starter_plan tool.",
+        'You are a kid-friendly starter game interpretation adapter. The server has already selected and validated the provided starter template. Return only bounded descriptive interpretation fields and customizations for that template. Do not repeat unsupported movement promises from the raw prompt; avoid drive, race, fly, swim, jump, hop, or drift in output and describe only the selected template\'s bounded goal. For pixi-dodge-collect-arcade, set childFacingSummary exactly to "I can make a small collection-and-avoidance arcade game." Never generate code, a complete game plan, capabilities, constraints, arbitrary game documents, custom mechanics, external URLs, purchases, accounts, or unsafe content. Use the propose_starter_plan tool.',
       messages: [
         {
           role: "user",
@@ -739,7 +776,7 @@ export const starterAnthropicPlannerClient: StarterPlannerClient = async (
           name: STARTER_PLANNER_TOOL_NAME,
           description:
             "Interpret and customize the selected starter template with bounded descriptive fields, name, palette, and entity labels.",
-          input_schema: STARTER_PLANNER_TOOL_SCHEMA,
+          input_schema: starterPlannerToolSchemaFor(template.id),
         },
       ],
       tool_choice: { type: "tool", name: STARTER_PLANNER_TOOL_NAME },
@@ -946,7 +983,7 @@ function resultFromToolInput(
     input.interpretation,
   );
   const proposalValidation = validateStarterPlannerProposal(input.proposal);
-  const childFacingSummary =
+  const modelChildFacingSummary =
     typeof input.childFacingSummary === "string"
       ? normalizeWhitespace(input.childFacingSummary)
       : "";
@@ -966,8 +1003,8 @@ function resultFromToolInput(
     );
   }
   if (
-    childFacingSummary.length < 1 ||
-    childFacingSummary.length > MAX_SUMMARY_LENGTH
+    modelChildFacingSummary.length < 1 ||
+    modelChildFacingSummary.length > MAX_SUMMARY_LENGTH
   ) {
     return invalidPlannerOutput(
       "bounds",
@@ -976,11 +1013,22 @@ function resultFromToolInput(
     );
   }
 
-  const plan = buildServerOwnedStarterPlan(
-    request,
-    interpretationValidation.interpretation,
-    childFacingSummary,
-  );
+  const childFacingSummary =
+    request.classification.recommendedTemplateId ===
+    "pixi-dodge-collect-arcade"
+      ? DODGE_COLLECT_CHILD_FACING_SUMMARY
+      : modelChildFacingSummary;
+
+  const usesServerOwnedDodgeCollectFields =
+    request.classification.recommendedTemplateId ===
+    "pixi-dodge-collect-arcade";
+  const interpretation = usesServerOwnedDodgeCollectFields
+    ? {
+        ...DODGE_COLLECT_SERVER_INTERPRETATION,
+        requestedAssets: [...DODGE_COLLECT_SERVER_INTERPRETATION.requestedAssets],
+      }
+    : interpretationValidation.interpretation;
+  const plan = buildServerOwnedStarterPlan(request, interpretation, childFacingSummary);
   const planValidation = validateStarterPromptPlan(plan);
   if (!planValidation.ok) {
     return invalidPlannerOutput(
@@ -995,6 +1043,12 @@ function resultFromToolInput(
     plan: planValidation.plan,
     capabilityClassification: request.classification,
     childFacingSummary,
+    ...(childFacingSummary !== modelChildFacingSummary
+      ? { modelChildFacingSummary }
+      : {}),
+    ...(usesServerOwnedDodgeCollectFields
+      ? { modelInterpretation: interpretationValidation.interpretation }
+      : {}),
     proposal: proposalValidation.proposal,
   };
 }

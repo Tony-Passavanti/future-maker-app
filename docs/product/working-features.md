@@ -553,6 +553,18 @@ Reached via the **Play** button on `/my-account`. Lists the active child's proje
 - Route: `app/(app)/my-games/page.tsx`
 - Action: `app/(app)/my-games/actions.ts` — `createV1ProjectFromStarter` authenticates the parent, resolves the active child, and classifies the submitted starter prompt before creating anything. Supported prompts return a plan card with a kid-readable summary, an editable recommended game name, and a signed starter-plan token; only the **Make it!** confirmation verifies the token, inserts a `projects` row (`genre = 'top_down'`, `template_id = 'new-engine-v1'`) using the service role, seeds a V1 document through `game_documents` / `game_document_versions`, then `revalidatePath('/my-games')` and redirects into the editor. Deterministic starter creation stays the fast path for prompt shapes the local parser already supports. Safe unsupported prompts can call live Claude starter routing only when `ai_logging` consent is active; the app first forces a structured capability-classifier tool response and validates it against the current starter capability matrix. The bounded planner then returns only descriptive interpretation, summary, name, palette, and entity-label fields for the classifier-selected template. The server owns the complete plan structure and copies template ID, categories, capabilities, mechanics, and constraints from the validated classifier result and trusted template catalog before validating the assembled plan. One recoverable structured-output failure is retried once with the same accepted classification; two failures return the existing generic temporary error rather than a product-constraint classification. Every classifier/planner outcome is logged through `logEvent` as an `ai_interaction` with existing `response_disposition` values plus bounded starter-planner status, validation stage, and attempt metadata. Planner output that fails the bounded contract or local policy is not shown and is logged without raw response text. Constrained, deferred, or blocked prompts return a classification response without creating a project; blocked prompts log encrypted safety content only through the safety-event path. `deleteProject` authenticates the parent, resolves the active child, deletes only a project matching the active child's pseudonym, revalidates `/my-games`, relies on existing database cascades for project-owned V1 document rows, and then best-effort cleans project-scoped `game-assets` / `image-previews` objects.
 
+Safe-miss routing now joins classifier-facing family context from the
+authoritative capability matrix and available template catalog. One recoverable
+invalid classifier result can receive only bounded stage/code/path repair
+guidance on the existing second consent-authorized attempt. Consent-authorized
+routes that stop before any model call append a distinct
+`starter_routing_decision` event containing only `not_attempted_ineligible` and
+an allowlisted categorical reason; the best-effort diagnostic cannot change the
+user result. For dodge/collect plans, the server owns bounded interpretation
+text while preserving raw model interpretation solely for the unchanged
+fail-closed safety checks. Raw text is not shown, tokenized, or success-logged;
+validated proposal labels still provide prompt-specific theming.
+
 Each project card includes a **Delete** button. Clicking it opens a confirmation dialog named for the game, moves keyboard focus to **Cancel**, traps Tab/Shift+Tab inside the dialog until it closes, and **Delete game** permanently removes the project from the active child's library. Project-owned game data is removed, but prior editor/play `sessions` rows and their linked event timelines are preserved for the admin dashboard with an unknown-project label. Another child's project returns `Project not found.` and is not deleted.
 
 The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with a **Starter prompt** field. Submitting a supported safe prompt shows a plan card before project creation; **Change my idea** returns to the prompt, and **Make it!** creates the project with the reviewed game name and redirects into the editor at `/games/[id]`. Deterministic support covers small rescue, find, collect, help, explore, and return-object variants. Supported story prompts seed a simplified prompt-built V1 document with one prompt-shaped scene, helper NPC, quest item, goal, non-rendered scene exit, and solid edge boundaries instead of carrying forward the old Forest Crossing sample structure.
@@ -616,6 +628,15 @@ classifier itself is unavailable or returns invalid structured output twice, the
 modal shows neutral retry guidance instead of showing the old
 `story-adventure-rpg` / `pixi-top-down-adventure` deterministic fallback.
 
+Safe movement and player-role wording such as `drive`, `pilot`, `control`,
+`fly`, `swim`, `jump`, `hop`, or `drift` reaches the structured classifier
+instead of being rejected by a single ambiguous token. The exact
+submarine/sea-gems/sharks regression selects `pixi-dodge-collect-arcade`; ten
+consecutive local submissions returned plan cards, and the accepted document
+contains Submarine, Sea Gem, and Shark entities with the existing top-down
+movement, collection, hazard, and dodge/collect arcade-loop systems. Literal
+product, privacy, protected-IP, and safety boundaries remain fail closed.
+
 Age 5-7 arcade starters use easier generated defaults: easy difficulty,
 slower player movement, larger catch hitboxes, and smaller avoid hitboxes.
 Older age bands keep the normal template defaults. Leaderboards, sharing,
@@ -634,6 +655,7 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 - Unit: `npx vitest run lib/starter-prompts/starterCapabilityClassifier.test.ts lib/starter-prompts/plannerAnthropic.test.ts` - covers structured capability validation for supported collection-avoidance plans, rejection of unsupported capability combinations such as soft shooting plus collectible pickups or keypad-code door unlocking, forced temperature-zero Anthropic classifier and planner tool requests, the bounded interpretation/proposal schema, and server-owned catalog-backed plan assembly.
 - Unit: `npx vitest run app/(app)/my-games/actions.unit.test.ts` - covers starter plan-card state, AI planner consent gating, bounded AI-origin plan cards including the rocket/stars/asteroids collection-avoidance prompt with catalog-owned negated template boundaries, classifier-selected template routing, one invalid classifier retry, one recoverable planner retry, bounded exhaustion metadata, generic temporary failure after planner retry exhaustion, single-attempt decline/unavailable/safety paths, bounded planner outcome logging, signed-token safety, and consent re-checks before AI retries and AI-origin confirmation.
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, hover-revealed project-card actions without card resizing, touch-visible project-card actions, confirmed project deletion, starter-modal classification, supported story starter creation, supported key-door starter creation, supported arcade starter creation cases, and the arcade editor preview avoiding dark letterbox bands around the scaled game viewport.
+- Focused unit: `npx vitest run lib/starter-prompts/starterCapabilityClassifier.test.ts lib/starter-prompts/plannerAnthropic.test.ts app/(app)/my-games/actions.unit.test.ts` - covers authoritative family context, submarine-shaped dodge/collect classification, sanitized classifier repair guidance, server-owned dodge/collect interpretation with raw-field fail-closed checks, consent-gated categorical early-route events, and diagnostic-write failure tolerance.
 - Integration: `npx vitest run lib/projects/deleteProject.test.ts` - covers active-child project deletion, V1 document cascade cleanup, another-child rejection, and retained session/event history after deleting a project.
 - Unit: `npx vitest run lib/projects/deleteProject.unit.test.ts` - covers database deletion before best-effort storage cleanup so asset cleanup failures cannot corrupt a still-visible game.
 - Focused arcade E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "soft-shooter"` and `npx playwright test tests/e2e/new-game.spec.ts -g "maze-dot"` - cover the newer arcade starter creation paths.

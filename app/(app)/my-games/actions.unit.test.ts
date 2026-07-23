@@ -96,6 +96,7 @@ describe("createV1ProjectFromStarter action", () => {
 
   function starterPlannerAdminClient({
     projectInsert,
+    routingEventInsert,
     rpc = vi.fn(async (name: string) => {
       if (name !== "log_ai_interaction_event") {
         throw new Error(`Unexpected rpc: ${name}`);
@@ -105,6 +106,7 @@ describe("createV1ProjectFromStarter action", () => {
     }),
   }: {
     projectInsert?: ReturnType<typeof vi.fn>;
+    routingEventInsert?: ReturnType<typeof vi.fn>;
     rpc?: ReturnType<typeof vi.fn>;
   } = {}) {
     return {
@@ -141,6 +143,10 @@ describe("createV1ProjectFromStarter action", () => {
 
         if (table === "projects" && projectInsert) {
           return { insert: projectInsert };
+        }
+
+        if (table === "events" && routingEventInsert) {
+          return { insert: routingEventInsert };
         }
 
         throw new Error(`Unexpected table: ${table}`);
@@ -645,6 +651,90 @@ describe("createV1ProjectFromStarter action", () => {
       submissionId: 1,
     });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  test("declines unsafe raw dodge-collect interpretation before using server-owned fields", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const rpc = vi.fn(async () => ({ data: "event-1", error: null }));
+    mocks.createAdminClient.mockReturnValueOnce(
+      starterPlannerAdminClient({ rpc }),
+    );
+    stubAnthropicToolSequence(
+      {
+        toolName: STARTER_CLASSIFIER_TOOL_NAME,
+        input: {
+          supportLevel: "supported_now",
+          starterFamily: "dodge-collect-arcade",
+          requiredCapabilities: [
+            "avoidance",
+            "bounded-single-scene",
+            "collection",
+            "collectible-pickups",
+            "top-down-movement",
+          ],
+          unsupportedCapabilities: [],
+          recommendedTemplateId: "pixi-dodge-collect-arcade",
+          normalizedStarterGoal:
+            "Collect sea gems while avoiding sharks in a submarine.",
+        },
+      },
+      {
+        toolName: STARTER_PLANNER_TOOL_NAME,
+        input: {
+          interpretation: {
+            theme: "undersea gem hunt",
+            playerRole: "submarine",
+            objective: "Drive treasures through an online shop with purchases.",
+            requestedAssets: ["sea gems", "sharks"],
+          },
+          childFacingSummary:
+            "I can make a small collection-and-avoidance arcade game.",
+          proposal: {
+            recommendedGameName: "Submarine Gem Quest",
+            customizations: {
+              paletteThemeId: "ocean",
+              entityLabels: {
+                player: "Submarine",
+                collectible: "Sea Gem",
+                hazard: "Shark",
+              },
+            },
+          },
+        },
+      },
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a game where you drive a submarine and try to collect sea gems while avoiding sharks.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({
+      status: "needs_new_prompt",
+      plan: null,
+    });
+    expect(rpc).toHaveBeenCalledWith(
+      "log_ai_interaction_event",
+      expect.objectContaining({
+        p_payload: expect.objectContaining({
+          starter_planner: expect.objectContaining({
+            status: "unsafe_output",
+            routing_status: "attempted_unsafe_output",
+            safety_validation_paths: expect.arrayContaining([
+              "plan.intentFrame.objective",
+            ]),
+          }),
+        }),
+      }),
+    );
   });
 
   test("returns a starter plan when catch-avoid planner output contains negated template constraints", async () => {
@@ -2075,6 +2165,105 @@ describe("createV1ProjectFromStarter action", () => {
     ).resolves.toMatchObject({
       ok: true,
       aiRoutingStatus: "attempted_plan_ready",
+    });
+  });
+
+  test("logs a bounded reason when a starter prompt is classifier-ineligible", async () => {
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const rpc = vi.fn();
+    const routingEventSingle = vi.fn(async () => ({
+      data: { event_id: "routing-event-1" },
+      error: null,
+    }));
+    const routingEventSelect = vi.fn(() => ({
+      single: routingEventSingle,
+    }));
+    const routingEventInsert = vi.fn((_value: unknown) => {
+      void _value;
+      return { select: routingEventSelect };
+    });
+    mocks.createAdminClient.mockReturnValueOnce(
+      starterPlannerAdminClient({ rpc, routingEventInsert }),
+    );
+
+    const prompt =
+      "make a game where i collect stars and avoid rocks with online multiplayer";
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set("starterPrompt", prompt);
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "supported_with_constraints",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(routingEventInsert).toHaveBeenCalledTimes(1);
+    const insertedEvent = routingEventInsert.mock.calls[0]?.[0];
+    expect(insertedEvent).toEqual(
+      expect.objectContaining({
+        event_type: "starter_routing_decision",
+        payload: {
+          routing_status: "not_attempted_ineligible",
+          reason: "explicit_product_scope",
+        },
+      }),
+    );
+    expect(JSON.stringify(insertedEvent)).not.toContain(prompt);
+    expect(JSON.stringify(insertedEvent)).not.toContain("online multiplayer");
+    expect(JSON.stringify(insertedEvent)).not.toContain("matched");
+  });
+
+  test("does not persist an ineligible routing decision without ai_logging consent", async () => {
+    mocks.activeScopesForChild.mockResolvedValue(new Set<string>());
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const routingEventInsert = vi.fn();
+    const admin = starterPlannerAdminClient({
+      routingEventInsert,
+    }) as unknown as SupabaseClient;
+    const { prepareV1StarterPlanForUser } = await import("./actions");
+
+    await expect(
+      prepareV1StarterPlanForUser(admin, {
+        authUserId: "auth-user-1",
+        activeChildId: "child-profile-1",
+        starterPrompt:
+          "make a game where i collect stars and avoid rocks with online multiplayer",
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      reason: "needs_new_prompt",
+      aiRoutingStatus: "not_attempted_ineligible",
+    });
+    expect(routingEventInsert).not.toHaveBeenCalled();
+  });
+
+  test("preserves an ineligible route when routing consent lookup is unavailable", async () => {
+    mocks.activeScopesForChild.mockRejectedValueOnce(
+      new Error("consent lookup unavailable"),
+    );
+    const { prepareV1StarterPlanForUser } = await import("./actions");
+    const admin = starterPlannerAdminClient() as unknown as SupabaseClient;
+
+    await expect(
+      prepareV1StarterPlanForUser(admin, {
+        authUserId: "auth-user-1",
+        activeChildId: "child-profile-1",
+        starterPrompt:
+          "make a game where i collect stars and avoid rocks with online multiplayer",
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      reason: "needs_new_prompt",
+      aiRoutingStatus: "not_attempted_ineligible",
     });
   });
 

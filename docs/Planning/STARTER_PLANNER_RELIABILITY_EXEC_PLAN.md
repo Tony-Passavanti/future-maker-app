@@ -147,6 +147,11 @@ new playable game.
       gap with the submarine/sea-gems/sharks prompt. The completed R1-R7 work
       remains valid for planner reliability; the new issue is tracked separately
       in `docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`.
+- [x] (2026-07-23) Completed that C1-C4 follow-up without weakening planner
+      safety, retry, consent, or privacy boundaries. The exact submarine prompt
+      returned 10/10 plan cards using `pixi-dodge-collect-arcade`; accepted
+      project `79095247-1e3a-462a-872f-e73c88470545` contains Submarine, Sea Gem,
+      and Shark entities plus the existing dodge/collect systems.
 - [ ] Update the existing integration PR from
       `feat/llm-interpreted-creation` to `main`, complete its reviewer/check loop,
       and leave it unmerged for Tony.
@@ -515,12 +520,13 @@ made planner retry corrective. The rocket prompt then returned 10/10 plan cards
 and created a verified catch/avoid game.
 
 That result closes the planner-output instability this ExecPlan was created to
-address, but it does not close broad starter routing. The 2026-07-23 submarine
-reproduction found an earlier semantic eligibility false positive and a hidden
-classifier capability-contract mismatch. Those follow-up slices belong to
-`docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`; they must not
-weaken the planner safety, retry-count, consent, or privacy decisions recorded
-here.
+address. The separate 2026-07-23 submarine reproduction then exposed an earlier
+semantic eligibility false positive and hidden classifier capability-context
+drift. The completed C1-C4 follow-up fixed those upstream boundaries, added
+bounded classifier repair and early-route observability, returned 10/10 exact
+submarine plan cards, and created a verified dodge/collect document. Raw model
+interpretation still passes the unchanged fail-closed planner safety checks;
+retry-count, consent, and privacy decisions recorded here remain intact.
 
 ## Context and Orientation
 

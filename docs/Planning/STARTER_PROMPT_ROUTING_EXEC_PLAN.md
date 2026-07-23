@@ -399,11 +399,14 @@ declined, unavailable, invalid, or rejected.
   before classification, while `pilot` and `are` variants reached the live
   classifier. An eligible control then exposed capability-context drift when
   `patrol-hazards` was rejected for the selected dodge/collect family.
-- [ ] Execute the serial C1-C4 follow-up in
+- [x] (2026-07-23) Executed the serial C1-C4 follow-up in
   `docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`: narrow
   pre-classifier decisions to literal boundaries, derive classifier context from
   trusted capability rules, add bounded classifier repair guidance, and close
-  with observable multi-prompt live acceptance.
+  with observable multi-prompt live acceptance. The exact submarine prompt
+  returned 10/10 plan cards using `pixi-dodge-collect-arcade`, and accepted
+  project `79095247-1e3a-462a-872f-e73c88470545` persisted Submarine, Sea Gem,
+  and Shark entities with the existing dodge/collect systems.
 - [ ] Final integration PR from `feat/llm-interpreted-creation` to `main` is
   updated, reviewed, and left unmerged for Tony's final review.
 
@@ -1429,13 +1432,16 @@ The tenth plan created `Star Catcher: Rocket Rescue`; its persisted document
 uses Rocket Ship, Star, and Asteroid entities with top-down movement, collection,
 and arcade-loop systems.
 
-Broader routing outcome as of 2026-07-23: the initiative is not behaviorally
-complete across safe deterministic misses. The submarine/sea-gems/sharks prompt
-is blocked before the classifier by `drive`, and an eligible control reveals
-classifier-context drift around `patrol-hazards`. The serial C1-C4 work in
-`docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md` now owns that
-remaining acceptance gap. The integration PR to `main` remains open and must not
-be merged without Tony's explicit approval.
+Broader routing outcome as of 2026-07-23: the safe-miss follow-up is complete.
+Ambiguous raw movement wording reaches structured classification, live family
+context matches authoritative validation, one invalid classifier result receives
+bounded repair guidance, and early no-model decisions have consent-gated
+categorical observability. The submarine/sea-gems/sharks prompt returned 10/10
+plan cards with `pixi-dodge-collect-arcade`; its accepted project contains the
+requested labels and existing dodge/collect systems. This broad closeout remains
+distinct from the earlier prompt-specific rocket reliability result. The
+integration PR to `main` remains open and must not be merged without Tony's
+explicit approval.
 
 Remaining future template opportunities include richer soft-shooter plus
 collection hybrids, keypad/code-door puzzles, broader physics/balancing toys,

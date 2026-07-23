@@ -499,6 +499,117 @@ describe("validateStarterPlannerProposal", () => {
 });
 
 describe("starterAnthropicPlannerClient", () => {
+  it("instructs submarine planning to avoid strict output-only movement promises", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const request = JSON.parse(String((init as RequestInit).body));
+
+        expect(request.system).toContain(
+          "Do not repeat unsupported movement promises from the raw prompt",
+        );
+        expect(request.system).toContain("drive, race, fly, swim, jump, hop, or drift");
+        expect(request.system).toContain(
+          'For pixi-dodge-collect-arcade, set childFacingSummary exactly to "I can make a small collection-and-avoidance arcade game."',
+        );
+        expect(request.tools[0].input_schema).toEqual(
+          expect.objectContaining({
+            properties: expect.objectContaining({
+              interpretation: expect.objectContaining({
+                properties: {
+                  theme: { enum: ["collection-and-avoidance arcade"] },
+                  playerRole: { enum: ["player"] },
+                  objective: {
+                    enum: ["Collect treasures while avoiding hazards."],
+                  },
+                  requestedAssets: { enum: [["treasures", "hazards"]] },
+                },
+              }),
+              childFacingSummary: {
+                enum: [
+                  "I can make a small collection-and-avoidance arcade game.",
+                ],
+              },
+            }),
+          }),
+        );
+
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: STARTER_PLANNER_TOOL_NAME,
+                input: {
+                  interpretation: {
+                    theme: "undersea gem hunt",
+                    playerRole: "submarine",
+                    objective: "Collect sea gems while avoiding sharks.",
+                    requestedAssets: ["sea gems", "sharks"],
+                  },
+                  childFacingSummary:
+                    "I can make an undersea arcade game where a submarine collects sea gems and avoids sharks.",
+                  proposal: {
+                    recommendedGameName: "Submarine Gem Quest",
+                    customizations: {
+                      paletteThemeId: "ocean",
+                      entityLabels: {
+                        player: "Submarine",
+                        collectible: "Sea Gem",
+                        hazard: "Shark",
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      starterAnthropicPlannerClient({
+        prompt:
+          "Make a game where you drive a submarine and try to collect sea gems while avoiding sharks.",
+        ageBand: "8-10",
+        classification: {
+          supportLevel: "supported_now",
+          starterFamily: "dodge-collect-arcade",
+          requiredCapabilities: [
+            "avoidance",
+            "bounded-single-scene",
+            "collection",
+            "collectible-pickups",
+            "top-down-movement",
+          ],
+          unsupportedCapabilities: [],
+          recommendedTemplateId: "pixi-dodge-collect-arcade",
+          normalizedStarterGoal:
+            "Collect sea gems while avoiding sharks in a submarine.",
+        },
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        kind: "plan",
+        childFacingSummary:
+          "I can make a small collection-and-avoidance arcade game.",
+        plan: expect.objectContaining({
+          childFacingSummary:
+            "I can make a small collection-and-avoidance arcade game.",
+          intentFrame: expect.objectContaining({
+            theme: "collection-and-avoidance arcade",
+            playerRole: "player",
+            objective: "Collect treasures while avoiding hazards.",
+            requestedAssets: ["treasures", "hazards"],
+          }),
+        }),
+      }),
+    );
+  });
+
   it("uses the fake planner when FMS_FAKE_STARTER_PLANNER is set", async () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
 
