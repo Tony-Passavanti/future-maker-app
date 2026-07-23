@@ -14,6 +14,7 @@ import {
   resolveBundledCatalogAsset,
   resolveBundledStarterAsset,
 } from "./assets";
+import batch004ArcadeCatalog from "./batch004ArcadeCatalog.json";
 import type { GameAsset } from "./types";
 import batch001AcceptedCatalog from "../../docs/Planning/asset-factory/batches/batch-001/accepted-catalog-manifest.json";
 import batch002AcceptedCatalog from "../../docs/Planning/asset-factory/batches/batch-002/accepted-catalog-manifest.json";
@@ -440,6 +441,28 @@ describe("V1 bundled starter assets", () => {
       expect(
         resolveBundledCatalogAsset(entry.id)[0]?.animations[0]?.frames,
       ).toHaveLength(4);
+    }
+  });
+
+  it("exposes all accepted batch-004 arcade assets with their declared runtime files", () => {
+    const batchEntries = findSharedAssetCatalogEntries({
+      styleContract: "pixi-overhead-arcade-v1",
+    }).filter((entry) => batch004ArcadeCatalog.some((asset) => asset.assetId === entry.id));
+
+    expect(batchEntries).toHaveLength(96);
+
+    for (const definition of batch004ArcadeCatalog) {
+      const [asset] = resolveBundledCatalogAsset(definition.assetId);
+      expect(asset?.src).toBe(definition.src);
+      expect(asset?.animations).toEqual(definition.animations);
+      expect(asset?.src).toMatch(/^\/game-engine-assets\/arcade\/.+\.png$/);
+      expect(existsSync(join(process.cwd(), "public", asset?.src.slice(1) ?? ""))).toBe(true);
+
+      for (const animation of definition.animations) {
+        for (const frame of animation.frames) {
+          expect(existsSync(join(process.cwd(), "public", frame.slice(1)))).toBe(true);
+        }
+      }
     }
   });
 

@@ -1,0 +1,5398 @@
+{
+  "batchId": "batch-004",
+  "generatedAt": "2026-07-23T23:34:28.867Z",
+  "acceptedAssets": [
+    {
+      "assetId": "bakery-parade-mixing-bowl-catcher-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "arcade-player-object",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/idle.png",
+      "tags": [
+        "player",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "mixing bowl catcher"
+      ],
+      "aliases": [
+        "mixing bowl catcher",
+        "player",
+        "main object",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/idle.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4306,
+          "sha256": "4f6b1b3fd2bbc58594f55a519b909dca1fd2d2038e7258407d98e03995b1446b"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/catch/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4088,
+          "sha256": "20d1ee690f3b4f551fe6e78500ae45f4cfca4642d3c890744409b23e0c6e5de8"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/catch/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2914,
+          "sha256": "32b2648e8b834b946f612dcf5ff3411e216675b4056eff00458180f1b3552822"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/hit/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3150,
+          "sha256": "9a8642f5d13d73a3de1f10a801cd0aa086cf111f475f25d439cd03762671a53e"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/hit/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2216,
+          "sha256": "f808a321a011236db970b99d952178f118fa6afd09f233222ecfaf7b0e9e8f7f"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-berry-tart-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/bakery-parade-berry-tart-01.png",
+      "tags": [
+        "collectible",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "positive-target",
+        "collect",
+        "berry tart",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "berry tart",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/bakery-parade-berry-tart-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3610,
+          "sha256": "47e2913f5f31265a21ea69b1dda3c8e7b274b27356f4cb229e6035e241097ca7"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-fruit-slice-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/bakery-parade-fruit-slice-01.png",
+      "tags": [
+        "collectible",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "positive-target",
+        "collect",
+        "fruit slice",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "fruit slice",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/bakery-parade-fruit-slice-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3584,
+          "sha256": "755e1d9e2c6c145d9253216d78db1ea450bb330a6b67cc322c23300ed4b36d84"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-flour-puff-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/bakery-parade-flour-puff-01.png",
+      "tags": [
+        "hazard",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "avoid",
+        "obstacle",
+        "flour puff",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "flour puff",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/bakery-parade-flour-puff-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5286,
+          "sha256": "34d701902fdc07063ec52ef22d87ba0a03d0b125377266e01b10db2f5468e254"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-burnt-toast-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/bakery-parade-burnt-toast-01.png",
+      "tags": [
+        "hazard",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "avoid",
+        "obstacle",
+        "burnt toast",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "burnt toast",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/bakery-parade-burnt-toast-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5575,
+          "sha256": "c5b1c03087215f2ee5be5651da3d652482bcc9e3d5be6fe403b19863e75912d5"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-sprinkle-sparkle-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "projectile",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/projectiles/bakery-parade-sprinkle-sparkle-01.png",
+      "tags": [
+        "projectile",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "harmless",
+        "soft-shooter",
+        "sprinkle sparkle",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "sprinkle sparkle",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "projectile"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/projectiles/bakery-parade-sprinkle-sparkle-01.png",
+          "width": 24,
+          "height": 24,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1740,
+          "sha256": "b6cb4efb72aa1e263d19a126f5347945fb1e258ec4ad37d9b7fc3c85169cf84e"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-frosting-swirl-effect-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/bakery-parade-frosting-swirl-effect-01/1.png",
+      "tags": [
+        "effect",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "presentation",
+        "frosting swirl effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "frosting swirl effect",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/bakery-parade-frosting-swirl-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4075,
+          "sha256": "d1a93f28148f5f2cc21779bdeb88e235ecdcc6366eb411032158b455233d0aaf"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/bakery-parade-frosting-swirl-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3593,
+          "sha256": "f0c29a9cbd942e9a933cc33dcf93d5d4c74d831d159d776addd70f6054932442"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/bakery-parade-frosting-swirl-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4917,
+          "sha256": "6121f3885b2066483423efc6bafab55083bf6ed0381b1c72aa0e447f401c1bac"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/bakery-parade-frosting-swirl-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3354,
+          "sha256": "bc84ab94a24cc07555a7159dfed582cba6d64ff5560f26a4ee78777b5772c8b0"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-sprinkle-burst-effect-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/bakery-parade-sprinkle-burst-effect-01/1.png",
+      "tags": [
+        "effect",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "presentation",
+        "sprinkle burst effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "sprinkle burst effect",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/bakery-parade-sprinkle-burst-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 7241,
+          "sha256": "0284659908eac89c58042e9e2511560fc259d1dbd1fae1bfdeaacb4b1aa43967"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/bakery-parade-sprinkle-burst-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 7024,
+          "sha256": "a62363ebac8087bd6e6256021b35e84a5a0c5208d396f73af78ca22c336f7249"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/bakery-parade-sprinkle-burst-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 7018,
+          "sha256": "e57af07bca3e87baeb64bc63ed318d1bfa69e66026171d3fe12a23c05601450d"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/bakery-parade-sprinkle-burst-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5476,
+          "sha256": "9cc65835176c74bb31173ee00e0683ec2ca2eed5b4343975e05a0ce8105dedeb"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-warm-bakery-lane-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "background",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/backgrounds/bakery-parade-warm-bakery-lane-01.png",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen"
+      ],
+      "aliases": [
+        "warm bakery lane with tidy counters and no readable labels",
+        "arcade background",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/bakery-parade-warm-bakery-lane-01.png",
+          "width": 640,
+          "height": 480,
+          "hasAlpha": false,
+          "alphaMin": 255,
+          "alphaMax": 255,
+          "bytes": 737313,
+          "sha256": "cddea21702579dced63251070bc7eebcbd95d4f8ae988040a521a137553cf481"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-cupcake-score-icon-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/bakery-parade-cupcake-score-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "hud",
+        "presentation",
+        "cupcake score icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "cupcake score icon",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/bakery-parade-cupcake-score-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2399,
+          "sha256": "dd1c7660a11f659829bbf900af51495909519bd4f6d980b5dd8a251d6e99bfa9"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-oven-timer-icon-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/bakery-parade-oven-timer-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "hud",
+        "presentation",
+        "oven timer icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "oven timer icon",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/bakery-parade-oven-timer-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2569,
+          "sha256": "b27131968847d5a2b7f9fd3205b031d0306ebcb357a8f43f2871575825232b95"
+        }
+      ]
+    },
+    {
+      "assetId": "bakery-parade-oven-glow-warning-marker-01",
+      "packId": "bakery-parade-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/bakery-parade-oven-glow-warning-marker-01/1.png",
+      "tags": [
+        "effect",
+        "warning-marker",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "warning",
+        "spawn",
+        "telegraph",
+        "oven glow warning marker",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "oven glow warning marker",
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen",
+        "effect",
+        "warning-marker"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/bakery-parade-oven-glow-warning-marker-01/1.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4881,
+          "sha256": "6a57da03cb5aa28dc565ccb4f2d2a916108b977ae04c5b1874d2e1e3279c0300"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/bakery-parade-oven-glow-warning-marker-01/2.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 6460,
+          "sha256": "7900ba2c38d8a7d863c3467ff202e420ccc8acc43544b68c28be268bddfc7194"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-sled-courier-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "arcade-player-object",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/idle.png",
+      "tags": [
+        "player",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "sled courier"
+      ],
+      "aliases": [
+        "sled courier",
+        "player",
+        "main object",
+        "snow",
+        "sled",
+        "mountain",
+        "courier"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/idle.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3060,
+          "sha256": "3176d0a7608286266b37113d4022eec031967cb0bd85558386826e37bcdd26a5"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/thrust/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1901,
+          "sha256": "3ae1d5a9d303ccf838ad51d6d7bb33d20846440cafe6e876b182f694320c0194"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/thrust/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1683,
+          "sha256": "2295c56fa9586d03284606449c1786a4081ebf5b5c840b6c8eff8933a5a0f57f"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/hit/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2160,
+          "sha256": "23c6883027871075e502fa3769db6c10ec49537bfbf21f7e6d01c9a74dea74fb"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/hit/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2303,
+          "sha256": "a673d573090315ef0353617644977d6c92c4e62c6939c1e69068650476f95fde"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-lantern-token-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/snowy-summit-courier-lantern-token-01.png",
+      "tags": [
+        "collectible",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "positive-target",
+        "collect",
+        "lantern token",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "lantern token",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/snowy-summit-courier-lantern-token-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2134,
+          "sha256": "7258170e2f3f2e48ff2957042271b739aff6e9f59d875e976ef752defa2d2ac3"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-trail-star-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/snowy-summit-courier-trail-star-01.png",
+      "tags": [
+        "collectible",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "positive-target",
+        "collect",
+        "trail star",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "trail star",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/snowy-summit-courier-trail-star-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1440,
+          "sha256": "b4b44a49f564c4af2372028f0a7ade6fe8f151b95759ed630b8d2a15ea677aa1"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-snow-clump-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/snowy-summit-courier-snow-clump-01.png",
+      "tags": [
+        "hazard",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "avoid",
+        "obstacle",
+        "snow clump",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "snow clump",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/snowy-summit-courier-snow-clump-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2343,
+          "sha256": "19cb6ddc52896fb46af4e10c084dfa5008e96656f7de4b34e5b6e41428b20792"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-icy-gust-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/snowy-summit-courier-icy-gust-01.png",
+      "tags": [
+        "hazard",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "avoid",
+        "obstacle",
+        "icy gust",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "icy gust",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/snowy-summit-courier-icy-gust-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2547,
+          "sha256": "f783aefab11625361a56355fedfe28207e1bbacec4d249dca51d79f1bc98b921"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-warm-light-pulse-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "projectile",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/projectiles/snowy-summit-courier-warm-light-pulse-01.png",
+      "tags": [
+        "projectile",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "harmless",
+        "soft-shooter",
+        "warm light pulse",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "warm light pulse",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "projectile"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/projectiles/snowy-summit-courier-warm-light-pulse-01.png",
+          "width": 24,
+          "height": 24,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1352,
+          "sha256": "ed42e323a632859a5b5d691a344dcbaa72c36d00896f4a07a805ad76bf48cc83"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-snow-spark-effect-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/snowy-summit-courier-snow-spark-effect-01/1.png",
+      "tags": [
+        "effect",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "presentation",
+        "snow spark effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "snow spark effect",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/snowy-summit-courier-snow-spark-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2617,
+          "sha256": "eb38ccb232f94d26e50561cf9ad70638d4b87add4101fa1783f74ad2e4259df5"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/snowy-summit-courier-snow-spark-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4347,
+          "sha256": "1614a374cf45b5583b2c3cb9d932633b646eaf440d32d632c75447aa2e1008be"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/snowy-summit-courier-snow-spark-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4118,
+          "sha256": "0ec211eb1db889401927a990a3fbc139992023a5e93673e768c539f4e0f1da77"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/snowy-summit-courier-snow-spark-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2733,
+          "sha256": "d65b044a6c8385337faab2da11052ae0b4c6839fe5a60d8f24a9fc5d2d4043e9"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-warmth-ring-effect-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/snowy-summit-courier-warmth-ring-effect-01/1.png",
+      "tags": [
+        "effect",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "presentation",
+        "warmth ring effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "warmth ring effect",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/snowy-summit-courier-warmth-ring-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5167,
+          "sha256": "58163f94e31056dcd9ec388bc12b01efaec429f85a8c8ce2448019ecd6711557"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/snowy-summit-courier-warmth-ring-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 6298,
+          "sha256": "484c7b803df219f95f43aa5fa47e065857ad709c5ba382d5c4318f49a2d895cf"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/snowy-summit-courier-warmth-ring-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 6247,
+          "sha256": "aef6d3275c7bd986e5533106e3a78ab5d25b2d1829865460073f4bbfbffd1e97"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/snowy-summit-courier-warmth-ring-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4981,
+          "sha256": "980e3db3bfe9295aa2681fbe1955713f58a48cbedd48abe20cf9c7f50b287f2f"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-summit-trail-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "background",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/backgrounds/snowy-summit-courier-summit-trail-01.png",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "snow",
+        "sled",
+        "mountain",
+        "courier"
+      ],
+      "aliases": [
+        "gentle snowy mountain courier trail with low-contrast pine silhouettes",
+        "arcade background",
+        "snow",
+        "sled",
+        "mountain",
+        "courier"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/snowy-summit-courier-summit-trail-01.png",
+          "width": 640,
+          "height": 480,
+          "hasAlpha": false,
+          "alphaMin": 255,
+          "alphaMax": 255,
+          "bytes": 597752,
+          "sha256": "5b5d59f019bb94a45aa5676a20bcf747114e11bc1a801c1814362efda32f99c8"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-warmth-life-icon-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/snowy-summit-courier-warmth-life-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "hud",
+        "presentation",
+        "warmth life icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "warmth life icon",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/snowy-summit-courier-warmth-life-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 922,
+          "sha256": "70e1196112536a95e6ed664582ac577bd6e6ff5ce7ce4629516cfbc870fc565f"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-trail-timer-icon-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/snowy-summit-courier-trail-timer-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "hud",
+        "presentation",
+        "trail timer icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "trail timer icon",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/snowy-summit-courier-trail-timer-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1395,
+          "sha256": "62a04a79923722023b0665806aabbcbcd6b4c2a47b5f1b0e6ba7113993ad9b38"
+        }
+      ]
+    },
+    {
+      "assetId": "snowy-summit-courier-snowflake-warning-marker-01",
+      "packId": "snowy-summit-courier-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/snowy-summit-courier-snowflake-warning-marker-01/1.png",
+      "tags": [
+        "effect",
+        "warning-marker",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "warning",
+        "spawn",
+        "telegraph",
+        "snowflake warning marker",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "snowflake warning marker",
+        "snow",
+        "sled",
+        "mountain",
+        "courier",
+        "effect",
+        "warning-marker"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/snowy-summit-courier-snowflake-warning-marker-01/1.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2554,
+          "sha256": "daa5a562c50b781d613e0d0ed8795a95fe3a0bb465b56799b5cf7006b8da1a7a"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/snowy-summit-courier-snowflake-warning-marker-01/2.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4264,
+          "sha256": "80b9d4490bb4d8c4f7fbe47909db5a70cc416b663057e1add43a0cd9c037204c"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-cleanup-pod-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "arcade-player-object",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/idle.png",
+      "tags": [
+        "player",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "cleanup pod"
+      ],
+      "aliases": [
+        "cleanup pod",
+        "player",
+        "main object",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/idle.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3657,
+          "sha256": "d8aa32d4bdb96a7f4e5532beea335544c2d0c0de6335d5bad809e2e2293ccc2b"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/action/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2965,
+          "sha256": "098883e3a26b1a424c474cd40065267af01d3bd1ab6369eaab305ba962df4354"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/action/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4508,
+          "sha256": "6246edc111dda7926cf62b2e31a19f3903e68a1f760839cc1af2351e4b987c46"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/hit/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4145,
+          "sha256": "edf7147dc4a545a0cb6805eb8b2648d1d0bffffeab4607f74f4d202d1a44a6a9"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/hit/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3153,
+          "sha256": "b9fcffaa97ce3b6f71559efe155e065eb8bbf937cb27644ebbaef89e3b4a1f58"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-recycle-gear-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/robot-workshop-cleanup-recycle-gear-01.png",
+      "tags": [
+        "collectible",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "positive-target",
+        "collect",
+        "recycle gear",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "recycle gear",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/robot-workshop-cleanup-recycle-gear-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2168,
+          "sha256": "9f6c2efddc55749d858a29ab55a66728a3e33240f7b2e60d90f1a83596936611"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-energy-cell-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/robot-workshop-cleanup-energy-cell-01.png",
+      "tags": [
+        "collectible",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "positive-target",
+        "collect",
+        "energy cell",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "energy cell",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/robot-workshop-cleanup-energy-cell-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1268,
+          "sha256": "58aca50093a000b9e8e8f631005da0a462090ed85612b3914979740440e72b62"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-goop-blob-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/robot-workshop-cleanup-goop-blob-01.png",
+      "tags": [
+        "hazard",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "avoid",
+        "obstacle",
+        "goop blob",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "goop blob",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/robot-workshop-cleanup-goop-blob-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3815,
+          "sha256": "8bc9f8a2714cfc88d53292bc556624785594b93d1e4ed7ee0a73458b7da36d33"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-static-cloud-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/robot-workshop-cleanup-static-cloud-01.png",
+      "tags": [
+        "hazard",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "avoid",
+        "obstacle",
+        "static cloud",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "static cloud",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/robot-workshop-cleanup-static-cloud-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4239,
+          "sha256": "bde732c779bce8d07f40d987f155fa4a1cf8c30812c6dbe51c52459045d6ac10"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-magnetic-pulse-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "projectile",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/projectiles/robot-workshop-cleanup-magnetic-pulse-01.png",
+      "tags": [
+        "projectile",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "harmless",
+        "soft-shooter",
+        "magnetic pulse",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "magnetic pulse",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "projectile"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/projectiles/robot-workshop-cleanup-magnetic-pulse-01.png",
+          "width": 24,
+          "height": 24,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 524,
+          "sha256": "c1b477ab21740da72294071a9b1bc74827d28d795c99635315ffd536b100e4cf"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-repair-spark-effect-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-spark-effect-01/1.png",
+      "tags": [
+        "effect",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "presentation",
+        "repair spark effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "repair spark effect",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-spark-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4887,
+          "sha256": "49dffe2848e13e390b53e786ed72fd71986269c44a4a339af23f1d8636f17f37"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-spark-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3920,
+          "sha256": "eda19703a076defd10e6710e18881633ea6b614a461e7d6dc8ee3985fccf2ab0"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-spark-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5343,
+          "sha256": "5b3e27ce103776d65c1f7e739d7b9a42f9538a8852d5dcbcde4d1ca5fc982c67"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-spark-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4747,
+          "sha256": "4f8263807dc4d0a1c3792668b85b3ddf8afc46ab6ddf2df9458ac085f39fe132"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-bubble-cleanup-effect-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/robot-workshop-cleanup-bubble-cleanup-effect-01/1.png",
+      "tags": [
+        "effect",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "presentation",
+        "bubble cleanup effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "bubble cleanup effect",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/robot-workshop-cleanup-bubble-cleanup-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3903,
+          "sha256": "e97740053961f36835ab2e19b2f532aa7ec5267dfd176bf95b77c0a8428fdb72"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/robot-workshop-cleanup-bubble-cleanup-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3627,
+          "sha256": "52b3c4e7b72fabd99e944b0026d03fe8576b30224da252a125a5a02d0b493e6d"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/robot-workshop-cleanup-bubble-cleanup-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3994,
+          "sha256": "b0dd61529d185e61e7c7c3d3f1fece34cbea73ce55d10f0bdba3344c49e97267"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/robot-workshop-cleanup-bubble-cleanup-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4010,
+          "sha256": "2b08686a311bdbd1d4c4b2436e1602e27ad47f8474ce42b22272f1270b71478f"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-friendly-workshop-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "background",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/backgrounds/robot-workshop-cleanup-friendly-workshop-01.png",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair"
+      ],
+      "aliases": [
+        "friendly robot workshop floor with low-contrast work benches and no text",
+        "arcade background",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/robot-workshop-cleanup-friendly-workshop-01.png",
+          "width": 640,
+          "height": 480,
+          "hasAlpha": false,
+          "alphaMin": 255,
+          "alphaMax": 255,
+          "bytes": 585841,
+          "sha256": "857f69e3f5f5679cc55f5889c51c70942a8da3fa852e15c845328e0681cdac59"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-charge-score-icon-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/robot-workshop-cleanup-charge-score-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "hud",
+        "presentation",
+        "charge score icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "charge score icon",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/robot-workshop-cleanup-charge-score-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1381,
+          "sha256": "5f5acb7f85ea9a8e0a7c64d36b8212beab9582cdc0848d825fa6e308dbe882ee"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-shield-life-icon-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/robot-workshop-cleanup-shield-life-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "hud",
+        "presentation",
+        "shield life icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "shield life icon",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/robot-workshop-cleanup-shield-life-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2343,
+          "sha256": "2046b91a932d932cd9546498d45935e131db969dd2832dbdaae69264cf5af4bd"
+        }
+      ]
+    },
+    {
+      "assetId": "robot-workshop-cleanup-repair-ring-warning-marker-01",
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-ring-warning-marker-01/1.png",
+      "tags": [
+        "effect",
+        "warning-marker",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "warning",
+        "spawn",
+        "telegraph",
+        "repair ring warning marker",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "repair ring warning marker",
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair",
+        "effect",
+        "warning-marker"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-ring-warning-marker-01/1.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5685,
+          "sha256": "39592c7790bc8691422a1e7803bc3603a69b7242d168e9c709a077ac9b5cc394"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-ring-warning-marker-01/2.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 6033,
+          "sha256": "1d9f9aeae829402e01c4768981814eb4055f231531582d7b1e09061a477a284a"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-star-drum-catcher-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "arcade-player-object",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/idle.png",
+      "tags": [
+        "player",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "star drum catcher"
+      ],
+      "aliases": [
+        "star drum catcher",
+        "player",
+        "main object",
+        "moon",
+        "music",
+        "festival",
+        "rhythm"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/idle.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3728,
+          "sha256": "8f1ccd9247f5fc7baa3cf8930a9c88131aab8447e5692a7006e1c9efde604bbc"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/catch/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3397,
+          "sha256": "071bab4f081efe29cc4ef2e3a113223f2f3c013be90da3eb2753d5ee2602c713"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/catch/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3085,
+          "sha256": "aa9f1c903a18d77e9f5066e325ad765014b6d9a52a94a96160e12e425d9d52e6"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/hit/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4372,
+          "sha256": "016ac49b2595615f0602678267a3b899964872b42bd6aa8aeffa4ed2444f2265"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/hit/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3412,
+          "sha256": "5c0da6e339e65d983850940fd3bd8dd030210b4f8e3c7e352e0239ee78830259"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-light-orb-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/moonlight-music-festival-light-orb-01.png",
+      "tags": [
+        "collectible",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "positive-target",
+        "collect",
+        "light orb",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "light orb",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/moonlight-music-festival-light-orb-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2002,
+          "sha256": "1586b4adb8dce6a90570adb97e0dca68545b145b3495abf4fe1878c0ee0a1cef"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-rhythm-star-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/moonlight-music-festival-rhythm-star-01.png",
+      "tags": [
+        "collectible",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "positive-target",
+        "collect",
+        "rhythm star",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "rhythm star",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/moonlight-music-festival-rhythm-star-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1965,
+          "sha256": "26f26ec93442adbcb07c1f271b2d4b414275c0ded8f7c09395a44d0ac920cdb5"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-sleepy-cloud-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/moonlight-music-festival-sleepy-cloud-01.png",
+      "tags": [
+        "hazard",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "avoid",
+        "obstacle",
+        "sleepy cloud",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "sleepy cloud",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/moonlight-music-festival-sleepy-cloud-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2769,
+          "sha256": "71f6899dee48ace17b134e27476e23a8b07882fc94cce28ca199fdc5e9e2fe63"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-ribbon-tangle-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/moonlight-music-festival-ribbon-tangle-01.png",
+      "tags": [
+        "hazard",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "avoid",
+        "obstacle",
+        "ribbon tangle",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "ribbon tangle",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/moonlight-music-festival-ribbon-tangle-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4631,
+          "sha256": "985c2f2bb8f7f449a1e759bb2e5c3d215d9f52448f61041731f93fa1b8ad4766"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-sound-wave-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "projectile",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/projectiles/moonlight-music-festival-sound-wave-01.png",
+      "tags": [
+        "projectile",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "harmless",
+        "soft-shooter",
+        "sound wave",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "sound wave",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "projectile"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/projectiles/moonlight-music-festival-sound-wave-01.png",
+          "width": 24,
+          "height": 24,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 854,
+          "sha256": "9b9d4902a6f0797ef361a308fef26c85baef576830ff4ca1a7312a3bdff60887"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-moon-spark-effect-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/moonlight-music-festival-moon-spark-effect-01/1.png",
+      "tags": [
+        "effect",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "presentation",
+        "moon spark effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "moon spark effect",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/moonlight-music-festival-moon-spark-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 7678,
+          "sha256": "6a9d810edb613659db11e4051313a48230aea54043f2c542236afece985295d1"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/moonlight-music-festival-moon-spark-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5366,
+          "sha256": "4c2672dfccf8125325e27cd37b7683da5df0dd4578796021e66c5df443484358"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/moonlight-music-festival-moon-spark-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5841,
+          "sha256": "b96bfd432a015271f7f4f9cffe9ca1342458bd4bc2f8c8aa664163a173581dea"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/moonlight-music-festival-moon-spark-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5469,
+          "sha256": "283b25b7070feeec22570b83936842ce8b4c4a34130b5622d3591819826efacc"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-note-ripple-effect-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/moonlight-music-festival-note-ripple-effect-01/1.png",
+      "tags": [
+        "effect",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "presentation",
+        "note ripple effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "note ripple effect",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/moonlight-music-festival-note-ripple-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5602,
+          "sha256": "2136c0ee2aef1b6ebfff718c00b981fd5d0d62cc8697fef1c15627642d46021d"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/moonlight-music-festival-note-ripple-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5837,
+          "sha256": "621868fa3c244d655dc0cdd57c20c221f58c1e13bfc2e5b035792d06c71aa53d"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/moonlight-music-festival-note-ripple-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5280,
+          "sha256": "ba866885aa01c812b01c0e44accf5faaa05bb12172e34484dec12d4d322031d9"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/moonlight-music-festival-note-ripple-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 6084,
+          "sha256": "66071f122a056f12eff98b0d3adb2080b60fc367784f0b319792e5ff82c2520c"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-moonlit-festival-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "background",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/backgrounds/moonlight-music-festival-moonlit-festival-01.png",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "moon",
+        "music",
+        "festival",
+        "rhythm"
+      ],
+      "aliases": [
+        "moonlit festival playfield with quiet lanterns and no readable signs",
+        "arcade background",
+        "moon",
+        "music",
+        "festival",
+        "rhythm"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/moonlight-music-festival-moonlit-festival-01.png",
+          "width": 640,
+          "height": 480,
+          "hasAlpha": false,
+          "alphaMin": 255,
+          "alphaMax": 255,
+          "bytes": 747043,
+          "sha256": "cffb2ccba9e08a21fbf3e15c36ed934df2002d378652662a0970ee9b79222dee"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-note-score-icon-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/moonlight-music-festival-note-score-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "hud",
+        "presentation",
+        "note score icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "note score icon",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/moonlight-music-festival-note-score-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2061,
+          "sha256": "9bf61119aa9a70a9e763e9fd68cf13cbeed55d4187a0f3a1f72d1251d41bef1d"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-moon-timer-icon-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/moonlight-music-festival-moon-timer-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "hud",
+        "presentation",
+        "moon timer icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "moon timer icon",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/moonlight-music-festival-moon-timer-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2262,
+          "sha256": "d4cab44ee59d0569cb287d7ab824ddee9774ca8a3584b8e742aa2cc6f9e56cd9"
+        }
+      ]
+    },
+    {
+      "assetId": "moonlight-music-festival-stage-glow-warning-marker-01",
+      "packId": "moonlight-music-festival-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/moonlight-music-festival-stage-glow-warning-marker-01/1.png",
+      "tags": [
+        "effect",
+        "warning-marker",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "warning",
+        "spawn",
+        "telegraph",
+        "stage glow warning marker",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "stage glow warning marker",
+        "moon",
+        "music",
+        "festival",
+        "rhythm",
+        "effect",
+        "warning-marker"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/moonlight-music-festival-stage-glow-warning-marker-01/1.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4029,
+          "sha256": "937889102541d8f4e46b7adcd6c041fc79a44b149be97d77ac825e9aac910e98"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/moonlight-music-festival-stage-glow-warning-marker-01/2.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 6345,
+          "sha256": "65e13406ae7bd734658e3eb025fb043219f08cb1e3f708faf8f71e8e82858b97"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-sand-skimmer-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "arcade-player-object",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/idle.png",
+      "tags": [
+        "player",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "sand skimmer"
+      ],
+      "aliases": [
+        "sand skimmer",
+        "player",
+        "main object",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/idle.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3527,
+          "sha256": "0ce30dcfcef81cb945d6029df5077c2189c69fc015f675c4d3eb518f2a0bd78a"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/thrust/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2296,
+          "sha256": "09c785fb1052fb956175c941cd621e5881e9f77fd9be31c4cca095c689db4c46"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/thrust/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2382,
+          "sha256": "8023074fb29064230276bf1c91c0314151e22ae3355765bcd13e3049c09b3d42"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/hit/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2851,
+          "sha256": "73f88547a0b93e32ba2be58429047aa586d30355b0adfc12734e2317879e523b"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/hit/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2163,
+          "sha256": "cfa58512238c8785f5c415bb17b914de45233dcf65fa41b72a93816d4f7c7712"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-water-drop-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/desert-oasis-delivery-water-drop-01.png",
+      "tags": [
+        "collectible",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "positive-target",
+        "collect",
+        "water drop",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "water drop",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/desert-oasis-delivery-water-drop-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1555,
+          "sha256": "9cd270e814bfd33a4045824a8430895cf0cde8209852ee5f2e8ea3006c866a83"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-date-fruit-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/desert-oasis-delivery-date-fruit-01.png",
+      "tags": [
+        "collectible",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "positive-target",
+        "collect",
+        "date fruit",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "date fruit",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/desert-oasis-delivery-date-fruit-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1846,
+          "sha256": "6e2eedb2e30a90946321b8f9b3080e23db9c2b2052ac45a3f98ccda98bb26410"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-tumble-shape-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/desert-oasis-delivery-tumble-shape-01.png",
+      "tags": [
+        "hazard",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "avoid",
+        "obstacle",
+        "tumble shape",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "tumble shape",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/desert-oasis-delivery-tumble-shape-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4000,
+          "sha256": "d60684bbe79a4b23428b316ff4b3b2eed5d6494e5ee084069866cf98adedb209"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-dust-puff-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/desert-oasis-delivery-dust-puff-01.png",
+      "tags": [
+        "hazard",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "avoid",
+        "obstacle",
+        "dust puff",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "dust puff",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/desert-oasis-delivery-dust-puff-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2825,
+          "sha256": "3cf62ecd1fd6b2715e496090bb8aaf9aeea1e0b18e3711cead327b15bb7029be"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-breeze-ring-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "projectile",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/projectiles/desert-oasis-delivery-breeze-ring-01.png",
+      "tags": [
+        "projectile",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "harmless",
+        "soft-shooter",
+        "breeze ring",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "breeze ring",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "projectile"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/projectiles/desert-oasis-delivery-breeze-ring-01.png",
+          "width": 24,
+          "height": 24,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1112,
+          "sha256": "e246c01b3fe80fa440364f7da10f8edefc9bcb889909883a31666de10a73ac0c"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-oasis-spark-effect-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/desert-oasis-delivery-oasis-spark-effect-01/1.png",
+      "tags": [
+        "effect",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "presentation",
+        "oasis spark effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "oasis spark effect",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/desert-oasis-delivery-oasis-spark-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5618,
+          "sha256": "1734fec6dea38ffd3356771e8206f110ea0746de2609734e4dca309b43d5cf5c"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/desert-oasis-delivery-oasis-spark-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5383,
+          "sha256": "0f9828373ddcccca1933f52b3d0d2206e70c77f27c5411fadc1639768c91f92c"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/desert-oasis-delivery-oasis-spark-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4295,
+          "sha256": "4a2ddbed8c410291c50535e270976ed28267541cdc4fd246fd276720a6b5217e"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/desert-oasis-delivery-oasis-spark-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5003,
+          "sha256": "20f2f153c9ed405314c127deadc3fffb235e759c84a4d6542d0a8d674c54c398"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-sand-swirl-effect-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/desert-oasis-delivery-sand-swirl-effect-01/1.png",
+      "tags": [
+        "effect",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "presentation",
+        "sand swirl effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "sand swirl effect",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/desert-oasis-delivery-sand-swirl-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3960,
+          "sha256": "ca813328c57829b335ec948f02ff8b48b18a3f826ade397c8027b7f74ce81b62"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/desert-oasis-delivery-sand-swirl-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4813,
+          "sha256": "cd6ac96acff788091134aae07f76020ed774227f75d74a70a4f692b6bae6c9ca"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/desert-oasis-delivery-sand-swirl-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4182,
+          "sha256": "d5e6dfdec89df1a625be026617e237d4ca2ffe97d671d2bd54c6391f06a86271"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/desert-oasis-delivery-sand-swirl-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4893,
+          "sha256": "b3153991061573c578f63b1a4f615237c4393cdab5124c4a0aed552a97682340"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-oasis-lane-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "background",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/backgrounds/desert-oasis-delivery-oasis-lane-01.png",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand"
+      ],
+      "aliases": [
+        "soft desert oasis lane with palms and low-contrast dunes",
+        "arcade background",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/desert-oasis-delivery-oasis-lane-01.png",
+          "width": 640,
+          "height": 480,
+          "hasAlpha": false,
+          "alphaMin": 255,
+          "alphaMax": 255,
+          "bytes": 696801,
+          "sha256": "1413fd91e021f82fc397cb27482eedc80cbe9241aa23e515082dcf275b6b7af9"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-water-score-icon-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/desert-oasis-delivery-water-score-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "hud",
+        "presentation",
+        "water score icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "water score icon",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/desert-oasis-delivery-water-score-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 958,
+          "sha256": "5b45e23df126b37d73390afaa79a75cdc030321c47b9d084abe4622b647342ed"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-map-timer-icon-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/desert-oasis-delivery-map-timer-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "hud",
+        "presentation",
+        "map timer icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "map timer icon",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/desert-oasis-delivery-map-timer-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1859,
+          "sha256": "73176d5b6c079bdb23453a8894caa38cd2acd60ff676f2284a0f6fb09c2004f7"
+        }
+      ]
+    },
+    {
+      "assetId": "desert-oasis-delivery-palm-glow-warning-marker-01",
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/desert-oasis-delivery-palm-glow-warning-marker-01/1.png",
+      "tags": [
+        "effect",
+        "warning-marker",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "warning",
+        "spawn",
+        "telegraph",
+        "palm glow warning marker",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "palm glow warning marker",
+        "desert",
+        "oasis",
+        "delivery",
+        "sand",
+        "effect",
+        "warning-marker"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/desert-oasis-delivery-palm-glow-warning-marker-01/1.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4627,
+          "sha256": "cfefdd8db70324b21fe4caa1d15754f8666c747c2b3dcd0c2d25177e4c0825ba"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/desert-oasis-delivery-palm-glow-warning-marker-01/2.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4437,
+          "sha256": "08d011bb4bc395b2e7781b134ad7265559f50a769f655e75de24b3a7baba16da"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-fossil-cleaning-bot-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "arcade-player-object",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/idle.png",
+      "tags": [
+        "player",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "fossil cleaning bot"
+      ],
+      "aliases": [
+        "fossil cleaning bot",
+        "player",
+        "main object",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/idle.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3729,
+          "sha256": "9ec378707eeccdb4c1aefd4ef7ae55318cfb722323ed17afef4a24fd7898e010"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/action/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2711,
+          "sha256": "8b5947dd2d55c454649039f8c80851906017f482f78f66cbec0088a49d200349"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/action/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3085,
+          "sha256": "51eac2b47a69d53f72fb8c055a24a064a4ab0169b49c349d26f2bc1623ca8f06"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/hit/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2517,
+          "sha256": "1bbf8030dc82164cb00b3f0b84581aee6709b43906a4d52601326c27bb1e6599"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/hit/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2609,
+          "sha256": "1ab0fad1c71c8793241d7a107f0373891a2478f83a91ffb4541c2a731d264192"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-fossil-fragment-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/friendly-fossil-museum-fossil-fragment-01.png",
+      "tags": [
+        "collectible",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "positive-target",
+        "collect",
+        "fossil fragment",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "fossil fragment",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/friendly-fossil-museum-fossil-fragment-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2030,
+          "sha256": "88820845d6c477c5570153c011997090804ffc88c9f4841505e19614f6534c88"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-gem-sample-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/friendly-fossil-museum-gem-sample-01.png",
+      "tags": [
+        "collectible",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "positive-target",
+        "collect",
+        "gem sample",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "gem sample",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/friendly-fossil-museum-gem-sample-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2135,
+          "sha256": "205fc9d25e1d717e5833cdda93839eff35a26f40b78643e280b7e42cc9c53d8d"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-dust-cloud-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/friendly-fossil-museum-dust-cloud-01.png",
+      "tags": [
+        "hazard",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "avoid",
+        "obstacle",
+        "dust cloud",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "dust cloud",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/friendly-fossil-museum-dust-cloud-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2698,
+          "sha256": "7d546ea79fd40333a50ff5c587fa42d7de9cd11d220b81c6da5ddb0370ad622e"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-wobble-block-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/friendly-fossil-museum-wobble-block-01.png",
+      "tags": [
+        "hazard",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "avoid",
+        "obstacle",
+        "wobble block",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "wobble block",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/friendly-fossil-museum-wobble-block-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3734,
+          "sha256": "625bb71afddb27745c57bcba2dfb49a77138d0942da54d0821f074422f93fec4"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-cleanup-puff-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "projectile",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/projectiles/friendly-fossil-museum-cleanup-puff-01.png",
+      "tags": [
+        "projectile",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "harmless",
+        "soft-shooter",
+        "cleanup puff",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "cleanup puff",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "projectile"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/projectiles/friendly-fossil-museum-cleanup-puff-01.png",
+          "width": 24,
+          "height": 24,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1113,
+          "sha256": "c9cc575416b1dbe0a916ed66eb7b918a2ff4130e2829c6fb710708feeaaff993"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-brush-spark-effect-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/friendly-fossil-museum-brush-spark-effect-01/1.png",
+      "tags": [
+        "effect",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "presentation",
+        "brush spark effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "brush spark effect",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/friendly-fossil-museum-brush-spark-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2347,
+          "sha256": "70a14c902e444e5f8f81359a811af2fbbe9fe143da95b3d71513780f57deb01f"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/friendly-fossil-museum-brush-spark-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3987,
+          "sha256": "f959dec336d261a0506c8e6c882459127cce5f512df0158d689d612b84d9a764"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/friendly-fossil-museum-brush-spark-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2580,
+          "sha256": "795d8528d078e6a9725dc6abcaf672b76424f7272f8d97894ef83596f859b085"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/friendly-fossil-museum-brush-spark-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3835,
+          "sha256": "2b4b261c9b71c747c0f7e8a3d57f9585ebf45bd2c94be9af0db2ae931b5cb54c"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-gallery-glow-effect-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/friendly-fossil-museum-gallery-glow-effect-01/1.png",
+      "tags": [
+        "effect",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "presentation",
+        "gallery glow effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "gallery glow effect",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/friendly-fossil-museum-gallery-glow-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 6553,
+          "sha256": "0e605f246e766cf6e6f1bde7903e4fa1fe06dc2c282da9309c37a8df76bcfab6"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/friendly-fossil-museum-gallery-glow-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5613,
+          "sha256": "d7e755db0f9734dda3079a14dac79320d2af033dfdad6270ced0ad06b024c37a"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/friendly-fossil-museum-gallery-glow-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5811,
+          "sha256": "2f77adce0a0114b1198ecc7897ec4554ea848abc888a9f7c73435fb1723e2ee2"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/friendly-fossil-museum-gallery-glow-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 6273,
+          "sha256": "a27e7f396559f1352ff38a43ac518feb7c5cc224079a1c0e83ff08bbe54ce0bd"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-museum-gallery-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "background",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/backgrounds/friendly-fossil-museum-museum-gallery-01.png",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem"
+      ],
+      "aliases": [
+        "friendly original museum gallery with blank display plinths and no labels",
+        "arcade background",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/friendly-fossil-museum-museum-gallery-01.png",
+          "width": 640,
+          "height": 480,
+          "hasAlpha": false,
+          "alphaMin": 255,
+          "alphaMax": 255,
+          "bytes": 681342,
+          "sha256": "49ceaf93a46d750dfa976e648ce170ce0e4add5dab75173aa82fec6d0530399b"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-fossil-score-icon-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/friendly-fossil-museum-fossil-score-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "hud",
+        "presentation",
+        "fossil score icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "fossil score icon",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/friendly-fossil-museum-fossil-score-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1592,
+          "sha256": "5dda6e0e2aa3fa3f85937cfafc53b988d55a6f09bce5e320cf7211447fd7879a"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-care-life-icon-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/friendly-fossil-museum-care-life-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "hud",
+        "presentation",
+        "care life icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "care life icon",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/friendly-fossil-museum-care-life-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1203,
+          "sha256": "b8bfe10278e06ed491193f4af876c3fe7543df346eca0fd10b6c3f65ad717bda"
+        }
+      ]
+    },
+    {
+      "assetId": "friendly-fossil-museum-display-glow-warning-marker-01",
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/friendly-fossil-museum-display-glow-warning-marker-01/1.png",
+      "tags": [
+        "effect",
+        "warning-marker",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "warning",
+        "spawn",
+        "telegraph",
+        "display glow warning marker",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "display glow warning marker",
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem",
+        "effect",
+        "warning-marker"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/friendly-fossil-museum-display-glow-warning-marker-01/1.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4551,
+          "sha256": "bbec9b932c5cf6c34c7685822b726812e103aa325ceb0fcd650f804489ffefec"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/friendly-fossil-museum-display-glow-warning-marker-01/2.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4296,
+          "sha256": "b662e212832e065e0c2b4b13658abdce92098b73d007889ec6d488e909677783"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-reading-lamp-glider-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "arcade-player-object",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/idle.png",
+      "tags": [
+        "player",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "reading lamp glider"
+      ],
+      "aliases": [
+        "reading lamp glider",
+        "player",
+        "main object",
+        "library",
+        "lamp",
+        "bookmark",
+        "light"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/idle.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3013,
+          "sha256": "dacd187170b95d7f86fe6ca34ccbc3f1fbda3284396149468a183c0a83a5caca"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/catch/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3085,
+          "sha256": "417fe755414eee1dbb295e086c8c6d19152e6cd77cafa5548fe2ec16068f8f64"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/catch/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2698,
+          "sha256": "0e39c8c71bd56b28693a31584358a6768e33ab7560ca7bd0e1b2e896e4c00709"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/hit/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 6546,
+          "sha256": "156d7ccf0d1272d37e1b6e3056bf99f85d1ad9ca2e23f64796c57edddd65792c"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/hit/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2749,
+          "sha256": "aa2b0c4fe2c34d1fdda91d9229f1631f051d8872a029982fa51c287ce1775066"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-moon-bookmark-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/enchanted-library-light-chase-moon-bookmark-01.png",
+      "tags": [
+        "collectible",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "positive-target",
+        "collect",
+        "moon bookmark",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "moon bookmark",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/enchanted-library-light-chase-moon-bookmark-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1211,
+          "sha256": "64688d2275a5e6ae625d561795db56db51d1e48f5d874c271193e9363f57ad19"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-star-page-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/enchanted-library-light-chase-star-page-01.png",
+      "tags": [
+        "collectible",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "positive-target",
+        "collect",
+        "star page",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "star page",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/enchanted-library-light-chase-star-page-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1819,
+          "sha256": "f26179cbbe29a1fd3727cc32aac31e7bb8f7b52bea4ce3c1ea7508424077a6b1"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-sleepy-dust-puff-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/enchanted-library-light-chase-sleepy-dust-puff-01.png",
+      "tags": [
+        "hazard",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "avoid",
+        "obstacle",
+        "sleepy dust puff",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "sleepy dust puff",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/enchanted-library-light-chase-sleepy-dust-puff-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3389,
+          "sha256": "427cf7a64def930d4e3d88c5c3643b44f8df0465dbae6e149460836502b4b9d7"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-ink-blob-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/enchanted-library-light-chase-ink-blob-01.png",
+      "tags": [
+        "hazard",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "avoid",
+        "obstacle",
+        "ink blob",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "ink blob",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/enchanted-library-light-chase-ink-blob-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3165,
+          "sha256": "3dae534b93a597af5c9da64bae5fb775310d99202375ddf5447c81b29170f25a"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-guiding-light-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "projectile",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/projectiles/enchanted-library-light-chase-guiding-light-01.png",
+      "tags": [
+        "projectile",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "harmless",
+        "soft-shooter",
+        "guiding light",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "guiding light",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "projectile"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/projectiles/enchanted-library-light-chase-guiding-light-01.png",
+          "width": 24,
+          "height": 24,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1241,
+          "sha256": "caf5a86b707a9092627b701d16d73a4cb76c70b18d85752f4d174a4f25b72b73"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-page-spark-effect-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-spark-effect-01/1.png",
+      "tags": [
+        "effect",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "presentation",
+        "page spark effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "page spark effect",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-spark-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5540,
+          "sha256": "9524c74d814bd339b4266fb6da8b43c6c3c5990c995610a9de635920aee188c3"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-spark-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4251,
+          "sha256": "8b58a0b4f5a79c37db76eb4fdca5f2c578cd4ae5e1bb38a6fd3387d226516c51"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-spark-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3969,
+          "sha256": "4ecab37a873b7cc7f682fd665a3a175adca5b71712c89840cd84e2878900b624"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-spark-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5634,
+          "sha256": "cbfce3644278c9e7e44c73fd7e729a480bd31eca15c0146dbc27a9d2b2be20d0"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-lamp-glow-effect-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/enchanted-library-light-chase-lamp-glow-effect-01/1.png",
+      "tags": [
+        "effect",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "presentation",
+        "lamp glow effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "lamp glow effect",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/enchanted-library-light-chase-lamp-glow-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4011,
+          "sha256": "f5dce241d33791b3f98ceec1f3aabbf6b456218e287a3998c535d7ebaeae0652"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/enchanted-library-light-chase-lamp-glow-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 6571,
+          "sha256": "a0c9644e2f13a5d4cc812fd6312b5e2f1ef3b39c0280370f9a53e1c1b15aae1e"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/enchanted-library-light-chase-lamp-glow-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4365,
+          "sha256": "9a310fc4fc8014362f0faa1aa75b0d4cbb132d860b6cf669d8c3a9ab36c571a1"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/enchanted-library-light-chase-lamp-glow-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4146,
+          "sha256": "11c87dce10458c4bc424b833a1677a32643949c53c31f93bf6b0ca93b8f6903e"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-magical-library-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "background",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/backgrounds/enchanted-library-light-chase-magical-library-01.png",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "library",
+        "lamp",
+        "bookmark",
+        "light"
+      ],
+      "aliases": [
+        "quiet magical library playfield with blank book spines and no readable text",
+        "arcade background",
+        "library",
+        "lamp",
+        "bookmark",
+        "light"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/enchanted-library-light-chase-magical-library-01.png",
+          "width": 640,
+          "height": 480,
+          "hasAlpha": false,
+          "alphaMin": 255,
+          "alphaMax": 255,
+          "bytes": 629799,
+          "sha256": "1aaea73aca91647036699ffff5cd893afe12e7659d1ddf5c221432ac6076f5b6"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-light-score-icon-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/enchanted-library-light-chase-light-score-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "hud",
+        "presentation",
+        "light score icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "light score icon",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/enchanted-library-light-chase-light-score-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1696,
+          "sha256": "1abd77957afd9a79bab1db796fe7f36d801531497d389edb7d8271980ad40bce"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-bookmark-life-icon-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/enchanted-library-light-chase-bookmark-life-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "hud",
+        "presentation",
+        "bookmark life icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "bookmark life icon",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/enchanted-library-light-chase-bookmark-life-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1108,
+          "sha256": "f828bbcda42f8c65316750d47809ab956f2874b267976e19ca9a945f12c095cb"
+        }
+      ]
+    },
+    {
+      "assetId": "enchanted-library-light-chase-page-glow-warning-marker-01",
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-glow-warning-marker-01/1.png",
+      "tags": [
+        "effect",
+        "warning-marker",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "warning",
+        "spawn",
+        "telegraph",
+        "page glow warning marker",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "page glow warning marker",
+        "library",
+        "lamp",
+        "bookmark",
+        "light",
+        "effect",
+        "warning-marker"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-glow-warning-marker-01/1.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3588,
+          "sha256": "dcf412a536d43bd626b7218bdac5bdb2795d288b36df57482de6989747f83672"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-glow-warning-marker-01/2.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3499,
+          "sha256": "818e57e2812dc88dbd78a52e7dd258cc9cbf1c7f90a061b87d9d2ccdc52f1d98"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-toy-delivery-rover-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "arcade-player-object",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/idle.png",
+      "tags": [
+        "player",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "toy delivery rover"
+      ],
+      "aliases": [
+        "toy delivery rover",
+        "player",
+        "main object",
+        "toy",
+        "city",
+        "rover",
+        "helper"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/idle.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3241,
+          "sha256": "4a71682f5c4616aecde486cbb18d035e913a7e1c5b7652f47c2fbd6244e1c7f2"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/thrust/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3530,
+          "sha256": "4e7eb9671c2070b41fa1975b40dbccfacdcc9ba1f30b048d41148df6b29f696d"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/thrust/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2264,
+          "sha256": "d16e88923ff841bc4a41a2a4c996bc7a72d3db2ba8ee4911638e089778561e07"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/hit/1.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 2364,
+          "sha256": "968d880a4a9edaa2d102c11e1de5751446754e84c4eac41710195abd92f657df"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/hit/2.png",
+          "width": 72,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1871,
+          "sha256": "62fb4ec53fe1f013c3a579f29131cecc9c1ff132c55f13f408a3e0fc3ceaeff1"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-building-block-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/toybox-city-helper-building-block-01.png",
+      "tags": [
+        "collectible",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "positive-target",
+        "collect",
+        "building block",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "building block",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/toybox-city-helper-building-block-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1974,
+          "sha256": "faaa1e43de5f9979715879cdb4b0b8032e28c286475139207c93bb97459e52ef"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-repair-part-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "collectible",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/collectibles/toybox-city-helper-repair-part-01.png",
+      "tags": [
+        "collectible",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "positive-target",
+        "collect",
+        "repair part",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "repair part",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "collectible"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/collectibles/toybox-city-helper-repair-part-01.png",
+          "width": 34,
+          "height": 34,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1466,
+          "sha256": "fde609ca01a114cf80e4c89f0473d6352ff47acb5a60ee90c3395ea09b9c73c3"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-soft-cube-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/toybox-city-helper-soft-cube-01.png",
+      "tags": [
+        "hazard",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "avoid",
+        "obstacle",
+        "soft cube",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "soft cube",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/toybox-city-helper-soft-cube-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3101,
+          "sha256": "af60b266c739969f922a3740bfeba784b5da05e0f1d8092684c7f31d15dfd16f"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-paint-blob-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "hazard",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/hazards/toybox-city-helper-paint-blob-01.png",
+      "tags": [
+        "hazard",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "avoid",
+        "obstacle",
+        "paint blob",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "paint blob",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "hazard"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/hazards/toybox-city-helper-paint-blob-01.png",
+          "width": 44,
+          "height": 44,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3507,
+          "sha256": "a3b79da8377632996b0ba9c63a88a7211c70b7a5739adfc1cef47d60fd9d7d82"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-bubble-signal-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "projectile",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/projectiles/toybox-city-helper-bubble-signal-01.png",
+      "tags": [
+        "projectile",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "harmless",
+        "soft-shooter",
+        "bubble signal",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "bubble signal",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "projectile"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/projectiles/toybox-city-helper-bubble-signal-01.png",
+          "width": 24,
+          "height": 24,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 835,
+          "sha256": "026d512770586b07d0d9d957150559ea596243226eeee03c493f78d537332ab9"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-repair-ring-effect-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/toybox-city-helper-repair-ring-effect-01/1.png",
+      "tags": [
+        "effect",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "presentation",
+        "repair ring effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "repair ring effect",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/toybox-city-helper-repair-ring-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5039,
+          "sha256": "b4bfe0e9b8e1f57e639d6324d3b039630645cbb16ee87f5ed552e205658460f7"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/toybox-city-helper-repair-ring-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5089,
+          "sha256": "aa8188ef18e6575601bde96c51076e7dfc0b49b6b2e056985f827354b3a378f2"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/toybox-city-helper-repair-ring-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4520,
+          "sha256": "f553125cdf37811c9350fbbe74b3361e1a2114e4c4061528fa6820d94e1a3cea"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/toybox-city-helper-repair-ring-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5293,
+          "sha256": "479f0dd468dd3bb992ba708caed77b048716c8497c368b65fcef41e6c2be892a"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-block-spark-effect-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/toybox-city-helper-block-spark-effect-01/1.png",
+      "tags": [
+        "effect",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "presentation",
+        "block spark effect",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "block spark effect",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "effect"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/toybox-city-helper-block-spark-effect-01/1.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4331,
+          "sha256": "0407beb1c5dca22c09d857f5be1bdd0dbf0081c9cd9b25dfebe5969bda5a8c82"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/toybox-city-helper-block-spark-effect-01/2.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3816,
+          "sha256": "cc8736dded530fd05ce7ed653d689235fc504265d61306bd576e9ea7386defb8"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/toybox-city-helper-block-spark-effect-01/3.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 5333,
+          "sha256": "e6408fec4edea9b3c247d9e7231808663de64eeec497fc7959df0f876493a690"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/toybox-city-helper-block-spark-effect-01/4.png",
+          "width": 56,
+          "height": 56,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 3831,
+          "sha256": "fa2ca1c43ee1b0fd9f7c1872719db1f70da25fb067503f4db77704a9a8fc0e93"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-toy-city-lane-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "background",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/backgrounds/toybox-city-helper-toy-city-lane-01.png",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "toy",
+        "city",
+        "rover",
+        "helper"
+      ],
+      "aliases": [
+        "colorful toy city lane with original block buildings and no logos or text",
+        "arcade background",
+        "toy",
+        "city",
+        "rover",
+        "helper"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/backgrounds/toybox-city-helper-toy-city-lane-01.png",
+          "width": 640,
+          "height": 480,
+          "hasAlpha": false,
+          "alphaMin": 255,
+          "alphaMax": 255,
+          "bytes": 711789,
+          "sha256": "366b44eefa88cde58903717ce89e03e2a4c5f7bc81ea41389bf4f346daef696b"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-repair-score-icon-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/toybox-city-helper-repair-score-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "hud",
+        "presentation",
+        "repair score icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "repair score icon",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/toybox-city-helper-repair-score-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1502,
+          "sha256": "5519cdac83dc545ad30158db0549bd9031125ace920f5e7e95d20eb7c2157ca3"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-star-shield-icon-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "ui-icon",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/ui/toybox-city-helper-star-shield-icon-01.png",
+      "tags": [
+        "ui-icon",
+        "hud-icon",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "hud",
+        "presentation",
+        "star shield icon",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "star shield icon",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "ui-icon",
+        "hud-icon"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/ui/toybox-city-helper-star-shield-icon-01.png",
+          "width": 28,
+          "height": 28,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 1270,
+          "sha256": "90fb76a033f4a0b9593ed11967fd02826259beba5710cd02a75b1f3d5d3a0d2c"
+        }
+      ]
+    },
+    {
+      "assetId": "toybox-city-helper-block-glow-warning-marker-01",
+      "packId": "toybox-city-helper-arcade-pack",
+      "role": "effect",
+      "status": "accepted",
+      "src": "/game-engine-assets/arcade/effects/toybox-city-helper-block-glow-warning-marker-01/1.png",
+      "tags": [
+        "effect",
+        "warning-marker",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "warning",
+        "spawn",
+        "telegraph",
+        "block glow warning marker",
+        "arcade",
+        "overhead",
+        "child-safe"
+      ],
+      "aliases": [
+        "block glow warning marker",
+        "toy",
+        "city",
+        "rover",
+        "helper",
+        "effect",
+        "warning-marker"
+      ],
+      "generation": {
+        "tool": "codex-image-gen",
+        "model": "gpt-image-2",
+        "modelVersion": "gpt-image-2-2026-04-21",
+        "provenance": "codex-desktop-built-in-image-generation; final-file sha256 retained in output facts",
+        "provenanceUnavailableReason": "The Codex desktop built-in image generator saved the selected raw output in its managed generated-images location, but no stable request identifier was exposed to this workspace for this run."
+      },
+      "outputFacts": [
+        {
+          "path": "public/game-engine-assets/arcade/effects/toybox-city-helper-block-glow-warning-marker-01/1.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4879,
+          "sha256": "872b7780d91e99f7a54b5b35929b17237669cb069843b602122c941c3bc26b03"
+        },
+        {
+          "path": "public/game-engine-assets/arcade/effects/toybox-city-helper-block-glow-warning-marker-01/2.png",
+          "width": 52,
+          "height": 52,
+          "hasAlpha": true,
+          "alphaMin": 0,
+          "alphaMax": 255,
+          "bytes": 4799,
+          "sha256": "e3977eb49f88ee29688aaa826a2fafe2bd3583868e602937fc69df7f8ac1e567"
+        }
+      ]
+    }
+  ]
+}

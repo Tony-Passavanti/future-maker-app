@@ -1,0 +1,4226 @@
+[
+  {
+    "assetId": "bakery-parade-mixing-bowl-catcher-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "catch",
+        "frames": [
+          "/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/catch/1.png",
+          "/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/catch/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/hit/1.png",
+          "/game-engine-assets/arcade/players/bakery-parade-mixing-bowl-catcher-01/hit/2.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "player",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "mixing bowl catcher"
+    ],
+    "aliases": [
+      "mixing bowl catcher",
+      "player",
+      "main object",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-catcher",
+      "states": [
+        "idle",
+        "catch",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "catch": 2,
+        "hit": 2
+      }
+    },
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-berry-tart-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/bakery-parade-berry-tart-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "positive-target",
+      "collect",
+      "berry tart",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "berry tart",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-fruit-slice-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/bakery-parade-fruit-slice-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "positive-target",
+      "collect",
+      "fruit slice",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "fruit slice",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-flour-puff-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/bakery-parade-flour-puff-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "avoid",
+      "obstacle",
+      "flour puff",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "flour puff",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-burnt-toast-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/bakery-parade-burnt-toast-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "avoid",
+      "obstacle",
+      "burnt toast",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "burnt toast",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-sprinkle-sparkle-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/bakery-parade-sprinkle-sparkle-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "harmless",
+      "soft-shooter",
+      "sprinkle sparkle",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "sprinkle sparkle",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "projectile"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-frosting-swirl-effect-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/bakery-parade-frosting-swirl-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/bakery-parade-frosting-swirl-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/bakery-parade-frosting-swirl-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/bakery-parade-frosting-swirl-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/bakery-parade-frosting-swirl-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "presentation",
+      "frosting swirl effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "frosting swirl effect",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-sprinkle-burst-effect-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/bakery-parade-sprinkle-burst-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/bakery-parade-sprinkle-burst-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/bakery-parade-sprinkle-burst-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/bakery-parade-sprinkle-burst-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/bakery-parade-sprinkle-burst-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "presentation",
+      "sprinkle burst effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "sprinkle burst effect",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-warm-bakery-lane-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/bakery-parade-warm-bakery-lane-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen"
+    ],
+    "aliases": [
+      "warm bakery lane with tidy counters and no readable labels",
+      "arcade background",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-cupcake-score-icon-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/bakery-parade-cupcake-score-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "hud",
+      "presentation",
+      "cupcake score icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "cupcake score icon",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-oven-timer-icon-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/bakery-parade-oven-timer-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "hud",
+      "presentation",
+      "oven timer icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "oven timer icon",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "bakery-parade-oven-glow-warning-marker-01",
+    "packId": "bakery-parade-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/bakery-parade-oven-glow-warning-marker-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/bakery-parade-oven-glow-warning-marker-01/1.png",
+          "/game-engine-assets/arcade/effects/bakery-parade-oven-glow-warning-marker-01/2.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 52,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "warning-marker",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "warning",
+      "spawn",
+      "telegraph",
+      "oven glow warning marker",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "oven glow warning marker",
+      "bakery",
+      "pastry",
+      "treat",
+      "kitchen",
+      "effect",
+      "warning-marker"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-sled-courier-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "thrust",
+        "frames": [
+          "/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/thrust/1.png",
+          "/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/thrust/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/hit/1.png",
+          "/game-engine-assets/arcade/players/snowy-summit-courier-sled-courier-01/hit/2.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "player",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "sled courier"
+    ],
+    "aliases": [
+      "sled courier",
+      "player",
+      "main object",
+      "snow",
+      "sled",
+      "mountain",
+      "courier"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-thrust",
+      "states": [
+        "idle",
+        "thrust",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "thrust": 2,
+        "hit": 2
+      }
+    },
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-lantern-token-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/snowy-summit-courier-lantern-token-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "positive-target",
+      "collect",
+      "lantern token",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "lantern token",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-trail-star-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/snowy-summit-courier-trail-star-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "positive-target",
+      "collect",
+      "trail star",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "trail star",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-snow-clump-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/snowy-summit-courier-snow-clump-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "avoid",
+      "obstacle",
+      "snow clump",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "snow clump",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-icy-gust-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/snowy-summit-courier-icy-gust-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "avoid",
+      "obstacle",
+      "icy gust",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "icy gust",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-warm-light-pulse-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/snowy-summit-courier-warm-light-pulse-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "harmless",
+      "soft-shooter",
+      "warm light pulse",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "warm light pulse",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "projectile"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-snow-spark-effect-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/snowy-summit-courier-snow-spark-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/snowy-summit-courier-snow-spark-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/snowy-summit-courier-snow-spark-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/snowy-summit-courier-snow-spark-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/snowy-summit-courier-snow-spark-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "presentation",
+      "snow spark effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "snow spark effect",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-warmth-ring-effect-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/snowy-summit-courier-warmth-ring-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/snowy-summit-courier-warmth-ring-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/snowy-summit-courier-warmth-ring-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/snowy-summit-courier-warmth-ring-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/snowy-summit-courier-warmth-ring-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "presentation",
+      "warmth ring effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "warmth ring effect",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-summit-trail-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/snowy-summit-courier-summit-trail-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "snow",
+      "sled",
+      "mountain",
+      "courier"
+    ],
+    "aliases": [
+      "gentle snowy mountain courier trail with low-contrast pine silhouettes",
+      "arcade background",
+      "snow",
+      "sled",
+      "mountain",
+      "courier"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-warmth-life-icon-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/snowy-summit-courier-warmth-life-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "hud",
+      "presentation",
+      "warmth life icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "warmth life icon",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-trail-timer-icon-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/snowy-summit-courier-trail-timer-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "hud",
+      "presentation",
+      "trail timer icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "trail timer icon",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "snowy-summit-courier-snowflake-warning-marker-01",
+    "packId": "snowy-summit-courier-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/snowy-summit-courier-snowflake-warning-marker-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/snowy-summit-courier-snowflake-warning-marker-01/1.png",
+          "/game-engine-assets/arcade/effects/snowy-summit-courier-snowflake-warning-marker-01/2.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 52,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "warning-marker",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "warning",
+      "spawn",
+      "telegraph",
+      "snowflake warning marker",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "snowflake warning marker",
+      "snow",
+      "sled",
+      "mountain",
+      "courier",
+      "effect",
+      "warning-marker"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-cleanup-pod-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "action",
+        "frames": [
+          "/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/action/1.png",
+          "/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/action/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/hit/1.png",
+          "/game-engine-assets/arcade/players/robot-workshop-cleanup-cleanup-pod-01/hit/2.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "player",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "cleanup pod"
+    ],
+    "aliases": [
+      "cleanup pod",
+      "player",
+      "main object",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-shooter",
+      "states": [
+        "idle",
+        "action",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "action": 2,
+        "hit": 2
+      }
+    },
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-recycle-gear-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/robot-workshop-cleanup-recycle-gear-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "positive-target",
+      "collect",
+      "recycle gear",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "recycle gear",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-energy-cell-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/robot-workshop-cleanup-energy-cell-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "positive-target",
+      "collect",
+      "energy cell",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "energy cell",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-goop-blob-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/robot-workshop-cleanup-goop-blob-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "avoid",
+      "obstacle",
+      "goop blob",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "goop blob",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-static-cloud-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/robot-workshop-cleanup-static-cloud-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "avoid",
+      "obstacle",
+      "static cloud",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "static cloud",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-magnetic-pulse-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/robot-workshop-cleanup-magnetic-pulse-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "harmless",
+      "soft-shooter",
+      "magnetic pulse",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "magnetic pulse",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "projectile"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-repair-spark-effect-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-spark-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-spark-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-spark-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-spark-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-spark-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "presentation",
+      "repair spark effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "repair spark effect",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-bubble-cleanup-effect-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/robot-workshop-cleanup-bubble-cleanup-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/robot-workshop-cleanup-bubble-cleanup-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/robot-workshop-cleanup-bubble-cleanup-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/robot-workshop-cleanup-bubble-cleanup-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/robot-workshop-cleanup-bubble-cleanup-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "presentation",
+      "bubble cleanup effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "bubble cleanup effect",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-friendly-workshop-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/robot-workshop-cleanup-friendly-workshop-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair"
+    ],
+    "aliases": [
+      "friendly robot workshop floor with low-contrast work benches and no text",
+      "arcade background",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-charge-score-icon-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/robot-workshop-cleanup-charge-score-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "hud",
+      "presentation",
+      "charge score icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "charge score icon",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-shield-life-icon-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/robot-workshop-cleanup-shield-life-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "hud",
+      "presentation",
+      "shield life icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "shield life icon",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "robot-workshop-cleanup-repair-ring-warning-marker-01",
+    "packId": "robot-workshop-cleanup-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-ring-warning-marker-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-ring-warning-marker-01/1.png",
+          "/game-engine-assets/arcade/effects/robot-workshop-cleanup-repair-ring-warning-marker-01/2.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 52,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "warning-marker",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "warning",
+      "spawn",
+      "telegraph",
+      "repair ring warning marker",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "repair ring warning marker",
+      "robot",
+      "workshop",
+      "cleanup",
+      "repair",
+      "effect",
+      "warning-marker"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-star-drum-catcher-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "catch",
+        "frames": [
+          "/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/catch/1.png",
+          "/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/catch/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/hit/1.png",
+          "/game-engine-assets/arcade/players/moonlight-music-festival-star-drum-catcher-01/hit/2.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "player",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "star drum catcher"
+    ],
+    "aliases": [
+      "star drum catcher",
+      "player",
+      "main object",
+      "moon",
+      "music",
+      "festival",
+      "rhythm"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-catcher",
+      "states": [
+        "idle",
+        "catch",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "catch": 2,
+        "hit": 2
+      }
+    },
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-light-orb-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/moonlight-music-festival-light-orb-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "positive-target",
+      "collect",
+      "light orb",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "light orb",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-rhythm-star-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/moonlight-music-festival-rhythm-star-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "positive-target",
+      "collect",
+      "rhythm star",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "rhythm star",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-sleepy-cloud-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/moonlight-music-festival-sleepy-cloud-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "avoid",
+      "obstacle",
+      "sleepy cloud",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "sleepy cloud",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-ribbon-tangle-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/moonlight-music-festival-ribbon-tangle-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "avoid",
+      "obstacle",
+      "ribbon tangle",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "ribbon tangle",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-sound-wave-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/moonlight-music-festival-sound-wave-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "harmless",
+      "soft-shooter",
+      "sound wave",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "sound wave",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "projectile"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-moon-spark-effect-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/moonlight-music-festival-moon-spark-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/moonlight-music-festival-moon-spark-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/moonlight-music-festival-moon-spark-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/moonlight-music-festival-moon-spark-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/moonlight-music-festival-moon-spark-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "presentation",
+      "moon spark effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "moon spark effect",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-note-ripple-effect-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/moonlight-music-festival-note-ripple-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/moonlight-music-festival-note-ripple-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/moonlight-music-festival-note-ripple-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/moonlight-music-festival-note-ripple-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/moonlight-music-festival-note-ripple-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "presentation",
+      "note ripple effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "note ripple effect",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-moonlit-festival-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/moonlight-music-festival-moonlit-festival-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "moon",
+      "music",
+      "festival",
+      "rhythm"
+    ],
+    "aliases": [
+      "moonlit festival playfield with quiet lanterns and no readable signs",
+      "arcade background",
+      "moon",
+      "music",
+      "festival",
+      "rhythm"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-note-score-icon-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/moonlight-music-festival-note-score-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "hud",
+      "presentation",
+      "note score icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "note score icon",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-moon-timer-icon-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/moonlight-music-festival-moon-timer-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "hud",
+      "presentation",
+      "moon timer icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "moon timer icon",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "moonlight-music-festival-stage-glow-warning-marker-01",
+    "packId": "moonlight-music-festival-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/moonlight-music-festival-stage-glow-warning-marker-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/moonlight-music-festival-stage-glow-warning-marker-01/1.png",
+          "/game-engine-assets/arcade/effects/moonlight-music-festival-stage-glow-warning-marker-01/2.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 52,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "warning-marker",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "warning",
+      "spawn",
+      "telegraph",
+      "stage glow warning marker",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "stage glow warning marker",
+      "moon",
+      "music",
+      "festival",
+      "rhythm",
+      "effect",
+      "warning-marker"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-sand-skimmer-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "thrust",
+        "frames": [
+          "/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/thrust/1.png",
+          "/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/thrust/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/hit/1.png",
+          "/game-engine-assets/arcade/players/desert-oasis-delivery-sand-skimmer-01/hit/2.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "player",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "sand skimmer"
+    ],
+    "aliases": [
+      "sand skimmer",
+      "player",
+      "main object",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-thrust",
+      "states": [
+        "idle",
+        "thrust",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "thrust": 2,
+        "hit": 2
+      }
+    },
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-water-drop-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/desert-oasis-delivery-water-drop-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "positive-target",
+      "collect",
+      "water drop",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "water drop",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-date-fruit-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/desert-oasis-delivery-date-fruit-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "positive-target",
+      "collect",
+      "date fruit",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "date fruit",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-tumble-shape-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/desert-oasis-delivery-tumble-shape-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "avoid",
+      "obstacle",
+      "tumble shape",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "tumble shape",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-dust-puff-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/desert-oasis-delivery-dust-puff-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "avoid",
+      "obstacle",
+      "dust puff",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "dust puff",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-breeze-ring-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/desert-oasis-delivery-breeze-ring-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "harmless",
+      "soft-shooter",
+      "breeze ring",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "breeze ring",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "projectile"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-oasis-spark-effect-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/desert-oasis-delivery-oasis-spark-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/desert-oasis-delivery-oasis-spark-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/desert-oasis-delivery-oasis-spark-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/desert-oasis-delivery-oasis-spark-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/desert-oasis-delivery-oasis-spark-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "presentation",
+      "oasis spark effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "oasis spark effect",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-sand-swirl-effect-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/desert-oasis-delivery-sand-swirl-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/desert-oasis-delivery-sand-swirl-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/desert-oasis-delivery-sand-swirl-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/desert-oasis-delivery-sand-swirl-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/desert-oasis-delivery-sand-swirl-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "presentation",
+      "sand swirl effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "sand swirl effect",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-oasis-lane-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/desert-oasis-delivery-oasis-lane-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand"
+    ],
+    "aliases": [
+      "soft desert oasis lane with palms and low-contrast dunes",
+      "arcade background",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-water-score-icon-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/desert-oasis-delivery-water-score-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "hud",
+      "presentation",
+      "water score icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "water score icon",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-map-timer-icon-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/desert-oasis-delivery-map-timer-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "hud",
+      "presentation",
+      "map timer icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "map timer icon",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "desert-oasis-delivery-palm-glow-warning-marker-01",
+    "packId": "desert-oasis-delivery-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/desert-oasis-delivery-palm-glow-warning-marker-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/desert-oasis-delivery-palm-glow-warning-marker-01/1.png",
+          "/game-engine-assets/arcade/effects/desert-oasis-delivery-palm-glow-warning-marker-01/2.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 52,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "warning-marker",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "warning",
+      "spawn",
+      "telegraph",
+      "palm glow warning marker",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "palm glow warning marker",
+      "desert",
+      "oasis",
+      "delivery",
+      "sand",
+      "effect",
+      "warning-marker"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-fossil-cleaning-bot-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "action",
+        "frames": [
+          "/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/action/1.png",
+          "/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/action/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/hit/1.png",
+          "/game-engine-assets/arcade/players/friendly-fossil-museum-fossil-cleaning-bot-01/hit/2.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "player",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "fossil cleaning bot"
+    ],
+    "aliases": [
+      "fossil cleaning bot",
+      "player",
+      "main object",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-shooter",
+      "states": [
+        "idle",
+        "action",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "action": 2,
+        "hit": 2
+      }
+    },
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-fossil-fragment-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/friendly-fossil-museum-fossil-fragment-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "positive-target",
+      "collect",
+      "fossil fragment",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "fossil fragment",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-gem-sample-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/friendly-fossil-museum-gem-sample-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "positive-target",
+      "collect",
+      "gem sample",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "gem sample",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-dust-cloud-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/friendly-fossil-museum-dust-cloud-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "avoid",
+      "obstacle",
+      "dust cloud",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "dust cloud",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-wobble-block-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/friendly-fossil-museum-wobble-block-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "avoid",
+      "obstacle",
+      "wobble block",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "wobble block",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-cleanup-puff-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/friendly-fossil-museum-cleanup-puff-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "harmless",
+      "soft-shooter",
+      "cleanup puff",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "cleanup puff",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "projectile"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-brush-spark-effect-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/friendly-fossil-museum-brush-spark-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/friendly-fossil-museum-brush-spark-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/friendly-fossil-museum-brush-spark-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/friendly-fossil-museum-brush-spark-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/friendly-fossil-museum-brush-spark-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "presentation",
+      "brush spark effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "brush spark effect",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-gallery-glow-effect-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/friendly-fossil-museum-gallery-glow-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/friendly-fossil-museum-gallery-glow-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/friendly-fossil-museum-gallery-glow-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/friendly-fossil-museum-gallery-glow-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/friendly-fossil-museum-gallery-glow-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "presentation",
+      "gallery glow effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "gallery glow effect",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-museum-gallery-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/friendly-fossil-museum-museum-gallery-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem"
+    ],
+    "aliases": [
+      "friendly original museum gallery with blank display plinths and no labels",
+      "arcade background",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-fossil-score-icon-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/friendly-fossil-museum-fossil-score-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "hud",
+      "presentation",
+      "fossil score icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "fossil score icon",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-care-life-icon-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/friendly-fossil-museum-care-life-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "hud",
+      "presentation",
+      "care life icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "care life icon",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "friendly-fossil-museum-display-glow-warning-marker-01",
+    "packId": "friendly-fossil-museum-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/friendly-fossil-museum-display-glow-warning-marker-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/friendly-fossil-museum-display-glow-warning-marker-01/1.png",
+          "/game-engine-assets/arcade/effects/friendly-fossil-museum-display-glow-warning-marker-01/2.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 52,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "warning-marker",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "warning",
+      "spawn",
+      "telegraph",
+      "display glow warning marker",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "display glow warning marker",
+      "fossil",
+      "museum",
+      "cleaning",
+      "gem",
+      "effect",
+      "warning-marker"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-reading-lamp-glider-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "catch",
+        "frames": [
+          "/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/catch/1.png",
+          "/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/catch/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/hit/1.png",
+          "/game-engine-assets/arcade/players/enchanted-library-light-chase-reading-lamp-glider-01/hit/2.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "player",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "reading lamp glider"
+    ],
+    "aliases": [
+      "reading lamp glider",
+      "player",
+      "main object",
+      "library",
+      "lamp",
+      "bookmark",
+      "light"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-catcher",
+      "states": [
+        "idle",
+        "catch",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "catch": 2,
+        "hit": 2
+      }
+    },
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-moon-bookmark-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/enchanted-library-light-chase-moon-bookmark-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "positive-target",
+      "collect",
+      "moon bookmark",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "moon bookmark",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-star-page-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/enchanted-library-light-chase-star-page-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "positive-target",
+      "collect",
+      "star page",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "star page",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-sleepy-dust-puff-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/enchanted-library-light-chase-sleepy-dust-puff-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "avoid",
+      "obstacle",
+      "sleepy dust puff",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "sleepy dust puff",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-ink-blob-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/enchanted-library-light-chase-ink-blob-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "avoid",
+      "obstacle",
+      "ink blob",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "ink blob",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-guiding-light-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/enchanted-library-light-chase-guiding-light-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "harmless",
+      "soft-shooter",
+      "guiding light",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "guiding light",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "projectile"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-page-spark-effect-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-spark-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-spark-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-spark-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-spark-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-spark-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "presentation",
+      "page spark effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "page spark effect",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-lamp-glow-effect-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/enchanted-library-light-chase-lamp-glow-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/enchanted-library-light-chase-lamp-glow-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/enchanted-library-light-chase-lamp-glow-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/enchanted-library-light-chase-lamp-glow-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/enchanted-library-light-chase-lamp-glow-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "presentation",
+      "lamp glow effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "lamp glow effect",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-magical-library-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/enchanted-library-light-chase-magical-library-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "library",
+      "lamp",
+      "bookmark",
+      "light"
+    ],
+    "aliases": [
+      "quiet magical library playfield with blank book spines and no readable text",
+      "arcade background",
+      "library",
+      "lamp",
+      "bookmark",
+      "light"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-light-score-icon-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/enchanted-library-light-chase-light-score-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "hud",
+      "presentation",
+      "light score icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "light score icon",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-bookmark-life-icon-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/enchanted-library-light-chase-bookmark-life-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "hud",
+      "presentation",
+      "bookmark life icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "bookmark life icon",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "enchanted-library-light-chase-page-glow-warning-marker-01",
+    "packId": "enchanted-library-light-chase-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-glow-warning-marker-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-glow-warning-marker-01/1.png",
+          "/game-engine-assets/arcade/effects/enchanted-library-light-chase-page-glow-warning-marker-01/2.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 52,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "warning-marker",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "warning",
+      "spawn",
+      "telegraph",
+      "page glow warning marker",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "page glow warning marker",
+      "library",
+      "lamp",
+      "bookmark",
+      "light",
+      "effect",
+      "warning-marker"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-toy-delivery-rover-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "thrust",
+        "frames": [
+          "/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/thrust/1.png",
+          "/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/thrust/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/hit/1.png",
+          "/game-engine-assets/arcade/players/toybox-city-helper-toy-delivery-rover-01/hit/2.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "player",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "toy delivery rover"
+    ],
+    "aliases": [
+      "toy delivery rover",
+      "player",
+      "main object",
+      "toy",
+      "city",
+      "rover",
+      "helper"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-thrust",
+      "states": [
+        "idle",
+        "thrust",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "thrust": 2,
+        "hit": 2
+      }
+    },
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-building-block-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/toybox-city-helper-building-block-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "positive-target",
+      "collect",
+      "building block",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "building block",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-repair-part-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/toybox-city-helper-repair-part-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "positive-target",
+      "collect",
+      "repair part",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "repair part",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "collectible"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-soft-cube-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/toybox-city-helper-soft-cube-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "avoid",
+      "obstacle",
+      "soft cube",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "soft cube",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-paint-blob-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/toybox-city-helper-paint-blob-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "avoid",
+      "obstacle",
+      "paint blob",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "paint blob",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "hazard"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-bubble-signal-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/toybox-city-helper-bubble-signal-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "harmless",
+      "soft-shooter",
+      "bubble signal",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "bubble signal",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "projectile"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-repair-ring-effect-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/toybox-city-helper-repair-ring-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/toybox-city-helper-repair-ring-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/toybox-city-helper-repair-ring-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/toybox-city-helper-repair-ring-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/toybox-city-helper-repair-ring-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "presentation",
+      "repair ring effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "repair ring effect",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-block-spark-effect-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/toybox-city-helper-block-spark-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/toybox-city-helper-block-spark-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/toybox-city-helper-block-spark-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/toybox-city-helper-block-spark-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/toybox-city-helper-block-spark-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "presentation",
+      "block spark effect",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "block spark effect",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "effect"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-toy-city-lane-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/toybox-city-helper-toy-city-lane-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "toy",
+      "city",
+      "rover",
+      "helper"
+    ],
+    "aliases": [
+      "colorful toy city lane with original block buildings and no logos or text",
+      "arcade background",
+      "toy",
+      "city",
+      "rover",
+      "helper"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-repair-score-icon-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/toybox-city-helper-repair-score-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "hud",
+      "presentation",
+      "repair score icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "repair score icon",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-star-shield-icon-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/toybox-city-helper-star-shield-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "hud-icon",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "hud",
+      "presentation",
+      "star shield icon",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "star shield icon",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "ui-icon",
+      "hud-icon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "toybox-city-helper-block-glow-warning-marker-01",
+    "packId": "toybox-city-helper-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/toybox-city-helper-block-glow-warning-marker-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/toybox-city-helper-block-glow-warning-marker-01/1.png",
+          "/game-engine-assets/arcade/effects/toybox-city-helper-block-glow-warning-marker-01/2.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 52,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "warning-marker",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "warning",
+      "spawn",
+      "telegraph",
+      "block glow warning marker",
+      "arcade",
+      "overhead",
+      "child-safe"
+    ],
+    "aliases": [
+      "block glow warning marker",
+      "toy",
+      "city",
+      "rover",
+      "helper",
+      "effect",
+      "warning-marker"
+    ],
+    "status": "accepted"
+  }
+]

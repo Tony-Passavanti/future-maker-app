@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 6 through live starter capability routing closeout and asset-factory batch-003.
+Reflects: starter prompt Phase 6 through live starter capability routing closeout and asset-factory batch-004.
 
 ---
 
@@ -213,6 +213,12 @@ The current Pixi JSON editor surface shows:
   player objects, eight falling collectibles, eight falling hazards, four
   animated catch effects, four lane backgrounds, six HUD icons, and three
   warning/spawn markers; all 61 PNGs use `pixi-overhead-arcade-v1`
+- the bundled V1 asset catalog includes the fourth accepted asset-factory batch:
+  96 child-safe `pixi-overhead-arcade-v1` assets across eight arcade packs,
+  including eight five-frame player objects, 16 collectibles, 16 hazards,
+  eight harmless projectiles, 16 animated effects, eight backgrounds, 16 HUD
+  icons, and eight animated warning markers; all 184 declared PNG files pass
+  the batch dimension and alpha contract
 - document-owned starter terrain rows and palette entries that render forest
   boundary, grass, path, water, and forest-floor tiles from
   `GameDocument.assets` instead of renderer hardcoding

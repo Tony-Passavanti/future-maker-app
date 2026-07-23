@@ -6,6 +6,7 @@ import type {
   SharedAssetStyleContract,
 } from "./assetCatalog";
 import batch003ArcadeCatalog from "./batch003ArcadeCatalog.json";
+import batch004ArcadeCatalog from "./batch004ArcadeCatalog.json";
 import type { GameAsset, Size2, Vector2 } from "./types";
 
 const GAME_ENGINE_ASSET_ROOT = "/game-engine-assets";
@@ -67,6 +68,29 @@ type SimpleCatalogAssetDefinition = {
 
 const batch003ArcadeAssetDefinitions: SimpleCatalogAssetDefinition[] =
   batch003ArcadeCatalog.map((entry) => ({
+    id: entry.assetId,
+    src: entry.src,
+    roles: [entry.role as SharedAssetCatalogRole],
+    tags: [...entry.tags],
+    aliases: [...entry.aliases],
+    animations: entry.animations,
+    ...(Object.hasOwn(entry, "animationContract")
+      ? {
+          animationContract: (
+            entry as typeof entry & {
+              animationContract: SharedAssetAnimationContract;
+            }
+          ).animationContract,
+        }
+      : {}),
+    packId: entry.packId,
+    style: entry.styleContract,
+    defaultSize: { ...entry.defaultSize },
+    defaultAnchor: { ...entry.defaultAnchor },
+  }));
+
+const batch004ArcadeAssetDefinitions: SimpleCatalogAssetDefinition[] =
+  batch004ArcadeCatalog.map((entry) => ({
     id: entry.assetId,
     src: entry.src,
     roles: [entry.role as SharedAssetCatalogRole],
@@ -202,6 +226,7 @@ export type BundledStarterAssetId = (typeof bundledStarterAssetIds)[number];
 
 const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
   ...batch003ArcadeAssetDefinitions,
+  ...batch004ArcadeAssetDefinitions,
   {
     id: "star-seed-01",
     src: bundledAssetPath("items/star-seed-01.png"),

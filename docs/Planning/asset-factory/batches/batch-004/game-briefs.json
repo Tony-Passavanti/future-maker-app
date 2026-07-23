@@ -1,0 +1,357 @@
+{
+  "batchId": "batch-004",
+  "briefs": [
+    {
+      "briefId": "brief-bakery-parade",
+      "title": "Bakery Parade",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "5-7",
+      "summary": "Move a mixing bowl across bakery lanes to catch treats while avoiding flour puffs and burnt-toast shapes.",
+      "gameplay": {
+        "playerGoal": "Earn a friendly score by collecting positive targets safely.",
+        "coreLoop": [
+          "bounded movement",
+          "collect",
+          "avoid",
+          "score",
+          "lives",
+          "timer",
+          "retry",
+          "warning",
+          "effects"
+        ],
+        "winCondition": "Reach the score goal before the timer ends.",
+        "failCondition": "Lose all lives after touching avoid objects."
+      },
+      "world": {
+        "setting": "bakery",
+        "tone": "original, gentle, colorful, child-safe",
+        "scenes": [
+          "one bounded arcade playfield"
+        ]
+      },
+      "assetHints": [
+        "bakery-parade-mixing-bowl-catcher-01",
+        "bakery-parade-berry-tart-01",
+        "bakery-parade-fruit-slice-01",
+        "bakery-parade-flour-puff-01",
+        "bakery-parade-burnt-toast-01",
+        "bakery-parade-sprinkle-sparkle-01",
+        "bakery-parade-frosting-swirl-effect-01",
+        "bakery-parade-sprinkle-burst-effect-01",
+        "bakery-parade-warm-bakery-lane-01",
+        "bakery-parade-cupcake-score-icon-01",
+        "bakery-parade-oven-timer-icon-01",
+        "bakery-parade-oven-glow-warning-marker-01"
+      ]
+    },
+    {
+      "briefId": "brief-snowy-summit-courier",
+      "title": "Snowy Summit Courier",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "Guide a tiny courier sled through a bounded snowy trail, collecting warm tokens and avoiding gentle snow obstacles.",
+      "gameplay": {
+        "playerGoal": "Earn a friendly score by collecting positive targets safely.",
+        "coreLoop": [
+          "bounded movement",
+          "collect",
+          "avoid",
+          "score",
+          "lives",
+          "timer",
+          "retry",
+          "warning",
+          "effects"
+        ],
+        "winCondition": "Reach the score goal before the timer ends.",
+        "failCondition": "Lose all lives after touching avoid objects."
+      },
+      "world": {
+        "setting": "snow",
+        "tone": "original, gentle, colorful, child-safe",
+        "scenes": [
+          "one bounded arcade playfield"
+        ]
+      },
+      "assetHints": [
+        "snowy-summit-courier-sled-courier-01",
+        "snowy-summit-courier-lantern-token-01",
+        "snowy-summit-courier-trail-star-01",
+        "snowy-summit-courier-snow-clump-01",
+        "snowy-summit-courier-icy-gust-01",
+        "snowy-summit-courier-warm-light-pulse-01",
+        "snowy-summit-courier-snow-spark-effect-01",
+        "snowy-summit-courier-warmth-ring-effect-01",
+        "snowy-summit-courier-summit-trail-01",
+        "snowy-summit-courier-warmth-life-icon-01",
+        "snowy-summit-courier-trail-timer-icon-01",
+        "snowy-summit-courier-snowflake-warning-marker-01"
+      ]
+    },
+    {
+      "briefId": "brief-robot-workshop-cleanup",
+      "title": "Robot Workshop Cleanup",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "Pilot a cleanup pod in a fixed workshop field, gather useful parts, and send harmless magnetic pulses toward loose messes.",
+      "gameplay": {
+        "playerGoal": "Earn a friendly score by collecting positive targets safely.",
+        "coreLoop": [
+          "bounded movement",
+          "collect",
+          "avoid",
+          "score",
+          "lives",
+          "timer",
+          "retry",
+          "warning",
+          "effects"
+        ],
+        "winCondition": "Reach the score goal before the timer ends.",
+        "failCondition": "Lose all lives after touching avoid objects."
+      },
+      "world": {
+        "setting": "robot",
+        "tone": "original, gentle, colorful, child-safe",
+        "scenes": [
+          "one bounded arcade playfield"
+        ]
+      },
+      "assetHints": [
+        "robot-workshop-cleanup-cleanup-pod-01",
+        "robot-workshop-cleanup-recycle-gear-01",
+        "robot-workshop-cleanup-energy-cell-01",
+        "robot-workshop-cleanup-goop-blob-01",
+        "robot-workshop-cleanup-static-cloud-01",
+        "robot-workshop-cleanup-magnetic-pulse-01",
+        "robot-workshop-cleanup-repair-spark-effect-01",
+        "robot-workshop-cleanup-bubble-cleanup-effect-01",
+        "robot-workshop-cleanup-friendly-workshop-01",
+        "robot-workshop-cleanup-charge-score-icon-01",
+        "robot-workshop-cleanup-shield-life-icon-01",
+        "robot-workshop-cleanup-repair-ring-warning-marker-01"
+      ]
+    },
+    {
+      "briefId": "brief-moonlight-music-festival",
+      "title": "Moonlight Music Festival",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "Catch floating lights in a moonlit fixed playfield while gently avoiding sleepy clouds and ribbon tangles.",
+      "gameplay": {
+        "playerGoal": "Earn a friendly score by collecting positive targets safely.",
+        "coreLoop": [
+          "bounded movement",
+          "collect",
+          "avoid",
+          "score",
+          "lives",
+          "timer",
+          "retry",
+          "warning",
+          "effects"
+        ],
+        "winCondition": "Reach the score goal before the timer ends.",
+        "failCondition": "Lose all lives after touching avoid objects."
+      },
+      "world": {
+        "setting": "moon",
+        "tone": "original, gentle, colorful, child-safe",
+        "scenes": [
+          "one bounded arcade playfield"
+        ]
+      },
+      "assetHints": [
+        "moonlight-music-festival-star-drum-catcher-01",
+        "moonlight-music-festival-light-orb-01",
+        "moonlight-music-festival-rhythm-star-01",
+        "moonlight-music-festival-sleepy-cloud-01",
+        "moonlight-music-festival-ribbon-tangle-01",
+        "moonlight-music-festival-sound-wave-01",
+        "moonlight-music-festival-moon-spark-effect-01",
+        "moonlight-music-festival-note-ripple-effect-01",
+        "moonlight-music-festival-moonlit-festival-01",
+        "moonlight-music-festival-note-score-icon-01",
+        "moonlight-music-festival-moon-timer-icon-01",
+        "moonlight-music-festival-stage-glow-warning-marker-01"
+      ]
+    },
+    {
+      "briefId": "brief-desert-oasis-delivery",
+      "title": "Desert Oasis Delivery",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "Steer a sand skimmer through desert lanes, deliver water tokens, and drift around dust puffs and tumble shapes.",
+      "gameplay": {
+        "playerGoal": "Earn a friendly score by collecting positive targets safely.",
+        "coreLoop": [
+          "bounded movement",
+          "collect",
+          "avoid",
+          "score",
+          "lives",
+          "timer",
+          "retry",
+          "warning",
+          "effects"
+        ],
+        "winCondition": "Reach the score goal before the timer ends.",
+        "failCondition": "Lose all lives after touching avoid objects."
+      },
+      "world": {
+        "setting": "desert",
+        "tone": "original, gentle, colorful, child-safe",
+        "scenes": [
+          "one bounded arcade playfield"
+        ]
+      },
+      "assetHints": [
+        "desert-oasis-delivery-sand-skimmer-01",
+        "desert-oasis-delivery-water-drop-01",
+        "desert-oasis-delivery-date-fruit-01",
+        "desert-oasis-delivery-tumble-shape-01",
+        "desert-oasis-delivery-dust-puff-01",
+        "desert-oasis-delivery-breeze-ring-01",
+        "desert-oasis-delivery-oasis-spark-effect-01",
+        "desert-oasis-delivery-sand-swirl-effect-01",
+        "desert-oasis-delivery-oasis-lane-01",
+        "desert-oasis-delivery-water-score-icon-01",
+        "desert-oasis-delivery-map-timer-icon-01",
+        "desert-oasis-delivery-palm-glow-warning-marker-01"
+      ]
+    },
+    {
+      "briefId": "brief-friendly-fossil-museum",
+      "title": "Friendly Fossil Museum",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "Guide a museum helper bot across a fixed gallery, collect samples, and use harmless cleanup puffs to tidy gentle clutter.",
+      "gameplay": {
+        "playerGoal": "Earn a friendly score by collecting positive targets safely.",
+        "coreLoop": [
+          "bounded movement",
+          "collect",
+          "avoid",
+          "score",
+          "lives",
+          "timer",
+          "retry",
+          "warning",
+          "effects"
+        ],
+        "winCondition": "Reach the score goal before the timer ends.",
+        "failCondition": "Lose all lives after touching avoid objects."
+      },
+      "world": {
+        "setting": "fossil",
+        "tone": "original, gentle, colorful, child-safe",
+        "scenes": [
+          "one bounded arcade playfield"
+        ]
+      },
+      "assetHints": [
+        "friendly-fossil-museum-fossil-cleaning-bot-01",
+        "friendly-fossil-museum-fossil-fragment-01",
+        "friendly-fossil-museum-gem-sample-01",
+        "friendly-fossil-museum-dust-cloud-01",
+        "friendly-fossil-museum-wobble-block-01",
+        "friendly-fossil-museum-cleanup-puff-01",
+        "friendly-fossil-museum-brush-spark-effect-01",
+        "friendly-fossil-museum-gallery-glow-effect-01",
+        "friendly-fossil-museum-museum-gallery-01",
+        "friendly-fossil-museum-fossil-score-icon-01",
+        "friendly-fossil-museum-care-life-icon-01",
+        "friendly-fossil-museum-display-glow-warning-marker-01"
+      ]
+    },
+    {
+      "briefId": "brief-enchanted-library-light-chase",
+      "title": "Enchanted Library Light-Chase",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "5-7",
+      "summary": "Glide a friendly reading lamp through a fixed library field to gather light pages while avoiding sleepy dust and ink blobs.",
+      "gameplay": {
+        "playerGoal": "Earn a friendly score by collecting positive targets safely.",
+        "coreLoop": [
+          "bounded movement",
+          "collect",
+          "avoid",
+          "score",
+          "lives",
+          "timer",
+          "retry",
+          "warning",
+          "effects"
+        ],
+        "winCondition": "Reach the score goal before the timer ends.",
+        "failCondition": "Lose all lives after touching avoid objects."
+      },
+      "world": {
+        "setting": "library",
+        "tone": "original, gentle, colorful, child-safe",
+        "scenes": [
+          "one bounded arcade playfield"
+        ]
+      },
+      "assetHints": [
+        "enchanted-library-light-chase-reading-lamp-glider-01",
+        "enchanted-library-light-chase-moon-bookmark-01",
+        "enchanted-library-light-chase-star-page-01",
+        "enchanted-library-light-chase-sleepy-dust-puff-01",
+        "enchanted-library-light-chase-ink-blob-01",
+        "enchanted-library-light-chase-guiding-light-01",
+        "enchanted-library-light-chase-page-spark-effect-01",
+        "enchanted-library-light-chase-lamp-glow-effect-01",
+        "enchanted-library-light-chase-magical-library-01",
+        "enchanted-library-light-chase-light-score-icon-01",
+        "enchanted-library-light-chase-bookmark-life-icon-01",
+        "enchanted-library-light-chase-page-glow-warning-marker-01"
+      ]
+    },
+    {
+      "briefId": "brief-toybox-city-helper",
+      "title": "Toybox City Helper",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "5-7",
+      "summary": "Drive a toy delivery rover through bounded city lanes, pick up repair parts, and use bubble signals to guide friendly obstacles aside.",
+      "gameplay": {
+        "playerGoal": "Earn a friendly score by collecting positive targets safely.",
+        "coreLoop": [
+          "bounded movement",
+          "collect",
+          "avoid",
+          "score",
+          "lives",
+          "timer",
+          "retry",
+          "warning",
+          "effects"
+        ],
+        "winCondition": "Reach the score goal before the timer ends.",
+        "failCondition": "Lose all lives after touching avoid objects."
+      },
+      "world": {
+        "setting": "toy",
+        "tone": "original, gentle, colorful, child-safe",
+        "scenes": [
+          "one bounded arcade playfield"
+        ]
+      },
+      "assetHints": [
+        "toybox-city-helper-toy-delivery-rover-01",
+        "toybox-city-helper-building-block-01",
+        "toybox-city-helper-repair-part-01",
+        "toybox-city-helper-soft-cube-01",
+        "toybox-city-helper-paint-blob-01",
+        "toybox-city-helper-bubble-signal-01",
+        "toybox-city-helper-repair-ring-effect-01",
+        "toybox-city-helper-block-spark-effect-01",
+        "toybox-city-helper-toy-city-lane-01",
+        "toybox-city-helper-repair-score-icon-01",
+        "toybox-city-helper-star-shield-icon-01",
+        "toybox-city-helper-block-glow-warning-marker-01"
+      ]
+    }
+  ]
+}
