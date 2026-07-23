@@ -143,6 +143,10 @@ new playable game.
 - [x] (2026-07-13) Updated `docs/product/working-features.md`, this plan, and
       the parent starter-routing plan with server-owned assembly, bounded retry,
       truthful terminal behavior, and final live acceptance evidence.
+- [x] (2026-07-23) Diagnosed a distinct upstream routing and classifier-contract
+      gap with the submarine/sea-gems/sharks prompt. The completed R1-R7 work
+      remains valid for planner reliability; the new issue is tracked separately
+      in `docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`.
 - [ ] Update the existing integration PR from
       `feat/llm-interpreted-creation` to `main`, complete its reviewer/check loop,
       and leave it unmerged for Tony.
@@ -381,6 +385,13 @@ branch into `main`.
   the same planner client input; the adapter request contains no prior
   diagnostic context.
 
+- Observation: 10/10 live success for one protected prompt proves that prompt's
+  planner path, not the general eligibility of safe deterministic misses.
+  Evidence: on 2026-07-23, the submarine/sea-gems/sharks prompt was blocked
+  before classification by `drive`; an eligible counterfactual then exhausted
+  classifier attempts because the model supplied an abstract capability the
+  selected family rejects.
+
 ## Decision Log
 
 - Decision: keep the structured classifier as the authority for support level,
@@ -473,17 +484,43 @@ branch into `main`.
   from accepting unsafe or unsupported text.
   Date/Author: 2026-07-13 / Codex.
 
+- Decision: future live reliability acceptance must include a counterfactual
+  corpus across prompt families and ambiguous verbs, not only repeated runs of
+  one protected prompt.
+  Rationale: repetition detects model-output instability, while paraphrase and
+  counterfactual groups detect deterministic eligibility false positives and
+  classifier-contract drift. Both dimensions are required before claiming broad
+  routing reliability.
+  Date/Author: 2026-07-23 / Codex with Tony.
+
+- Decision: classifier retries should receive the same kind of bounded prior
+  validation identifiers already used for planner repair, without raw rejected
+  output or validator prose.
+  Rationale: an identical second request cannot correct a family/capability
+  contract mismatch it was never shown. Bounded stage, code, and path guidance
+  preserves the existing two-attempt, fresh-consent, and privacy boundaries.
+  Date/Author: 2026-07-23 / Codex.
+
 ## Outcomes & Retrospective
 
-Outcome as of July 13, 2026: R1 made invalid planner output diagnosable, R2
-removed the primary structural instability, R3 added one bounded planner retry
-plus truthful temporary-error exhaustion, and R4 added one consent-gated
-classifier-format retry. The classifier is now the sole authority
+Outcome of R1-R7 as of July 13, 2026: R1 made invalid planner output
+diagnosable, R2 removed the primary structural instability, R3 added one bounded
+planner retry plus truthful temporary-error exhaustion, and R4 added one
+consent-gated classifier-format retry. The classifier is now the sole authority
 for support and template selection. The second model call cannot author or vary
 template ID, categories, capabilities, constraints, prompt, age, or policy
-arrays; the server reconstructs and validates those fields. The repeated
-live-run acceptance criterion remains outstanding while R5's bounded live
-diagnostic is completed.
+arrays; the server reconstructs and validates those fields. R5-R7 isolated
+post-planner policy failures, moved environment text to catalog ownership, and
+made planner retry corrective. The rocket prompt then returned 10/10 plan cards
+and created a verified catch/avoid game.
+
+That result closes the planner-output instability this ExecPlan was created to
+address, but it does not close broad starter routing. The 2026-07-23 submarine
+reproduction found an earlier semantic eligibility false positive and a hidden
+classifier capability-contract mismatch. Those follow-up slices belong to
+`docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`; they must not
+weaken the planner safety, retry-count, consent, or privacy decisions recorded
+here.
 
 ## Context and Orientation
 
@@ -1008,3 +1045,8 @@ library.
   cards, followed by a created `pixi-catch-avoid-arcade` project whose persisted
   document contains Rocket Ship, Star, and Asteroid entities and the expected
   movement, collection, and arcade-loop systems.
+- 2026-07-23 / Codex: Qualified the final acceptance as prompt-specific after
+  the submarine/sea-gems/sharks prompt exposed an upstream `drive` eligibility
+  false positive and classifier capability-context drift. Linked the separate
+  C1-C4 ExecPlan and expanded future acceptance to include counterfactual prompts
+  as well as repeated-run model stability.

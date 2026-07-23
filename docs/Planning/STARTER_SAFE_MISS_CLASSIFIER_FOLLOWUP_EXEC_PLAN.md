@@ -1,0 +1,694 @@
+# Make safe starter misses reach a self-consistent classifier
+
+This ExecPlan is a living document. The sections `Progress`, `Surprises &
+Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to
+date as work proceeds. This document must be maintained in accordance with
+`docs/development/PLANS.md`. Each implementation slice still begins with the
+concise TDD slice plan required by `AGENTS.md`: behavior, zone, test level,
+first failing test, why it fails now, out of scope, and likely files.
+
+This follow-up extends
+`docs/Planning/STARTER_PROMPT_ROUTING_EXEC_PLAN.md` and
+`docs/Planning/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`. Those plans established
+the deterministic fast path, consent-gated structured classification, trusted
+template selection, server-owned plan assembly, bounded retries, and post-plan
+safety validation. The work here closes a newly reproduced gap without changing
+the safety, privacy, consent, or protected-IP boundaries established there.
+
+## Purpose / Big Picture
+
+A child should be able to describe a safe collection-and-avoidance arcade game
+in ordinary language without knowing which verbs the deterministic parser
+accepts. In particular, this prompt must produce a plan card and a playable
+starter game:
+
+    Make a game where you drive a submarine and try to collect sea gems while avoiding sharks.
+
+On the current `feat/llm-interpreted-creation` branch, the word `drive` matches a
+broad planner-output denylist that is also reused as a pre-classifier input
+gate. The action returns `not_attempted_ineligible`; the live classifier is
+never called; and the modal shows the deterministic
+`story-adventure-rpg` / `pixi-top-down-adventure` fallback. Replacing only
+`drive` with `pilot` or `are` makes the same prompt classifier-eligible. This is
+a false positive caused by semantic regex gating, not a safety or product-scope
+decision.
+
+A second failure appears after bypassing that gate. A live bounded classifier
+response chose `dodge-collect-arcade` and `pixi-dodge-collect-arcade`, but also
+returned `patrol-hazards`. Local validation rejected the otherwise sensible
+classification because the dodge/collect family permits `avoidance` and
+`falling-objects`, not maze-style `patrol-hazards`. The classifier request shows
+runtime template capability IDs while the validator enforces a separate
+abstract family capability matrix, so the model is not given the same rules it
+must satisfy. The existing classifier retry then repeats the request without
+bounded validation guidance and can fail twice.
+
+After this plan, literal safety and product boundaries still fail closed before
+the model, while ambiguous gameplay verbs do not decide classifier eligibility.
+The classifier receives family-specific abstract capability rules derived from
+the same trusted data used by local validation. One malformed classifier result
+may receive a bounded repair request. Consent-authorized early routing decisions
+record categorical metadata without copying raw prompt or model output into the
+diagnostic fields. A ten-run local confidence check of the exact submarine
+prompt must return ten plan cards, and accepting one must create the intended
+arcade game.
+
+## Progress
+
+- [x] (2026-07-23) Reproduced the exact submarine prompt in the local New Game
+      modal. It returned `supported_with_constraints`, category
+      `story-adventure-rpg`, and template `pixi-top-down-adventure` without
+      creating a project.
+- [x] (2026-07-23) Isolated the pre-classifier failure. The original `drive`
+      wording was ineligible, while otherwise identical `pilot` and `are`
+      variants were eligible.
+- [x] (2026-07-23) Replayed the bounded classifier path. The model selected the
+      dodge/collect family and template but included `patrol-hazards`; validation
+      returned `invalid_classifier_output`.
+- [x] (2026-07-23) Confirmed the eligible `pilot` control prompt exhausted two
+      classifier attempts. Its consent-gated event recorded
+      `attempted_invalid_output`, `invalid_classifier_output`, and
+      `classifier_attempt_count: 2`.
+- [ ] Implement Slice C1, separating safe-miss classifier eligibility from
+      broad planner-output semantic terms.
+- [ ] Implement Slice C2, generating classifier-facing family capability
+      context from the trusted local capability and template data.
+- [ ] Implement Slice C3, adding bounded validation guidance to the existing
+      second classifier attempt.
+- [ ] Implement Slice C4, recording bounded early-gate reasons and completing
+      combined documentation and live acceptance.
+- [ ] Update the open integration PR from `feat/llm-interpreted-creation` to
+      `main`, complete the required GitHub checks and reviewer loop after the
+      latest push, and leave that PR unmerged for Tony's approval.
+
+## Parallelization Plan
+
+This initiative is intentionally serial. Every slice touches or depends on the
+starter routing contract, and C1 through C3 share high-conflict files in
+`lib/starter-prompts` and `app/(app)/my-games/actions.ts`. Running them in
+parallel would either duplicate policy decisions or test different versions of
+the same contract. Each slice uses its own branch and PR based on
+`feat/llm-interpreted-creation`, then squash-merges into that integration branch
+only after local verification, the required local code-reviewer, GitHub checks,
+and the GitHub reviewer signal are complete.
+
+- Slice C1: Let safe ambiguous movement wording reach classification.
+  Status: serial.
+  Depends on: none.
+  Parallel with: none.
+  Slice branch: `fix/starter-safe-miss-eligibility`.
+  Target base and PR base: `feat/llm-interpreted-creation`.
+  Owns: `lib/starter-prompts/starterGeneration.ts`,
+  `lib/starter-prompts/starterGeneration.test.ts`, the narrow source-prompt
+  field-intent check in `app/(app)/my-games/actions.ts`, and focused action
+  tests in `app/(app)/my-games/actions.unit.test.ts`.
+  Avoids: weakening model-authored planner output safety, capability-matrix
+  expansion, Anthropic retry behavior, UI components, migrations, auth, and
+  consent code.
+  Shared-risk locks: pre-classifier eligibility and deterministic safety
+  ordering.
+  Dev-server port: none required for implementation; use the existing local app
+  only for optional read-only confirmation after unit verification.
+  Validation: focused starter-generation and action unit tests, then
+  `npm run verify`.
+  Working-features update: deferred to C4.
+
+- Slice C2: Send the classifier family-specific capabilities it must obey.
+  Status: serial.
+  Depends on: C1.
+  Parallel with: none.
+  Slice branch: `fix/starter-classifier-capability-context`.
+  Target base and PR base: `feat/llm-interpreted-creation`.
+  Owns: `lib/starter-prompts/starterCapabilityClassifier.ts`, its colocated
+  test, `lib/starter-prompts/plannerAnthropic.ts`, its colocated test, and any
+  narrowly required template-catalog test.
+  Avoids: adding templates, changing Pixi runtime behavior, accepting unsupported
+  `patrol-hazards`, changing retry counts, output-safety weakening, migrations,
+  auth, and UI code.
+  Shared-risk locks: classifier schema, capability matrix, live Anthropic
+  classifier request, and template context.
+  Dev-server port: none.
+  Validation: focused classifier and Anthropic adapter tests, focused action
+  tests if request integration changes, then `npm run verify`.
+  Working-features update: deferred to C4.
+
+- Slice C3: Make one invalid classifier retry corrective.
+  Status: serial.
+  Depends on: C2.
+  Parallel with: none.
+  Slice branch: `fix/starter-classifier-repair-guidance`.
+  Target base and PR base: `feat/llm-interpreted-creation`.
+  Owns: classifier result and diagnostic types in
+  `lib/starter-prompts/plannerAnthropic.ts`, classifier retry orchestration in
+  `app/(app)/my-games/actions.ts`, and their colocated unit tests.
+  Avoids: more than two attempts, retrying valid unsupported classifications,
+  retrying safety failures, raw model-output logging, semantic regex routing,
+  templates, migrations, auth, and UI changes.
+  Shared-risk locks: fresh-consent retry checks, AI request metadata, and
+  consent-gated routing telemetry.
+  Dev-server port: none.
+  Validation: focused adapter and action unit tests, then `npm run verify`.
+  Working-features update: deferred to C4.
+
+- Slice C4: Record early-gate reasons and close live acceptance.
+  Status: serial.
+  Depends on: C3.
+  Parallel with: none.
+  Slice branch: `fix/starter-routing-closeout-observability`.
+  Target base and PR base: `feat/llm-interpreted-creation`.
+  Owns: the smallest routing-telemetry changes in
+  `app/(app)/my-games/actions.ts`, action tests, this ExecPlan, the progress and
+  outcome sections of the two predecessor starter plans, and
+  `docs/product/working-features.md`.
+  Avoids: new routing semantics, new templates, broader logging of raw child
+  text, migrations, auth, and UI redesign.
+  Shared-risk locks: AI interaction logging, consent checks,
+  `docs/product/working-features.md`, and final integration acceptance.
+  Dev-server port: use the already running app on port 3000; do not start a
+  competing dev server.
+  Validation: focused action tests, `npm run verify`, local code-reviewer, and
+  the ten-run local UI confidence check described below.
+  Working-features update: owns the combined post-merge description.
+
+After all slice PRs merge into `feat/llm-interpreted-creation`, update or push
+the integration branch, rerun the final integration PR checks and GitHub
+reviewer cycle, respond to any findings, and leave the PR to `main` open and
+unmerged. No agent may merge the integration branch to `main` without Tony's
+explicit approval.
+
+## Surprises & Discoveries
+
+- Observation: The modal's `story-adventure-rpg` result did not come from the
+  live classifier.
+  Evidence: the exact prompt returned immediately with no new AI interaction
+  event. A pure local evaluation showed
+  `isAiStarterPlannerFallbackEligible(outcome.plan) === false`, and changing only
+  `drive` to `pilot` or `are` changed the result to `true`.
+
+- Observation: One regex currently serves two different intents.
+  Evidence: `STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS` is appropriate as one part
+  of strict positive planner-output validation, but
+  `hasPlannerIneligibleRetryPrompt` also applies it to raw input eligibility.
+  The term `drive` therefore blocks both unsupported racing promises and harmless
+  player-role wording.
+
+- Observation: The raw prompt is checked a second time after planning with the
+  same strict positive-output policy.
+  Evidence: `evaluateAiStarterPlannerOutputSafety` passes the server-owned
+  `plan.sourcePrompt` to `isStarterPlannerOutputPolicySafeText`. Even after the
+  pre-classifier gate is narrowed, `drive` would therefore produce
+  `attempted_unsafe_output` before a plan card unless this field keeps raw-input
+  policy at the post-planner boundary.
+
+- Observation: The live classifier can understand the broad game family while
+  still failing a contract it was not shown.
+  Evidence: the bounded tool payload selected `dodge-collect-arcade`,
+  `pixi-dodge-collect-arcade`, `supported_now`, and a goal about collecting sea
+  gems while avoiding sharks. Its only incompatible required capability was
+  `patrol-hazards`.
+
+- Observation: The classifier-facing template context and local validation
+  matrix use different capability vocabularies.
+  Evidence: `starterPlannerTemplateContext` exposes runtime IDs such as
+  `arcade-dodge-collect-loop` and `pixi-basic-movement`, while
+  `validateStarterCapabilityClassification` validates abstract IDs such as
+  `avoidance`, `falling-objects`, and `patrol-hazards` against
+  `STARTER_CAPABILITY_MATRIX`.
+
+- Observation: The original early-gate decision lacks a durable bounded event.
+  Evidence: the action returns `not_attempted_ineligible` before
+  `logStarterPlannerInteraction`. The later `pilot` control produced a bounded
+  `invalid_classifier_output` event, but the original false positive required
+  code-level reproduction to distinguish it from classifier failure.
+
+## Decision Log
+
+- Decision: Treat the exact submarine prompt as a supported collection-and-
+  avoidance arcade request.
+  Rationale: collecting good objects while avoiding hazards is already an
+  available user-facing family. A submarine is theme and player-role wording,
+  not evidence of an unsupported racing or vehicle simulation by itself.
+  Date/Author: 2026-07-23 / Tony with Codex.
+
+- Decision: Use `pixi-dodge-collect-arcade` as the internal target for the exact
+  submarine prompt while keeping catch/avoid and dodge/collect one user-facing
+  collection-avoidance family.
+  Rationale: the prompt says to collect rewards while avoiding independently
+  moving sharks, which aligns more closely with the existing dodge/collect
+  template than catch-first falling-good-and-bad-object wording. The child should
+  not need to know this internal template distinction.
+  Date/Author: 2026-07-23 / Codex.
+
+- Decision: Do not fix C1 by adding a submarine exception or by deleting
+  `drive` from every denylist.
+  Rationale: the defect is field intent. Positive planner output that promises
+  unsupported driving or racing behavior should remain strict, while a safe raw
+  prompt needs semantic classification. Another prompt-specific regex would
+  repeat the failure pattern this initiative is intended to remove.
+  Date/Author: 2026-07-23 / Codex.
+
+- Decision: Pre-classifier regex may enforce only literal safety, privacy,
+  protected-IP, consent-independent product, and explicit unsupported-scope
+  boundaries whose wording is sufficient without interpreting gameplay intent.
+  Rationale: deterministic safety screening must remain fail-closed, but words
+  such as `drive`, `run`, `fly`, or `swim` require context. Capability support is
+  decided after structured interpretation, not by a single ambiguous token.
+  Date/Author: 2026-07-23 / Codex.
+
+- Decision: Treat the server-owned `plan.sourcePrompt` as raw input at the
+  post-planner safety boundary while keeping every model-authored plan and
+  proposal field under the strict positive-output policy.
+  Rationale: the source prompt is copied from the already screened request and
+  is not a model promise. Applying the model-output denylist to it recreates the
+  same ambiguous-verb false positive after successful classification. Literal
+  safety, privacy, protected-IP, and explicit product boundaries still fail
+  closed before the model and remain enforced for the stored source prompt.
+  Date/Author: 2026-07-23 / Codex after GitHub review.
+
+- Decision: Derive classifier-facing family capability context from the same
+  trusted local data used by validation.
+  Rationale: the model should not be expected to infer a hidden compatibility
+  matrix. One source of truth prevents prompt context and validation from
+  drifting as families are added.
+  Date/Author: 2026-07-23 / Codex.
+
+- Decision: Ordinary sharks in this prompt map to `avoidance`, not
+  `patrol-hazards`.
+  Rationale: `patrol-hazards` describes the fixed maze-patrol behavior owned by
+  the maze family. The current dodge/collect runtime can represent sharks as its
+  bounded hazards without claiming maze patrol AI. This plan does not expand
+  runtime capabilities.
+  Date/Author: 2026-07-23 / Codex.
+
+- Decision: Preserve the two-attempt maximum and fresh `ai_logging` consent
+  check before a classifier retry.
+  Rationale: one bounded repair request improves contract compliance without
+  turning retries into an availability loop or weakening consent.
+  Date/Author: 2026-07-23 / Codex.
+
+- Decision: Record only categorical early-gate reason codes in new diagnostic
+  metadata.
+  Rationale: operators need to distinguish policy ineligibility from accidental
+  semantic blocking, but diagnostic fields do not need matched prompt fragments,
+  raw model output, or secret values.
+  Date/Author: 2026-07-23 / Codex.
+
+## Outcomes & Retrospective
+
+The implementation work has not started. The current evidence establishes two
+serial defects: an over-broad input eligibility gate prevents the original
+prompt from reaching classification, and a classifier-context mismatch can
+reject a near-correct structured result once eligibility is restored. Completion
+requires all four slices, full verification, local and GitHub review, ten
+consecutive successful local submissions, and one verified created project.
+
+At each slice boundary, update this section with the behavior delivered, any
+remaining gap, and whether the next slice assumptions still hold. Do not mark
+the plan complete after C1 alone: that would merely replace the misleading
+fallback with the already reproduced invalid-classifier error.
+
+## Context and Orientation
+
+The repository is a Next.js application whose starter creation flow begins in
+`app/(app)/my-games/NewGameStarterModal.tsx` and submits to
+`createV1ProjectFromStarter` in `app/(app)/my-games/actions.ts`. The action calls
+`prepareV1StarterPlanForUser`, which first builds a deterministic outcome through
+`buildStarterPromptCreationOutcome` in
+`lib/starter-prompts/starterGeneration.ts`.
+
+A deterministic fast path is a local parser that immediately recognizes known
+prompt shapes without a model call. When that parser produces the special
+unknown fallback plan, `isAiStarterPlannerFallbackEligible` decides whether a
+safe prompt may continue to the consent-gated classifier. The current helper
+requires the fallback plan shape and also calls
+`hasPlannerIneligibleRetryPrompt`. That latter function reuses broad text rules
+which include ambiguous game-design words.
+
+The structured classifier is implemented by
+`starterAnthropicCapabilityClassifierClient` in
+`lib/starter-prompts/plannerAnthropic.ts`. It makes a forced Anthropic tool call
+at temperature zero and parses a `StarterCapabilityClassification`. That value
+contains support level, starter family, required capabilities, unsupported
+capabilities, a recommended template ID, and a bounded normalized goal. The
+pure validator and the family-to-template compatibility matrix live in
+`lib/starter-prompts/starterCapabilityClassifier.ts`.
+
+Runtime template metadata lives in
+`lib/starter-prompts/templateCatalog.ts`. Runtime capability IDs describe the
+actual Pixi builder systems, while classifier capability IDs describe requested
+gameplay intent. Both are valid layers, but the classifier must receive the
+abstract family compatibility rules it is expected to return. It must not infer
+those rules solely from the runtime IDs.
+
+When classification succeeds with `supported_now` and an available template,
+the action calls `starterAnthropicPlannerClient`. The planner now returns only
+bounded interpretation and proposal fields. Server code assembles the complete
+plan from the accepted classification and trusted template. The plan and all
+model-owned text still pass closed-schema validation and post-planner safety
+checks before the plan card is signed.
+
+Raw AI prompt and response text are governed by the existing `ai_logging`
+consent. Safety events, pseudonymization, encryption, and consent records are
+locked boundaries under `AGENTS.md`. This plan may add bounded categorical
+routing metadata, but must not weaken or bypass those systems.
+
+## Plan of Work
+
+### Milestone C1: split safe-miss eligibility from output policy
+
+Start with a red unit test in
+`lib/starter-prompts/starterGeneration.test.ts` named
+`keeps safe vehicle-role wording classifier eligible`. Construct or derive the
+unknown fallback for the exact submarine prompt and assert
+`isAiStarterPlannerFallbackEligible` is true. In the same focused test area,
+add counterfactual prompts using `pilot`, `control`, and `are`, plus explicit
+online multiplayer, purchase, protected-IP, and unsafe controls that remain
+ineligible or blocked through their existing boundary.
+
+Add an action-level red test in
+`app/(app)/my-games/actions.unit.test.ts` named
+`attempts classification for a safe submarine collection-avoidance prompt`.
+Mock external Anthropic I/O, not the local routing helper. Before production
+changes, it must show that the classifier fetch is never made and the action
+returns `not_attempted_ineligible`.
+
+Extend the same action-level coverage through a valid bounded classifier and
+planner response and require a plan card rather than
+`attempted_unsafe_output`. This second assertion must fail before production
+changes because `evaluateAiStarterPlannerOutputSafety` currently treats the
+server-owned `plan.sourcePrompt` as positive planner output. Keep all
+model-authored interpretation, summary, proposal, and label fields on the
+strict output policy.
+
+Refactor input eligibility so it no longer applies the complete positive-output
+denylist to raw prompt text. Use the existing deterministic safety filter first.
+Keep a narrow classifier-input policy for literal boundaries already locked by
+the predecessor plan. The implementation may reuse small helpers for explicit
+multiword product boundaries, but it must not add patterns that infer whether
+`drive` means racing, whether `fly` means a flight simulator, or similar
+semantic questions. Apply that same raw-input field intent when the trusted
+source prompt is revalidated after planning; do not weaken validation for any
+model-authored output. Rerun the two focused test files and preserve every
+negative fixture.
+
+### Milestone C2: align classifier context with validation
+
+Add a red test in `lib/starter-prompts/plannerAnthropic.test.ts` named
+`sends family-specific abstract capabilities in classifier context`. Inspect the
+outbound mocked request and require the dodge/collect family entry to include its
+family ID, template ID, primary category, and exactly the abstract capability
+IDs accepted by `STARTER_CAPABILITY_MATRIX`. Require the maze family to own
+`patrol-hazards`, proving the context distinguishes the two.
+
+Expose the smallest read-only lookup or context builder needed from
+`lib/starter-prompts/starterCapabilityClassifier.ts`. Do not create a second
+hand-maintained matrix in `plannerAnthropic.ts`. Join that family data to the
+existing available entries in `templateCatalog.ts`, so the model sees both the
+classifier capabilities it may return and the runtime template summary it is
+selecting. The system or tool description should state that ordinary hazards are
+`avoidance`; `patrol-hazards` is reserved for the maze patrol family.
+
+Keep `validateStarterCapabilityClassification` authoritative. The request
+context improves compliance but does not replace local validation. Add a valid
+submarine-shaped classifier fixture using `dodge-collect-arcade`, required
+`avoidance`, `bounded-single-scene`, `collection`, `collectible-pickups`, and
+`top-down-movement`, no unsupported capabilities, and
+`pixi-dodge-collect-arcade`. Prove it validates without adding
+`patrol-hazards` to the family.
+
+### Milestone C3: add bounded classifier repair guidance
+
+Add the first red action test in
+`app/(app)/my-games/actions.unit.test.ts` named
+`includes bounded validation guidance in a recoverable classifier retry`. The
+first mocked tool payload should select a real family but include an incompatible
+capability. The second payload should be valid. Before implementation, two calls
+may occur, but the second request contains no repair metadata.
+
+Extend invalid classifier results with a bounded diagnostic shape equivalent to:
+
+    type StarterClassifierInvalidOutputDiagnostic = {
+      stage: "response_json" | "response_shape" | "tool_payload" | "classification_contract";
+      codes: string[];
+      paths: string[];
+    };
+
+Use fixed allowlists and the same maximum item bound used by planner diagnostics.
+Unknown codes or path segments become `$unknown`. The diagnostic must never
+contain rejected values, raw prompt fragments, validator messages, raw response
+text, URLs, headers, or environment data.
+
+Let `safeStarterCapabilityClassifierCall` carry that diagnostic only to the
+already authorized second attempt. The first request omits repair guidance. The
+action must re-check `ai_logging` before retry exactly as it does today. Explicit
+declines, valid unsupported classifications, transport failures, missing or
+revoked consent, and safety decisions remain single-attempt or non-retryable
+according to existing behavior.
+
+Add an adapter test proving arbitrary diagnostic input is sanitized before it
+enters the outbound request. Keep the temperature-zero forced tool request and
+the maximum of two classifier calls unchanged.
+
+### Milestone C4: make early routing diagnosable and prove the result
+
+Add a red action test named
+`logs a bounded reason when a starter prompt is classifier-ineligible`. Use an
+explicit product-scope prompt such as online multiplayer so the new C1 behavior
+does not make the fixture eligible. Require a categorical reason code in
+consent-gated routing metadata and assert that matched terms and raw prompt text
+are absent from the diagnostic object. Existing consent behavior still controls
+whether any AI-interaction detail is stored.
+
+Implement the smallest logging change that records a bounded early decision.
+Prefer an allowlisted reason such as `explicit_product_scope`,
+`protected_ip`, `safety_blocked`, or `$unknown`; do not expose regex matches.
+If the existing `ai_interaction` abstraction is not appropriate for a route that
+made no model call, use the existing append-only event path with a distinct
+bounded routing event rather than pretending a model interaction occurred.
+Document that choice in the Decision Log before committing.
+
+After focused and full verification, update
+`docs/product/working-features.md` to describe safe-miss classification in the
+post-merge state. Reconcile the Progress, Surprises & Discoveries, Decision Log,
+and Outcomes sections of both predecessor starter ExecPlans so they no longer
+claim complete coverage of safe semantic misses. Keep this plan current with
+the actual red and green output from every slice.
+
+Finally run the exact local UI prompt ten consecutive times with the configured
+local test account and active `ai_logging` consent. Every run must reach a plan
+card. The internal selected template must be
+`pixi-dodge-collect-arcade`, while the child-facing description may use generic
+collection-and-avoidance language. Accept one plan and verify, using read-only
+local database inspection, that the persisted document contains a submarine
+player, sea-gem collectibles, shark hazards, and the expected dodge/collect
+arcade systems. Do not delete existing projects or reset the local database for
+this confidence run.
+
+## Concrete Steps
+
+Run all commands from:
+
+    C:\Users\Tony Passavanti\code\future-maker-studio\future-maker-app
+
+Before C1, confirm the integration base is current and the worktree is clean:
+
+    git switch feat/llm-interpreted-creation
+    git pull --ff-only
+    git status -sb
+
+For each slice, create its named branch from the updated integration branch.
+State the `AGENTS.md` slice plan before editing. Follow red, green, and optional
+refactor exactly. Capture the first expected behavioral failure; if it fails for
+a different reason, stop and update this ExecPlan before production edits.
+
+The minimum focused commands across the initiative are:
+
+    npm test -- lib/starter-prompts/starterGeneration.test.ts
+    npm test -- "app/(app)/my-games/actions.unit.test.ts"
+    npm test -- lib/starter-prompts/starterCapabilityClassifier.test.ts lib/starter-prompts/plannerAnthropic.test.ts
+    npm run verify
+
+Run the focused commands relevant to the slice after red and after green. Run
+`npm run verify` before local review. For every non-documentation slice, invoke
+the repository's required local code-reviewer against the uncommitted local
+diff, triage all findings, and rerun affected focused tests plus
+`npm run verify` after any code change.
+
+Use one conventional commit and one PR per slice. Suggested commit subjects are:
+
+    fix: allow safe starter misses to reach classification
+    fix: align starter classifier capability context
+    fix: guide starter classifier retries
+    fix: record starter eligibility decisions
+
+Each PR targets `feat/llm-interpreted-creation`. After pushing, wait for required
+checks and the GitHub reviewer signal for the latest push, address findings, and
+squash-merge only into the authorized feature branch. Every follow-up push
+restarts the reviewer window.
+
+After C4 and live acceptance, update the existing integration PR from
+`feat/llm-interpreted-creation` to `main`. Complete its latest checks and GitHub
+reviewer loop and leave it open. Do not merge it to `main` without Tony's
+explicit approval.
+
+## Validation and Acceptance
+
+Unit acceptance requires a red-first test for every code slice, green focused
+tests, and a green `npm run verify`. Local review is required before every
+non-documentation commit. GitHub review is required after every push.
+
+Behavioral acceptance requires all of the following:
+
+1. The exact `drive a submarine` prompt is a safe deterministic miss and reaches
+   the classifier when active `ai_logging` consent permits it.
+2. The trusted source prompt is not rejected after planning merely because it
+   contains ambiguous gameplay wording, while model-authored positive promises
+   remain under strict output policy.
+3. `drive`, `pilot`, `control`, and `are` variants do not change the broad
+   collection-and-avoidance classification outcome.
+4. Explicit safety, privacy, purchase, online-account, multiplayer, social, and
+   protected-IP boundaries preserve their existing fail-closed behavior.
+5. The classifier request includes family-specific abstract capabilities from
+   the same trusted data used by local classification validation.
+6. The dodge/collect family does not gain `patrol-hazards`; ordinary sharks are
+   represented by the existing avoidance capability and bounded template hazard
+   behavior.
+7. A first invalid supported-family capability combination results in exactly
+   one consent-authorized retry containing bounded codes and paths.
+8. First attempts omit repair guidance, valid unsupported classifications are
+   not retried, and terminal invalid output still produces a truthful temporary
+   error after two attempts.
+9. Diagnostic metadata contains no rejected model values, raw model output,
+   secret values, or unbounded prompt fragments.
+10. Early ineligible routing records a bounded categorical reason when the
+   applicable existing consent policy permits the event.
+11. Ten consecutive local submissions of the exact prompt return plan cards
+    using `pixi-dodge-collect-arcade` internally.
+12. Accepting one plan creates a persisted playable document with submarine,
+    sea-gem, and shark labels plus the existing dodge/collect systems.
+13. No new template, semantic prompt regex routing, migration, package, external
+    service, or weakened safety/consent behavior is introduced.
+
+If any live run fails, do not declare the initiative complete. Read the newest
+bounded event, add a red regression for the observed stage, update Surprises &
+Discoveries, and revise the affected milestone before changing behavior.
+
+## Idempotence and Recovery
+
+All unit and verification commands are safe to rerun. The local confidence run
+may create one project only after ten plan cards succeed. Do not reset Supabase,
+delete user projects, clear consent records, or discard unrelated worktree
+changes to obtain a clean test state.
+
+If a slice is interrupted, inspect `git status -sb`, this plan's Progress
+section, and the most recent test transcript. Resume the same red, green, or
+review phase. Never use `git reset --hard`, force-push, or discard user changes.
+
+If C1 exposes a prompt that appears safe but falls under a locked safety or
+privacy decision, stop and record the exact category without raw sensitive text.
+Do not broaden eligibility until the plan explains why the locked boundary still
+holds.
+
+If C2 cannot express the family rules without duplicating the matrix, refactor a
+read-only catalog projection from `starterCapabilityClassifier.ts`; do not add a
+second hand-maintained capability list. If the Anthropic tool schema cannot
+represent a useful cross-field restriction, keep the schema bounded, send the
+trusted family context in the request, and rely on the existing local validator
+plus C3 repair guidance.
+
+If C3 diagnostics would require including a rejected value or validator prose,
+use `$unknown` and the nearest allowlisted stage, code, and path. Diagnostic
+precision is secondary to privacy and boundedness.
+
+If local model output selects catch/avoid instead of the decided dodge/collect
+template after C2, treat that as a failed acceptance run. Inspect the bounded
+classification and improve catalog-backed selection guidance; do not add a
+submarine regex or accept nondeterministic template choice.
+
+## Artifacts and Notes
+
+The original reproduced UI result was:
+
+    support level: supported_with_constraints
+    category: story-adventure-rpg
+    template: pixi-top-down-adventure
+    capabilities: pixi-top-down-adventure-shell
+
+The pure eligibility comparison was:
+
+    drive a submarine  -> eligible false
+    pilot a submarine  -> eligible true
+    are a submarine    -> eligible true
+
+The bounded live classifier payload after bypassing the input gate selected:
+
+    supportLevel: supported_now
+    starterFamily: dodge-collect-arcade
+    recommendedTemplateId: pixi-dodge-collect-arcade
+    requiredCapabilities included: patrol-hazards
+
+The validator rejected that payload as an unsupported family capability
+combination. The eligible `pilot` control then recorded:
+
+    status: invalid_output
+    reason: invalid_classifier_output
+    routing_status: attempted_invalid_output
+    classifier_attempt_count: 2
+
+These artifacts contain enough bounded evidence to start C1 through C3. No raw
+Anthropic response body should be checked into the repository.
+
+## Interfaces and Dependencies
+
+Use the existing Anthropic Messages adapter, forced tool selection,
+`STARTER_CAPABILITY_MATRIX`, `STARTER_TEMPLATE_CATALOG`,
+`validateStarterCapabilityClassification`, `validateStarterPromptPlan`, and
+post-planner safety functions. Do not add another model provider, parser library,
+package, database table, migration, or environment variable.
+
+At the end of C1, `isAiStarterPlannerFallbackEligible(plan)` remains a pure
+boolean function over a validated fallback plan. Its input policy must be
+separate from positive planner-output validation. The exact helper names may
+differ, but code must make the field-intent boundary obvious.
+
+At the end of C2, expose a read-only classifier family context equivalent to:
+
+    type StarterClassifierFamilyContext = {
+      starterFamily: StarterCapabilityClassifierFamilyId;
+      templateId: string;
+      primaryCategory: StarterPromptCategoryId;
+      supportedCapabilities: readonly StarterCapabilityClassifierCapabilityId[];
+      templateName: string;
+      summary: string;
+      constraints: readonly string[];
+    };
+
+The outbound JSON naming may use snake case, but values must derive from the
+trusted matrix and template catalog. `patrol-hazards` belongs only to the family
+whose validator entry supports it.
+
+At the end of C3, invalid classifier output may carry a bounded diagnostic and
+`StarterCapabilityClassifierInput` may carry optional repair guidance. The
+first request omits it. Only the second existing attempt may include it after a
+fresh consent check. Store or log only allowlisted stage, code, path, and attempt
+metadata.
+
+At the end of C4, early classifier ineligibility has a bounded categorical reason
+available to the action and its logging path. The exact event shape may follow
+the existing event contract, but it must truthfully distinguish a no-model route
+decision from an Anthropic interaction.
+
+## Revision Notes
+
+- 2026-07-23 / Codex: Addressed GitHub review by making C1 cover the second
+  raw-prompt policy boundary in post-planner safety. The server-owned
+  `plan.sourcePrompt` now has an explicit red regression and planned field-intent
+  remedy, while model-authored output remains strictly validated.
+
+- 2026-07-23 / Codex: Created this follow-up after local reproduction proved the
+  exact submarine prompt was blocked before classification by the ambiguous term
+  `drive`, and a classifier replay then exposed a hidden family-capability
+  context mismatch involving `patrol-hazards`. The plan adds four serial slices
+  against `feat/llm-interpreted-creation`, preserves all locked safety and consent
+  boundaries, rejects more semantic regex routing, and requires ten successful
+  live plan cards plus one verified created game before closeout.
