@@ -99,10 +99,12 @@ and the GitHub reviewer signal are complete.
   Slice branch: `fix/starter-safe-miss-eligibility`.
   Target base and PR base: `feat/llm-interpreted-creation`.
   Owns: `lib/starter-prompts/starterGeneration.ts`,
-  `lib/starter-prompts/starterGeneration.test.ts`, and focused action tests in
-  `app/(app)/my-games/actions.unit.test.ts`.
-  Avoids: planner output safety behavior, capability-matrix expansion,
-  Anthropic retry behavior, UI components, migrations, auth, and consent code.
+  `lib/starter-prompts/starterGeneration.test.ts`, the narrow source-prompt
+  field-intent check in `app/(app)/my-games/actions.ts`, and focused action
+  tests in `app/(app)/my-games/actions.unit.test.ts`.
+  Avoids: weakening model-authored planner output safety, capability-matrix
+  expansion, Anthropic retry behavior, UI components, migrations, auth, and
+  consent code.
   Shared-risk locks: pre-classifier eligibility and deterministic safety
   ordering.
   Dev-server port: none required for implementation; use the existing local app
@@ -190,6 +192,14 @@ explicit approval.
   The term `drive` therefore blocks both unsupported racing promises and harmless
   player-role wording.
 
+- Observation: The raw prompt is checked a second time after planning with the
+  same strict positive-output policy.
+  Evidence: `evaluateAiStarterPlannerOutputSafety` passes the server-owned
+  `plan.sourcePrompt` to `isStarterPlannerOutputPolicySafeText`. Even after the
+  pre-classifier gate is narrowed, `drive` would therefore produce
+  `attempted_unsafe_output` before a plan card unless this field keeps raw-input
+  policy at the post-planner boundary.
+
 - Observation: The live classifier can understand the broad game family while
   still failing a contract it was not shown.
   Evidence: the bounded tool payload selected `dodge-collect-arcade`,
@@ -244,6 +254,16 @@ explicit approval.
   such as `drive`, `run`, `fly`, or `swim` require context. Capability support is
   decided after structured interpretation, not by a single ambiguous token.
   Date/Author: 2026-07-23 / Codex.
+
+- Decision: Treat the server-owned `plan.sourcePrompt` as raw input at the
+  post-planner safety boundary while keeping every model-authored plan and
+  proposal field under the strict positive-output policy.
+  Rationale: the source prompt is copied from the already screened request and
+  is not a model promise. Applying the model-output denylist to it recreates the
+  same ambiguous-verb false positive after successful classification. Literal
+  safety, privacy, protected-IP, and explicit product boundaries still fail
+  closed before the model and remain enforced for the stored source prompt.
+  Date/Author: 2026-07-23 / Codex after GitHub review.
 
 - Decision: Derive classifier-facing family capability context from the same
   trusted local data used by validation.
@@ -352,14 +372,24 @@ Mock external Anthropic I/O, not the local routing helper. Before production
 changes, it must show that the classifier fetch is never made and the action
 returns `not_attempted_ineligible`.
 
+Extend the same action-level coverage through a valid bounded classifier and
+planner response and require a plan card rather than
+`attempted_unsafe_output`. This second assertion must fail before production
+changes because `evaluateAiStarterPlannerOutputSafety` currently treats the
+server-owned `plan.sourcePrompt` as positive planner output. Keep all
+model-authored interpretation, summary, proposal, and label fields on the
+strict output policy.
+
 Refactor input eligibility so it no longer applies the complete positive-output
 denylist to raw prompt text. Use the existing deterministic safety filter first.
 Keep a narrow classifier-input policy for literal boundaries already locked by
 the predecessor plan. The implementation may reuse small helpers for explicit
 multiword product boundaries, but it must not add patterns that infer whether
 `drive` means racing, whether `fly` means a flight simulator, or similar
-semantic questions. Rerun the two focused test files and preserve every negative
-fixture.
+semantic questions. Apply that same raw-input field intent when the trusted
+source prompt is revalidated after planning; do not weaken validation for any
+model-authored output. Rerun the two focused test files and preserve every
+negative fixture.
 
 ### Milestone C2: align classifier context with validation
 
@@ -511,29 +541,32 @@ Behavioral acceptance requires all of the following:
 
 1. The exact `drive a submarine` prompt is a safe deterministic miss and reaches
    the classifier when active `ai_logging` consent permits it.
-2. `drive`, `pilot`, `control`, and `are` variants do not change the broad
+2. The trusted source prompt is not rejected after planning merely because it
+   contains ambiguous gameplay wording, while model-authored positive promises
+   remain under strict output policy.
+3. `drive`, `pilot`, `control`, and `are` variants do not change the broad
    collection-and-avoidance classification outcome.
-3. Explicit safety, privacy, purchase, online-account, multiplayer, social, and
+4. Explicit safety, privacy, purchase, online-account, multiplayer, social, and
    protected-IP boundaries preserve their existing fail-closed behavior.
-4. The classifier request includes family-specific abstract capabilities from
+5. The classifier request includes family-specific abstract capabilities from
    the same trusted data used by local classification validation.
-5. The dodge/collect family does not gain `patrol-hazards`; ordinary sharks are
+6. The dodge/collect family does not gain `patrol-hazards`; ordinary sharks are
    represented by the existing avoidance capability and bounded template hazard
    behavior.
-6. A first invalid supported-family capability combination results in exactly
+7. A first invalid supported-family capability combination results in exactly
    one consent-authorized retry containing bounded codes and paths.
-7. First attempts omit repair guidance, valid unsupported classifications are
+8. First attempts omit repair guidance, valid unsupported classifications are
    not retried, and terminal invalid output still produces a truthful temporary
    error after two attempts.
-8. Diagnostic metadata contains no rejected model values, raw model output,
+9. Diagnostic metadata contains no rejected model values, raw model output,
    secret values, or unbounded prompt fragments.
-9. Early ineligible routing records a bounded categorical reason when the
+10. Early ineligible routing records a bounded categorical reason when the
    applicable existing consent policy permits the event.
-10. Ten consecutive local submissions of the exact prompt return plan cards
+11. Ten consecutive local submissions of the exact prompt return plan cards
     using `pixi-dodge-collect-arcade` internally.
-11. Accepting one plan creates a persisted playable document with submarine,
+12. Accepting one plan creates a persisted playable document with submarine,
     sea-gem, and shark labels plus the existing dodge/collect systems.
-12. No new template, semantic prompt regex routing, migration, package, external
+13. No new template, semantic prompt regex routing, migration, package, external
     service, or weakened safety/consent behavior is introduced.
 
 If any live run fails, do not declare the initiative complete. Read the newest
@@ -646,6 +679,11 @@ the existing event contract, but it must truthfully distinguish a no-model route
 decision from an Anthropic interaction.
 
 ## Revision Notes
+
+- 2026-07-23 / Codex: Addressed GitHub review by making C1 cover the second
+  raw-prompt policy boundary in post-planner safety. The server-owned
+  `plan.sourcePrompt` now has an explicit red regression and planned field-intent
+  remedy, while model-authored output remains strictly validated.
 
 - 2026-07-23 / Codex: Created this follow-up after local reproduction proved the
   exact submarine prompt was blocked before classification by the ambiguous term
