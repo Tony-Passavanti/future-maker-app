@@ -2,6 +2,8 @@
 import { Assets, type Texture } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
 
+import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
+
 import { createDefaultGameDocument } from "./defaultDocument";
 import { GameRenderer } from "./GameRenderer";
 import { createRenderFrame } from "./render";
@@ -357,6 +359,129 @@ describe("GameRenderer", () => {
       expect(pixiMocks.createdGraphics.length).toBeGreaterThan(
         graphicsAfterMount,
       );
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
+  it("keeps ticking a winning catch effect until its bounded duration ends", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createWinningCatchEffectRendererDocument();
+      const arcadeSystem = document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      const catchEffectAssetId =
+        arcadeSystem?.id === "arcade-loop"
+          ? arcadeSystem.presentation?.catchEffectAssetId
+          : undefined;
+      const catchEffectSrc = document.assets.find(
+        (asset) => asset.id === catchEffectAssetId,
+      )?.src;
+      expect(catchEffectSrc).toBeTruthy();
+      const host = window.document.createElement("div");
+      const renderer = new GameRenderer({ host, document });
+
+      await renderer.mount(document);
+      expect(frames).toHaveLength(0);
+
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+      window.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowRight" }));
+      expect(frames).toHaveLength(1);
+
+      frames.shift()?.(100);
+      await vi.waitFor(() => {
+        expect(host.dataset.arcadeStatus).toBe("completed");
+        expect(frames).toHaveLength(1);
+      });
+      expect(Assets.load).toHaveBeenCalledWith(catchEffectSrc);
+
+      for (const timestampMs of [200, 300]) {
+        frames.shift()?.(timestampMs);
+        await vi.waitFor(() => {
+          expect(frames).toHaveLength(1);
+        });
+      }
+
+      frames.shift()?.(400);
+      await vi.waitFor(() => {
+        expect(frames).toHaveLength(0);
+      });
+      expect(host.dataset.arcadeStatus).toBe("completed");
+
+      renderer.destroy();
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+      window.cancelAnimationFrame = originalCancelAnimationFrame;
+    }
+  });
+
+  it("keeps ticking a catch effect after a later avoid contact reaches game-over", async () => {
+    const frames: FrameRequestCallback[] = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const originalCancelAnimationFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const document = createCatchThenGameOverRendererDocument();
+      const host = window.document.createElement("div");
+      const renderer = new GameRenderer({ host, document });
+
+      await renderer.mount(document);
+      expect(frames).toHaveLength(0);
+
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+      window.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowRight" }));
+      frames.shift()?.(100);
+      await vi.waitFor(() => {
+        expect(host.dataset.arcadeStatus).toBe("playing");
+        expect(host.dataset.arcadeScore).toBe("10");
+        expect(frames).toHaveLength(1);
+      });
+
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+      frames.shift()?.(200);
+      await vi.waitFor(() => {
+        expect(host.dataset.arcadeStatus).toBe("game-over");
+        expect(host.dataset.arcadeLives).toBe("0");
+        expect(frames).toHaveLength(1);
+      });
+      window.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowRight" }));
+
+      for (const timestampMs of [300, 400]) {
+        frames.shift()?.(timestampMs);
+        await vi.waitFor(() => {
+          expect(host.dataset.arcadeStatus).toBe("game-over");
+          expect(frames).toHaveLength(1);
+        });
+      }
+
+      frames.shift()?.(484);
+      await vi.waitFor(() => {
+        expect(host.dataset.arcadeStatus).toBe("game-over");
+        expect(frames).toHaveLength(0);
+      });
 
       renderer.destroy();
     } finally {
@@ -1257,6 +1382,98 @@ describe("GameRenderer", () => {
     }
   });
 });
+
+const createWinningCatchEffectRendererDocument = (): GameDocument => {
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName: "Star Catcher",
+    prompt: "catch falling stars and avoid rocks",
+    ageBand: "8-10",
+  });
+  if (outcome.kind !== "create") {
+    throw new Error("Expected catch/avoid starter.");
+  }
+  const document = structuredClone(outcome.document);
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  const scene = document.scenes[0];
+  const player = scene.entities.find((entity) => entity.kind === "player");
+  const catchEntity = scene.entities.find(
+    (entity) => entity.components.arcadeObject?.role === "catch",
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !player || !catchEntity) {
+    throw new Error("Expected playable catch/avoid starter.");
+  }
+  arcadeSystem.score.winScore = 10;
+  const components = { ...catchEntity.components };
+  delete components.fallingMotion;
+  delete components.spawner;
+  scene.terrain = undefined;
+  scene.entities = [
+    player,
+    {
+      ...catchEntity,
+      components: {
+        ...components,
+        transform: {
+          ...catchEntity.components.transform!,
+          position: { ...scene.spawns[0].position },
+        },
+      },
+    },
+  ];
+  return document;
+};
+
+const createCatchThenGameOverRendererDocument = (): GameDocument => {
+  const document = createWinningCatchEffectRendererDocument();
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  const scene = document.scenes[0];
+  const player = scene.entities.find((entity) => entity.kind === "player");
+  const playerTransform = player?.components.transform;
+  if (arcadeSystem?.id !== "arcade-loop" || !playerTransform) {
+    throw new Error("Expected playable arcade document.");
+  }
+  arcadeSystem.score.winScore = 9999;
+  arcadeSystem.lives = { start: 1, min: 0, max: 1 };
+  scene.entities.push({
+    id: "game-over-rock",
+    name: "Game Over Rock",
+    kind: "hazard",
+    components: {
+      transform: {
+        position: {
+          x:
+            playerTransform.position.x + playerTransform.size.width + 1,
+          y: playerTransform.position.y,
+        },
+        size: { width: 28, height: 28 },
+        layer: 8,
+      },
+      visual: {
+        mode: "primitive",
+        shape: "rectangle",
+        color: "#64748b",
+        opacity: 1,
+      },
+      collider: {
+        shape: "rectangle",
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      },
+      hazard: { effect: "lose-life" },
+      arcadeObject: {
+        role: "avoid",
+        scoreDelta: 0,
+        lifeDelta: -1,
+        resetOnContact: false,
+      },
+    },
+  });
+  return document;
+};
 
 const createSoftShooterRendererDocument = (): GameDocument => ({
   schemaVersion: "game-document-v1",
