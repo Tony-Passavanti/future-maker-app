@@ -84,6 +84,16 @@ The following rules are product requirements, not optional copy polish:
   layout choices. When a pack contains multiple compatible candidates for a
   role, the stable prompt-derived selector should choose among them rather than
   always using the first registered item.
+- Packs are not user-visible or hard selection boundaries. Every accepted
+  compatible asset across every pack is available to satisfy an explicit
+  request. Pack cohesion organizes unspecified supporting visuals and breaks
+  ties; it must not prevent a closer requested character or object from another
+  pack from being used.
+- "All assets available" means all accepted assets are considered, not that
+  every file can fill every role. A top-down player still needs the required
+  directional animation contract, an arcade catcher must be compatible with
+  the arcade player role, and stationary NPC art cannot become a moving player
+  unless its reviewed animation metadata satisfies that player contract.
 - No child-facing asset picker, catalog badge, provenance tooltip, or "found in
   our collection" offer is added by this initiative. Chatty remains the game
   customization surface.
@@ -111,6 +121,8 @@ not hide legally required attribution.
 - [x] (2026-07-23 18:30Z) Revised the plan so warehouse reuse remains invisible
   in child-facing creation and editing copy without making false fresh-image
   claims.
+- [x] (2026-07-23 18:40Z) Clarified that packs are soft cohesion signals and
+  explicit visual requests search all compatible accepted assets globally.
 - [ ] S1: Make accepted factory manifests the canonical runtime projection.
 - [ ] S2: Add deterministic, pack-aware shared asset selection.
 - [ ] S3: Use selected shared core visuals in arcade starter generation.
@@ -351,12 +363,13 @@ must not be edited outside their assigned serialized slice.
   validation boundary.
   Date/Author: 2026-07-23 / Codex.
 
-- Decision: select a coherent pack first, then fill unmatched roles from
-  individually compatible entries.
-  Rationale: batch 003 deliberately produced four complete arcade themes.
-  Independent first-match selection would mix unrelated art even when a
-  complete matching pack exists. Per-role fallback still lets older partial
-  packs and adventure packs contribute useful art.
+- Decision: search globally for explicit requested visuals, then use pack
+  cohesion for unspecified supporting roles and tie-breaking.
+  Rationale: every accepted compatible character or object should be available
+  when the child asks for it, regardless of its source pack. Batch 003's
+  complete themes are still valuable for producing coherent defaults, but a
+  pack must not behave like a silo or force an entire-theme replacement when
+  the child requested only one character.
   Date/Author: 2026-07-23 / Codex.
 
 - Decision: use exact normalized aliases/tags, token overlap, role/style
@@ -579,21 +592,27 @@ The selector must perform these steps:
 
 1. Hard-filter candidates by accepted status, usage scope, style contract,
    role, and animation compatibility.
-2. Normalize descriptive phrases and candidate tags/aliases to lowercase word
+2. Distinguish explicit slot intent from general game/theme intent. Explicit
+   slot intent includes requests such as player role `submarine`, collectible
+   `glow gem`, or hazard `storm cloud`. Search every hard-compatible entry in
+   the catalog for those terms, regardless of pack.
+3. Normalize descriptive phrases and candidate tags/aliases to lowercase word
    tokens without retaining child identifiers or raw prompts.
-3. Score exact normalized alias matches above exact tag matches, then score
-   token overlap. Never let a high text score override a hard compatibility
-   failure.
-4. Score packs by the number of required and optional slots they can fill and
-   by theme-term overlap. Prefer a single pack that fills all required roles.
-5. Within equal scores, use a stable hash of template ID, normalized bounded
+4. For a slot with explicit intent, score exact normalized alias matches above
+   exact tag matches, then score token overlap. An explicit compatible match
+   outranks pack affinity. Never let a high text score override a hard
+   compatibility failure.
+5. For slots without an explicit request, score packs by the number of required
+   and optional slots they can fill and by general theme-term overlap. Prefer a
+   single pack that fills those supporting roles coherently.
+6. Within equal scores, use a stable hash of template ID, normalized bounded
    intent, age band, and sorted candidate IDs. The same validated plan must
    produce the same selection across retries, while generic but different
    prompts can distribute across equally suitable packs.
    Apply the same stable ranking within a selected pack when it has multiple
    compatible collectibles, hazards, effects, or icons; do not always choose
    the first registered entry.
-6. Fill a missing optional slot with nothing. Fill a missing required slot from
+7. Fill a missing optional slot with nothing. Fill a missing required slot from
    an individually compatible entry. If none exists, return a structured miss
    so the caller can retain its current known-good fallback.
 
@@ -604,6 +623,7 @@ Suggested interfaces:
       role: SharedAssetCatalogRole;
       required: boolean;
       requiredTags?: string[];
+      explicitIntentTerms?: string[];
       compatibleAnimation?: {
         kind: "adventure-character" | "arcade-profile";
         requiredState: string;
@@ -646,6 +666,9 @@ First failing test:
 `lib/game-engine/sharedAssetSelection.test.ts` —
 `"selects a coherent accepted arcade pack with a stable compatible fallback"`.
 
+Add the global-pool regression:
+`"selects an explicitly requested compatible player from another pack without replacing unrelated roles"`.
+
 Why it fails now: catalog search supports only all-terms exact matching and
 returns registration order; there is no pack-level coverage score, stable
 tie-breaker, eligibility filter, or structured miss.
@@ -674,6 +697,13 @@ animation, transform size, and collider size from trusted catalog metadata, and
 add a background entity using the same full-scene shape already proven in
 `lib/chatty/arcadeImageAssets.ts`. Extract a pure background application helper
 if that avoids duplicating the shape.
+
+Map role-specific plan fields to `explicitIntentTerms` rather than treating all
+words as one theme bag. `playerRole` applies to the player slot; the bounded
+catch/collect label applies to the collectible slot; the avoid/hazard label
+applies to the hazard slot. A requested compatible player from any pack should
+win that player slot while the remaining background, effect, HUD, collectible,
+and hazard slots may stay with the best coherent supporting pack.
 
 Preserve and apply the rest of the existing prompt customizations so the visual
 selection is only one part of a prompt-shaped result. The created document's
@@ -740,8 +770,9 @@ supplies only short descriptive terms. The S2 selector or a role-specific
 wrapper chooses the entry.
 
 The domain converter must verify the document has a compatible target, search
-only the document's style contract, require animation compatibility for player
-swaps, copy the trusted entry into the manifest, and emit lower-level atomic
+the full accepted catalog within the document's style contract, require
+animation compatibility for player swaps, copy the trusted entry into the
+manifest, and emit lower-level atomic
 operations to update visuals. Extract the role-targeting logic from
 `lib/chatty/arcadeImageAssets.ts` so project-generated and shared-catalog
 application agree about which entities a role targets. Preserve transform,
@@ -764,6 +795,11 @@ gems" or "I gave your game a crystal-cave look." A miss should describe a
 current customization limit without saying that no library or catalog match
 was found. Sanitized logging summaries may retain catalog IDs because they are
 not child-facing.
+
+For a single-character or single-object request, pack affinity is only a
+tie-breaker. Do not replace the background or other entities merely because the
+chosen character belongs to another pack. A whole-theme request may use the
+pack operation and change all compatible roles together.
 
 Behavior: Chatty can persist one compatible shared-warehouse visual change
 without generating a new image.
@@ -1060,14 +1096,19 @@ The initiative is accepted only when all of these statements are true:
 15. Two prompts with materially different supported themes can select different
     compatible visual combinations, while repeating the same validated plan is
     deterministic.
-16. The fixture-based runtime coverage report identifies unmatched or fallback
+16. An explicit compatible character/object request searches all accepted
+    packs and can mix that one visual into the current game without silently
+    replacing unrelated roles.
+17. A whole-theme request may deliberately replace multiple roles with one
+    coherent pack.
+18. The fixture-based runtime coverage report identifies unmatched or fallback
     role/theme combinations without containing raw prompts or user/project
     identifiers.
-17. Lint and typecheck pass, and full test results or the precise local
+19. Lint and typecheck pass, and full test results or the precise local
     environment blocker are recorded.
-18. `docs/product/working-features.md` describes the post-merge behavior and
+20. `docs/product/working-features.md` describes the post-merge behavior and
     still states the unresolved public/commercial rights boundary.
-19. The final integration PR to `main` is reviewed and left unmerged for Tony
+21. The final integration PR to `main` is reviewed and left unmerged for Tony
     unless Tony explicitly approves the merge.
 
 For a human demonstration, start the app with the repository's normal fake
@@ -1206,3 +1247,8 @@ requires prompt-grounded composition and same-pack variation, prohibits both
 catalog-revealing copy and false fresh-image claims, adds focused unit/E2E copy
 regressions, records the required future change to the semantic cache plan, and
 adds a privacy-safe fixture coverage report to guide future asset-factory runs.
+
+Revision note (2026-07-23): clarified that packs are cohesion metadata rather
+than selection silos. Explicit character or object requests now search the full
+accepted compatible catalog and outrank pack affinity, while whole-theme or
+unspecified supporting visuals may still use one coherent pack.
