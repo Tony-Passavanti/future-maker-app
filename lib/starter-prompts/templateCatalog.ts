@@ -6,6 +6,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Pixi Catch/Avoid Arcade",
     availability: "available",
     engine: "pixi-top-down-v1",
+    environment: "small arcade field",
     categoryIds: ["arcade-action"],
     capabilityIds: [
       "arcade-catch-avoid-loop",
@@ -29,6 +30,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Pixi Customization Room",
     availability: "available",
     engine: "pixi-top-down-v1",
+    environment: "small decoration room",
     categoryIds: ["customization-style"],
     capabilityIds: [
       "pixi-basic-movement",
@@ -51,6 +53,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Pixi Dodge/Collect Arcade",
     availability: "available",
     engine: "pixi-top-down-v1",
+    environment: "small arcade field",
     categoryIds: ["arcade-action"],
     capabilityIds: [
       "arcade-dodge-collect-loop",
@@ -74,6 +77,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Pixi Flappy/Runner Arcade",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small arcade field",
     categoryIds: ["arcade-action"],
     capabilityIds: ["arcade-flappy-runner-loop"],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
@@ -90,6 +94,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Pixi Key-Door Story Puzzle",
     availability: "available",
     engine: "pixi-top-down-v1",
+    environment: "small story room",
     categoryIds: ["story-adventure-rpg", "puzzle-logic"],
     capabilityIds: [
       "pixi-basic-interaction",
@@ -113,6 +118,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Pixi Maze Dot Collector",
     availability: "available",
     engine: "pixi-top-down-v1",
+    environment: "small maze field",
     categoryIds: ["arcade-action"],
     capabilityIds: [
       "arcade-maze-dot-loop",
@@ -136,6 +142,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Pixi Physics Toy Arcade",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small arcade field",
     categoryIds: ["arcade-action"],
     capabilityIds: ["arcade-physics-toy-loop"],
     ageBands: ["8-10", "11-13", "14-17"],
@@ -152,6 +159,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Pixi Soft-Shooter Arcade",
     availability: "available",
     engine: "pixi-top-down-v1",
+    environment: "small arcade field",
     categoryIds: ["arcade-action"],
     capabilityIds: [
       "arcade-soft-shooter-loop",
@@ -174,6 +182,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Pixi Top-Down Adventure",
     availability: "available",
     engine: "pixi-top-down-v1",
+    environment: "small forest scene",
     categoryIds: ["platformer-obstacle", "puzzle-logic", "story-adventure-rpg"],
     capabilityIds: [
       "pixi-basic-collection",
@@ -198,6 +207,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Planned Arcade Loop",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small arcade field",
     categoryIds: ["arcade-action", "multiplayer-sharing-persistence"],
     capabilityIds: ["arcade-score-timer-loop", "pixi-basic-collection"],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
@@ -213,6 +223,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Planned Customization Room",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small decoration room",
     categoryIds: ["customization-style"],
     capabilityIds: [
       "pixi-approved-generated-prop-assets",
@@ -232,6 +243,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Planned Management Room",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small management room",
     categoryIds: ["tycoon-management"],
     capabilityIds: [
       "management-economy-systems",
@@ -250,6 +262,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Planned Pet Room",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small pet room",
     categoryIds: ["pets-creatures"],
     capabilityIds: ["pet-care-state"],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
@@ -265,6 +278,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Planned Puzzle Room",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small puzzle room",
     categoryIds: ["puzzle-logic"],
     capabilityIds: ["pixi-basic-interaction", "simple-puzzle-interactions"],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
@@ -280,6 +294,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Planned Racing Loop",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small racing field",
     categoryIds: ["racing-sports"],
     capabilityIds: ["racing-driving-systems"],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
@@ -295,6 +310,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Planned Rhythm Room",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small music room",
     categoryIds: ["music-rhythm"],
     capabilityIds: ["rhythm-timing-systems"],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
@@ -310,6 +326,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Planned Safe Arena",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small challenge arena",
     categoryIds: ["combat-bosses"],
     capabilityIds: ["safe-combat-encounters"],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
@@ -325,6 +342,7 @@ export const STARTER_TEMPLATE_CATALOG = [
     name: "Planned Sandbox Room",
     availability: "planned",
     engine: "pixi-top-down-v1",
+    environment: "small building room",
     categoryIds: ["sandbox-building"],
     capabilityIds: ["sandbox-building-systems"],
     ageBands: ["5-7", "8-10", "11-13", "14-17"],
@@ -337,10 +355,20 @@ export const STARTER_TEMPLATE_CATALOG = [
   },
 ] as const satisfies readonly StarterTemplateCatalogEntry[];
 
+export function isValidStarterTemplateEnvironment(environment: string) {
+  return (
+    environment === environment.trim() &&
+    environment.length >= 1 &&
+    environment.length <= 80
+  );
+}
+
 export function getStarterTemplateById(
   id: string,
 ): StarterTemplateCatalogEntry | null {
-  return (
-    STARTER_TEMPLATE_CATALOG.find((template) => template.id === id) ?? null
-  );
+  const template =
+    STARTER_TEMPLATE_CATALOG.find((candidate) => candidate.id === id) ?? null;
+  return template && isValidStarterTemplateEnvironment(template.environment)
+    ? template
+    : null;
 }

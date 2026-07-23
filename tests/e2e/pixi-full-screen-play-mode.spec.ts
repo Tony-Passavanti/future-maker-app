@@ -57,11 +57,12 @@ test("expands the Pixi play viewport in full-screen mode", async ({ page }) => {
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
   const dialog = page.getByRole("dialog", { name: /start a new game/i });
-  await dialog.getByLabel(/game name/i).fill("Fullscreen Flight");
   await dialog
-    .getByLabel(/starter prompt/i)
+    .getByLabel(/starter idea/i)
     .fill("a fairy adventure where i save a lost teddy bear");
-  await dialog.getByRole("button", { name: /create game/i }).click();
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Fullscreen Flight");
+  await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
     timeout: createGameRedirectTimeoutMs,
   });

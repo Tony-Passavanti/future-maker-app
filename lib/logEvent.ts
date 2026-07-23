@@ -21,7 +21,12 @@ export type LogEventResult = {
 // Payload keys whose values must be stripped when ai_logging is not granted.
 // Anchored to the COPPA gate documented in
 // supabase/migrations/20260418000003_events_and_detail_tables.sql.
-const AI_LOGGING_RESTRICTED_KEYS = ["prompt_text", "response_text"] as const;
+const AI_LOGGING_RESTRICTED_KEYS = [
+  "prompt_text",
+  "response_text",
+  "starter_planner",
+  "edit_delta",
+] as const;
 const PROMPT_ORIGINS = [
   "free_form",
   "template",

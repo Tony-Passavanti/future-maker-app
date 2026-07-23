@@ -229,7 +229,8 @@ capability modules.
 Core layers:
 
 - `CapabilityRegistry`: declares what the app can create today, what is
-  constrained, what is deferred, and what is blocked.
+  constrained, what is deferred, and what is blocked. Classifier context and
+  local classifier validation must be derived from this same versioned source.
 - `TemplateCatalog`: maps intent frames to small starter documents and safe
   default modules.
 - `PromptInterpreter`: classifies prompts, extracts mechanics, resolves
@@ -293,29 +294,43 @@ The pipeline should be deterministic around the AI planner and fail closed.
 
 1. Load child profile age band, active consent scopes, project context, current
    document version, and active editor session.
-2. Run deterministic pre-screening for safety, personal data, unsupported
-   social requests, real-money systems, unsafe content, and obvious IP-copying
-   requests.
+2. Run deterministic pre-screening for literal safety, personal-data,
+   unsupported social, real-money, unsafe-content, and obvious IP-copying
+   boundaries. Do not make a final product decision from an ambiguous gameplay
+   verb or noun that requires surrounding intent.
 3. If blocked, do not call the model, do not mutate the document, and log an
    encrypted `safety_event`.
-4. Build a capability-aware planner request that includes only supported
-   operation schemas and current capability metadata.
-5. Classify the prompt into primary category and secondary facets from the
+4. If required AI consent is absent, do not call the model; return the truthful
+   non-AI routing state and retain only metadata allowed by the consent policy.
+5. Build a capability-aware classifier and planner request from the same
+   versioned registry and template catalog used by local validation. Include the
+   supported family-capability combinations the classifier output must satisfy.
+6. Classify the prompt into primary category and secondary facets from the
    starter prompt taxonomy.
-6. Extract an intent frame: theme, player role, goal, environment, mechanics,
+7. Extract an intent frame: theme, player role, goal, environment, mechanics,
    assets, rules, persistence/social requests, tone, difficulty, contradictions,
    and explicit constraints.
-7. Resolve support level: `supported_now`, `supported_with_constraints`,
+8. Resolve support level: `supported_now`, `supported_with_constraints`,
    `deferred_with_substitute`, or `blocked_for_safety`.
-8. Select one template and capability set.
-9. Emit a starter plan or operation envelope with explicit bounded operations.
-10. Apply operations server-side to a normalized document copy.
-11. Validate schema, references, budgets, safety-sensitive text, asset
+9. Select one template and capability set.
+10. Emit a starter plan or operation envelope with explicit bounded operations.
+11. Apply operations server-side to a normalized document copy.
+12. Validate schema, references, budgets, safety-sensitive text, asset
     references, and capability compatibility.
-12. On success, save a new document version, log structured operation metadata,
+13. On success, save a new document version, log structured operation metadata,
     and show a child-facing "I made..." summary.
-13. On failure, leave the saved document unchanged, log the failed outcome, and
-    return repairable validation guidance.
+14. On a recoverable structured-output failure, permit only the bounded retry
+    policy authorized for that stage and supply sanitized validation identifiers
+    rather than raw rejected text. On terminal failure, leave the saved document
+    unchanged, log a categorical outcome, and return truthful repair or retry
+    guidance.
+
+The routing invariant is: every deterministic miss that passes literal input
+policy and request bounds reaches structured classification when the required
+consent is active. Deterministic matching is a fast path, not a semantic product
+gate. Planner-output validation remains separately strict about unsupported
+positive promises; sharing a literal safety helper does not make raw-prompt and
+model-output policy interchangeable.
 
 The model-facing schema should use explicit enums, stable IDs, bounded numbers,
 operation count caps, short text limits, and `additionalProperties: false`.
@@ -490,6 +505,11 @@ Phase 0: Planning artifacts and evaluation corpus.
 - Define expected category, secondary facets, support level, and starter
   template for a representative subset.
 - Define the capability registry and template catalog contracts.
+- Define a versioned family-capability contract that generates both
+  classifier-facing context and local classifier validation.
+- Add counterfactual prompt groups that hold mechanics constant while varying
+  ambiguous verbs such as drive/pilot/control, shoot/launch, and
+  balance/arrange.
 - Define child-facing support-level response patterns.
 
 Phase 1: Prompt interpretation contract.
@@ -497,6 +517,9 @@ Phase 1: Prompt interpretation contract.
 - Build the intent frame schema and operation planning contract.
 - Add fixtures for classification, safety disposition, IP transformation,
   support-level resolution, and template selection.
+- Prove that safe deterministic misses reach structured classification unless a
+  literal policy boundary applies, and that classifier retries receive only
+  bounded validation guidance.
 - Ensure unsupported requests produce constrained alternatives without document
   mutation.
 
@@ -576,11 +599,17 @@ should include targeted red/green verification.
 Prompt interpretation validation:
 
 - Unit tests for deterministic safety pre-screening.
+- Unit tests separating literal raw-prompt boundaries from strict positive
+  planner-output feature promises.
 - Fixture tests for category classification, support level, IP transformation,
   and template selection.
+- Contract tests proving classifier request context and local family-capability
+  validation come from the same versioned data.
 - Golden examples from all twelve prompt categories and all four age bands.
 - Negative fixtures for unsupported social, code, unsafe, and privacy-sensitive
   requests.
+- Counterfactual fixtures that preserve one intended mechanic while varying
+  ambiguous vocabulary, sentence structure, subjects, and themes.
 
 Document and operation validation:
 
@@ -613,6 +642,8 @@ Product validation:
 
 - Use the 1500-prompt corpus as an offline evaluation set.
 - Track percentage supported now, constrained, deferred, and blocked.
+- Track safe-prompt pre-classifier false-block rate, classifier contract-valid
+  rate, family/template accuracy, retry rate, and plan-card completion rate.
 - Review failures by age band and category.
 - Manually play representative generated games for fun, clarity, and trust.
 - Add child-facing summary review to ensure constraints are understandable.

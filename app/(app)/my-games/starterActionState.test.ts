@@ -21,6 +21,7 @@ describe("starterProjectStateFromResult", () => {
       status: "error",
       message: "Game creation is temporarily unavailable. Please try again.",
       classification: null,
+      plan: null,
       submissionId: 3,
     });
   });
@@ -36,6 +37,7 @@ describe("starterProjectStateFromResult", () => {
       status: "error",
       message: "Game creation is temporarily unavailable. Please try again.",
       classification: null,
+      plan: null,
       submissionId: 4,
     });
     expect(errorSpy).toHaveBeenCalledOnce();

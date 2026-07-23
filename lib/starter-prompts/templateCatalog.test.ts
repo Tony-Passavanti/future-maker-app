@@ -7,6 +7,7 @@ import {
 import { STARTER_PROMPT_FIXTURES } from "./fixtures";
 import {
   getStarterTemplateById,
+  isValidStarterTemplateEnvironment,
   STARTER_TEMPLATE_CATALOG,
 } from "./templateCatalog";
 import { STARTER_PROMPT_AGE_BANDS, STARTER_PROMPT_CATEGORY_IDS } from "./types";
@@ -187,6 +188,9 @@ describe("starter template catalog", () => {
     for (const template of STARTER_TEMPLATE_CATALOG) {
       expect(template.name.trim()).not.toBe("");
       expect(template.engine).toBe("pixi-top-down-v1");
+      expect(isValidStarterTemplateEnvironment(template.environment)).toBe(
+        true,
+      );
       expect(template.summaryPattern.trim()).not.toBe("");
       expect(template.categoryIds.length).toBeGreaterThan(0);
       expect(template.ageBands.length).toBeGreaterThan(0);
@@ -206,6 +210,10 @@ describe("starter template catalog", () => {
         );
       }
     }
+
+    expect(isValidStarterTemplateEnvironment("")).toBe(false);
+    expect(isValidStarterTemplateEnvironment(" padded ")).toBe(false);
+    expect(isValidStarterTemplateEnvironment("x".repeat(81))).toBe(false);
   });
 
   it("does not expose a template for blocked outcomes", () => {

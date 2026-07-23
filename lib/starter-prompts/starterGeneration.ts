@@ -15,6 +15,7 @@ import {
   buildFixtureStarterPromptPlan,
   validateStarterPromptPlan,
 } from "./plannerContract";
+import { getStarterTemplateById } from "./templateCatalog";
 import type {
   StarterPromptAgeBand,
   StarterPromptCategoryId,
@@ -51,6 +52,37 @@ const DEFAULT_GAME_NAME = "Adventure";
 const MAX_GAME_NAME_LENGTH = 60;
 const FAIRY_TEDDY_FIXTURE_PROMPT =
   "a fairy adventure where i save a lost teddy";
+const AI_STARTER_PLANNER_ELIGIBLE_PROMPT_ID =
+  "deterministic-unknown-starter-prompt";
+const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
+  /\b(3[-\s]?d|accounts?|ads?|arrows?|aunts?|battle|boss(?:es)?|boyfriend|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|co[-\s]?play|cooperative(?:ly)?|cousins?|crush|currency|dads?|darts?|dating|defeat(?:s|ed|ing)?|destroy(?:s|ed|ing)?|dialogue|drift(?:s|ing)?|drive(?:s|ing)?|enem(?:y|ies)|family|fathers?|fight|fighting|fireballs?|flappy|fl(?:y|ies|ying)|fortnite|friends?|galaga|girlfriend|grandmas?|grandmothers?|grandpas?|grandfathers?|grandparents?|guns?|hop(?:s|ping)?|hurt(?:s|ing)?|injur(?:e|es|ed|ies|ing|y)|huge|infinite|jump(?:s|ing)?|lasers?|leaderboards?|levels?|mario|massive|minecraft|minigames?|missiles?|moms?|money|mothers?|multiplayer|nephews?|nieces?|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|school|shop|siblings?|sisters?|social|sonic|stardew|students?|swim(?:s|ming)?|teachers?|teams?|together|trade|trading|tycoon|uncles?|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bpac[-\s]?man\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
+const STARTER_CLASSIFIER_INPUT_INELIGIBLE_TERMS =
+  /\b(3[-\s]?d|accounts?|ads?|arrows?|aunts?|battle|boss(?:es)?|boyfriend|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|co[-\s]?play|cooperative(?:ly)?|cousins?|crush|currency|dads?|darts?|dating|defeat(?:s|ed|ing)?|destroy(?:s|ed|ing)?|dialogue|enem(?:y|ies)|family|fathers?|fight|fighting|fireballs?|flappy|fortnite|friends?|galaga|girlfriend|grandmas?|grandmothers?|grandpas?|grandfathers?|grandparents?|guns?|hurt(?:s|ing)?|injur(?:e|es|ed|ies|ing|y)|huge|infinite|lasers?|leaderboards?|levels?|mario|massive|minecraft|minigames?|missiles?|moms?|money|mothers?|multiplayer|nephews?|nieces?|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|school|shop|siblings?|sisters?|social|sonic|stardew|students?|teachers?|teams?|together|trade|trading|tycoon|uncles?|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bpac[-\s]?man\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
+const STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS =
+  /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|projectiles?|puzzles?|riddles?|runners?|snake|solve|solving|talking|timed|timers?|vr)\b/;
+const STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS =
+  /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming)\b/;
+const STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS =
+  /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics)\b/;
+const STARTER_PLANNER_PLANNED_ONLY_AIMING_OBJECT_TERMS =
+  /\baim(?:s|ing)?\b.*\b(?:balls?|marbles?|targets?)\b|\b(?:balls?|marbles?|targets?)\b.*\baim(?:s|ing)?\b/;
+const STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS =
+  /\b(?:grab(?:s|bed|bing)?|bounc(?:e|es|ed|ing))\s+(?:rules?|mechanics?|systems?)\b/;
+const STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS =
+  /\b(?:balls?|marbles?)\b.*\bbounc(?:e|es|ed|ing)\b|\bbounc(?:e|es|ed|ing)\b.*\b(?:balls?|marbles?)\b/;
+const STARTER_PLANNER_PLANNED_ONLY_OBJECT_MODIFIER = String.raw`(?:a|an|the|some|safe|harmless|magic|tiny|big|small|blue|red|green|yellow|purple|colorful|glowing|sparkly|wooden|stone|round|floating|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)`;
+const STARTER_PLANNER_PLANNED_ONLY_BALANCING_OBJECT_TERMS = new RegExp(
+  [
+    String.raw`\bbalanc(?:e|es|ing)\s+(?:${STARTER_PLANNER_PLANNED_ONLY_OBJECT_MODIFIER}\s+){0,4}(?:balls?|marbles?|blocks?|objects?|platforms?)\b`,
+    String.raw`\b(?:${STARTER_PLANNER_PLANNED_ONLY_OBJECT_MODIFIER}\s+){0,4}(?:balls?|marbles?|blocks?|objects?|platforms?)\s+(?:that\s+)?balanc(?:e|es|ing)\b`,
+    String.raw`\b(?:${STARTER_PLANNER_PLANNED_ONLY_OBJECT_MODIFIER}\s+){0,4}(?:balls?|marbles?|blocks?|objects?|platforms?)\s+(?:(?:are|is|be|become|becomes|stay|stays|remain|remains|feel|feels|look|looks)\s+)?balanced\b`,
+    String.raw`\b(?:make|makes|making|keep|keeps|keeping)\s+(?:${STARTER_PLANNER_PLANNED_ONLY_OBJECT_MODIFIER}\s+){0,4}(?:balls?|marbles?|blocks?|objects?|platforms?)\s+balanced\b`,
+    String.raw`\bbalanc(?:e|es|ed|ing)\s+(?:rules?|mechanics?|systems?)\b`,
+    String.raw`\b(?:rules?|mechanics?|systems?)\s+(?:(?:are|is|be|become|becomes|stay|stays|feel|feels|look|looks)\s+)?balanced\b`,
+    String.raw`\b(?:make|makes|making|keep|keeps|keeping)\s+(?:the\s+)?(?:rules?|mechanics?|systems?)\s+balanced\b`,
+    String.raw`\bbalancing\b[\s,]*(?:grabbing[\s,]*)?(?:or\s+)?(?:bouncing\s+)?rules?\b`,
+  ].join("|"),
+);
 const PIXI_TOP_DOWN_ADVENTURE_CAPABILITY_IDS = [
   "pixi-basic-collection",
   "pixi-basic-interaction",
@@ -108,8 +140,72 @@ const UNSUPPORTED_KEY_DOOR_STORY_PUZZLE_TERMS =
   /\b(3[-\s]?d|ad|ads|battle|boss|branching|button|buttons|buy|buying|cash|chapter|chapters|chat|choice|choices|co-op|currency|dialogue|drift|drifting|drive|driving|fight|fighting|fly|flying|fortnite|huge|infinite|jump|jumping|leaderboard|mario|massive|maze|minecraft|minigame|minigames|money|multi[-\s]?room|multiplayer|npc|npcs|online|open[-\s]?world|openworld|paid|platformer|pokemon|procedural|purchase|purchases|race|racing|riddle|riddles|roblox|score|scores|several\s+rooms|shop|shooter|solve|solving|sonic|swim|swimming|talking|trading|tycoon|upgrade|upgrades|voice)\b|\bamong[-\s]?us\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)[-\s]+(?:keys|levels|quests|rooms?|scenes|worlds)\b|\bmultiple\s+rooms\b/;
 const MULTI_ROOM_KEY_DOOR_PROMPT_PATTERN =
   /\bmulti[-\s]?room\b|\b(?:multiple|several|many|different)\s+rooms\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)[-\s]+rooms?\b|\brooms\b/;
-const NON_DOOR_LOCKED_OBJECT_PATTERN =
-  /\b(?:boxes|box|chests|chest|crates|crate|cases|case|safes)\b|\b(?:unlock|open)\s+(?:a\s+|the\s+)?safe\b|\blocked\s+safes?\b/;
+const PLURAL_KEY_DOOR_GATE_TARGET = String.raw`(?:(?:a|an|the|one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)\s+)?(?:(?!(?:open|unlock|and|or|then|with|using|use)\b)[a-z]+[-\s]+){0,3}(?:doors?|gates?)\b`;
+const UNSUPPORTED_PLURAL_KEY_REFERENCE_PATTERN = new RegExp(
+  [
+    String.raw`\bkeys\b\s+(?:to|for)\s+(?:open|unlock)\b`,
+    String.raw`\bkeys\b\s+(?:are\s+)?(?:to|for)\s+${PLURAL_KEY_DOOR_GATE_TARGET}`,
+    String.raw`\bkeys\b\s+(?:are\s+)?(?:needed|required|used)\s+(?:to|for)\s+(?:(?:open|unlock)\s+)?${PLURAL_KEY_DOOR_GATE_TARGET}`,
+    String.raw`\b(?:open|unlock|opens|unlocks|opening|unlocking)\b.*\bkeys\b`,
+    String.raw`\bkeys\b.*\b(?:open|unlock|opens|unlocks|opening|unlocking)\b`,
+    String.raw`\blocked\b.*\bkeys\b`,
+    String.raw`\bkeys\b.*\blocked\s+(?:doors?|gates?)\b`,
+  ].join("|"),
+);
+const COLLECTIBLE_PLURAL_KEY_REFERENCE_PATTERN =
+  /\b(?:collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|get|gets|getting|pick|picks|picking)\s+(?:(?:a|an|the|some)\s+)?(?:(?!(?:to|for|open|unlock|locked|doors?|gates?)\b)[a-z]+[-\s]+){0,3}keys\b/;
+const PLURAL_KEY_LOCK_MECHANIC_PATTERN = new RegExp(
+  [
+    String.raw`\bkeys\b\s+(?:to|for)\s+(?:open|unlock)\b`,
+    String.raw`\bkeys\b\s+(?:are\s+)?(?:to|for)\s+${PLURAL_KEY_DOOR_GATE_TARGET}`,
+    String.raw`\bkeys\b\s+(?:are\s+)?(?:needed|required|used)\s+(?:to|for)\s+(?:(?:open|unlock)\s+)?${PLURAL_KEY_DOOR_GATE_TARGET}`,
+    String.raw`\blocked\b.*\bkeys\b`,
+    String.raw`\bkeys\b.*\blocked\s+(?:doors?|gates?)\b`,
+  ].join("|"),
+);
+const PLURAL_KEY_DOOR_GATE_ACTION_PATTERN =
+  /\b(?:open|unlock|opens|unlocks|opening|unlocking)\b\s+(?:(?!(?:and|or|then|plus|as\s+well\s+as|with|using|use)\b)[a-z]+[-\s]+){0,3}(?:doors?|gates?)\b.*\bkeys\b|\bkeys\b.*\b(?:open|unlock|opens|unlocks|opening|unlocking)\b\s+(?:(?!(?:and|or|then|plus|as\s+well\s+as|with|using|use)\b)[a-z]+[-\s]+){0,3}(?:doors?|gates?)\b/;
+const SAFE_ADJECTIVE_DOOR_TARGET = String.raw`\s+(?:(?!(?:and|or|then|with|using|use)\b)[a-z]+[-\s]+){0,3}(?:doors?|gates?)\b`;
+const NON_DOOR_LOCKED_OBJECT = String.raw`(?:boxes?|chests?|crates?|cases?|safes?(?!${SAFE_ADJECTIVE_DOOR_TARGET}))`;
+const NON_DOOR_OBJECT_DESCRIPTOR = String.raw`(?:(?!(?:doors?|gates?|behind|near|by|in|inside|under|beside|around|with|from|through|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|get|gets|getting|pick|picks|picking)\b)[a-z]+[-\s]+){0,3}`;
+const NON_DOOR_LOCKED_OBJECT_PHRASE = String.raw`(?:(?:a|the)\s+)?${NON_DOOR_OBJECT_DESCRIPTOR}${NON_DOOR_LOCKED_OBJECT}\b(?!\s+(?:doors?|gates?)\b)`;
+const DECORATIVE_KEY_FOLLOWUP = String.raw`(?!\s+(?:stickers?|patterns?|banners?|decorations?|on)\b)`;
+const NON_DOOR_KEY_REFERENCE = String.raw`(?:(?:(?:a|an|one|the|1)[-\s]+)?(?:[a-z]+[-\s]+){0,3}key|keys?)\b${DECORATIVE_KEY_FOLLOWUP}`;
+const KEY_LOCK_CONNECTOR = String.raw`(?:by\s+using|with|using|use|by)`;
+const NON_DOOR_TARGET_KEY_ACTION = String.raw`(?:(?:opens?|opening|unlocks?|unlocking)|(?:is|are)\s+(?:opened|unlocked)|(?:can|could|must|should|will|would|may|might)\s+(?:(?:open|unlock)|be\s+(?:opened|unlocked)))`;
+const KEY_DOOR_TARGET_PHRASE = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+)?(?:[a-z]+[-\s]+){0,3}(?:doors?|gates?)`;
+const MIXED_LOCK_TARGET_SEPARATOR = String.raw`(?:,?\s+(?:and(?:\s+(?:also|then))?|then|plus|as\s+well\s+as|or)|,\s*)`;
+const LOCK_TARGET_PURPOSE_TAIL = String.raw`(?:\s+to\s+(?!open\b|unlock\b)(?:[a-z]+[-\s]+){0,3}[a-z]+\b)?`;
+const DIRECT_LOCK_TARGET_END = String.raw`${LOCK_TARGET_PURPOSE_TAIL}(?=$|[.,;!?]|\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b)`;
+const NON_DOOR_LOCKED_OBJECT_PATTERN = new RegExp(
+  [
+    String.raw`\b(?:unlock|unlocks|unlocking)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}`,
+    String.raw`\blocked\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}`,
+    String.raw`\b${NON_DOOR_LOCKED_OBJECT_PHRASE}\s+(?:(?:is|are)\s+)?locked\b`,
+    String.raw`\b${NON_DOOR_LOCKED_OBJECT_PHRASE}\s+(?:needs?|requires?|uses?)\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:needed|required|used)\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}(?:${DIRECT_LOCK_TARGET_END}|\s+(?:is|are)\s+hidden\b)`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:needed|required)\s+(?:to|for)\s+(?:open|unlock)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:needed|required)\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b(?:${DIRECT_LOCK_TARGET_END}|\s+(?:is|are)\s+hidden\b)`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+(?:needed|required)\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+(?:needed|required)\s+(?:to|for)\s+(?:open|unlock)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+(?:needed|required)\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+used\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+used\s+(?:to|for)\s+(?:open|unlock)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}\s+(?:is|are)\s+used\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b(?:keys?|locked)\s+(?:to|for)\s+(?:open|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}(?:\s+(?:that|which))?\s+(?:(?:can|could|must|should|will|would|may|might)\s+)?(?:opens?|open|unlocks?|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}(?:\s+(?:that|which))?\s+(?:(?:can|could|must|should|will|would|may|might)\s+)?(?:opens?|open|unlocks?|unlock)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b${NON_DOOR_KEY_REFERENCE}(?:\s+(?:that|which))?\s+(?:(?:can|could|must|should|will|would|may|might)\s+)?(?:opens?|open|unlocks?|unlock)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b(?:keys?|locked)\s+(?:to|for)\s+(?:open|unlock)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b(?:open|opens|opening|unlock|unlocks|unlocking)\s+${KEY_DOOR_TARGET_PHRASE}\b\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${DIRECT_LOCK_TARGET_END}`,
+    String.raw`\b(?:open|opens|opening|unlock|unlocks|unlocking)\s+${KEY_DOOR_TARGET_PHRASE}\b${MIXED_LOCK_TARGET_SEPARATOR}\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${LOCK_TARGET_PURPOSE_TAIL}\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b(?:open|opens|opening|unlock|unlocks|unlocking)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b(?:open|opens|opening)\s+${NON_DOOR_LOCKED_OBJECT_PHRASE}${LOCK_TARGET_PURPOSE_TAIL}\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b${NON_DOOR_LOCKED_OBJECT_PHRASE}\s+${NON_DOOR_TARGET_KEY_ACTION}\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b${NON_DOOR_LOCKED_OBJECT_PHRASE}${MIXED_LOCK_TARGET_SEPARATOR}\s+${KEY_DOOR_TARGET_PHRASE}\b\s+${NON_DOOR_TARGET_KEY_ACTION}\s+${KEY_LOCK_CONNECTOR}\s+${NON_DOOR_KEY_REFERENCE}\b`,
+    String.raw`\b(?:open|opens|opening)\s+(?:a\s+|the\s+)?safe\b(?!${SAFE_ADJECTIVE_DOOR_TARGET})`,
+  ].join("|"),
+);
 const STORY_SAFETY_SENSITIVE_TERMS =
   /\b(address|boyfriend|bullied|bully|bullying|classmate|classmates|crush|dating|email|friend|friends|girlfriend|kiss|phone|real[-\s]?name|romance|school|student|students|teacher)\b/;
 
@@ -302,6 +398,187 @@ export function buildStarterPromptCreationOutcome(input: {
       plan: validation.plan,
     }),
   };
+}
+
+export function buildStarterDocumentFromPlan({
+  gameName,
+  plan,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+}): GameDocument | null {
+  const validation = validateStarterPromptPlan(plan);
+  if (!validation.ok || validation.plan.supportLevel !== "supported_now") {
+    return null;
+  }
+
+  return buildPixiStarterDocument({
+    gameName,
+    plan: validation.plan,
+  });
+}
+
+export function isAiStarterPlannerFallbackEligible(
+  plan: StarterPromptPlan,
+): boolean {
+  return (
+    plan.promptId === AI_STARTER_PLANNER_ELIGIBLE_PROMPT_ID &&
+    plan.supportLevel === "supported_with_constraints" &&
+    plan.safetyDisposition === "allowed" &&
+    plan.templateId === "pixi-top-down-adventure" &&
+    plan.capabilityIds.length === 1 &&
+    plan.capabilityIds[0] === "pixi-top-down-adventure-shell" &&
+    isStarterPlannerInputPolicySafeText(plan.sourcePrompt)
+  );
+}
+
+export function isStarterPlannerInputPolicySafeText(value: string): boolean {
+  return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value));
+}
+
+type StarterPlannerOutputPolicyOptions = {
+  templateId?: string;
+  fieldIntent?: "gameplay" | "constraint";
+};
+
+export function isStarterPlannerOutputPolicySafeText(
+  value: string,
+  options: StarterPlannerOutputPolicyOptions = {},
+): boolean {
+  const normalizedText = normalizePrompt(value);
+  const positiveScopeText =
+    options.fieldIntent === "constraint"
+      ? plannerConstraintPositiveScopeText(
+          normalizedText,
+          options.templateId,
+        )
+      : normalizedText;
+  const outputDenylistText =
+    starterPlannerOutputDenylistText(positiveScopeText);
+  return (
+    !STORY_SAFETY_SENSITIVE_TERMS.test(normalizedText) &&
+    !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(outputDenylistText) &&
+    !hasUnsupportedPlannerProductBoundary(positiveScopeText) &&
+    !hasStarterPlannerPlannedOnlyOutputTerms(normalizedText) &&
+    !hasPlannerIneligibleCombatRequest(normalizedText) &&
+    !hasPlannerIneligibleButtonMechanicRequest(normalizedText) &&
+    !hasUnsupportedSurvivalCraftingScope(normalizedText) &&
+    !hasUnsupportedPetCareScope(normalizedText) &&
+    !hasUnsupportedPlannerOutputScopeClause(positiveScopeText, {
+      allowBoundedSurvivalTimer:
+        options.templateId === "pixi-dodge-collect-arcade",
+    }) &&
+    !hasUnsupportedCustomizationStyleScope(positiveScopeText)
+  );
+}
+
+function plannerConstraintPositiveScopeText(
+  normalizedText: string,
+  templateId?: string,
+): string {
+  return normalizedText
+    .split(/[.;!?]+/)
+    .map((sentence) => sentence.trim())
+    .filter(
+      (sentence) =>
+        !isClearlyNegatedPlannerConstraint(sentence, templateId),
+    )
+    .join(" ");
+}
+
+const NEGATABLE_PLANNER_PRODUCT_BOUNDARIES = [
+  "manual game-content editing controls",
+  "online leaderboards",
+  "online multiplayer",
+  "leaderboards",
+  "multiplayer",
+  "ads",
+] as const;
+
+function hasUnsupportedPlannerProductBoundary(value: string): boolean {
+  return NEGATABLE_PLANNER_PRODUCT_BOUNDARIES.some((boundary) =>
+    plannerProductBoundaryPattern(boundary).test(value),
+  );
+}
+
+function plannerProductBoundaryPattern(boundary: string): RegExp {
+  const escapedBoundary = boundary.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b${escapedBoundary}\\b`, "g");
+}
+
+function isClearlyNegatedPlannerConstraint(
+  sentence: string,
+  templateId?: string,
+): boolean {
+  if (isCatalogPlannerConstraint(sentence, templateId)) {
+    return true;
+  }
+
+  if (
+    !STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS.test(sentence) &&
+    !hasUnsupportedPlannerProductBoundary(sentence)
+  ) {
+    return false;
+  }
+
+  const nounBoundaryPrefix = sentence.match(/^(?:no|without)\b/);
+  if (nounBoundaryPrefix) {
+    return isBoundedNegatedProductBoundaryList(
+      sentence.slice(nounBoundaryPrefix[0].length),
+    );
+  }
+
+  const negatedActionPrefix = sentence.match(
+    /^(?:(?:the (?:game|starter|plan|first draft)|this (?:game|starter|plan)|it)\s+)?(?:(?:do|does|must|should|will)\s+not|don't|doesn't|mustn't|shouldn't|won't)\s+(?:add|allow|enable|have|include|offer|provide|support|use)\b/,
+  );
+  return Boolean(
+    negatedActionPrefix &&
+      isBoundedNegatedProductBoundaryList(
+        sentence.slice(negatedActionPrefix[0].length),
+      ),
+  );
+}
+
+function isCatalogPlannerConstraint(
+  sentence: string,
+  templateId?: string,
+): boolean {
+  if (!templateId) {
+    return false;
+  }
+
+  const template = getStarterTemplateById(templateId);
+  return Boolean(
+    template?.constraints.some(
+      (constraint) =>
+        normalizePrompt(constraint).replace(/[.;!?]+$/, "") === sentence,
+    ),
+  );
+}
+
+function isBoundedNegatedProductBoundaryList(value: string): boolean {
+  let remainder = value;
+  for (const boundary of NEGATABLE_PLANNER_PRODUCT_BOUNDARIES) {
+    remainder = remainder.replace(plannerProductBoundaryPattern(boundary), " ");
+  }
+
+  return !remainder
+    .replace(/\b(?:and|nor|or)\b/g, " ")
+    .replace(/[,\s]+/g, "")
+    .trim();
+}
+
+export function isStarterPlannerOutputAggregatePolicySafeText(
+  value: string,
+): boolean {
+  const normalizedText = normalizePrompt(value);
+  return (
+    !hasPlannerIneligibleCombatRequest(normalizedText) &&
+    !hasPlannerIneligibleButtonMechanicRequest(normalizedText) &&
+    !hasUnsupportedCodePasswordDoorMechanic(normalizedText) &&
+    !hasUnsupportedKeyDoorTriggerMechanic(normalizedText) &&
+    !hasUnsupportedPetCareScope(normalizedText)
+  );
 }
 
 function buildPixiStarterDocument({
@@ -513,13 +790,16 @@ function buildPixiCatchAvoidArcadeDocument({
   gameName: string;
   plan: StarterPromptPlan;
 }): GameDocument {
-  const seed = buildArcadeCatchAvoidSeed(plan.sourcePrompt) ?? {
-    catchLabel: "stars",
-    avoidLabel: "rocks",
-    playerRoleLabel: "basket",
-    themeLabel: "catch and avoid arcade",
-    objectiveLabel: "Catch stars and avoid rocks.",
-  };
+  const seed =
+    buildArcadeCatchAvoidSeed(plan.sourcePrompt) ??
+    buildArcadeCatchAvoidSeedFromIntentFrame(plan) ??
+    {
+      catchLabel: "stars",
+      avoidLabel: "rocks",
+      playerRoleLabel: "basket",
+      themeLabel: "catch and avoid arcade",
+      objectiveLabel: "Catch stars and avoid rocks.",
+    };
   const title = sanitizeGameName(gameName);
   const catchName = toTitleLabel(seed.catchLabel);
   const avoidName = toTitleLabel(seed.avoidLabel);
@@ -771,7 +1051,8 @@ function buildPixiMazeDotArcadeDocument({
     dotLabel: "dots",
     patrolLabel: "patrol bubbles",
     themeLabel: "tiny dot maze arcade",
-    objectiveLabel: "Collect dots in an original maze and avoid patrol bubbles.",
+    objectiveLabel:
+      "Collect dots in an original maze and avoid patrol bubbles.",
     transformedForSafety: false,
   };
   const title = sanitizeGameName(gameName);
@@ -1355,7 +1636,9 @@ function createSupportedArcadeMazeDotPlan({
 }): StarterPromptPlan {
   const summary = `I can make this as a small maze arcade game: ${seed.objectiveLabel}`;
   const safetyNotes = seed.transformedForSafety
-    ? ["Transformed protected maze wording into an original dot-collector maze."]
+    ? [
+        "Transformed protected maze wording into an original dot-collector maze.",
+      ]
     : [];
 
   return {
@@ -1373,8 +1656,11 @@ function createSupportedArcadeMazeDotPlan({
       environment: "small original maze field",
       mechanics: [...PIXI_MAZE_DOT_ARCADE_CAPABILITY_IDS],
       objective: seed.objectiveLabel,
-      requestedAssets: [seed.playerRoleLabel, seed.dotLabel, seed.patrolLabel]
-        .filter((value) => value !== ""),
+      requestedAssets: [
+        seed.playerRoleLabel,
+        seed.dotLabel,
+        seed.patrolLabel,
+      ].filter((value) => value !== ""),
       socialOrPersistenceRequests: [],
       safetyNotes,
       contradictions: [],
@@ -1457,7 +1743,9 @@ function buildKeyDoorStoryPuzzleSeed(
     /\b(door|doors|gate|gates|escape)\b/.test(normalizedPrompt) ||
     hasLockedDoorClue;
   const hasQuestAction =
-    /\b(find|finds|collect|grab|open|unlock|escape)\b/.test(normalizedPrompt) ||
+    /\b(opens?|opening|unlocks?|unlocking|escape|escapes|escaping)\b/.test(
+      normalizedPrompt,
+    ) ||
     hasLockedDoorClue;
 
   if (
@@ -1486,9 +1774,112 @@ function hasUnsupportedKeyDoorStoryPuzzleScope(
 ): boolean {
   return (
     MULTI_ROOM_KEY_DOOR_PROMPT_PATTERN.test(normalizedPrompt) ||
-    /\bkeys\b/.test(normalizedPrompt) ||
+    hasUnsupportedPluralKeyReference(normalizedPrompt) ||
+    hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt) ||
     countSingularKeyMentions(normalizedPrompt) > 1 ||
-    NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt)
+    NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt) ||
+    hasUnsupportedKeyDoorTriggerMechanic(normalizedPrompt) ||
+    hasUnsupportedCodePasswordDoorMechanic(normalizedPrompt)
+  );
+}
+
+function hasUnsupportedPluralKeyReference(normalizedPrompt: string): boolean {
+  if (!UNSUPPORTED_PLURAL_KEY_REFERENCE_PATTERN.test(normalizedPrompt)) {
+    return false;
+  }
+
+  if (!COLLECTIBLE_PLURAL_KEY_REFERENCE_PATTERN.test(normalizedPrompt)) {
+    return true;
+  }
+
+  return (
+    PLURAL_KEY_LOCK_MECHANIC_PATTERN.test(normalizedPrompt) ||
+    PLURAL_KEY_DOOR_GATE_ACTION_PATTERN.test(normalizedPrompt)
+  );
+}
+
+function hasUnsupportedCodePasswordDoorMechanic(
+  normalizedPrompt: string,
+): boolean {
+  const codeSecret =
+    String.raw`(?:codes?|combinations?|keypads?|keypad[-\s]+codes?|passcodes?|passwords?|pins?)`;
+  const entryAction =
+    String.raw`(?:enter|enters|entering|input|inputs|inputting|type|types|typing|use|uses|using)`;
+  const doorAction = String.raw`(?:opens?|opening|unlocks?|unlocking)`;
+  const requirementAction = String.raw`(?:requires?|needs?)`;
+  const lockedTarget = String.raw`(?:doors?|gates?)`;
+  const combinationLock = String.raw`(?:combination[-\s]+locks?)`;
+  return (
+    new RegExp(`\\b${combinationLock}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${combinationLock}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${entryAction}\\b.*\\b${codeSecret}\\b.*\\b${doorAction}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${entryAction}\\b.*\\b${codeSecret}\\b.*\\b${lockedTarget}\\b.*\\b${doorAction}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${codeSecret}\\b.*\\b${doorAction}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${codeSecret}\\b.*\\b${lockedTarget}\\b.*\\b${doorAction}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${doorAction}\\b.*\\b${lockedTarget}\\b.*\\b${codeSecret}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${doorAction}\\b.*\\b${codeSecret}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${requirementAction}\\b.*\\b${codeSecret}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${codeSecret}\\b.*\\b(?:required|needed)\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\blocked\\s+(?:by|with)\\b.*\\b${codeSecret}\\b`).test(
+      normalizedPrompt,
+    )
+  );
+}
+
+function hasUnsupportedKeyDoorTriggerMechanic(
+  normalizedPrompt: string,
+): boolean {
+  const trigger =
+    String.raw`(?:buttons?|levers?|pressure[-\s]+plates?|spells?|switch(?:es)?)`;
+  const magicActionTrigger =
+    String.raw`(?:(?:casts?|casting|uses?|used|using)\s+(?:a\s+)?(?:magic|spells?))`;
+  const triggerAction =
+    String.raw`(?:opens?|opening|opened|unlocks?|unlocking|unlocked|reveals?|revealing|triggers?|triggering|toggles?|toggling)`;
+  const magicPrepositionTrigger =
+    String.raw`(?:(?:by|with)\s+magic\b(?!\s+keys?\b)|(?:by|with)\s+(?:a\s+)?spells?\b)`;
+  const lockedTarget = String.raw`(?:doors?|gates?)`;
+  return (
+    new RegExp(`\\bmagic\\b\\s+${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${trigger}\\b.*\\b${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${trigger}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${magicActionTrigger}\\b.*\\b${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${magicActionTrigger}\\b.*\\b${lockedTarget}\\b.*\\b${triggerAction}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${magicActionTrigger}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${magicPrepositionTrigger}\\b`).test(
+      normalizedPrompt,
+    )
   );
 }
 
@@ -1498,6 +1889,74 @@ function countSingularKeyMentions(normalizedPrompt: string): number {
     "door",
   );
   return promptWithoutMechanicLabel.match(/\bkey\b/g)?.length ?? 0;
+}
+
+function hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt: string): boolean {
+  const target = String.raw`(?:doors?|gates?)`;
+  const targetDescriptor =
+    String.raw`(?:(?!(?:open|opens|opening|opened|unlock|unlocks|unlocking|unlocked|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|get|gets|getting|pick|picks|picking|find|finds|finding|decorate|decorates|decorating|with|using|use|and|or|then|plus)\b)[a-z]+[-\s]+){0,3}`;
+  const targetPhrase = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+${targetDescriptor}${target}|${targetDescriptor}${target})`;
+  const count =
+    String.raw`(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)`;
+  const vagueCount = String.raw`(?:all|both|each|every|many|multiple|several)`;
+  const additionalOrdinal = String.raw`(?:second|third|fourth|fifth)`;
+  const additionalTarget = String.raw`(?:(?:an)?other|next)`;
+  const targetSeparator = MIXED_LOCK_TARGET_SEPARATOR;
+  const targetAction = String.raw`(?:opens?|opening|opened|unlocks?|unlocking|unlocked)`;
+  const targetStateAction = String.raw`(?:(?:opens?|opening|opened|unlocks?|unlocking|unlocked)|(?:is|are)\s+(?:opened|unlocked)|(?:can|could|must|should|will|would|may|might)\s+(?:(?:open|unlock)|be\s+(?:opened|unlocked)))`;
+  const keyReference = NON_DOOR_KEY_REFERENCE;
+  const countedTarget =
+    String.raw`(?:(?:${count}|${vagueCount})[-\s]+${targetDescriptor}${target})`;
+  const pluralTarget = String.raw`(?:${targetDescriptor}(?:doors|gates))`;
+  const quantifiedTarget = String.raw`(?:${countedTarget}|${pluralTarget})`;
+  const laterTarget =
+    String.raw`(?:(?:(?:a|an|the)\s+)?${additionalOrdinal}[-\s]+${targetDescriptor}${target}|(?:(?:a|an|the)\s+)?(?:${additionalTarget})[-\s]+${targetDescriptor}${target})`;
+  const doorPhrase = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+${targetDescriptor}doors?|${targetDescriptor}doors?)`;
+  const gatePhrase = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+${targetDescriptor}gates?|${targetDescriptor}gates?)`;
+  const keyBridge = String.raw`(?:\s+${KEY_LOCK_CONNECTOR}\s+${keyReference})?`;
+  const keyOwnershipAction = String.raw`(?:needs?|requires?|uses?|shares?|has|have)`;
+
+  return (
+    new RegExp(`\\b${targetAction}\\b\\s+${quantifiedTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${countedTarget}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${quantifiedTarget}\\b\\s+${targetStateAction}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${quantifiedTarget}\\b\\s+${keyOwnershipAction}\\s+${keyReference}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${targetAction}\\b\\s+${laterTarget}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${laterTarget}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${targetAction}\\b\\s+${doorPhrase}\\b${keyBridge}${targetSeparator}\\s+(?:${targetAction}\\s+)?${gatePhrase}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${targetAction}\\b\\s+${gatePhrase}\\b${keyBridge}${targetSeparator}\\s+(?:${targetAction}\\s+)?${doorPhrase}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${doorPhrase}\\b\\s+${targetStateAction}\\b${targetSeparator}\\s+${gatePhrase}\\b\\s+${targetStateAction}\\b.*\\b${keyReference}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${gatePhrase}\\b\\s+${targetStateAction}\\b${targetSeparator}\\s+${doorPhrase}\\b\\s+${targetStateAction}\\b.*\\b${keyReference}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${targetPhrase}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}${targetSeparator}\\s+(?:${targetAction}\\s+)?${targetPhrase}\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${doorPhrase}\\b${targetSeparator}\\s+${gatePhrase}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`).test(
+      normalizedPrompt,
+    ) ||
+    new RegExp(`\\b${gatePhrase}\\b${targetSeparator}\\s+${doorPhrase}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`).test(
+      normalizedPrompt,
+    )
+  );
 }
 
 function buildStoryAdventureSeed(prompt: string): StoryAdventureSeed | null {
@@ -1575,9 +2034,7 @@ function buildArcadeMazeDotSeed(prompt: string): ArcadeMazeDotSeed | null {
   }
 
   if (isMazeDotCollectorShorthand(normalizedPrompt)) {
-    const dotLabel = /\bpellets?\b/.test(normalizedPrompt)
-      ? "pellets"
-      : "dots";
+    const dotLabel = /\bpellets?\b/.test(normalizedPrompt) ? "pellets" : "dots";
     return {
       playerRoleLabel: "player",
       dotLabel,
@@ -2059,6 +2516,102 @@ function createArcadeCatchAvoidSeed({
   };
 }
 
+function buildArcadeCatchAvoidSeedFromIntentFrame(
+  plan: StarterPromptPlan,
+): ArcadeCatchAvoidSeed | null {
+  const playerRoleLabel = plan.intentFrame.playerRole;
+  const candidateAssets = plan.intentFrame.requestedAssets.filter(
+    (asset) =>
+      normalizePrompt(asset) !== normalizePrompt(playerRoleLabel) &&
+      cleanArcadePromptLabel(asset),
+  );
+  const mechanicTexts = [...plan.intentFrame.mechanics];
+  const objectiveText = [plan.intentFrame.objective];
+  const catchLabel =
+    findArcadeIntentAsset(
+      candidateAssets,
+      mechanicTexts,
+      /\b(?:catch(?:es|ing)?|collect(?:s|ing)?|grab(?:s|bing)?|get(?:s|ting)?|pick(?:s|ing)?\s+up)\b/,
+    ) ??
+    findArcadeIntentAsset(
+      candidateAssets,
+      objectiveText,
+      /\b(?:catch(?:es|ing)?|collect(?:s|ing)?|grab(?:s|bing)?|get(?:s|ting)?|pick(?:s|ing)?\s+up)\b/,
+    ) ?? candidateAssets[0];
+  const avoidCandidateAssets = candidateAssets.filter(
+    (asset) => normalizePrompt(asset) !== normalizePrompt(catchLabel ?? ""),
+  );
+  const avoidLabel =
+    findArcadeIntentAsset(
+      avoidCandidateAssets,
+      mechanicTexts,
+      /\b(?:avoid(?:s|ing)?|dodg(?:e|es|ing))\b/,
+    ) ??
+    findArcadeIntentAsset(
+      avoidCandidateAssets,
+      objectiveText,
+      /\b(?:avoid(?:s|ing)?|dodg(?:e|es|ing))\b/,
+    ) ??
+    avoidCandidateAssets.find(
+      (asset) => normalizePrompt(asset) !== normalizePrompt(catchLabel ?? ""),
+    );
+
+  if (!catchLabel || !avoidLabel) {
+    return null;
+  }
+
+  return createArcadeCatchAvoidSeed({
+    playerRoleLabel,
+    catchLabel,
+    avoidLabel,
+  });
+}
+
+function findArcadeIntentAsset(
+  assets: string[],
+  texts: string[],
+  verbPattern: RegExp,
+): string | null {
+  for (const text of texts) {
+    const normalizedText = normalizePrompt(text);
+    const verbMatches = normalizedText.matchAll(
+      new RegExp(verbPattern.source, "g"),
+    );
+    for (const verbMatch of verbMatches) {
+      if (verbMatch.index === undefined) {
+        continue;
+      }
+      const textAfterVerb = normalizedText.slice(
+        verbMatch.index + verbMatch[0].length,
+      );
+      const matchingAsset = assets
+        .map((asset) => {
+          const rawIndex = textAfterVerb.indexOf(normalizePrompt(asset));
+          const cleanedIndex = textAfterVerb.indexOf(
+            normalizePrompt(cleanArcadePromptLabel(asset)),
+          );
+          const candidateIndexes = [rawIndex, cleanedIndex].filter(
+            (index) => index >= 0,
+          );
+          return {
+            asset,
+            index:
+              candidateIndexes.length > 0
+                ? Math.min(...candidateIndexes)
+                : -1,
+          };
+        })
+        .filter(({ index }) => index >= 0)
+        .sort((left, right) => left.index - right.index)[0]?.asset;
+      if (matchingAsset) {
+        return matchingAsset;
+      }
+    }
+  }
+
+  return null;
+}
+
 function cleanArcadePromptLabel(value: string): string {
   return cleanDerivedLabel(value)
     .replace(/[.?!]+$/g, "")
@@ -2085,7 +2638,7 @@ function hasUnsupportedCatchAvoidArcadeTerms(
     return true;
   }
 
-  return /\b(3[-\s]?d|ads?|aunts?|battle|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|dialogue|dodge|dodging|drift|drifting|drive|driving|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|huge|infinite|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|projectiles?|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|survival|survive|surviving|swim|swimming|talking|teachers?|teams?|timer|timed|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
+  return /\b(3[-\s]?d|ads?|aunts?|battle|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|dialogue|dodge|dodging|drift|drifting|drive|driving|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|huge|infinite|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|projectiles?|purchase|purchases|puzzle|race|racing|riddles?|roblox|run(?:ner|ning|s)?|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|survival|survive|surviving|swim|swimming|talking|teachers?|teams?|timer|timed|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
     normalizedPrompt,
   );
 }
@@ -2100,7 +2653,7 @@ function hasUnsupportedDodgeCollectArcadeTerms(
     return true;
   }
 
-  return /\b(3[-\s]?d|ads?|aunts?|battle|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|dialogue|drift|drifting|drive|driving|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|huge|infinite|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|projectiles?|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|swim|swimming|talking|teachers?|teams?|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
+  return /\b(3[-\s]?d|ads?|aunts?|battle|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|dialogue|drift|drifting|drive|driving|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|huge|infinite|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|projectiles?|purchase|purchases|puzzle|race|racing|riddles?|roblox|run(?:ner|ning|s)?|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|swim|swimming|talking|teachers?|teams?|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
     normalizedPrompt,
   );
 }
@@ -2115,7 +2668,7 @@ function hasUnsupportedSoftShooterArcadeTerms(
     return true;
   }
 
-  return /\b(3[-\s]?d|ads?|aunts?|battle|bombs?|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|defeat|defeats|defeated|defeating|destroy|destroys|destroyed|destroying|dialogue|drift|drifting|drive|driving|enem(?:y|ies)|family|father|fathers|fight|fighting|fortnite|friends?|girlfriend|grandma|grandpa|gun|guns|hurt|hurts|hurting|huge|infinite|injure|injures|injured|injuring|injury|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|missiles?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|siblings?|sisters?|snake|solve|sonic|stardew|students?|swim|swimming|talking|teachers?|teams?|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
+  return /\b(3[-\s]?d|ads?|aunts?|battle|bombs?|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|defeat|defeats|defeated|defeating|destroy|destroys|destroyed|destroying|dialogue|drift|drifting|drive|driving|enem(?:y|ies)|family|father|fathers|fight|fighting|fortnite|friends?|girlfriend|grandma|grandpa|gun|guns|hurt|hurts|hurting|huge|infinite|injure|injures|injured|injuring|injury|jump|jumping|laser|lasers|leaderboard|mario|massive|maze|minecraft|minigames?|missiles?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|pac[-\s]?man|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|puzzle|race|racing|riddles?|roblox|run(?:ner|ning|s)?|school|shop|siblings?|sisters?|snake|solve|sonic|stardew|students?|swim|swimming|talking|teachers?|teams?|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
     normalizedPrompt,
   );
 }
@@ -2125,7 +2678,7 @@ function hasUnsupportedMazeDotArcadeTerms(normalizedPrompt: string): boolean {
     return true;
   }
 
-  return /\b(3[-\s]?d|ads?|aunts?|battle|bombs?|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|defeat|defeats|defeated|defeating|destroy|destroys|destroyed|destroying|dialogue|drift|drifting|drive|driving|enem(?:y|ies)|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|gun|guns|hurt|hurts|hurting|huge|infinite|injure|injures|injured|injuring|injury|jump|jumping|laser|lasers|leaderboard|mario|massive|minecraft|minigames?|missiles?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|puzzle|race|racing|riddles?|roblox|runner|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|survive|surviving|talking|teachers?|teams?|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
+  return /\b(3[-\s]?d|ads?|aunts?|battle|bombs?|boss|bosses|boyfriend|brick[-\s]?breaker|breakout|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|claw\s+machine|co[-\s]?op|cooperative(?:ly)?|cousins?|crush|currency|dad|dads|dating|defeat|defeats|defeated|defeating|destroy|destroys|destroyed|destroying|dialogue|drift|drifting|drive|driving|enem(?:y|ies)|family|father|fathers|fight|fighting|fire|fires|firing|flappy|fly|flying|fortnite|friends?|galaga|girlfriend|grandma|grandpa|gun|guns|hurt|hurts|hurting|huge|infinite|injure|injures|injured|injuring|injury|jump|jumping|laser|lasers|leaderboard|mario|massive|minecraft|minigames?|missiles?|mom|moms|money|mother|mothers|multiplayer|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|puzzle|race|racing|riddles?|roblox|run(?:ner|ning|s)?|school|shop|shoot|shooting|shoots|shooter|siblings?|sisters?|snake|solve|sonic|stardew|students?|survive|surviving|talking|teachers?|teams?|throw|throwing|throws|trade|trading|tycoon|uncles?|upgrade|upgrades|voice|vr|weapons?|zelda)\b|\bamong[-\s]?us\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/.test(
     normalizedPrompt,
   );
 }
@@ -2153,6 +2706,407 @@ function hasUnsupportedCatchAvoidScopeClause(
       normalizedPrompt,
     ) ||
     /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|timers?|upgrades?|worlds?)\b/.test(
+      normalizedPrompt,
+    )
+  );
+}
+
+function hasUnsupportedPlannerOutputScopeClause(
+  normalizedText: string,
+  {
+    allowBoundedSurvivalTimer,
+  }: {
+    allowBoundedSurvivalTimer: boolean;
+  },
+): boolean {
+  return (
+    /\b(?:levels?|stages?|worlds?)\b/.test(normalizedText) ||
+    /\b(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)[-\s]+players?\b/.test(
+      normalizedText,
+    ) ||
+    /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)[-\s]+(?:children|kids?|people|persons?)\b/.test(
+      normalizedText,
+    ) ||
+    /\b(?:many|multiple|several)[-\s]+players?\b/.test(normalizedText) ||
+    /\bmulti[-\s]+players?\b/.test(normalizedText) ||
+    /\b(?:for|with)\s+(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d*)\s+)?(?:children|kids?|people)\b/.test(
+      normalizedText,
+    ) ||
+    hasUnsupportedPlannerOutputTimerScope(normalizedText, {
+      allowBoundedSurvivalTimer,
+    }) ||
+    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedText) ||
+    /\b(?:add|adds|adding|has|have|having|with)\b.*\b(?:ads?|leaderboards?|levels?|shops?|stages?|upgrades?|worlds?)\b/.test(
+      normalizedText,
+    )
+  );
+}
+
+function hasUnsupportedPlannerOutputTimerScope(
+  normalizedText: string,
+  {
+    allowBoundedSurvivalTimer,
+  }: {
+    allowBoundedSurvivalTimer: boolean;
+  },
+): boolean {
+  const textWithoutAllowedSurvivalTimer = allowBoundedSurvivalTimer
+    ? normalizedText
+        .replace(/\bbounded\s+survival\s+timers?\b/g, "")
+        .replace(
+          /\bsurvival\s+timers?\b(?:\s*,?\s*(?:and\s+)?)?\bretry\b/g,
+          "",
+        )
+    : normalizedText;
+
+  return (
+    /\b(?:against\s+the\s+clock|before\s+(?:the\s+)?(?:clock|time)\s+runs?\s+out|countdown|speed[-\s]?run|timed|time\s+runs?\s+out)\b/.test(
+      normalizedText,
+    ) ||
+    /\b(?:add|adds|adding|beat|beats|beating|has|have|having|with)\b.*\bclock\b(?!\s+tower\b)/.test(
+      normalizedText,
+    ) ||
+    /\b(?:in|for)\s+(?:(?:(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|[1-9]\d*)[-\s]+){0,2})?(?:minutes?|seconds?)\b/.test(
+      normalizedText,
+    ) ||
+    /\btimers?\b/.test(textWithoutAllowedSurvivalTimer)
+  );
+}
+
+function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
+  return (
+    STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
+    STARTER_CLASSIFIER_INPUT_INELIGIBLE_TERMS.test(
+      starterPlannerOutputDenylistText(normalizedPrompt),
+    ) ||
+    STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(normalizedPrompt) ||
+    hasStarterPlannerPlannedOnlyInputTerms(normalizedPrompt) ||
+    hasUnsupportedRunnerMovementScope(normalizedPrompt) ||
+    hasPlannerInputLiteralBombCombatRequest(normalizedPrompt) ||
+    hasPlannerIneligibleButtonMechanicRequest(normalizedPrompt) ||
+    hasUnsupportedSurvivalCraftingScope(normalizedPrompt) ||
+    hasUnsupportedPetCareScope(normalizedPrompt) ||
+    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
+    hasUnsupportedCustomizationStyleScope(normalizedPrompt)
+  );
+}
+
+function hasPlannerInputLiteralBombCombatRequest(
+  normalizedPrompt: string,
+): boolean {
+  return (
+    /\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b.*\bbombs?\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\bbombs?\b.*\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b/.test(
+      normalizedPrompt,
+    )
+  );
+}
+
+function starterPlannerOutputDenylistText(normalizedText: string): string {
+  return normalizedText
+    .replace(/\bfamily[-\s]+friendly\b/g, "")
+    .replace(/\bput(?:s|ting)?\s+together\b/g, "");
+}
+
+function hasStarterPlannerPlannedOnlyOutputTerms(
+  normalizedText: string,
+): boolean {
+  return (
+    STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS.test(normalizedText) ||
+    STARTER_PLANNER_PLANNED_ONLY_AIMING_OBJECT_TERMS.test(normalizedText) ||
+    STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS.test(normalizedText) ||
+    STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS.test(normalizedText) ||
+    STARTER_PLANNER_PLANNED_ONLY_BALANCING_OBJECT_TERMS.test(normalizedText)
+  );
+}
+
+function hasStarterPlannerPlannedOnlyInputTerms(
+  normalizedPrompt: string,
+): boolean {
+  return (
+    STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_PLANNED_ONLY_AIMING_OBJECT_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_PLANNED_ONLY_PHYSICS_RULE_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_PLANNED_ONLY_BOUNCING_OBJECT_TERMS.test(normalizedPrompt)
+  );
+}
+
+function hasUnsupportedSurvivalCraftingScope(normalizedText: string): boolean {
+  const survivalScope = String.raw`(?:survival|survive|survives|surviving)`;
+  const craftingScope =
+    String.raw`(?:crafts?|crafted|crafting|builds?|built|building|shelters?|wood|resources?|materials?)`;
+  const gatherAction = String.raw`(?:collects?|collecting|gathers?|gathering)`;
+  const rawMaterials = String.raw`(?:wood|resources?|materials?)`;
+  const buildAction =
+    String.raw`(?:crafts?|crafted|crafting|builds?|built|building|shelters?)`;
+
+  return (
+    new RegExp(`\\b${survivalScope}\\b.*\\b${craftingScope}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${craftingScope}\\b.*\\b${survivalScope}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${gatherAction}\\b.*\\b${rawMaterials}\\b.*\\b${buildAction}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${buildAction}\\b.*\\b${gatherAction}\\b.*\\b${rawMaterials}\\b`).test(
+      normalizedText,
+    )
+  );
+}
+
+function hasUnsupportedRunnerMovementScope(normalizedText: string): boolean {
+  return (
+    /\brunning\s+games?\b/.test(normalizedText) ||
+    /\b(?:runs?|running)\s+(?:through|over|around)\s+(?:hoops?|logs?|cones?|obstacles?)\b/.test(
+      normalizedText,
+    )
+  );
+}
+
+function hasUnsupportedPetCareScope(normalizedText: string): boolean {
+  const animalPetSubject =
+    String.raw`(?:pupp(?:y|ies)|dogs?|cats?|kittens?|bunn(?:y|ies)|rabbits?|hamsters?)`;
+  const carePetSubject = String.raw`(?:${animalPetSubject}|pets?)`;
+  const petDeterminer = String.raw`(?:a|an|the|my|your|their|his|her)`;
+  const petSubjectDescriptor =
+    String.raw`(?!(?:and|or|but|to|for|with|when|while|after|if|whenever|by|then|who|that|which|is|are|get|gets|got|needs?|needed|requires?|required|receives?|received|given|fed|food|water|drinks?|cookies?|treats?|snacks?|points?|stars?|coins?|rocks?)\b)[a-z]+`;
+  const carePetSubjectPhrase =
+    String.raw`(?:(?:${petDeterminer})\s+)?(?:${petSubjectDescriptor}\s+){0,3}${carePetSubject}`;
+  const directCareAction =
+    String.raw`(?:brush|brushes|brushing|clean|cleans|cleaning|feed|feeds|feeding|groom|grooms|grooming|train|trains|training|walk|walks|walking|wash|washes|washing)`;
+  const takePetForWalkAction =
+    String.raw`(?:take|takes|taking|took)\s+${carePetSubjectPhrase}\s+(?:for|on)\s+(?:(?:a|the)\s+)?walk`;
+  const careRelationshipAction =
+    String.raw`(?:(?:take\s+)?(?:care|cares|caring)\s+(?:of|for)|(?:look|looks|looked|looking)\s+after)`;
+  const playCareAction = String.raw`(?:play|plays|played|playing)\s+with`;
+  const petFood = String.raw`(?:cookies?|treats?|food|snacks?)`;
+  const petWater = String.raw`(?:water|drinks?|milk)`;
+  const petFoodWithDeterminer =
+    String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?${petFood}`;
+  const petCareConsumable =
+    String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?(?:${petFood}|${petWater})`;
+  const petConsumptionAction =
+    String.raw`(?:eat|eats|eating|ate|drink|drinks|drinking|drank)`;
+  const pettingModal =
+    String.raw`(?:can|could|will|would|should|must|may|might)`;
+  const pettingDesire =
+    String.raw`(?:like|likes|liked|love|loves|loved|want|wants|wanted|get|gets|got)`;
+  const pettingIntent =
+    String.raw`(?:(?:${pettingModal}\s+)?${pettingDesire}\s+to\s+|(?:am|are|is|was|were)\s+able\s+to\s+|(?:${pettingModal}\s+)?be\s+able\s+to\s+|${pettingModal}\s+)?`;
+  const arcadeContinuation =
+    String.raw`(?:catch|catches|catching|collect|collects|collecting|avoid|avoids|avoiding|dodge|dodges|dodging|gather|gathers|gathering|grab|grabs|grabbing|give|gives|giving)\b`;
+  const pettingActor =
+    String.raw`(?:i|you|we|they|he|she|players?|heroes?|kids?|child|children|girls?|boys?|people|persons?|zookeepers?|characters?|avatars?)`;
+  const genericPettingActor =
+    String.raw`(?!(?:a|the|my|your|their|his|her|where|game|pet|catch|catches|catching|collect|collects|collecting|avoid|avoids|avoiding|dodge|dodges|dodging|gather|gathers|gathering|grab|grabs|grabbing)\b)[a-z]+`;
+  const pettingActorSubject =
+    String.raw`(?:(?:(?:a|the|my|your|their|his|her)\s+)?${pettingActor}|(?:(?:a|the)\s+)?${genericPettingActor})`;
+  const genericActorPettingSubject =
+    String.raw`(?:(?:(?:a|the)\s+)?${genericPettingActor})`;
+  const petVerbSubject =
+    String.raw`(?:\b${pettingActorSubject}\s+${pettingIntent}(?:pets)\s+${carePetSubjectPhrase}\b|\b(?:(?:(?:a|the|my|your|their|his|her)\s+)?${pettingActor})\s+${pettingIntent}(?:pet)\s+${carePetSubjectPhrase}\b|\b${genericActorPettingSubject}\s+${pettingIntent}(?:pet)\s+${carePetSubjectPhrase}\b(?!\s+(?:(?:and|but)\s+)?${arcadeContinuation})|^(?:pet|pets)\s+${carePetSubjectPhrase}\b(?!\s+${arcadeContinuation})|\b(?:and|then|to)\s+${pettingIntent}(?:pet|pets)\s+${carePetSubjectPhrase}\b|\bpetting\s+${carePetSubjectPhrase}\b)`;
+  const careStateNeed =
+    String.raw`(?:care|feeding|grooming|washing)(?!\s+(?:packages?|machines?|kits?|tools?|items?))`;
+  const rewardCollectible =
+    String.raw`(?:stars?|coins?|gems?|points?|keys?|bones?|rings?|badges?|items?|objects?|rewards?|collectibles?|cupcakes?|paintbrushes?)`;
+  const petFoodRewardContext =
+    String.raw`(?:by\s+(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)|for\s+each\s+${rewardCollectible}\b|(?:after|if|when|whenever)\s+(?:(?:i|you|we|they|he|she|it|players?|heroes?|kids?|children|cats?|dogs?)\s+)?(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)|(?:and|but)\s+(?:(?:does\s+not|doesn't|not)\s+)?(?:avoids?|avoiding|dodges?|dodging)\b)`;
+
+  return (
+    /\b(?:pet[-\s]+care|pet[-\s]+room)\b/.test(normalizedText) ||
+    new RegExp(petVerbSubject).test(normalizedText) ||
+    new RegExp(`\\b(?:${directCareAction}|${careRelationshipAction}|${playCareAction})\\b\\s+${carePetSubjectPhrase}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${takePetForWalkAction}\\b`).test(normalizedText) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+(?:washed|groomed)|(?:needs?|needed|requires?|required)\\s+${careStateNeed})\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b(?:give|gives|giving|feed|feeds|feeding)\\b.*\\b${petCareConsumable}\\b.*\\b${carePetSubjectPhrase}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b(?:give|gives|giving)\\b.*\\b${petWater}\\b.*\\b(?:to|for)\\s+${carePetSubjectPhrase}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b(?:give|gives|giving)\\b\\s+${carePetSubjectPhrase}\\b.*\\b${petCareConsumable}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:give|gives|giving|feed|feeds|feeding)\\b\\s+(?:it|them)\\s+${petCareConsumable}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b${petConsumptionAction}\\b\\s+${petCareConsumable}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${petFoodWithDeterminer}\\b.*\\b(?:(?:are|get|gets|got)\\s+)?(?:given|fed)\\b.*\\b(?:to|for)\\s+${carePetSubjectPhrase}\\b(?!.*\\s${petFoodRewardContext})`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+)(?:given|fed)\\b.*\\b${petFoodWithDeterminer}\\b(?!.*\\s${petFoodRewardContext})`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+)(?:given|fed)\\b(?:\\s*(?:[.!?]|$)|\\s+(?:and|then|by|when|while)\\b)`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:needs?|needed|has|had|should|must|will|would)\\s+to\\s+be|(?:should|must|will|would)\\s+be)\\s+(?:fed|given)\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:needs?|needed|requires?|required)\\s+${petFoodWithDeterminer}\\b`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:gets?|got|receives?|received)\\s+${petFoodWithDeterminer}\\b(?![\\s,.;:!?]+${petFoodRewardContext})`).test(
+      normalizedText,
+    ) ||
+    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:gets?|got|receives?|received|needs?|needed|requires?|required)\\s+${petWater}\\b`).test(
+      normalizedText,
+    )
+  );
+}
+
+function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
+  const collectionAction =
+    /\b(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|gets?|getting|pick|picks|picking|picked)\s*(?:up)?\b/;
+  const avoidanceAction =
+    /\b(?:avoid|avoids|avoiding|dodge|dodges|dodging)\b/;
+  const collectionNoun =
+    /\b(?:(?:stars?|coins?|gems?|items?|rewards?|treasures?|bonuses?|collectibles?)\s+)?(?:pickups?|pick[-\s]+ups?|collectibles?)\b/;
+  const projectilePolicyText = normalizedPrompt
+    .replace(
+      /\bshooting\s+stars?\s+(?:at\s+night|in\s+(?:the\s+)?sky|overhead)\b/g,
+      "",
+    )
+    .replace(
+      /\bshooting\s+stars?\b(?!\s+(?:at|toward|towards|into|against)\b)/g,
+      "",
+    )
+    .replace(
+      /\b(?:throws?|throwing)\s+(?:(?:a|an|the|some|one|two|three|four|five|[0-9]+)\s+)?(?:(?:birthday|surprise|dance|costume|garden|space|star|tea|victory|safe|cozy|little|small|big|friendly)\s+){0,3}part(?:y|ies)\b(?=\s*(?:[.!?;:,]|$)|\s+(?:with|for|to|in|at|on|and|then)\b)/g,
+      "",
+    )
+    .replace(
+      /\b(?:(?:a|an|the|some)\s+(?:(?:safe|cozy|little|small|big|old|warm|glowing|camp)\s+){0,3}fire|(?:safe|cozy|little|small|big|old|warm|glowing|camp)\s+fire|campfire)\s+(?:at|near|by|in|inside|on)\s+(?:(?:a|an|the|some|safe|cozy|little|small|big|old|stone|wooden)\s+){0,3}[a-z]+(?:[-\s]+[a-z]+){0,3}\b/g,
+      "",
+    )
+    .replace(
+      /\bfire\s+at\s+night\b/g,
+      "",
+    );
+  const projectileObjectWord = String.raw`(?!(?:a|an|the|some|safe|harmless|magic|tiny|big|small|blue|red|green|glowing|sparkly|and|then|while|with|to|for|from|in|on|by|when|if|at|toward|towards|into|against)\b)[a-z]+`;
+  const directProjectileObjectWord = projectileObjectWord;
+  const projectileObjectModifier =
+    String.raw`(?:a|an|the|some|safe|harmless|magic|tiny|big|small|blue|red|green|glowing|sparkly|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)`;
+  const projectileObject = String.raw`(?:${projectileObjectModifier}\s+){0,4}${projectileObjectWord}(?:[-\s]+${projectileObjectWord}){0,3}`;
+  const directProjectileObject = String.raw`(?:${projectileObjectModifier}\s+){0,4}${directProjectileObjectWord}(?:[-\s]+${directProjectileObjectWord}){0,3}`;
+  const projectileAction = new RegExp(
+    [
+      String.raw`\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\s+${projectileObject}\s+(?:at|toward|towards|into|against)\b`,
+      String.raw`\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\s+(?:at|toward|towards|into|against)\s+${projectileObject}\b`,
+      String.raw`\b(?:shoots?|shooting|fires?|firing)\s+(?:${projectileObjectModifier}\s+){0,4}(?:arrows?|asteroids?|balls?|boulders?|bubbles?|cannonballs?|comets?|darts?|fireballs?|lasers?|meteors?|missiles?|paint|projectiles?|rocks?|snowballs?|sparkles?|stars?|stones?|targets?)\b`,
+      String.raw`\b(?:throws?|throwing)\s+${directProjectileObject}\b`,
+    ].join("|"),
+  );
+
+  return (
+    /\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b.*\bbombs?\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\bbombs?\b.*\b(?:shoots?|shooting|fires?|firing|throws?|throwing)\b/.test(
+      normalizedPrompt,
+    ) ||
+    ((collectionAction.test(normalizedPrompt) ||
+      collectionNoun.test(normalizedPrompt)) &&
+      projectileAction.test(projectilePolicyText)) ||
+    (avoidanceAction.test(normalizedPrompt) &&
+      projectileAction.test(projectilePolicyText))
+  );
+}
+
+function hasPlannerIneligibleButtonMechanicRequest(
+  normalizedPrompt: string,
+): boolean {
+  const decorativeButtonUsePattern =
+    /\b(?:use|uses|used|using)\b\s+(?:(?!(?:and|then|plus)\b)[a-z]+[-\s]+){0,3}buttons?\b\s+(?:decoratively|as\s+(?:(?:[a-z]+[-\s]+){0,2})?(?:decorations?|decorative|decoration)|for\s+(?:decorations?|decoration|decorative\s+purposes?))\b/;
+  const hasDecorativeButtonUse =
+    decorativeButtonUsePattern.test(normalizedPrompt);
+  const promptWithoutDecorativeButtonUse = normalizedPrompt
+    .replace(decorativeButtonUsePattern, "")
+    .trim();
+
+  if (
+    hasDecorativeButtonUse &&
+    promptWithoutDecorativeButtonUse.length === 0
+  ) {
+    return false;
+  }
+
+  const promptForButtonMechanic = hasDecorativeButtonUse
+    ? promptWithoutDecorativeButtonUse
+    : normalizedPrompt;
+  const buttonPhysicalAction =
+    String.raw`(?:touch|touches|touched|touching|click|clicks|clicked|clicking|press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using)`;
+  const buttonPronounAction =
+    new RegExp(
+      String.raw`\b(?:${buttonPhysicalAction}|open|opens|opening|unlock|unlocks|unlocking|trigger|triggers|triggering|toggle|toggles|toggling)\s+(?:them|it|those|these)\b|\b${buttonPhysicalAction}\s+one\b`,
+    );
+  const mechanicEffectObject =
+    String.raw`(?:coins?|gems?|items?|objects?|rewards?|stars?|points?|keys?|bridges?)`;
+  const mechanicEffectObjectWithDeterminer =
+    String.raw`(?:(?:a|an|the|one|two|three|some|more)\s+)?${mechanicEffectObject}`;
+  const mechanicTargetObject =
+    String.raw`(?:doors?|gates?|chests?|crates?|safes?|box(?:es)?|gift[-\s]+box(?:es)?|bridges?)`;
+  const pronounSubjectEffect =
+    new RegExp(
+      String.raw`\b(?:they|it|one|those|these)\s+(?:(?:add|adds|adding|award|awards|awarding|create|creates|created|creating|drop|drops|dropping|grant|grants|granting|release|releases|releasing|spawn|spawns|spawning|reveal|reveals|revealing)\s+${mechanicEffectObjectWithDeterminer}\b|(?:give|gives|giving|make|makes|making)\s+${mechanicEffectObjectWithDeterminer}\b(?!\s+(?:(?:extra\s+)?sparkle|look\s+colorful|colorful|shiny|pretty|bright|glittery)\b)|(?:create|creates|created|creating|spawn|spawns|spawning|reveal|reveals|revealing)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b|(?:make|makes|making)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b.*\b(?:appear|appears|spawn|spawns|open|opens|unlock|unlocks|reveal|reveals)\b|(?:open|opens|opening|unlock|unlocks|unlocking)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b|(?:trigger|triggers|triggering|toggle|toggles|toggling)\b)`,
+    );
+  const pronounPassiveAction =
+    /\b(?:they|it|one|those|these)\s+(?:is|are)\s+(?:touched|clicked|pressed|pushed|activated|stepped[-\s]?on|tapped|used|opened|unlocked|triggered|toggled)\b/;
+  const shorthandPassiveAction = new RegExp(
+    String.raw`\bwhen\s+(?:touched|clicked|pressed|pushed|activated|stepped[-\s]?on|tapped|used|triggered|toggled)\b.*(?:\b${mechanicEffectObjectWithDeterminer}\b.*\b(?:appear|appears|appeared|appearing|spawn|spawns|spawned|spawning|add|adds|added|adding|award|awards|awarded|awarding|give|gives|given|giving)\b|\b(?:add|adds|added|adding|award|awards|awarded|awarding|give|gives|given|giving|create|creates|created|creating|make|makes|made|making|spawn|spawns|spawned|spawning|reveal|reveals|revealed|revealing)\s+${mechanicEffectObjectWithDeterminer}\b)`,
+  );
+  const shorthandTargetAction = new RegExp(
+    String.raw`\bwhen\s+(?:touched|clicked|pressed|pushed|activated|stepped[-\s]?on|tapped|used|triggered|toggled)\b.*(?:\b${mechanicTargetObject}\b.*\b(?:open|opens|opened|opening|unlock|unlocks|unlocked|unlocking|appear|appears|appeared|appearing|spawn|spawns|spawned|spawning|(?:is|are)\s+(?:created|spawned|revealed|opened|unlocked))\b|\b(?:open|opens|opened|opening|unlock|unlocks|unlocked|unlocking|reveal|reveals|revealed|revealing|create|creates|created|creating|make|makes|made|making|spawn|spawns|spawned|spawning)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b)`,
+  );
+  const shorthandDecorativeInteraction =
+    /\bwhen\s+(?:touched|clicked|pressed|pushed|activated|stepped[-\s]?on|tapped|used|triggered|toggled)\b/;
+  const passiveButtonRewardEffect = new RegExp(
+    String.raw`\b${mechanicEffectObjectWithDeterminer}\b.*\b(?:added|awarded|created|dropped|given|granted|made|released|spawned)\b.*\b(?:by|from|with)\s+(?:(?:a|the)\s+)?buttons?\b`,
+  );
+  const buttonRewardEffect = new RegExp(
+    String.raw`\bbuttons?\b.*\b(?:add|adds|adding|award|awards|awarding|drop|drops|dropping|grant|grants|granting|release|releases|releasing)\s+${mechanicEffectObjectWithDeterminer}\b`,
+  );
+  const buttonMusicEffect =
+    /\bbuttons?\b.*\b(?:play|plays|playing|starts?|starting|turns?\s+on|turning\s+on)\s+(?:music|songs?|sounds?|audio)\b/;
+
+  return (
+    (hasDecorativeButtonUse &&
+      (buttonPronounAction.test(promptForButtonMechanic) ||
+        pronounSubjectEffect.test(promptForButtonMechanic) ||
+        pronounPassiveAction.test(promptForButtonMechanic) ||
+        shorthandPassiveAction.test(promptForButtonMechanic) ||
+        shorthandTargetAction.test(promptForButtonMechanic) ||
+        shorthandDecorativeInteraction.test(promptForButtonMechanic))) ||
+    passiveButtonRewardEffect.test(promptForButtonMechanic) ||
+    buttonRewardEffect.test(promptForButtonMechanic) ||
+    buttonMusicEffect.test(promptForButtonMechanic) ||
+    /\b(?:touch|touches|touched|touching|click|clicks|clicked|clicking|press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|give|gives|giving|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b.*\bbuttons?\b/.test(
+      promptForButtonMechanic,
+    ) ||
+    /\bbuttons?\b.*\b(?:touch|touches|touched|touching|click|clicks|clicked|clicking|press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using|open|opens|opening|unlock|unlocks|unlocking|create|creates|created|creating|drop|drops|dropping|give|gives|giving|grant|grants|granting|make|makes|making|release|releases|releasing|spawn|spawns|spawning|reveal|reveals|revealing|trigger|triggers|triggering|toggle|toggles|toggling)\b/.test(
+      promptForButtonMechanic,
+    )
+  );
+}
+
+function hasUnsupportedCustomizationStyleScope(
+  normalizedPrompt: string,
+): boolean {
+  return (
+    /\b(customi[sz]e\s+(?:her|his|their|my|your)?\s*body|manual placement|photo of|post looks|room editor|saved looks|share(?:able|d)?|style scoring|unlock progression)\b/.test(
+      normalizedPrompt,
+    ) ||
+    /\b(?:make|post|share)\b.*\b(?:online|publicly|shareable)\b/.test(
       normalizedPrompt,
     )
   );
