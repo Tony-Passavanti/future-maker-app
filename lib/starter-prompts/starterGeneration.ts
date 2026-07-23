@@ -1,8 +1,11 @@
 import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
+import type { SharedAssetCatalogEntry } from "@/lib/game-engine/assetCatalog";
 import {
   copySharedCatalogAssetToManifest,
   createBundledStarterAssets,
+  findSharedAssetCatalogEntries,
 } from "@/lib/game-engine/assets";
+import { selectSharedAssetSet } from "@/lib/game-engine/sharedAssetSelection";
 import type {
   ExitTrigger,
   GameDocument,
@@ -804,7 +807,7 @@ function buildPixiCatchAvoidArcadeDocument({
   const catchName = toTitleLabel(seed.catchLabel);
   const avoidName = toTitleLabel(seed.avoidLabel);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -867,6 +870,14 @@ function buildPixiCatchAvoidArcadeDocument({
       },
     ],
   };
+
+  return applySharedArcadeStarterAssets({
+    document,
+    plan,
+    playerLabel: seed.playerRoleLabel,
+    positiveLabel: seed.catchLabel,
+    negativeLabel: seed.avoidLabel,
+  });
 }
 
 function buildPixiDodgeCollectArcadeDocument({
@@ -876,18 +887,21 @@ function buildPixiDodgeCollectArcadeDocument({
   gameName: string;
   plan: StarterPromptPlan;
 }): GameDocument {
-  const seed = buildArcadeDodgeCollectSeed(plan.sourcePrompt) ?? {
-    collectibleLabel: "crystals",
-    hazardLabel: "rolling rocks",
-    playerRoleLabel: "runner",
-    themeLabel: "dodge and collect arcade",
-    objectiveLabel: "Dodge rolling rocks and collect crystals.",
-  };
+  const seed =
+    buildArcadeDodgeCollectSeed(plan.sourcePrompt) ??
+    buildArcadeDodgeCollectSeedFromIntentFrame(plan) ??
+    {
+      collectibleLabel: "crystals",
+      hazardLabel: "rolling rocks",
+      playerRoleLabel: "runner",
+      themeLabel: "dodge and collect arcade",
+      objectiveLabel: "Dodge rolling rocks and collect crystals.",
+    };
   const title = sanitizeGameName(gameName);
   const collectibleName = toTitleLabel(seed.collectibleLabel);
   const hazardName = toTitleLabel(seed.hazardLabel);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -955,6 +969,14 @@ function buildPixiDodgeCollectArcadeDocument({
       },
     ],
   };
+
+  return applySharedArcadeStarterAssets({
+    document,
+    plan,
+    playerLabel: seed.playerRoleLabel,
+    positiveLabel: seed.collectibleLabel,
+    negativeLabel: seed.hazardLabel,
+  });
 }
 
 function buildPixiSoftShooterArcadeDocument({
@@ -2567,6 +2589,23 @@ function buildArcadeCatchAvoidSeedFromIntentFrame(
   });
 }
 
+function buildArcadeDodgeCollectSeedFromIntentFrame(
+  plan: StarterPromptPlan,
+): ArcadeDodgeCollectSeed | null {
+  const seed = buildArcadeCatchAvoidSeedFromIntentFrame(plan);
+  if (!seed) {
+    return null;
+  }
+
+  return {
+    collectibleLabel: seed.catchLabel,
+    hazardLabel: seed.avoidLabel,
+    playerRoleLabel: seed.playerRoleLabel,
+    themeLabel: seed.themeLabel,
+    objectiveLabel: seed.objectiveLabel,
+  };
+}
+
 function findArcadeIntentAsset(
   assets: string[],
   texts: string[],
@@ -3355,6 +3394,336 @@ function createArcadeCatchAvoidAssets() {
 
 function createArcadeDodgeCollectAssets() {
   return copySharedArcadeAssets(["bubble-submarine-01", "star-seed-01"]);
+}
+
+function applySharedArcadeStarterAssets({
+  document,
+  plan,
+  playerLabel,
+  positiveLabel,
+  negativeLabel,
+}: {
+  document: GameDocument;
+  plan: StarterPromptPlan;
+  playerLabel: string;
+  positiveLabel: string;
+  negativeLabel: string;
+}): GameDocument {
+  const requestedTerms = partitionArcadeRequestedAssets({
+    requestedAssets: plan.intentFrame.requestedAssets,
+    playerLabel,
+    positiveLabel,
+    negativeLabel,
+  });
+  const selection = selectSharedAssetSet({
+    styleContract: "pixi-overhead-arcade-v1",
+    templateId: plan.templateId,
+    ageBand: plan.ageBand,
+    stableSeed: [
+      plan.promptId,
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+    ].join("|"),
+    usageScope: "internal-prototype",
+    intentTerms: [
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+    ],
+    slots: [
+      {
+        id: "player",
+        role: "arcade-player-object",
+        required: true,
+        explicitIntentTerms: [
+          playerLabel,
+          ...requestedTerms.player,
+        ],
+      },
+      {
+        id: "positive",
+        role: "collectible",
+        required: true,
+        explicitIntentTerms: [
+          positiveLabel,
+          ...requestedTerms.positive,
+        ],
+      },
+      {
+        id: "negative",
+        role: "hazard",
+        required: true,
+        explicitIntentTerms: [
+          negativeLabel,
+          ...requestedTerms.negative,
+        ],
+      },
+      {
+        id: "background",
+        role: "background",
+        required: false,
+        explicitIntentTerms: requestedTerms.background,
+      },
+    ],
+  });
+  const selectedEntries = Object.values(selection.selectedBySlot);
+  if (selectedEntries.length === 0) {
+    return document;
+  }
+
+  const assets = selectedEntries.reduce(
+    (manifest, entry) => copySharedCatalogAssetToManifest(manifest, entry.id),
+    document.assets,
+  );
+  const playerEntry = selection.selectedBySlot.player;
+  const positiveEntry = selection.selectedBySlot.positive;
+  const negativeEntry = selection.selectedBySlot.negative;
+  const backgroundEntry = selection.selectedBySlot.background;
+
+  const appliedDocument: GameDocument = {
+    ...document,
+    assets,
+    scenes: document.scenes.map((scene) => {
+      if (scene.id !== document.startSceneId) {
+        return scene;
+      }
+
+      const entities = scene.entities.map((entity) => {
+        if (entity.kind === "player" && playerEntry) {
+          return applyCatalogMetadataToArcadeEntity(entity, playerEntry);
+        }
+        if (
+          entity.components.arcadeObject?.role === "catch" &&
+          positiveEntry
+        ) {
+          return applyCatalogMetadataToArcadeEntity(entity, positiveEntry);
+        }
+        if (
+          entity.components.arcadeObject?.role === "avoid" &&
+          negativeEntry
+        ) {
+          return applyCatalogMetadataToArcadeEntity(entity, negativeEntry);
+        }
+        return entity;
+      });
+
+      if (!backgroundEntry) {
+        return { ...scene, entities };
+      }
+
+      return {
+        ...scene,
+        entities: [
+          makeSharedArcadeBackgroundEntity(
+            backgroundEntry,
+            scene.world.size,
+            plan.intentFrame.theme,
+            scene.terrain ? scene.terrain.layer - 1 : 0,
+          ),
+          ...entities,
+        ],
+      };
+    }),
+  };
+
+  const referencedAssetIds = collectReferencedAssetIds(appliedDocument);
+  return {
+    ...appliedDocument,
+    assets: appliedDocument.assets.filter(
+      (asset) =>
+        asset.source?.type !== "shared-warehouse" ||
+        referencedAssetIds.has(asset.id),
+    ),
+  };
+}
+
+function collectReferencedAssetIds(document: GameDocument): Set<string> {
+  return new Set([
+    ...document.inventory.items.map((item) => item.assetId),
+    ...document.scenes.flatMap((scene) => [
+      ...scene.entities.flatMap((entity) =>
+        entity.components.visual?.mode === "asset"
+          ? [entity.components.visual.assetId]
+          : [],
+      ),
+      ...Object.values(scene.terrain?.palette ?? {}).flatMap((entry) => [
+        ...entry.baseAssetIds,
+        ...(entry.overlayAssetIds ?? []),
+      ]),
+    ]),
+  ]);
+}
+
+function applyCatalogMetadataToArcadeEntity(
+  entity: GameEntity,
+  entry: SharedAssetCatalogEntry,
+): GameEntity {
+  const animation = entry.animationContract?.states.includes("idle")
+    ? "idle"
+    : undefined;
+  const collider = entity.components.collider;
+
+  return {
+    ...entity,
+    components: {
+      ...entity.components,
+      transform: entity.components.transform
+        ? {
+            ...entity.components.transform,
+            size: { ...entry.defaultSize },
+          }
+        : undefined,
+      visual: {
+        mode: "asset",
+        assetId: entry.assetIds[0] ?? entry.id,
+        ...(animation ? { animation } : {}),
+        opacity: entity.components.visual?.opacity ?? 1,
+      },
+      collider: collider
+        ? collider.shape === "rectangle"
+          ? { ...collider, size: { ...entry.defaultSize } }
+          : {
+              ...collider,
+              radius: Math.min(
+                entry.defaultSize.width,
+                entry.defaultSize.height,
+              ) / 2,
+            }
+        : undefined,
+    },
+  };
+}
+
+function makeSharedArcadeBackgroundEntity(
+  entry: SharedAssetCatalogEntry,
+  worldSize: { width: number; height: number },
+  theme: string,
+  layer: number,
+): GameEntity {
+  return {
+    id: "arcade-background",
+    name: `${toTitleLabel(theme)} Background`,
+    kind: "decoration",
+    components: {
+      transform: {
+        position: { x: 0, y: 0 },
+        size: { ...worldSize },
+        layer,
+      },
+      visual: {
+        mode: "asset",
+        assetId: entry.assetIds[0] ?? entry.id,
+        opacity: 1,
+      },
+    },
+  };
+}
+
+function partitionArcadeRequestedAssets({
+  requestedAssets,
+  playerLabel,
+  positiveLabel,
+  negativeLabel,
+}: {
+  requestedAssets: string[];
+  playerLabel: string;
+  positiveLabel: string;
+  negativeLabel: string;
+}): {
+  player: string[];
+  positive: string[];
+  negative: string[];
+  background: string[];
+} {
+  const entriesBySlot = {
+    player: findSharedAssetCatalogEntries({
+      role: "arcade-player-object",
+      styleContract: "pixi-overhead-arcade-v1",
+    }),
+    positive: findSharedAssetCatalogEntries({
+      role: "collectible",
+      styleContract: "pixi-overhead-arcade-v1",
+    }),
+    negative: findSharedAssetCatalogEntries({
+      role: "hazard",
+      styleContract: "pixi-overhead-arcade-v1",
+    }),
+    background: findSharedAssetCatalogEntries({
+      role: "background",
+      styleContract: "pixi-overhead-arcade-v1",
+    }),
+  };
+  const terms = {
+    player: [] as string[],
+    positive: [] as string[],
+    negative: [] as string[],
+    background: [] as string[],
+  };
+
+  for (const requestedAsset of requestedAssets) {
+    const compatibleSlots = (
+      Object.keys(entriesBySlot) as Array<keyof typeof entriesBySlot>
+    ).filter((slot) =>
+      entriesBySlot[slot].some(
+        (entry) =>
+          entry.usageEligibility === "internal-prototype" &&
+          [entry.id, ...entry.tags, ...entry.aliases].some((term) =>
+            arcadeCatalogTermMatchesRequestedAsset(requestedAsset, term),
+          ),
+      ),
+    );
+    const labelMatchedSlot = (
+      [
+        ["positive", positiveLabel],
+        ["negative", negativeLabel],
+        ["player", playerLabel],
+      ] as const
+    ).find(
+      ([slot, label]) =>
+        compatibleSlots.includes(slot) &&
+        arcadeRequestedAssetMatchesLabel(requestedAsset, label),
+    )?.[0];
+    const slot =
+      labelMatchedSlot ??
+      (compatibleSlots.length === 1 ? compatibleSlots[0] : undefined);
+    if (slot) {
+      terms[slot].push(requestedAsset);
+    }
+  }
+
+  return terms;
+}
+
+function arcadeRequestedAssetMatchesLabel(
+  requestedAsset: string,
+  label: string,
+): boolean {
+  const requestedTokens = normalizedArcadeIntentTokens(requestedAsset);
+  const labelTokens = normalizedArcadeIntentTokens(label);
+  return (
+    requestedTokens.length > 0 &&
+    labelTokens.length > 0 &&
+    (requestedTokens.every((token) => labelTokens.includes(token)) ||
+      labelTokens.every((token) => requestedTokens.includes(token)))
+  );
+}
+
+function arcadeCatalogTermMatchesRequestedAsset(
+  requestedAsset: string,
+  catalogTerm: string,
+): boolean {
+  const requestedTokens = normalizedArcadeIntentTokens(requestedAsset);
+  const catalogTokens = normalizedArcadeIntentTokens(catalogTerm);
+  return (
+    requestedTokens.length > 0 &&
+    requestedTokens.every((token) => catalogTokens.includes(token))
+  );
+}
+
+function normalizedArcadeIntentTokens(value: string): string[] {
+  return normalizePrompt(value)
+    .split(" ")
+    .filter(Boolean)
+    .map((token) => token.replace(/s$/, ""));
 }
 
 function copySharedArcadeAssets(entryIds: string[]) {
