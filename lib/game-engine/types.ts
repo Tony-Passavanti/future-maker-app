@@ -406,6 +406,10 @@ export type GameDocumentOperation =
       lives: number;
     }
   | {
+      type: "set-arcade-presentation";
+      presentation: ArcadePresentation;
+    }
+  | {
       type: "set-arcade-timer";
       durationSeconds: number;
       endBehavior: "complete" | "game-over";

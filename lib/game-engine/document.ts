@@ -36,6 +36,35 @@ const PRIVATE_IMAGE_PREVIEW_SRC_PATTERNS = [
   "/storage/v1/object/sign/image-previews/",
   "/image-previews/",
 ];
+
+export const collectReferencedGameAssetIds = (
+  document: GameDocument,
+): Set<string> =>
+  new Set([
+    ...document.inventory.items.map((item) => item.assetId),
+    ...document.scenes.flatMap((scene) => [
+      ...scene.entities.flatMap((entity) => [
+        ...(entity.components.visual?.mode === "asset"
+          ? [entity.components.visual.assetId]
+          : []),
+        ...(entity.components.container
+          ? [
+              entity.components.container.closedAssetId,
+              entity.components.container.openAssetId,
+            ]
+          : []),
+      ]),
+      ...Object.values(scene.terrain?.palette ?? {}).flatMap((entry) => [
+        ...entry.baseAssetIds,
+        ...(entry.overlayAssetIds ?? []),
+      ]),
+    ]),
+    ...document.systems.flatMap((system) =>
+      system.id === "arcade-loop" && system.presentation
+        ? Object.values(system.presentation)
+        : [],
+    ),
+  ]);
 const COMPONENTS_BY_KIND: Record<
   GameEntityKind,
   Array<keyof EntityComponents>

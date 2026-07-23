@@ -5,6 +5,7 @@ import {
   createBundledStarterAssets,
   findSharedAssetCatalogEntries,
 } from "@/lib/game-engine/assets";
+import { collectReferencedGameAssetIds } from "@/lib/game-engine/document";
 import { selectSharedAssetSet } from "@/lib/game-engine/sharedAssetSelection";
 import type {
   ExitTrigger,
@@ -3482,7 +3483,65 @@ function applySharedArcadeStarterAssets({
       },
     ],
   });
-  const selectedEntries = Object.values(selection.selectedBySlot);
+  const presentationSelection = selectSharedAssetSet({
+    styleContract: "pixi-overhead-arcade-v1",
+    templateId: plan.templateId,
+    ageBand: plan.ageBand,
+    stableSeed: [
+      plan.promptId,
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+      "presentation",
+    ].join("|"),
+    usageScope: "internal-prototype",
+    intentTerms: [
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+      ...(selection.preferredPackId ? [selection.preferredPackId] : []),
+    ],
+    slots: [
+      {
+        id: "catchEffect",
+        role: "effect",
+        required: false,
+        requiredTags: ["catch"],
+      },
+      {
+        id: "hazardWarning",
+        role: "effect",
+        required: false,
+        requiredAnyTags: ["warning-marker", "spawn"],
+      },
+      {
+        id: "scoreIcon",
+        role: "ui-icon",
+        required: false,
+        requiredTags: ["score"],
+      },
+      {
+        id: "livesIcon",
+        role: "ui-icon",
+        required: false,
+        requiredTags: ["life"],
+      },
+      {
+        id: "timerIcon",
+        role: "ui-icon",
+        required: false,
+        requiredTags: ["timer"],
+      },
+    ],
+  });
+  const presentationEntries = Object.values(
+    presentationSelection.selectedBySlot,
+  ).filter((entry) => entry.packId === selection.preferredPackId);
+  const selectedEntries = [
+    ...Object.values(selection.selectedBySlot),
+    ...presentationEntries,
+  ].filter(
+    (entry, index, entries) =>
+      entries.findIndex((candidate) => candidate.id === entry.id) === index,
+  );
   if (selectedEntries.length === 0) {
     return document;
   }
@@ -3495,10 +3554,34 @@ function applySharedArcadeStarterAssets({
   const positiveEntry = selection.selectedBySlot.positive;
   const negativeEntry = selection.selectedBySlot.negative;
   const backgroundEntry = selection.selectedBySlot.background;
+  const preferredPresentationAssetId = (slotId: string) => {
+    const entry = presentationSelection.selectedBySlot[slotId];
+    return entry?.packId === selection.preferredPackId
+      ? entry.assetIds[0]
+      : undefined;
+  };
+  const catchEffectAssetId = preferredPresentationAssetId("catchEffect");
+  const hazardWarningAssetId =
+    preferredPresentationAssetId("hazardWarning");
+  const scoreIconAssetId = preferredPresentationAssetId("scoreIcon");
+  const livesIconAssetId = preferredPresentationAssetId("livesIcon");
+  const timerIconAssetId = preferredPresentationAssetId("timerIcon");
+  const presentation = {
+    ...(catchEffectAssetId ? { catchEffectAssetId } : {}),
+    ...(hazardWarningAssetId ? { hazardWarningAssetId } : {}),
+    ...(scoreIconAssetId ? { scoreIconAssetId } : {}),
+    ...(livesIconAssetId ? { livesIconAssetId } : {}),
+    ...(timerIconAssetId ? { timerIconAssetId } : {}),
+  };
 
   const appliedDocument: GameDocument = {
     ...document,
     assets,
+    systems: document.systems.map((system) =>
+      system.id === "arcade-loop" && Object.keys(presentation).length > 0
+        ? { ...system, presentation }
+        : system,
+    ),
     scenes: document.scenes.map((scene) => {
       if (scene.id !== document.startSceneId) {
         return scene;
@@ -3542,7 +3625,7 @@ function applySharedArcadeStarterAssets({
     }),
   };
 
-  const referencedAssetIds = collectReferencedAssetIds(appliedDocument);
+  const referencedAssetIds = collectReferencedGameAssetIds(appliedDocument);
   return {
     ...appliedDocument,
     assets: appliedDocument.assets.filter(
@@ -3551,23 +3634,6 @@ function applySharedArcadeStarterAssets({
         referencedAssetIds.has(asset.id),
     ),
   };
-}
-
-function collectReferencedAssetIds(document: GameDocument): Set<string> {
-  return new Set([
-    ...document.inventory.items.map((item) => item.assetId),
-    ...document.scenes.flatMap((scene) => [
-      ...scene.entities.flatMap((entity) =>
-        entity.components.visual?.mode === "asset"
-          ? [entity.components.visual.assetId]
-          : [],
-      ),
-      ...Object.values(scene.terrain?.palette ?? {}).flatMap((entry) => [
-        ...entry.baseAssetIds,
-        ...(entry.overlayAssetIds ?? []),
-      ]),
-    ]),
-  ]);
 }
 
 function applyCatalogMetadataToArcadeEntity(

@@ -1274,22 +1274,58 @@ const convertSharedVisualPack = (
     stableSeed: `${document.id}:theme`,
     usageScope: "internal-prototype",
     intentTerms: descriptiveTerms,
-    slots: targetsByRole.flatMap(({ role, targets }) => {
-      const animationRequirement = compatibleAnimationRequirement(
-        targets[0],
-        role,
-      );
-      return animationRequirement === null
-        ? []
-        : [
+    slots: [
+      ...targetsByRole.flatMap(({ role, targets }) => {
+        const animationRequirement = compatibleAnimationRequirement(
+          targets[0],
+          role,
+        );
+        return animationRequirement === null
+          ? []
+          : [
+              {
+                id: role,
+                role,
+                required: false,
+                ...animationRequirement,
+              },
+            ];
+      }),
+      ...(isArcadeDocument(document)
+        ? [
             {
-              id: role,
-              role,
+              id: "catchEffect",
+              role: "effect" as const,
               required: false,
-              ...animationRequirement,
+              requiredTags: ["catch"],
             },
-          ];
-    }),
+            {
+              id: "hazardWarning",
+              role: "effect" as const,
+              required: false,
+              requiredAnyTags: ["warning-marker", "spawn"],
+            },
+            {
+              id: "scoreIcon",
+              role: "ui-icon" as const,
+              required: false,
+              requiredTags: ["score"],
+            },
+            {
+              id: "livesIcon",
+              role: "ui-icon" as const,
+              required: false,
+              requiredTags: ["life"],
+            },
+            {
+              id: "timerIcon",
+              role: "ui-icon" as const,
+              required: false,
+              requiredTags: ["timer"],
+            },
+          ]
+        : []),
+    ],
   });
   if (!selection.preferredPackId) {
     return invalidOperation(
@@ -1323,12 +1359,41 @@ const convertSharedVisualPack = (
     );
   }
 
+  const presentationFields = [
+    ["catchEffect", "catchEffectAssetId"],
+    ["hazardWarning", "hazardWarningAssetId"],
+    ["scoreIcon", "scoreIconAssetId"],
+    ["livesIcon", "livesIconAssetId"],
+    ["timerIcon", "timerIconAssetId"],
+  ] as const;
+  const presentationEntries = presentationFields.flatMap(
+    ([slotId, field]) => {
+      const entry = selection.selectedBySlot[slotId];
+      const assetId = entry?.assetIds[0];
+      return entry?.packId === selection.preferredPackId && assetId
+        ? [{ entry, field, assetId }]
+        : [];
+    },
+  );
+  const presentation = Object.fromEntries(
+    presentationEntries.map(({ field, assetId }) => [field, assetId]),
+  );
+
   return {
     ok: true,
-    operations: selected.flatMap(
-      ({ entry, targets, role }) =>
-        sharedVisualOperations(document, entry, targets, role).operations,
-    ),
+    operations: [
+      ...selected.flatMap(
+        ({ entry, targets, role }) =>
+          sharedVisualOperations(document, entry, targets, role).operations,
+      ),
+      ...presentationEntries.map(({ entry }) => ({
+        type: "copy-shared-catalog-asset" as const,
+        catalogEntryId: entry.id,
+      })),
+      ...(isArcadeDocument(document)
+        ? [{ type: "set-arcade-presentation" as const, presentation }]
+        : []),
+    ],
   };
 };
 

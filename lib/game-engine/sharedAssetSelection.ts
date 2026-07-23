@@ -12,6 +12,7 @@ export type SharedAssetSelectionSlot = {
   role: SharedAssetCatalogRole;
   required: boolean;
   requiredTags?: string[];
+  requiredAnyTags?: string[];
   explicitIntentTerms?: string[];
   compatibleAnimation?: {
     kind: SharedAssetAnimationContract["kind"];
@@ -89,6 +90,7 @@ const findCompatibleCandidates = (
   })
     .filter((entry) => entry.usageEligibility === request.usageScope)
     .filter((entry) => hasRequiredTags(entry, slot.requiredTags))
+    .filter((entry) => hasAnyRequiredTag(entry, slot.requiredAnyTags))
     .filter((entry) =>
       hasCompatibleAnimation(entry.animationContract, slot.compatibleAnimation),
     );
@@ -106,6 +108,21 @@ const hasRequiredTags = (
     .map(normalizePhrase)
     .filter(Boolean)
     .every((tag) => candidateTags.has(tag));
+};
+
+const hasAnyRequiredTag = (
+  entry: SharedAssetCatalogEntry,
+  requiredAnyTags: string[] | undefined,
+): boolean => {
+  if (!requiredAnyTags?.length) {
+    return true;
+  }
+
+  const candidateTags = new Set(entry.tags.map(normalizePhrase));
+  return requiredAnyTags
+    .map(normalizePhrase)
+    .filter(Boolean)
+    .some((tag) => candidateTags.has(tag));
 };
 
 const hasCompatibleAnimation = (
