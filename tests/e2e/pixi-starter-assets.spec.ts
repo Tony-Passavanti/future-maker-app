@@ -7,6 +7,7 @@ const password = "correct-horse-battery-staple";
 async function signUpAndOnboard(
   page: import("@playwright/test").Page,
   email: string,
+  waitForRedirect = true,
 ) {
   await page.goto("/signup");
   await page.getByLabel("Email").fill(email);
@@ -16,7 +17,12 @@ async function signUpAndOnboard(
   await page.getByLabel(/child.s display name/i).fill("Ada");
   await page.getByLabel(/birth year/i).selectOption("2014");
   await page.getByRole("button", { name: /continue/i }).click();
-  await expect(page).toHaveURL(/\/my-account$/);
+  await expect(
+    page.getByRole("heading", { name: "My Account" }),
+  ).toBeVisible();
+  if (waitForRedirect) {
+    await expect(page).toHaveURL(/\/my-account$/);
+  }
 }
 
 test("renders the starter forest with bundled visual assets", async ({
@@ -72,4 +78,71 @@ test("renders the starter forest with bundled visual assets", async ({
 
   await page.waitForTimeout(500);
   expect(assetWarnings).toEqual([]);
+});
+
+test("renders presentation icons while keeping arcade HUD text usable", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  let failScoreIcon = false;
+  await page.route("**/recycle-score-icon-01.png", async (route) => {
+    if (failScoreIcon) {
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+
+  const email = `pixi-presentation-assets-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email, false);
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Sky Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 15_000 });
+
+  const previewHost = page.getByTestId("game-engine-canvas-host");
+  await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
+  await expect(previewHost).toHaveAttribute("data-arcade-lives", "3");
+  await expect(page.getByText("Score 0", { exact: true })).toBeVisible();
+  await expect(page.getByText("Lives 3", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("arcade-lives-icon")).toBeVisible();
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Make it a rooftop recycling game");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I gave your game a rooftop look.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("arcade-score-icon")).toBeVisible();
+  await expect(page.getByTestId("arcade-lives-icon")).toBeVisible();
+
+  await chatty.getByLabel("Message Chatty").fill("Set the timer to 45 seconds");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(page.getByText(/^Time [1-4][0-9]s$/)).toBeVisible();
+  await expect(page.getByTestId("arcade-score-icon")).toHaveJSProperty(
+    "complete",
+    true,
+  );
+  await expect(page.getByTestId("arcade-lives-icon")).toHaveJSProperty(
+    "complete",
+    true,
+  );
+
+  failScoreIcon = true;
+  await page.reload();
+  await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
+  await expect(page.getByTestId("arcade-score-icon")).toHaveCount(0);
+  await expect(page.getByTestId("arcade-lives-icon")).toBeVisible();
+  await expect(page.getByText("Score 0", { exact: true })).toBeVisible();
+  await expect(page.getByText("Lives 3", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Time [1-4][0-9]s$/)).toBeVisible();
 });

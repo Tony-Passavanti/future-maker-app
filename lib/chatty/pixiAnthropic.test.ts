@@ -2,6 +2,8 @@ import Ajv from "ajv";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
+import { convertDomainOperationsToDocumentOperations } from "@/lib/game-engine/domainOperations";
+import { applyGameDocumentOperations } from "@/lib/game-engine/operations";
 import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
 
 import {
@@ -520,6 +522,62 @@ describe("fakePixiChattyModelClient", () => {
         operations: [{ type: "apply-shared-catalog-pack", terms: ["rooftop"] }],
       },
     });
+  });
+
+  it("applies a safe whole-theme reply with its coherent presentation", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const proposal = await fakePixiChattyModelClient({
+      prompt: "Make it a rooftop recycling game.",
+      document: outcome.document,
+    });
+    expect(proposal.kind).toBe("operations");
+    if (proposal.kind !== "operations") {
+      throw new Error("Expected a bounded whole-theme operation.");
+    }
+    expect(proposal.reply).toBe("I gave your game a rooftop look.");
+    expect(proposal.reply).not.toMatch(
+      /catalog|warehouse|shared asset|asset pack|reus|library|drawn|generated|brand-new|unique|made just for you/i,
+    );
+
+    const converted = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      proposal.envelope,
+    );
+    expect(converted.ok).toBe(true);
+    if (!converted.ok) {
+      throw new Error(
+        converted.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: converted.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    expect(
+      applied.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        presentation: expect.objectContaining({
+          catchEffectAssetId: "recycle-spark-effect-01",
+          hazardWarningAssetId: "drop-zone-warning-marker-01",
+          scoreIconAssetId: "recycle-score-icon-01",
+          livesIconAssetId: "shield-badge-icon-01",
+        }),
+      }),
+    );
   });
 
   it("maps a missing existing key request to a bounded goal lock operation", async () => {

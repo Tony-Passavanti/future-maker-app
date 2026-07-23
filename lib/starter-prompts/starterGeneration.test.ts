@@ -579,7 +579,7 @@ describe("starter prompt deterministic generation", () => {
     );
   });
 
-  it("uses a matching shared warehouse pack for a sky catch/avoid starter", () => {
+  it("persists selected presentation assets for a sky catch/avoid starter", () => {
     const plan: StarterPromptPlan = {
       promptId: "sky-harvest-plan",
       sourcePrompt: "make a sky game",
@@ -625,6 +625,23 @@ describe("starter prompt deterministic generation", () => {
     });
 
     expect(document).not.toBeNull();
+    const arcadeSystem = document?.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const presentation =
+      arcadeSystem?.id === "arcade-loop"
+        ? arcadeSystem.presentation
+        : undefined;
+    expect(arcadeSystem).toEqual(
+      expect.objectContaining({
+        presentation: {
+          catchEffectAssetId: "sunburst-catch-effect-01",
+          hazardWarningAssetId: "storm-warning-marker-01",
+          scoreIconAssetId: "score-sun-icon-01",
+          timerIconAssetId: "timer-hourglass-icon-01",
+        },
+      }),
+    );
     const sharedSources = document?.assets
       .map((asset) => asset.source)
       .filter((source) => source?.type === "shared-warehouse");
@@ -704,14 +721,17 @@ describe("starter prompt deterministic generation", () => {
     const sharedManifestAssetIdSet = new Set(sharedManifestAssetIds);
     const referencedSharedAssetIds = [
       ...new Set(
-        document?.scenes.flatMap((scene) =>
-          scene.entities.flatMap((entity) =>
-            entity.components.visual?.mode === "asset" &&
-            sharedManifestAssetIdSet.has(entity.components.visual.assetId)
-              ? [entity.components.visual.assetId]
-              : [],
-          ),
-        ),
+        [
+          ...(document?.scenes.flatMap((scene) =>
+            scene.entities.flatMap((entity) =>
+              entity.components.visual?.mode === "asset" &&
+              sharedManifestAssetIdSet.has(entity.components.visual.assetId)
+                ? [entity.components.visual.assetId]
+                : [],
+            ),
+          ) ?? []),
+          ...Object.values(presentation ?? {}),
+        ],
       ),
     ].sort();
     expect(sharedManifestAssetIds).toEqual(referencedSharedAssetIds);
