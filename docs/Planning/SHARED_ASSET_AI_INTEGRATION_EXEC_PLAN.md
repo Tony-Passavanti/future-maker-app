@@ -123,6 +123,11 @@ not hide legally required attribution.
   claims.
 - [x] (2026-07-23 18:40Z) Clarified that packs are soft cohesion signals and
   explicit visual requests search all compatible accepted assets globally.
+- [x] (2026-07-23 19:31Z) Implemented S1 red/green locally: the canonical
+  projection contains all 64 accepted assets once, validates runtime files and
+  eligibility metadata, and passes 30 focused catalog tests. Three independent
+  local review passes resolved five P2 findings and ended with no findings; the
+  slice PR remains pending.
 - [ ] S1: Make accepted factory manifests the canonical runtime projection.
 - [ ] S2: Add deterministic, pack-aware shared asset selection.
 - [ ] S3: Use selected shared core visuals in arcade starter generation.
@@ -353,6 +358,14 @@ must not be edited outside their assigned serialized slice.
   That presentation conflicts with the Custom Creation Contract in this plan
   and must be revised before the semantic cache plan is implemented.
 
+- Observation: the earlier hand-maintained runtime catalog added a few useful
+  pack-level search terms that are not repeated on every accepted manifest
+  entry.
+  Evidence: the focused catalog suite initially stopped finding `tide-door-01`
+  for `coral` plus `reef` after direct manifest projection. The generator now
+  deterministically adds normalized pack theme terms while preserving all
+  accepted tags and aliases.
+
 ## Decision Log
 
 - Decision: use a trusted deterministic selector between AI interpretation and
@@ -406,6 +419,13 @@ must not be edited outside their assigned serialized slice.
   checked-in projection, not by manually duplicating accepted metadata in
   `assets.ts`. The projection must retain enough license/source metadata to
   enforce selection eligibility.
+  Date/Author: 2026-07-23 / Codex.
+
+- Decision: keep normalized pack-theme search terms in the generated runtime
+  projection rather than retaining manual per-asset metadata.
+  Rationale: this preserves the useful existing search behavior while keeping
+  accepted manifests and one deterministic projection command as the source of
+  truth for future batches.
   Date/Author: 2026-07-23 / Codex.
 
 - Decision: use one optional `arcadePresentation` object on the existing
@@ -1252,3 +1272,8 @@ Revision note (2026-07-23): clarified that packs are cohesion metadata rather
 than selection silos. Explicit character or object requests now search the full
 accepted compatible catalog and outrank pack affinity, while whole-theme or
 unspecified supporting visuals may still use one coherent pack.
+
+Revision note (2026-07-23): recorded S1's local red/green evidence and the
+decision to derive normalized pack-theme search terms during canonical runtime
+projection so manual factory metadata can be removed without a search
+regression.

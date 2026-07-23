@@ -1,0 +1,3176 @@
+[
+  {
+    "assetId": "air-bubble-01",
+    "assetIds": [
+      "air-bubble-01"
+    ],
+    "assetSources": {
+      "air-bubble-01": "/game-engine-assets/arcade/collectibles/air-bubble-01.png"
+    },
+    "packId": "bubble-reef-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/air-bubble-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "bubble",
+      "air",
+      "collectible",
+      "score",
+      "arcade",
+      "reef"
+    ],
+    "aliases": [
+      "air bubble",
+      "score bubble",
+      "oxygen bubble"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "berry-bloom-01",
+    "assetIds": [
+      "berry-bloom-01"
+    ],
+    "assetSources": {
+      "berry-bloom-01": "/game-engine-assets/arcade/collectibles/berry-bloom-01.png"
+    },
+    "packId": "garden-picnic-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/berry-bloom-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "berry",
+      "flower",
+      "collectible",
+      "score",
+      "garden",
+      "arcade",
+      "picnic"
+    ],
+    "aliases": [
+      "berry bloom",
+      "berry",
+      "bloom"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "broken-crate-01",
+    "assetIds": [
+      "broken-crate-01"
+    ],
+    "assetSources": {
+      "broken-crate-01": "/game-engine-assets/arcade/hazards/broken-crate-01.png"
+    },
+    "packId": "rooftop-sort-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/broken-crate-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 42
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "crate",
+      "broken",
+      "hazard",
+      "avoid",
+      "rooftop",
+      "arcade",
+      "sort"
+    ],
+    "aliases": [
+      "broken crate",
+      "broken",
+      "crate"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "bubble-pop-effect-01",
+    "assetIds": [
+      "bubble-pop-effect-01"
+    ],
+    "assetSources": {
+      "bubble-pop-effect-01": "/game-engine-assets/arcade/effects/bubble-pop-effect-01/1.png"
+    },
+    "packId": "bubble-reef-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/bubble-pop-effect-01/1.png",
+    "animations": [
+      {
+        "name": "pop",
+        "frames": [
+          "/game-engine-assets/arcade/effects/bubble-pop-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/bubble-pop-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/bubble-pop-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/bubble-pop-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "bubble",
+      "effect",
+      "collect",
+      "reward",
+      "arcade",
+      "reef"
+    ],
+    "aliases": [
+      "bubble pop",
+      "collect effect",
+      "reward bubble"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "bubble-submarine-01",
+    "assetIds": [
+      "bubble-submarine-01"
+    ],
+    "assetSources": {
+      "bubble-submarine-01": "/game-engine-assets/arcade/players/bubble-submarine-01/idle.png"
+    },
+    "packId": "bubble-reef-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/bubble-submarine-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/bubble-submarine-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "collect",
+        "frames": [
+          "/game-engine-assets/arcade/players/bubble-submarine-01/collect/1.png",
+          "/game-engine-assets/arcade/players/bubble-submarine-01/collect/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/bubble-submarine-01/hit/1.png",
+          "/game-engine-assets/arcade/players/bubble-submarine-01/hit/2.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "submarine",
+      "arcade",
+      "player",
+      "catcher",
+      "reef",
+      "bubble"
+    ],
+    "aliases": [
+      "mini submarine",
+      "bubble sub",
+      "arcade submarine"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "clean-can-01",
+    "assetIds": [
+      "clean-can-01"
+    ],
+    "assetSources": {
+      "clean-can-01": "/game-engine-assets/arcade/collectibles/clean-can-01.png"
+    },
+    "packId": "rooftop-sort-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/clean-can-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 30,
+      "height": 38
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "can",
+      "clean",
+      "collectible",
+      "sorting",
+      "score",
+      "arcade",
+      "rooftop",
+      "sort"
+    ],
+    "aliases": [
+      "clean can",
+      "clean",
+      "can"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "cloud-pearl-01",
+    "assetIds": [
+      "cloud-pearl-01"
+    ],
+    "assetSources": {
+      "cloud-pearl-01": "/game-engine-assets/arcade/collectibles/cloud-pearl-01.png"
+    },
+    "packId": "sky-harvest-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/cloud-pearl-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "cloud",
+      "pearl",
+      "collectible",
+      "score",
+      "sky",
+      "arcade",
+      "harvest"
+    ],
+    "aliases": [
+      "cloud pearl",
+      "cloud",
+      "pearl"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "coral-cove-diver-01",
+    "assetIds": [
+      "coral-cove-diver-01"
+    ],
+    "assetSources": {
+      "coral-cove-diver-01": "/game-engine-assets/characters/coral-cove-diver-01/idle/up.png"
+    },
+    "packId": "coral-cove-adventure-pack",
+    "role": "player-character",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/characters/coral-cove-diver-01/idle/up.png",
+    "animations": [
+      {
+        "name": "idle-up",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/idle/up.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "idle-down",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/idle/down.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "idle-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/idle/left.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "idle-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/idle/right.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "idle-up-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/idle/up-left.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "idle-up-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/idle/up-right.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "idle-down-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/idle/down-left.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "idle-down-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/idle/down-right.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "walk-up",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/up/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/up/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/up/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "walk-down",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/down/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/down/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/down/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "walk-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/left/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/left/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/left/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "walk-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/right/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/right/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/right/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "walk-up-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/up-left/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/up-left/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/up-left/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "walk-up-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/up-right/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/up-right/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/up-right/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "walk-down-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/down-left/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/down-left/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/down-left/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "walk-down-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/down-right/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/down-right/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/walk/down-right/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "jump-up",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/up/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/up/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/up/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "jump-down",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/down/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/down/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/down/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "jump-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/left/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/left/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/left/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "jump-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/right/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/right/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/right/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "jump-up-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/up-left/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/up-left/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/up-left/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "jump-up-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/up-right/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/up-right/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/up-right/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "jump-down-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/down-left/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/down-left/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/down-left/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "jump-down-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/down-right/1.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/down-right/2.png",
+          "/game-engine-assets/characters/coral-cove-diver-01/jump/down-right/3.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "crouch-up",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/crouch/up.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "crouch-down",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/crouch/down.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "crouch-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/crouch/left.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "crouch-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/crouch/right.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "crouch-up-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/crouch/up-left.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "crouch-up-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/crouch/up-right.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "crouch-down-left",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/crouch/down-left.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "crouch-down-right",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-diver-01/crouch/down-right.png"
+        ],
+        "frameDurationMs": 160
+      }
+    ],
+    "defaultSize": {
+      "width": 42,
+      "height": 42
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "child",
+      "diver",
+      "reef",
+      "adventure",
+      "player",
+      "coral",
+      "cove"
+    ],
+    "aliases": [
+      "reef diver",
+      "main diver",
+      "coral cove hero"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "coral-cove-guide-01",
+    "assetIds": [
+      "coral-cove-guide-01"
+    ],
+    "assetSources": {
+      "coral-cove-guide-01": "/game-engine-assets/characters/coral-cove-guide-01/idle/down.png"
+    },
+    "packId": "coral-cove-adventure-pack",
+    "role": "npc",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/characters/coral-cove-guide-01/idle/down.png",
+    "animations": [
+      {
+        "name": "idle-down",
+        "frames": [
+          "/game-engine-assets/characters/coral-cove-guide-01/idle/down.png"
+        ],
+        "frameDurationMs": 160
+      }
+    ],
+    "defaultSize": {
+      "width": 44,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "guide",
+      "marine",
+      "npc",
+      "reef",
+      "friendly",
+      "coral",
+      "cove"
+    ],
+    "aliases": [
+      "marine guide",
+      "reef guide",
+      "cove guide"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "coral-lantern-01",
+    "assetIds": [
+      "coral-lantern-01"
+    ],
+    "assetSources": {
+      "coral-lantern-01": "/game-engine-assets/map/props/plants/coral-lantern-01.png"
+    },
+    "packId": "coral-cove-adventure-pack",
+    "role": "prop",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/map/props/plants/coral-lantern-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "coral",
+      "lantern",
+      "reef",
+      "scenery",
+      "glow",
+      "cove"
+    ],
+    "aliases": [
+      "coral lantern",
+      "reef lantern",
+      "glowing coral"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "crystal-cave-bg-01",
+    "assetIds": [
+      "crystal-cave-bg-01"
+    ],
+    "assetSources": {
+      "crystal-cave-bg-01": "/game-engine-assets/arcade/backgrounds/crystal-cave-bg-01.png"
+    },
+    "packId": "crystal-glowfall-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/crystal-cave-bg-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "crystal",
+      "cave",
+      "background",
+      "arena",
+      "arcade",
+      "glowfall"
+    ],
+    "aliases": [
+      "crystal cave background",
+      "cave",
+      "background"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "crystal-cup-catcher-01",
+    "assetIds": [
+      "crystal-cup-catcher-01"
+    ],
+    "assetSources": {
+      "crystal-cup-catcher-01": "/game-engine-assets/arcade/players/crystal-cup-catcher-01/idle.png"
+    },
+    "packId": "crystal-glowfall-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/crystal-cup-catcher-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/crystal-cup-catcher-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "catch",
+        "frames": [
+          "/game-engine-assets/arcade/players/crystal-cup-catcher-01/catch/1.png",
+          "/game-engine-assets/arcade/players/crystal-cup-catcher-01/catch/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/crystal-cup-catcher-01/hit/1.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 68,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "crystal",
+      "cup",
+      "catcher",
+      "player",
+      "cave",
+      "arcade",
+      "arcade-player-object",
+      "glowfall"
+    ],
+    "aliases": [
+      "crystal cup catcher",
+      "cup",
+      "catcher"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-catcher",
+      "states": [
+        "idle",
+        "catch",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "catch": 2,
+        "hit": 1
+      }
+    },
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "crystal-pond-tileset-01",
+    "assetIds": [
+      "crystal-pond-water-01",
+      "crystal-pond-bank-n",
+      "crystal-pond-bank-e",
+      "crystal-pond-bank-s",
+      "crystal-pond-bank-w"
+    ],
+    "assetSources": {
+      "crystal-pond-water-01": "/game-engine-assets/map/tiles/crystal-pond/crystal-pond-water-01.png",
+      "crystal-pond-bank-n": "/game-engine-assets/map/tiles/crystal-pond/crystal-pond-bank-n.png",
+      "crystal-pond-bank-e": "/game-engine-assets/map/tiles/crystal-pond/crystal-pond-bank-e.png",
+      "crystal-pond-bank-s": "/game-engine-assets/map/tiles/crystal-pond/crystal-pond-bank-s.png",
+      "crystal-pond-bank-w": "/game-engine-assets/map/tiles/crystal-pond/crystal-pond-bank-w.png"
+    },
+    "packId": "moon-garden-adventure-pack",
+    "role": "tileset",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/map/tiles/crystal-pond/crystal-pond-water-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 64,
+      "height": 64
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "water",
+      "crystal",
+      "pond",
+      "terrain",
+      "tile",
+      "moon",
+      "garden"
+    ],
+    "aliases": [
+      "crystal pond",
+      "magic water",
+      "pond tiles"
+    ],
+    "setMembers": {
+      "water": "crystal-pond-water-01",
+      "banks": [
+        "crystal-pond-bank-n",
+        "crystal-pond-bank-e",
+        "crystal-pond-bank-s",
+        "crystal-pond-bank-w"
+      ]
+    },
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "crystal-shard-hazard-01",
+    "assetIds": [
+      "crystal-shard-hazard-01"
+    ],
+    "assetSources": {
+      "crystal-shard-hazard-01": "/game-engine-assets/arcade/hazards/crystal-shard-hazard-01.png"
+    },
+    "packId": "crystal-glowfall-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/crystal-shard-hazard-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 46
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "crystal",
+      "shard",
+      "hazard",
+      "avoid",
+      "angular",
+      "arcade",
+      "glowfall"
+    ],
+    "aliases": [
+      "crystal shard hazard",
+      "shard",
+      "hazard"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "drop-zone-warning-marker-01",
+    "assetIds": [
+      "drop-zone-warning-marker-01"
+    ],
+    "assetSources": {
+      "drop-zone-warning-marker-01": "/game-engine-assets/arcade/markers/drop-zone-warning-marker-01.png"
+    },
+    "packId": "rooftop-sort-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/markers/drop-zone-warning-marker-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "warning-marker",
+      "spawn",
+      "drop-zone",
+      "telegraph",
+      "effect",
+      "arcade",
+      "rooftop",
+      "sort"
+    ],
+    "aliases": [
+      "drop zone warning marker",
+      "warning",
+      "marker"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "falling-rock-01",
+    "assetIds": [
+      "falling-rock-01"
+    ],
+    "assetSources": {
+      "falling-rock-01": "/game-engine-assets/arcade/hazards/falling-rock-01.png"
+    },
+    "packId": "star-catcher-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/falling-rock-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 42,
+      "height": 42
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "rock",
+      "falling",
+      "hazard",
+      "avoid",
+      "arcade",
+      "star",
+      "catcher"
+    ],
+    "aliases": [
+      "falling rock",
+      "avoid rock",
+      "hazard rock"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "falling-star-01",
+    "assetIds": [
+      "falling-star-01"
+    ],
+    "assetSources": {
+      "falling-star-01": "/game-engine-assets/arcade/collectibles/falling-star-01.png"
+    },
+    "packId": "star-catcher-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/falling-star-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "star",
+      "falling",
+      "collectible",
+      "score",
+      "arcade",
+      "catcher"
+    ],
+    "aliases": [
+      "falling star",
+      "score star",
+      "catch star"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "garden-helper-robot-01",
+    "assetIds": [
+      "garden-helper-robot-01"
+    ],
+    "assetSources": {
+      "garden-helper-robot-01": "/game-engine-assets/characters/garden-helper-robot-01/idle/down.png"
+    },
+    "packId": "moon-garden-adventure-pack",
+    "role": "npc",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/characters/garden-helper-robot-01/idle/down.png",
+    "animations": [
+      {
+        "name": "idle-down",
+        "frames": [
+          "/game-engine-assets/characters/garden-helper-robot-01/idle/down.png"
+        ],
+        "frameDurationMs": 160
+      }
+    ],
+    "defaultSize": {
+      "width": 42,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "robot",
+      "helper",
+      "garden",
+      "npc",
+      "friendly",
+      "moon"
+    ],
+    "aliases": [
+      "garden robot",
+      "robot helper",
+      "friendly robot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "garden-lanes-bg-01",
+    "assetIds": [
+      "garden-lanes-bg-01"
+    ],
+    "assetSources": {
+      "garden-lanes-bg-01": "/game-engine-assets/arcade/backgrounds/garden-lanes-bg-01.png"
+    },
+    "packId": "garden-picnic-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/garden-lanes-bg-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "garden",
+      "flowers",
+      "background",
+      "lanes",
+      "arcade",
+      "picnic"
+    ],
+    "aliases": [
+      "garden lanes background",
+      "lanes",
+      "background"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "glow-gem-01",
+    "assetIds": [
+      "glow-gem-01"
+    ],
+    "assetSources": {
+      "glow-gem-01": "/game-engine-assets/arcade/collectibles/glow-gem-01.png"
+    },
+    "packId": "crystal-glowfall-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/glow-gem-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "gem",
+      "glow",
+      "collectible",
+      "score",
+      "crystal",
+      "arcade",
+      "glowfall"
+    ],
+    "aliases": [
+      "glow gem",
+      "glow",
+      "gem"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "golden-acorn-01",
+    "assetIds": [
+      "golden-acorn-01"
+    ],
+    "assetSources": {
+      "golden-acorn-01": "/game-engine-assets/arcade/collectibles/golden-acorn-01.png"
+    },
+    "packId": "garden-picnic-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/golden-acorn-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 36
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "acorn",
+      "gold",
+      "collectible",
+      "score",
+      "garden",
+      "arcade",
+      "picnic"
+    ],
+    "aliases": [
+      "golden acorn",
+      "golden",
+      "acorn"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "jellyfish-hazard-01",
+    "assetIds": [
+      "jellyfish-hazard-01"
+    ],
+    "assetSources": {
+      "jellyfish-hazard-01": "/game-engine-assets/arcade/hazards/jellyfish-hazard-01.png"
+    },
+    "packId": "bubble-reef-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/jellyfish-hazard-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 42,
+      "height": 42
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "jellyfish",
+      "hazard",
+      "avoid",
+      "reef",
+      "arcade",
+      "bubble"
+    ],
+    "aliases": [
+      "jellyfish",
+      "avoid jellyfish",
+      "reef hazard"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "leaf-swirl-catch-effect-01",
+    "assetIds": [
+      "leaf-swirl-catch-effect-01"
+    ],
+    "assetSources": {
+      "leaf-swirl-catch-effect-01": "/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01/1.png"
+    },
+    "packId": "garden-picnic-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/leaf-swirl-catch-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "leaf",
+      "swirl",
+      "effect",
+      "catch",
+      "garden",
+      "arcade",
+      "picnic"
+    ],
+    "aliases": [
+      "leaf swirl catch effect",
+      "catch",
+      "effect"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "life-heart-icon-01",
+    "assetIds": [
+      "life-heart-icon-01"
+    ],
+    "assetSources": {
+      "life-heart-icon-01": "/game-engine-assets/arcade/ui/life-heart-icon-01.png"
+    },
+    "packId": "star-catcher-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/life-heart-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "life",
+      "hud",
+      "icon",
+      "arcade",
+      "star",
+      "catcher"
+    ],
+    "aliases": [
+      "life icon",
+      "heart icon",
+      "hud heart"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "life-leaf-icon-01",
+    "assetIds": [
+      "life-leaf-icon-01"
+    ],
+    "assetSources": {
+      "life-leaf-icon-01": "/game-engine-assets/arcade/ui/life-leaf-icon-01.png"
+    },
+    "packId": "garden-picnic-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/life-leaf-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "life",
+      "leaf",
+      "hud",
+      "icon",
+      "garden",
+      "arcade",
+      "ui-icon",
+      "picnic"
+    ],
+    "aliases": [
+      "leaf life icon",
+      "life",
+      "icon"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "lightning-seed-01",
+    "assetIds": [
+      "lightning-seed-01"
+    ],
+    "assetSources": {
+      "lightning-seed-01": "/game-engine-assets/arcade/hazards/lightning-seed-01.png"
+    },
+    "packId": "sky-harvest-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/lightning-seed-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "lightning",
+      "seed",
+      "hazard",
+      "avoid",
+      "angular",
+      "arcade",
+      "sky",
+      "harvest"
+    ],
+    "aliases": [
+      "lightning seed",
+      "lightning",
+      "seed"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "lunar-fox-companion-01",
+    "assetIds": [
+      "lunar-fox-companion-01"
+    ],
+    "assetSources": {
+      "lunar-fox-companion-01": "/game-engine-assets/characters/lunar-fox-companion-01/idle/down.png"
+    },
+    "packId": "moon-garden-adventure-pack",
+    "role": "npc",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/characters/lunar-fox-companion-01/idle/down.png",
+    "animations": [
+      {
+        "name": "idle-down",
+        "frames": [
+          "/game-engine-assets/characters/lunar-fox-companion-01/idle/down.png"
+        ],
+        "frameDurationMs": 160
+      }
+    ],
+    "defaultSize": {
+      "width": 44,
+      "height": 38
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "fox",
+      "animal",
+      "companion",
+      "moon",
+      "npc",
+      "garden",
+      "friendly"
+    ],
+    "aliases": [
+      "lunar fox",
+      "fox companion",
+      "animal helper"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "moon-flower-01",
+    "assetIds": [
+      "moon-flower-01"
+    ],
+    "assetSources": {
+      "moon-flower-01": "/game-engine-assets/map/props/plants/moon-flower-01.png"
+    },
+    "packId": "moon-garden-adventure-pack",
+    "role": "prop",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/map/props/plants/moon-flower-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "flower",
+      "moon",
+      "garden",
+      "scenery",
+      "glow"
+    ],
+    "aliases": [
+      "moon flower",
+      "glowing flower",
+      "garden flower"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "moon-garden-helper-01",
+    "assetIds": [
+      "moon-garden-helper-01"
+    ],
+    "assetSources": {
+      "moon-garden-helper-01": "/game-engine-assets/characters/moon-garden-helper-01/idle/down.png"
+    },
+    "packId": "moon-garden-adventure-pack",
+    "role": "npc",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/characters/moon-garden-helper-01/idle/down.png",
+    "animations": [
+      {
+        "name": "idle-down",
+        "frames": [
+          "/game-engine-assets/characters/moon-garden-helper-01/idle/down.png"
+        ],
+        "frameDurationMs": 160
+      }
+    ],
+    "defaultSize": {
+      "width": 44,
+      "height": 52
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "gardener",
+      "helper",
+      "npc",
+      "garden",
+      "friendly",
+      "moon"
+    ],
+    "aliases": [
+      "gardener",
+      "guide",
+      "helper"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "moon-gate-01",
+    "assetIds": [
+      "moon-gate-01"
+    ],
+    "assetSources": {
+      "moon-gate-01": "/game-engine-assets/map/props/structures/moon-gate-01.png"
+    },
+    "packId": "moon-garden-adventure-pack",
+    "role": "prop",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/map/props/structures/moon-gate-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 128
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "gate",
+      "moon",
+      "portal",
+      "goal",
+      "interactable",
+      "garden"
+    ],
+    "aliases": [
+      "moon gate",
+      "portal",
+      "goal gate"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "moon-token-01",
+    "assetIds": [
+      "moon-token-01"
+    ],
+    "assetSources": {
+      "moon-token-01": "/game-engine-assets/arcade/collectibles/moon-token-01.png"
+    },
+    "packId": "crystal-glowfall-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/moon-token-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "moon",
+      "token",
+      "collectible",
+      "score",
+      "crystal",
+      "arcade",
+      "glowfall"
+    ],
+    "aliases": [
+      "moon token",
+      "moon",
+      "token"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "muddy-splash-01",
+    "assetIds": [
+      "muddy-splash-01"
+    ],
+    "assetSources": {
+      "muddy-splash-01": "/game-engine-assets/arcade/hazards/muddy-splash-01.png"
+    },
+    "packId": "garden-picnic-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/muddy-splash-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 36
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "mud",
+      "splash",
+      "hazard",
+      "avoid",
+      "garden",
+      "arcade",
+      "picnic"
+    ],
+    "aliases": [
+      "muddy splash",
+      "muddy",
+      "splash"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "oxygen-tank-icon-01",
+    "assetIds": [
+      "oxygen-tank-icon-01"
+    ],
+    "assetSources": {
+      "oxygen-tank-icon-01": "/game-engine-assets/arcade/ui/oxygen-tank-icon-01.png"
+    },
+    "packId": "bubble-reef-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/oxygen-tank-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "oxygen",
+      "hud",
+      "icon",
+      "arcade",
+      "bubble",
+      "reef"
+    ],
+    "aliases": [
+      "oxygen icon",
+      "tank icon",
+      "hud tank"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "paper-star-01",
+    "assetIds": [
+      "paper-star-01"
+    ],
+    "assetSources": {
+      "paper-star-01": "/game-engine-assets/arcade/collectibles/paper-star-01.png"
+    },
+    "packId": "rooftop-sort-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/paper-star-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 36,
+      "height": 36
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "paper",
+      "star",
+      "collectible",
+      "sorting",
+      "score",
+      "arcade",
+      "rooftop",
+      "sort"
+    ],
+    "aliases": [
+      "paper star",
+      "paper",
+      "star"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "pearl-shell-01",
+    "assetIds": [
+      "pearl-shell-01"
+    ],
+    "assetSources": {
+      "pearl-shell-01": "/game-engine-assets/items/pearl-shell-01.png"
+    },
+    "packId": "coral-cove-adventure-pack",
+    "role": "collectible",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/items/pearl-shell-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "pearl",
+      "shell",
+      "collectible",
+      "reef",
+      "quest",
+      "coral",
+      "cove"
+    ],
+    "aliases": [
+      "pearl shell",
+      "shell collectible",
+      "quest shell"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "petal-catcher-cart-01",
+    "assetIds": [
+      "petal-catcher-cart-01"
+    ],
+    "assetSources": {
+      "petal-catcher-cart-01": "/game-engine-assets/arcade/players/petal-catcher-cart-01/idle.png"
+    },
+    "packId": "garden-picnic-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/petal-catcher-cart-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/petal-catcher-cart-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "catch",
+        "frames": [
+          "/game-engine-assets/arcade/players/petal-catcher-cart-01/catch/1.png",
+          "/game-engine-assets/arcade/players/petal-catcher-cart-01/catch/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/petal-catcher-cart-01/hit/1.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "garden",
+      "cart",
+      "catcher",
+      "player",
+      "lane",
+      "arcade",
+      "arcade-player-object",
+      "picnic"
+    ],
+    "aliases": [
+      "petal catcher cart",
+      "catcher",
+      "cart"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-catcher",
+      "states": [
+        "idle",
+        "catch",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "catch": 2,
+        "hit": 1
+      }
+    },
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "prism-pop-effect-01",
+    "assetIds": [
+      "prism-pop-effect-01"
+    ],
+    "assetSources": {
+      "prism-pop-effect-01": "/game-engine-assets/arcade/effects/prism-pop-effect-01/1.png"
+    },
+    "packId": "crystal-glowfall-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/prism-pop-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/prism-pop-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/prism-pop-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/prism-pop-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/prism-pop-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prism",
+      "sparkle",
+      "effect",
+      "catch",
+      "crystal",
+      "arcade",
+      "glowfall"
+    ],
+    "aliases": [
+      "prism pop effect",
+      "pop",
+      "effect"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "recycle-score-icon-01",
+    "assetIds": [
+      "recycle-score-icon-01"
+    ],
+    "assetSources": {
+      "recycle-score-icon-01": "/game-engine-assets/arcade/ui/recycle-score-icon-01.png"
+    },
+    "packId": "rooftop-sort-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/recycle-score-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "sorting",
+      "score",
+      "hud",
+      "icon",
+      "rooftop",
+      "arcade",
+      "ui-icon",
+      "sort"
+    ],
+    "aliases": [
+      "recycle score icon",
+      "score",
+      "icon"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "recycle-spark-effect-01",
+    "assetIds": [
+      "recycle-spark-effect-01"
+    ],
+    "assetSources": {
+      "recycle-spark-effect-01": "/game-engine-assets/arcade/effects/recycle-spark-effect-01/1.png"
+    },
+    "packId": "rooftop-sort-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/recycle-spark-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/recycle-spark-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/recycle-spark-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/recycle-spark-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/recycle-spark-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "sorting",
+      "spark",
+      "effect",
+      "catch",
+      "rooftop",
+      "arcade",
+      "sort"
+    ],
+    "aliases": [
+      "recycle spark effect",
+      "spark",
+      "effect"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "recycler-rover-01",
+    "assetIds": [
+      "recycler-rover-01"
+    ],
+    "assetSources": {
+      "recycler-rover-01": "/game-engine-assets/arcade/players/recycler-rover-01/idle.png"
+    },
+    "packId": "rooftop-sort-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/recycler-rover-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/recycler-rover-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "catch",
+        "frames": [
+          "/game-engine-assets/arcade/players/recycler-rover-01/catch/1.png",
+          "/game-engine-assets/arcade/players/recycler-rover-01/catch/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/recycler-rover-01/hit/1.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "rover",
+      "sorting",
+      "catcher",
+      "player",
+      "rooftop",
+      "arcade",
+      "arcade-player-object",
+      "sort"
+    ],
+    "aliases": [
+      "recycler rover",
+      "recycler",
+      "rover"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-catcher",
+      "states": [
+        "idle",
+        "catch",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "catch": 2,
+        "hit": 1
+      }
+    },
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "reef-depth-bg-01",
+    "assetIds": [
+      "reef-depth-bg-01"
+    ],
+    "assetSources": {
+      "reef-depth-bg-01": "/game-engine-assets/arcade/backgrounds/reef-depth-bg-01.png"
+    },
+    "packId": "bubble-reef-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/reef-depth-bg-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "reef",
+      "background",
+      "ocean",
+      "arcade",
+      "water",
+      "bubble"
+    ],
+    "aliases": [
+      "reef depth",
+      "underwater background",
+      "arcade reef background"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "reef-helper-crab-01",
+    "assetIds": [
+      "reef-helper-crab-01"
+    ],
+    "assetSources": {
+      "reef-helper-crab-01": "/game-engine-assets/characters/reef-helper-crab-01/idle/down.png"
+    },
+    "packId": "coral-cove-adventure-pack",
+    "role": "npc",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/characters/reef-helper-crab-01/idle/down.png",
+    "animations": [
+      {
+        "name": "idle-down",
+        "frames": [
+          "/game-engine-assets/characters/reef-helper-crab-01/idle/down.png"
+        ],
+        "frameDurationMs": 160
+      }
+    ],
+    "defaultSize": {
+      "width": 44,
+      "height": 36
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "crab",
+      "animal",
+      "helper",
+      "reef",
+      "npc",
+      "coral",
+      "cove",
+      "friendly"
+    ],
+    "aliases": [
+      "helper crab",
+      "reef crab",
+      "crab npc"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "reef-lagoon-tileset-01",
+    "assetIds": [
+      "reef-lagoon-water-01",
+      "reef-lagoon-bank-n",
+      "reef-lagoon-bank-e",
+      "reef-lagoon-bank-s",
+      "reef-lagoon-bank-w"
+    ],
+    "assetSources": {
+      "reef-lagoon-water-01": "/game-engine-assets/map/tiles/reef-lagoon/reef-lagoon-water-01.png",
+      "reef-lagoon-bank-n": "/game-engine-assets/map/tiles/reef-lagoon/reef-lagoon-bank-n.png",
+      "reef-lagoon-bank-e": "/game-engine-assets/map/tiles/reef-lagoon/reef-lagoon-bank-e.png",
+      "reef-lagoon-bank-s": "/game-engine-assets/map/tiles/reef-lagoon/reef-lagoon-bank-s.png",
+      "reef-lagoon-bank-w": "/game-engine-assets/map/tiles/reef-lagoon/reef-lagoon-bank-w.png"
+    },
+    "packId": "coral-cove-adventure-pack",
+    "role": "tileset",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/map/tiles/reef-lagoon/reef-lagoon-water-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 64,
+      "height": 64
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "water",
+      "lagoon",
+      "coral",
+      "terrain",
+      "tile",
+      "cove",
+      "reef"
+    ],
+    "aliases": [
+      "reef lagoon",
+      "lagoon tiles",
+      "coral bank tiles"
+    ],
+    "setMembers": {
+      "water": "reef-lagoon-water-01",
+      "banks": [
+        "reef-lagoon-bank-n",
+        "reef-lagoon-bank-e",
+        "reef-lagoon-bank-s",
+        "reef-lagoon-bank-w"
+      ]
+    },
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "rooftop-sort-bg-01",
+    "assetIds": [
+      "rooftop-sort-bg-01"
+    ],
+    "assetSources": {
+      "rooftop-sort-bg-01": "/game-engine-assets/arcade/backgrounds/rooftop-sort-bg-01.png"
+    },
+    "packId": "rooftop-sort-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/rooftop-sort-bg-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "rooftop",
+      "city",
+      "background",
+      "lanes",
+      "sorting",
+      "arcade",
+      "sort"
+    ],
+    "aliases": [
+      "rooftop sort background",
+      "sort",
+      "background"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "score-sun-icon-01",
+    "assetIds": [
+      "score-sun-icon-01"
+    ],
+    "assetSources": {
+      "score-sun-icon-01": "/game-engine-assets/arcade/ui/score-sun-icon-01.png"
+    },
+    "packId": "sky-harvest-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/score-sun-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "sun",
+      "score",
+      "hud",
+      "icon",
+      "sky",
+      "arcade",
+      "ui-icon",
+      "harvest"
+    ],
+    "aliases": [
+      "sun score icon",
+      "score",
+      "icon"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "shield-badge-icon-01",
+    "assetIds": [
+      "shield-badge-icon-01"
+    ],
+    "assetSources": {
+      "shield-badge-icon-01": "/game-engine-assets/arcade/ui/shield-badge-icon-01.png"
+    },
+    "packId": "rooftop-sort-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/shield-badge-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "shield",
+      "life",
+      "hud",
+      "icon",
+      "arcade",
+      "ui-icon",
+      "rooftop",
+      "sort"
+    ],
+    "aliases": [
+      "shield badge icon",
+      "badge",
+      "icon"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "sky-lanes-bg-01",
+    "assetIds": [
+      "sky-lanes-bg-01"
+    ],
+    "assetSources": {
+      "sky-lanes-bg-01": "/game-engine-assets/arcade/backgrounds/sky-lanes-bg-01.png"
+    },
+    "packId": "sky-harvest-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/sky-lanes-bg-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "sky",
+      "cloud",
+      "background",
+      "lanes",
+      "arcade",
+      "harvest"
+    ],
+    "aliases": [
+      "sky lanes background",
+      "lanes",
+      "background"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "soft-starfield-bg-01",
+    "assetIds": [
+      "soft-starfield-bg-01"
+    ],
+    "assetSources": {
+      "soft-starfield-bg-01": "/game-engine-assets/arcade/backgrounds/soft-starfield-bg-01.png"
+    },
+    "packId": "star-catcher-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/soft-starfield-bg-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "starfield",
+      "background",
+      "night",
+      "arcade",
+      "sky",
+      "star",
+      "catcher"
+    ],
+    "aliases": [
+      "starfield",
+      "night sky",
+      "arcade background"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "sparkle-catch-effect-01",
+    "assetIds": [
+      "sparkle-catch-effect-01"
+    ],
+    "assetSources": {
+      "sparkle-catch-effect-01": "/game-engine-assets/arcade/effects/sparkle-catch-effect-01/1.png"
+    },
+    "packId": "star-catcher-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/sparkle-catch-effect-01/1.png",
+    "animations": [
+      {
+        "name": "sparkle",
+        "frames": [
+          "/game-engine-assets/arcade/effects/sparkle-catch-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/sparkle-catch-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/sparkle-catch-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/sparkle-catch-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "sparkle",
+      "effect",
+      "catch",
+      "reward",
+      "arcade",
+      "star",
+      "catcher"
+    ],
+    "aliases": [
+      "sparkle",
+      "catch effect",
+      "reward effect"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "star-catcher-basket-01",
+    "assetIds": [
+      "star-catcher-basket-01"
+    ],
+    "assetSources": {
+      "star-catcher-basket-01": "/game-engine-assets/arcade/players/star-catcher-basket-01/idle.png"
+    },
+    "packId": "star-catcher-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/star-catcher-basket-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/star-catcher-basket-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "catch",
+        "frames": [
+          "/game-engine-assets/arcade/players/star-catcher-basket-01/catch/1.png",
+          "/game-engine-assets/arcade/players/star-catcher-basket-01/catch/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/star-catcher-basket-01/hit/1.png",
+          "/game-engine-assets/arcade/players/star-catcher-basket-01/hit/2.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 44
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "catcher",
+      "basket",
+      "arcade",
+      "player",
+      "lane",
+      "star"
+    ],
+    "aliases": [
+      "basket",
+      "catcher",
+      "star catcher"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "star-seed-01",
+    "assetIds": [
+      "star-seed-01"
+    ],
+    "assetSources": {
+      "star-seed-01": "/game-engine-assets/items/star-seed-01.png"
+    },
+    "packId": "moon-garden-adventure-pack",
+    "role": "collectible",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/items/star-seed-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "star",
+      "seed",
+      "collectible",
+      "magic",
+      "quest",
+      "moon",
+      "garden"
+    ],
+    "aliases": [
+      "star seed",
+      "magic seed",
+      "quest seed"
+    ],
+    "status": "accepted",
+    "batchId": "batch-001",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "sticky-goop-01",
+    "assetIds": [
+      "sticky-goop-01"
+    ],
+    "assetSources": {
+      "sticky-goop-01": "/game-engine-assets/arcade/hazards/sticky-goop-01.png"
+    },
+    "packId": "rooftop-sort-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/sticky-goop-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 42,
+      "height": 36
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "goop",
+      "sticky",
+      "hazard",
+      "avoid",
+      "rooftop",
+      "arcade",
+      "sort"
+    ],
+    "aliases": [
+      "sticky goop",
+      "sticky",
+      "goop"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "storm-puff-01",
+    "assetIds": [
+      "storm-puff-01"
+    ],
+    "assetSources": {
+      "storm-puff-01": "/game-engine-assets/arcade/hazards/storm-puff-01.png"
+    },
+    "packId": "sky-harvest-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/storm-puff-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 42,
+      "height": 42
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "storm",
+      "cloud",
+      "hazard",
+      "avoid",
+      "sky",
+      "arcade",
+      "harvest"
+    ],
+    "aliases": [
+      "storm puff",
+      "storm",
+      "puff"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "storm-warning-marker-01",
+    "assetIds": [
+      "storm-warning-marker-01"
+    ],
+    "assetSources": {
+      "storm-warning-marker-01": "/game-engine-assets/arcade/markers/storm-warning-marker-01.png"
+    },
+    "packId": "sky-harvest-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/markers/storm-warning-marker-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "warning-marker",
+      "spawn",
+      "storm",
+      "telegraph",
+      "effect",
+      "arcade",
+      "sky",
+      "harvest"
+    ],
+    "aliases": [
+      "storm warning marker",
+      "warning",
+      "marker"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "sun-drop-01",
+    "assetIds": [
+      "sun-drop-01"
+    ],
+    "assetSources": {
+      "sun-drop-01": "/game-engine-assets/arcade/collectibles/sun-drop-01.png"
+    },
+    "packId": "sky-harvest-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/sun-drop-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 34,
+      "height": 34
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "sun",
+      "collectible",
+      "score",
+      "sky",
+      "round",
+      "arcade",
+      "harvest"
+    ],
+    "aliases": [
+      "sun drop",
+      "sun",
+      "drop"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "sun-sail-catcher-01",
+    "assetIds": [
+      "sun-sail-catcher-01"
+    ],
+    "assetSources": {
+      "sun-sail-catcher-01": "/game-engine-assets/arcade/players/sun-sail-catcher-01/idle.png"
+    },
+    "packId": "sky-harvest-arcade-pack",
+    "role": "arcade-player-object",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/players/sun-sail-catcher-01/idle.png",
+    "animations": [
+      {
+        "name": "idle",
+        "frames": [
+          "/game-engine-assets/arcade/players/sun-sail-catcher-01/idle.png"
+        ],
+        "frameDurationMs": 160
+      },
+      {
+        "name": "catch",
+        "frames": [
+          "/game-engine-assets/arcade/players/sun-sail-catcher-01/catch/1.png",
+          "/game-engine-assets/arcade/players/sun-sail-catcher-01/catch/2.png"
+        ],
+        "frameDurationMs": 120
+      },
+      {
+        "name": "hit",
+        "frames": [
+          "/game-engine-assets/arcade/players/sun-sail-catcher-01/hit/1.png"
+        ],
+        "frameDurationMs": 120
+      }
+    ],
+    "defaultSize": {
+      "width": 72,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "sky",
+      "sail",
+      "catcher",
+      "player",
+      "lane",
+      "arcade",
+      "arcade-player-object",
+      "harvest"
+    ],
+    "aliases": [
+      "sun sail catcher",
+      "sail",
+      "catcher"
+    ],
+    "animationContract": {
+      "kind": "arcade-profile",
+      "profile": "arcade-catcher",
+      "states": [
+        "idle",
+        "catch",
+        "hit"
+      ],
+      "directions": [
+        "none"
+      ],
+      "framesPerAnimation": {
+        "idle": 1,
+        "catch": 2,
+        "hit": 1
+      }
+    },
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "sunburst-catch-effect-01",
+    "assetIds": [
+      "sunburst-catch-effect-01"
+    ],
+    "assetSources": {
+      "sunburst-catch-effect-01": "/game-engine-assets/arcade/effects/sunburst-catch-effect-01/1.png"
+    },
+    "packId": "sky-harvest-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/sunburst-catch-effect-01/1.png",
+    "animations": [
+      {
+        "name": "effect",
+        "frames": [
+          "/game-engine-assets/arcade/effects/sunburst-catch-effect-01/1.png",
+          "/game-engine-assets/arcade/effects/sunburst-catch-effect-01/2.png",
+          "/game-engine-assets/arcade/effects/sunburst-catch-effect-01/3.png",
+          "/game-engine-assets/arcade/effects/sunburst-catch-effect-01/4.png"
+        ],
+        "frameDurationMs": 80
+      }
+    ],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "sunburst",
+      "effect",
+      "catch",
+      "reward",
+      "sky",
+      "arcade",
+      "harvest"
+    ],
+    "aliases": [
+      "sunburst catch effect",
+      "catch",
+      "effect"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "thorn-pod-01",
+    "assetIds": [
+      "thorn-pod-01"
+    ],
+    "assetSources": {
+      "thorn-pod-01": "/game-engine-assets/arcade/hazards/thorn-pod-01.png"
+    },
+    "packId": "garden-picnic-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/thorn-pod-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 42,
+      "height": 42
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "thorn",
+      "pod",
+      "hazard",
+      "avoid",
+      "garden",
+      "arcade",
+      "picnic"
+    ],
+    "aliases": [
+      "thorn pod",
+      "thorn",
+      "pod"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "thorn-spawn-marker-01",
+    "assetIds": [
+      "thorn-spawn-marker-01"
+    ],
+    "assetSources": {
+      "thorn-spawn-marker-01": "/game-engine-assets/arcade/markers/thorn-spawn-marker-01.png"
+    },
+    "packId": "garden-picnic-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/markers/thorn-spawn-marker-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "warning-marker",
+      "spawn",
+      "thorn",
+      "telegraph",
+      "effect",
+      "arcade",
+      "garden",
+      "picnic"
+    ],
+    "aliases": [
+      "thorn spawn marker",
+      "spawn",
+      "marker"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "tide-door-01",
+    "assetIds": [
+      "tide-door-01"
+    ],
+    "assetSources": {
+      "tide-door-01": "/game-engine-assets/map/props/structures/tide-door-01.png"
+    },
+    "packId": "coral-cove-adventure-pack",
+    "role": "prop",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/map/props/structures/tide-door-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 128
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "door",
+      "coral",
+      "arch",
+      "goal",
+      "interactable",
+      "cove",
+      "reef"
+    ],
+    "aliases": [
+      "tide door",
+      "coral door",
+      "reef gate"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "timer-crystal-icon-01",
+    "assetIds": [
+      "timer-crystal-icon-01"
+    ],
+    "assetSources": {
+      "timer-crystal-icon-01": "/game-engine-assets/arcade/ui/timer-crystal-icon-01.png"
+    },
+    "packId": "crystal-glowfall-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/timer-crystal-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "timer",
+      "crystal",
+      "hud",
+      "icon",
+      "cave",
+      "arcade",
+      "ui-icon",
+      "glowfall"
+    ],
+    "aliases": [
+      "crystal timer icon",
+      "timer",
+      "icon"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "timer-hourglass-icon-01",
+    "assetIds": [
+      "timer-hourglass-icon-01"
+    ],
+    "assetSources": {
+      "timer-hourglass-icon-01": "/game-engine-assets/arcade/ui/timer-hourglass-icon-01.png"
+    },
+    "packId": "sky-harvest-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/timer-hourglass-icon-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 24,
+      "height": 24
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "timer",
+      "hourglass",
+      "hud",
+      "icon",
+      "arcade",
+      "ui-icon",
+      "sky",
+      "harvest"
+    ],
+    "aliases": [
+      "hourglass timer icon",
+      "timer",
+      "icon"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "turtle-companion-01",
+    "assetIds": [
+      "turtle-companion-01"
+    ],
+    "assetSources": {
+      "turtle-companion-01": "/game-engine-assets/characters/turtle-companion-01/idle/down.png"
+    },
+    "packId": "coral-cove-adventure-pack",
+    "role": "npc",
+    "styleContract": "pixi-top-down-adventure-v1",
+    "src": "/game-engine-assets/characters/turtle-companion-01/idle/down.png",
+    "animations": [
+      {
+        "name": "idle-down",
+        "frames": [
+          "/game-engine-assets/characters/turtle-companion-01/idle/down.png"
+        ],
+        "frameDurationMs": 160
+      }
+    ],
+    "defaultSize": {
+      "width": 44,
+      "height": 38
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 1
+    },
+    "tags": [
+      "turtle",
+      "animal",
+      "companion",
+      "reef",
+      "npc",
+      "coral",
+      "cove",
+      "friendly"
+    ],
+    "aliases": [
+      "sea turtle",
+      "turtle companion",
+      "reef companion"
+    ],
+    "status": "accepted",
+    "batchId": "batch-002",
+    "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "wobble-boulder-01",
+    "assetIds": [
+      "wobble-boulder-01"
+    ],
+    "assetSources": {
+      "wobble-boulder-01": "/game-engine-assets/arcade/hazards/wobble-boulder-01.png"
+    },
+    "packId": "crystal-glowfall-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/wobble-boulder-01.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 44,
+      "height": 42
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "boulder",
+      "stone",
+      "hazard",
+      "avoid",
+      "cave",
+      "arcade",
+      "crystal",
+      "glowfall"
+    ],
+    "aliases": [
+      "wobble boulder",
+      "wobble",
+      "boulder"
+    ],
+    "status": "accepted",
+    "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  }
+]
