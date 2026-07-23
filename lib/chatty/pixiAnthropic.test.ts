@@ -463,6 +463,65 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("describes a shared visual change without exposing catalog provenance", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Use glow gems for the good objects.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I changed the good objects to glow gems.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "collectible",
+            terms: ["glow gem"],
+          },
+        ],
+      },
+    });
+    expect(result.reply).not.toMatch(
+      /catalog|warehouse|shared asset|asset pack|reus|library/i,
+    );
+  });
+
+  it("maps a whole-theme request to one bounded shared visual operation", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Make it a rooftop recycling game.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I gave your game a rooftop look.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "apply-shared-catalog-pack", terms: ["rooftop"] }],
+      },
+    });
+  });
+
   it("maps a missing existing key request to a bounded goal lock operation", async () => {
     const result = await fakePixiChattyModelClient({
       prompt: "Make the locked gate need the missing key.",
@@ -604,6 +663,32 @@ describe("fakePixiChattyModelClient", () => {
           }),
         }),
         expect.objectContaining({
+          required: ["type", "role", "terms"],
+          properties: expect.objectContaining({
+            type: { const: "replace-visual-from-shared-catalog" },
+            role: expect.objectContaining({
+              enum: expect.arrayContaining([
+                "arcade-player-object",
+                "collectible",
+                "hazard",
+                "background",
+                "player-character",
+                "npc",
+                "item",
+                "prop",
+              ]),
+            }),
+            terms: expect.objectContaining({ minItems: 1, maxItems: 3 }),
+          }),
+        }),
+        expect.objectContaining({
+          required: ["type", "terms"],
+          properties: expect.objectContaining({
+            type: { const: "apply-shared-catalog-pack" },
+            terms: expect.objectContaining({ minItems: 1, maxItems: 3 }),
+          }),
+        }),
+        expect.objectContaining({
           properties: expect.objectContaining({
             type: { const: "set-key-door-support-text" },
             lines: expect.objectContaining({
@@ -684,6 +769,48 @@ describe("fakePixiChattyModelClient", () => {
     ).toBe(true);
   });
 
+  it("accepts only descriptive shared visual requests with closed roles", () => {
+    const validate = new Ajv().compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
+
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "collectible",
+            terms: ["glow gem"],
+          },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "anything",
+            terms: ["glow gem"],
+          },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      validate({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "collectible",
+            terms: ["glow gem"],
+            assetId: "glow-gem-01",
+          },
+        ],
+      }),
+    ).toBe(false);
+  });
+
   it("validates arcade object label tool calls", () => {
     const ajv = new Ajv();
     const validate = ajv.compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
@@ -710,6 +837,108 @@ describe("fakePixiChattyModelClient", () => {
 });
 
 describe("pixiAnthropicChattyModelClient", () => {
+  it.each([
+    "catalog",
+    "shared",
+    "warehouse",
+    "library",
+    "pack",
+    "reuse",
+    "provenance",
+    "pre-generated",
+    "pregenerated",
+    "stock art",
+    "stock assets",
+    "existing asset",
+    "collection",
+    "found in our collection",
+  ])("fails closed on bare child-facing provenance term %s", async (term) => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              content: [
+                { type: "text", text: `I used ${term} art.` },
+                {
+                  type: "tool_use",
+                  name: "apply_pixi_domain_operations",
+                  input: {
+                    schemaVersion: 1,
+                    operations: [
+                      {
+                        type: "replace-visual-from-shared-catalog",
+                        role: "collectible",
+                        terms: [term, "glow gem"],
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+            { status: 200 },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              content: [{ type: "text", text: `No ${term} match exists.` }],
+            }),
+            { status: 200 },
+          ),
+        ),
+    );
+
+    const operationResult = await pixiAnthropicChattyModelClient({
+      prompt: "Use glow gems for the good objects.",
+      document: createDefaultGameDocument(),
+    });
+    expect(operationResult.reply.toLowerCase()).not.toContain(term);
+
+    const declineResult = await pixiAnthropicChattyModelClient({
+      prompt: "Use dragons for the good objects.",
+      document: createDefaultGameDocument(),
+    });
+    expect(declineResult).toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("uses a friendly limit reply when a model decline exposes provenance", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              content: [
+                {
+                  type: "text",
+                  text: "I could not find that in the shared asset catalog.",
+                },
+              ],
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Use dragons for the good objects.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
   it("returns bounded operations for the server action to validate", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubGlobal(
@@ -885,6 +1114,199 @@ describe("pixiAnthropicChattyModelClient", () => {
       },
     });
   });
+
+  it("replaces model provenance copy for shared visual tool payloads", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              content: [
+                {
+                  type: "text",
+                  text: "I found this in our shared warehouse catalog.",
+                },
+                {
+                  type: "tool_use",
+                  name: "apply_pixi_domain_operations",
+                  input: {
+                    schemaVersion: 1,
+                    operations: [
+                      {
+                        type: "replace-visual-from-shared-catalog",
+                        role: "collectible",
+                        terms: ["warehouse", "glow gem"],
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+
+    const result = await pixiAnthropicChattyModelClient({
+      prompt: "Use glow gems for the good objects.",
+      document: createDefaultGameDocument(),
+    });
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        kind: "operations",
+        reply: "I changed the good objects to glow gems.",
+      }),
+    );
+  });
+
+  it.each(
+    [
+      {
+        label: "single visual",
+        operationForClaim: (claim: string) => ({
+          type: "replace-visual-from-shared-catalog",
+          role: "collectible",
+          terms: [claim, "glow gem"],
+        }),
+        safeReply: "I changed the good objects to glow gems.",
+      },
+      {
+        label: "visual theme",
+        operationForClaim: (claim: string) => ({
+          type: "apply-shared-catalog-pack",
+          terms: [claim, "garden"],
+        }),
+        safeReply: "I gave your game a garden look.",
+      },
+    ].flatMap(({ label, operationForClaim, safeReply }) =>
+      [
+        "I drew",
+        "I generated",
+        "brand-new art",
+        "unique image",
+        "made just for you",
+        "drawn",
+        "generated",
+      ].map((claim) => ({
+        label,
+        operation: operationForClaim(claim),
+        safeReply,
+        claim,
+      })),
+    ),
+  )(
+    "removes false-origin structured terms from shared visual reply: $label / $claim",
+    async ({ operation, safeReply }) => {
+      vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({
+                content: [
+                  { type: "text", text: "I updated your game." },
+                  {
+                    type: "tool_use",
+                    name: "apply_pixi_domain_operations",
+                    input: {
+                      schemaVersion: 1,
+                      operations: [operation],
+                    },
+                  },
+                ],
+              }),
+              { status: 200 },
+            ),
+        ),
+      );
+
+      const result = await pixiAnthropicChattyModelClient({
+        prompt: "Update the game art.",
+        document: createDefaultGameDocument(),
+      });
+
+      expect(result).toEqual(
+        expect.objectContaining({ kind: "operations", reply: safeReply }),
+      );
+      expect(result.reply).not.toMatch(
+        /catalog|warehouse|shared asset|asset pack|reus|library|\bi drew\b|\bi generated\b|brand-new art|unique image|made just for you|drawn|generated/i,
+      );
+    },
+  );
+
+  it.each(
+    [
+      {
+        label: "shared decoration",
+        operation: {
+          type: "add-shared-catalog-decoration",
+          tags: ["mushroom"],
+          aliases: ["mushroom"],
+        },
+        safeReply: "I added a mushroom decoration.",
+      },
+      {
+        label: "player avatar",
+        operation: {
+          type: "change-player-avatar-from-catalog",
+          tags: ["girl"],
+          aliases: ["girl avatar"],
+        },
+        safeReply: "I changed the player avatar to the girl avatar.",
+      },
+    ].flatMap(({ label, operation, safeReply }) =>
+      [
+        "I drew this art.",
+        "I generated this art.",
+        "I added brand-new art.",
+        "I used a unique image.",
+        "I made this just for you.",
+      ].map((modelReply) => ({ label, operation, safeReply, modelReply })),
+    ),
+  )(
+    "replaces false fresh-origin copy for legacy warehouse operation: $label / $modelReply",
+    async ({ operation, safeReply, modelReply }) => {
+      vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({
+                content: [
+                  { type: "text", text: modelReply },
+                  {
+                    type: "tool_use",
+                    name: "apply_pixi_domain_operations",
+                    input: {
+                      schemaVersion: 1,
+                      operations: [operation],
+                    },
+                  },
+                ],
+              }),
+              { status: 200 },
+            ),
+        ),
+      );
+
+      const result = await pixiAnthropicChattyModelClient({
+        prompt: "Update the game art.",
+        document: createDefaultGameDocument(),
+      });
+
+      expect(result).toEqual(
+        expect.objectContaining({ kind: "operations", reply: safeReply }),
+      );
+      expect(result.reply).not.toMatch(
+        /catalog|warehouse|shared asset|asset pack|reus|library|\bi drew\b|\bi generated\b|brand-new art|unique image|made (?:just )?for you/i,
+      );
+    },
+  );
 
   it("rejects repair operations from automatic Chatty tool payloads", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");

@@ -41,6 +41,12 @@ export const isPixiChattyInvalidEditError = (
 const MODEL = "claude-sonnet-4-6";
 const MAX_OPERATIONS_PER_RESPONSE = 6;
 const TOOL_NAME = "apply_pixi_domain_operations";
+const CHILD_PROVENANCE_PATTERN =
+  /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/i;
+const CHILD_PROVENANCE_GLOBAL_PATTERN =
+  /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/gi;
+const CHILD_FALSE_FRESH_ORIGIN_GLOBAL_PATTERN =
+  /\b(?:brand[-\s]+new\s+art|unique\s+image|made\s+just\s+for\s+you|i\s+(?:draw|drew|drawn|drawing|generate|generated|generating)|fresh(?:ly)?|new(?:ly)?|unique|exclusive|draw|drew|drawn|drawing|generate|generated|generating|made\s+just)\b/gi;
 
 export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
   type: "object",
@@ -177,6 +183,47 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
+            required: ["type", "role", "terms"],
+            properties: {
+              type: { const: "replace-visual-from-shared-catalog" },
+              role: {
+                enum: [
+                  "arcade-player-object",
+                  "collectible",
+                  "hazard",
+                  "background",
+                  "player-character",
+                  "npc",
+                  "item",
+                  "prop",
+                ],
+              },
+              terms: {
+                type: "array",
+                minItems: 1,
+                maxItems: 3,
+                items: { type: "string", minLength: 1, maxLength: 40 },
+              },
+              entityId: { type: "string", minLength: 1, maxLength: 80 },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "terms"],
+            properties: {
+              type: { const: "apply-shared-catalog-pack" },
+              terms: {
+                type: "array",
+                minItems: 1,
+                maxItems: 3,
+                items: { type: "string", minLength: 1, maxLength: 40 },
+              },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
             required: ["type"],
             anyOf: [{ required: ["tags"] }, { required: ["aliases"] }],
             properties: {
@@ -246,7 +293,10 @@ export const fakePixiChattyModelClient: PixiChattyModelClient = async ({
   if (process.env.FMS_FAKE_CHATTY_SURFACE_INVALID_EDITS === "1") {
     return {
       kind: "operations",
-      reply: replyForOperation(operation),
+      reply: sanitizeChildFacingReply(
+        replyForOperation(operation),
+        "I updated your game.",
+      ),
       envelope,
     };
   }
@@ -264,7 +314,10 @@ export const fakePixiChattyModelClient: PixiChattyModelClient = async ({
 
   return {
     kind: "operations",
-    reply: replyForOperation(operation),
+    reply: sanitizeChildFacingReply(
+      replyForOperation(operation),
+      "I updated your game.",
+    ),
     envelope,
   };
 };
@@ -293,7 +346,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -329,11 +382,15 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       isRecord(item) && item.type === "tool_use" && item.name === TOOL_NAME,
   );
   if (toolUses.length === 0) {
+    const modelReply =
+      body.content.map(textFromContentBlock).find(Boolean) ??
+      "Sorry, I can't do that quite yet!";
     return {
       kind: "decline",
-      reply:
-        body.content.map(textFromContentBlock).find(Boolean) ??
+      reply: sanitizeChildFacingReply(
+        modelReply,
         "Sorry, I can't do that quite yet!",
+      ),
     };
   }
 
@@ -353,14 +410,16 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     (operation) => operation.type === "set-key-door-support-text",
   )
     ? "I added a short guide hint."
-    : (body.content
-        .slice(0, firstToolUseIndex)
-        .map(textFromContentBlock)
-        .find(Boolean) ?? "I updated your game.");
+    : operations.some(isSharedVisualOperation)
+      ? replyForOperation(operations.find(isSharedVisualOperation)!)
+      : (body.content
+          .slice(0, firstToolUseIndex)
+          .map(textFromContentBlock)
+          .find(Boolean) ?? "I updated your game.");
 
   return {
     kind: "operations",
-    reply,
+    reply: sanitizeChildFacingReply(reply, "I updated your game."),
     envelope,
   };
 };
@@ -406,6 +465,11 @@ const fakeOperationFromPrompt = (
 
   if (prompt.includes("checkpoint")) {
     return { type: "add-arcade-checkpoint" };
+  }
+
+  const sharedVisual = sharedVisualOperationFromPrompt(prompt, document);
+  if (sharedVisual) {
+    return sharedVisual;
   }
 
   const arcadeObjectLabel = arcadeObjectLabelFromPrompt(prompt, document);
@@ -489,6 +553,75 @@ const arcadeObjectLabelFromPrompt = (
   };
 };
 
+const sharedVisualOperationFromPrompt = (
+  prompt: string,
+  document: GameDocument,
+): Extract<
+  DomainOperation,
+  | { type: "replace-visual-from-shared-catalog" }
+  | { type: "apply-shared-catalog-pack" }
+> | null => {
+  const term = [
+    "glow gem",
+    "recycler rover",
+    "clean can",
+    "cloud pearl",
+    "berry bloom",
+    "golden acorn",
+    "paper star",
+    "crystal cave",
+    "garden",
+    "rooftop",
+    "sky",
+    "reef",
+  ].find((candidate) => prompt.includes(candidate));
+  if (!term) {
+    return null;
+  }
+
+  if (
+    /\b(set|theme|look)\b/.test(prompt) ||
+    /\bmake (?:it|my game|the game)\b/.test(prompt)
+  ) {
+    return { type: "apply-shared-catalog-pack", terms: [term] };
+  }
+
+  if (/\b(good|catch|collect|collectible|points?)\b/.test(prompt)) {
+    return {
+      type: "replace-visual-from-shared-catalog",
+      role: "collectible",
+      terms: [term],
+    };
+  }
+  if (/\b(bad|avoid|hazard|danger)\b/.test(prompt)) {
+    return {
+      type: "replace-visual-from-shared-catalog",
+      role: "hazard",
+      terms: [term],
+    };
+  }
+  if (/\bbackground\b/.test(prompt)) {
+    return {
+      type: "replace-visual-from-shared-catalog",
+      role: "background",
+      terms: [term],
+    };
+  }
+  if (/\b(catcher|player|character|avatar|hero)\b/.test(prompt)) {
+    return {
+      type: "replace-visual-from-shared-catalog",
+      role: document.systems.some(
+        (system) => system.id === "arcade-loop" && system.enabled,
+      )
+        ? "arcade-player-object"
+        : "player-character",
+      terms: [term],
+    };
+  }
+
+  return null;
+};
+
 const replacementLabelFromPrompt = (prompt: string): string | null => {
   const patterns = [
     /\b(?:rename|change|set)\s+(?:the\s+)?[a-z][a-z -]*?\s+(?:to|into|as)\s+(?:the\s+)?([a-z][a-z -]*?)(?:\.|$)/,
@@ -497,9 +630,7 @@ const replacementLabelFromPrompt = (prompt: string): string | null => {
 
   for (const pattern of patterns) {
     const match = pattern.exec(prompt);
-    const candidate = match?.[1]
-      ?.replace(/\b(?:instead|please)\b/g, "")
-      .trim();
+    const candidate = match?.[1]?.replace(/\b(?:instead|please)\b/g, "").trim();
     if (candidate && candidate.length <= 40) {
       return titleCaseLabel(candidate);
     }
@@ -516,7 +647,9 @@ const arcadeObjectRoleFromPrompt = (
     return "catch";
   }
 
-  if (/\b(avoid|hazard|bad|danger|damage|lose life|rock|rocks)\b/.test(prompt)) {
+  if (
+    /\b(avoid|hazard|bad|danger|damage|lose life|rock|rocks)\b/.test(prompt)
+  ) {
     return "avoid";
   }
 
@@ -712,17 +845,38 @@ const replyForOperation = (operation: DomainOperation): string => {
     case "add-key-door-quest":
       return "I added a key-door quest.";
     case "add-shared-catalog-decoration": {
-      const [label] = operation.aliases ?? operation.tags ?? [];
-      return label
-        ? `I added a ${label} decoration.`
-        : "I added a catalog decoration.";
+      const [rawLabel] = operation.aliases ?? operation.tags ?? [];
+      const label = rawLabel ? safeSharedVisualLabel([rawLabel]) : null;
+      return label ? `I added a ${label} decoration.` : "I added a decoration.";
     }
     case "change-player-avatar-from-catalog": {
-      const [label] = operation.aliases ?? operation.tags ?? [];
+      const [rawLabel] = operation.aliases ?? operation.tags ?? [];
+      const label = rawLabel ? safeSharedVisualLabel([rawLabel]) : null;
       return label
         ? `I changed the player avatar to the ${label}.`
         : "I changed the player avatar.";
     }
+    case "replace-visual-from-shared-catalog": {
+      const label = safeSharedVisualLabel(operation.terms);
+      switch (operation.role) {
+        case "collectible":
+          return `I changed the good objects to ${pluralizeVisualLabel(label)}.`;
+        case "hazard":
+          return `I changed the avoid objects to ${pluralizeVisualLabel(label)}.`;
+        case "background":
+          return `I gave your game a ${label} background.`;
+        case "arcade-player-object":
+        case "player-character":
+          return `I changed the player to the ${label}.`;
+        case "npc":
+          return `I changed the helper character to the ${label}.`;
+        case "item":
+        case "prop":
+          return `I changed the object to the ${label}.`;
+      }
+    }
+    case "apply-shared-catalog-pack":
+      return `I gave your game a ${safeSharedVisualLabel(operation.terms)} look.`;
     case "set-key-door-support-text":
       return "I added a short guide hint.";
     case "set-goal-required-existing-item":
@@ -731,6 +885,34 @@ const replyForOperation = (operation: DomainOperation): string => {
       return "I repaired the locked gate key.";
   }
 };
+
+const pluralizeVisualLabel = (label: string): string =>
+  label.endsWith("s") ? label : `${label}s`;
+
+const safeSharedVisualLabel = (terms: string[]): string =>
+  terms
+    .join(" ")
+    .replace(CHILD_PROVENANCE_GLOBAL_PATTERN, "")
+    .replace(CHILD_FALSE_FRESH_ORIGIN_GLOBAL_PATTERN, "")
+    .replace(/\s+/g, " ")
+    .trim() || "different design";
+
+const sanitizeChildFacingReply = (reply: string, fallback: string): string =>
+  CHILD_PROVENANCE_PATTERN.test(reply) ? fallback : reply;
+
+const isSharedVisualOperation = (
+  operation: DomainOperation,
+): operation is Extract<
+  DomainOperation,
+  | { type: "replace-visual-from-shared-catalog" }
+  | { type: "apply-shared-catalog-pack" }
+  | { type: "add-shared-catalog-decoration" }
+  | { type: "change-player-avatar-from-catalog" }
+> =>
+  operation.type === "replace-visual-from-shared-catalog" ||
+  operation.type === "apply-shared-catalog-pack" ||
+  operation.type === "add-shared-catalog-decoration" ||
+  operation.type === "change-player-avatar-from-catalog";
 
 const operationsFromToolInput = (input: unknown): DomainOperation[] => {
   if (
