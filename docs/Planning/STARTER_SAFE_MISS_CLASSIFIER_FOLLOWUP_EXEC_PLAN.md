@@ -93,7 +93,7 @@ arcade game.
       TypeScript. The final local review returned no findings and independently
       reran the focused suite 24/24. PR #241 received the GitHub reviewer `+1`
       and squash-merged into the integration branch at `279028f`.
-- [ ] (2026-07-23 15:45Z) Slice C3 implementation is locally green. One invalid
+- [x] (2026-07-23 15:45Z) Slice C3 is merged. One invalid
       classifier contract now sends bounded validation identifiers only to the
       existing consent-authorized second attempt. The first local review found
       malformed duplicate/wrong-name tool calls were treated as explicit
@@ -105,11 +105,31 @@ arcade game.
       shape; explicit declines now require trimmed non-empty text. Final focused
       tests pass 71/71, and `npm run verify` passes 65 files / 662 tests, ESLint,
       and TypeScript. The final local review returned no findings and
-      independently passed 71/71 focused tests plus diff-check. Remaining:
-      commit, PR review, and squash-merge.
-      Remaining: fresh local review, commit, PR review, and squash-merge.
-- [ ] Implement Slice C4, recording bounded early-gate reasons and completing
-      combined documentation and live acceptance.
+      independently passed 71/71 focused tests plus diff-check. PR #242 received
+      the GitHub reviewer `+1` and squash-merged into the integration branch at
+      `116e3ee`.
+- [x] (2026-07-23 17:05Z) Slice C4 is locally complete pending its PR cycle.
+      Consent-gated, classifier-ineligible routes
+      now append a distinct `starter_routing_decision` event containing only
+      `routing_status` and a categorical `reason`; logging is best effort so an
+      event-store failure cannot change the user route. The exact first live
+      submarine run reached `pixi-dodge-collect-arcade`, then the strict output
+      gate rejected model-authored movement wording. A red planner-contract test
+      now prevents repeating unsupported raw movement promises while leaving the
+      strict gate unchanged. A second live attempt showed the advisory wording
+      was insufficient, and the next reviewed build showed the raw objective
+      and requested assets could fail independently. Dodge/collect now uses
+      server-owned safe interpretation text only after every corresponding raw
+      model field passes the unchanged centralized safety checks. Focused tests
+      pass 76/76. The reliable full serial gate passes 65
+      files / 667 tests, ESLint, and TypeScript; parallel full
+      runs encountered rotating Supabase test setup failures whose affected
+      files passed when rerun alone. Final local review returned no findings.
+      Ten consecutive exact-prompt submissions returned plan cards with
+      `pixi-dodge-collect-arcade` on one classifier and one planner attempt each.
+      Accepted project `79095247-1e3a-462a-872f-e73c88470545` persists
+      Submarine, Sea Gem, and Shark entities plus top-down movement, collection,
+      hazards, and dodge/collect arcade-loop metadata.
 - [ ] Update the open integration PR from `feat/llm-interpreted-creation` to
       `main`, complete the required GitHub checks and reviewer loop after the
       latest push, and leave that PR unmerged for Tony's approval.
@@ -337,6 +357,64 @@ explicit approval.
   malformed-content regression includes whitespace-only text, focused tests pass
   71/71, and the full gate passes 65 files / 662 tests, ESLint, and TypeScript.
 
+- Observation: Diagnostic writes must not become a new availability dependency
+  for starter routing.
+  Evidence: C4's first green event test passed, but four existing minimal-admin
+  action tests returned a temporary error because their fakes intentionally did
+  not implement the event store. The logger now catches event-write failures,
+  emits only categorical server diagnostics, and preserves the original route.
+  The local reviewer then found that the consent lookup itself was still outside
+  that protected block. Its regression failed with `consent lookup unavailable`;
+  after the lookup moved inside, focused tests passed 75/75 and a fresh review
+  found no code issues.
+
+- Observation: The first live C4 attempt reached the intended family and
+  `pixi-dodge-collect-arcade`, but the planner echoed unsupported raw movement
+  wording into child-facing output.
+  Evidence: the consent-gated bounded event recorded
+  `planner_output_failed_safety_policy`, `unsafe_output`,
+  `attempted_unsafe_output`, attempt counts of one, and only `output_policy`
+  codes at `childFacingSummary` and `plan.childFacingSummary`. No raw model
+  output was inspected. A red planner prompt-contract test proved the missing
+  instruction; green adds explicit guidance to describe only the bounded
+  selected-template goal and not repeat raw `drive`, `race`, `fly`, `swim`,
+  `jump`, `hop`, or `drift` promises. The strict output gate and non-retryable
+  safety behavior are unchanged.
+
+- Observation: Advisory prompt wording alone could not make a ten-run live
+  contract deterministic.
+  Evidence: after the first wording repair, the next live attempt again failed
+  only `childFacingSummary` and `plan.childFacingSummary` with `output_policy`.
+  The first deterministic replacement hid the raw model sentence from safety
+  evaluation, which local review correctly rejected. A red action regression
+  then showed an unsafe raw dodge/collect sentence returning `plan_ready`.
+  The final handoff retains that raw sentence solely for the existing field and
+  aggregate fail-closed checks, never places it in the plan, token, UI, or
+  success log, and uses the server-owned safe sentence only after validation.
+  Focused tests pass 76/76 and a fresh local review returned no findings.
+
+- Observation: Fixing only the child-facing summary did not make the remaining
+  free-form interpretation fields deterministic.
+  Evidence: the next live run failed `output_policy` at
+  `plan.intentFrame.objective` and `plan.intentFrame.requestedAssets.7` while the
+  server-owned summary itself passed. The outbound dodge/collect tool schema now
+  advertises fixed generic interpretation values, and the server independently
+  assembles those fields. Normalized raw theme, player role, objective, requested
+  assets, and summary remain available only to centralized field and aggregate
+  safety evaluation. A safe canonical summary plus unsafe raw objective
+  regression proves the route still returns non-retryable `unsafe_output`.
+  Proposal labels remain bounded and model-customizable so accepted plans can
+  still name Submarine, Sea Gem, and Shark entities. Focused tests pass 76/76,
+  the clean serial suite passes 65 files / 667 tests, and the fresh local review
+  returned no findings.
+
+- Observation: Parallel full verification can expose unrelated shared Supabase
+  setup contention.
+  Evidence: repeated `npm run verify` executions rotated failures among session,
+  session-detail, and save-config integration setup, while each affected file
+  passed focused. The complete serial test run passed 65 files / 667 tests,
+  followed by green ESLint and TypeScript checks.
+
 ## Decision Log
 
 - Decision: Treat the exact submarine prompt as a supported collection-and-
@@ -409,6 +487,30 @@ explicit approval.
   raw model output, or secret values.
   Date/Author: 2026-07-23 / Codex.
 
+- Decision: Record classifier-ineligible decisions as a distinct append-only
+  event rather than an AI-interaction detail row, and make the write best effort.
+  Rationale: no model interaction occurred, the event needs only bounded route
+  status and reason categories, and observability must never alter the creation
+  result.
+  Date/Author: 2026-07-23 / Codex.
+
+- Decision: Repair the live submarine failure with planner instruction, not by
+  weakening output policy or retrying a safety failure.
+  Rationale: the classifier selected the intended supported template; only the
+  model-authored summary repeated raw movement wording. Keeping strict output
+  validation fail-closed preserves the accepted safety boundary.
+  Date/Author: 2026-07-23 / Codex.
+
+- Decision: Assemble dodge/collect interpretation text on the server after
+  validating the corresponding raw model fields through the unchanged
+  centralized safety policy.
+  Rationale: fixed generic theme, role, objective, assets, and summary values
+  make the plan contract deterministic, while retaining every raw field solely
+  for validation ensures unsafe model output still fails closed and remains
+  non-retryable. Raw values are not persisted or included in the signed plan
+  token. Validated proposal labels retain prompt-specific theming.
+  Date/Author: 2026-07-23 / Codex after local review.
+
 ## Outcomes & Retrospective
 
 C1 is merged into the integration branch. Its behavioral red first showed
@@ -447,11 +549,48 @@ fixed with text-decline versus invalid-shape separation and action/adapter
 coverage. The follow-up malformed tool-free distinction is also covered.
 `npm run verify` passes 65 files / 662 tests, ESLint, and TypeScript. Final local
 review returned no findings and independently passed 71/71 focused tests plus
-diff-check.
+diff-check. PR #242 received the GitHub reviewer `+1` and squash-merged at
+`116e3ee`.
 
-Initiative completion still requires C3-C4, full verification for every
-remaining slice, ten consecutive successful local submissions, and one verified
-created project.
+C4's behavior and local acceptance are complete: early no-model routes have
+bounded consent-gated append-only observability, and its best-effort
+implementation cannot change the user result. The first live attempt confirmed
+the exact request reaches the
+intended template, then exposed a planner-output wording gap at the unchanged
+strict safety gate. After advisory wording failed a second live attempt, the
+final implementation validates the raw model interpretation and then uses
+server-owned bounded dodge/collect text plus validated proposal labels. The
+repaired planner contract and action suites pass 76/76; the full serial gate
+passes 65 files / 667 tests plus ESLint and TypeScript, and final local review
+returned no findings.
+
+The live confidence run completed 10/10 plan cards. Bounded event metadata for
+each run recorded `attempted_plan_ready`, `pixi-dodge-collect-arcade`,
+`classifier_attempt_count: 1`, and `planner_attempt_count: 1`:
+
+| Attempt | User-visible outcome | Internal template | Classifier attempts | Planner attempts |
+| --- | --- | --- | ---: | ---: |
+| 1 | Plan card | `pixi-dodge-collect-arcade` | 1 | 1 |
+| 2 | Plan card | `pixi-dodge-collect-arcade` | 1 | 1 |
+| 3 | Plan card | `pixi-dodge-collect-arcade` | 1 | 1 |
+| 4 | Plan card | `pixi-dodge-collect-arcade` | 1 | 1 |
+| 5 | Plan card | `pixi-dodge-collect-arcade` | 1 | 1 |
+| 6 | Plan card | `pixi-dodge-collect-arcade` | 1 | 1 |
+| 7 | Plan card | `pixi-dodge-collect-arcade` | 1 | 1 |
+| 8 | Plan card | `pixi-dodge-collect-arcade` | 1 | 1 |
+| 9 | Plan card | `pixi-dodge-collect-arcade` | 1 | 1 |
+| 10 | Plan card | `pixi-dodge-collect-arcade` | 1 | 1 |
+
+Accepting attempt 10 created project
+`79095247-1e3a-462a-872f-e73c88470545`. Read-only inspection of version 1 of
+its `game-document-v1` found `bubble-submarine-01` and a `Submarine` player,
+`Sea Gem` collectible, `Shark` hazard, `top-down-movement`, `collection`, a
+`dodge-collect` arcade-loop mode, deterministic collectible/hazard spawners,
+and document metadata template `pixi-dodge-collect-arcade`.
+
+Initiative completion now requires only C4's GitHub PR/check/reviewer cycle,
+squash merge to the integration branch, and the final integration-PR review
+while leaving that PR unmerged.
 
 At each slice boundary, update this section with the behavior delivered, any
 remaining gap, and whether the next slice assumptions still hold. Do not mark

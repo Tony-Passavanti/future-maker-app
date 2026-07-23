@@ -62,6 +62,10 @@ const STARTER_PLAN_TOKEN_VERSION = 1;
 const STARTER_PLAN_TOKEN_TTL_MS = 10 * 60 * 1000;
 const AI_STARTER_CLASSIFIER_RETRY_MESSAGE =
   "I had trouble interpreting this starter idea. Please try again.";
+const STARTER_ROUTING_PROTECTED_IP_TERMS =
+  /\b(?:among[-\s]?us|flappy|fortnite|galaga|mario|minecraft|pac[-\s]?man|pokemon|roblox|sonic|stardew|zelda)\b/;
+const STARTER_ROUTING_EXPLICIT_PRODUCT_SCOPE_TERMS =
+  /\b(?:accounts?|ads?|buy|buying|cash|chat|co[-\s]?op|co[-\s]?play|cooperative(?:ly)?|currency|leaderboards?|levels?|money|multiplayer|online|open[-\s]?world|openworld|paid|purchase|purchases|shop|social|teams?|together|trade|trading|upgrades?|voice)\b/;
 const RECOVERABLE_STARTER_PLANNER_STAGES = new Set<
   StarterPlannerInvalidOutputDiagnostic["stage"]
 >([
@@ -390,6 +394,13 @@ export async function prepareV1StarterPlanForUser(
       isAiStarterPlannerFallbackEligible(outcome.plan) &&
       trimmedPrompt.length <= STARTER_PROMPT_MAX_LENGTH;
     if (!plannerEligible) {
+      await logStarterRoutingDecision(admin, {
+        activeChildId,
+        reason: starterRoutingIneligibilityReason(
+          trimmedPrompt,
+          outcome.classification,
+        ),
+      });
       return {
         ok: false,
         reason: "needs_new_prompt",
@@ -501,6 +512,8 @@ export async function prepareV1StarterPlanForUser(
       );
       const safetyEvaluation = evaluateAiStarterPlannerOutputSafety({
         childFacingSummary: plannerResult.childFacingSummary,
+        modelChildFacingSummary: plannerResult.modelChildFacingSummary,
+        modelInterpretation: plannerResult.modelInterpretation,
         plan: plannerResult.plan,
         proposal: plannerResult.proposal,
         recommendedGameName,
@@ -1151,6 +1164,59 @@ function logStarterAiRoutingStatus(
   console.info("Starter AI routing status", { aiRoutingStatus });
 }
 
+type StarterRoutingIneligibilityReason =
+  | "explicit_product_scope"
+  | "protected_ip"
+  | "safety_blocked"
+  | "$unknown";
+
+function starterRoutingIneligibilityReason(
+  prompt: string,
+  classification: StarterPromptClassification,
+): StarterRoutingIneligibilityReason {
+  if (classification.safetyDisposition === "blocked_for_safety") {
+    return "safety_blocked";
+  }
+
+  const normalizedPrompt = prompt.trim().toLowerCase();
+  if (STARTER_ROUTING_PROTECTED_IP_TERMS.test(normalizedPrompt)) {
+    return "protected_ip";
+  }
+  if (STARTER_ROUTING_EXPLICIT_PRODUCT_SCOPE_TERMS.test(normalizedPrompt)) {
+    return "explicit_product_scope";
+  }
+  return "$unknown";
+}
+
+async function logStarterRoutingDecision(
+  admin: SupabaseClient,
+  {
+    activeChildId,
+    reason,
+  }: {
+    activeChildId: string;
+    reason: StarterRoutingIneligibilityReason;
+  },
+): Promise<void> {
+  try {
+    const activeScopes = await activeScopesForChild(admin, activeChildId);
+    if (!activeScopes.has("ai_logging")) {
+      return;
+    }
+
+    await logEvent(admin, {
+      childProfileId: activeChildId,
+      eventType: "starter_routing_decision",
+      payload: {
+        routing_status: "not_attempted_ineligible",
+        reason,
+      },
+    });
+  } catch {
+    console.info("Starter routing decision logging unavailable", { reason });
+  }
+}
+
 function plannerLogStatusFromRoutingStatus(
   routingStatus: StarterAiRoutingStatus,
 ): StarterPlannerInteractionStatus {
@@ -1313,11 +1379,20 @@ function isSafeAiStarterPlannerOutput({
 
 function evaluateAiStarterPlannerOutputSafety({
   childFacingSummary,
+  modelChildFacingSummary,
+  modelInterpretation,
   plan,
   proposal,
   recommendedGameName,
 }: {
   childFacingSummary: string;
+  modelChildFacingSummary?: string;
+  modelInterpretation?: {
+    theme: string;
+    playerRole: string;
+    objective: string;
+    requestedAssets: string[];
+  };
   plan: StarterPromptPlan;
   proposal: StarterPlannerProposal;
   recommendedGameName: string;
@@ -1333,20 +1408,32 @@ function evaluateAiStarterPlannerOutputSafety({
     value,
   }));
   const gameplayTextFields = [
-    { path: "childFacingSummary", value: childFacingSummary },
+    {
+      path: "childFacingSummary",
+      value: modelChildFacingSummary ?? childFacingSummary,
+    },
     { path: "plan.childFacingSummary", value: plan.childFacingSummary },
-    { path: "plan.intentFrame.theme", value: plan.intentFrame.theme },
-    { path: "plan.intentFrame.playerRole", value: plan.intentFrame.playerRole },
+    {
+      path: "plan.intentFrame.theme",
+      value: modelInterpretation?.theme ?? plan.intentFrame.theme,
+    },
+    {
+      path: "plan.intentFrame.playerRole",
+      value: modelInterpretation?.playerRole ?? plan.intentFrame.playerRole,
+    },
     {
       path: "plan.intentFrame.environment",
       value: plan.intentFrame.environment,
     },
-    { path: "plan.intentFrame.objective", value: plan.intentFrame.objective },
+    {
+      path: "plan.intentFrame.objective",
+      value: modelInterpretation?.objective ?? plan.intentFrame.objective,
+    },
     { path: "recommendedGameName", value: recommendedGameName },
     ...indexedFields("plan.intentFrame.mechanics", plan.intentFrame.mechanics),
     ...indexedFields(
       "plan.intentFrame.requestedAssets",
-      plan.intentFrame.requestedAssets,
+      modelInterpretation?.requestedAssets ?? plan.intentFrame.requestedAssets,
     ),
     ...indexedFields(
       "plan.intentFrame.socialOrPersistenceRequests",
