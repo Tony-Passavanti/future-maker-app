@@ -759,13 +759,30 @@ function applyArcadeAgeFitProfile(
 
       if (arcadeRole === "catch") {
         transform.size = scaleSize(transform.size, profile.catchHitboxScale);
+        alignExplicitColliderSize(entity, transform.size);
       } else if (arcadeRole === "avoid") {
         transform.size = scaleSize(transform.size, profile.avoidHitboxScale);
+        alignExplicitColliderSize(entity, transform.size);
       }
     }
   }
 
   return document;
+}
+
+function alignExplicitColliderSize(
+  entity: GameEntity,
+  size: { width: number; height: number },
+): void {
+  const collider = entity.components.collider;
+  if (!collider) {
+    return;
+  }
+  if (collider.shape === "rectangle" && collider.size) {
+    collider.size = { ...size };
+  } else if (collider.shape === "circle" && collider.radius !== undefined) {
+    collider.radius = Math.min(size.width, size.height) / 2;
+  }
 }
 
 function arcadeAgeFitProfileFor(

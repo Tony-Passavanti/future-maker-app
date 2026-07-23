@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { getEntityBounds } from "@/lib/game-engine/collision";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { createRuntimeState, stepRuntime } from "@/lib/game-engine/runtime";
 import type { GameDocument } from "@/lib/game-engine/types";
@@ -1000,6 +1001,49 @@ describe("starter prompt deterministic generation", () => {
 
     expect(normalizeGameDocument(young.document).ok).toBe(true);
     expect(normalizeGameDocument(older.document).ok).toBe(true);
+  });
+
+  it("keeps shared collider bounds aligned with 5-7 age-fit transforms", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "5-7",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected a shared-selected arcade starter document.");
+    }
+
+    const runtime = createRuntimeState(outcome.document);
+    const entities = outcome.document.scenes[0]?.entities.filter(
+      (entity) =>
+        entity.kind === "player" ||
+        entity.components.arcadeObject?.role === "catch" ||
+        entity.components.arcadeObject?.role === "avoid",
+    );
+    expect(entities).toHaveLength(3);
+
+    for (const entity of entities ?? []) {
+      expect(entity.components.visual).toEqual(
+        expect.objectContaining({ mode: "asset" }),
+      );
+      const runtimeEntity = runtime.entitiesById[entity.id];
+      const transform = entity.components.transform;
+      expect(runtimeEntity).toBeDefined();
+      expect(transform).toBeDefined();
+      if (!runtimeEntity || !transform) {
+        throw new Error(`Expected runtime transform for ${entity.id}.`);
+      }
+
+      const bounds = getEntityBounds(runtimeEntity, entity);
+      expect(bounds.right - bounds.left, `${entity.id} collider width`).toBe(
+        transform.size.width,
+      );
+      expect(bounds.bottom - bounds.top, `${entity.id} collider height`).toBe(
+        transform.size.height,
+      );
+    }
   });
 
   it("keeps existing normal defaults for older maze-dot starters", () => {
