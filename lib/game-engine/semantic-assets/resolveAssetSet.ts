@@ -82,19 +82,23 @@ const PACK_COHERENCE_BONUS = 0.02;
 const WEAK_MORPHOLOGY_WEIGHT = 0.58;
 const NON_PLURAL_S_TOKENS = new Set(["news"]);
 const ROLE_BOILERPLATE_TOKENS = new Set([
+  "arcade",
   "asset",
   "background",
   "character",
+  "child",
   "collectible",
   "environment",
   "hazard",
   "item",
   "object",
   "obstacle",
+  "overhead",
   "player",
   "prize",
   "prop",
   "scene",
+  "safe",
   "token",
 ]);
 

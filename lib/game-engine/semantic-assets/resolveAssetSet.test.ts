@@ -567,6 +567,26 @@ describe("resolveSemanticAssetSet", () => {
     ]);
   });
 
+  it("does not treat catalog-wide metadata as asset-specific evidence", () => {
+    const arcadePlayer = entry(
+      "generic-arcade-player",
+      "generic",
+      "arcade-player-object",
+      ["arcade", "overhead", "child-safe"],
+    );
+    const result = resolve({
+      catalog: [arcadePlayer],
+      intentOverride: { player: description("arcade player") },
+      vectors: new Map([[arcadePlayer.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.player).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
   it("does not let a below-threshold candidate displace a confident match through pack coherence", () => {
     const catalog = [
       entry("other-bg", "other-pack", "background", ["snowy summit trail"]),

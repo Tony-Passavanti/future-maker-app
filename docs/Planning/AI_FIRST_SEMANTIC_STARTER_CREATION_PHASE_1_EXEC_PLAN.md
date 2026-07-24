@@ -362,6 +362,14 @@ S6-S9 and may not begin before that acceptance.
       retry passed, followed by a clean 80-file / 897-test run with two workers.
       Lint and typecheck pass; fresh local review returned no findings.
       Follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found catalog-wide metadata
+      such as `arcade`, `overhead`, and `child-safe` could survive role-label
+      filtering and make generic requests look asset-specific. A failing
+      `arcade player` regression led those bounded server-owned metadata tokens
+      to be excluded from lexical evidence alongside role boilerplate. Focused
+      coverage passes 26 tests; full verification passes 80 files / 898 tests
+      with two workers, lint, and typecheck. Fresh local review returned no
+      findings; follow-up GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
