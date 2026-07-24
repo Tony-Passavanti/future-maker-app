@@ -245,6 +245,7 @@ type ArcadeCatchAvoidSeed = {
   catchLabel: string;
   avoidLabel: string;
   playerRoleLabel: string;
+  playerRolePromptDerived: boolean;
   themeLabel: string;
   objectiveLabel: string;
 };
@@ -254,6 +255,7 @@ type ArcadeDodgeCollectSeed = {
   collectibleLabel: string;
   hazardLabel: string;
   playerRoleLabel: string;
+  playerRolePromptDerived: boolean;
   themeLabel: string;
   objectiveLabel: string;
 };
@@ -828,6 +830,7 @@ function buildPixiCatchAvoidArcadeDocument({
       catchLabel: "stars",
       avoidLabel: "rocks",
       playerRoleLabel: "basket",
+      playerRolePromptDerived: false,
       themeLabel: "catch and avoid arcade",
       objectiveLabel: "Catch stars and avoid rocks.",
     };
@@ -903,6 +906,7 @@ function buildPixiCatchAvoidArcadeDocument({
     document,
     plan,
     playerLabel: seed.playerRoleLabel,
+    playerRolePromptDerived: seed.playerRolePromptDerived,
     positiveLabel: seed.catchLabel,
     negativeLabel: seed.avoidLabel,
   });
@@ -922,6 +926,7 @@ function buildPixiDodgeCollectArcadeDocument({
       collectibleLabel: "crystals",
       hazardLabel: "rolling rocks",
       playerRoleLabel: "runner",
+      playerRolePromptDerived: false,
       themeLabel: "dodge and collect arcade",
       objectiveLabel: "Dodge rolling rocks and collect crystals.",
     };
@@ -1002,6 +1007,7 @@ function buildPixiDodgeCollectArcadeDocument({
     document,
     plan,
     playerLabel: seed.playerRoleLabel,
+    playerRolePromptDerived: seed.playerRolePromptDerived,
     positiveLabel: seed.collectibleLabel,
     negativeLabel: seed.hazardLabel,
   });
@@ -2169,6 +2175,7 @@ function buildArcadeCatchAvoidSeed(
       catchLabel: "stars",
       avoidLabel: "rocks",
       playerRoleLabel: "basket",
+      playerRolePromptDerived: false,
       themeLabel: "star catcher arcade",
       objectiveLabel: "Catch stars and avoid rocks.",
     };
@@ -2184,6 +2191,7 @@ function buildArcadeCatchAvoidSeed(
       catchLabel: "cloud pearls",
       avoidLabel: "lightning seeds",
       playerRoleLabel: "sun sail catcher",
+      playerRolePromptDerived: true,
       themeLabel: "sky harvest",
       objectiveLabel:
         "A sun sail catcher gathers cloud pearls and avoids lightning seeds.",
@@ -2200,6 +2208,7 @@ function buildArcadeCatchAvoidSeed(
       catchLabel: "eggs",
       avoidLabel: "rocks",
       playerRoleLabel: "basket",
+      playerRolePromptDerived: true,
       themeLabel: "egg catcher arcade",
       objectiveLabel: "Catch eggs and avoid rocks.",
     };
@@ -2224,6 +2233,7 @@ function buildArcadeDodgeCollectSeed(
     return {
       promptId: "age-5-7-061",
       playerRoleLabel: "rocket",
+      playerRolePromptDerived: true,
       hazardLabel: "astroids",
       collectibleLabel: "space gems",
       themeLabel: "space gems dash arcade",
@@ -2237,6 +2247,7 @@ function buildArcadeDodgeCollectSeed(
   if (playerDodgesAndCollects) {
     return createArcadeDodgeCollectSeed({
       playerRoleLabel: "runner",
+      playerRolePromptDerived: false,
       hazardLabel: playerDodgesAndCollects[1],
       collectibleLabel: playerDodgesAndCollects[2],
     });
@@ -2270,6 +2281,7 @@ function buildArcadeDodgeCollectSeed(
   if (directDodgeCollect) {
     return createArcadeDodgeCollectSeed({
       playerRoleLabel: "runner",
+      playerRolePromptDerived: false,
       hazardLabel: directDodgeCollect[1],
       collectibleLabel: directDodgeCollect[2],
     });
@@ -2387,10 +2399,12 @@ function safeSoftShooterProjectileLabel(label: string): string {
 
 function createArcadeDodgeCollectSeed({
   playerRoleLabel,
+  playerRolePromptDerived = true,
   hazardLabel,
   collectibleLabel,
 }: {
   playerRoleLabel: string;
+  playerRolePromptDerived?: boolean;
   hazardLabel: string;
   collectibleLabel: string;
 }): ArcadeDodgeCollectSeed | null {
@@ -2414,6 +2428,7 @@ function createArcadeDodgeCollectSeed({
 
   return {
     playerRoleLabel: cleanPlayerLabel,
+    playerRolePromptDerived,
     hazardLabel: cleanHazardLabel,
     collectibleLabel: cleanCollectibleLabel,
     themeLabel: `${cleanCollectibleLabel} dash arcade`,
@@ -2503,6 +2518,7 @@ function buildGenericArcadeCatchAvoidSeed(
   if (playerGetsAndAvoids) {
     return createArcadeCatchAvoidSeed({
       playerRoleLabel: "basket",
+      playerRolePromptDerived: false,
       catchLabel: playerGetsAndAvoids[1],
       avoidLabel: playerGetsAndAvoids[2],
     });
@@ -2514,6 +2530,7 @@ function buildGenericArcadeCatchAvoidSeed(
   if (wherePlayerGetsAndAvoids) {
     return createArcadeCatchAvoidSeed({
       playerRoleLabel: "basket",
+      playerRolePromptDerived: false,
       catchLabel: wherePlayerGetsAndAvoids[1],
       avoidLabel: wherePlayerGetsAndAvoids[2],
     });
@@ -2547,6 +2564,7 @@ function buildGenericArcadeCatchAvoidSeed(
   if (directCatchAvoid) {
     return createArcadeCatchAvoidSeed({
       playerRoleLabel: "basket",
+      playerRolePromptDerived: false,
       catchLabel: directCatchAvoid[1],
       avoidLabel: directCatchAvoid[2],
     });
@@ -2557,10 +2575,12 @@ function buildGenericArcadeCatchAvoidSeed(
 
 function createArcadeCatchAvoidSeed({
   playerRoleLabel,
+  playerRolePromptDerived = true,
   catchLabel,
   avoidLabel,
 }: {
   playerRoleLabel: string;
+  playerRolePromptDerived?: boolean;
   catchLabel: string;
   avoidLabel: string;
 }): ArcadeCatchAvoidSeed | null {
@@ -2587,6 +2607,7 @@ function createArcadeCatchAvoidSeed({
     catchLabel: cleanCatchLabel,
     avoidLabel: cleanAvoidLabel,
     playerRoleLabel: cleanPlayerLabel || "basket",
+    playerRolePromptDerived,
     themeLabel: `${cleanPlayerLabel || cleanCatchLabel} catch arcade`,
     objectiveLabel: `Catch ${cleanCatchLabel} and avoid ${cleanAvoidLabel}.`,
   };
@@ -2655,6 +2676,7 @@ function buildArcadeDodgeCollectSeedFromIntentFrame(
     collectibleLabel: seed.catchLabel,
     hazardLabel: seed.avoidLabel,
     playerRoleLabel: seed.playerRoleLabel,
+    playerRolePromptDerived: seed.playerRolePromptDerived,
     themeLabel: seed.themeLabel,
     objectiveLabel: seed.objectiveLabel,
   };
@@ -3737,12 +3759,14 @@ function applySharedArcadeStarterAssets({
   document,
   plan,
   playerLabel,
+  playerRolePromptDerived,
   positiveLabel,
   negativeLabel,
 }: {
   document: GameDocument;
   plan: StarterPromptPlan;
   playerLabel: string;
+  playerRolePromptDerived: boolean;
   positiveLabel: string;
   negativeLabel: string;
 }): GameDocument {
@@ -3752,12 +3776,14 @@ function applySharedArcadeStarterAssets({
     positiveLabel,
     negativeLabel,
   });
-  const playerIntentTerms =
-    requestedTerms.player.length > 0 ||
-    (requestedTerms.positive.length > 0 &&
-      requestedTerms.negative.length > 0)
-      ? requestedTerms.player
-      : [playerLabel];
+  const playerIntentTerms = requestedTerms.player.length
+    ? requestedTerms.player
+    : playerRolePromptDerived
+      ? [playerLabel]
+      : requestedTerms.positive.length > 0 &&
+          requestedTerms.negative.length > 0
+        ? []
+        : [playerLabel];
   const selection = selectSharedAssetSet({
     styleContract: "pixi-overhead-arcade-v1",
     templateId: plan.templateId,

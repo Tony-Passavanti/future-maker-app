@@ -1080,6 +1080,37 @@ describe("starter prompt deterministic generation", () => {
     expect(normalizeGameDocument(outcome.document).ok).toBe(true);
   });
 
+  it("preserves a parsed arcade player while keeping supporting objects coherent", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Submarine Pearls",
+      prompt:
+        "make a game where a mini submarine dodges lightning seeds and collects cloud pearls",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected parsed-player arcade prompt to create.");
+    }
+
+    const sourceByRole = new Map(
+      outcome.document.assets
+        .filter((asset) => asset.source?.type === "shared-warehouse")
+        .map((asset) => [asset.source?.role, asset.source]),
+    );
+    expect(sourceByRole.get("arcade-player-object")).toEqual(
+      expect.objectContaining({
+        catalogAssetId: "bubble-submarine-01",
+        packId: "bubble-reef-arcade-pack",
+      }),
+    );
+    for (const role of ["collectible", "hazard", "background"] as const) {
+      expect(sourceByRole.get(role), role).toEqual(
+        expect.objectContaining({ packId: "sky-harvest-arcade-pack" }),
+      );
+    }
+  });
+
   it("lets an explicit arcade player override the coherent supporting pack", () => {
     for (const templateId of [
       "pixi-catch-avoid-arcade",

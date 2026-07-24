@@ -192,6 +192,11 @@ not hide legally required attribution.
       catalog. Verification and finalization now honor the canonical projection;
       the verifier passes 37 runtime entries and 61 nonzero PNGs, with a focused
       Vitest regression preserving that compatibility.
+- [x] (2026-07-24 03:25Z) Addressed PR #254's fourth review finding with a red
+      parser regression: prompt-derived arcade actors now carry explicit source
+      metadata into selection, so a named mini submarine overrides only the
+      sky-harvest player while object-only fallback labels remain non-explicit.
+      The selector/starter gate passes 2 files / 75 tests.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.
