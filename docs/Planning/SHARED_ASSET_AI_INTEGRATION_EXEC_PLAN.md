@@ -222,6 +222,14 @@ not hide legally required attribution.
       domain/operation/background gate passes 3 files / 107 tests, and the
       complete local-Supabase suite passes 72 files / 817 tests with lint and
       typecheck clean.
+- [x] (2026-07-24 04:30Z) Addressed PR #254's eighth review finding with a red
+      selector regression across 24 stable seeds: plural explicit phrases now
+      receive a bounded singular last-word alternate for candidate ranking,
+      while the original terms continue to define the known/unknown intent
+      boundary. `berry tarts` always selects the exact bakery asset and the
+      existing unsupported `space gems` fallback remains intact. After one
+      transient consent-test failure passed alone, the clean full rerun passes
+      72 files / 818 tests with lint and typecheck clean.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.

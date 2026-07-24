@@ -286,6 +286,33 @@ describe("selectSharedAssetSet", () => {
     expect(aliasWinner.selectedBySlot.collectible?.id).toBe("falling-star-01");
     expect(tagWinner.selectedBySlot.hazard?.id).toBe("falling-rock-01");
   });
+
+  it("prefers a singular exact asset match for a plural explicit phrase", () => {
+    const selectedIds = new Set(
+      Array.from(
+        { length: 24 },
+        (_, index) =>
+          selectSharedAssetSet({
+            styleContract: "pixi-overhead-arcade-v1",
+            templateId: "pixi-catch-avoid-arcade",
+            ageBand: "8-10",
+            stableSeed: `berry-tarts-${index}`,
+            usageScope: "internal-prototype",
+            intentTerms: [],
+            slots: [
+              {
+                id: "collectible",
+                role: "collectible",
+                required: true,
+                explicitIntentTerms: ["berry tarts"],
+              },
+            ],
+          }).selectedBySlot.collectible?.id,
+      ),
+    );
+
+    expect(selectedIds).toEqual(new Set(["bakery-parade-berry-tart-01"]));
+  });
 });
 
 const createArcadeRequest = ({

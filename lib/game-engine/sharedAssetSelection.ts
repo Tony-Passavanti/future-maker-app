@@ -233,7 +233,7 @@ const selectSlotCandidate = (
 
   const explicitRanked = candidates.map((entry) => ({
     value: entry,
-    score: scoreExplicitIntent(entry, slot.explicitIntentTerms),
+    score: scoreExplicitIntentForRanking(entry, slot.explicitIntentTerms),
     stableRank: stableRank(
       request,
       stableSlotScope(slot),
@@ -242,6 +242,12 @@ const selectSlotCandidate = (
     ),
   }));
   const explicitMatch = selectHighestRanked(explicitRanked);
+  if (
+    normalizeTerms(slot.explicitIntentTerms ?? []).length > 0 &&
+    !hasKnownExplicitIntentCandidate(request, slot)
+  ) {
+    return undefined;
+  }
   if (explicitMatch?.score.some((score) => score > 0)) {
     return explicitMatch.value;
   }
@@ -281,7 +287,27 @@ const scoreExplicitIntent = (
     return [0, 0, 0];
   }
 
-  const phrases = normalizeTerms(intentTerms);
+  return scoreExplicitIntentPhrases(entry, normalizeTerms(intentTerms));
+};
+
+const scoreExplicitIntentForRanking = (
+  entry: SharedAssetCatalogEntry,
+  intentTerms: string[] | undefined,
+): readonly number[] => {
+  if (!intentTerms?.length) {
+    return [0, 0, 0];
+  }
+
+  return scoreExplicitIntentPhrases(
+    entry,
+    normalizeExplicitIntentTerms(intentTerms),
+  );
+};
+
+const scoreExplicitIntentPhrases = (
+  entry: SharedAssetCatalogEntry,
+  phrases: string[],
+): readonly number[] => {
   const aliases = new Set(entry.aliases.map(normalizePhrase));
   const tags = new Set(entry.tags.map(normalizePhrase));
   const exactAliasMatches = phrases.filter((phrase) =>
@@ -291,7 +317,10 @@ const scoreExplicitIntent = (
   const candidateTokens = new Set(
     tokenizeTerms([entry.id, ...entry.tags, ...entry.aliases]),
   );
-  const tokenOverlap = tokenizeTerms(intentTerms).filter((token) =>
+  const intentTokens = new Set(
+    phrases.flatMap((phrase) => phrase.split(" ").filter(Boolean)),
+  );
+  const tokenOverlap = [...intentTokens].filter((token) =>
     candidateTokens.has(token),
   ).length;
 
@@ -363,6 +392,30 @@ const stableRank = (
 const normalizeTerms = (terms: string[]): string[] => [
   ...new Set(terms.map(normalizePhrase).filter(Boolean)),
 ];
+
+const normalizeExplicitIntentTerms = (terms: string[]): string[] => [
+  ...new Set(
+    normalizeTerms(terms).flatMap((phrase) => [
+      phrase,
+      singularizeLastPhraseToken(phrase),
+    ]),
+  ),
+];
+
+const singularizeLastPhraseToken = (phrase: string): string => {
+  const tokens = phrase.split(" ");
+  const lastToken = tokens.at(-1);
+  if (!lastToken) {
+    return phrase;
+  }
+
+  const singular = lastToken.endsWith("ies")
+    ? `${lastToken.slice(0, -3)}y`
+    : lastToken.endsWith("s") && !lastToken.endsWith("ss")
+      ? lastToken.slice(0, -1)
+      : lastToken;
+  return [...tokens.slice(0, -1), singular].join(" ");
+};
 
 const tokenizeTerms = (terms: string[]): string[] =>
   normalizeTerms(terms).flatMap((term) => term.split(" ").filter(Boolean));
