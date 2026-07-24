@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "sourceFixtureSet": "curated-supported-starter-fixtures",
+  "sourceCatalog": "factory-runtime-catalog",
+  "fixtures": [
+    {
+      "fixtureId": "age-5-7-024",
+      "ageBand": "5-7",
+      "templateId": "pixi-top-down-adventure",
+      "styleContract": "pixi-top-down-adventure-v1",
+      "evaluatedRoles": [
+        "player-character",
+        "npc",
+        "collectible",
+        "prop"
+      ],
+      "coveredRoles": [],
+      "sanitizedThemeTags": [],
+      "selectedPackIds": [],
+      "fallbackUsed": true,
+      "fallbackRoles": [
+        "player-character",
+        "npc",
+        "collectible",
+        "prop"
+      ],
+      "recommendedFuturePackTarget": "pixi-top-down-adventure-v1:player-character+npc+collectible+prop"
+    },
+    {
+      "fixtureId": "age-8-10-018",
+      "ageBand": "8-10",
+      "templateId": "pixi-catch-avoid-arcade",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "evaluatedRoles": [
+        "arcade-player-object",
+        "collectible",
+        "hazard",
+        "background",
+        "effect",
+        "ui-icon"
+      ],
+      "coveredRoles": [
+        "arcade-player-object",
+        "collectible",
+        "hazard"
+      ],
+      "sanitizedThemeTags": [
+        "catcher",
+        "star"
+      ],
+      "selectedPackIds": [
+        "star-catcher-arcade-pack"
+      ],
+      "fallbackUsed": true,
+      "fallbackRoles": [
+        "background",
+        "effect",
+        "ui-icon"
+      ],
+      "recommendedFuturePackTarget": "pixi-overhead-arcade-v1:background+effect+ui-icon"
+    },
+    {
+      "fixtureId": "age-5-7-061",
+      "ageBand": "5-7",
+      "templateId": "pixi-dodge-collect-arcade",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "evaluatedRoles": [
+        "arcade-player-object",
+        "collectible",
+        "hazard",
+        "background",
+        "effect",
+        "ui-icon"
+      ],
+      "coveredRoles": [
+        "arcade-player-object",
+        "collectible"
+      ],
+      "sanitizedThemeTags": [
+        "bubble",
+        "garden",
+        "moon",
+        "reef"
+      ],
+      "selectedPackIds": [
+        "bubble-reef-arcade-pack",
+        "moon-garden-adventure-pack"
+      ],
+      "fallbackUsed": true,
+      "fallbackRoles": [
+        "hazard",
+        "background",
+        "effect",
+        "ui-icon"
+      ],
+      "recommendedFuturePackTarget": "pixi-overhead-arcade-v1:hazard+background+effect+ui-icon"
+    },
+    {
+      "fixtureId": "age-8-10-004",
+      "ageBand": "8-10",
+      "templateId": "pixi-soft-shooter-arcade",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "evaluatedRoles": [
+        "arcade-player-object",
+        "collectible",
+        "hazard",
+        "projectile",
+        "background",
+        "effect",
+        "ui-icon"
+      ],
+      "coveredRoles": [],
+      "sanitizedThemeTags": [],
+      "selectedPackIds": [],
+      "fallbackUsed": true,
+      "fallbackRoles": [
+        "arcade-player-object",
+        "collectible",
+        "hazard",
+        "projectile",
+        "background",
+        "effect",
+        "ui-icon"
+      ],
+      "recommendedFuturePackTarget": "pixi-overhead-arcade-v1:arcade-player-object+collectible+hazard+projectile+background+effect+ui-icon"
+    },
+    {
+      "fixtureId": "age-5-7-020",
+      "ageBand": "5-7",
+      "templateId": "pixi-maze-dot-collector",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "evaluatedRoles": [
+        "arcade-player-object",
+        "collectible",
+        "hazard",
+        "background",
+        "ui-icon"
+      ],
+      "coveredRoles": [],
+      "sanitizedThemeTags": [],
+      "selectedPackIds": [],
+      "fallbackUsed": true,
+      "fallbackRoles": [
+        "arcade-player-object",
+        "collectible",
+        "hazard",
+        "background",
+        "ui-icon"
+      ],
+      "recommendedFuturePackTarget": "pixi-overhead-arcade-v1:arcade-player-object+collectible+hazard+background+ui-icon"
+    }
+  ],
+  "summary": {
+    "evaluatedFixtureCount": 5,
+    "fullCoverageCount": 0,
+    "fallbackFixtureCount": 5
+  }
+}

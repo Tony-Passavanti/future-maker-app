@@ -36,6 +36,35 @@ const PRIVATE_IMAGE_PREVIEW_SRC_PATTERNS = [
   "/storage/v1/object/sign/image-previews/",
   "/image-previews/",
 ];
+
+export const collectReferencedGameAssetIds = (
+  document: GameDocument,
+): Set<string> =>
+  new Set([
+    ...document.inventory.items.map((item) => item.assetId),
+    ...document.scenes.flatMap((scene) => [
+      ...scene.entities.flatMap((entity) => [
+        ...(entity.components.visual?.mode === "asset"
+          ? [entity.components.visual.assetId]
+          : []),
+        ...(entity.components.container
+          ? [
+              entity.components.container.closedAssetId,
+              entity.components.container.openAssetId,
+            ]
+          : []),
+      ]),
+      ...Object.values(scene.terrain?.palette ?? {}).flatMap((entry) => [
+        ...entry.baseAssetIds,
+        ...(entry.overlayAssetIds ?? []),
+      ]),
+    ]),
+    ...document.systems.flatMap((system) =>
+      system.id === "arcade-loop" && system.presentation
+        ? Object.values(system.presentation)
+        : [],
+    ),
+  ]);
 const COMPONENTS_BY_KIND: Record<
   GameEntityKind,
   Array<keyof EntityComponents>
@@ -1601,8 +1630,20 @@ const normalizePatrolMotion = (
     };
   }
 
-  const min = readNumberInRange(input.min, `${path}.min`, -10000, 10000, issues);
-  const max = readNumberInRange(input.max, `${path}.max`, -10000, 10000, issues);
+  const min = readNumberInRange(
+    input.min,
+    `${path}.min`,
+    -10000,
+    10000,
+    issues,
+  );
+  const max = readNumberInRange(
+    input.max,
+    `${path}.max`,
+    -10000,
+    10000,
+    issues,
+  );
   if (min >= max) {
     addIssue(
       issues,
@@ -1861,8 +1902,65 @@ const normalizeArcadeLoopSystem = (
             issues,
           ),
         }),
+    ...(input.presentation === undefined
+      ? {}
+      : {
+          presentation: normalizeArcadePresentation(
+            input.presentation,
+            `${path}.presentation`,
+            issues,
+          ),
+        }),
   };
 };
+
+const normalizeArcadePresentation = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): NonNullable<
+  Extract<
+    GameDocument["systems"][number],
+    { id: "arcade-loop" }
+  >["presentation"]
+> => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade presentation must be an object.",
+    );
+    return {};
+  }
+
+  return {
+    ...normalizeOptionalAssetId(input, "catchEffectAssetId", path, issues),
+    ...normalizeOptionalAssetId(input, "hazardWarningAssetId", path, issues),
+    ...normalizeOptionalAssetId(input, "scoreIconAssetId", path, issues),
+    ...normalizeOptionalAssetId(input, "livesIconAssetId", path, issues),
+    ...normalizeOptionalAssetId(input, "timerIconAssetId", path, issues),
+  };
+};
+
+const normalizeOptionalAssetId = <
+  Key extends keyof NonNullable<
+    Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    >["presentation"]
+  >,
+>(
+  input: Record<string, unknown>,
+  key: Key,
+  path: string,
+  issues: GameDocumentIssue[],
+): Partial<Record<Key, string>> =>
+  input[key] === undefined
+    ? {}
+    : ({ [key]: readId(input[key], `${path}.${key}`, issues) } as Partial<
+        Record<Key, string>
+      >);
 
 const readArcadeLoopMode = (
   value: unknown,
@@ -2233,6 +2331,7 @@ const validateDocumentReferences = (
       system.enabled &&
       system.checkpoints?.enabled === true,
   );
+  validateArcadePresentationReferences(document, assetIds, issues);
   const inventoryItemIds = new Set(
     document.inventory.items.map((item) => item.id),
   );
@@ -2294,6 +2393,57 @@ const validateDocumentReferences = (
         "missing_reference",
         "Inventory item assetId must reference an asset in the manifest.",
       );
+    }
+  });
+};
+
+const validateArcadePresentationReferences = (
+  document: GameDocument,
+  assetIds: Set<string>,
+  issues: GameDocumentIssue[],
+) => {
+  document.systems.forEach((system, systemIndex) => {
+    if (system.id !== "arcade-loop" || !system.presentation) {
+      return;
+    }
+
+    const roleByField = {
+      catchEffectAssetId: "effect",
+      hazardWarningAssetId: "effect",
+      scoreIconAssetId: "ui-icon",
+      livesIconAssetId: "ui-icon",
+      timerIconAssetId: "ui-icon",
+    } as const;
+
+    for (const [field, expectedRole] of Object.entries(roleByField) as Array<
+      [keyof typeof roleByField, (typeof roleByField)[keyof typeof roleByField]]
+    >) {
+      const assetId = system.presentation[field];
+      if (!assetId) {
+        continue;
+      }
+
+      const path = `systems[${systemIndex}].presentation.${field}`;
+      if (!assetIds.has(assetId)) {
+        addIssue(
+          issues,
+          path,
+          "missing_reference",
+          "Arcade presentation asset must reference an existing asset.",
+        );
+        continue;
+      }
+
+      const role = document.assets.find((asset) => asset.id === assetId)?.source
+        ?.role;
+      if (role !== undefined && role !== expectedRole) {
+        addIssue(
+          issues,
+          path,
+          "invalid_value",
+          `Arcade presentation asset role must be ${expectedRole}.`,
+        );
+      }
     }
   });
 };

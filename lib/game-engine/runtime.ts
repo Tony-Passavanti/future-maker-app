@@ -12,6 +12,7 @@ import type {
 } from "./types";
 
 export const PLAYER_JUMP_DURATION_MS = 400;
+export const ARCADE_SPAWN_WARNING_DURATION_MS = 300;
 
 export const createRuntimeState = (
   document: GameDocument,
@@ -193,10 +194,21 @@ export const stepRuntime = (
     return nextRuntime;
   }
 
+  const deltaMs = Math.max(0, Math.min(options.deltaMs, 100));
+
   if (runtime.status === "game-over") {
-    return options.input.retry === true
-      ? createRetriedRuntimeState(document, runtime)
-      : nextRuntime;
+    if (options.input.retry === true) {
+      return createRetriedRuntimeState(document, runtime);
+    }
+    updateArcadePresentation(nextRuntime, deltaMs);
+    clearArcadeWarnings(nextRuntime);
+    return nextRuntime;
+  }
+
+  if (runtime.completed || runtime.status === "completed") {
+    updateArcadePresentation(nextRuntime, deltaMs);
+    clearArcadeWarnings(nextRuntime);
+    return nextRuntime;
   }
 
   const playerRuntimeEntity = nextRuntime.entitiesById[runtime.playerEntityId];
@@ -204,13 +216,9 @@ export const stepRuntime = (
     return nextRuntime;
   }
 
-  if (runtime.completed || runtime.status === "completed") {
-    return nextRuntime;
-  }
-
   nextRuntime.status = "playing";
 
-  const deltaMs = Math.max(0, Math.min(options.deltaMs, 100));
+  updateArcadePresentation(nextRuntime, deltaMs);
   const deltaSeconds = deltaMs / 1000;
   updateArcadeProjectileCooldowns(nextRuntime, deltaMs);
   const movement = normalizeMovement(options.input.moveX, options.input.moveY);
@@ -501,6 +509,30 @@ const updateArcadeSpawners = (
       continue;
     }
 
+    if (spawnerState.warning) {
+      spawnerState.warning.elapsedMs += deltaMs;
+      if (spawnerState.warning.elapsedMs < spawnerState.warning.durationMs) {
+        continue;
+      }
+
+      if (
+        countActiveSpawnedObjects(scene, runtime, spawner.objectRole) >=
+        spawner.maxActive
+      ) {
+        spawnerState.warning = undefined;
+        continue;
+      }
+
+      runtimeEntity.active = true;
+      runtimeEntity.position = {
+        x: spawnerState.warning.position.x - runtimeEntity.size.width / 2,
+        y: motion.resetY,
+      };
+      spawnerState.warning = undefined;
+      spawnerState.sequence += 1;
+      continue;
+    }
+
     spawnerState.elapsedMs += deltaMs;
     const intervalMs = Math.max(
       1,
@@ -508,19 +540,54 @@ const updateArcadeSpawners = (
     );
     if (
       spawnerState.elapsedMs < intervalMs ||
-      countActiveSpawnedObjects(scene, runtime, spawner.objectRole) >=
+      countReservedSpawnedObjects(scene, runtime, spawner.objectRole) >=
         spawner.maxActive
     ) {
       continue;
     }
 
     spawnerState.elapsedMs %= intervalMs;
+    const laneX = chooseSpawnerLane(
+      spawner.seed,
+      spawnerState.sequence,
+      spawner.lanes,
+    );
+    const warningAssetId =
+      spawner.objectRole === "avoid"
+        ? arcadeSystem.presentation?.hazardWarningAssetId
+        : undefined;
+    if (warningAssetId) {
+      spawnerState.warning = {
+        assetId: warningAssetId,
+        position: {
+          x: laneX + runtimeEntity.size.width / 2,
+          y: motion.resetY + runtimeEntity.size.height / 2,
+        },
+        size: { ...runtimeEntity.size },
+        elapsedMs: 0,
+        durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
+      };
+      continue;
+    }
+
     runtimeEntity.active = true;
-    runtimeEntity.position = {
-      x: chooseSpawnerLane(spawner.seed, spawnerState.sequence, spawner.lanes),
-      y: motion.resetY,
-    };
+    runtimeEntity.position = { x: laneX, y: motion.resetY };
     spawnerState.sequence += 1;
+  }
+};
+
+const updateArcadePresentation = (
+  runtime: GameRuntimeState,
+  deltaMs: number,
+) => {
+  const catchEffect = runtime.arcade?.catchEffect;
+  if (!catchEffect) {
+    return;
+  }
+
+  catchEffect.elapsedMs += deltaMs;
+  if (catchEffect.elapsedMs >= catchEffect.durationMs) {
+    runtime.arcade!.catchEffect = undefined;
   }
 };
 
@@ -561,6 +628,20 @@ const countActiveSpawnedObjects = (
     return (
       entity.components.spawner?.objectRole === objectRole &&
       runtimeEntity?.active
+    );
+  }).length;
+
+const countReservedSpawnedObjects = (
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  objectRole: "catch" | "avoid",
+): number =>
+  scene.entities.filter((entity) => {
+    const runtimeEntity = runtime.entitiesById[entity.id];
+    const spawnerState = runtime.arcade?.spawners?.[entity.id];
+    return (
+      entity.components.spawner?.objectRole === objectRole &&
+      (runtimeEntity?.active || spawnerState?.warning)
     );
   }).length;
 
@@ -867,6 +948,7 @@ const processTriggers = (
 
       runtime.status = "completed";
       runtime.completed = true;
+      clearArcadeWarnings(runtime);
       continue;
     }
 
@@ -1074,11 +1156,28 @@ const applyArcadeContact = (
     return false;
   }
 
+  const scoreDelta = scoreDeltaForPlayerArcadeContact(
+    arcadeSystem,
+    arcadeObject,
+  );
+  const catchEffectAssetId = arcadeSystem.presentation?.catchEffectAssetId;
+  if (scoreDelta > 0 && catchEffectAssetId) {
+    runtime.arcade.catchEffect = {
+      assetId: catchEffectAssetId,
+      position: {
+        x: runtimeEntity.position.x + runtimeEntity.size.width / 2,
+        y: runtimeEntity.position.y + runtimeEntity.size.height / 2,
+      },
+      size: { ...runtimeEntity.size },
+      elapsedMs: 0,
+      durationMs: getPresentationAssetDuration(document, catchEffectAssetId),
+    };
+  }
+
   runtime.arcade = {
     ...runtime.arcade,
     score: clamp(
-      runtime.arcade.score +
-        scoreDeltaForPlayerArcadeContact(arcadeSystem, arcadeObject),
+      runtime.arcade.score + scoreDelta,
       arcadeSystem.score.min,
       arcadeSystem.score.max,
     ),
@@ -1122,11 +1221,13 @@ const applyArcadeContact = (
   ) {
     runtime.status = "completed";
     runtime.completed = true;
+    clearArcadeWarnings(runtime);
     return true;
   }
 
   if (runtime.arcade.lives <= arcadeSystem.lives.min) {
     runtime.status = "game-over";
+    clearArcadeWarnings(runtime);
   }
 
   return true;
@@ -1165,6 +1266,19 @@ const scoreDeltaForPlayerArcadeContact = (
   }
 
   return arcadeObject.scoreDelta;
+};
+
+const getPresentationAssetDuration = (
+  document: GameDocument,
+  assetId: string,
+): number => {
+  const animation = document.assets
+    .find((asset) => asset.id === assetId)
+    ?.animations.find((candidate) => candidate.frames.length > 0);
+
+  return animation
+    ? Math.max(1, animation.frameDurationMs) * animation.frames.length
+    : ARCADE_SPAWN_WARNING_DURATION_MS;
 };
 
 const applyArcadeProjectileHit = (
@@ -1209,6 +1323,7 @@ const applyArcadeProjectileHit = (
   ) {
     runtime.status = "completed";
     runtime.completed = true;
+    clearArcadeWarnings(runtime);
   }
 
   return true;
@@ -1241,11 +1356,13 @@ const applyArcadeTimer = (
   if (arcadeSystem.timer.endBehavior === "complete") {
     runtime.status = "completed";
     runtime.completed = true;
+    clearArcadeWarnings(runtime);
     return;
   }
 
   runtime.status = "game-over";
   runtime.completed = false;
+  clearArcadeWarnings(runtime);
 };
 
 const transitionToScene = (
@@ -1279,6 +1396,7 @@ const transitionToScene = (
   runtime.interactionTargetId = null;
   runtime.activeDialogueTargetId = null;
   runtime.activePrompt = null;
+  clearArcadePresentation(runtime);
   runtime.player = {
     position: { ...targetSpawn.position },
     facing: facingAfterTransition ?? targetSpawn.facing,
@@ -1295,6 +1413,25 @@ const transitionToScene = (
   runtime.entitiesById[targetPlayer.id].active = true;
 
   return true;
+};
+
+const clearArcadePresentation = (runtime: GameRuntimeState) => {
+  if (!runtime.arcade) {
+    return;
+  }
+
+  runtime.arcade.catchEffect = undefined;
+  clearArcadeWarnings(runtime);
+};
+
+const clearArcadeWarnings = (runtime: GameRuntimeState) => {
+  if (!runtime.arcade) {
+    return;
+  }
+
+  for (const spawner of Object.values(runtime.arcade.spawners ?? {})) {
+    spawner.warning = undefined;
+  }
 };
 
 const getCenterDistanceSquared = (
@@ -1344,7 +1481,18 @@ const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
                 spawners: Object.fromEntries(
                   Object.entries(runtime.arcade.spawners).map(([id, state]) => [
                     id,
-                    { ...state },
+                    {
+                      ...state,
+                      ...(state.warning
+                        ? {
+                            warning: {
+                              ...state.warning,
+                              position: { ...state.warning.position },
+                              size: { ...state.warning.size },
+                            },
+                          }
+                        : {}),
+                    },
                   ]),
                 ),
               }
@@ -1372,6 +1520,15 @@ const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
             ? {
                 activeCheckpoint: {
                   ...runtime.arcade.activeCheckpoint,
+                },
+              }
+            : {}),
+          ...(runtime.arcade.catchEffect
+            ? {
+                catchEffect: {
+                  ...runtime.arcade.catchEffect,
+                  position: { ...runtime.arcade.catchEffect.position },
+                  size: { ...runtime.arcade.catchEffect.size },
                 },
               }
             : {}),

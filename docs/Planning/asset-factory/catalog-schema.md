@@ -73,6 +73,13 @@ empty. For produced assets, QA may accept the asset only when `tool`, `model`,
 `generatedAt`, `generationRequestIds`, and `operatorAgent` are filled with the
 actual Codex image generation request provenance.
 
+If the Codex-managed generation surface does not expose a stable request ID,
+the produced record may instead keep `generationRequestIds` empty only when it
+records a nonempty `provenanceUnavailableReason`, a nonempty `finalizedAt`, and
+the accepted output's checked file hash. This exception records an unavailable
+field; it must never erase or replace a request ID that the generation surface
+did expose.
+
 `characterIdentityLock` is required for every asset with role
 `player-character`, `arcade-player-object`, or `npc`. It defines the traits
 that must remain identical across every frame, pose, direction, and animation.
@@ -609,5 +616,48 @@ Shape:
       "reason": "Need more center-anchored player objects for catch/avoid starters."
     }
   ]
+}
+```
+
+## `runtime-coverage-gaps.json`
+
+Purpose: report how the checked-in runtime selector and starter builder cover
+the repository's curated `supported_now` fixtures. Regenerate it with
+`node scripts/asset-factory/report-runtime-coverage.mjs`; use `--check` in
+verification to reject a stale report.
+
+The report is privacy bounded. It may contain fixture IDs, age bands, template
+IDs, style contracts, catalog roles, sanitized pack-derived theme tags,
+selected pack IDs, fallback status, and recommended future pack targets. It
+must not contain raw prompts, model response text, user or child names, project
+IDs, account/profile IDs, or session IDs.
+
+Shape:
+
+```json
+{
+  "schemaVersion": 1,
+  "sourceFixtureSet": "curated-supported-starter-fixtures",
+  "sourceCatalog": "factory-runtime-catalog",
+  "fixtures": [
+    {
+      "fixtureId": "age-8-10-018",
+      "ageBand": "8-10",
+      "templateId": "pixi-catch-avoid-arcade",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "evaluatedRoles": ["arcade-player-object", "collectible", "hazard"],
+      "coveredRoles": ["arcade-player-object", "collectible", "hazard"],
+      "sanitizedThemeTags": ["catcher", "star"],
+      "selectedPackIds": ["star-catcher-arcade-pack"],
+      "fallbackUsed": false,
+      "fallbackRoles": [],
+      "recommendedFuturePackTarget": null
+    }
+  ],
+  "summary": {
+    "evaluatedFixtureCount": 1,
+    "fullCoverageCount": 1,
+    "fallbackFixtureCount": 0
+  }
 }
 ```

@@ -1,8 +1,12 @@
 import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
+import type { SharedAssetCatalogEntry } from "@/lib/game-engine/assetCatalog";
 import {
   copySharedCatalogAssetToManifest,
   createBundledStarterAssets,
+  findSharedAssetCatalogEntries,
 } from "@/lib/game-engine/assets";
+import { collectReferencedGameAssetIds } from "@/lib/game-engine/document";
+import { selectSharedAssetSet } from "@/lib/game-engine/sharedAssetSelection";
 import type {
   ExitTrigger,
   GameDocument,
@@ -241,6 +245,7 @@ type ArcadeCatchAvoidSeed = {
   catchLabel: string;
   avoidLabel: string;
   playerRoleLabel: string;
+  playerRolePromptDerived: boolean;
   themeLabel: string;
   objectiveLabel: string;
 };
@@ -250,6 +255,7 @@ type ArcadeDodgeCollectSeed = {
   collectibleLabel: string;
   hazardLabel: string;
   playerRoleLabel: string;
+  playerRolePromptDerived: boolean;
   themeLabel: string;
   objectiveLabel: string;
 };
@@ -627,7 +633,7 @@ function buildPixiStarterDocument({
     plan.intentFrame.requestedAssets.at(-1) ?? objectiveLabel,
   );
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -689,6 +695,16 @@ function buildPixiStarterDocument({
       },
     ],
   };
+
+  return applySharedAdventureStarterAssets({
+    document,
+    plan,
+    playerEntityId: "player",
+    npcEntityId: "helper-npc",
+    collectibleEntityId: "quest-item",
+    propEntityId: "story-goal",
+    inventoryItemId: "quest-token",
+  });
 }
 
 type ArcadeAgeFitProfile = {
@@ -756,13 +772,30 @@ function applyArcadeAgeFitProfile(
 
       if (arcadeRole === "catch") {
         transform.size = scaleSize(transform.size, profile.catchHitboxScale);
+        alignExplicitColliderSize(entity, transform.size);
       } else if (arcadeRole === "avoid") {
         transform.size = scaleSize(transform.size, profile.avoidHitboxScale);
+        alignExplicitColliderSize(entity, transform.size);
       }
     }
   }
 
   return document;
+}
+
+function alignExplicitColliderSize(
+  entity: GameEntity,
+  size: { width: number; height: number },
+): void {
+  const collider = entity.components.collider;
+  if (!collider) {
+    return;
+  }
+  if (collider.shape === "rectangle" && collider.size) {
+    collider.size = { ...size };
+  } else if (collider.shape === "circle" && collider.radius !== undefined) {
+    collider.radius = Math.min(size.width, size.height) / 2;
+  }
 }
 
 function arcadeAgeFitProfileFor(
@@ -797,6 +830,7 @@ function buildPixiCatchAvoidArcadeDocument({
       catchLabel: "stars",
       avoidLabel: "rocks",
       playerRoleLabel: "basket",
+      playerRolePromptDerived: false,
       themeLabel: "catch and avoid arcade",
       objectiveLabel: "Catch stars and avoid rocks.",
     };
@@ -804,7 +838,7 @@ function buildPixiCatchAvoidArcadeDocument({
   const catchName = toTitleLabel(seed.catchLabel);
   const avoidName = toTitleLabel(seed.avoidLabel);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -867,6 +901,15 @@ function buildPixiCatchAvoidArcadeDocument({
       },
     ],
   };
+
+  return applySharedArcadeStarterAssets({
+    document,
+    plan,
+    playerLabel: seed.playerRoleLabel,
+    playerRolePromptDerived: seed.playerRolePromptDerived,
+    positiveLabel: seed.catchLabel,
+    negativeLabel: seed.avoidLabel,
+  });
 }
 
 function buildPixiDodgeCollectArcadeDocument({
@@ -876,18 +919,22 @@ function buildPixiDodgeCollectArcadeDocument({
   gameName: string;
   plan: StarterPromptPlan;
 }): GameDocument {
-  const seed = buildArcadeDodgeCollectSeed(plan.sourcePrompt) ?? {
-    collectibleLabel: "crystals",
-    hazardLabel: "rolling rocks",
-    playerRoleLabel: "runner",
-    themeLabel: "dodge and collect arcade",
-    objectiveLabel: "Dodge rolling rocks and collect crystals.",
-  };
+  const seed =
+    buildArcadeDodgeCollectSeed(plan.sourcePrompt) ??
+    buildArcadeDodgeCollectSeedFromIntentFrame(plan) ??
+    {
+      collectibleLabel: "crystals",
+      hazardLabel: "rolling rocks",
+      playerRoleLabel: "runner",
+      playerRolePromptDerived: false,
+      themeLabel: "dodge and collect arcade",
+      objectiveLabel: "Dodge rolling rocks and collect crystals.",
+    };
   const title = sanitizeGameName(gameName);
   const collectibleName = toTitleLabel(seed.collectibleLabel);
   const hazardName = toTitleLabel(seed.hazardLabel);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -955,6 +1002,15 @@ function buildPixiDodgeCollectArcadeDocument({
       },
     ],
   };
+
+  return applySharedArcadeStarterAssets({
+    document,
+    plan,
+    playerLabel: seed.playerRoleLabel,
+    playerRolePromptDerived: seed.playerRolePromptDerived,
+    positiveLabel: seed.collectibleLabel,
+    negativeLabel: seed.hazardLabel,
+  });
 }
 
 function buildPixiSoftShooterArcadeDocument({
@@ -1146,7 +1202,7 @@ function buildPixiKeyDoorStoryPuzzleDocument({
   const gateName = toTitleLabel(seed.gateLabel);
   const objectiveLabel = sanitizeDerivedText(seed.objectiveLabel);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -1206,6 +1262,16 @@ function buildPixiKeyDoorStoryPuzzleDocument({
       },
     ],
   };
+
+  return applySharedAdventureStarterAssets({
+    document,
+    plan,
+    playerEntityId: "player",
+    npcEntityId: "key-door-guide",
+    collectibleEntityId: "key-pickup",
+    propEntityId: "locked-gate",
+    inventoryItemId: "quest-key",
+  });
 }
 
 function buildPixiCustomizationRoomDocument({
@@ -2109,8 +2175,26 @@ function buildArcadeCatchAvoidSeed(
       catchLabel: "stars",
       avoidLabel: "rocks",
       playerRoleLabel: "basket",
+      playerRolePromptDerived: false,
       themeLabel: "star catcher arcade",
       objectiveLabel: "Catch stars and avoid rocks.",
+    };
+  }
+
+  if (
+    /^make a sky harvest game where a sun sail catcher gathers cloud pearls and avoids lightning seeds\.?$/.test(
+      normalizedPrompt,
+    )
+  ) {
+    return {
+      promptId: "shared-asset-sky-harvest",
+      catchLabel: "cloud pearls",
+      avoidLabel: "lightning seeds",
+      playerRoleLabel: "sun sail catcher",
+      playerRolePromptDerived: true,
+      themeLabel: "sky harvest",
+      objectiveLabel:
+        "A sun sail catcher gathers cloud pearls and avoids lightning seeds.",
     };
   }
 
@@ -2124,6 +2208,7 @@ function buildArcadeCatchAvoidSeed(
       catchLabel: "eggs",
       avoidLabel: "rocks",
       playerRoleLabel: "basket",
+      playerRolePromptDerived: true,
       themeLabel: "egg catcher arcade",
       objectiveLabel: "Catch eggs and avoid rocks.",
     };
@@ -2148,6 +2233,7 @@ function buildArcadeDodgeCollectSeed(
     return {
       promptId: "age-5-7-061",
       playerRoleLabel: "rocket",
+      playerRolePromptDerived: true,
       hazardLabel: "astroids",
       collectibleLabel: "space gems",
       themeLabel: "space gems dash arcade",
@@ -2161,6 +2247,7 @@ function buildArcadeDodgeCollectSeed(
   if (playerDodgesAndCollects) {
     return createArcadeDodgeCollectSeed({
       playerRoleLabel: "runner",
+      playerRolePromptDerived: false,
       hazardLabel: playerDodgesAndCollects[1],
       collectibleLabel: playerDodgesAndCollects[2],
     });
@@ -2194,6 +2281,7 @@ function buildArcadeDodgeCollectSeed(
   if (directDodgeCollect) {
     return createArcadeDodgeCollectSeed({
       playerRoleLabel: "runner",
+      playerRolePromptDerived: false,
       hazardLabel: directDodgeCollect[1],
       collectibleLabel: directDodgeCollect[2],
     });
@@ -2311,10 +2399,12 @@ function safeSoftShooterProjectileLabel(label: string): string {
 
 function createArcadeDodgeCollectSeed({
   playerRoleLabel,
+  playerRolePromptDerived = true,
   hazardLabel,
   collectibleLabel,
 }: {
   playerRoleLabel: string;
+  playerRolePromptDerived?: boolean;
   hazardLabel: string;
   collectibleLabel: string;
 }): ArcadeDodgeCollectSeed | null {
@@ -2338,6 +2428,7 @@ function createArcadeDodgeCollectSeed({
 
   return {
     playerRoleLabel: cleanPlayerLabel,
+    playerRolePromptDerived,
     hazardLabel: cleanHazardLabel,
     collectibleLabel: cleanCollectibleLabel,
     themeLabel: `${cleanCollectibleLabel} dash arcade`,
@@ -2427,6 +2518,7 @@ function buildGenericArcadeCatchAvoidSeed(
   if (playerGetsAndAvoids) {
     return createArcadeCatchAvoidSeed({
       playerRoleLabel: "basket",
+      playerRolePromptDerived: false,
       catchLabel: playerGetsAndAvoids[1],
       avoidLabel: playerGetsAndAvoids[2],
     });
@@ -2438,6 +2530,7 @@ function buildGenericArcadeCatchAvoidSeed(
   if (wherePlayerGetsAndAvoids) {
     return createArcadeCatchAvoidSeed({
       playerRoleLabel: "basket",
+      playerRolePromptDerived: false,
       catchLabel: wherePlayerGetsAndAvoids[1],
       avoidLabel: wherePlayerGetsAndAvoids[2],
     });
@@ -2471,6 +2564,7 @@ function buildGenericArcadeCatchAvoidSeed(
   if (directCatchAvoid) {
     return createArcadeCatchAvoidSeed({
       playerRoleLabel: "basket",
+      playerRolePromptDerived: false,
       catchLabel: directCatchAvoid[1],
       avoidLabel: directCatchAvoid[2],
     });
@@ -2481,10 +2575,12 @@ function buildGenericArcadeCatchAvoidSeed(
 
 function createArcadeCatchAvoidSeed({
   playerRoleLabel,
+  playerRolePromptDerived = true,
   catchLabel,
   avoidLabel,
 }: {
   playerRoleLabel: string;
+  playerRolePromptDerived?: boolean;
   catchLabel: string;
   avoidLabel: string;
 }): ArcadeCatchAvoidSeed | null {
@@ -2511,6 +2607,7 @@ function createArcadeCatchAvoidSeed({
     catchLabel: cleanCatchLabel,
     avoidLabel: cleanAvoidLabel,
     playerRoleLabel: cleanPlayerLabel || "basket",
+    playerRolePromptDerived,
     themeLabel: `${cleanPlayerLabel || cleanCatchLabel} catch arcade`,
     objectiveLabel: `Catch ${cleanCatchLabel} and avoid ${cleanAvoidLabel}.`,
   };
@@ -2565,6 +2662,24 @@ function buildArcadeCatchAvoidSeedFromIntentFrame(
     catchLabel,
     avoidLabel,
   });
+}
+
+function buildArcadeDodgeCollectSeedFromIntentFrame(
+  plan: StarterPromptPlan,
+): ArcadeDodgeCollectSeed | null {
+  const seed = buildArcadeCatchAvoidSeedFromIntentFrame(plan);
+  if (!seed) {
+    return null;
+  }
+
+  return {
+    collectibleLabel: seed.catchLabel,
+    hazardLabel: seed.avoidLabel,
+    playerRoleLabel: seed.playerRoleLabel,
+    playerRolePromptDerived: seed.playerRolePromptDerived,
+    themeLabel: seed.themeLabel,
+    objectiveLabel: seed.objectiveLabel,
+  };
 }
 
 function findArcadeIntentAsset(
@@ -3355,6 +3470,694 @@ function createArcadeCatchAvoidAssets() {
 
 function createArcadeDodgeCollectAssets() {
   return copySharedArcadeAssets(["bubble-submarine-01", "star-seed-01"]);
+}
+
+function applySharedAdventureStarterAssets({
+  document,
+  plan,
+  playerEntityId,
+  npcEntityId,
+  collectibleEntityId,
+  propEntityId,
+  inventoryItemId,
+}: {
+  document: GameDocument;
+  plan: StarterPromptPlan;
+  playerEntityId: string;
+  npcEntityId: string;
+  collectibleEntityId: string;
+  propEntityId: string;
+  inventoryItemId: string;
+}): GameDocument {
+  const selection = selectSharedAssetSet({
+    styleContract: "pixi-top-down-adventure-v1",
+    templateId: plan.templateId,
+    ageBand: plan.ageBand,
+    stableSeed: [
+      plan.promptId,
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+    ].join("|"),
+    usageScope: "internal-prototype",
+    intentTerms: [
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+      ...plan.intentFrame.requestedAssets,
+    ],
+    slots: [
+      {
+        id: "player",
+        role: "player-character",
+        required: false,
+        explicitIntentTerms: [plan.intentFrame.playerRole],
+        compatibleAnimation: {
+          kind: "adventure-character",
+          requiredState: "walk",
+          requiredDirection: "down",
+        },
+      },
+      {
+        id: "npc",
+        role: "npc",
+        required: false,
+      },
+      {
+        id: "collectible",
+        role: "collectible",
+        required: false,
+      },
+      {
+        id: "prop",
+        role: "prop",
+        required: false,
+      },
+    ],
+  });
+  const selectedPlayer = selection.selectedBySlot.player;
+  const effectivePackId =
+    selection.preferredPackId ?? selectedPlayer?.packId;
+  const selectedInEffectivePack = (slotId: string) => {
+    const entry = selection.selectedBySlot[slotId];
+    return entry?.packId === effectivePackId ? entry : undefined;
+  };
+  const matchesRequestedAsset = (
+    entry: SharedAssetCatalogEntry | undefined,
+  ) =>
+    entry &&
+    catalogEntryMatchesAdventureIntent(
+      entry,
+      plan.intentFrame.requestedAssets,
+    )
+      ? entry
+      : undefined;
+  const npcEntry = matchesRequestedAsset(selectedInEffectivePack("npc"));
+  const collectibleEntry = matchesRequestedAsset(
+    selectedInEffectivePack("collectible"),
+  );
+  const propEntry = matchesRequestedAsset(selectedInEffectivePack("prop"));
+  const playerEntry =
+    selectedPlayer &&
+    selectedPlayer.packId === effectivePackId &&
+    catalogEntryMatchesAdventureIntent(selectedPlayer, [
+      plan.intentFrame.playerRole,
+    ]) &&
+    isCompatibleTopDownAdventurePlayer(selectedPlayer)
+      ? selectedPlayer
+      : undefined;
+  const selectedEntries = [
+    playerEntry,
+    npcEntry,
+    collectibleEntry,
+    propEntry,
+  ].filter((entry): entry is SharedAssetCatalogEntry => entry !== undefined);
+  if (selectedEntries.length === 0) {
+    return document;
+  }
+
+  const assets = selectedEntries.reduce(
+    (manifest, entry) => copySharedCatalogAssetToManifest(manifest, entry.id),
+    document.assets,
+  );
+  const entryByEntityId = new Map<string, SharedAssetCatalogEntry>([
+    ...(playerEntry ? [[playerEntityId, playerEntry] as const] : []),
+    ...(npcEntry ? [[npcEntityId, npcEntry] as const] : []),
+    ...(collectibleEntry
+      ? [[collectibleEntityId, collectibleEntry] as const]
+      : []),
+    ...(propEntry ? [[propEntityId, propEntry] as const] : []),
+  ]);
+  const appliedDocument: GameDocument = {
+    ...document,
+    assets,
+    inventory: {
+      ...document.inventory,
+      items: document.inventory.items.map((item) =>
+        item.id === inventoryItemId && collectibleEntry
+          ? {
+              ...item,
+              assetId: collectibleEntry.assetIds[0] ?? collectibleEntry.id,
+            }
+          : item,
+      ),
+    },
+    scenes: document.scenes.map((scene) => ({
+      ...scene,
+      entities: scene.entities.map((entity) => {
+        const entry = entryByEntityId.get(entity.id);
+        return entry
+          ? applyCatalogMetadataToAdventureEntity(entity, entry)
+          : entity;
+      }),
+    })),
+  };
+
+  const referencedAssetIds = collectReferencedGameAssetIds(appliedDocument);
+  return {
+    ...appliedDocument,
+    assets: appliedDocument.assets.filter(
+      (asset) =>
+        asset.source?.type !== "shared-warehouse" ||
+        referencedAssetIds.has(asset.id),
+    ),
+  };
+}
+
+const GENERIC_ADVENTURE_ASSET_INTENT_TOKENS = new Set([
+  "a",
+  "an",
+  "and",
+  "for",
+  "game",
+  "gold",
+  "golden",
+  "hidden",
+  "lost",
+  "magic",
+  "of",
+  "silver",
+  "small",
+  "the",
+  "three",
+  "tiny",
+  "to",
+  "with",
+]);
+
+function catalogEntryMatchesAdventureIntent(
+  entry: SharedAssetCatalogEntry,
+  intentTerms: string[],
+): boolean {
+  const candidateTokens = new Set(
+    [entry.id, ...entry.tags, ...entry.aliases].flatMap(
+      adventureAssetIntentTokens,
+    ),
+  );
+
+  return intentTerms.some((term) => {
+    const requestedTokens = adventureAssetIntentTokens(term);
+    return (
+      requestedTokens.length > 0 &&
+      requestedTokens.every((token) => candidateTokens.has(token))
+    );
+  });
+}
+
+function adventureAssetIntentTokens(value: string): string[] {
+  return normalizePrompt(value)
+    .split(/[^a-z0-9]+/)
+    .map(singularizeAdventureAssetToken)
+    .filter(
+      (token) =>
+        token.length > 0 &&
+        !/^\d+$/.test(token) &&
+        !GENERIC_ADVENTURE_ASSET_INTENT_TOKENS.has(token),
+    );
+}
+
+function singularizeAdventureAssetToken(token: string): string {
+  if (token.length > 4 && token.endsWith("ies")) {
+    return `${token.slice(0, -3)}y`;
+  }
+  if (
+    token.length > 4 &&
+    /(?:ches|shes|sses|xes|zes|oes)$/.test(token)
+  ) {
+    return token.slice(0, -2);
+  }
+  if (token.length > 3 && token.endsWith("s") && !token.endsWith("ss")) {
+    return token.slice(0, -1);
+  }
+  return token;
+}
+
+function isCompatibleTopDownAdventurePlayer(
+  entry: SharedAssetCatalogEntry,
+): boolean {
+  const contract = entry.animationContract;
+  return (
+    contract?.kind === "adventure-character" &&
+    ["idle", "walk"].every((state) => contract.states.includes(state)) &&
+    ["up", "down", "left", "right"].every((direction) =>
+      contract.directions?.includes(direction),
+    )
+  );
+}
+
+function applyCatalogMetadataToAdventureEntity(
+  entity: GameEntity,
+  entry: SharedAssetCatalogEntry,
+): GameEntity {
+  const transform = entity.components.transform;
+  const collider = entity.components.collider;
+  const adjustedCollider =
+    collider && transform
+      ? collider.shape === "rectangle"
+        ? {
+            ...collider,
+            size: collider.size
+              ? { ...collider.size }
+              : { ...transform.size },
+          }
+        : {
+            ...collider,
+            offset: {
+              x:
+                collider.offset.x +
+                (transform.size.width - entry.defaultSize.width) / 2,
+              y:
+                collider.offset.y +
+                (transform.size.height - entry.defaultSize.height) / 2,
+            },
+            radius:
+              collider.radius ??
+              Math.min(transform.size.width, transform.size.height) / 2,
+          }
+      : collider;
+
+  return {
+    ...entity,
+    components: {
+      ...entity.components,
+      transform: transform
+        ? {
+            ...transform,
+            size: { ...entry.defaultSize },
+          }
+        : undefined,
+      visual: {
+        mode: "asset",
+        assetId: entry.assetIds[0] ?? entry.id,
+        ...(entity.kind === "player" ? { animation: "idle-down" } : {}),
+        opacity: entity.components.visual?.opacity ?? 1,
+      },
+      collider: adjustedCollider,
+    },
+  };
+}
+
+function applySharedArcadeStarterAssets({
+  document,
+  plan,
+  playerLabel,
+  playerRolePromptDerived,
+  positiveLabel,
+  negativeLabel,
+}: {
+  document: GameDocument;
+  plan: StarterPromptPlan;
+  playerLabel: string;
+  playerRolePromptDerived: boolean;
+  positiveLabel: string;
+  negativeLabel: string;
+}): GameDocument {
+  const requestedTerms = partitionArcadeRequestedAssets({
+    requestedAssets: plan.intentFrame.requestedAssets,
+    playerLabel,
+    positiveLabel,
+    negativeLabel,
+  });
+  const playerIntentTerms = requestedTerms.player.length
+    ? requestedTerms.player
+    : playerRolePromptDerived
+      ? [playerLabel]
+      : requestedTerms.positive.length > 0 &&
+          requestedTerms.negative.length > 0
+        ? []
+        : [playerLabel];
+  const selection = selectSharedAssetSet({
+    styleContract: "pixi-overhead-arcade-v1",
+    templateId: plan.templateId,
+    ageBand: plan.ageBand,
+    stableSeed: [
+      plan.promptId,
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+    ].join("|"),
+    usageScope: "internal-prototype",
+    intentTerms: [
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+    ],
+    slots: [
+      {
+        id: "player",
+        role: "arcade-player-object",
+        required: true,
+        explicitIntentTerms: playerIntentTerms,
+      },
+      {
+        id: "positive",
+        role: "collectible",
+        required: true,
+        explicitIntentTerms: [
+          positiveLabel,
+          ...requestedTerms.positive,
+        ],
+      },
+      {
+        id: "negative",
+        role: "hazard",
+        required: true,
+        explicitIntentTerms: [
+          negativeLabel,
+          ...requestedTerms.negative,
+        ],
+      },
+      {
+        id: "background",
+        role: "background",
+        required: false,
+        explicitIntentTerms: requestedTerms.background,
+      },
+    ],
+  });
+  if (selection.unmatchedRequiredSlots.length > 0) {
+    return document;
+  }
+  const presentationSelection = selectSharedAssetSet({
+    styleContract: "pixi-overhead-arcade-v1",
+    templateId: plan.templateId,
+    ageBand: plan.ageBand,
+    stableSeed: [
+      plan.promptId,
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+      "presentation",
+    ].join("|"),
+    usageScope: "internal-prototype",
+    intentTerms: [
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+      ...(selection.preferredPackId ? [selection.preferredPackId] : []),
+    ],
+    slots: [
+      {
+        id: "catchEffect",
+        role: "effect",
+        required: false,
+        requiredTags: ["catch"],
+      },
+      {
+        id: "hazardWarning",
+        role: "effect",
+        required: false,
+        requiredAnyTags: ["warning-marker", "spawn"],
+      },
+      {
+        id: "scoreIcon",
+        role: "ui-icon",
+        required: false,
+        requiredTags: ["score"],
+      },
+      {
+        id: "livesIcon",
+        role: "ui-icon",
+        required: false,
+        requiredTags: ["life"],
+      },
+      {
+        id: "timerIcon",
+        role: "ui-icon",
+        required: false,
+        requiredTags: ["timer"],
+      },
+    ],
+  });
+  const presentationEntries = Object.values(
+    presentationSelection.selectedBySlot,
+  ).filter((entry) => entry.packId === selection.preferredPackId);
+  const selectedEntries = [
+    ...Object.values(selection.selectedBySlot),
+    ...presentationEntries,
+  ].filter(
+    (entry, index, entries) =>
+      entries.findIndex((candidate) => candidate.id === entry.id) === index,
+  );
+  if (selectedEntries.length === 0) {
+    return document;
+  }
+
+  const assets = selectedEntries.reduce(
+    (manifest, entry) => copySharedCatalogAssetToManifest(manifest, entry.id),
+    document.assets,
+  );
+  const playerEntry = selection.selectedBySlot.player;
+  const positiveEntry = selection.selectedBySlot.positive;
+  const negativeEntry = selection.selectedBySlot.negative;
+  const backgroundEntry = selection.selectedBySlot.background;
+  const preferredPresentationAssetId = (slotId: string) => {
+    const entry = presentationSelection.selectedBySlot[slotId];
+    return entry?.packId === selection.preferredPackId
+      ? entry.assetIds[0]
+      : undefined;
+  };
+  const catchEffectAssetId = preferredPresentationAssetId("catchEffect");
+  const hazardWarningAssetId =
+    preferredPresentationAssetId("hazardWarning");
+  const scoreIconAssetId = preferredPresentationAssetId("scoreIcon");
+  const livesIconAssetId = preferredPresentationAssetId("livesIcon");
+  const timerIconAssetId = preferredPresentationAssetId("timerIcon");
+  const presentation = {
+    ...(catchEffectAssetId ? { catchEffectAssetId } : {}),
+    ...(hazardWarningAssetId ? { hazardWarningAssetId } : {}),
+    ...(scoreIconAssetId ? { scoreIconAssetId } : {}),
+    ...(livesIconAssetId ? { livesIconAssetId } : {}),
+    ...(timerIconAssetId ? { timerIconAssetId } : {}),
+  };
+
+  const appliedDocument: GameDocument = {
+    ...document,
+    assets,
+    systems: document.systems.map((system) =>
+      system.id === "arcade-loop" && Object.keys(presentation).length > 0
+        ? { ...system, presentation }
+        : system,
+    ),
+    scenes: document.scenes.map((scene) => {
+      if (scene.id !== document.startSceneId) {
+        return scene;
+      }
+
+      const entities = scene.entities.map((entity) => {
+        if (entity.kind === "player" && playerEntry) {
+          return applyCatalogMetadataToArcadeEntity(entity, playerEntry);
+        }
+        if (
+          entity.components.arcadeObject?.role === "catch" &&
+          positiveEntry
+        ) {
+          return applyCatalogMetadataToArcadeEntity(entity, positiveEntry);
+        }
+        if (
+          entity.components.arcadeObject?.role === "avoid" &&
+          negativeEntry
+        ) {
+          return applyCatalogMetadataToArcadeEntity(entity, negativeEntry);
+        }
+        return entity;
+      });
+
+      if (!backgroundEntry) {
+        return { ...scene, entities };
+      }
+
+      return {
+        ...scene,
+        entities: [
+          makeSharedArcadeBackgroundEntity(
+            backgroundEntry,
+            scene.world.size,
+            plan.intentFrame.theme,
+            scene.terrain ? scene.terrain.layer - 1 : 0,
+          ),
+          ...entities,
+        ],
+      };
+    }),
+  };
+
+  const referencedAssetIds = collectReferencedGameAssetIds(appliedDocument);
+  return {
+    ...appliedDocument,
+    assets: appliedDocument.assets.filter(
+      (asset) =>
+        asset.source?.type !== "shared-warehouse" ||
+        referencedAssetIds.has(asset.id),
+    ),
+  };
+}
+
+function applyCatalogMetadataToArcadeEntity(
+  entity: GameEntity,
+  entry: SharedAssetCatalogEntry,
+): GameEntity {
+  const animation = entry.animationContract?.states.includes("idle")
+    ? "idle"
+    : undefined;
+  const collider = entity.components.collider;
+
+  return {
+    ...entity,
+    components: {
+      ...entity.components,
+      transform: entity.components.transform
+        ? {
+            ...entity.components.transform,
+            size: { ...entry.defaultSize },
+          }
+        : undefined,
+      visual: {
+        mode: "asset",
+        assetId: entry.assetIds[0] ?? entry.id,
+        ...(animation ? { animation } : {}),
+        opacity: entity.components.visual?.opacity ?? 1,
+      },
+      collider: collider
+        ? collider.shape === "rectangle"
+          ? { ...collider, size: { ...entry.defaultSize } }
+          : {
+              ...collider,
+              radius: Math.min(
+                entry.defaultSize.width,
+                entry.defaultSize.height,
+              ) / 2,
+            }
+        : undefined,
+    },
+  };
+}
+
+function makeSharedArcadeBackgroundEntity(
+  entry: SharedAssetCatalogEntry,
+  worldSize: { width: number; height: number },
+  theme: string,
+  layer: number,
+): GameEntity {
+  return {
+    id: "arcade-background",
+    name: `${toTitleLabel(theme)} Background`,
+    kind: "decoration",
+    components: {
+      transform: {
+        position: { x: 0, y: 0 },
+        size: { ...worldSize },
+        layer,
+      },
+      visual: {
+        mode: "asset",
+        assetId: entry.assetIds[0] ?? entry.id,
+        opacity: 1,
+      },
+    },
+  };
+}
+
+function partitionArcadeRequestedAssets({
+  requestedAssets,
+  playerLabel,
+  positiveLabel,
+  negativeLabel,
+}: {
+  requestedAssets: string[];
+  playerLabel: string;
+  positiveLabel: string;
+  negativeLabel: string;
+}): {
+  player: string[];
+  positive: string[];
+  negative: string[];
+  background: string[];
+} {
+  const entriesBySlot = {
+    player: findSharedAssetCatalogEntries({
+      role: "arcade-player-object",
+      styleContract: "pixi-overhead-arcade-v1",
+    }),
+    positive: findSharedAssetCatalogEntries({
+      role: "collectible",
+      styleContract: "pixi-overhead-arcade-v1",
+    }),
+    negative: findSharedAssetCatalogEntries({
+      role: "hazard",
+      styleContract: "pixi-overhead-arcade-v1",
+    }),
+    background: findSharedAssetCatalogEntries({
+      role: "background",
+      styleContract: "pixi-overhead-arcade-v1",
+    }),
+  };
+  const terms = {
+    player: [] as string[],
+    positive: [] as string[],
+    negative: [] as string[],
+    background: [] as string[],
+  };
+
+  for (const requestedAsset of requestedAssets) {
+    const compatibleSlots = (
+      Object.keys(entriesBySlot) as Array<keyof typeof entriesBySlot>
+    ).filter((slot) =>
+      entriesBySlot[slot].some(
+        (entry) =>
+          entry.usageEligibility === "internal-prototype" &&
+          [entry.id, ...entry.tags, ...entry.aliases].some((term) =>
+            arcadeCatalogTermMatchesRequestedAsset(requestedAsset, term),
+          ),
+      ),
+    );
+    const labelMatchedSlot = (
+      [
+        ["positive", positiveLabel],
+        ["negative", negativeLabel],
+        ["player", playerLabel],
+      ] as const
+    ).find(
+      ([slot, label]) =>
+        compatibleSlots.includes(slot) &&
+        arcadeRequestedAssetMatchesLabel(requestedAsset, label),
+    )?.[0];
+    const slot =
+      labelMatchedSlot ??
+      (compatibleSlots.length === 1 ? compatibleSlots[0] : undefined);
+    if (slot) {
+      terms[slot].push(requestedAsset);
+    }
+  }
+
+  return terms;
+}
+
+function arcadeRequestedAssetMatchesLabel(
+  requestedAsset: string,
+  label: string,
+): boolean {
+  const requestedTokens = normalizedArcadeIntentTokens(requestedAsset);
+  const labelTokens = normalizedArcadeIntentTokens(label);
+  return (
+    requestedTokens.length > 0 &&
+    labelTokens.length > 0 &&
+    (requestedTokens.every((token) => labelTokens.includes(token)) ||
+      labelTokens.every((token) => requestedTokens.includes(token)))
+  );
+}
+
+function arcadeCatalogTermMatchesRequestedAsset(
+  requestedAsset: string,
+  catalogTerm: string,
+): boolean {
+  const requestedTokens = normalizedArcadeIntentTokens(requestedAsset);
+  const catalogTokens = normalizedArcadeIntentTokens(catalogTerm);
+  return (
+    requestedTokens.length > 0 &&
+    requestedTokens.every((token) => catalogTokens.includes(token))
+  );
+}
+
+function normalizedArcadeIntentTokens(value: string): string[] {
+  return normalizePrompt(value)
+    .split(" ")
+    .filter(Boolean)
+    .map((token) => token.replace(/s$/, ""));
 }
 
 function copySharedArcadeAssets(entryIds: string[]) {

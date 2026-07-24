@@ -127,6 +127,10 @@ describe("shared asset catalog contract", () => {
   it("adapts accepted factory manifest entries into shared catalog entries", () => {
     const factoryEntry: FactoryAssetCatalogEntry = {
       assetId: "star-seed-01",
+      assetIds: ["star-seed-01"],
+      assetSources: {
+        "star-seed-01": "/game-engine-assets/items/star-seed-01.png",
+      },
       packId: "moon-garden-adventure-pack",
       role: "collectible",
       styleContract: "pixi-top-down-adventure-v1",
@@ -136,6 +140,9 @@ describe("shared asset catalog contract", () => {
       defaultAnchor: { x: 0.5, y: 0.5 },
       tags: ["star", "seed", "collectible", "magic"],
       aliases: ["star seed", "magic seed", "collectible"],
+      batchId: "batch-001",
+      licenseType: "internal-prototype-codex-image-gen-terms",
+      usageEligibility: "internal-prototype",
       status: "accepted",
     };
 
@@ -156,6 +163,10 @@ describe("shared asset catalog contract", () => {
   it("rejects factory manifest entries that are not accepted", () => {
     const factoryEntry: FactoryAssetCatalogEntry = {
       assetId: "star-seed-01",
+      assetIds: ["star-seed-01"],
+      assetSources: {
+        "star-seed-01": "/game-engine-assets/items/star-seed-01.png",
+      },
       packId: "moon-garden-adventure-pack",
       role: "collectible",
       styleContract: "pixi-top-down-adventure-v1",
@@ -165,6 +176,9 @@ describe("shared asset catalog contract", () => {
       defaultAnchor: { x: 0.5, y: 0.5 },
       tags: ["star", "seed", "collectible", "magic"],
       aliases: ["star seed", "magic seed", "collectible"],
+      batchId: "batch-001",
+      licenseType: "internal-prototype-codex-image-gen-terms",
+      usageEligibility: "internal-prototype",
       status: "needs-retry",
     };
 

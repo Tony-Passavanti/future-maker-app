@@ -1,9 +1,14 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import type { SharedAssetCatalogQuery } from "./assetCatalog";
+import type {
+  SharedAssetAnimationContract,
+  SharedAssetCatalogQuery,
+  SharedAssetCatalogRole,
+  SharedAssetStyleContract,
+} from "./assetCatalog";
 import {
   copyBundledCatalogAssetToManifest,
   copySharedCatalogAssetToManifest,
@@ -17,10 +22,57 @@ import {
 import batch004ArcadeCatalog from "./batch004ArcadeCatalog.json";
 import batch005ArcadeCatalog from "./batch005ArcadeCatalog.json";
 import type { GameAsset } from "./types";
-import batch001AcceptedCatalog from "../../docs/Planning/asset-factory/batches/batch-001/accepted-catalog-manifest.json";
-import batch002AcceptedCatalog from "../../docs/Planning/asset-factory/batches/batch-002/accepted-catalog-manifest.json";
 
 describe("V1 bundled starter assets", () => {
+  it("projects every accepted factory manifest entry into the runtime catalog once", () => {
+    const acceptedAssets = loadAcceptedFactoryAssets();
+    const runtimeEntries = findSharedAssetCatalogEntries({}).filter(
+      (entry) => entry.batchId,
+    );
+
+    expect(runtimeEntries.map((entry) => entry.id).sort()).toEqual(
+      acceptedAssets.map((entry) => entry.assetId).sort(),
+    );
+
+    for (const acceptedAsset of acceptedAssets) {
+      const matches = runtimeEntries.filter(
+        (entry) => entry.id === acceptedAsset.assetId,
+      );
+
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toEqual(
+        expect.objectContaining({
+          packId: acceptedAsset.packId,
+          roles: [acceptedAsset.role],
+          styleContract: acceptedAsset.styleContract,
+          usageEligibility: "internal-prototype",
+          licenseType: acceptedAsset.licenseType,
+          batchId: acceptedAsset.batchId,
+          defaultSize: acceptedAsset.defaultSize,
+          defaultAnchor: acceptedAsset.defaultAnchor,
+          ...(acceptedAsset.animationContract
+            ? { animationContract: acceptedAsset.animationContract }
+            : {}),
+        }),
+      );
+      expect(matches[0]?.tags).toEqual(
+        expect.arrayContaining(normalizeFixtureTerms(acceptedAsset.tags)),
+      );
+      expect(matches[0]?.aliases).toEqual(
+        normalizeFixtureTerms(acceptedAsset.aliases),
+      );
+
+      const runtimeAssets = resolveBundledCatalogAsset(acceptedAsset.assetId);
+      const expectedSources = Object.values(acceptedAsset.assetSources);
+      expect(runtimeAssets.map((asset) => asset.src).sort()).toEqual(
+        [...new Set(expectedSources)].sort(),
+      );
+      if (expectedSources.length === 1) {
+        expect(runtimeAssets[0]?.animations).toEqual(acceptedAsset.animations);
+      }
+    }
+  });
+
   it("resolves bundled starter assets from the manifest", () => {
     const starterAssets = createBundledStarterAssets();
 
@@ -366,6 +418,34 @@ describe("V1 bundled starter assets", () => {
     }
   });
 
+  it("preserves the authored coral cove diver animation contract", () => {
+    const diver = findSharedAssetCatalogEntries({
+      role: "player-character",
+      styleContract: "pixi-top-down-adventure-v1",
+    }).find((entry) => entry.id === "coral-cove-diver-01");
+
+    expect(diver?.animationContract).toEqual({
+      kind: "adventure-character",
+      states: ["idle", "walk", "jump", "crouch"],
+      directions: [
+        "up",
+        "down",
+        "left",
+        "right",
+        "up-left",
+        "up-right",
+        "down-left",
+        "down-right",
+      ],
+      framesPerAnimation: {
+        idle: 1,
+        walk: 3,
+        jump: 3,
+        crouch: 1,
+      },
+    });
+  });
+
   it("exposes the batch-003 arcade catch/avoid warehouse assets with runtime-safe metadata", () => {
     const expectedRoleById = new Map<string, string>([
       ["sun-sail-catcher-01", "arcade-player-object"],
@@ -436,7 +516,9 @@ describe("V1 bundled starter assets", () => {
     );
 
     for (const entry of players) {
-      expect(resolveBundledCatalogAsset(entry.id)[0]?.animations).toHaveLength(3);
+      expect(resolveBundledCatalogAsset(entry.id)[0]?.animations).toHaveLength(
+        3,
+      );
     }
     for (const entry of effects) {
       expect(
@@ -488,10 +570,7 @@ describe("V1 bundled starter assets", () => {
   });
 
   it("preserves accepted factory tags and aliases in catalog search", () => {
-    const acceptedAssets = [
-      ...batch001AcceptedCatalog.acceptedAssets,
-      ...batch002AcceptedCatalog.acceptedAssets,
-    ];
+    const acceptedAssets = loadAcceptedFactoryAssets();
 
     for (const acceptedAsset of acceptedAssets) {
       const matches = findSharedAssetCatalogEntries({
@@ -789,6 +868,40 @@ describe("V1 bundled starter assets", () => {
     expect(existsSync(join(assetRoot, "dist"))).toBe(false);
   });
 });
+
+type AcceptedFactoryAssetFixture = {
+  assetId: string;
+  packId: string;
+  role: SharedAssetCatalogRole;
+  styleContract: SharedAssetStyleContract;
+  src: string;
+  animations: GameAsset["animations"];
+  defaultSize: { width: number; height: number };
+  defaultAnchor: { x: number; y: number };
+  tags: string[];
+  aliases: string[];
+  animationContract?: SharedAssetAnimationContract;
+  assetSources: Record<string, string>;
+  batchId: string;
+  licenseType: string;
+  status: string;
+};
+
+const loadAcceptedFactoryAssets = (): AcceptedFactoryAssetFixture[] => {
+  const catalogPath = join(
+    process.cwd(),
+    "lib",
+    "game-engine",
+    "factoryAssetCatalog.json",
+  );
+
+  return JSON.parse(
+    readFileSync(catalogPath, "utf8"),
+  ) as AcceptedFactoryAssetFixture[];
+};
+
+const normalizeFixtureTerms = (terms: string[]): string[] =>
+  terms.map((term) => term.trim().toLowerCase()).filter(Boolean);
 
 const listRuntimeAssetFiles = (assetRoot: string): string[] => {
   if (!existsSync(assetRoot)) {

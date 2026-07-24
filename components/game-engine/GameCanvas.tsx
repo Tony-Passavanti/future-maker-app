@@ -47,6 +47,23 @@ export function GameCanvas({
   const playerControl = scene?.entities.find(
     (entity) => entity.kind === "player",
   )?.components.playerControl;
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  const arcadePresentation =
+    arcadeSystem?.id === "arcade-loop" ? arcadeSystem.presentation : undefined;
+  const scoreIconSrc = resolveHudIconSrc(
+    document,
+    arcadePresentation?.scoreIconAssetId,
+  );
+  const livesIconSrc = resolveHudIconSrc(
+    document,
+    arcadePresentation?.livesIconAssetId,
+  );
+  const timerIconSrc = resolveHudIconSrc(
+    document,
+    arcadePresentation?.timerIconAssetId,
+  );
   const hostStyle = cameraViewport
     ? {
         width: `${cameraViewport.width}px`,
@@ -181,10 +198,19 @@ export function GameCanvas({
       ) : null}
       {runtimeView.arcadeScore !== null && runtimeView.arcadeLives !== null ? (
         <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-x-3 gap-y-1 rounded-md bg-slate-950/75 px-3 py-2 text-sm font-semibold text-white shadow-sm">
-          <span>Score {runtimeView.arcadeScore}</span>
-          <span>Lives {runtimeView.arcadeLives}</span>
+          <span className="inline-flex items-center gap-1">
+            <ArcadeHudIcon src={scoreIconSrc} testId="arcade-score-icon" />
+            Score {runtimeView.arcadeScore}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ArcadeHudIcon src={livesIconSrc} testId="arcade-lives-icon" />
+            Lives {runtimeView.arcadeLives}
+          </span>
           {runtimeView.arcadeTimerMsRemaining !== null ? (
-            <span>Time {formatArcadeTimer(runtimeView.arcadeTimerMsRemaining)}</span>
+            <span className="inline-flex items-center gap-1">
+              <ArcadeHudIcon src={timerIconSrc} testId="arcade-timer-icon" />
+              Time {formatArcadeTimer(runtimeView.arcadeTimerMsRemaining)}
+            </span>
           ) : null}
         </div>
       ) : null}
@@ -269,3 +295,46 @@ const EMPTY_RUNTIME_VIEW: GameRuntimeView = {
 
 const formatArcadeTimer = (timerMsRemaining: number): string =>
   `${Math.ceil(Math.max(0, timerMsRemaining) / 1000)}s`;
+
+const resolveHudIconSrc = (
+  document: GameDocument,
+  assetId: string | undefined,
+): string | undefined => {
+  if (!assetId) {
+    return undefined;
+  }
+
+  const asset = document.assets.find((candidate) => candidate.id === assetId);
+  return asset &&
+    asset.src.trim() !== "" &&
+    (asset.source?.role === undefined || asset.source.role === "ui-icon")
+    ? asset.src
+    : undefined;
+};
+
+function ArcadeHudIcon({
+  src,
+  testId,
+}: {
+  src: string | undefined;
+  testId: string;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
+  if (!src || failedSrc === src) {
+    return null;
+  }
+
+  return (
+    // Dynamic manifest images may be local or approved storage URLs.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      data-testid={testId}
+      className="size-4 object-contain"
+      onError={() => setFailedSrc(src)}
+    />
+  );
+}

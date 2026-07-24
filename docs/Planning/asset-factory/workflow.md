@@ -77,6 +77,12 @@ The batch files are:
 - `warehouse-gaps.json`: coverage report for the next batch
 - `batch.json`: batch owner, status, target counts, and timestamps
 
+The repository-level
+`docs/Planning/asset-factory/runtime-coverage-gaps.json` is generated after
+runtime integration rather than stored inside one batch. It records which
+bounded supported starter fixtures use shared art and which roles retain a
+known-good fallback.
+
 The schemas and conventions for those files are in
 `docs/Planning/asset-factory/catalog-schema.md`.
 
@@ -303,6 +309,14 @@ The gap report compares accepted assets against target counts by role, style
 contract, and theme tags. The Game Brief Generator should use this report as an
 input for the next batch instead of inventing ideas without warehouse coverage
 context.
+
+After runtime integration, run
+`node scripts/asset-factory/report-runtime-coverage.mjs` and verify it with
+`node scripts/asset-factory/report-runtime-coverage.mjs --check`. The next Game
+Brief Generator must read both the newest batch's `warehouse-gaps.json` and the
+repository-level `runtime-coverage-gaps.json`. Prefer future briefs that address
+reported fallback roles without copying any private prompt or identity data
+into factory inputs.
 
 ## First Batch Guidance
 

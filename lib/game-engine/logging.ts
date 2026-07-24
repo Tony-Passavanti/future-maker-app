@@ -165,6 +165,12 @@ export const summarizeGameDocumentOperation = (
       return {
         lives: operation.lives,
       };
+    case "set-arcade-presentation":
+      return {
+        presentation_asset_count: Object.values(
+          operation.presentation,
+        ).length,
+      };
     case "set-arcade-timer":
       return {
         duration_seconds: operation.durationSeconds,

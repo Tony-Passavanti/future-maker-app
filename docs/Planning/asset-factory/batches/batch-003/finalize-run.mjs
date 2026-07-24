@@ -208,24 +208,6 @@ await writeJson("accepted-catalog-manifest.json", {
   acceptedAssets,
 });
 
-await writeFile(
-  join(repositoryRoot, "lib", "game-engine", "batch003ArcadeCatalog.json"),
-  `${JSON.stringify(acceptedAssets.map((asset) => ({
-    assetId: asset.assetId,
-    packId: asset.packId,
-    role: asset.role,
-    styleContract: asset.styleContract,
-    src: asset.src,
-    animations: asset.animations,
-    defaultSize: asset.defaultSize,
-    defaultAnchor: asset.defaultAnchor,
-    tags: asset.tags,
-    aliases: asset.aliases,
-    ...(asset.animationContract ? { animationContract: asset.animationContract } : {}),
-    status: asset.status,
-  })), null, 2)}\n`,
-);
-
 await writeJson("warehouse-gaps.json", {
   batchId: "batch-003",
   generatedAt: completedAt,

@@ -1,9 +1,12 @@
 import type { ArcadeGeneratedAssetRole } from "@/lib/chatty/imageAssetKinds";
+import {
+  findArcadeVisualTargetEntities,
+  upsertArcadeBackgroundEntity,
+} from "@/lib/game-engine/arcadeVisualTargets";
 import type {
   GameAsset,
   GameAssetSource,
   GameDocument,
-  GameEntity,
   GameScene,
 } from "@/lib/game-engine/types";
 
@@ -13,14 +16,16 @@ export type ApplyGeneratedArcadeAssetInput = {
   role: ArcadeGeneratedAssetRole;
 };
 
-export type ApplyGeneratedArcadeAssetResult = {
-  ok: true;
-  document: GameDocument;
-  assetId: string;
-} | {
-  ok: false;
-  error: string;
-};
+export type ApplyGeneratedArcadeAssetResult =
+  | {
+      ok: true;
+      document: GameDocument;
+      assetId: string;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
 
 const GENERATED_ARCADE_ASSET_SOURCE_BASE = {
   type: "project-generated",
@@ -81,13 +86,19 @@ const applyArcadeAssetToScene = (
   role: ArcadeGeneratedAssetRole,
 ): GameScene | null => {
   if (role === "background") {
-    return applyArcadeBackgroundAsset(scene, assetId);
+    return upsertArcadeBackgroundEntity(
+      scene,
+      assetId,
+      "Generated arcade background",
+    );
+  }
+
+  if (role === "projectile" || role === "effect") {
+    return null;
   }
 
   const targetIds = new Set(
-    scene.entities
-      .filter((entity) => isEntityTargetForArcadeAssetRole(entity, role))
-      .map((entity) => entity.id),
+    findArcadeVisualTargetEntities(scene, role).map((entity) => entity.id),
   );
   if (targetIds.size === 0) {
     return null;
@@ -111,65 +122,6 @@ const applyArcadeAssetToScene = (
         : entity,
     ),
   };
-};
-
-const applyArcadeBackgroundAsset = (
-  scene: GameScene,
-  assetId: string,
-): GameScene => {
-  const backgroundLayer = scene.terrain ? scene.terrain.layer - 1 : 0;
-  const backgroundEntity = {
-    id: "generated-arcade-background",
-    name: "Generated arcade background",
-    kind: "decoration",
-    components: {
-      transform: {
-        position: { x: 0, y: 0 },
-        size: scene.world.size,
-        layer: backgroundLayer,
-      },
-      visual: {
-        mode: "asset",
-        assetId,
-        opacity: 1,
-      },
-    },
-  } satisfies GameEntity;
-
-  const replaced = scene.entities.some(
-    (entity) => entity.id === backgroundEntity.id,
-  );
-
-  return {
-    ...scene,
-    entities: replaced
-      ? scene.entities.map((entity) =>
-          entity.id === backgroundEntity.id ? backgroundEntity : entity,
-        )
-      : [backgroundEntity, ...scene.entities],
-  };
-};
-
-const isEntityTargetForArcadeAssetRole = (
-  entity: GameEntity,
-  role: ArcadeGeneratedAssetRole,
-): boolean => {
-  if (role === "arcade-player-object") {
-    return entity.kind === "player";
-  }
-  if (role === "collectible") {
-    return (
-      entity.kind === "collectible" ||
-      entity.components.arcadeObject?.role === "catch"
-    );
-  }
-  if (role === "hazard") {
-    return (
-      entity.kind === "hazard" ||
-      entity.components.arcadeObject?.role === "avoid"
-    );
-  }
-  return false;
 };
 
 const unsupportedArcadeAssetRoleError = (

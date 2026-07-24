@@ -415,6 +415,30 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test("keeps shared visual provenance out of the starter plan card", async () => {
+    vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Create a game where I'm a rocket trying to catch stars to earn points. There are also asteroids that I need to dodge.",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result.status).toBe("plan_ready");
+    expect(result.plan).not.toBeNull();
+    expect(JSON.stringify(result.plan)).not.toMatch(
+      /catalog|warehouse|pack|reuse|stock art|asset selection/i,
+    );
+  });
+
   test("returns an AI-origin collection-avoidance plan for the rocket ship catching stars prompt", async () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");

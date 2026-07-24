@@ -633,6 +633,182 @@ describe("V1 game document operations", () => {
     expect(result.summary).toEqual(["Set arcade timer to 45 seconds."]);
   });
 
+  it("sets a validated arcade presentation after copying selected assets", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "sunburst-catch-effect-01",
+        },
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "storm-warning-marker-01",
+        },
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "score-sun-icon-01",
+        },
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "timer-hourglass-icon-01",
+        },
+        {
+          type: "set-arcade-presentation",
+          presentation: {
+            catchEffectAssetId: "sunburst-catch-effect-01",
+            hazardWarningAssetId: "storm-warning-marker-01",
+            scoreIconAssetId: "score-sun-icon-01",
+            timerIconAssetId: "timer-hourglass-icon-01",
+          },
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      result.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        presentation: {
+          catchEffectAssetId: "sunburst-catch-effect-01",
+          hazardWarningAssetId: "storm-warning-marker-01",
+          scoreIconAssetId: "score-sun-icon-01",
+          timerIconAssetId: "timer-hourglass-icon-01",
+        },
+      }),
+    );
+    expect(result.summary?.at(-1)).toBe("Set arcade presentation.");
+  });
+
+  it("replaces presentation assets without pruning shared container references", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const copiedContainerAssets = applyGameDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "copy-shared-catalog-asset",
+            catalogEntryId: "tree-large-01",
+          },
+        ],
+      },
+    );
+    expect(copiedContainerAssets.ok).toBe(true);
+    if (!copiedContainerAssets.ok) {
+      throw new Error(
+        copiedContainerAssets.issues
+          .map((issue) => issue.message)
+          .join("\n"),
+      );
+    }
+    const source = structuredClone(copiedContainerAssets.document);
+    source.scenes[0].entities.push({
+      id: "shared-tree-container",
+      name: "Shared tree container",
+      kind: "container",
+      components: {
+        transform: {
+          position: { x: 500, y: 300 },
+          size: { width: 48, height: 48 },
+          layer: 10,
+        },
+        visual: {
+          mode: "primitive",
+          shape: "rectangle",
+          color: "#166534",
+          opacity: 1,
+        },
+        collider: {
+          shape: "rectangle",
+          offset: { x: 0, y: 0 },
+          isTrigger: true,
+        },
+        interaction: {
+          prompt: "Open tree",
+          action: "openContainer",
+        },
+        container: {
+          closedAssetId: "tree-large-base-01",
+          openAssetId: "tree-large-canopy-01",
+          rewardItemIds: [],
+        },
+      },
+    });
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "recycle-spark-effect-01",
+        },
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "drop-zone-warning-marker-01",
+        },
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "recycle-score-icon-01",
+        },
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "shield-badge-icon-01",
+        },
+        {
+          type: "set-arcade-presentation",
+          presentation: {
+            catchEffectAssetId: "recycle-spark-effect-01",
+            hazardWarningAssetId: "drop-zone-warning-marker-01",
+            scoreIconAssetId: "recycle-score-icon-01",
+            livesIconAssetId: "shield-badge-icon-01",
+          },
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    const assetIds = result.document.assets.map((asset) => asset.id);
+    expect(assetIds).toEqual(
+      expect.arrayContaining([
+        "tree-large-base-01",
+        "tree-large-canopy-01",
+      ]),
+    );
+    expect(assetIds).not.toEqual(
+      expect.arrayContaining([
+        "sunburst-catch-effect-01",
+        "storm-warning-marker-01",
+        "score-sun-icon-01",
+        "timer-hourglass-icon-01",
+      ]),
+    );
+  });
+
   it("sets arcade difficulty and spawn rate without removing arcade loop fields", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -1152,6 +1328,93 @@ describe("V1 game document operations", () => {
         }),
       ]),
     );
+  });
+
+  it("keeps explicit collider geometry aligned when a shared visual changes size", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "bubble-submarine-01",
+        },
+        {
+          type: "changeEntityAsset",
+          entityId: "player",
+          assetId: "bubble-submarine-01",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const player = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    expect(player?.components.transform?.size).toEqual({
+      width: 72,
+      height: 48,
+    });
+    expect(player?.components.collider).toMatchObject({
+      shape: "rectangle",
+      size: { width: 72, height: 48 },
+    });
+  });
+
+  it("keeps an explicit circle collider aligned when a shared visual changes size", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Cloud Dodger",
+      prompt:
+        "make a game where a mini submarine dodges lightning seeds and collects cloud pearls",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "bakery-parade-mixing-bowl-catcher-01",
+        },
+        {
+          type: "changeEntityAsset",
+          entityId: "player",
+          assetId: "bakery-parade-mixing-bowl-catcher-01",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const player = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    expect(player?.components.transform?.size).toEqual({
+      width: 72,
+      height: 52,
+    });
+    expect(player?.components.collider).toMatchObject({
+      shape: "circle",
+      radius: 26,
+    });
   });
 
   it("rejects invalid component payloads", () => {
