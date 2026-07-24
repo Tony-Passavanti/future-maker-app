@@ -15,7 +15,8 @@ After this work, game authors and the runtime catalog can select a much wider se
 - [x] (2026-07-24) Generate 96 distinct source visuals, normalize every foreground PNG, and retain 12 opaque background PNGs.
 - [x] (2026-07-24) Produce factory manifests, perform QA, generate the runtime catalog, and register it.
 - [x] (2026-07-24) Complete local review: all findings were fixed and the final reviewer returned no findings.
-- [ ] Commit, push, open a draft PR, and complete the PR check/review cycle.
+- [x] (2026-07-24) Commit `fc540c4`, push `feat/arcade-asset-factory-batch-005`, and open draft PR #252 to `main`.
+- [x] (2026-07-24) Poll PR #252: GitHub reports no configured checks, reviews, comments, reactions, or review decision at creation time; leave the draft open and unmerged for Tony.
 
 ## Parallelization Plan
 
@@ -42,7 +43,7 @@ This run is intentionally serial. Although individual image prompts are independ
 
 ## Outcomes & Retrospective
 
-The completed production pass contains exactly 96 accepted assets and 96 runtime entries. The final local reviewer returned no findings after provenance, schema, collision, duplicate-imagery, and public-file ownership checks. The remaining work is PR delivery; the factory license remains internal-prototype only.
+The completed production pass contains exactly 96 accepted assets and 96 runtime entries. The final local reviewer returned no findings after provenance, schema, collision, duplicate-imagery, and public-file ownership checks. Draft PR #252 is open to `main`; GitHub reported no configured checks or reviewer activity at creation, and it remains unmerged for Tony. The factory license remains internal-prototype only.
 
 ## Context and Orientation
 
@@ -85,4 +86,4 @@ The production manifest retains the complete prompt, generation model, credentia
 
 `buildBatch005()` returns the generated factory records. `buildRuntimeCatalog()` maps accepted records to the shared catalog shape: `assetId`, `packId`, `role`, `styleContract`, `src`, `animations`, `defaultSize`, `defaultAnchor`, `tags`, `aliases`, and `status`. No runtime image API, local secret, or external app credential is used.
 
-Plan change note (2026-07-24): recorded the completed generation/normalization, the alpha-repair discovery, and the final review fixes; remaining steps are delivery.
+Plan change note (2026-07-24): recorded the completed generation/normalization, review fixes, and draft PR delivery. The PR intentionally remains unmerged.
