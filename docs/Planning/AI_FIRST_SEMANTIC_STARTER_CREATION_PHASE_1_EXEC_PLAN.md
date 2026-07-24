@@ -289,6 +289,16 @@ S6-S9 and may not begin before that acceptance.
       per slot / 65,536 combinations. Focused coverage passes 13 tests; full
       verification passes 80 files / 885 tests, lint, and typecheck. Fresh
       local review returned no findings; latest-push GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found e-ending inflections such
+      as `prizes`/`prize` lost lexical overlap. A failing regression led to
+      bounded morphology variants that preserve terminal `e`. Local review
+      then found symmetric expansion could turn controlled catalog noun `seed`
+      into request token `see`; a failing non-match regression made expansion
+      directional from request to catalog and tightened short `-ed` handling.
+      Focused coverage passes 15 tests. One full run had an unrelated upstream
+      event-insert failure in `sessionDetail.test.ts`; its focused retry passed,
+      followed by a clean 80-file / 887-test run. Lint and typecheck pass; fresh
+      local review returned no findings. Latest-push GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

@@ -479,11 +479,31 @@ function tokens(value: string): string[] {
 
 function sameWord(left: string, right: string): boolean {
   if (left === right) return true;
-  const stem = (value: string) =>
-    value.endsWith("ies")
-      ? `${value.slice(0, -3)}y`
-      : value.replace(/(?:ing|ed|es|s)$/u, "");
-  return stem(left) === stem(right);
+  return morphologicalForms(left).has(right);
+}
+
+function morphologicalForms(value: string): Set<string> {
+  const forms = new Set([value]);
+  if (value.length > 3 && value.endsWith("ies")) {
+    forms.add(`${value.slice(0, -3)}y`);
+  }
+  if (value.length > 2 && value.endsWith("s")) {
+    forms.add(value.slice(0, -1));
+  }
+  if (value.length > 3 && value.endsWith("es")) {
+    forms.add(value.slice(0, -2));
+  }
+  if (value.length > 4 && value.endsWith("ed")) {
+    forms.add(value.slice(0, -1));
+    forms.add(value.slice(0, -2));
+  }
+  if (value.length > 4 && value.endsWith("ing")) {
+    const base = value.slice(0, -3);
+    forms.add(base);
+    forms.add(`${base}e`);
+    if (base.at(-1) === base.at(-2)) forms.add(base.slice(0, -1));
+  }
+  return forms;
 }
 
 function roundScore(value: number): number {

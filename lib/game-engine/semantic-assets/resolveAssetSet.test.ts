@@ -199,6 +199,33 @@ describe("resolveSemanticAssetSet", () => {
     expect(result.slots.collectible.selected?.id).toBe("berry");
   });
 
+  it("preserves terminal e when comparing an inflected word", () => {
+    const prize = entry("prize", "arcade", "collectible", ["prize"]);
+    const result = resolve({
+      catalog: [prize],
+      intentOverride: { collectible: description("prizes") },
+      vectors: new Map([[prize.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.collectible.selected?.id).toBe("prize");
+  });
+
+  it("does not expand a controlled catalog noun into an unrelated request", () => {
+    const seed = entry("seed", "garden", "hazard", ["seed"]);
+    const result = resolve({
+      catalog: [seed],
+      intentOverride: { hazard: description("see") },
+      vectors: new Map([[seed.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.hazard).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
   it("chooses a coherent pack when mixed candidates are only slightly stronger individually", () => {
     const catalog = [
       entry("snow-bg", "snow-pack", "background", ["snowy summit trail"]),
