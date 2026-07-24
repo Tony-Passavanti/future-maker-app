@@ -1,0 +1,280 @@
+# AI-First Semantic Starter Creation, Phase 2: Remaining Families (S6-S9)
+
+This ExecPlan is a living document governed by
+`docs/development/PLANS.md`. Keep `Progress`, `Surprises & Discoveries`,
+`Decision Log`, and `Outcomes & Retrospective` current. Every implementation
+slice still requires the concise TDD slice plan in `AGENTS.md`.
+
+## Purpose / Big Picture
+
+Phase 1 proves that natural language can create a semantically appropriate
+dodge/collect game without depending on exact regex vocabulary. This phase
+extends that accepted architecture to the remaining supported starter game
+families, removes obsolete free-form semantic regex paths, and completes the
+integration PR for Tony's final review.
+
+This plan is deliberately separate so implementation cannot run ahead of
+product validation. It is not ready to execute until Tony manually tests S5
+from
+`docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md` and
+explicitly accepts the dodge/collect behavior. If he requests changes, make
+them under Phase 1 and repeat its review and manual test before checking the
+gate below.
+
+## Progress
+
+- [x] (2026-07-24) Phase 2 plan authored as a gated continuation.
+- [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
+- [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
+      shooter.
+- [ ] S7: Extend typed interpretation and resolution to adventure, maze/puzzle,
+      key/door, and customization-capable starter families that are supported
+      by the current template catalog.
+- [ ] S8: Remove superseded semantic regex and generic asset-request paths;
+      complete cross-family evaluations, E2E coverage, and product docs.
+- [ ] S9: Rebase from latest `main`, run full integration validation and the
+      final GitHub review cycle, and leave the integration PR unmerged for Tony.
+
+## Parallelization Plan
+
+The target base remains `feat/ai-first-semantic-starters`. Each slice uses a
+separate branch/worktree and one PR targeting that integration branch. The
+dependency graph is `manual acceptance -> S6 -> S7 -> S8 -> S9`. Keep it
+serialized: the slices share the interpreter union, provider schema, resolver,
+starter action, and generation switch. The clarity gained by one contract
+owner outweighs parallel speed.
+
+S6 owns the catch/avoid and soft-shooter union variants, interpreter fixtures,
+resolution role mappings, and their generator integrations. S7 owns variants
+and mappings for every remaining currently supported family discovered in
+`lib/starter-prompts/templateCatalog.ts`. S8 owns removal/cleanup in existing
+classifier, planner, and generation modules plus the combined evaluation/E2E
+suite and `docs/product/working-features.md`. S9 owns only integration conflict
+resolution, plan records, PR metadata, and verification fixes proven necessary
+by the final gates.
+
+Shared-risk locks are `app/(app)/my-games/actions.ts`, all files under
+`lib/starter-prompts/`, `lib/game-engine/sharedAssetSelection.ts`, the generated
+semantic index, `.env.example`, and `docs/product/working-features.md`. Only the
+active slice edits those files. Use port 3012 for browser validation. Every
+slice runs focused tests, `npm test`, `npm run lint`, and `npx tsc --noEmit`.
+S8 and S9 run all starter-creation Playwright coverage. S8 owns the final
+working-features description; S9 may update it only for a real integration
+discovery.
+
+## Surprises & Discoveries
+
+This section begins after the manual gate. Copy forward any Phase 1 discovery
+that changes thresholds, slot descriptions, privacy behavior, or the family
+contract. Do not assume a dodge/collect score threshold works for backgrounds,
+projectiles, doors, or maze tokens without measurements.
+
+## Decision Log
+
+- Decision: This plan is blocked by explicit human product acceptance, not only
+  automated tests. Reason: Tony wants to verify the feel and semantic quality
+  of the new architecture on one game type before it spreads. Date: 2026-07-24.
+- Decision: Extend the Phase 1 discriminated union rather than creating an
+  untyped bag of requested assets. Reason: each game family has distinct roles;
+  required slots make missing meaning visible and validate provider output.
+  Date: 2026-07-24.
+- Decision: Remove superseded free-form regex routes after all supported
+  families use the new pipeline. Keep only deterministic controls that represent
+  explicit UI choices, safety rules, or internal test fixtures. Reason: two
+  competing semantic authorities recreate the fragility this initiative is
+  meant to solve. Date: 2026-07-24.
+- Decision: Continue using the Phase 1 local generated index unless measured
+  catalog size or latency demonstrates the need for pgvector. Reason: storage
+  is behind an interface and should change based on evidence, not speculation.
+  Date: 2026-07-24.
+- Decision: Preserve every locked child-safety, consent, pseudonymization, and
+  encrypted-logging boundary. Reason: architecture replacement is not authority
+  to change privacy or safety policy. Date: 2026-07-24.
+
+## Outcomes & Retrospective
+
+Not started. At S9, summarize the family coverage, evaluation pass rates,
+manual-gate feedback, remaining unsupported mechanics, final integration PR,
+and any production-readiness work intentionally deferred.
+
+## Context and Orientation
+
+Read the complete Phase 1 plan first. Its accepted artifacts are the source of
+truth: `lib/starter-prompts/semanticIntent.ts` defines trusted model output;
+`lib/starter-prompts/semanticInterpreter.ts` interprets a safe and consented
+prompt; `lib/game-engine/semantic-assets/` embeds validated slot descriptions
+and resolves a compatible coherent asset set; and the server-owned generator
+builds and validates the final document. If implementation chose slightly
+different names, update both ExecPlans before starting S6 so a novice can find
+the actual files.
+
+The template catalog in `lib/starter-prompts/templateCatalog.ts` is the
+authoritative list of game families the app can build. Do not have the model
+invent a family merely because the child asks for it. A discriminated union is
+a TypeScript type with a `family` field that selects a different required set
+of fields. For example, catch/avoid requires `player`, `catchObject`, and
+`avoidObject`; a soft shooter additionally needs a target and projectile; an
+adventure may need a player, destination or goal, obstacle, and environment.
+Use the actual template capabilities when finalizing each variant.
+
+The asset resolver must continue to filter hard constraints before semantic
+ranking. A background cannot become a player because its words are similar; a
+non-animated decoration cannot fill a role that requires directional
+animation. Confidence is role-specific. A semantically weak result should be
+reported as a bounded fallback rather than presented as if it matched the
+request.
+
+## Plan of Work
+
+### S6: Remaining arcade families
+
+Inspect the accepted Phase 1 contracts and current template catalog. Add typed
+variants for catch/avoid and soft shooter. Catch/avoid must represent setting,
+player or catcher, positive object, and avoided object. Soft shooter must
+represent setting, player, target, projectile, and any template-supported
+hazard. Do not add fields the existing engine cannot express.
+
+Extend the provider schema, strict validator, semantic fixture corpus, asset
+role mapping, and server document builders. Test reversed clauses, synonyms,
+adjectives, misspellings, and ambiguous nouns for both families. Verify an exact
+alias improves ranking but does not bypass interpretation. The first failing
+test is a new table-driven test in
+`lib/starter-prompts/semanticInterpreter.test.ts` named `extracts required
+semantic slots for the remaining arcade families`; it fails because the union
+accepts only dodge/collect.
+
+### S7: Adventure, puzzle, and customization-capable families
+
+Enumerate every still-supported template from
+`lib/starter-prompts/templateCatalog.ts` and record the list in the Decision
+Log before coding. Group only families that share engine capabilities; do not
+pretend superficially similar words imply identical mechanics. Add the smallest
+typed slot set that lets each builder express its player, environment, goal,
+obstacle, tokens, doors/keys, or customization subject as applicable.
+
+Extend interpretation, validation, semantic retrieval, safe manifest copying,
+and generation for these families. Add an unsupported result for requested
+mechanics the catalog cannot build. The first failing test is a table-driven
+contract test named `requires the engine-supported slots for every remaining
+starter family`. Add integration tests per family, not only provider parsing
+tests.
+
+### S8: Remove old semantic authority and prove cross-family behavior
+
+Trace free-form starter routing with `rg` through
+`app/(app)/my-games/actions.ts` and `lib/starter-prompts/`. Delete regexes,
+generic `requestedAssets`/`playerRole` reductions, and classifier/planner code
+that is now unreachable or duplicates the accepted interpreter. Retain
+deterministic safety screening, explicit UI-choice handling, signed plan-token
+verification, privacy-safe logging, and document validation. Avoid unrelated
+cleanup.
+
+Expand the evaluation corpus so every family has exact wording, paraphrases,
+word-order changes, common misspellings, childlike grammar, unsupported
+mechanics, and safety cases. Assertions should verify family, semantic role,
+pack coherence, and fallback reason, not pin every result to one asset ID.
+Create E2E tests for representative families. Update
+`docs/product/working-features.md`, environment/runbook docs, and both ExecPlans.
+The first failing test proves a natural paraphrase for each family succeeds
+after its legacy semantic regex path is disabled.
+
+### S9: Final integration and handoff
+
+Fetch the latest `main` and incorporate it into
+`feat/ai-first-semantic-starters` with a normal rebase when it can be pushed
+without rewriting a published shared branch; otherwise merge `origin/main`
+non-destructively. Never force-push. Resolve conflicts by preserving both the
+latest main behavior and the accepted semantic architecture. Run the complete
+suite, lint, typecheck, all relevant Playwright specs, and a production build if
+the repository's normal verification requires it.
+
+Update the existing integration PR from
+`feat/ai-first-semantic-starters` to `main`. Complete required checks and the
+GitHub reviewer cycle after the latest push, address every actionable finding,
+and restart the reviewer window after each follow-up push. Update the ExecPlan
+with evidence. Leave the reviewed PR open and unmerged for Tony's explicit final
+approval.
+
+## Concrete Steps
+
+Do nothing until the Progress entry gate contains Tony's explicit acceptance
+and date. Then, from the repository root, fetch the integration branch and make
+a slice worktree, for example:
+
+    git fetch origin
+    git worktree add ../future-maker-s6 -b feat/semantic-arcade-families origin/feat/ai-first-semantic-starters
+
+Before production code, state the TDD slice plan and run the named first test to
+capture a relevant failure. After green, run:
+
+    npm test
+    npm run lint
+    npx tsc --noEmit
+
+Run the relevant Playwright files in S8 and S9, using port 3012 when a manual
+server is necessary. Invoke the required local `code-reviewer` subagent for
+each non-documentation diff. Commit intentionally, push, open one slice PR to
+the integration branch, complete GitHub review, squash-merge, update this plan,
+and branch the next slice from the new integration head.
+
+## Validation and Acceptance
+
+Each currently supported template family must accept natural prompts whose
+meaning is stable while wording varies. Each typed intent must contain exactly
+the roles its server-owned builder supports. Provider output containing unknown
+fields, URLs, asset IDs, document JSON, code, or invalid lengths must fail
+closed. Unsafe input must be blocked before provider calls, and absent consent
+must prevent interpreter and runtime embedding calls.
+
+For every family, hard gameplay-role, animation, style, provenance, and usage
+filters must precede ranking. The chosen set should be coherent when the catalog
+contains an appropriate pack. Low confidence must produce an observable,
+diagnosable safe fallback. Existing persisted game validation, confirmation
+tokens, and manifest copying must remain intact.
+
+Phase 2 is complete when S6-S9 are merged into the integration branch, all
+validation gates pass on the latest main base, the final GitHub reviewer cycle
+is complete, documentation reflects the post-merge behavior, and the
+integration PR is open for Tony. It must remain unmerged until Tony explicitly
+authorizes merging it into `main`.
+
+## Idempotence and Recovery
+
+Use the Phase 1 content-addressed catalog-index process. Re-running generation
+without source changes must produce no diff. Provider failures and invalid
+outputs must not partially persist a project. Preserve failed slice branches
+and record the last green command rather than resetting or discarding work.
+
+If Tony rejects Phase 1 behavior, do not alter this phase to work around the
+gate. Return to the Phase 1 branch/integration flow, implement the requested
+change with TDD and review, repeat the manual runbook, and update both plans.
+If latest-main integration conflicts with a shared-risk file, resolve it only
+in S9 and rerun the focused tests for both sides of the conflict.
+
+## Interfaces and Dependencies
+
+Extend, do not weaken, the Phase 1 interfaces. `SemanticStarterIntent` remains
+a closed, versioned discriminated union. `SemanticStarterInterpreter` returns
+only validated union members. `EmbeddingClient` remains server-only and
+replaceable with a fake. `resolveSemanticAssetSet` accepts typed slots and
+server catalog data, applies hard compatibility filters, then returns selected
+assets, confidence, and privacy-safe diagnostics. The model never receives the
+catalog and never chooses IDs or URLs.
+
+No new database dependency is planned. A move to pgvector requires measured
+evidence, an amendment to this Decision Log, and a dedicated TDD slice rather
+than being folded into S6-S9. Reuse the provider and SDK decisions already
+accepted in Phase 1. Do not introduce another model provider solely for a game
+family.
+
+## Artifacts and Notes
+
+The required predecessor is
+`docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md`. The
+historical plans listed there remain useful evidence but are not alternative
+implementation paths. The integration branch is
+`feat/ai-first-semantic-starters`; its final target is `main`.
+
+Revision note (2026-07-24): Initial gated continuation authored at Tony's
+request. S6-S9 are separated from the dodge/collect vertical slice so no other
+game family changes before manual product validation.

@@ -1,5 +1,12 @@
 # Semantic Asset Cache Over the Shared Catalog
 
+> **Superseded on 2026-07-24.** Do not execute this plan as written. Its
+> Chatty catalog-offer UX and pgvector-first storage assumptions have been
+> replaced by
+> `docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md` and
+> `docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_EXEC_PLAN.md`.
+> This file remains checked in as historical design evidence.
+
 This ExecPlan is a living document. The sections `Progress`, `Surprises &
 Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to
 date as work proceeds. It must be maintained in accordance with
@@ -36,6 +43,8 @@ a dissimilar prompt goes straight to generation as today.
 ## Progress
 
 - [x] (2026-07-05) Plan authored.
+- [x] (2026-07-24) Plan superseded before implementation by the two-phase
+      AI-first semantic starter creation initiative.
 - [ ] S1: pgvector migration + `catalog_asset_embeddings` table.
 - [ ] S2: Embedding adapter + catalog ingestion script.
 - [ ] S3: Similarity lookup module + threshold tests.
@@ -74,6 +83,12 @@ after local `code-reviewer` review and the GitHub PR reviewer cycle.
 here — they are the evidence for threshold choices.)
 
 ## Decision Log
+
+- Decision: Preserve this plan as historical evidence but do not implement its
+  Chatty offer flow or pgvector-first schema. The replacement initiative uses
+  typed starter-game roles, compatibility filters, coherent asset-set
+  resolution, and a generated local index for the current catalog size. Date:
+  2026-07-24.
 
 - Decision: V1 reuse pool is the shared catalog only (bundled +
   shared-warehouse provenance). Reusing one child's generated assets for
