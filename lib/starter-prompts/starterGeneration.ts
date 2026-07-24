@@ -2175,6 +2175,22 @@ function buildArcadeCatchAvoidSeed(
   }
 
   if (
+    /^make a sky harvest game where a sun sail catcher gathers cloud pearls and avoids lightning seeds\.?$/.test(
+      normalizedPrompt,
+    )
+  ) {
+    return {
+      promptId: "shared-asset-sky-harvest",
+      catchLabel: "cloud pearls",
+      avoidLabel: "lightning seeds",
+      playerRoleLabel: "sun sail catcher",
+      themeLabel: "sky harvest",
+      objectiveLabel:
+        "A sun sail catcher gathers cloud pearls and avoids lightning seeds.",
+    };
+  }
+
+  if (
     /^make a game where i move a basket to catch eggs but not rocks\.?$/.test(
       normalizedPrompt,
     )

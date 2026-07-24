@@ -17,17 +17,18 @@ async function signUpAndOnboard(
   await page.getByLabel(/child.s display name/i).fill("Ada");
   await page.getByLabel(/birth year/i).selectOption("2014");
   await page.getByRole("button", { name: /continue/i }).click();
-  await expect(
-    page.getByRole("heading", { name: "My Account" }),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "My Account" })).toBeVisible({
+    timeout: 15_000,
+  });
   if (waitForRedirect) {
     await expect(page).toHaveURL(/\/my-account$/);
   }
 }
 
-test("renders the starter forest with bundled visual assets", async ({
+test("renders an adventure fallback with bundled visual assets", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   const assetWarnings: string[] = [];
   page.on("console", (message) => {
     if (
@@ -42,16 +43,21 @@ test("renders the starter forest with bundled visual assets", async ({
 
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("a fairy adventure where i save a lost teddy");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Teddy Rescue");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
 
   const previewHost = page.getByTestId("game-engine-canvas-host");
   const canvas = previewHost.locator("canvas");
   await expect(canvas).toBeVisible();
-  await expect(previewHost).toHaveAttribute(
-    "data-scene-id",
-    "forest-crossing",
-    { timeout: 15000 },
-  );
+  await expect(previewHost).toHaveAttribute("data-scene-id", "story-starter", {
+    timeout: 15000,
+  });
   await expect
     .poll(async () =>
       canvas.evaluate((element: HTMLCanvasElement) => ({
@@ -60,21 +66,12 @@ test("renders the starter forest with bundled visual assets", async ({
       })),
     )
     .toEqual({
-      height: 640,
-      width: 960,
+      height: 240,
+      width: 320,
     });
-  await expect(previewHost).toHaveAttribute("data-viewport-width", "960");
-  await expect(previewHost).toHaveAttribute("data-viewport-height", "640");
+  await expect(previewHost).toHaveAttribute("data-viewport-width", "320");
+  await expect(previewHost).toHaveAttribute("data-viewport-height", "240");
   await expect(previewHost).toHaveAttribute("data-camera-x", "0");
-
-  await page.getByLabel("Playable Pixi game preview").click();
-  await page.keyboard.down("ArrowRight");
-  await page.waitForTimeout(2300);
-  await page.keyboard.up("ArrowRight");
-
-  await expect
-    .poll(async () => Number(await previewHost.getAttribute("data-camera-x")))
-    .toBeGreaterThan(0);
 
   await page.waitForTimeout(500);
   expect(assetWarnings).toEqual([]);

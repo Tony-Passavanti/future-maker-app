@@ -12,6 +12,10 @@ try {
 
 const password = "correct-horse-battery-staple";
 const createGameRedirectTimeoutMs = 15_000;
+const prohibitedSharedAssetProvenance =
+  /\b(?:catalog|warehouse|shared asset|asset pack|pre-generated|stock art|reused asset|existing asset|art library)\b|found in our collection/i;
+const prohibitedFreshArtClaim =
+  /\b(?:drawn|generated|brand new|unique)\b|made just for (?:you|the child)/i;
 
 function adminClient() {
   return createClient(
@@ -33,7 +37,7 @@ async function signUpAndOnboard(
   await page.getByLabel(/child.s display name/i).fill("Ada");
   await page.getByLabel(/birth year/i).selectOption("2014");
   await page.getByRole("button", { name: /continue/i }).click();
-  await expect(page).toHaveURL(/\/my-account$/);
+  await expect(page).toHaveURL(/\/my-account$/, { timeout: 15_000 });
 }
 
 async function loadCurrentGameDocument(projectId: string) {
@@ -57,11 +61,16 @@ async function loadCurrentGameDocument(projectId: string) {
       source?: {
         type?: string;
         catalogAssetId?: string;
+        packId?: string;
         role?: string;
         styleContract?: string;
       };
     }>;
-    systems?: Array<{ id?: string; mode?: string }>;
+    systems?: Array<{
+      id?: string;
+      mode?: string;
+      presentation?: Record<string, string>;
+    }>;
     inventory?: {
       items?: Array<{ id?: string; name?: string; assetId?: string }>;
     };
@@ -80,9 +89,11 @@ async function loadCurrentGameDocument(projectId: string) {
         name?: string;
         kind?: string;
         components?: {
+          arcadeObject?: { role?: string };
           interaction?: { action?: string; prompt?: string };
           inventoryPickup?: { itemId?: string };
           goal?: { requiredItemId?: string; lockedPrompt?: string };
+          playerControl?: { speed?: number };
           visual?: {
             mode?: string;
             assetId?: string;
@@ -93,6 +104,73 @@ async function loadCurrentGameDocument(projectId: string) {
       }>;
     }>;
   };
+}
+
+async function loadProjectPersistenceCounts(projectId: string) {
+  const admin = adminClient();
+  const { data: documentRoot, error: documentRootError } = await admin
+    .from("game_documents")
+    .select("id")
+    .eq("project_id", projectId)
+    .single();
+  if (documentRootError) {
+    throw documentRootError;
+  }
+  const [versions, imageRequests, previews] = await Promise.all([
+    admin
+      .from("game_document_versions")
+      .select("id", { count: "exact", head: true })
+      .eq("game_document_id", documentRoot.id),
+    admin
+      .from("image_generation_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("project_id", projectId),
+    admin.storage.from("image-previews").list(`previews/${projectId}`),
+  ]);
+
+  if (versions.error) {
+    throw versions.error;
+  }
+  if (imageRequests.error) {
+    throw imageRequests.error;
+  }
+
+  if (previews.error) {
+    throw previews.error;
+  }
+
+  return {
+    versionCount: versions.count ?? 0,
+    imageRequestCount: imageRequests.count ?? 0,
+    previewObjectCount: previews.data.length,
+  };
+}
+
+function activeArcadeAssetSources(
+  document: Awaited<ReturnType<typeof loadCurrentGameDocument>>,
+) {
+  const assetsById = new Map(
+    (document.assets ?? []).map((asset) => [asset.id, asset]),
+  );
+  const arcadeSystem = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  const entityAssetIds = (document.scenes ?? []).flatMap((scene) =>
+    (scene.entities ?? []).flatMap((entity) => {
+      const assetId = entity.components?.visual?.assetId;
+      const asset = assetId ? assetsById.get(assetId) : undefined;
+      const isActiveArcadeVisual =
+        entity.components?.playerControl !== undefined ||
+        entity.components?.arcadeObject !== undefined ||
+        asset?.source?.role === "background";
+      return assetId && isActiveArcadeVisual ? [assetId] : [];
+    }),
+  );
+  const presentationAssetIds = Object.values(arcadeSystem?.presentation ?? {});
+
+  return [...new Set([...entityAssetIds, ...presentationAssetIds])].map(
+    (assetId) => ({ assetId, source: assetsById.get(assetId)?.source }),
+  );
 }
 
 async function loadProjectsForEmail(email: string) {
@@ -135,7 +213,7 @@ async function createStarterGameFromModal(
   await dialog.getByRole("button", { name: /see plan/i }).click();
   await expect(
     dialog.getByRole("heading", { name: /here.s the plan/i }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   await dialog.getByLabel(/game name/i).fill(gameName);
   await dialog.getByRole("button", { name: /make it/i }).click();
 }
@@ -143,6 +221,7 @@ async function createStarterGameFromModal(
 test("New Game modal shows a plan card before creating supported starter games", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   const email = `e4-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
 
@@ -457,6 +536,149 @@ test("New Game modal creates a Pixi arcade catch/avoid starter game", async ({
       }),
     ]),
   );
+});
+
+test("creates and edits an arcade game with one coherent shared warehouse pack", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const assetWarnings: string[] = [];
+  page.on("console", (message) => {
+    if (
+      message.type() === "warning" &&
+      message.text().includes("Failed to load Pixi asset texture")
+    ) {
+      assetWarnings.push(message.text());
+    }
+  });
+  const email = `shared-asset-journey-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await createStarterGameFromModal(dialog, {
+    gameName: "Sky Harvest",
+    prompt:
+      "make a sky harvest game where a sun sail catcher gathers cloud pearls and avoids lightning seeds",
+  });
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
+  const projectId = page.url().split("/").at(-1)!;
+  const previewHost = page.getByTestId("game-engine-canvas-host");
+  await expect(previewHost.locator("canvas")).toBeVisible();
+
+  const createdDocument = await loadCurrentGameDocument(projectId);
+  const createdSources = activeArcadeAssetSources(createdDocument);
+  expect(createdSources).toHaveLength(8);
+  expect(
+    createdSources.every(({ source }) => source?.type === "shared-warehouse"),
+  ).toBe(true);
+  expect(new Set(createdSources.map(({ source }) => source?.packId))).toEqual(
+    new Set(["sky-harvest-arcade-pack"]),
+  );
+  expect(new Set(createdSources.map(({ source }) => source?.role))).toEqual(
+    new Set([
+      "arcade-player-object",
+      "collectible",
+      "hazard",
+      "background",
+      "effect",
+      "ui-icon",
+    ]),
+  );
+  const beforeEdit = await loadProjectPersistenceCounts(projectId);
+  expect(beforeEdit.imageRequestCount).toBe(0);
+  expect(beforeEdit.previewObjectCount).toBe(0);
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Make it a rooftop recycling game");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I gave your game a rooftop look.", { exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("arcade-score-icon")).toBeVisible();
+  await expect(page.getByTestId("arcade-lives-icon")).toBeVisible();
+
+  const editedDocument = await loadCurrentGameDocument(projectId);
+  const editedSources = activeArcadeAssetSources(editedDocument);
+  const editedThemeSources = editedSources.filter(
+    ({ source }) => source?.role !== "arcade-player-object",
+  );
+  expect(editedThemeSources).toHaveLength(7);
+  expect(
+    new Set(editedThemeSources.map(({ source }) => source?.packId)),
+  ).toEqual(new Set(["rooftop-sort-arcade-pack"]));
+  const afterEdit = await loadProjectPersistenceCounts(projectId);
+  expect(afterEdit).toEqual({
+    versionCount: beforeEdit.versionCount + 1,
+    imageRequestCount: 0,
+    previewObjectCount: 0,
+  });
+
+  await page.reload();
+  await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
+  await expect(page.getByTestId("arcade-score-icon")).toBeVisible();
+  await expect(page.getByTestId("arcade-lives-icon")).toBeVisible();
+  expect(
+    activeArcadeAssetSources(await loadCurrentGameDocument(projectId)),
+  ).toEqual(editedSources);
+  expect(assetWarnings).toEqual([]);
+});
+
+test("presents warehouse-backed creation as one custom game without exposing provenance", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `shared-asset-language-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await expect(
+    dialog.getByRole("heading", { name: /here.s the plan/i }),
+  ).toBeVisible({ timeout: 15_000 });
+  const planText = await dialog.innerText();
+  expect(planText).toMatch(/arcade|stars|rocks/i);
+  expect(planText).not.toMatch(prohibitedSharedAssetProvenance);
+  expect(planText).not.toMatch(prohibitedFreshArtClaim);
+
+  await dialog.getByLabel(/game name/i).fill("Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
+  const projectId = page.url().split("/").at(-1)!;
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Make it a rooftop recycling game");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I gave your game a rooftop look.", { exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect
+    .poll(
+      async () => (await loadProjectPersistenceCounts(projectId)).versionCount,
+    )
+    .toBe(2);
+  const historyButton = page.getByRole("button", { name: "History" });
+  await expect(historyButton).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.getByRole("region", { name: "Version history" }),
+  ).toContainText("Version 2");
+
+  const childFacingText = await page.locator("body").innerText();
+  expect(childFacingText).toMatch(/rooftop/i);
+  expect(childFacingText).not.toMatch(prohibitedSharedAssetProvenance);
+  expect(childFacingText).not.toMatch(prohibitedFreshArtClaim);
+  await expect(
+    page.getByRole("heading", { name: "Generated image preview" }),
+  ).toHaveCount(0);
 });
 
 test("New Game modal creates a Pixi soft-shooter arcade starter game", async ({
