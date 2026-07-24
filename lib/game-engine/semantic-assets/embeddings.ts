@@ -11,7 +11,8 @@ export type SemanticSlotDescription = {
   visualQualifiers: readonly string[];
 };
 
-const SEMANTIC_SLOT_TEXT_LIMIT = 80;
+const SEMANTIC_SLOT_DESCRIPTION_LIMIT = 160;
+const SEMANTIC_SLOT_LIST_TEXT_LIMIT = 80;
 const SEMANTIC_SLOT_LIST_LIMIT = 8;
 
 export const loadSemanticAssetIndex = (
@@ -128,19 +129,21 @@ export const embedSemanticSlotDescription = async (
 };
 
 const isSemanticSlotDescription = (value: SemanticSlotDescription): boolean =>
-  isBoundedSemanticText(value.description) &&
+  isBoundedSemanticText(value.description, SEMANTIC_SLOT_DESCRIPTION_LIMIT) &&
   isBoundedSemanticList(value.synonyms) &&
   isBoundedSemanticList(value.visualQualifiers);
 
 const isBoundedSemanticList = (value: readonly string[]): boolean =>
   Array.isArray(value) &&
   value.length <= SEMANTIC_SLOT_LIST_LIMIT &&
-  value.every(isBoundedSemanticText);
+  value.every((entry) =>
+    isBoundedSemanticText(entry, SEMANTIC_SLOT_LIST_TEXT_LIMIT),
+  );
 
-const isBoundedSemanticText = (value: string): boolean =>
+const isBoundedSemanticText = (value: string, maxLength: number): boolean =>
   typeof value === "string" &&
   value.trim().length > 0 &&
-  value.length <= SEMANTIC_SLOT_TEXT_LIMIT &&
+  value.length <= maxLength &&
   !/[\u0000-\u001f\u007f]/.test(value) &&
   !/(?:https?:\/\/|www\.|\b[a-z][a-z0-9+.-]*:\/\/)/i.test(value);
 

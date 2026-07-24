@@ -258,7 +258,7 @@ describe("embedding clients", () => {
     await expect(
       embedSemanticSlotDescription(
         {
-          description: "x".repeat(257),
+          description: "x".repeat(161),
           synonyms: [],
           visualQualifiers: [],
         },
@@ -271,5 +271,26 @@ describe("embedding clients", () => {
       ),
     ).rejects.toThrowError("Semantic slot description is invalid.");
     expect(embed).not.toHaveBeenCalled();
+  });
+
+  it("accepts a slot description at the validated 160-character boundary", async () => {
+    const embed = vi.fn(async () => [0.1, 0.2, 0.3]);
+
+    await expect(
+      embedSemanticSlotDescription(
+        {
+          description: "x".repeat(160),
+          synonyms: [],
+          visualQualifiers: [],
+        },
+        {
+          model: "fake",
+          dimensions: 3,
+          embed,
+          embedMany: vi.fn(async () => [[0.1, 0.2, 0.3]]),
+        },
+      ),
+    ).resolves.toEqual([0.1, 0.2, 0.3]);
+    expect(embed).toHaveBeenCalledTimes(1);
   });
 });

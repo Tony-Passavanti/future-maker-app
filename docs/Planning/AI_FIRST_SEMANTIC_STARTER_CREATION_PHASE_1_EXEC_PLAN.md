@@ -226,6 +226,14 @@ S6-S9 and may not begin before that acceptance.
       Nineteen focused tests plus the 79-file/871-test full suite, lint, and
       typecheck pass. Follow-up local review returned no findings before the
       local unpublished commit was amended.
+- [x] (2026-07-24) S3 GitHub review on PR #258 found the runtime embedder used
+      the 80-character synonym/qualifier bound for the main description even
+      though S1 validates descriptions through 160 characters. Genuine red
+      boundary regressions now prove 160 is accepted and 161 is rejected, with
+      list text remaining capped at 80. Twenty focused tests, the 79-file/
+      872-test full suite, lint, and typecheck pass. Fresh local and GitHub
+      review remain before merge. The mandatory local follow-up review returned
+      no findings.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
