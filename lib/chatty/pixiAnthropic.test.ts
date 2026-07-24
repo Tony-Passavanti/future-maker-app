@@ -997,6 +997,37 @@ describe("pixiAnthropicChattyModelClient", () => {
     });
   });
 
+  it("rejects false fresh-art claims in text-only replies", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              content: [
+                {
+                  type: "text",
+                  text: "I generated a unique image just for you.",
+                },
+              ],
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Use dragons for the good objects.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
   it("returns bounded operations for the server action to validate", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubGlobal(

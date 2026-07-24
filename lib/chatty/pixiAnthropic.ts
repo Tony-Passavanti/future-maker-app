@@ -47,6 +47,10 @@ const CHILD_PROVENANCE_GLOBAL_PATTERN =
   /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/gi;
 const CHILD_FALSE_FRESH_ORIGIN_GLOBAL_PATTERN =
   /\b(?:brand[-\s]+new\s+art|unique\s+image|made\s+just\s+for\s+you|i\s+(?:draw|drew|drawn|drawing|generate|generated|generating)|fresh(?:ly)?|new(?:ly)?|unique|exclusive|draw|drew|drawn|drawing|generate|generated|generating|made\s+just)\b/gi;
+const CHILD_FALSE_FRESH_ORIGIN_PATTERN = new RegExp(
+  CHILD_FALSE_FRESH_ORIGIN_GLOBAL_PATTERN.source,
+  "i",
+);
 
 export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
   type: "object",
@@ -898,7 +902,10 @@ const safeSharedVisualLabel = (terms: string[]): string =>
     .trim() || "different design";
 
 const sanitizeChildFacingReply = (reply: string, fallback: string): string =>
-  CHILD_PROVENANCE_PATTERN.test(reply) ? fallback : reply;
+  CHILD_PROVENANCE_PATTERN.test(reply) ||
+  CHILD_FALSE_FRESH_ORIGIN_PATTERN.test(reply)
+    ? fallback
+    : reply;
 
 const isSharedVisualOperation = (
   operation: DomainOperation,

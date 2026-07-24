@@ -167,6 +167,21 @@ not hide legally required attribution.
       mode, and the two S7 acceptance scenarios pass together against the same
       local persistence stack. Independent local re-review and GitHub review
       completed with no remaining findings.
+- [x] (2026-07-24 02:02Z) Reconciled concurrent asset-factory batch 004 from
+      `main`. Its 96 accepted entries now join batches 001-003 in the canonical
+      validated projection, bringing the runtime catalog to 160 entries without
+      weakening internal-prototype licensing or missing-provenance checks. The
+      generator, coverage report, batch-004, catalog, and selector integration
+      gate passes 49 tests.
+- [x] (2026-07-24 02:07Z) Completed post-merge local validation. The expanded
+      shared-asset gate passes 15 files / 395 tests, the complete local-Supabase
+      suite passes 72 files / 806 tests, both S7 persistence-backed Playwright
+      scenarios pass, and lint, typecheck, projection freshness, coverage
+      freshness, and diff checks pass.
+- [x] (2026-07-24 02:34Z) Addressed final integration PR #254's first review
+      finding with a red unit regression: text-only Anthropic replies now reject
+      false newly-drawn or generated-art claims through the same child-facing
+      sanitizer used by operation replies. The focused file passes all 75 tests.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.
