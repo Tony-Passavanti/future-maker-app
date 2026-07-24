@@ -351,6 +351,17 @@ S6-S9 and may not begin before that acceptance.
       directions. Focused coverage passes 23 tests; full verification passes
       80 files / 895 tests with two workers, lint, and typecheck. Fresh local
       review returned no findings; follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found unconditional dropped-`e`
+      derivation made bakery `icing` an exact lexical match for unrelated
+      `ice`. The first failing regression removed that form, then local review
+      caught the valid contextual `garden gliding`/`garden glide` case. A second
+      failing regression led dropped-`e` `-ing` matches to contribute only weak
+      evidence: insufficient alone, but usable when another meaningful token
+      agrees. Focused coverage passes 25 tests. The first full run had an
+      unrelated upstream child-insert failure in `actions.test.ts`; its focused
+      retry passed, followed by a clean 80-file / 897-test run with two workers.
+      Lint and typecheck pass; fresh local review returned no findings.
+      Follow-up GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

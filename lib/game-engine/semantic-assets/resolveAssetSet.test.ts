@@ -313,6 +313,35 @@ describe("resolveSemanticAssetSet", () => {
     });
   });
 
+  it("does not derive an unrelated dropped-e verb from every ing word", () => {
+    const ice = entry("aurora-ice-puff", "aurora", "hazard", ["ice"]);
+    const result = resolve({
+      catalog: [ice],
+      intentOverride: { hazard: description("icing") },
+      vectors: new Map([[ice.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.hazard).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
+  it("uses a dropped-e ing form as weak evidence when context agrees", () => {
+    const glide = entry("garden-glide", "garden", "background", [
+      "garden glide",
+    ]);
+    const result = resolve({
+      catalog: [glide],
+      intentOverride: { environment: description("garden gliding") },
+      vectors: new Map([[glide.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.environment.selected?.id).toBe("garden-glide");
+  });
+
   it("chooses a coherent pack when mixed candidates are only slightly stronger individually", () => {
     const catalog = [
       entry("snow-bg", "snow-pack", "background", ["snowy summit trail"]),

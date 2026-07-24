@@ -79,7 +79,7 @@ const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
 };
 
 const PACK_COHERENCE_BONUS = 0.02;
-const REVERSE_CATALOG_PLURAL_WEIGHT = 0.58;
+const WEAK_MORPHOLOGY_WEIGHT = 0.58;
 const NON_PLURAL_S_TOKENS = new Set(["news"]);
 const ROLE_BOILERPLATE_TOKENS = new Set([
   "asset",
@@ -517,10 +517,18 @@ function isRoleBoilerplateToken(token: string): boolean {
 function wordSimilarity(requested: string, catalog: string): number {
   if (requested === catalog) return 1;
   if (morphologicalForms(requested).has(catalog)) return 1;
+  if (droppedETerminalForm(requested) === catalog) {
+    return WEAK_MORPHOLOGY_WEIGHT;
+  }
   if (catalogNounForms(catalog).has(requested)) {
-    return REVERSE_CATALOG_PLURAL_WEIGHT;
+    return WEAK_MORPHOLOGY_WEIGHT;
   }
   return 0;
+}
+
+function droppedETerminalForm(value: string): string | null {
+  if (value.length <= 4 || !value.endsWith("ing")) return null;
+  return `${value.slice(0, -3)}e`;
 }
 
 function morphologicalForms(value: string): Set<string> {
@@ -532,7 +540,6 @@ function morphologicalForms(value: string): Set<string> {
   if (value.length > 4 && value.endsWith("ing")) {
     const base = value.slice(0, -3);
     forms.add(base);
-    forms.add(`${base}e`);
     if (base.at(-1) === base.at(-2)) forms.add(base.slice(0, -1));
   }
   return forms;
