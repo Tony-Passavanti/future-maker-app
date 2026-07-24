@@ -80,6 +80,20 @@ S6-S9 and may not begin before that acceptance.
       schemes are now rejected even with post-colon whitespace, and all 15
       focused tests plus the 75-file/841-test full suite, lint, and typecheck
       passed. Follow-up review remains.
+- [x] (2026-07-24) S1 PR #256's next review found `Object.keys` still
+      materialized every unknown key before the diagnostic loop stopped. A
+      genuine red Proxy regression proved descriptor inspection continued past
+      the cap; validation now iterates own enumerable keys and exits after eight
+      unknown fields without allocating a key array. Sixteen focused tests plus
+      the 75-file/842-test full suite, lint, and typecheck passed. One initial
+      full run hit an unrelated transient Supabase seed response; the focused
+      test and full rerun passed. Follow-up review remains.
+- [x] (2026-07-24) Local review found inherited enumerable keys could still be
+      traversed without bound because only own unknown fields advanced the cap.
+      A genuine red custom-prototype Proxy regression captured the traversal;
+      total candidate inspection now stops at the schema key count plus eight.
+      Seventeen focused tests plus the 75-file/843-test full suite, lint, and
+      typecheck passed. Follow-up review remains.
 - [x] (2026-07-24) Local re-review found host matching lacked a right token
       boundary and could reject valid hosts as prefixes of longer identifier or
       version text. Genuine red suffix regressions were captured, named and IP
@@ -240,6 +254,12 @@ spec with the fake providers enabled. S5 owns the working-features update.
 - Host matching needs a right boundary as well as a left boundary; otherwise a
   valid host prefix inside a longer underscore, hyphen, or dotted token becomes
   a false resource reference.
+- Capping unknown-field diagnostics is insufficient if the validator first
+  materializes every key. Bounded own-key iteration must stop inspection at the
+  same cap to bound both diagnostics and enumeration work.
+- Own-key filtering alone does not bound a polluted/custom prototype. Count all
+  enumerated candidates against a limit derived from the finite schema plus the
+  eight permitted diagnostics, including inherited candidates that are skipped.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.

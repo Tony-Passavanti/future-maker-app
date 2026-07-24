@@ -544,7 +544,16 @@ function validateUnknownKeys(
   issues: SemanticStarterIntentValidationIssue[],
 ): void {
   let unknownFieldCount = 0;
-  for (const key of Object.keys(value)) {
+  let inspectedKeyCount = 0;
+  const keyInspectionLimit = allowedKeys.size + UNKNOWN_FIELD_DIAGNOSTIC_LIMIT;
+  for (const key in value) {
+    inspectedKeyCount += 1;
+    if (inspectedKeyCount > keyInspectionLimit) {
+      return;
+    }
+    if (!Object.hasOwn(value, key)) {
+      continue;
+    }
     if (!allowedKeys.has(key)) {
       addIssue(issues, {
         code: "unknown-field",

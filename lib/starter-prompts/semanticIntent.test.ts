@@ -327,6 +327,59 @@ describe("semantic starter intent contract", () => {
     }
   });
 
+  it("stops inspecting unknown property descriptors at the diagnostic cap", () => {
+    let unknownDescriptorReads = 0;
+    const intent = {
+      ...VALID_DODGE_COLLECT_INTENT,
+      ...Object.fromEntries(
+        Array.from({ length: 100 }, (_, index) => [
+          `unexpected${index}`,
+          true,
+        ]),
+      ),
+    };
+    const untrustedIntent = new Proxy(intent, {
+      getOwnPropertyDescriptor(target, property) {
+        if (String(property).startsWith("unexpected")) {
+          unknownDescriptorReads += 1;
+          if (unknownDescriptorReads > 16) {
+            throw new Error("validated beyond the unknown-field cap");
+          }
+        }
+        return Reflect.getOwnPropertyDescriptor(target, property);
+      },
+    });
+
+    expect(() => validateSemanticStarterIntent(untrustedIntent)).not.toThrow();
+    expect(unknownDescriptorReads).toBeLessThanOrEqual(16);
+  });
+
+  it("bounds inspection of inherited enumerable provider fields", () => {
+    let inheritedDescriptorReads = 0;
+    const prototypeTarget = Object.fromEntries(
+      Array.from({ length: 100 }, (_, index) => [
+        `inherited${index}`,
+        true,
+      ]),
+    );
+    const untrustedPrototype = new Proxy(prototypeTarget, {
+      getOwnPropertyDescriptor(target, property) {
+        inheritedDescriptorReads += 1;
+        if (inheritedDescriptorReads > 20) {
+          throw new Error("validated beyond the total key-inspection cap");
+        }
+        return Reflect.getOwnPropertyDescriptor(target, property);
+      },
+    });
+    const untrustedIntent = Object.assign(
+      Object.create(untrustedPrototype) as Record<string, unknown>,
+      VALID_DODGE_COLLECT_INTENT,
+    );
+
+    expect(() => validateSemanticStarterIntent(untrustedIntent)).not.toThrow();
+    expect(inheritedDescriptorReads).toBeLessThanOrEqual(20);
+  });
+
   it("rejects blank, oversized, and oversized-list slot content", () => {
     expectIssue(
       {
