@@ -39,6 +39,14 @@ describe("starter prompt deterministic generation", () => {
     expect(outcome.document.title).toBe("Teddy Rescue");
     expect(outcome.document.metadata.template).toBe("pixi-top-down-adventure");
     expect(JSON.stringify(outcome.document)).not.toContain(prompt);
+    const teddyEntityById = new Map(
+      outcome.document.scenes[0]?.entities.map((entity) => [entity.id, entity]),
+    );
+    expect(outcome.document.inventory.items[0]?.assetId).toBe("gem-01");
+    expect(teddyEntityById.get("quest-item")?.components.visual).toEqual(
+      expect.objectContaining({ mode: "asset", assetId: "gem-01" }),
+    );
+    expect(teddyEntityById.get("story-goal")?.components.visual).toBeUndefined();
 
     const normalized = normalizeGameDocument(outcome.document);
     expect(normalized.ok).toBe(true);
@@ -277,6 +285,43 @@ describe("starter prompt deterministic generation", () => {
     );
     expect(entityById.get("story-goal")?.components.visual).toEqual(
       expect.objectContaining({ mode: "asset", assetId: "moon-gate-01" }),
+    );
+  });
+
+  it("matches common plural forms for requested adventure assets", () => {
+    const baseline = buildStarterPromptCreationOutcome({
+      gameName: "Moon Fox Friends",
+      prompt: "a fairy adventure where i save a lost teddy",
+      ageBand: "8-10",
+    });
+    expect(baseline.kind).toBe("create");
+    if (baseline.kind !== "create") {
+      throw new Error("Expected a valid adventure plan fixture.");
+    }
+    const plan: StarterPromptPlan = {
+      ...baseline.plan,
+      promptId: "moon-foxes-adventure-plan",
+      intentFrame: {
+        ...baseline.plan.intentFrame,
+        theme: "moon garden",
+        environment: "lunar garden",
+        requestedAssets: ["lunar foxes"],
+      },
+    };
+
+    const document = buildStarterDocumentFromPlan({
+      gameName: "Moon Fox Friends",
+      plan,
+    });
+    const helper = document?.scenes[0]?.entities.find(
+      (entity) => entity.id === "helper-npc",
+    );
+
+    expect(helper?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "lunar-fox-companion-01",
+      }),
     );
   });
 
@@ -520,7 +565,7 @@ describe("starter prompt deterministic generation", () => {
       expect.objectContaining({
         id: "quest-key",
         name: "Silver Key",
-        assetId: "star-seed-01",
+        assetId: "gem-01",
       }),
     );
 
@@ -570,8 +615,6 @@ describe("starter prompt deterministic generation", () => {
         .filter((asset) => asset.source?.type === "shared-warehouse")
         .map((asset) => asset.source?.packId),
     ).toEqual([
-      "moon-garden-adventure-pack",
-      "moon-garden-adventure-pack",
       "moon-garden-adventure-pack",
     ]);
 

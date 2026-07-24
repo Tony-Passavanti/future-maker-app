@@ -148,11 +148,12 @@ not hide legally required attribution.
 - [x] (2026-07-24 00:07Z) Implemented S6 locally. Supported top-down adventure
   and key-door documents now bind coherent compatible player, stationary NPC,
   quest item, and goal-prop art while preserving their existing gameplay
-  entities, collision bounds, and rules. Two local-review P2 findings about
-  mixed supporting packs and inherited collision dimensions were fixed with
-  red regressions. The focused 149-test gate, port-3004 Playwright path, lint,
-  typecheck, and diff checks pass; final independent re-review has no findings,
-  and the slice PR remains pending.
+  entities, collision bounds, and rules. Local-review P2 findings about mixed
+  supporting packs, inherited collision dimensions, and plural matching plus a
+  GitHub P2 about unmatched requested objects were fixed with red regressions.
+  The focused 150-test gate, port-3004 Playwright path, lint, typecheck, and
+  diff checks pass; final independent re-review has no findings, and the slice
+  PR remains pending.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.
@@ -528,9 +529,9 @@ Focused S5 verification passes 374 unit/component tests and the port-3003
 Playwright HUD path. Its full local suite reaches 47 passing files and 693
 passing tests; 20 Supabase-dependent suites cannot start without the local
 `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` configuration. The
-S6 focused starter/document/render/catalog/selector gate passes 149 tests plus
+S6 focused starter/document/render/catalog/selector gate passes 150 tests plus
 the port-3004 adventure Playwright path, lint, and typecheck. Its full local
-suite reaches 47 passing files and 696 passing tests, with the same 20 missing
+suite reaches 47 passing files and 697 passing tests, with the same 20 missing
 local Supabase environment suite starts. The public/commercial licensing state
 is unchanged: every selected factory asset remains restricted to
 internal-prototype eligibility pending explicit rights approval. S7 combined

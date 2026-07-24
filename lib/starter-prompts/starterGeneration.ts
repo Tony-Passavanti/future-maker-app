@@ -3502,12 +3502,27 @@ function applySharedAdventureStarterAssets({
     const entry = selection.selectedBySlot[slotId];
     return entry?.packId === effectivePackId ? entry : undefined;
   };
-  const npcEntry = selectedInEffectivePack("npc");
-  const collectibleEntry = selectedInEffectivePack("collectible");
-  const propEntry = selectedInEffectivePack("prop");
+  const matchesRequestedAsset = (
+    entry: SharedAssetCatalogEntry | undefined,
+  ) =>
+    entry &&
+    catalogEntryMatchesAdventureIntent(
+      entry,
+      plan.intentFrame.requestedAssets,
+    )
+      ? entry
+      : undefined;
+  const npcEntry = matchesRequestedAsset(selectedInEffectivePack("npc"));
+  const collectibleEntry = matchesRequestedAsset(
+    selectedInEffectivePack("collectible"),
+  );
+  const propEntry = matchesRequestedAsset(selectedInEffectivePack("prop"));
   const playerEntry =
     selectedPlayer &&
     selectedPlayer.packId === effectivePackId &&
+    catalogEntryMatchesAdventureIntent(selectedPlayer, [
+      plan.intentFrame.playerRole,
+    ]) &&
     isCompatibleTopDownAdventurePlayer(selectedPlayer)
       ? selectedPlayer
       : undefined;
@@ -3567,6 +3582,74 @@ function applySharedAdventureStarterAssets({
         referencedAssetIds.has(asset.id),
     ),
   };
+}
+
+const GENERIC_ADVENTURE_ASSET_INTENT_TOKENS = new Set([
+  "a",
+  "an",
+  "and",
+  "for",
+  "game",
+  "gold",
+  "golden",
+  "hidden",
+  "lost",
+  "magic",
+  "of",
+  "silver",
+  "small",
+  "the",
+  "three",
+  "tiny",
+  "to",
+  "with",
+]);
+
+function catalogEntryMatchesAdventureIntent(
+  entry: SharedAssetCatalogEntry,
+  intentTerms: string[],
+): boolean {
+  const candidateTokens = new Set(
+    [entry.id, ...entry.tags, ...entry.aliases].flatMap(
+      adventureAssetIntentTokens,
+    ),
+  );
+
+  return intentTerms.some((term) => {
+    const requestedTokens = adventureAssetIntentTokens(term);
+    return (
+      requestedTokens.length > 0 &&
+      requestedTokens.every((token) => candidateTokens.has(token))
+    );
+  });
+}
+
+function adventureAssetIntentTokens(value: string): string[] {
+  return normalizePrompt(value)
+    .split(/[^a-z0-9]+/)
+    .map(singularizeAdventureAssetToken)
+    .filter(
+      (token) =>
+        token.length > 0 &&
+        !/^\d+$/.test(token) &&
+        !GENERIC_ADVENTURE_ASSET_INTENT_TOKENS.has(token),
+    );
+}
+
+function singularizeAdventureAssetToken(token: string): string {
+  if (token.length > 4 && token.endsWith("ies")) {
+    return `${token.slice(0, -3)}y`;
+  }
+  if (
+    token.length > 4 &&
+    /(?:ches|shes|sses|xes|zes|oes)$/.test(token)
+  ) {
+    return token.slice(0, -2);
+  }
+  if (token.length > 3 && token.endsWith("s") && !token.endsWith("ss")) {
+    return token.slice(0, -1);
+  }
+  return token;
 }
 
 function isCompatibleTopDownAdventurePlayer(

@@ -95,11 +95,7 @@ test("renders compatible shared art for an adventure starter", async ({
     }
   });
   page.on("response", (response) => {
-    for (const assetId of [
-      "moon-garden-helper-01",
-      "star-seed-01",
-      "moon-gate-01",
-    ]) {
+    for (const assetId of ["moon-gate-01"]) {
       if (response.ok() && response.url().includes(assetId)) {
         loadedAdventureAssets.add(assetId);
       }
@@ -129,11 +125,7 @@ test("renders compatible shared art for an adventure starter", async ({
   );
   await expect
     .poll(() => [...loadedAdventureAssets].sort())
-    .toEqual([
-      "moon-garden-helper-01",
-      "moon-gate-01",
-      "star-seed-01",
-    ]);
+    .toEqual(["moon-gate-01"]);
   expect(assetWarnings).toEqual([]);
 });
 
