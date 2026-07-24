@@ -187,6 +187,21 @@ describe("resolveSemanticAssetSet", () => {
     });
   });
 
+  it("keeps orthogonal vectors with weak generic overlap below confidence", () => {
+    const weakMatch = entry("weak", "plain-pack", "collectible", ["plain blue token"]);
+    const result = resolve({
+      catalog: [weakMatch],
+      intentOverride: { collectible: description("glowing red token") },
+      vectors: new Map([[weakMatch.id, [0, 1]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.collectible).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
   it("normalizes an ies plural to its singular y form", () => {
     const berry = entry("berry", "bakery", "collectible", ["berry"]);
     const result = resolve({
@@ -244,7 +259,7 @@ describe("resolveSemanticAssetSet", () => {
     const vectors = new Map(
       catalog.map((candidate) => [
         candidate.id,
-        candidate.id.startsWith("mixed") ? [1, 0] : [0.9, 0.435889894],
+        candidate.id.startsWith("mixed") ? [1, 0] : [0.98, 0.1989975],
       ]),
     );
 
@@ -411,9 +426,9 @@ describe("resolveSemanticAssetSet", () => {
       catalog.map((candidate) => [
         candidate.id,
         candidate.id === "low-item"
-          ? [0.65, 0.7599342]
+          ? [0.75, 0.6614378]
           : candidate.id === "confident-item"
-            ? [0.55, 0.8351647]
+            ? [0.7, 0.7141428]
             : [1, 0],
       ]),
     );

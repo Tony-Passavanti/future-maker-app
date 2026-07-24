@@ -311,6 +311,14 @@ S6-S9 and may not begin before that acceptance.
       focused retry passed, then the complete suite passed 80 files / 888 tests
       with two workers. Lint and typecheck pass. Latest-push GitHub review
       remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found orthogonal cosine was
+      shifted from zero to `0.5`, allowing weak generic lexical overlap to look
+      confident. A failing orthogonal-vector/one-of-three-token regression led
+      to cosine clamped directly to `[0, 1]` and thresholds recalibrated so a
+      cosine-0.8 synonym remains confident while exact aliases still dominate.
+      Focused coverage passes 17 tests; full verification passes 80 files / 889
+      tests with two workers, lint, and typecheck. Fresh local review returned
+      no findings. Latest-push GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

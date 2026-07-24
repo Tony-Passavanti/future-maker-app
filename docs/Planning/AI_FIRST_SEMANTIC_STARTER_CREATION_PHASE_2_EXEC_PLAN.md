@@ -31,7 +31,7 @@ gate below.
       entry gate below.
 - [x] (2026-07-24) Phase 1 recovery checkpoint: S3 is reviewed and merged as
       `f1cebd6`, providing a server-only, content-addressed 256-entry semantic
-      index. S4's exact server-only hybrid resolver and sixteen-test matrix
+      index. S4's exact server-only hybrid resolver and seventeen-test matrix
       are locally green while PR #259 completes latest-push review. The manual
       entry gate remains unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.

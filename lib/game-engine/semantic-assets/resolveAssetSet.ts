@@ -72,10 +72,10 @@ const SLOT_ROLES: Record<SemanticAssetSlotName, SharedAssetCatalogRole> = {
 };
 
 const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
-  environment: 0.32,
-  player: 0.34,
-  collectible: 0.34,
-  hazard: 0.34,
+  environment: 0.3,
+  player: 0.31,
+  collectible: 0.31,
+  hazard: 0.31,
 };
 
 const PACK_COHERENCE_BONUS = 0.02;
@@ -461,7 +461,7 @@ function normalizedCosine(
   }
   const cosine = dot / Math.sqrt(leftMagnitude * rightMagnitude);
   if (!Number.isFinite(cosine)) return 0;
-  return (Math.max(-1, Math.min(1, cosine)) + 1) / 2;
+  return Math.max(0, Math.min(1, cosine));
 }
 
 function normalize(value: string): string {
