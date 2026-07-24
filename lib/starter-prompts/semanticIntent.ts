@@ -132,7 +132,7 @@ const SUMMARY_LIMIT = 240;
 const GAME_NAME_LIMIT = 80;
 const UNKNOWN_FIELD_DIAGNOSTIC_LIMIT = 8;
 const URL_OR_ASSET_PATH =
-  /\b[a-z][a-z0-9+.-]*:\/\/|data:|\/api\/|\/storage\/|\/game-engine-assets\/|(?:^|\s)(?:\.{0,2}\/)[^\s]+\.(?:gif|jpe?g|png|svg|webp)\b/i;
+  /\b(?:blob|data|file|javascript|mailto):\s*|\b[a-z][a-z0-9+.-]*:[^\s]|\/api\/|\/storage\/|\/game-engine-assets\/|(?:^|\s)(?:\.{0,2}\/)[^\s]+\.(?:gif|jpe?g|png|svg|webp)\b/i;
 const EXPLICIT_CATALOG_REFERENCE =
   /(?:^|\b)(?:asset|catalog|private):|\basset_[a-z0-9_-]+/i;
 const CODE_SHAPED_CONTENT =

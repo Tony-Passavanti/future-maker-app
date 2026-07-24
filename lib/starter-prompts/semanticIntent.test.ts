@@ -248,6 +248,12 @@ describe("semantic starter intent contract", () => {
       "s3://bucket/player.png",
       "ftp://example.com/player.png",
       "file:///tmp/player.png",
+      "javascript:alert(1)",
+      "javascript: alert(1)",
+      "mailto:user@example.com",
+      "mailto: user@example.com",
+      "blob:https://example.com/player-id",
+      "blob: https://example.com/player-id",
     ]) {
       expectIssue(
         {
@@ -261,6 +267,16 @@ describe("semantic starter intent contract", () => {
         "player.description",
       );
     }
+
+    expect(
+      validateSemanticStarterIntent({
+        ...VALID_DODGE_COLLECT_INTENT,
+        theme: {
+          ...VALID_DODGE_COLLECT_INTENT.theme,
+          description: "theme: snowy mountain adventure",
+        },
+      }).ok,
+    ).toBe(true);
   });
 
   it("bounds unknown-field diagnostics from untrusted provider objects", () => {

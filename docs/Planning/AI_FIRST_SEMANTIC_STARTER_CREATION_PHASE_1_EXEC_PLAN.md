@@ -65,6 +65,21 @@ S6-S9 and may not begin before that acceptance.
       references are now forbidden and unknown-field reporting stops after
       eight entries. Fifteen focused tests plus the 75-file/841-test full suite,
       lint, and typecheck passed. Follow-up review remains.
+- [x] (2026-07-24) S1 PR #256's subsequent URL review supplied non-slash
+      schemes (`javascript:`, `mailto:`, and `blob:`) that escaped the generic
+      `scheme://` check. The expanded regression failed, the boundary now
+      rejects a scheme token whose colon is immediately followed by content
+      while preserving ordinary `label: description` prose, and all 15 focused
+      tests plus the 75-file/841-test full suite, lint, and typecheck passed.
+      One initial full-suite run had a transient Supabase insert response in an
+      unrelated rename test; that test and the complete suite passed on rerun.
+      Follow-up review remains.
+- [x] (2026-07-24) Local review of that URL follow-up identified spaced
+      non-slash forms such as `javascript: alert(1)`. The genuine red was
+      captured, known `blob`, `data`, `file`, `javascript`, and `mailto`
+      schemes are now rejected even with post-colon whitespace, and all 15
+      focused tests plus the 75-file/841-test full suite, lint, and typecheck
+      passed. Follow-up review remains.
 - [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
@@ -152,6 +167,14 @@ spec with the fake providers enabled. S5 owns the working-features update.
   `s3`, `ftp`, or `file`. Unknown-field diagnostics are likewise capped at
   eight per object so malformed provider objects cannot create unbounded issue
   output.
+- Generic scheme rejection also needs to cover URI forms without `//`, such as
+  `mailto:`, `blob:`, and `javascript:`. Requiring content immediately after
+  the colon distinguishes those references from ordinary descriptive prose
+  such as `theme: snowy mountain adventure`.
+- Known non-slash schemes may legally or operationally be interpreted after
+  post-colon whitespace. Explicitly rejecting the small dangerous/resource
+  scheme set closes that form without treating every `label: description`
+  phrase as a URL.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.
