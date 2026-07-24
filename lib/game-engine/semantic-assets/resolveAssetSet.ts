@@ -221,10 +221,11 @@ function candidateScoreComponents({
     0,
   );
   const vector = entryVector ? normalizedCosine(queryVector, entryVector) : 0;
-  const packTheme = lexicalSimilarity(themeTerms.join(" "), [
-    normalize(entry.packId),
-    ...aliases,
-  ]);
+  const packThemeCandidates = [normalize(entry.packId), ...aliases];
+  const packTheme = Math.max(
+    ...themeTerms.map((term) => lexicalSimilarity(term, packThemeCandidates)),
+    0,
+  );
   return {
     lexical: roundScore(lexical),
     vector: roundScore(vector),

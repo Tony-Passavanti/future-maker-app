@@ -319,6 +319,13 @@ S6-S9 and may not begin before that acceptance.
       Focused coverage passes 17 tests; full verification passes 80 files / 889
       tests with two workers, lint, and typecheck. Fresh local review returned
       no findings. Latest-push GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found joining theme synonyms
+      diluted exact alternatives. A failing `winter`/`snowy`/`icy` near-tie
+      regression led theme descriptions, synonyms, and visual qualifiers to be
+      scored independently with maximum affinity. Focused coverage passes 18
+      tests; full verification passes 80 files / 890 tests with two workers,
+      lint, and typecheck. Fresh local review returned no findings. Latest-push
+      GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

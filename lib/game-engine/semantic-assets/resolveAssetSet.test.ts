@@ -165,6 +165,28 @@ describe("resolveSemanticAssetSet", () => {
     expect(result.slots.collectible.selected?.id).toBe("exact");
   });
 
+  it("scores theme synonyms as alternatives instead of one diluted phrase", () => {
+    const themed = entry("themed", "snowy", "collectible", ["lantern token"]);
+    const unrelated = entry("unrelated", "plain", "collectible", ["lantern token"]);
+    const result = resolve({
+      catalog: [themed, unrelated],
+      intentOverride: {
+        theme: {
+          description: "winter",
+          synonyms: ["snowy", "icy"],
+          visualQualifiers: [],
+        },
+      },
+      vectors: new Map([
+        [themed.id, [0.9, 0.4358899]],
+        [unrelated.id, [1, 0]],
+      ]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.collectible.selected?.id).toBe("themed");
+  });
+
   it("recovers a synonym through vector similarity without exact vocabulary", () => {
     const semanticMatch = entry("lantern", "pack", "collectible", [
       "portable lamp",
