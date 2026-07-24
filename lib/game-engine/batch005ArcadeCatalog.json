@@ -1,0 +1,3152 @@
+[
+  {
+    "assetId": "aurora-puzzle-plaza",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/aurora-puzzle-plaza.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "aurora",
+      "puzzle",
+      "plaza"
+    ],
+    "aliases": [
+      "aurora puzzle plaza",
+      "aurora",
+      "puzzle",
+      "plaza"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "coral-circuit-carnival",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/coral-circuit-carnival.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "coral",
+      "circuit",
+      "carnival"
+    ],
+    "aliases": [
+      "coral circuit carnival",
+      "coral",
+      "circuit",
+      "carnival"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "cloud-kite-arcade",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/cloud-kite-arcade.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "cloud",
+      "kite",
+      "sky"
+    ],
+    "aliases": [
+      "cloud kite arcade",
+      "cloud",
+      "kite",
+      "sky"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "crystal-pinball-grotto",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/crystal-pinball-grotto.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "crystal",
+      "grotto",
+      "pinball"
+    ],
+    "aliases": [
+      "crystal pinball grotto",
+      "crystal",
+      "grotto",
+      "pinball"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "dino-dance-floor",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/dino-dance-floor.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "dino",
+      "dance",
+      "fossil"
+    ],
+    "aliases": [
+      "dino dance floor",
+      "dino",
+      "dance",
+      "fossil"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "garden-galaxy-boardwalk",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/garden-galaxy-boardwalk.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "garden",
+      "galaxy",
+      "boardwalk"
+    ],
+    "aliases": [
+      "garden galaxy boardwalk",
+      "garden",
+      "galaxy",
+      "boardwalk"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "jungle-joystick-jamboree",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/jungle-joystick-jamboree.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "jungle",
+      "joystick",
+      "leaf"
+    ],
+    "aliases": [
+      "jungle joystick jamboree",
+      "jungle",
+      "joystick",
+      "leaf"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "lantern-lagoon-lanes",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/lantern-lagoon-lanes.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "lantern",
+      "lagoon",
+      "water"
+    ],
+    "aliases": [
+      "lantern lagoon lanes",
+      "lantern",
+      "lagoon",
+      "water"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "marshmallow-meteor-mixup",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/marshmallow-meteor-mixup.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "marshmallow",
+      "meteor",
+      "space"
+    ],
+    "aliases": [
+      "marshmallow meteor mixup",
+      "marshmallow",
+      "meteor",
+      "space"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "rainbow-reactor-room",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/rainbow-reactor-room.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "rainbow",
+      "reactor",
+      "energy"
+    ],
+    "aliases": [
+      "rainbow reactor room",
+      "rainbow",
+      "reactor",
+      "energy"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "starlight-skate-safari",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/starlight-skate-safari.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "starlight",
+      "skate",
+      "arena"
+    ],
+    "aliases": [
+      "starlight skate safari",
+      "starlight",
+      "skate",
+      "arena"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "treasure-tunnel-theater",
+    "packId": "neon-nature-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/treasure-tunnel-theater.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "treasure",
+      "tunnel",
+      "theater"
+    ],
+    "aliases": [
+      "treasure tunnel theater",
+      "treasure",
+      "tunnel",
+      "theater"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "prism-prize-claw-machine",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/prism-prize-claw-machine.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "prize",
+      "prism"
+    ],
+    "aliases": [
+      "prism prize claw machine",
+      "arcade-machine",
+      "prize",
+      "prism"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "cloud-capsule-dispenser",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/cloud-capsule-dispenser.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "capsule",
+      "cloud"
+    ],
+    "aliases": [
+      "cloud capsule dispenser",
+      "arcade-machine",
+      "capsule",
+      "cloud"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "comet-coin-slide",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/comet-coin-slide.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "coin",
+      "comet"
+    ],
+    "aliases": [
+      "comet coin slide",
+      "arcade-machine",
+      "coin",
+      "comet"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "coral-rhythm-drum-machine",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/coral-rhythm-drum-machine.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "rhythm",
+      "coral"
+    ],
+    "aliases": [
+      "coral rhythm drum machine",
+      "arcade-machine",
+      "rhythm",
+      "coral"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "crystal-color-match-cabinet",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/crystal-color-match-cabinet.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "crystal",
+      "cabinet"
+    ],
+    "aliases": [
+      "crystal color match cabinet",
+      "arcade-machine",
+      "crystal",
+      "cabinet"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "garden-glow-ring-toss",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/garden-glow-ring-toss.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "garden",
+      "ring"
+    ],
+    "aliases": [
+      "garden glow ring toss",
+      "arcade-machine",
+      "garden",
+      "ring"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "jungle-bubble-beat-cabinet",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/jungle-bubble-beat-cabinet.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "jungle",
+      "bubble"
+    ],
+    "aliases": [
+      "jungle bubble beat cabinet",
+      "arcade-machine",
+      "jungle",
+      "bubble"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "lantern-luck-spinner",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/lantern-luck-spinner.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "lantern",
+      "spinner"
+    ],
+    "aliases": [
+      "lantern luck spinner",
+      "arcade-machine",
+      "lantern",
+      "spinner"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "meteor-marble-maze",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/meteor-marble-maze.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "meteor",
+      "maze"
+    ],
+    "aliases": [
+      "meteor marble maze",
+      "arcade-machine",
+      "meteor",
+      "maze"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "rainbow-repair-console",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/rainbow-repair-console.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "rainbow",
+      "repair"
+    ],
+    "aliases": [
+      "rainbow repair console",
+      "arcade-machine",
+      "rainbow",
+      "repair"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "starlight-skeeball-ramp",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/starlight-skeeball-ramp.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "starlight",
+      "ramp"
+    ],
+    "aliases": [
+      "starlight skeeball ramp",
+      "arcade-machine",
+      "starlight",
+      "ramp"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "treasure-ticket-tower",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/treasure-ticket-tower.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "arcade-machine",
+      "treasure",
+      "ticket"
+    ],
+    "aliases": [
+      "treasure ticket tower",
+      "arcade-machine",
+      "treasure",
+      "ticket"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "aurora-arcade-stool",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/aurora-arcade-stool.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "furniture",
+      "aurora",
+      "stool"
+    ],
+    "aliases": [
+      "aurora arcade stool",
+      "furniture",
+      "aurora",
+      "stool"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "coral-circuit-bench",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/coral-circuit-bench.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "furniture",
+      "coral",
+      "bench"
+    ],
+    "aliases": [
+      "coral circuit bench",
+      "furniture",
+      "coral",
+      "bench"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "garden-game-token-jar",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/garden-game-token-jar.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "container",
+      "garden",
+      "token"
+    ],
+    "aliases": [
+      "garden game token jar",
+      "container",
+      "garden",
+      "token"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "jungle-joystick-pedestal",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/jungle-joystick-pedestal.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "furniture",
+      "jungle",
+      "joystick"
+    ],
+    "aliases": [
+      "jungle joystick pedestal",
+      "furniture",
+      "jungle",
+      "joystick"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "lantern-lagoon-prize-shelf",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/lantern-lagoon-prize-shelf.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "furniture",
+      "lantern",
+      "prize"
+    ],
+    "aliases": [
+      "lantern lagoon prize shelf",
+      "furniture",
+      "lantern",
+      "prize"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "meteor-mixup-cushion",
+    "packId": "neon-nature-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/meteor-mixup-cushion.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "furniture",
+      "meteor",
+      "cushion"
+    ],
+    "aliases": [
+      "meteor mixup cushion",
+      "furniture",
+      "meteor",
+      "cushion"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "aurora-otter-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/aurora-otter-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "aurora",
+      "otter"
+    ],
+    "aliases": [
+      "aurora otter mascot",
+      "mascot",
+      "aurora",
+      "otter"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "coral-crab-dj-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/coral-crab-dj-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "coral",
+      "crab"
+    ],
+    "aliases": [
+      "coral crab dj mascot",
+      "mascot",
+      "coral",
+      "crab"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "cloud-penguin-pilot-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/cloud-penguin-pilot-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "cloud",
+      "penguin"
+    ],
+    "aliases": [
+      "cloud penguin pilot mascot",
+      "mascot",
+      "cloud",
+      "penguin"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "crystal-gecko-guide-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/crystal-gecko-guide-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "crystal",
+      "gecko"
+    ],
+    "aliases": [
+      "crystal gecko guide mascot",
+      "mascot",
+      "crystal",
+      "gecko"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "dino-drummer-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/dino-drummer-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "dino",
+      "drum"
+    ],
+    "aliases": [
+      "dino drummer mascot",
+      "mascot",
+      "dino",
+      "drum"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "garden-bee-helper-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/garden-bee-helper-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "garden",
+      "bee"
+    ],
+    "aliases": [
+      "garden bee helper mascot",
+      "mascot",
+      "garden",
+      "bee"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "jungle-frog-host-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/jungle-frog-host-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "jungle",
+      "frog"
+    ],
+    "aliases": [
+      "jungle frog host mascot",
+      "mascot",
+      "jungle",
+      "frog"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "lantern-turtle-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/lantern-turtle-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "lantern",
+      "turtle"
+    ],
+    "aliases": [
+      "lantern turtle mascot",
+      "mascot",
+      "lantern",
+      "turtle"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "meteor-mole-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/meteor-mole-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "meteor",
+      "mole"
+    ],
+    "aliases": [
+      "meteor mole mascot",
+      "mascot",
+      "meteor",
+      "mole"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "rainbow-raccoon-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/rainbow-raccoon-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "rainbow",
+      "raccoon"
+    ],
+    "aliases": [
+      "rainbow raccoon mascot",
+      "mascot",
+      "rainbow",
+      "raccoon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "starlight-fox-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/starlight-fox-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "starlight",
+      "fox"
+    ],
+    "aliases": [
+      "starlight fox mascot",
+      "mascot",
+      "starlight",
+      "fox"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "treasure-sloth-mascot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/treasure-sloth-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "mascot",
+      "treasure",
+      "sloth"
+    ],
+    "aliases": [
+      "treasure sloth mascot",
+      "mascot",
+      "treasure",
+      "sloth"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "aurora-corner-spark",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/aurora-corner-spark.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "aurora",
+      "corner"
+    ],
+    "aliases": [
+      "aurora corner spark",
+      "ui",
+      "aurora",
+      "corner"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "coral-bubble-border",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/coral-bubble-border.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "coral",
+      "border"
+    ],
+    "aliases": [
+      "coral bubble border",
+      "ui",
+      "coral",
+      "border"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "cloud-kite-corner",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/cloud-kite-corner.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "cloud",
+      "corner"
+    ],
+    "aliases": [
+      "cloud kite corner",
+      "ui",
+      "cloud",
+      "corner"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "crystal-frame-gem",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/crystal-frame-gem.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "crystal",
+      "frame"
+    ],
+    "aliases": [
+      "crystal frame gem",
+      "ui",
+      "crystal",
+      "frame"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "dino-dot-burst",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/dino-dot-burst.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "dino",
+      "burst"
+    ],
+    "aliases": [
+      "dino dot burst",
+      "ui",
+      "dino",
+      "burst"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "garden-vine-curl",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/garden-vine-curl.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "garden",
+      "vine"
+    ],
+    "aliases": [
+      "garden vine curl",
+      "ui",
+      "garden",
+      "vine"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "jungle-leaf-badge",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/jungle-leaf-badge.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "jungle",
+      "badge"
+    ],
+    "aliases": [
+      "jungle leaf badge",
+      "ui",
+      "jungle",
+      "badge"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "lantern-light-corner",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/lantern-light-corner.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "lantern",
+      "corner"
+    ],
+    "aliases": [
+      "lantern light corner",
+      "ui",
+      "lantern",
+      "corner"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "meteor-trail-flourish",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/meteor-trail-flourish.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "meteor",
+      "flourish"
+    ],
+    "aliases": [
+      "meteor trail flourish",
+      "ui",
+      "meteor",
+      "flourish"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "rainbow-arc-frame",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/rainbow-arc-frame.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "rainbow",
+      "frame"
+    ],
+    "aliases": [
+      "rainbow arc frame",
+      "ui",
+      "rainbow",
+      "frame"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "starlight-twinkle-badge",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/starlight-twinkle-badge.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "starlight",
+      "badge"
+    ],
+    "aliases": [
+      "starlight twinkle badge",
+      "ui",
+      "starlight",
+      "badge"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "treasure-ribbon-corner",
+    "packId": "neon-nature-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/treasure-ribbon-corner.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "ui",
+      "treasure",
+      "corner"
+    ],
+    "aliases": [
+      "treasure ribbon corner",
+      "ui",
+      "treasure",
+      "corner"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "aurora-ticket-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/aurora-ticket-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "aurora",
+      "ticket"
+    ],
+    "aliases": [
+      "aurora ticket reward",
+      "reward",
+      "aurora",
+      "ticket"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "coral-pearl-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/coral-pearl-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "coral",
+      "pearl"
+    ],
+    "aliases": [
+      "coral pearl reward",
+      "reward",
+      "coral",
+      "pearl"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "cloud-kite-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/cloud-kite-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "cloud",
+      "kite"
+    ],
+    "aliases": [
+      "cloud kite reward",
+      "reward",
+      "cloud",
+      "kite"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "crystal-crown-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/crystal-crown-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "crystal",
+      "crown"
+    ],
+    "aliases": [
+      "crystal crown reward",
+      "reward",
+      "crystal",
+      "crown"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "dino-drum-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/dino-drum-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "dino",
+      "drum"
+    ],
+    "aliases": [
+      "dino drum reward",
+      "reward",
+      "dino",
+      "drum"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "garden-bloom-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/garden-bloom-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "garden",
+      "bloom"
+    ],
+    "aliases": [
+      "garden bloom reward",
+      "reward",
+      "garden",
+      "bloom"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "jungle-fruit-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/jungle-fruit-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "jungle",
+      "fruit"
+    ],
+    "aliases": [
+      "jungle fruit reward",
+      "reward",
+      "jungle",
+      "fruit"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "lantern-lily-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/lantern-lily-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "lantern",
+      "lily"
+    ],
+    "aliases": [
+      "lantern lily reward",
+      "reward",
+      "lantern",
+      "lily"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "meteor-marble-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/meteor-marble-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "meteor",
+      "marble"
+    ],
+    "aliases": [
+      "meteor marble reward",
+      "reward",
+      "meteor",
+      "marble"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "rainbow-ribbon-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/rainbow-ribbon-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "rainbow",
+      "ribbon"
+    ],
+    "aliases": [
+      "rainbow ribbon reward",
+      "reward",
+      "rainbow",
+      "ribbon"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "starlight-skate-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/starlight-skate-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "starlight",
+      "skate"
+    ],
+    "aliases": [
+      "starlight skate reward",
+      "reward",
+      "starlight",
+      "skate"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "treasure-key-reward",
+    "packId": "neon-nature-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/treasure-key-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "reward",
+      "treasure",
+      "key"
+    ],
+    "aliases": [
+      "treasure key reward",
+      "reward",
+      "treasure",
+      "key"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "aurora-ice-puff",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/aurora-ice-puff.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "aurora",
+      "avoid"
+    ],
+    "aliases": [
+      "aurora ice puff",
+      "hazard",
+      "aurora",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "coral-current-knot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/coral-current-knot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "coral",
+      "avoid"
+    ],
+    "aliases": [
+      "coral current knot",
+      "hazard",
+      "coral",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "cloud-gust-swirl",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/cloud-gust-swirl.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "cloud",
+      "avoid"
+    ],
+    "aliases": [
+      "cloud gust swirl",
+      "hazard",
+      "cloud",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "crystal-bumper-orb",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/crystal-bumper-orb.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "crystal",
+      "avoid"
+    ],
+    "aliases": [
+      "crystal bumper orb",
+      "hazard",
+      "crystal",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "dino-dust-tumble",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/dino-dust-tumble.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "dino",
+      "avoid"
+    ],
+    "aliases": [
+      "dino dust tumble",
+      "hazard",
+      "dino",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "garden-thorn-bubble",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/garden-thorn-bubble.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "garden",
+      "avoid"
+    ],
+    "aliases": [
+      "garden thorn bubble",
+      "hazard",
+      "garden",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "jungle-vine-loop",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/jungle-vine-loop.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "jungle",
+      "avoid"
+    ],
+    "aliases": [
+      "jungle vine loop",
+      "hazard",
+      "jungle",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "lantern-mist-puff",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/lantern-mist-puff.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "lantern",
+      "avoid"
+    ],
+    "aliases": [
+      "lantern mist puff",
+      "hazard",
+      "lantern",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "meteor-mallow-bump",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/meteor-mallow-bump.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "meteor",
+      "avoid"
+    ],
+    "aliases": [
+      "meteor mallow bump",
+      "hazard",
+      "meteor",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "rainbow-static-spark",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/rainbow-static-spark.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "rainbow",
+      "avoid"
+    ],
+    "aliases": [
+      "rainbow static spark",
+      "hazard",
+      "rainbow",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "starlight-ribbon-tangle",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/starlight-ribbon-tangle.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "starlight",
+      "avoid"
+    ],
+    "aliases": [
+      "starlight ribbon tangle",
+      "hazard",
+      "starlight",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "treasure-tumble-chest",
+    "packId": "neon-nature-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/treasure-tumble-chest.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "treasure",
+      "avoid"
+    ],
+    "aliases": [
+      "treasure tumble chest",
+      "hazard",
+      "treasure",
+      "avoid"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "aurora-heart-pulse",
+    "packId": "neon-nature-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/aurora-heart-pulse.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "aurora",
+      "pulse"
+    ],
+    "aliases": [
+      "aurora heart pulse",
+      "projectile",
+      "aurora",
+      "pulse"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "coral-bubble-pulse",
+    "packId": "neon-nature-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/coral-bubble-pulse.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "coral",
+      "pulse"
+    ],
+    "aliases": [
+      "coral bubble pulse",
+      "projectile",
+      "coral",
+      "pulse"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "garden-light-seed",
+    "packId": "neon-nature-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/garden-light-seed.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "garden",
+      "pulse"
+    ],
+    "aliases": [
+      "garden light seed",
+      "projectile",
+      "garden",
+      "pulse"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "jungle-joy-spark",
+    "packId": "neon-nature-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/jungle-joy-spark.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "jungle",
+      "spark"
+    ],
+    "aliases": [
+      "jungle joy spark",
+      "effect",
+      "jungle",
+      "spark"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "rainbow-reward-pop",
+    "packId": "neon-nature-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/rainbow-reward-pop.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "rainbow",
+      "pop"
+    ],
+    "aliases": [
+      "rainbow reward pop",
+      "effect",
+      "rainbow",
+      "pop"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "treasure-twinkle-pop",
+    "packId": "neon-nature-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/treasure-twinkle-pop.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "treasure",
+      "pop"
+    ],
+    "aliases": [
+      "treasure twinkle pop",
+      "effect",
+      "treasure",
+      "pop"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "aurora-dash-boot",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/aurora-dash-boot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "aurora",
+      "power-up"
+    ],
+    "aliases": [
+      "aurora dash boot",
+      "gameplay-object",
+      "aurora",
+      "power-up"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "coral-current-compass",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/coral-current-compass.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "coral",
+      "tool"
+    ],
+    "aliases": [
+      "coral current compass",
+      "gameplay-object",
+      "coral",
+      "tool"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "cloud-kite-shield",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/cloud-kite-shield.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "cloud",
+      "shield"
+    ],
+    "aliases": [
+      "cloud kite shield",
+      "gameplay-object",
+      "cloud",
+      "shield"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "crystal-bounce-orb",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/crystal-bounce-orb.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "crystal",
+      "power-up"
+    ],
+    "aliases": [
+      "crystal bounce orb",
+      "gameplay-object",
+      "crystal",
+      "power-up"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "dino-drum-booster",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/dino-drum-booster.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "dino",
+      "booster"
+    ],
+    "aliases": [
+      "dino drum booster",
+      "gameplay-object",
+      "dino",
+      "booster"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "garden-glow-wand",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/garden-glow-wand.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "garden",
+      "tool"
+    ],
+    "aliases": [
+      "garden glow wand",
+      "gameplay-object",
+      "garden",
+      "tool"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "jungle-leaf-glider",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/jungle-leaf-glider.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "jungle",
+      "glider"
+    ],
+    "aliases": [
+      "jungle leaf glider",
+      "gameplay-object",
+      "jungle",
+      "glider"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "lantern-lagoon-flipper",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/lantern-lagoon-flipper.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "lantern",
+      "tool"
+    ],
+    "aliases": [
+      "lantern lagoon flipper",
+      "gameplay-object",
+      "lantern",
+      "tool"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "meteor-mallow-spring",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/meteor-mallow-spring.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "meteor",
+      "spring"
+    ],
+    "aliases": [
+      "meteor mallow spring",
+      "gameplay-object",
+      "meteor",
+      "spring"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "rainbow-repair-key",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/rainbow-repair-key.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "rainbow",
+      "tool"
+    ],
+    "aliases": [
+      "rainbow repair key",
+      "gameplay-object",
+      "rainbow",
+      "tool"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "starlight-skate-boost",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/starlight-skate-boost.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "starlight",
+      "booster"
+    ],
+    "aliases": [
+      "starlight skate boost",
+      "gameplay-object",
+      "starlight",
+      "booster"
+    ],
+    "status": "accepted"
+  },
+  {
+    "assetId": "treasure-tunnel-map",
+    "packId": "neon-nature-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/treasure-tunnel-map.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "neon-nature",
+      "gameplay-object",
+      "treasure",
+      "map"
+    ],
+    "aliases": [
+      "treasure tunnel map",
+      "gameplay-object",
+      "treasure",
+      "map"
+    ],
+    "status": "accepted"
+  }
+]

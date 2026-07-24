@@ -1,0 +1,35 @@
+{
+  "batchId": "batch-005",
+  "owner": "codex-asset-factory",
+  "parentBatchId": "batch-004",
+  "startedAt": "2026-07-24T01:45:07.643Z",
+  "completedAt": "2026-07-24T01:45:07.851Z",
+  "status": "accepted",
+  "styleContract": "pixi-overhead-arcade-v1",
+  "targetCounts": {
+    "background": 12,
+    "prop": 18,
+    "npc": 12,
+    "ui-icon": 12,
+    "collectible": 12,
+    "hazard": 12,
+    "projectile": 3,
+    "effect": 3,
+    "item": 12
+  },
+  "expectedPackCount": 1,
+  "expectedCatalogAssetCount": 96,
+  "expectedPngCount": 96,
+  "explicitExclusions": [
+    "existing catalog IDs",
+    "readable text",
+    "logos",
+    "franchise references",
+    "unsafe content",
+    "photorealism"
+  ],
+  "licensingBoundary": {
+    "type": "pending-codex-image-gen-internal-prototype",
+    "notes": "Internal prototype/non-commercial use only. Public or commercial launch remains blocked pending rights review in docs/Planning/asset-factory/imagine-gen-license.md."
+  }
+}

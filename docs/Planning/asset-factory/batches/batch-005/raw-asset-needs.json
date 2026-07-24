@@ -1,0 +1,1523 @@
+{
+  "batchId": "batch-005",
+  "needs": [
+    {
+      "needId": "need-aurora-puzzle-plaza",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast aurora puzzle plaza with soft lane shapes and blank prize kiosks",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "aurora",
+        "puzzle",
+        "plaza"
+      ]
+    },
+    {
+      "needId": "need-coral-circuit-carnival",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast coral circuit carnival playfield with bubbly arches and blank stalls",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "coral",
+        "circuit",
+        "carnival"
+      ]
+    },
+    {
+      "needId": "need-cloud-kite-arcade",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast sky arcade playfield with colorful cloud lanes and kite-shaped boundaries",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "cloud",
+        "kite",
+        "sky"
+      ]
+    },
+    {
+      "needId": "need-crystal-pinball-grotto",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast crystal pinball grotto with round bumpers and a clear playfield",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "crystal",
+        "grotto",
+        "pinball"
+      ]
+    },
+    {
+      "needId": "need-dino-dance-floor",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast friendly fossil dance floor with big color blocks and no characters",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "dino",
+        "dance",
+        "fossil"
+      ]
+    },
+    {
+      "needId": "need-garden-galaxy-boardwalk",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast garden galaxy boardwalk with softly glowing paths",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "garden",
+        "galaxy",
+        "boardwalk"
+      ]
+    },
+    {
+      "needId": "need-jungle-joystick-jamboree",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast jungle joystick jamboree field with leafy lane borders",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "jungle",
+        "joystick",
+        "leaf"
+      ]
+    },
+    {
+      "needId": "need-lantern-lagoon-lanes",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast lagoon lanes with floating lantern shapes and quiet water ripples",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "lantern",
+        "lagoon",
+        "water"
+      ]
+    },
+    {
+      "needId": "need-marshmallow-meteor-mixup",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast pastel space lane field with friendly marshmallow-shaped clouds",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "marshmallow",
+        "meteor",
+        "space"
+      ]
+    },
+    {
+      "needId": "need-rainbow-reactor-room",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast rainbow reactor room with safe rounded energy rails",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "rainbow",
+        "reactor",
+        "energy"
+      ]
+    },
+    {
+      "needId": "need-starlight-skate-safari",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast starlight skate arena with twinkling path marks",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "starlight",
+        "skate",
+        "arena"
+      ]
+    },
+    {
+      "needId": "need-treasure-tunnel-theater",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "background",
+      "description": "low-contrast treasure tunnel theater with blank curtains and glowing arches",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "treasure",
+        "tunnel",
+        "theater"
+      ]
+    },
+    {
+      "needId": "need-prism-prize-claw-machine",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original purple prism prize claw machine with a clear empty window and no lettering",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "prize",
+        "prism"
+      ]
+    },
+    {
+      "needId": "need-cloud-capsule-dispenser",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original sky-blue cloud capsule dispenser with round empty capsules and no lettering",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "capsule",
+        "cloud"
+      ]
+    },
+    {
+      "needId": "need-comet-coin-slide",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original orange comet-shaped coin slide arcade machine with a blank scoreboard",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "coin",
+        "comet"
+      ]
+    },
+    {
+      "needId": "need-coral-rhythm-drum-machine",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original coral rhythm drum arcade machine with colorful round pads and no symbols",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "rhythm",
+        "coral"
+      ]
+    },
+    {
+      "needId": "need-crystal-color-match-cabinet",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original crystal color-match arcade cabinet with glowing gem buttons and no text",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "crystal",
+        "cabinet"
+      ]
+    },
+    {
+      "needId": "need-garden-glow-ring-toss",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original garden glow ring-toss arcade station with flowers and empty rings",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "garden",
+        "ring"
+      ]
+    },
+    {
+      "needId": "need-jungle-bubble-beat-cabinet",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original jungle bubble-beat arcade cabinet with leaf speakers and no symbols",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "jungle",
+        "bubble"
+      ]
+    },
+    {
+      "needId": "need-lantern-luck-spinner",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original lantern luck spinner arcade station with a blank circular wheel",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "lantern",
+        "spinner"
+      ]
+    },
+    {
+      "needId": "need-meteor-marble-maze",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original meteor marble maze tabletop arcade machine with rolling colored balls",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "meteor",
+        "maze"
+      ]
+    },
+    {
+      "needId": "need-rainbow-repair-console",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original rainbow repair arcade console with safe glowing knobs and no labels",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "rainbow",
+        "repair"
+      ]
+    },
+    {
+      "needId": "need-starlight-skeeball-ramp",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original starlight ball-roll ramp arcade machine with blank target circles",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "starlight",
+        "ramp"
+      ]
+    },
+    {
+      "needId": "need-treasure-ticket-tower",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "original treasure ticket tower arcade machine with blank ticket slots",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "arcade-machine",
+        "treasure",
+        "ticket"
+      ]
+    },
+    {
+      "needId": "need-aurora-arcade-stool",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "cushy aurora arcade stool with a crescent-shaped seat",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "furniture",
+        "aurora",
+        "stool"
+      ]
+    },
+    {
+      "needId": "need-coral-circuit-bench",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "rounded coral circuit bench with safe glowing trim",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "furniture",
+        "coral",
+        "bench"
+      ]
+    },
+    {
+      "needId": "need-garden-game-token-jar",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "clear garden game token jar filled with colorful blank disks",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "container",
+        "garden",
+        "token"
+      ]
+    },
+    {
+      "needId": "need-jungle-joystick-pedestal",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "leafy jungle joystick pedestal with a large simple control knob",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "furniture",
+        "jungle",
+        "joystick"
+      ]
+    },
+    {
+      "needId": "need-lantern-lagoon-prize-shelf",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "friendly lagoon prize shelf holding abstract toy shapes",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "furniture",
+        "lantern",
+        "prize"
+      ]
+    },
+    {
+      "needId": "need-meteor-mixup-cushion",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "prop",
+      "description": "soft meteor mixup floor cushion shaped like a rounded star",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "furniture",
+        "meteor",
+        "cushion"
+      ]
+    },
+    {
+      "needId": "need-aurora-otter-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling teal river-otter arcade mascot wearing a yellow crescent vest",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "aurora",
+        "otter"
+      ]
+    },
+    {
+      "needId": "need-coral-crab-dj-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling coral crab arcade mascot with lavender headphones and friendly claws",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "coral",
+        "crab"
+      ]
+    },
+    {
+      "needId": "need-cloud-penguin-pilot-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling cloud penguin arcade mascot with a tiny orange aviator cap",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "cloud",
+        "penguin"
+      ]
+    },
+    {
+      "needId": "need-crystal-gecko-guide-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling crystal gecko arcade mascot with aqua gem spots",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "crystal",
+        "gecko"
+      ]
+    },
+    {
+      "needId": "need-dino-drummer-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling small green dinosaur arcade mascot holding a harmless purple drum",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "dino",
+        "drum"
+      ]
+    },
+    {
+      "needId": "need-garden-bee-helper-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling garden bee arcade mascot with mint wings and a flower badge",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "garden",
+        "bee"
+      ]
+    },
+    {
+      "needId": "need-jungle-frog-host-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling jungle frog arcade mascot with a gold bow tie",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "jungle",
+        "frog"
+      ]
+    },
+    {
+      "needId": "need-lantern-turtle-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling lantern turtle arcade mascot with a warm shell light",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "lantern",
+        "turtle"
+      ]
+    },
+    {
+      "needId": "need-meteor-mole-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling meteor mole arcade mascot with a lavender safety helmet",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "meteor",
+        "mole"
+      ]
+    },
+    {
+      "needId": "need-rainbow-raccoon-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling rainbow raccoon arcade mascot with a bright striped tail",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "rainbow",
+        "raccoon"
+      ]
+    },
+    {
+      "needId": "need-starlight-fox-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling starlight fox arcade mascot with a blue star cape",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "starlight",
+        "fox"
+      ]
+    },
+    {
+      "needId": "need-treasure-sloth-mascot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "npc",
+      "description": "smiling treasure sloth arcade mascot with a tiny turquoise pouch",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "mascot",
+        "treasure",
+        "sloth"
+      ]
+    },
+    {
+      "needId": "need-aurora-corner-spark",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small aurora corner spark UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "aurora",
+        "corner"
+      ]
+    },
+    {
+      "needId": "need-coral-bubble-border",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small coral bubble border UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "coral",
+        "border"
+      ]
+    },
+    {
+      "needId": "need-cloud-kite-corner",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small cloud kite corner UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "cloud",
+        "corner"
+      ]
+    },
+    {
+      "needId": "need-crystal-frame-gem",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small crystal frame gem UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "crystal",
+        "frame"
+      ]
+    },
+    {
+      "needId": "need-dino-dot-burst",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small dinosaur dot burst UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "dino",
+        "burst"
+      ]
+    },
+    {
+      "needId": "need-garden-vine-curl",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small garden vine curl UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "garden",
+        "vine"
+      ]
+    },
+    {
+      "needId": "need-jungle-leaf-badge",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small jungle leaf badge UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "jungle",
+        "badge"
+      ]
+    },
+    {
+      "needId": "need-lantern-light-corner",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small lantern light corner UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "lantern",
+        "corner"
+      ]
+    },
+    {
+      "needId": "need-meteor-trail-flourish",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small meteor trail flourish UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "meteor",
+        "flourish"
+      ]
+    },
+    {
+      "needId": "need-rainbow-arc-frame",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small rainbow arc frame UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "rainbow",
+        "frame"
+      ]
+    },
+    {
+      "needId": "need-starlight-twinkle-badge",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small starlight twinkle badge UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "starlight",
+        "badge"
+      ]
+    },
+    {
+      "needId": "need-treasure-ribbon-corner",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "ui-icon",
+      "description": "small treasure ribbon corner UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "ui",
+        "treasure",
+        "corner"
+      ]
+    },
+    {
+      "needId": "need-aurora-ticket-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright aurora ticket reward with a crescent cutout and no words",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "aurora",
+        "ticket"
+      ]
+    },
+    {
+      "needId": "need-coral-pearl-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright coral pearl reward with a tiny shell rim",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "coral",
+        "pearl"
+      ]
+    },
+    {
+      "needId": "need-cloud-kite-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright cloud kite reward token with a small rainbow tail",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "cloud",
+        "kite"
+      ]
+    },
+    {
+      "needId": "need-crystal-crown-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright crystal crown reward with rounded gem tips",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "crystal",
+        "crown"
+      ]
+    },
+    {
+      "needId": "need-dino-drum-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright dinosaur drum reward token with a yellow star center",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "dino",
+        "drum"
+      ]
+    },
+    {
+      "needId": "need-garden-bloom-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright garden bloom reward with layered petals",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "garden",
+        "bloom"
+      ]
+    },
+    {
+      "needId": "need-jungle-fruit-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright jungle fruit reward with a leaf topper",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "jungle",
+        "fruit"
+      ]
+    },
+    {
+      "needId": "need-lantern-lily-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright lantern lily reward with a warm center glow",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "lantern",
+        "lily"
+      ]
+    },
+    {
+      "needId": "need-meteor-marble-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright meteor marble reward with a friendly star trail",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "meteor",
+        "marble"
+      ]
+    },
+    {
+      "needId": "need-rainbow-ribbon-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright rainbow ribbon reward curled into a medal shape",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "rainbow",
+        "ribbon"
+      ]
+    },
+    {
+      "needId": "need-starlight-skate-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright starlight skate reward with a small crescent wheel",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "starlight",
+        "skate"
+      ]
+    },
+    {
+      "needId": "need-treasure-key-reward",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "collectible",
+      "description": "bright treasure key reward with a heart-shaped bow",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "reward",
+        "treasure",
+        "key"
+      ]
+    },
+    {
+      "needId": "need-aurora-ice-puff",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "soft aurora ice puff gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "aurora",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-coral-current-knot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "soft coral current knot gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "coral",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-cloud-gust-swirl",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "soft cloud gust swirl gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "cloud",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-crystal-bumper-orb",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "rounded crystal bumper orb gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "crystal",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-dino-dust-tumble",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "soft dinosaur dust tumble gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "dino",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-garden-thorn-bubble",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "rounded garden thorn bubble gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "garden",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-jungle-vine-loop",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "soft jungle vine loop gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "jungle",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-lantern-mist-puff",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "soft lantern mist puff gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "lantern",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-meteor-mallow-bump",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "soft marshmallow meteor bump gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "meteor",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-rainbow-static-spark",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "soft rainbow static spark gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "rainbow",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-starlight-ribbon-tangle",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "soft starlight ribbon tangle gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "starlight",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-treasure-tumble-chest",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "hazard",
+      "description": "small rounded treasure tumble chest gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "treasure",
+        "avoid"
+      ]
+    },
+    {
+      "needId": "need-aurora-heart-pulse",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "projectile",
+      "description": "small aurora heart pulse gameplay object",
+      "tags": [
+        "projectile",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "aurora",
+        "pulse"
+      ]
+    },
+    {
+      "needId": "need-coral-bubble-pulse",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "projectile",
+      "description": "small coral bubble pulse gameplay object",
+      "tags": [
+        "projectile",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "coral",
+        "pulse"
+      ]
+    },
+    {
+      "needId": "need-garden-light-seed",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "projectile",
+      "description": "small garden light seed gameplay object",
+      "tags": [
+        "projectile",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "garden",
+        "pulse"
+      ]
+    },
+    {
+      "needId": "need-jungle-joy-spark",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "effect",
+      "description": "small jungle joy sparkle gameplay effect",
+      "tags": [
+        "effect",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "jungle",
+        "spark"
+      ]
+    },
+    {
+      "needId": "need-rainbow-reward-pop",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "effect",
+      "description": "small rainbow reward pop gameplay effect",
+      "tags": [
+        "effect",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "rainbow",
+        "pop"
+      ]
+    },
+    {
+      "needId": "need-treasure-twinkle-pop",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "effect",
+      "description": "small treasure twinkle pop gameplay effect",
+      "tags": [
+        "effect",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "treasure",
+        "pop"
+      ]
+    },
+    {
+      "needId": "need-aurora-dash-boot",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small aurora dash boot gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "aurora",
+        "power-up"
+      ]
+    },
+    {
+      "needId": "need-coral-current-compass",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small coral current compass gameplay tool",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "coral",
+        "tool"
+      ]
+    },
+    {
+      "needId": "need-cloud-kite-shield",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small cloud kite shield gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "cloud",
+        "shield"
+      ]
+    },
+    {
+      "needId": "need-crystal-bounce-orb",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small crystal bounce orb gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "crystal",
+        "power-up"
+      ]
+    },
+    {
+      "needId": "need-dino-drum-booster",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small dinosaur drum booster gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "dino",
+        "booster"
+      ]
+    },
+    {
+      "needId": "need-garden-glow-wand",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small garden glow wand gameplay tool",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "garden",
+        "tool"
+      ]
+    },
+    {
+      "needId": "need-jungle-leaf-glider",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small jungle leaf glider gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "jungle",
+        "glider"
+      ]
+    },
+    {
+      "needId": "need-lantern-lagoon-flipper",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small lantern lagoon flipper gameplay tool",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "lantern",
+        "tool"
+      ]
+    },
+    {
+      "needId": "need-meteor-mallow-spring",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small marshmallow meteor spring gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "meteor",
+        "spring"
+      ]
+    },
+    {
+      "needId": "need-rainbow-repair-key",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small rainbow repair key gameplay tool",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "rainbow",
+        "tool"
+      ]
+    },
+    {
+      "needId": "need-starlight-skate-boost",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small starlight skate boost gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "starlight",
+        "booster"
+      ]
+    },
+    {
+      "needId": "need-treasure-tunnel-map",
+      "sourceBriefId": "brief-neon-nature-arcade",
+      "role": "item",
+      "description": "small treasure tunnel map gameplay tool with no writing",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "neon-nature",
+        "gameplay-object",
+        "treasure",
+        "map"
+      ]
+    }
+  ]
+}

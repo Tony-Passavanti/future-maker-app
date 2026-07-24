@@ -1,0 +1,20 @@
+{
+  "batchId": "batch-005",
+  "briefs": [
+    {
+      "briefId": "brief-neon-nature-arcade",
+      "title": "Neon Nature Arcade",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "A flexible child-safe arcade art warehouse themed around playful nature, sky, light, and prize games.",
+      "gameplay": {
+        "coreLoop": [
+          "move",
+          "collect",
+          "avoid",
+          "celebrate"
+        ]
+      }
+    }
+  ]
+}
