@@ -249,6 +249,12 @@ not hide legally required attribution.
       typecheck, projection freshness, coverage freshness, batch-003
       verification, and batch-005 focused tests pass. PR #254 remains open and
       unmerged while post-push GitHub review is repeated for the rebased head.
+- [x] (2026-07-24 13:47Z) Addressed PR #254's eleventh review finding with a
+      red starter regression: when any required arcade role remains unmatched,
+      optional background and presentation selections are no longer mixed into
+      the known-good fallback core. The reviewer prompt now retains only the
+      coherent star-catcher player, collectible, and hazard fallback assets;
+      the five-fixture report records bounded fallbacks for every fixture.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.
@@ -502,9 +508,8 @@ must not be edited outside their assigned serialized slice.
   the superseded starter form while preserving both persisted ID contracts.
 
 - Observation: five curated fixtures are both `supported_now` and mapped to a
-  current runtime template. One catch/avoid fixture has complete evaluated
-  shared-role coverage; dodge/collect, rescue adventure, soft-shooter, and
-  maze-dot retain known-good fallbacks for uncovered roles after batch 005.
+  current runtime template. All five retain known-good fallbacks for roles that
+  are unavailable from one coherent compatible shared pack after batch 005.
   Evidence: `runtime-coverage-gaps.json` is generated from the fixture module
   and actual starter documents without emitting prompts or identity fields.
 
@@ -519,11 +524,12 @@ must not be edited outside their assigned serialized slice.
   ineligible metadata.
 
 - Observation: adding batch 005 changes deterministic starter selections for
-  one curated dodge/collect fixture and one operation-test starter input.
-  Evidence: the regenerated coverage report records one additional bounded
-  hazard fallback, and the operation test now snapshots the complete original
-  visual instead of coupling its immutability assertion to the catalog choice
-  that happened to win before batch 005.
+  curated arcade fixtures and one operation-test starter input.
+  Evidence: the regenerated coverage report records only roles covered by one
+  coherent compatible pack and leaves the remaining roles on known-good
+  fallback visuals; the operation test snapshots the complete original visual
+  instead of coupling its immutability assertion to the catalog choice that
+  happened to win before batch 005.
 
 ## Decision Log
 
@@ -701,9 +707,9 @@ eligibility pending explicit rights approval.
 After rebasing onto `origin/main` at `730e3d0`, the canonical projection spans
 batches 001-005 with 256 accepted assets, zero duplicate IDs, zero missing
 runtime files, and zero ineligible metadata. The refreshed coverage report
-still evaluates five curated fixtures and truthfully records one additional
-bounded hazard fallback after batch 005 changes deterministic selection. The
-current complete local-Supabase suite passes 74 files / 824 tests; lint,
+still evaluates five curated fixtures and truthfully records bounded fallbacks
+whenever required roles cannot be covered by one coherent compatible pack. The
+current complete local-Supabase suite passes 74 files / 825 tests; lint,
 typecheck, catalog and coverage freshness, batch-003 verification, and focused
 batch-005 validation are clean. The final integration PR remains open and
 unmerged for Tony.

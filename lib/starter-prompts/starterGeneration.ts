@@ -3831,6 +3831,9 @@ function applySharedArcadeStarterAssets({
       },
     ],
   });
+  if (selection.unmatchedRequiredSlots.length > 0) {
+    return document;
+  }
   const presentationSelection = selectSharedAssetSet({
     styleContract: "pixi-overhead-arcade-v1",
     templateId: plan.templateId,

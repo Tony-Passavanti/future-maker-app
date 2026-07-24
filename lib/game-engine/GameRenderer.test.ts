@@ -1386,7 +1386,7 @@ describe("GameRenderer", () => {
 const createWinningCatchEffectRendererDocument = (): GameDocument => {
   const outcome = buildStarterPromptCreationOutcome({
     gameName: "Star Catcher",
-    prompt: "catch falling stars and avoid rocks",
+    prompt: "catch cloud pearls and avoid lightning seeds",
     ageBand: "8-10",
   });
   if (outcome.kind !== "create") {

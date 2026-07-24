@@ -1080,6 +1080,32 @@ describe("starter prompt deterministic generation", () => {
     expect(normalizeGameDocument(outcome.document).ok).toBe(true);
   });
 
+  it("keeps unsupported catch/avoid combinations entirely on fallback visuals", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Garden Catch",
+      prompt: "make a garden game where a basket catches blooms and avoids weeds",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected unsupported garden catch prompt to create.");
+    }
+
+    const sharedSources = outcome.document.assets.flatMap((asset) =>
+      asset.source?.type === "shared-warehouse" ? [asset.source] : [],
+    );
+    expect(new Set(sharedSources.map((source) => source.packId))).toEqual(
+      new Set(["star-catcher-arcade-pack"]),
+    );
+    expect(sharedSources.map((source) => source.role).sort()).toEqual([
+      "arcade-player-object",
+      "collectible",
+      "hazard",
+    ]);
+    expect(normalizeGameDocument(outcome.document).ok).toBe(true);
+  });
+
   it("preserves a parsed arcade player while keeping supporting objects coherent", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Submarine Pearls",

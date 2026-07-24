@@ -41,11 +41,8 @@
       ],
       "coveredRoles": [
         "arcade-player-object",
-        "background",
         "collectible",
-        "effect",
-        "hazard",
-        "ui-icon"
+        "hazard"
       ],
       "sanitizedThemeTags": [
         "catcher",
@@ -54,9 +51,13 @@
       "selectedPackIds": [
         "star-catcher-arcade-pack"
       ],
-      "fallbackUsed": false,
-      "fallbackRoles": [],
-      "recommendedFuturePackTarget": null
+      "fallbackUsed": true,
+      "fallbackRoles": [
+        "background",
+        "effect",
+        "ui-icon"
+      ],
+      "recommendedFuturePackTarget": "pixi-overhead-arcade-v1:background+effect+ui-icon"
     },
     {
       "fixtureId": "age-5-7-061",
@@ -73,29 +74,26 @@
       ],
       "coveredRoles": [
         "arcade-player-object",
-        "background",
-        "collectible",
-        "effect",
-        "ui-icon"
+        "collectible"
       ],
       "sanitizedThemeTags": [
         "bubble",
-        "catcher",
         "garden",
         "moon",
-        "reef",
-        "star"
+        "reef"
       ],
       "selectedPackIds": [
         "bubble-reef-arcade-pack",
-        "moon-garden-adventure-pack",
-        "star-catcher-arcade-pack"
+        "moon-garden-adventure-pack"
       ],
       "fallbackUsed": true,
       "fallbackRoles": [
-        "hazard"
+        "hazard",
+        "background",
+        "effect",
+        "ui-icon"
       ],
-      "recommendedFuturePackTarget": "pixi-overhead-arcade-v1:hazard"
+      "recommendedFuturePackTarget": "pixi-overhead-arcade-v1:hazard+background+effect+ui-icon"
     },
     {
       "fixtureId": "age-8-10-004",
@@ -154,7 +152,7 @@
   ],
   "summary": {
     "evaluatedFixtureCount": 5,
-    "fullCoverageCount": 1,
-    "fallbackFixtureCount": 4
+    "fullCoverageCount": 0,
+    "fallbackFixtureCount": 5
   }
 }

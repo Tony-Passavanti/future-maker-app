@@ -460,9 +460,8 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   image-generation side effects, reload survival, and child-safe language.
 - Consistency: `node scripts/asset-factory/report-runtime-coverage.mjs --check` -
   verifies the checked-in bounded report for all curated `supported_now`
-  fixtures is current. Current coverage is complete for one catch/avoid arcade
-  fixture; the dodge/collect, rescue-adventure, soft-shooter, and maze-dot
-  fixtures retain documented known-good fallbacks for uncovered roles.
+  fixtures is current. All five fixtures retain documented known-good fallbacks
+  for roles that are unavailable from one coherent compatible shared pack.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
   references, including bounded arcade loop modes, timer, spawner, projectile,

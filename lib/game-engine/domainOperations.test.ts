@@ -1063,7 +1063,7 @@ describe("V1 domain operation helpers", () => {
   it("applies compatible entries from one shared theme pack", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
-      prompt: "make a game where I catch stars and avoid rocks",
+      prompt: "catch cloud pearls and avoid lightning seeds",
       ageBand: "8-10",
     });
     if (outcome.kind !== "create") {
@@ -1087,7 +1087,8 @@ describe("V1 domain operation helpers", () => {
         ? [operation.catalogEntryId]
         : [],
     );
-    expect(copiedIds).toHaveLength(7);
+    expect(copiedIds).toHaveLength(8);
+    expect(copiedIds).toContain("recycler-rover-01");
     expect(copiedIds).toContain("rooftop-sort-bg-01");
     expect(copiedIds.every((id) => id !== "falling-star-01")).toBe(true);
 
@@ -1116,7 +1117,7 @@ describe("V1 domain operation helpers", () => {
       return asset?.source?.packId;
     });
     expect(new Set(selectedPackIds)).toEqual(
-      new Set(["rooftop-sort-arcade-pack", "star-catcher-arcade-pack"]),
+      new Set(["rooftop-sort-arcade-pack"]),
     );
     const background = applied.document.scenes
       .flatMap((scene) => scene.entities)
@@ -1134,7 +1135,7 @@ describe("V1 domain operation helpers", () => {
   it("applies coherent presentation assets with a whole-theme replacement", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
-      prompt: "make a game where I catch stars and avoid rocks",
+      prompt: "catch cloud pearls and avoid lightning seeds",
       ageBand: "8-10",
     });
     if (outcome.kind !== "create") {
@@ -1183,6 +1184,7 @@ describe("V1 domain operation helpers", () => {
         "paper-star-01",
         "recycle-score-icon-01",
         "recycle-spark-effect-01",
+        "recycler-rover-01",
         "rooftop-sort-bg-01",
         "shield-badge-icon-01",
         "sticky-goop-01",
@@ -1384,7 +1386,7 @@ describe("V1 domain operation helpers", () => {
   it("accepts the starter arcade background id for a shared visual replacement", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
-      prompt: "make a game where I catch stars and avoid rocks",
+      prompt: "catch cloud pearls and avoid lightning seeds",
       ageBand: "8-10",
     });
     if (outcome.kind !== "create") {
