@@ -234,6 +234,15 @@ S6-S9 and may not begin before that acceptance.
       872-test full suite, lint, and typecheck pass. Fresh local and GitHub
       review remain before merge. The mandatory local follow-up review returned
       no findings.
+- [x] (2026-07-24) S3 follow-up GitHub review found a normal Prettier run
+      would expand the intentionally compact generated artifact. The genuine
+      red `npx prettier --check` reported the artifact unformatted; after adding
+      the exact generated path to `.prettierignore`, the same check passes and
+      the artifact remains one line. The 79-file/872-test full suite, lint, and
+      typecheck pass. Repository-wide `npm run format:check` still reports the
+      pre-existing 140-file formatting baseline, but the generated artifact is
+      absent from that warning list. Fresh local review returned no findings;
+      GitHub follow-up review remains.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
