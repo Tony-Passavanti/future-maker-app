@@ -1,0 +1,111 @@
+{
+  "batchId": "batch-005",
+  "generatedAfterBatchId": "batch-005",
+  "coverageTargets": [
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "background",
+      "themeTags": [
+        "arcade",
+        "neon-nature"
+      ],
+      "targetCount": 12,
+      "currentCount": 12,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "prop",
+      "themeTags": [
+        "arcade",
+        "neon-nature"
+      ],
+      "targetCount": 18,
+      "currentCount": 18,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "npc",
+      "themeTags": [
+        "arcade",
+        "neon-nature"
+      ],
+      "targetCount": 12,
+      "currentCount": 12,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "ui-icon",
+      "themeTags": [
+        "arcade",
+        "neon-nature"
+      ],
+      "targetCount": 12,
+      "currentCount": 12,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "collectible",
+      "themeTags": [
+        "arcade",
+        "neon-nature"
+      ],
+      "targetCount": 12,
+      "currentCount": 12,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "hazard",
+      "themeTags": [
+        "arcade",
+        "neon-nature"
+      ],
+      "targetCount": 12,
+      "currentCount": 12,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "projectile",
+      "themeTags": [
+        "arcade",
+        "neon-nature"
+      ],
+      "targetCount": 3,
+      "currentCount": 3,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "effect",
+      "themeTags": [
+        "arcade",
+        "neon-nature"
+      ],
+      "targetCount": 3,
+      "currentCount": 3,
+      "gapCount": 0
+    },
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "role": "item",
+      "themeTags": [
+        "arcade",
+        "neon-nature"
+      ],
+      "targetCount": 12,
+      "currentCount": 12,
+      "gapCount": 0
+    }
+  ],
+  "recommendedNextBriefs": [
+    {
+      "styleContract": "pixi-overhead-arcade-v1",
+      "reason": "Use coverage gaps after batch-005 acceptance rather than duplicating its themes."
+    }
+  ]
+}

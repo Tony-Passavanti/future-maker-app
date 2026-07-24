@@ -219,6 +219,13 @@ The current Pixi JSON editor surface shows:
   eight harmless projectiles, 16 animated effects, eight backgrounds, 16 HUD
   icons, and eight animated warning markers; all 184 declared PNG files pass
   the batch dimension and alpha contract
+- the bundled V1 asset catalog includes the fifth accepted asset-factory batch:
+  96 child-safe `pixi-overhead-arcade-v1` assets in the Neon Nature Arcade
+  pack, including 12 opaque playfield backgrounds, 18 props with 12 distinct
+  arcade machines, 12 friendly mascots, 12 UI decorations, 12 reward items,
+  12 hazards, three harmless projectiles, three celebration effects, and 12
+  gameplay tools; every declared PNG passes the batch dimension, alpha/opacity,
+  uniqueness, and provenance checks
 - document-owned starter terrain rows and palette entries that render forest
   boundary, grass, path, water, and forest-floor tiles from
   `GameDocument.assets` instead of renderer hardcoding

@@ -7,6 +7,7 @@ import type {
 } from "./assetCatalog";
 import batch003ArcadeCatalog from "./batch003ArcadeCatalog.json";
 import batch004ArcadeCatalog from "./batch004ArcadeCatalog.json";
+import batch005ArcadeCatalog from "./batch005ArcadeCatalog.json";
 import type { GameAsset, Size2, Vector2 } from "./types";
 
 const GAME_ENGINE_ASSET_ROOT = "/game-engine-assets";
@@ -106,6 +107,20 @@ const batch004ArcadeAssetDefinitions: SimpleCatalogAssetDefinition[] =
           ).animationContract,
         }
       : {}),
+    packId: entry.packId,
+    style: entry.styleContract,
+    defaultSize: { ...entry.defaultSize },
+    defaultAnchor: { ...entry.defaultAnchor },
+  }));
+
+const batch005ArcadeAssetDefinitions: SimpleCatalogAssetDefinition[] =
+  batch005ArcadeCatalog.map((entry) => ({
+    id: entry.assetId,
+    src: entry.src,
+    roles: [entry.role as SharedAssetCatalogRole],
+    tags: [...entry.tags],
+    aliases: [...entry.aliases],
+    animations: entry.animations,
     packId: entry.packId,
     style: entry.styleContract,
     defaultSize: { ...entry.defaultSize },
@@ -227,6 +242,7 @@ export type BundledStarterAssetId = (typeof bundledStarterAssetIds)[number];
 const simpleCatalogAssetDefinitions: SimpleCatalogAssetDefinition[] = [
   ...batch003ArcadeAssetDefinitions,
   ...batch004ArcadeAssetDefinitions,
+  ...batch005ArcadeAssetDefinitions,
   {
     id: "star-seed-01",
     src: bundledAssetPath("items/star-seed-01.png"),
