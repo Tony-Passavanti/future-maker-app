@@ -210,6 +210,18 @@ not hide legally required attribution.
       the sprite and hitbox remain aligned. The focused operation file passes
       30 tests, and the complete local-Supabase suite passes 72 files / 815
       tests with lint and typecheck clean.
+- [x] (2026-07-24 04:14Z) Addressed PR #254's sixth review finding with a red
+      domain-operation regression: an explicit existing `arcade-background`
+      target is accepted while replacement still normalizes it to the reserved
+      generated background. A broader target-discovery change was discarded
+      after the full suite exposed six regressions in established background
+      creation and theme behavior.
+- [x] (2026-07-24 04:14Z) Addressed PR #254's seventh review finding with a red
+      operation regression: shared-visual resizing now recomputes explicit
+      circle collider radii as well as rectangle sizes. The focused
+      domain/operation/background gate passes 3 files / 107 tests, and the
+      complete local-Supabase suite passes 72 files / 817 tests with lint and
+      typecheck clean.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.

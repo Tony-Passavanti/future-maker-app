@@ -1,7 +1,7 @@
 import type { GameEntity, GameScene } from "./types";
 
 export const ARCADE_BACKGROUND_ENTITY_ID = "generated-arcade-background";
-const STARTER_ARCADE_BACKGROUND_ENTITY_ID = "arcade-background";
+export const STARTER_ARCADE_BACKGROUND_ENTITY_ID = "arcade-background";
 
 export type ArcadeVisualTargetRole =
   | "arcade-player-object"

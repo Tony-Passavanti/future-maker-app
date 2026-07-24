@@ -1382,6 +1382,53 @@ describe("V1 domain operation helpers", () => {
     });
   });
 
+  it("accepts the starter arcade background id for a shared visual replacement", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    expect(
+      outcome.document.scenes
+        .flatMap((scene) => scene.entities)
+        .some((entity) => entity.id === "arcade-background"),
+    ).toBe(true);
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "background",
+            entityId: "arcade-background",
+            terms: ["crystal cave"],
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.operations).toEqual([
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: "crystal-cave-bg-01",
+      },
+      expect.objectContaining({
+        type: "add-asset-decoration",
+        entityId: "generated-arcade-background",
+        assetId: "crystal-cave-bg-01",
+      }),
+    ]);
+  });
+
   it("rejects a wrong background entity id when no arcade background exists", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",

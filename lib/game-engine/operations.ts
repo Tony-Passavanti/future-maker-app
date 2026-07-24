@@ -1657,6 +1657,12 @@ const changeEntityAsset = (
       entity.components.collider.size
     ) {
       entity.components.collider.size = { ...nextSize };
+    } else if (
+      entity.components.collider?.shape === "circle" &&
+      entity.components.collider.radius !== undefined
+    ) {
+      entity.components.collider.radius =
+        Math.min(nextSize.width, nextSize.height) / 2;
     }
   }
 

@@ -2,6 +2,7 @@ import { isArcadeGameplayOnlyText } from "./arcadeGameplayText";
 import {
   ARCADE_BACKGROUND_ENTITY_ID,
   findArcadeVisualTargetEntities,
+  STARTER_ARCADE_BACKGROUND_ENTITY_ID,
   type ArcadeVisualTargetRole,
 } from "./arcadeVisualTargets";
 import type {
@@ -1178,7 +1179,20 @@ const convertSharedVisualReplacement = (
     operation.role,
     Boolean(operation.entityId),
   ).filter((entity) => !operation.entityId || entity.id === operation.entityId);
-  if (operation.entityId && targets.length === 0) {
+  const isExplicitStarterArcadeBackground =
+    isArcadeDocument(document) &&
+    operation.role === "background" &&
+    operation.entityId === STARTER_ARCADE_BACKGROUND_ENTITY_ID &&
+    document.scenes
+      .find((scene) => scene.id === document.startSceneId)
+      ?.entities.some(
+        (entity) => entity.id === STARTER_ARCADE_BACKGROUND_ENTITY_ID,
+      );
+  if (
+    operation.entityId &&
+    targets.length === 0 &&
+    !isExplicitStarterArcadeBackground
+  ) {
     return invalidOperation(
       "entityId",
       "Domain operation entityId must identify a compatible existing visual target.",

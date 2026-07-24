@@ -1373,6 +1373,50 @@ describe("V1 game document operations", () => {
     });
   });
 
+  it("keeps an explicit circle collider aligned when a shared visual changes size", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Cloud Dodger",
+      prompt:
+        "make a game where a mini submarine dodges lightning seeds and collects cloud pearls",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "bakery-parade-mixing-bowl-catcher-01",
+        },
+        {
+          type: "changeEntityAsset",
+          entityId: "player",
+          assetId: "bakery-parade-mixing-bowl-catcher-01",
+        },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const player = result.document.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    );
+    expect(player?.components.transform?.size).toEqual({
+      width: 72,
+      height: 52,
+    });
+    expect(player?.components.collider).toMatchObject({
+      shape: "circle",
+      radius: 26,
+    });
+  });
+
   it("rejects invalid component payloads", () => {
     const result = applyGameDocumentOperation(createDefaultGameDocument(), {
       type: "changeEntityColor",
