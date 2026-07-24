@@ -20,6 +20,34 @@ afterEach(() => {
 });
 
 describe("runtime factory catalog projection", () => {
+  it("keeps the repository projection current", () => {
+    const result = spawnSync(process.execPath, [scriptPath, "--check"], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
+
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  it("keeps the batch-003 verifier on the canonical projection", () => {
+    const verifierPath = join(
+      process.cwd(),
+      "docs",
+      "Planning",
+      "asset-factory",
+      "batches",
+      "batch-003",
+      "verify-run.mjs",
+    );
+    const result = spawnSync(process.execPath, [verifierPath], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("37 runtime entries");
+  });
+
   it.each([
     {
       label: "unknown role",

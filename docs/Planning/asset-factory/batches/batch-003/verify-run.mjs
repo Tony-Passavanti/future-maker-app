@@ -8,13 +8,16 @@ const batchDirectory = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = join(batchDirectory, "..", "..", "..", "..", "..");
 const readJson = async (name) => JSON.parse(await readFile(join(batchDirectory, name), "utf8"));
 
-const [production, qa, retryQueue, accepted, runtimeCatalog] = await Promise.all([
+const [production, qa, retryQueue, accepted, canonicalRuntimeCatalog] = await Promise.all([
   readJson("production-manifest.json"),
   readJson("qa-report.json"),
   readJson("retry-queue.json"),
   readJson("accepted-catalog-manifest.json"),
-  JSON.parse(await readFile(join(repositoryRoot, "lib", "game-engine", "batch003ArcadeCatalog.json"), "utf8")),
+  JSON.parse(await readFile(join(repositoryRoot, "lib", "game-engine", "factoryAssetCatalog.json"), "utf8")),
 ]);
+const runtimeCatalog = canonicalRuntimeCatalog.filter(
+  (asset) => asset.batchId === "batch-003",
+);
 
 const issues = [];
 let pngCount = 0;

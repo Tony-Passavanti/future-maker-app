@@ -187,6 +187,11 @@ not hide legally required attribution.
       one sky-harvest pack, while explicit cross-pack player requests and
       known-good unmatched fallbacks remain intact. The selector/starter gate
       passes 2 files / 74 tests and the fixture coverage report remains current.
+- [x] (2026-07-24 03:06Z) Addressed PR #254's third review finding after the
+      batch-003 verifier reproduced an `ENOENT` for its retired duplicate
+      catalog. Verification and finalization now honor the canonical projection;
+      the verifier passes 37 runtime entries and 61 nonzero PNGs, with a focused
+      Vitest regression preserving that compatibility.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.
