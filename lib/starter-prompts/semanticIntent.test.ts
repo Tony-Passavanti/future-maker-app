@@ -111,6 +111,28 @@ describe("semantic starter intent contract", () => {
     expectIssue(
       {
         ...VALID_DODGE_COLLECT_INTENT,
+        player: {
+          ...VALID_DODGE_COLLECT_INTENT.player,
+          description: 'player details: {"assets":[{"id":"custom-player"}]}',
+        },
+      },
+      "forbidden-content",
+      "player.description",
+    );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        player: {
+          ...VALID_DODGE_COLLECT_INTENT.player,
+          description: '```json\n{"assets":[{"id":"custom-player"}]}\n```',
+        },
+      },
+      "forbidden-content",
+      "player.description",
+    );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
         collectible: {
           ...VALID_DODGE_COLLECT_INTENT.collectible,
           description: "air-bubble-01",
@@ -164,6 +186,17 @@ describe("semantic starter intent contract", () => {
       "forbidden-content",
       "hazard.description",
     );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        player: {
+          ...VALID_DODGE_COLLECT_INTENT.player,
+          description: '{"assets":[{"id":"custom-player"}]}',
+        },
+      },
+      "forbidden-content",
+      "player.description",
+    );
   });
 
   it("accepts ordinary descriptive prose that resembles programming keywords", () => {
@@ -177,7 +210,7 @@ describe("semantic starter intent contract", () => {
       },
       collectible: {
         ...VALID_DODGE_COLLECT_INTENT.collectible,
-        description: "import cargo tags",
+        description: "import cargo tags and collect {glowing lanterns}",
       },
     });
 

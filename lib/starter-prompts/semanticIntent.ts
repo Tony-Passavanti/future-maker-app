@@ -407,8 +407,42 @@ function hasForbiddenContent(value: string): boolean {
     URL_OR_ASSET_PATH.test(value) ||
     EXPLICIT_CATALOG_REFERENCE.test(value) ||
     CODE_SHAPED_CONTENT.test(value) ||
+    isDocumentShapedJson(value) ||
     containsCatalogIdentifier(value)
   );
+}
+
+function isDocumentShapedJson(value: string): boolean {
+  for (let startIndex = 0; startIndex < value.length; startIndex += 1) {
+    const openingCharacter = value[startIndex];
+    const closingCharacter = openingCharacter === "{" ? "}" : "]";
+    if (openingCharacter !== "{" && openingCharacter !== "[") {
+      continue;
+    }
+
+    for (
+      let endIndex = value.length - 1;
+      endIndex > startIndex;
+      endIndex -= 1
+    ) {
+      if (value[endIndex] !== closingCharacter) {
+        continue;
+      }
+
+      try {
+        const parsed: unknown = JSON.parse(
+          value.slice(startIndex, endIndex + 1),
+        );
+        if (typeof parsed === "object" && parsed !== null) {
+          return true;
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  return false;
 }
 
 function buildCatalogIdentifierSet(): ReadonlySet<string> {

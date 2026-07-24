@@ -42,6 +42,12 @@ S6-S9 and may not begin before that acceptance.
       boundary implementation; the failing `gem-01` regression was captured,
       boundary-aware matching replaced the length heuristic, and focused/full
       tests, lint, and typecheck returned green. Follow-up review remains.
+- [x] (2026-07-24) S1 PR #256's next review found that parseable document JSON
+      could be hidden in a string slot. The predicted regression failed, the
+      validator now rejects embedded parseable object/array payloads, including
+      prose- and fence-wrapped JSON, without banning ordinary braces. Focused
+      and full tests, lint, and typecheck returned green. Follow-up review
+      remains.
 - [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
@@ -114,6 +120,10 @@ spec with the fake providers enabled. S5 owns the working-features update.
   substring matching ignores short IDs. Catalog IDs are now matched at
   identifier-token boundaries regardless of length, including an embedded
   `gem-01` regression.
+- The model-output boundary must also inspect string contents for parseable
+  object or array JSON, including JSON wrapped in prose or Markdown fences.
+  Strict object keys alone do not stop a model from placing document structure
+  inside a nominally descriptive string.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.
