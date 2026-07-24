@@ -297,6 +297,28 @@ describe("semantic starter intent contract", () => {
     }
   });
 
+  it("short-circuits entry validation for oversized semantic arrays", () => {
+    const result = validateSemanticStarterIntent({
+      ...VALID_DODGE_COLLECT_INTENT,
+      player: {
+        ...VALID_DODGE_COLLECT_INTENT.player,
+        synonyms: Array.from({ length: 17 }, () => null),
+      },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(
+        result.issues.filter(({ path }) => path.startsWith("player.synonyms")),
+      ).toEqual([
+        expect.objectContaining({
+          code: "array-too-long",
+          path: "player.synonyms",
+        }),
+      ]);
+    }
+  });
+
   it("accepts a bounded unsupported intent without creation slots", () => {
     const intent = {
       schemaVersion: 1,

@@ -321,6 +321,7 @@ function validateStringList(
       path,
       message: `${path} may contain at most ${SLOT_LIST_LIMIT} entries.`,
     });
+    return;
   }
 
   for (const [index, entry] of value.entries()) {

@@ -53,6 +53,12 @@ S6-S9 and may not begin before that acceptance.
       regression proved the extra inspection, length failures now short-circuit,
       and 12 focused tests plus the 75-file/838-test full suite, lint, and
       typecheck passed. Follow-up review remains.
+- [x] (2026-07-24) S1 PR #256's following review found the equivalent
+      boundedness gap for oversized semantic arrays. A red regression captured
+      the 17 unwanted per-entry issues, oversized lists now stop after their
+      single `array-too-long` issue, and 13 focused tests plus the
+      75-file/839-test full suite, lint, and typecheck passed. Follow-up review
+      remains.
 - [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
@@ -132,6 +138,9 @@ spec with the fake providers enabled. S5 owns the working-features update.
 - Untrusted strings that already exceed their field limit must not continue
   into catalog, code, or document-content inspection. Length rejection now
   short-circuits deeper work, bounding the cost of malicious provider output.
+- Oversized provider arrays require the same treatment: reporting a bounded
+  list violation and returning immediately avoids traversing arbitrary model
+  output or accumulating an unbounded issue list.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.
