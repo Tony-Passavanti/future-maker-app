@@ -80,6 +80,7 @@ const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
 
 const PACK_COHERENCE_BONUS = 0.02;
 const REVERSE_CATALOG_PLURAL_WEIGHT = 0.58;
+const NON_PLURAL_S_TOKENS = new Set(["news"]);
 const ROLE_BOILERPLATE_TOKENS = new Set([
   "asset",
   "background",
@@ -539,6 +540,7 @@ function morphologicalForms(value: string): Set<string> {
 
 function catalogNounForms(value: string): Set<string> {
   const forms = new Set([value]);
+  if (NON_PLURAL_S_TOKENS.has(value)) return forms;
   if (value.length > 3 && value.endsWith("ies")) {
     forms.add(`${value.slice(0, -3)}y`);
   }

@@ -344,6 +344,13 @@ S6-S9 and may not begin before that acceptance.
       coverage passes 22 tests; full verification passes 80 files / 894 tests
       with two workers, lint, and typecheck. Fresh local review returned no
       findings; latest-push GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found the inverse ambiguity:
+      request-side `news` could normalize to controlled alias `new` at full
+      weight. A failing `garden news`/`garden new` regression led the bounded
+      noun normalizer to preserve the known non-plural token `news` in both
+      directions. Focused coverage passes 23 tests; full verification passes
+      80 files / 895 tests with two workers, lint, and typecheck. Fresh local
+      review returned no findings; follow-up GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

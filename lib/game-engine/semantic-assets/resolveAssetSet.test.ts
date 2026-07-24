@@ -296,6 +296,23 @@ describe("resolveSemanticAssetSet", () => {
     });
   });
 
+  it("does not treat a terminal-s request word as a confident plural match", () => {
+    const gardenNew = entry("garden-new", "garden", "background", [
+      "garden new",
+    ]);
+    const result = resolve({
+      catalog: [gardenNew],
+      intentOverride: { environment: description("garden news") },
+      vectors: new Map([[gardenNew.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.environment).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
   it("chooses a coherent pack when mixed candidates are only slightly stronger individually", () => {
     const catalog = [
       entry("snow-bg", "snow-pack", "background", ["snowy summit trail"]),
