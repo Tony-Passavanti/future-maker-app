@@ -32,6 +32,11 @@ S6-S9 and may not begin before that acceptance.
 - [x] (2026-07-24) Phase 1 plan authored on the integration branch.
 - [x] (2026-07-24) Historical starter-creation plans moved under
       `docs/Planning/archive/starter-creation/` and indexed as non-executable.
+- [x] (2026-07-24) S1 implemented locally on
+      `feat/semantic-intent-contract`: the predicted missing-module red was
+      captured, 11 focused contract tests passed, and the 75-file/837-test full
+      suite, lint, and typecheck passed after local-review fixes. Final local
+      review and GitHub review remain.
 - [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
@@ -90,6 +95,16 @@ spec with the fake providers enabled. S5 owns the working-features update.
 - The shared catalog is currently small enough to load a generated vector index
   in server memory. A database vector extension would add deployment and schema
   work without improving the first vertical slice.
+- S1 needed separate `unsupported` and `blocked_for_safety` union members with
+  no creation slots. This makes it structurally impossible for a validated
+  safety block to carry player, environment, or asset-selection instructions.
+- S1 local review found that generic code-keyword rejection would also reject
+  ordinary phrases such as "class pet hamster" and that generic `asset_`
+  detection missed real hyphenated catalog IDs. The validator now recognizes
+  identifiers from the actual runtime and accepted batch catalogs plus asset
+  paths, detects code-shaped syntax rather than isolated words or punctuation,
+  and returns canonical retrieval text. Inferring identifier shape with a regex
+  was insufficient because current IDs include numeric and nonnumeric forms.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.
@@ -125,6 +140,12 @@ cases, provider latency, and prompts that expose missing contract fields.
 - Decision: Exact aliases are useful evidence inside retrieval, not a gate that
   bypasses AI interpretation. Reason: exact matches should improve ranking
   without making natural wording a correctness requirement. Date: 2026-07-24.
+- Decision: Semantic descriptions use one required normalized description plus
+  bounded synonym and visual-qualifier arrays. All union members reject unknown
+  fields, and supported Phase 1 intents require theme, environment, player,
+  collectible, and hazard slots. Reason: S2 needs enough descriptive evidence
+  for retrieval without accepting catalog identifiers or arbitrary document
+  structure. Date: 2026-07-24.
 - Decision: The prior
   `docs/Planning/archive/starter-creation/SEMANTIC_ASSET_CACHE_EXEC_PLAN.md` is
   superseded rather than deleted. It addressed a Chatty catalog-offer

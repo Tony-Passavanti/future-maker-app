@@ -1,0 +1,330 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  validateSemanticStarterIntent,
+  type DodgeCollectSemanticIntent,
+} from "./semanticIntent";
+import { SEMANTIC_INTENT_EVALUATION_FIXTURES } from "./semanticIntent.fixtures";
+
+const VALID_DODGE_COLLECT_INTENT = {
+  schemaVersion: 1,
+  supportDisposition: "supported",
+  family: "dodge_collect",
+  suggestedGameName: "Lantern Sled Run",
+  childFacingSummary:
+    "You will guide a sled courier through snowy mountains, collect lanterns, and dodge snow clumps.",
+  theme: {
+    description: "cozy winter delivery adventure",
+    synonyms: ["snowy courier journey"],
+    visualQualifiers: ["warm lantern glow", "soft snow"],
+  },
+  environment: {
+    description: "snowy mountain trail",
+    synonyms: ["winter hillside"],
+    visualQualifiers: ["pale blue snow", "distant peaks"],
+  },
+  player: {
+    description: "sled courier",
+    synonyms: ["winter messenger"],
+    visualQualifiers: ["small delivery satchel"],
+  },
+  collectible: {
+    description: "lantern token",
+    synonyms: ["glowing lamp"],
+    visualQualifiers: ["golden light"],
+  },
+  hazard: {
+    description: "snow clump",
+    synonyms: ["icy snowball"],
+    visualQualifiers: ["packed white snow"],
+  },
+} as const satisfies DodgeCollectSemanticIntent;
+
+function expectIssue(value: unknown, code: string, path?: string): void {
+  const result = validateSemanticStarterIntent(value);
+
+  expect(result.ok).toBe(false);
+  if (!result.ok) {
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code,
+          ...(path === undefined ? {} : { path }),
+        }),
+      ]),
+    );
+  }
+}
+
+describe("semantic starter intent contract", () => {
+  it("accepts a typed dodge/collect intent without asset identifiers", () => {
+    const result = validateSemanticStarterIntent(VALID_DODGE_COLLECT_INTENT);
+
+    expect(result).toEqual({
+      ok: true,
+      intent: VALID_DODGE_COLLECT_INTENT,
+      issues: [],
+    });
+  });
+
+  it("requires every dodge/collect semantic slot", () => {
+    const withoutHazard = Object.fromEntries(
+      Object.entries(VALID_DODGE_COLLECT_INTENT).filter(
+        ([key]) => key !== "hazard",
+      ),
+    );
+
+    expectIssue(withoutHazard, "invalid-intent-shape", "hazard");
+  });
+
+  it("rejects unknown fields at the root and inside slots", () => {
+    expectIssue(
+      { ...VALID_DODGE_COLLECT_INTENT, assetId: "snow-player-01" },
+      "unknown-field",
+      "assetId",
+    );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        player: {
+          ...VALID_DODGE_COLLECT_INTENT.player,
+          assetUrl: "https://example.com/player.png",
+        },
+      },
+      "unknown-field",
+      "player.assetUrl",
+    );
+  });
+
+  it("rejects URLs, catalog references, and code-like content in descriptions", () => {
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        player: {
+          ...VALID_DODGE_COLLECT_INTENT.player,
+          description: "https://example.com/player.png",
+        },
+      },
+      "forbidden-content",
+      "player.description",
+    );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        collectible: {
+          ...VALID_DODGE_COLLECT_INTENT.collectible,
+          description: "air-bubble-01",
+        },
+      },
+      "forbidden-content",
+      "collectible.description",
+    );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        theme: {
+          ...VALID_DODGE_COLLECT_INTENT.theme,
+          description: "aurora-puzzle-plaza",
+        },
+      },
+      "forbidden-content",
+      "theme.description",
+    );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        environment: {
+          ...VALID_DODGE_COLLECT_INTENT.environment,
+          description:
+            "/game-engine-assets/arcade/backgrounds/snowy-summit-courier-winter-mountain-pass-01.png",
+        },
+      },
+      "forbidden-content",
+      "environment.description",
+    );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        hazard: {
+          ...VALID_DODGE_COLLECT_INTENT.hazard,
+          description: "function buildGame() { return {}; }",
+        },
+      },
+      "forbidden-content",
+      "hazard.description",
+    );
+  });
+
+  it("accepts ordinary descriptive prose that resembles programming keywords", () => {
+    const result = validateSemanticStarterIntent({
+      ...VALID_DODGE_COLLECT_INTENT,
+      childFacingSummary:
+        "Guide the class pet hamster; collect cargo tags and avoid puddles.",
+      player: {
+        ...VALID_DODGE_COLLECT_INTENT.player,
+        description: "class pet hamster",
+      },
+      collectible: {
+        ...VALID_DODGE_COLLECT_INTENT.collectible,
+        description: "import cargo tags",
+      },
+    });
+
+    expect(result.ok).toBe(true);
+  });
+
+  it("returns canonical retrieval text without changing display text casing", () => {
+    const result = validateSemanticStarterIntent({
+      ...VALID_DODGE_COLLECT_INTENT,
+      suggestedGameName: "  Lantern   Sled Run  ",
+      childFacingSummary: "  Guide the Sled Courier   through Snow.  ",
+      environment: {
+        description: "  Snowy   Mountain TRAIL ",
+        synonyms: [" WINTER hillside ", "winter   hillside"],
+        visualQualifiers: [" Pale BLUE snow "],
+      },
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok && result.intent.supportDisposition === "supported") {
+      expect(result.intent.suggestedGameName).toBe("Lantern Sled Run");
+      expect(result.intent.childFacingSummary).toBe(
+        "Guide the Sled Courier through Snow.",
+      );
+      expect(result.intent.environment).toEqual({
+        description: "snowy mountain trail",
+        synonyms: ["winter hillside"],
+        visualQualifiers: ["pale blue snow"],
+      });
+    }
+  });
+
+  it("rejects blank, oversized, and oversized-list slot content", () => {
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        environment: {
+          ...VALID_DODGE_COLLECT_INTENT.environment,
+          description: "   ",
+        },
+      },
+      "invalid-string",
+      "environment.description",
+    );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        childFacingSummary: "x".repeat(241),
+      },
+      "string-too-long",
+      "childFacingSummary",
+    );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        hazard: {
+          ...VALID_DODGE_COLLECT_INTENT.hazard,
+          synonyms: Array.from({ length: 9 }, (_, index) => `snow ${index}`),
+        },
+      },
+      "array-too-long",
+      "hazard.synonyms",
+    );
+  });
+
+  it("accepts a bounded unsupported intent without creation slots", () => {
+    const intent = {
+      schemaVersion: 1,
+      supportDisposition: "unsupported",
+      family: null,
+      suggestedGameName: null,
+      childFacingSummary:
+        "That idea needs a game type Future Maker Studio cannot build yet.",
+      reasonCode: "unsupported_mechanic",
+    } as const;
+
+    expect(validateSemanticStarterIntent(intent)).toEqual({
+      ok: true,
+      intent,
+      issues: [],
+    });
+  });
+
+  it("accepts a safety-blocked intent only when it has no creation payload", () => {
+    const intent = {
+      schemaVersion: 1,
+      supportDisposition: "blocked_for_safety",
+      family: null,
+      suggestedGameName: null,
+      childFacingSummary:
+        "Let's try a different game idea that keeps everyone safe.",
+      reasonCode: "unsafe_content",
+    } as const;
+
+    expect(validateSemanticStarterIntent(intent)).toEqual({
+      ok: true,
+      intent,
+      issues: [],
+    });
+    expectIssue(
+      { ...intent, player: VALID_DODGE_COLLECT_INTENT.player },
+      "unknown-field",
+      "player",
+    );
+  });
+
+  it("rejects unsupported schema versions, dispositions, families, and reasons", () => {
+    expectIssue(
+      { ...VALID_DODGE_COLLECT_INTENT, schemaVersion: 2 },
+      "unsupported-schema-version",
+      "schemaVersion",
+    );
+    expectIssue(
+      { ...VALID_DODGE_COLLECT_INTENT, supportDisposition: "maybe" },
+      "unsupported-disposition",
+      "supportDisposition",
+    );
+    expectIssue(
+      { ...VALID_DODGE_COLLECT_INTENT, family: "platformer" },
+      "unsupported-family",
+      "family",
+    );
+    expectIssue(
+      {
+        schemaVersion: 1,
+        supportDisposition: "unsupported",
+        family: null,
+        suggestedGameName: null,
+        childFacingSummary: "Not supported yet.",
+        reasonCode: "anything_the_model_wants",
+      },
+      "unsupported-reason",
+      "reasonCode",
+    );
+  });
+
+  it("keeps a corpus for wording variation, misses, and safety evaluation", () => {
+    expect(SEMANTIC_INTENT_EVALUATION_FIXTURES).toHaveLength(9);
+    expect(
+      SEMANTIC_INTENT_EVALUATION_FIXTURES.map(
+        ({ expectedFamily }) => expectedFamily,
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        "dodge_collect",
+        "unsupported",
+        "blocked_for_safety",
+      ]),
+    );
+    expect(
+      SEMANTIC_INTENT_EVALUATION_FIXTURES.find(
+        ({ id }) => id === "snowy-sled-courier",
+      )?.expectedConcepts,
+    ).toEqual({
+      environment: ["snowy", "mountain"],
+      player: ["sled", "courier"],
+      collectible: ["lantern", "token"],
+      hazard: ["snow", "clump"],
+    });
+  });
+});
