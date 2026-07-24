@@ -145,7 +145,7 @@ S6-S9 and may not begin before that acceptance.
       a safe consent-authorized free-form prompt is interpreted into a validated
       semantic intent before semantic regex routing. Zone 1, unit test. First
       red: `app/(app)/my-games/actions.unit.test.ts` — `returns a validated
-      dodge/collect semantic intent for the snowy sled-courier prompt`; it fails
+    dodge/collect semantic intent for the snowy sled-courier prompt`; it fails
       because the preview action has no semantic interpreter path. Embeddings,
       asset ranking, generated documents, other families, and boundary redesign
       are out of scope. Likely files are `semanticInterpreter*`, `actions.ts`,
@@ -176,7 +176,73 @@ S6-S9 and may not begin before that acceptance.
       76-file/852-test full suite, lint, and typecheck passed. Fresh local and
       GitHub review remain before merge. The mandatory local follow-up review
       returned no findings.
-- [ ] S2: Add the AI-first interpreter behind a strict server boundary.
+- [x] (2026-07-24) S2 PR #257 received the required reviewer `+1` on follow-up
+      commit `9a459fb`, with its finding resolved and no open threads, then
+      squash-merged into `feat/ai-first-semantic-starters` as `b0b4874`.
+      Recovery point: S3 starts from that integration commit; PR #257 preserves
+      the complete test-first and review trail.
+- [x] S2: Add the AI-first interpreter behind a strict server boundary.
+- [ ] (2026-07-24) S3 started on `feat/semantic-asset-index`. Behavior: reject
+      a semantic asset index whose catalog fingerprint does not match the
+      current server-owned catalog. Zone 1, unit test. First red:
+      `lib/game-engine/semantic-assets/embeddings.test.ts` — `rejects an index
+    generated from a different catalog fingerprint`; it fails because no
+      semantic index metadata contract, loader, fingerprint validation, or
+      embedding adapter exists. Ranking, selection, starter wiring,
+      Supabase/pgvector, child-text persistence, new assets, and non-dodge game
+      families are out of scope. Likely files are new semantic-assets modules,
+      the generation script and artifact, package/environment documentation,
+      tests, and this plan. S3 uses the accepted small server-only `fetch`
+      adapter and adds no runtime package dependency.
+- [x] (2026-07-24) S3 red captured: the named focused test could not import the
+      missing semantic embedding module. The green path added strict index
+      metadata/vector validation, bounded production and deterministic fake
+      embedding clients, controlled catalog source text, content-addressed
+      fingerprints, eligibility filtering, and incremental vector reuse. The
+      first live 256-entry generation failed safely because its valid float
+      response exceeded the initial 1 MB ceiling; a genuine regression test
+      captured that failure, and the still-bounded 16 MB ceiling now admits the
+      configured catalog batch. Generation then produced 256 validated
+      `text-embedding-3-small` vectors at 1536 dimensions. A second run reported
+      the artifact current and produced no diff. Fifteen focused tests, the
+      79-file/867-test full suite, lint, and typecheck pass. Local review remains.
+- [x] (2026-07-24) S3 local review found two P1 trust-boundary gaps and one P2
+      resource-bound gap: production provider/index imports were not explicitly
+      server-only, the loader trusted a matching top-level fingerprint without
+      proving exact entry coverage and source hashes, and response size was
+      checked only after buffering. Genuine red regressions captured missing
+      server modules, forged coverage/hash metadata, and an oversized chunked
+      response. Production imports now cross `server-only` modules, runtime and
+      generator validation recompute exact catalog membership plus source
+      hashes, and provider responses are byte-capped while streaming and
+      cancelled on overflow. Eighteen focused tests and idempotent 256-entry
+      regeneration pass. The 79-file/870-test full suite, lint, and typecheck
+      also pass. Fresh local re-review returned no findings.
+- [x] (2026-07-24) Before S3 push, the generated artifact was found to be
+      review-hostile at roughly 396,000 pretty-printed lines. A genuine red
+      serialization regression now requires deterministic compact JSON. The
+      artifact remains a validated 256-entry/1536-dimension index but is one
+      line and approximately 7.6 MB; a second generation is still idempotent.
+      Nineteen focused tests plus the 79-file/871-test full suite, lint, and
+      typecheck pass. Follow-up local review returned no findings before the
+      local unpublished commit was amended.
+- [x] (2026-07-24) S3 GitHub review on PR #258 found the runtime embedder used
+      the 80-character synonym/qualifier bound for the main description even
+      though S1 validates descriptions through 160 characters. Genuine red
+      boundary regressions now prove 160 is accepted and 161 is rejected, with
+      list text remaining capped at 80. Twenty focused tests, the 79-file/
+      872-test full suite, lint, and typecheck pass. Fresh local and GitHub
+      review remain before merge. The mandatory local follow-up review returned
+      no findings.
+- [x] (2026-07-24) S3 follow-up GitHub review found a normal Prettier run
+      would expand the intentionally compact generated artifact. The genuine
+      red `npx prettier --check` reported the artifact unformatted; after adding
+      the exact generated path to `.prettierignore`, the same check passes and
+      the artifact remains one line. The 79-file/872-test full suite, lint, and
+      typecheck pass. Repository-wide `npm run format:check` still reports the
+      pre-existing 140-file formatting baseline, but the generated artifact is
+      absent from that warning list. Fresh local review returned no findings;
+      GitHub follow-up review remains.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,

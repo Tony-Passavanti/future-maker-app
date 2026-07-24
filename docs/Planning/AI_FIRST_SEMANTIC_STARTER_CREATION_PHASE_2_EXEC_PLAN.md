@@ -24,6 +24,11 @@ gate below.
 ## Progress
 
 - [x] (2026-07-24) Phase 2 plan authored as a gated continuation.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: S1 and S2 are reviewed and
+      merged into `feat/ai-first-semantic-starters`; S3 has a locally generated,
+      content-addressed 256-entry server-owned semantic index under validation.
+      This records provenance only and does not satisfy or modify the manual
+      entry gate below.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.
