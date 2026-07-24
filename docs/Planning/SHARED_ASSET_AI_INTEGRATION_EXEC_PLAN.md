@@ -204,6 +204,12 @@ not hide legally required attribution.
       72 files / 814 tests; lint, typecheck, canonical-catalog validation,
       coverage freshness, and combined persistence-backed E2E validation pass.
       The reviewed PR remains open and unmerged for Tony's final approval.
+- [x] (2026-07-24 03:55Z) Addressed PR #254's fifth review finding with a red
+      operation regression: when a shared visual changes an entity's rendered
+      size, an explicit rectangle collider now receives the same dimensions so
+      the sprite and hitbox remain aligned. The focused operation file passes
+      30 tests, and the complete local-Supabase suite passes 72 files / 815
+      tests with lint and typecheck clean.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.

@@ -1648,9 +1648,16 @@ const changeEntityAsset = (
             scene.entities.some((candidate) => candidate.id === entity.id),
           )
         : undefined;
-    entity.components.transform.size = containingScene
+    const nextSize = containingScene
       ? { ...containingScene.world.size }
       : { ...catalogEntry.defaultSize };
+    entity.components.transform.size = nextSize;
+    if (
+      entity.components.collider?.shape === "rectangle" &&
+      entity.components.collider.size
+    ) {
+      entity.components.collider.size = { ...nextSize };
+    }
   }
 
   const itemId = entity.components.inventoryPickup?.itemId;
