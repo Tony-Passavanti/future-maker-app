@@ -37,6 +37,11 @@ S6-S9 and may not begin before that acceptance.
       captured, 11 focused contract tests passed, and the 75-file/837-test full
       suite, lint, and typecheck passed after local-review fixes. Final local
       review and GitHub review remain.
+- [x] (2026-07-24) S1 PR #256 opened against the integration branch. GitHub
+      review found that short catalog IDs embedded in prose escaped the first
+      boundary implementation; the failing `gem-01` regression was captured,
+      boundary-aware matching replaced the length heuristic, and focused/full
+      tests, lint, and typecheck returned green. Follow-up review remains.
 - [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
@@ -105,6 +110,10 @@ spec with the fake providers enabled. S5 owns the working-features update.
   paths, detects code-shaped syntax rather than isolated words or punctuation,
   and returns canonical retrieval text. Inferring identifier shape with a regex
   was insufficient because current IDs include numeric and nonnumeric forms.
+- GitHub review then proved that even a real identifier set is insufficient if
+  substring matching ignores short IDs. Catalog IDs are now matched at
+  identifier-token boundaries regardless of length, including an embedded
+  `gem-01` regression.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.

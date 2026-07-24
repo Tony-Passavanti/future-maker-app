@@ -133,6 +133,17 @@ describe("semantic starter intent contract", () => {
     expectIssue(
       {
         ...VALID_DODGE_COLLECT_INTENT,
+        collectible: {
+          ...VALID_DODGE_COLLECT_INTENT.collectible,
+          description: "collect gem-01 token",
+        },
+      },
+      "forbidden-content",
+      "collectible.description",
+    );
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
         environment: {
           ...VALID_DODGE_COLLECT_INTENT.environment,
           description:

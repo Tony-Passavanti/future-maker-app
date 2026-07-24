@@ -437,16 +437,34 @@ function containsCatalogIdentifier(value: string): boolean {
   }
 
   for (const identifier of CATALOG_IDENTIFIERS) {
-    if (
-      identifier.length >= 8 &&
-      identifier.includes("-") &&
-      normalized.includes(identifier)
-    ) {
+    if (containsBoundedIdentifier(normalized, identifier)) {
       return true;
     }
   }
 
   return false;
+}
+
+function containsBoundedIdentifier(value: string, identifier: string): boolean {
+  let startIndex = value.indexOf(identifier);
+
+  while (startIndex !== -1) {
+    const before = startIndex === 0 ? "" : value[startIndex - 1];
+    const endIndex = startIndex + identifier.length;
+    const after = endIndex === value.length ? "" : value[endIndex];
+
+    if (!isIdentifierCharacter(before) && !isIdentifierCharacter(after)) {
+      return true;
+    }
+
+    startIndex = value.indexOf(identifier, startIndex + 1);
+  }
+
+  return false;
+}
+
+function isIdentifierCharacter(value: string): boolean {
+  return /^[a-z0-9_-]$/i.test(value);
 }
 
 function validateUnknownKeys(
