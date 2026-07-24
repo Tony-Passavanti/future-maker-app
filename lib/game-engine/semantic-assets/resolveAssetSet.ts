@@ -80,6 +80,22 @@ const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
 
 const PACK_COHERENCE_BONUS = 0.02;
 const REVERSE_CATALOG_PLURAL_WEIGHT = 0.58;
+const ROLE_BOILERPLATE_TOKENS = new Set([
+  "asset",
+  "background",
+  "character",
+  "collectible",
+  "environment",
+  "hazard",
+  "item",
+  "object",
+  "obstacle",
+  "player",
+  "prize",
+  "prop",
+  "scene",
+  "token",
+]);
 
 export function resolveSemanticAssetSet({
   intent,
@@ -246,14 +262,19 @@ function lexicalSimilarity(
   term: string,
   candidateTerms: readonly string[],
 ): number {
-  const normalizedTerm = normalize(term);
-  if (!normalizedTerm) return 0;
-  if (candidateTerms.some((candidate) => candidate === normalizedTerm))
+  const requestedTokens = semanticTokens(term);
+  if (requestedTokens.length === 0) return 0;
+  if (
+    candidateTerms.some(
+      (candidate) =>
+        semanticTokens(candidate).join(" ") === requestedTokens.join(" "),
+    )
+  ) {
     return 1;
-  const requestedTokens = tokens(normalizedTerm);
+  }
   return Math.max(
     ...candidateTerms.map((candidate) => {
-      const candidateTokens = tokens(candidate);
+      const candidateTokens = semanticTokens(candidate);
       const overlap = requestedTokens.reduce(
         (sum, token) =>
           sum +
@@ -479,6 +500,17 @@ function normalize(value: string): string {
 
 function tokens(value: string): string[] {
   return normalize(value).split(/\s+/).filter(Boolean);
+}
+
+function semanticTokens(value: string): string[] {
+  return tokens(value).filter((token) => !isRoleBoilerplateToken(token));
+}
+
+function isRoleBoilerplateToken(token: string): boolean {
+  for (const form of catalogNounForms(token)) {
+    if (ROLE_BOILERPLATE_TOKENS.has(form)) return true;
+  }
+  return false;
 }
 
 function wordSimilarity(requested: string, catalog: string): number {

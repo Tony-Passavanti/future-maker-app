@@ -336,6 +336,14 @@ S6-S9 and may not begin before that acceptance.
       Focused coverage passes 20 tests; full verification passes 80 files / 892
       tests with two workers, lint, and typecheck. Fresh local review returned
       no findings. Latest-push GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found generic role labels could
+      supply false lexical confidence, including plural forms such as
+      `backgrounds`, `players`, `prizes`, and `hazards`. Singular and plural
+      failing regressions led semantic tokenization to remove the bounded
+      server-owned role vocabulary after safe noun-form normalization. Focused
+      coverage passes 22 tests; full verification passes 80 files / 894 tests
+      with two workers, lint, and typecheck. Fresh local review returned no
+      findings; latest-push GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

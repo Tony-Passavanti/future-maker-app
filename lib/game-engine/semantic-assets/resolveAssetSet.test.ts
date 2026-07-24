@@ -241,15 +241,15 @@ describe("resolveSemanticAssetSet", () => {
   });
 
   it("preserves terminal e when comparing an inflected word", () => {
-    const prize = entry("prize", "arcade", "collectible", ["prize"]);
+    const house = entry("house", "village", "background", ["house"]);
     const result = resolve({
-      catalog: [prize],
-      intentOverride: { collectible: description("prizes") },
-      vectors: new Map([[prize.id, [-1, 0]]]),
+      catalog: [house],
+      intentOverride: { environment: description("houses") },
+      vectors: new Map([[house.id, [-1, 0]]]),
       queryVector: [1, 0],
     });
 
-    expect(result.slots.collectible.selected?.id).toBe("prize");
+    expect(result.slots.environment.selected?.id).toBe("house");
   });
 
   it("does not expand a controlled catalog noun into an unrelated request", () => {
@@ -465,6 +465,60 @@ describe("resolveSemanticAssetSet", () => {
       score: 0,
       reason: "below_confidence_threshold",
     });
+  });
+
+  it("does not treat generic role labels as confident asset evidence", () => {
+    const catalog = [
+      entry("background", "generic", "background", ["background"]),
+      entry("player", "generic", "arcade-player-object", ["player"]),
+      entry("collectible", "generic", "collectible", ["collectible"]),
+      entry("hazard", "generic", "hazard", ["hazard"]),
+    ];
+    const result = resolve({
+      catalog,
+      intentOverride: {
+        environment: description("background"),
+        player: description("player"),
+        collectible: description("collectible"),
+        hazard: description("hazard"),
+      },
+      vectors: new Map(catalog.map((candidate) => [candidate.id, [-1, 0]])),
+      queryVector: [1, 0],
+    });
+
+    expect(SEMANTIC_SLOT_IDS(result)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("does not treat plural generic role labels as confident asset evidence", () => {
+    const catalog = [
+      entry("backgrounds", "generic", "background", ["backgrounds"]),
+      entry("players", "generic", "arcade-player-object", ["players"]),
+      entry("prizes", "generic", "collectible", ["prizes"]),
+      entry("hazards", "generic", "hazard", ["hazards"]),
+    ];
+    const result = resolve({
+      catalog,
+      intentOverride: {
+        environment: description("backgrounds"),
+        player: description("players"),
+        collectible: description("prizes"),
+        hazard: description("hazards"),
+      },
+      vectors: new Map(catalog.map((candidate) => [candidate.id, [-1, 0]])),
+      queryVector: [1, 0],
+    });
+
+    expect(SEMANTIC_SLOT_IDS(result)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 
   it("does not let a below-threshold candidate displace a confident match through pack coherence", () => {
