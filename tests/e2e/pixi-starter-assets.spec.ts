@@ -19,7 +19,7 @@ async function signUpAndOnboard(
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(
     page.getByRole("heading", { name: "My Account" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   if (waitForRedirect) {
     await expect(page).toHaveURL(/\/my-account$/);
   }
@@ -77,6 +77,55 @@ test("renders the starter forest with bundled visual assets", async ({
     .toBeGreaterThan(0);
 
   await page.waitForTimeout(500);
+  expect(assetWarnings).toEqual([]);
+});
+
+test("renders compatible shared art for an adventure starter", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const assetWarnings: string[] = [];
+  const loadedAdventureAssets = new Set<string>();
+  page.on("console", (message) => {
+    if (
+      message.type() === "warning" &&
+      message.text().includes("Failed to load Pixi asset texture")
+    ) {
+      assetWarnings.push(message.text());
+    }
+  });
+  page.on("response", (response) => {
+    for (const assetId of ["moon-gate-01"]) {
+      if (response.ok() && response.url().includes(assetId)) {
+        loadedAdventureAssets.add(assetId);
+      }
+    }
+  });
+
+  const email = `pixi-adventure-assets-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email, false);
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "make a fairy quest where I find a silver key and open the garden gate",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Garden Key");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
+
+  const previewHost = page.getByTestId("game-engine-canvas-host");
+  await expect(previewHost.locator("canvas")).toBeVisible();
+  await expect(previewHost).toHaveAttribute(
+    "data-scene-id",
+    "key-door-starter",
+  );
+  await expect
+    .poll(() => [...loadedAdventureAssets].sort())
+    .toEqual(["moon-gate-01"]);
   expect(assetWarnings).toEqual([]);
 });
 

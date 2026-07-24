@@ -39,6 +39,14 @@ describe("starter prompt deterministic generation", () => {
     expect(outcome.document.title).toBe("Teddy Rescue");
     expect(outcome.document.metadata.template).toBe("pixi-top-down-adventure");
     expect(JSON.stringify(outcome.document)).not.toContain(prompt);
+    const teddyEntityById = new Map(
+      outcome.document.scenes[0]?.entities.map((entity) => [entity.id, entity]),
+    );
+    expect(outcome.document.inventory.items[0]?.assetId).toBe("gem-01");
+    expect(teddyEntityById.get("quest-item")?.components.visual).toEqual(
+      expect.objectContaining({ mode: "asset", assetId: "gem-01" }),
+    );
+    expect(teddyEntityById.get("story-goal")?.components.visual).toBeUndefined();
 
     const normalized = normalizeGameDocument(outcome.document);
     expect(normalized.ok).toBe(true);
@@ -106,6 +114,305 @@ describe("starter prompt deterministic generation", () => {
       );
       expect(JSON.stringify(outcome.document)).not.toContain(prompt);
     }
+  });
+
+  it("uses the compatible coral-cove warehouse pack for a reef adventure", () => {
+    const plan: StarterPromptPlan = {
+      promptId: "coral-cove-adventure-plan",
+      sourcePrompt: "make a reef adventure",
+      ageBand: "8-10",
+      supportLevel: "supported_now",
+      safetyDisposition: "allowed",
+      templateId: "pixi-top-down-adventure",
+      intentFrame: {
+        ageBand: "8-10",
+        primaryCategory: "story-adventure-rpg",
+        secondaryFacets: [],
+        theme: "coral cove adventure",
+        playerRole: "reef diver",
+        environment: "reef lagoon",
+        mechanics: ["pixi-top-down-adventure-shell"],
+        objective: "Return the pearl shell to the tide door.",
+        requestedAssets: ["marine guide", "pearl shell", "tide door"],
+        socialOrPersistenceRequests: [],
+        safetyNotes: [],
+        constraints: ["Keep the bounded single-scene adventure gameplay."],
+        contradictions: [],
+      },
+      capabilityIds: [
+        "pixi-basic-collection",
+        "pixi-basic-movement",
+        "pixi-bundled-asset-library",
+        "pixi-top-down-adventure-shell",
+      ],
+      childFacingSummary:
+        "A reef diver returns a pearl shell with help from a marine guide.",
+      deferredRequests: [],
+      blockedReasons: [],
+    };
+
+    const document = buildStarterDocumentFromPlan({
+      gameName: "Coral Cove Rescue",
+      plan,
+    });
+
+    expect(document).not.toBeNull();
+    const sharedSources = document?.assets
+      .filter((asset) => asset.source?.type === "shared-warehouse")
+      .map((asset) => asset.source);
+    expect(sharedSources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          catalogAssetId: "coral-cove-diver-01",
+          packId: "coral-cove-adventure-pack",
+          role: "player-character",
+        }),
+        expect.objectContaining({
+          catalogAssetId: "coral-cove-guide-01",
+          packId: "coral-cove-adventure-pack",
+          role: "npc",
+        }),
+        expect.objectContaining({
+          catalogAssetId: "pearl-shell-01",
+          packId: "coral-cove-adventure-pack",
+          role: "collectible",
+        }),
+        expect.objectContaining({
+          catalogAssetId: "tide-door-01",
+          packId: "coral-cove-adventure-pack",
+          role: "prop",
+        }),
+      ]),
+    );
+    const entityById = new Map(
+      document?.scenes[0]?.entities.map((entity) => [entity.id, entity]),
+    );
+    expect(entityById.get("player")?.components.visual).toEqual({
+      mode: "asset",
+      assetId: "coral-cove-diver-01",
+      animation: "idle-down",
+      opacity: 1,
+    });
+    expect(entityById.get("helper-npc")?.components.visual).toEqual({
+      mode: "asset",
+      assetId: "coral-cove-guide-01",
+      opacity: 1,
+    });
+    expect(entityById.get("quest-item")?.components.visual).toEqual({
+      mode: "asset",
+      assetId: "pearl-shell-01",
+      opacity: 1,
+    });
+    expect(entityById.get("story-goal")?.components.visual).toEqual({
+      mode: "asset",
+      assetId: "tide-door-01",
+      opacity: 1,
+    });
+    expect(document?.inventory.items[0]?.assetId).toBe("pearl-shell-01");
+    expect(document?.systems.map((system) => system.id)).toEqual([
+      "top-down-movement",
+      "collection",
+      "interaction",
+      "goal",
+    ]);
+    expect(document?.scenes[0]?.entities.map((entity) => entity.id)).toEqual([
+      "player",
+      "helper-npc",
+      "quest-item",
+      "story-goal",
+      "boundary-north",
+      "boundary-south",
+      "boundary-west",
+      "boundary-east",
+    ]);
+    const runtime = createRuntimeState(document!);
+    const originalCollisionBounds = new Map([
+      ["player", { left: 96, top: 224, right: 138, bottom: 266 }],
+      ["helper-npc", { left: 248, top: 200, right: 292, bottom: 244 }],
+      ["quest-item", { left: 384, top: 224, right: 412, bottom: 252 }],
+      ["story-goal", { left: 536, top: 200, right: 600, bottom: 264 }],
+    ]);
+    for (const [entityId, expectedBounds] of originalCollisionBounds) {
+      const entity = entityById.get(entityId)!;
+      const bounds = getEntityBounds(runtime.entitiesById[entityId], entity);
+      expect(bounds, entityId).toEqual(expectedBounds);
+    }
+    expect(normalizeGameDocument(document!).ok).toBe(true);
+  });
+
+  it("keeps adventure supporting art in one pack for mixed explicit requests", () => {
+    const baseline = buildStarterPromptCreationOutcome({
+      gameName: "Mixed Garden Reef",
+      prompt: "a fairy adventure where i save a lost teddy",
+      ageBand: "8-10",
+    });
+    expect(baseline.kind).toBe("create");
+    if (baseline.kind !== "create") {
+      throw new Error("Expected a valid adventure plan fixture.");
+    }
+    const plan: StarterPromptPlan = {
+      ...baseline.plan,
+      promptId: "mixed-adventure-art-plan",
+      intentFrame: {
+        ...baseline.plan.intentFrame,
+        theme: "reef garden",
+        environment: "moonlit reef garden",
+        playerRole: "reef diver",
+        requestedAssets: ["marine guide", "star seed", "moon gate"],
+      },
+    };
+
+    const document = buildStarterDocumentFromPlan({
+      gameName: "Mixed Garden Reef",
+      plan,
+    });
+
+    expect(document).not.toBeNull();
+    const sharedSources = document!.assets
+      .filter((asset) => asset.source?.type === "shared-warehouse")
+      .map((asset) => asset.source!);
+    expect(new Set(sharedSources.map((source) => source.packId))).toEqual(
+      new Set(["moon-garden-adventure-pack"]),
+    );
+    const entityById = new Map(
+      document!.scenes[0]?.entities.map((entity) => [entity.id, entity]),
+    );
+    expect(entityById.get("player")?.components.visual).toEqual(
+      expect.objectContaining({ mode: "asset", assetId: "hero-sprite" }),
+    );
+    expect(entityById.get("quest-item")?.components.visual).toEqual(
+      expect.objectContaining({ mode: "asset", assetId: "star-seed-01" }),
+    );
+    expect(entityById.get("story-goal")?.components.visual).toEqual(
+      expect.objectContaining({ mode: "asset", assetId: "moon-gate-01" }),
+    );
+  });
+
+  it("matches common plural forms for requested adventure assets", () => {
+    const baseline = buildStarterPromptCreationOutcome({
+      gameName: "Moon Fox Friends",
+      prompt: "a fairy adventure where i save a lost teddy",
+      ageBand: "8-10",
+    });
+    expect(baseline.kind).toBe("create");
+    if (baseline.kind !== "create") {
+      throw new Error("Expected a valid adventure plan fixture.");
+    }
+    const plan: StarterPromptPlan = {
+      ...baseline.plan,
+      promptId: "moon-foxes-adventure-plan",
+      intentFrame: {
+        ...baseline.plan.intentFrame,
+        theme: "moon garden",
+        environment: "lunar garden",
+        requestedAssets: ["lunar foxes"],
+      },
+    };
+
+    const document = buildStarterDocumentFromPlan({
+      gameName: "Moon Fox Friends",
+      plan,
+    });
+    const helper = document?.scenes[0]?.entities.find(
+      (entity) => entity.id === "helper-npc",
+    );
+
+    expect(helper?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "lunar-fox-companion-01",
+      }),
+    );
+  });
+
+  it("uses compatible coral-cove art in a reef key-door starter", () => {
+    const plan: StarterPromptPlan = {
+      promptId: "coral-cove-key-door-plan",
+      sourcePrompt: "make a game where I find a key to unlock a door",
+      ageBand: "8-10",
+      supportLevel: "supported_now",
+      safetyDisposition: "allowed",
+      templateId: "pixi-key-door-story-puzzle",
+      intentFrame: {
+        ageBand: "8-10",
+        primaryCategory: "story-adventure-rpg",
+        secondaryFacets: ["puzzle-logic"],
+        theme: "coral cove reef",
+        playerRole: "reef diver",
+        environment: "reef lagoon",
+        mechanics: [
+          "pixi-basic-interaction",
+          "pixi-basic-movement",
+          "pixi-bundled-asset-library",
+          "pixi-key-door-story-puzzle",
+          "pixi-top-down-adventure-shell",
+        ],
+        objective: "Return the pearl shell and open the tide door.",
+        requestedAssets: ["marine guide", "pearl shell", "tide door"],
+        socialOrPersistenceRequests: [],
+        safetyNotes: [],
+        constraints: ["Keep the bounded key-door gameplay."],
+        contradictions: [],
+      },
+      capabilityIds: [
+        "pixi-basic-interaction",
+        "pixi-basic-movement",
+        "pixi-bundled-asset-library",
+        "pixi-key-door-story-puzzle",
+        "pixi-top-down-adventure-shell",
+      ],
+      childFacingSummary: "A reef diver opens a tide door.",
+      deferredRequests: [],
+      blockedReasons: [],
+    };
+
+    const document = buildStarterDocumentFromPlan({
+      gameName: "Coral Cove Door",
+      plan,
+    });
+
+    expect(document).not.toBeNull();
+    const entityById = new Map(
+      document?.scenes[0]?.entities.map((entity) => [entity.id, entity]),
+    );
+    expect(entityById.get("player")?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "coral-cove-diver-01",
+      }),
+    );
+    expect(entityById.get("key-door-guide")?.components.visual).toEqual(
+      expect.objectContaining({
+        mode: "asset",
+        assetId: "coral-cove-guide-01",
+      }),
+    );
+    expect(entityById.get("key-pickup")?.components.visual).toEqual(
+      expect.objectContaining({ mode: "asset", assetId: "pearl-shell-01" }),
+    );
+    expect(entityById.get("locked-gate")?.components.visual).toEqual(
+      expect.objectContaining({ mode: "asset", assetId: "tide-door-01" }),
+    );
+    expect(document?.inventory.items[0]?.assetId).toBe("pearl-shell-01");
+    expect(entityById.get("key-pickup")?.components.inventoryPickup).toEqual({
+      itemId: "quest-key",
+    });
+    expect(entityById.get("locked-gate")?.components.goal).toEqual(
+      expect.objectContaining({ requiredItemId: "quest-key" }),
+    );
+    const runtime = createRuntimeState(document!);
+    const originalCollisionBounds = new Map([
+      ["player", { left: 96, top: 224, right: 138, bottom: 266 }],
+      ["key-door-guide", { left: 216, top: 200, right: 260, bottom: 244 }],
+      ["key-pickup", { left: 320, top: 224, right: 352, bottom: 256 }],
+      ["locked-gate", { left: 536, top: 200, right: 600, bottom: 264 }],
+    ]);
+    for (const [entityId, expectedBounds] of originalCollisionBounds) {
+      const entity = entityById.get(entityId)!;
+      const bounds = getEntityBounds(runtime.entitiesById[entityId], entity);
+      expect(bounds, entityId).toEqual(expectedBounds);
+    }
+    expect(normalizeGameDocument(document!).ok).toBe(true);
   });
 
   it("creates a bounded customization starter game from a decorate prompt", () => {
@@ -266,6 +573,12 @@ describe("starter prompt deterministic generation", () => {
     expect(scene?.entities).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
+          id: "player",
+          components: expect.objectContaining({
+            visual: expect.objectContaining({ assetId: "hero-sprite" }),
+          }),
+        }),
+        expect.objectContaining({
           id: "key-pickup",
           kind: "item",
           name: "Silver Key",
@@ -286,7 +599,7 @@ describe("starter prompt deterministic generation", () => {
           components: expect.objectContaining({
             visual: {
               mode: "asset",
-              assetId: "signpost-01",
+              assetId: "moon-gate-01",
               opacity: 1,
             },
             goal: expect.objectContaining({
@@ -297,6 +610,13 @@ describe("starter prompt deterministic generation", () => {
         }),
       ]),
     );
+    expect(
+      outcome.document.assets
+        .filter((asset) => asset.source?.type === "shared-warehouse")
+        .map((asset) => asset.source?.packId),
+    ).toEqual([
+      "moon-garden-adventure-pack",
+    ]);
 
     const normalized = normalizeGameDocument(outcome.document);
     expect(normalized.ok).toBe(true);
