@@ -232,6 +232,75 @@ describe("resolveSemanticAssetSet", () => {
     ]);
   });
 
+  it("retains a coherent pack representative beyond the six strongest slot candidates", () => {
+    const slotDefinitions = [
+      ["environment", "background", "snowy summit trail"],
+      ["player", "arcade-player-object", "sled courier"],
+      ["collectible", "collectible", "lantern token"],
+      ["hazard", "hazard", "snow clump"],
+    ] as const;
+    const coherentEntries = slotDefinitions.map(([slot, role, alias]) =>
+      entry(`coherent-${slot}`, "coherent-pack", role, [alias]),
+    );
+    const distractors = slotDefinitions.flatMap(([slot, role, alias]) =>
+      Array.from({ length: 6 }, (_, index) =>
+        entry(
+          `distractor-${slot}-${index}`,
+          `unrelated-${slot}-${index}`,
+          role,
+          [alias],
+        ),
+      ),
+    );
+    const catalog = [...distractors, ...coherentEntries];
+    const vectors = new Map(
+      catalog.map((candidate) => [
+        candidate.id,
+        candidate.id.startsWith("coherent")
+          ? [0.98, 0.1989975]
+          : [1, 0],
+      ]),
+    );
+
+    const result = resolve({ catalog, vectors, queryVector: [1, 0] });
+
+    expect(result.preferredPackId).toBe("coherent-pack");
+    expect(SEMANTIC_SLOT_IDS(result)).toEqual([
+      "coherent-environment",
+      "coherent-player",
+      "coherent-collectible",
+      "coherent-hazard",
+    ]);
+  });
+
+  it("bounds joint search candidates as the catalog gains many packs", () => {
+    const slotDefinitions = [
+      ["environment", "background", "snowy summit trail"],
+      ["player", "arcade-player-object", "sled courier"],
+      ["collectible", "collectible", "lantern token"],
+      ["hazard", "hazard", "snow clump"],
+    ] as const;
+    const catalog = Array.from({ length: 30 }, (_, packIndex) =>
+      slotDefinitions.map(([slot, role, alias]) =>
+        entry(
+          `candidate-${slot}-${String(packIndex).padStart(2, "0")}`,
+          `pack-${String(packIndex).padStart(2, "0")}`,
+          role,
+          [alias],
+        ),
+      ),
+    ).flat();
+
+    const result = resolve({ catalog, queryVector: [1, 0] });
+
+    expect(
+      Object.values(result.diagnostics.jointCandidateCountBySlot).every(
+        (count) => count <= 16,
+      ),
+    ).toBe(true);
+    expect(result.preferredPackId).toBe("pack-00");
+  });
+
   it("returns an explicit low-confidence result instead of pretending an unrelated match", () => {
     const unrelated = entry("ocean-item", "ocean", "collectible", [
       "sea shell",

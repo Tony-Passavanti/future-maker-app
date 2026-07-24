@@ -280,6 +280,15 @@ S6-S9 and may not begin before that acceptance.
       unrelated consent-insert upstream failure in `imagePreview.test.ts`; its
       focused retry passed, followed by a clean 80-file / 883-test full run.
       Lint and typecheck pass. Follow-up GitHub review remains.
+- [x] (2026-07-24) S4 follow-up GitHub review found top-six per-slot pruning
+      could hide a coherent pack. A failing seventh-ranked-pack regression now
+      keeps each globally shortlisted pack's best representative. Local review
+      then found the resulting search needed an explicit growth bound. A
+      failing 30-pack regression led to a deterministic top-ten coherent-pack
+      shortlist plus six per-slot leaders, capping joint search at 16 candidates
+      per slot / 65,536 combinations. Focused coverage passes 13 tests; full
+      verification passes 80 files / 885 tests, lint, and typecheck. Fresh
+      local review returned no findings; latest-push GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

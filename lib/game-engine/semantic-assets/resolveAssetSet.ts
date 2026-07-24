@@ -33,6 +33,7 @@ export type SemanticAssetSetResolution = {
   slots: Record<SemanticAssetSlotName, SemanticAssetSlotResolution>;
   diagnostics: {
     consideredCandidateIdsBySlot: Record<SemanticAssetSlotName, string[]>;
+    jointCandidateCountBySlot: Record<SemanticAssetSlotName, number>;
     candidatesBySlot: Record<
       SemanticAssetSlotName,
       Array<{
@@ -77,7 +78,8 @@ const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
   hazard: 0.34,
 };
 
-const MAX_CANDIDATES_PER_SLOT = 6;
+const MAX_GLOBAL_CANDIDATES_PER_SLOT = 6;
+const MAX_COHERENT_PACKS = 10;
 const PACK_COHERENCE_BONUS = 0.02;
 
 export function resolveSemanticAssetSet({
@@ -106,19 +108,30 @@ export function resolveSemanticAssetSet({
             score: totalCandidateScore(components),
           };
         })
-        .sort(compareRankedCandidates)
-        .slice(0, MAX_CANDIDATES_PER_SLOT);
+        .sort(compareRankedCandidates);
       return [slot, candidates];
     }),
   ) as Record<SemanticAssetSlotName, RankedCandidate[]>;
 
-  const confidentCandidatesBySlot = Object.fromEntries(
+  const allConfidentCandidatesBySlot = Object.fromEntries(
     SEMANTIC_ASSET_SLOTS.map((slot) => [
       slot,
       rankedBySlot[slot].filter(
         (candidate) =>
           Number.isFinite(candidate.score) &&
           candidate.score >= CONFIDENCE_THRESHOLDS[slot],
+      ),
+    ]),
+  ) as Record<SemanticAssetSlotName, RankedCandidate[]>;
+  const coherentPackIds = selectCoherentPackIds(
+    allConfidentCandidatesBySlot,
+  );
+  const confidentCandidatesBySlot = Object.fromEntries(
+    SEMANTIC_ASSET_SLOTS.map((slot) => [
+      slot,
+      retainJointCandidates(
+        allConfidentCandidatesBySlot[slot],
+        coherentPackIds,
       ),
     ]),
   ) as Record<SemanticAssetSlotName, RankedCandidate[]>;
@@ -167,6 +180,12 @@ export function resolveSemanticAssetSet({
           rankedBySlot[slot].map(({ entry }) => entry.id),
         ]),
       ) as Record<SemanticAssetSlotName, string[]>,
+      jointCandidateCountBySlot: Object.fromEntries(
+        SEMANTIC_ASSET_SLOTS.map((slot) => [
+          slot,
+          confidentCandidatesBySlot[slot].length,
+        ]),
+      ) as Record<SemanticAssetSlotName, number>,
       candidatesBySlot: Object.fromEntries(
         SEMANTIC_ASSET_SLOTS.map((slot) => [
           slot,
@@ -179,6 +198,69 @@ export function resolveSemanticAssetSet({
       ) as SemanticAssetSetResolution["diagnostics"]["candidatesBySlot"],
     },
   };
+}
+
+function retainJointCandidates(
+  rankedCandidates: readonly RankedCandidate[],
+  coherentPackIds: ReadonlySet<string>,
+): RankedCandidate[] {
+  const retainedById = new Map(
+    rankedCandidates
+      .slice(0, MAX_GLOBAL_CANDIDATES_PER_SLOT)
+      .map((candidate) => [candidate.entry.id, candidate]),
+  );
+  const representedPacks = new Set(
+    [...retainedById.values()].map((candidate) => candidate.entry.packId),
+  );
+  for (const candidate of rankedCandidates) {
+    if (
+      !coherentPackIds.has(candidate.entry.packId) ||
+      representedPacks.has(candidate.entry.packId)
+    ) {
+      continue;
+    }
+    representedPacks.add(candidate.entry.packId);
+    retainedById.set(candidate.entry.id, candidate);
+  }
+  return [...retainedById.values()].sort(compareRankedCandidates);
+}
+
+function selectCoherentPackIds(
+  rankedBySlot: Record<SemanticAssetSlotName, RankedCandidate[]>,
+): Set<string> {
+  const bestByPackAndSlot = new Map<
+    string,
+    Partial<Record<SemanticAssetSlotName, RankedCandidate>>
+  >();
+  for (const slot of SEMANTIC_ASSET_SLOTS) {
+    for (const candidate of rankedBySlot[slot]) {
+      const bySlot = bestByPackAndSlot.get(candidate.entry.packId) ?? {};
+      if (!bySlot[slot]) bySlot[slot] = candidate;
+      bestByPackAndSlot.set(candidate.entry.packId, bySlot);
+    }
+  }
+
+  return new Set(
+    [...bestByPackAndSlot.entries()]
+      .map(([packId, bySlot]) => {
+        const candidates = SEMANTIC_ASSET_SLOTS.flatMap((slot) =>
+          bySlot[slot] ? [bySlot[slot]] : [],
+        );
+        return {
+          packId,
+          potential:
+            candidates.reduce((sum, candidate) => sum + candidate.score, 0) +
+            coherenceBonus(candidates),
+        };
+      })
+      .sort(
+        (left, right) =>
+          right.potential - left.potential ||
+          left.packId.localeCompare(right.packId),
+      )
+      .slice(0, MAX_COHERENT_PACKS)
+      .map(({ packId }) => packId),
+  );
 }
 
 function isCompatible(
