@@ -46,8 +46,8 @@ describe("V1 bundled starter assets", () => {
           roles: [acceptedAsset.role],
           styleContract: acceptedAsset.styleContract,
           usageEligibility: "internal-prototype",
-          licenseType: acceptedAsset.license.type,
-          batchId: acceptedAsset.source.batchId,
+          licenseType: acceptedAsset.licenseType,
+          batchId: acceptedAsset.batchId,
           defaultSize: acceptedAsset.defaultSize,
           defaultAnchor: acceptedAsset.defaultAnchor,
           ...(acceptedAsset.animationContract
@@ -63,15 +63,11 @@ describe("V1 bundled starter assets", () => {
       );
 
       const runtimeAssets = resolveBundledCatalogAsset(acceptedAsset.assetId);
-      const expectedSources = acceptedAsset.setMembers
-        ? Object.values(acceptedAsset.setMembers).flatMap((value) =>
-            Array.isArray(value) ? value : [value],
-          )
-        : [acceptedAsset.src];
+      const expectedSources = Object.values(acceptedAsset.assetSources);
       expect(runtimeAssets.map((asset) => asset.src).sort()).toEqual(
         [...new Set(expectedSources)].sort(),
       );
-      if (!acceptedAsset.setMembers) {
+      if (expectedSources.length === 1) {
         expect(runtimeAssets[0]?.animations).toEqual(acceptedAsset.animations);
       }
     }
@@ -885,40 +881,23 @@ type AcceptedFactoryAssetFixture = {
   tags: string[];
   aliases: string[];
   animationContract?: SharedAssetAnimationContract;
-  setMembers?: Record<string, string | string[]>;
-  source: { batchId: string };
-  license: { type: string };
+  assetSources: Record<string, string>;
+  batchId: string;
+  licenseType: string;
   status: string;
 };
 
 const loadAcceptedFactoryAssets = (): AcceptedFactoryAssetFixture[] => {
-  const batchesRoot = join(
+  const catalogPath = join(
     process.cwd(),
-    "docs",
-    "Planning",
-    "asset-factory",
-    "batches",
+    "lib",
+    "game-engine",
+    "factoryAssetCatalog.json",
   );
 
-  return readdirSync(batchesRoot, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("batch-"))
-    .flatMap((entry) => {
-      const manifestPath = join(
-        batchesRoot,
-        entry.name,
-        "accepted-catalog-manifest.json",
-      );
-      if (!existsSync(manifestPath)) {
-        return [];
-      }
-      const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-        acceptedAssets: AcceptedFactoryAssetFixture[];
-      };
-
-      return manifest.acceptedAssets.filter(
-        (acceptedAsset) => acceptedAsset.status === "accepted",
-      );
-    });
+  return JSON.parse(
+    readFileSync(catalogPath, "utf8"),
+  ) as AcceptedFactoryAssetFixture[];
 };
 
 const normalizeFixtureTerms = (terms: string[]): string[] =>

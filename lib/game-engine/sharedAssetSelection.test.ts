@@ -213,6 +213,56 @@ describe("selectSharedAssetSet", () => {
     expect(result.selectedBySlot.timer?.id).toBe("timer-crystal-icon-01");
   });
 
+  it("keeps unmatched requested space objects on known-good starter fallbacks", () => {
+    const result = selectSharedAssetSet({
+      styleContract: "pixi-overhead-arcade-v1",
+      templateId: "pixi-dodge-collect-arcade",
+      ageBand: "5-7",
+      stableSeed: "age-5-7-061|space gems dash arcade|arcade field",
+      usageScope: "internal-prototype",
+      intentTerms: ["space gems dash arcade", "arcade field"],
+      slots: [
+        {
+          id: "player",
+          role: "arcade-player-object",
+          required: true,
+          explicitIntentTerms: ["rocket"],
+        },
+        {
+          id: "positive",
+          role: "collectible",
+          required: true,
+          explicitIntentTerms: ["space gems"],
+        },
+        {
+          id: "negative",
+          role: "hazard",
+          required: true,
+          explicitIntentTerms: ["astroids"],
+        },
+        {
+          id: "background",
+          role: "background",
+          required: false,
+          explicitIntentTerms: [],
+        },
+      ],
+    });
+
+    expect(Object.keys(result.selectedBySlot)).toEqual(["background"]);
+    expect(result.selectedBySlot.background).toEqual(
+      expect.objectContaining({ roles: ["background"] }),
+    );
+    expect(result.preferredPackId).toBe(
+      result.selectedBySlot.background?.packId,
+    );
+    expect(result.unmatchedRequiredSlots).toEqual([
+      "player",
+      "positive",
+      "negative",
+    ]);
+  });
+
   it("omits an optional slot that the preferred pack cannot fill", () => {
     const result = selectSharedAssetSet({
       styleContract: "pixi-overhead-arcade-v1",

@@ -1,5 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -91,6 +97,17 @@ describe("runtime factory catalog projection", () => {
       expectedError: "generation.promptsUsed[0]",
     },
     {
+      label: "missing finalization for an unavailable request id",
+      mutate: (entry: FactoryFixtureEntry) => {
+        entry.generation.generationRequestIds = [];
+        Object.assign(entry.generation, {
+          provenanceUnavailableReason:
+            "The generation surface exposed no stable request id.",
+        });
+      },
+      expectedError: "generation.finalizedAt",
+    },
+    {
       label: "missing player-character animation contract",
       mutate: (entry: FactoryFixtureEntry) => {
         entry.role = "player-character";
@@ -173,6 +190,106 @@ describe("runtime factory catalog projection", () => {
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("Duplicate projected runtime asset id");
+  });
+
+  it("normalizes an accepted legacy batch through its production and license metadata", () => {
+    const { root, entry, manifestPath } = createFixtureRepository();
+    const batchRoot = join(manifestPath, "..");
+    const {
+      animations: _animations,
+      license: _license,
+      source: _source,
+      ...productionEntry
+    } = entry;
+    void _animations;
+    void _license;
+    void _source;
+    productionEntry.generation.generatedAt = null as unknown as string;
+    productionEntry.generation.generationRequestIds = [];
+    Object.assign(productionEntry.generation, {
+      finalizedAt: "2026-07-23T01:00:00.000Z",
+      provenanceUnavailableReason:
+        "The generation surface exposed no stable request id.",
+    });
+    Object.assign(productionEntry, {
+      sourceNeedIds: ["need-legacy-001"],
+      output: {
+        directory: "public/game-engine-assets",
+        files: ["test.png"],
+      },
+    });
+    writeFileSync(
+      manifestPath,
+      `${JSON.stringify({
+        batchId: "batch-001",
+        acceptedAssets: [{ assetId: entry.assetId, status: "accepted" }],
+      })}\n`,
+    );
+    writeFileSync(
+      join(batchRoot, "production-manifest.json"),
+      `${JSON.stringify({ assets: [productionEntry] })}\n`,
+    );
+    writeFileSync(
+      join(batchRoot, "batch.json"),
+      `${JSON.stringify({
+        licensingBoundary: {
+          type: "pending-codex-image-gen-internal-prototype",
+        },
+      })}\n`,
+    );
+
+    const result = spawnSync(
+      process.execPath,
+      [scriptPath, "--repository-root", root],
+      { encoding: "utf8" },
+    );
+
+    expect(result.status, result.stderr).toBe(0);
+    const projected = JSON.parse(
+      readFileSync(
+        join(root, "lib", "game-engine", "factoryAssetCatalog.json"),
+        "utf8",
+      ),
+    );
+    expect(projected).toEqual([
+      expect.objectContaining({
+        assetId: "test-asset-01",
+        batchId: "batch-001",
+        licenseType: "pending-codex-image-gen-internal-prototype",
+        usageEligibility: "internal-prototype",
+      }),
+    ]);
+  });
+
+  it("rejects duplicate accepted ids in a legacy manifest", () => {
+    const { root, entry, manifestPath } = createFixtureRepository();
+    writeFileSync(
+      manifestPath,
+      `${JSON.stringify({
+        batchId: "batch-001",
+        acceptedAssets: [
+          { assetId: entry.assetId, status: "accepted" },
+          { assetId: entry.assetId, status: "accepted" },
+        ],
+      })}\n`,
+    );
+    writeFileSync(
+      join(manifestPath, "..", "production-manifest.json"),
+      `${JSON.stringify({ assets: [] })}\n`,
+    );
+    writeFileSync(
+      join(manifestPath, "..", "batch.json"),
+      `${JSON.stringify({ licensingBoundary: { type: entry.license.type } })}\n`,
+    );
+
+    const result = spawnSync(
+      process.execPath,
+      [scriptPath, "--repository-root", root],
+      { encoding: "utf8" },
+    );
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("Duplicate accepted factory asset id");
   });
 });
 

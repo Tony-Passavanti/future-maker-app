@@ -73,6 +73,13 @@ empty. For produced assets, QA may accept the asset only when `tool`, `model`,
 `generatedAt`, `generationRequestIds`, and `operatorAgent` are filled with the
 actual Codex image generation request provenance.
 
+If the Codex-managed generation surface does not expose a stable request ID,
+the produced record may instead keep `generationRequestIds` empty only when it
+records a nonempty `provenanceUnavailableReason`, a nonempty `finalizedAt`, and
+the accepted output's checked file hash. This exception records an unavailable
+field; it must never erase or replace a request ID that the generation surface
+did expose.
+
 `characterIdentityLock` is required for every asset with role
 `player-character`, `arcade-player-object`, or `npc`. It defines the traits
 that must remain identical across every frame, pose, direction, and animation.

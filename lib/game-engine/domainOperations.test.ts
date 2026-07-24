@@ -1002,6 +1002,7 @@ describe("V1 domain operation helpers", () => {
     if (!original?.components.transform || !original.components.collider) {
       throw new Error("Expected an arcade catch object with collision data.");
     }
+    const originalVisual = structuredClone(original.components.visual);
 
     const result = convertDomainOperationsToDocumentOperations(
       outcome.document,
@@ -1056,9 +1057,7 @@ describe("V1 domain operation helpers", () => {
       ...original.components.transform,
       size: { width: 34, height: 34 },
     });
-    expect(original.components.visual).toEqual(
-      expect.objectContaining({ assetId: "golden-acorn-01" }),
-    );
+    expect(original.components.visual).toEqual(originalVisual);
   });
 
   it("applies compatible entries from one shared theme pack", () => {

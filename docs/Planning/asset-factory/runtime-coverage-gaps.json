@@ -76,19 +76,26 @@
         "background",
         "collectible",
         "effect",
-        "hazard",
         "ui-icon"
       ],
       "sanitizedThemeTags": [
-        "harvest",
-        "sky"
+        "bubble",
+        "catcher",
+        "garden",
+        "moon",
+        "reef",
+        "star"
       ],
       "selectedPackIds": [
-        "sky-harvest-arcade-pack"
+        "bubble-reef-arcade-pack",
+        "moon-garden-adventure-pack",
+        "star-catcher-arcade-pack"
       ],
-      "fallbackUsed": false,
-      "fallbackRoles": [],
-      "recommendedFuturePackTarget": null
+      "fallbackUsed": true,
+      "fallbackRoles": [
+        "hazard"
+      ],
+      "recommendedFuturePackTarget": "pixi-overhead-arcade-v1:hazard"
     },
     {
       "fixtureId": "age-8-10-004",
@@ -147,7 +154,7 @@
   ],
   "summary": {
     "evaluatedFixtureCount": 5,
-    "fullCoverageCount": 2,
-    "fallbackFixtureCount": 3
+    "fullCoverageCount": 1,
+    "fallbackFixtureCount": 4
   }
 }

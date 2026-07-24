@@ -48,6 +48,10 @@ type RankedValue<T> = {
   stableRank: number;
 };
 
+const supplementalPackIntentTerms: Record<string, string[]> = {
+  "star-catcher-arcade-pack": ["space"],
+};
+
 export const selectSharedAssetSet = (
   request: SharedAssetSelectionRequest,
 ): SharedAssetSelectionResult => {
@@ -212,7 +216,12 @@ const scorePackTheme = (
   const intentTokens = new Set(tokenizeTerms(intentTerms));
   const packTokens = new Set(
     entries.flatMap((entry) =>
-      tokenizeTerms([entry.packId, ...entry.tags, ...entry.aliases]),
+      tokenizeTerms([
+        entry.packId,
+        ...(supplementalPackIntentTerms[entry.packId] ?? []),
+        ...entry.tags,
+        ...entry.aliases,
+      ]),
     ),
   );
 
@@ -278,6 +287,21 @@ const selectSlotCandidate = (
 
   return selectHighestRanked(rankedFallbacks)?.value;
 };
+
+const hasKnownExplicitIntentCandidate = (
+  request: SharedAssetSelectionRequest,
+  slot: SharedAssetSelectionSlot,
+): boolean =>
+  findSharedAssetCatalogEntries({
+    role: slot.role,
+    styleContract: request.styleContract,
+  })
+    .filter((entry) => entry.usageEligibility === request.usageScope)
+    .some((entry) =>
+      scoreExplicitIntent(entry, slot.explicitIntentTerms).some(
+        (score) => score > 0,
+      ),
+    );
 
 const scoreExplicitIntent = (
   entry: SharedAssetCatalogEntry,

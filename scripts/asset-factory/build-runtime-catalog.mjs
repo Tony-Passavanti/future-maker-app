@@ -182,14 +182,35 @@ const validateGeneration = (entry, manifestPath) => {
     generation.promptsUsed,
     `${entry.assetId}.generation.promptsUsed`,
   );
-  requireNonEmptyString(
+  const hasGenerationTimestamp = [
     generation.generatedAt,
-    `${entry.assetId}.generation.generatedAt`,
-  );
-  requireNonEmptyStringArray(
-    generation.generationRequestIds,
-    `${entry.assetId}.generation.generationRequestIds`,
-  );
+    generation.finalizedAt,
+  ].some((value) => typeof value === "string" && value.trim() !== "");
+  if (!hasGenerationTimestamp) {
+    fail(`Missing required metadata: ${entry.assetId}.generation.generatedAt`);
+  }
+  if (!Array.isArray(generation.generationRequestIds)) {
+    fail(
+      `Missing required metadata: ${entry.assetId}.generation.generationRequestIds`,
+    );
+  }
+  if (generation.generationRequestIds.length === 0) {
+    requireNonEmptyString(
+      generation.finalizedAt,
+      `${entry.assetId}.generation.finalizedAt`,
+    );
+    requireNonEmptyString(
+      generation.provenanceUnavailableReason,
+      `${entry.assetId}.generation.provenanceUnavailableReason`,
+    );
+  } else {
+    generation.generationRequestIds.forEach((requestId, index) =>
+      requireNonEmptyString(
+        requestId,
+        `${entry.assetId}.generation.generationRequestIds[${index}]`,
+      ),
+    );
+  }
   requireNonEmptyString(
     generation.operatorAgent,
     `${entry.assetId}.generation.operatorAgent`,
@@ -208,6 +229,92 @@ const validateGeneration = (entry, manifestPath) => {
   if (generation.manualImageConstructionAllowed !== false) {
     fail(`Manual image construction is forbidden for ${entry.assetId}`);
   }
+};
+
+const runtimePathForOutputFile = (directory, file) =>
+  `/${join(directory, file)
+    .replace(/^public[\\/]/, "")
+    .replaceAll("\\", "/")}`;
+
+const legacyAnimations = (entry) => {
+  const contract = entry.animationContract;
+  if (contract?.kind === "arcade-profile") {
+    return contract.states.map((state) => ({
+      name: state,
+      frames: entry.output.files
+        .filter(
+          (file) => file === `${state}.png` || file.startsWith(`${state}/`),
+        )
+        .map((file) => runtimePathForOutputFile(entry.output.directory, file)),
+      frameDurationMs: state === "idle" ? 160 : 120,
+    }));
+  }
+  if (entry.role === "effect" && entry.output.files.length > 1) {
+    return [
+      {
+        name: "effect",
+        frames: entry.output.files.map((file) =>
+          runtimePathForOutputFile(entry.output.directory, file),
+        ),
+        frameDurationMs: 80,
+      },
+    ];
+  }
+  return [];
+};
+
+const acceptedEntriesForManifest = (manifestPath, manifest) => {
+  const acceptedEntries = manifest.acceptedAssets.filter(
+    (entry) => entry.status === "accepted",
+  );
+  if (acceptedEntries.every((entry) => entry.source && entry.license)) {
+    return acceptedEntries;
+  }
+
+  const batchDirectory = dirname(manifestPath);
+  const productionPath = join(batchDirectory, "production-manifest.json");
+  const batchPath = join(batchDirectory, "batch.json");
+  if (!existsSync(productionPath) || !existsSync(batchPath)) {
+    fail(
+      `Legacy accepted manifest lacks its production metadata: ${manifestPath}`,
+    );
+  }
+  const production = JSON.parse(readFileSync(productionPath, "utf8"));
+  const batch = JSON.parse(readFileSync(batchPath, "utf8"));
+  const acceptedIds = new Set(acceptedEntries.map((entry) => entry.assetId));
+  if (acceptedIds.size !== acceptedEntries.length) {
+    fail(`Duplicate accepted factory asset id in ${manifestPath}`);
+  }
+  const productionById = new Map(
+    production.assets.map((entry) => [entry.assetId, entry]),
+  );
+
+  return [...acceptedIds].map((assetId) => {
+    const entry = productionById.get(assetId);
+    if (!entry || entry.status !== "accepted") {
+      fail(
+        `Accepted asset is missing accepted production metadata: ${assetId}`,
+      );
+    }
+    const animationContract =
+      entry.animationContract?.kind === "arcade-profile" ||
+      entry.animationContract?.kind === "adventure-character"
+        ? entry.animationContract
+        : undefined;
+
+    return {
+      ...entry,
+      animations: legacyAnimations(entry),
+      animationContract,
+      source: {
+        batchId: manifest.batchId,
+        sourceNeedIds: entry.sourceNeedIds,
+      },
+      license: {
+        type: batch.licensingBoundary?.type,
+      },
+    };
+  });
 };
 
 const validateSizeAndAnchor = (entry) => {
@@ -383,9 +490,9 @@ const projectedEntries = manifestPaths
       fail(`Missing acceptedAssets array in ${manifestPath}`);
     }
 
-    return manifest.acceptedAssets
-      .filter((entry) => entry.status === "accepted")
-      .map((entry) => projectEntry(entry, manifest.batchId, manifestPath));
+    return acceptedEntriesForManifest(manifestPath, manifest).map((entry) =>
+      projectEntry(entry, manifest.batchId, manifestPath),
+    );
   })
   .sort((left, right) => left.assetId.localeCompare(right.assetId));
 

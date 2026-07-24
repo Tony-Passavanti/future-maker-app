@@ -240,6 +240,15 @@ not hide legally required attribution.
       for a berry asset. The domain gate passes 77 tests, and the complete
       local-Supabase suite passes 72 files / 820 tests with lint and typecheck
       clean.
+- [x] (2026-07-24 13:21Z) Rebased the final integration branch onto
+      `origin/main` at `730e3d0`, including accepted asset-factory batch 005.
+      Reconciliation restored the reviewed compact-manifest adapter for batch
+      004, regenerated the canonical projection to 256 accepted assets across
+      batches 001-005, and refreshed the five-fixture coverage report. The
+      complete local-Supabase suite passes 74 files / 824 tests; lint,
+      typecheck, projection freshness, coverage freshness, batch-003
+      verification, and batch-005 focused tests pass. PR #254 remains open and
+      unmerged while post-push GitHub review is repeated for the rebased head.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.
@@ -493,11 +502,28 @@ must not be edited outside their assigned serialized slice.
   the superseded starter form while preserving both persisted ID contracts.
 
 - Observation: five curated fixtures are both `supported_now` and mapped to a
-  current runtime template. The catch/avoid and dodge/collect fixtures have
-  complete evaluated shared-role coverage; rescue adventure, soft-shooter, and
-  maze-dot retain known-good fallbacks for uncovered roles.
+  current runtime template. One catch/avoid fixture has complete evaluated
+  shared-role coverage; dodge/collect, rescue adventure, soft-shooter, and
+  maze-dot retain known-good fallbacks for uncovered roles after batch 005.
   Evidence: `runtime-coverage-gaps.json` is generated from the fixture module
   and actual starter documents without emitting prompts or identity fields.
+
+- Observation: batch 004's accepted manifest is intentionally compact and must
+  be normalized through its production manifest and batch licensing boundary,
+  while batch 005 uses the canonical accepted-manifest shape directly.
+  Evidence: the post-rebase projection initially rejected the first batch-004
+  asset when the conflict resolution dropped the reviewed legacy adapter. Its
+  restored regression tests now cover normalization, unavailable request IDs,
+  and duplicate compact-manifest entries; the combined projection contains all
+  256 accepted assets with no duplicate IDs, missing runtime files, or
+  ineligible metadata.
+
+- Observation: adding batch 005 changes deterministic starter selections for
+  one curated dodge/collect fixture and one operation-test starter input.
+  Evidence: the regenerated coverage report records one additional bounded
+  hazard fallback, and the operation test now snapshots the complete original
+  visual instead of coupling its immutability assertion to the catalog choice
+  that happened to win before batch 005.
 
 ## Decision Log
 
@@ -617,6 +643,17 @@ must not be edited outside their assigned serialized slice.
   boundary preserves backward compatibility and one visible background.
   Date/Author: 2026-07-24 / Codex.
 
+- Decision: normalize batch 004's earlier accepted-manifest shape through its
+  production manifest and batch license record at the canonical projection
+  boundary.
+  Rationale: batch 004 landed on `main` after S1 from a base that did not yet
+  contain the canonical command. Joining its accepted IDs to the richer
+  production metadata preserves all 96 newly shipped assets while retaining
+  strict runtime-file, generation-provenance, style, and internal-prototype
+  eligibility validation. Empty request-ID lists remain acceptable only when
+  the checked metadata records why the generation surface exposed no stable ID.
+  Date/Author: 2026-07-24 / Codex.
+
 ## Outcomes & Retrospective
 
 Planning outcome as of 2026-07-23: the needed work is not a new asset warehouse.
@@ -629,7 +666,7 @@ internal mechanics should appear in creation or editing copy. The visible
 result must be presented as one prompt-shaped game, not as a catalog assembly
 or stock-art selection workflow.
 
-Implementation outcome through S7 local acceptance: the integration branch now projects all 64
+Implementation outcome through final rebase validation: the integration branch now projects all 256
 accepted internal-prototype assets, selects compatible entries deterministically,
 uses coherent core visuals in supported arcade starters, and lets Chatty apply
 bounded single-role or whole-theme changes. Arcade documents may declare catch
@@ -660,6 +697,16 @@ fake-image mode, and both S7 acceptance scenarios pass together against that
 local persistence stack. The public/commercial licensing state is unchanged:
 every selected factory asset remains restricted to internal-prototype
 eligibility pending explicit rights approval.
+
+After rebasing onto `origin/main` at `730e3d0`, the canonical projection spans
+batches 001-005 with 256 accepted assets, zero duplicate IDs, zero missing
+runtime files, and zero ineligible metadata. The refreshed coverage report
+still evaluates five curated fixtures and truthfully records one additional
+bounded hazard fallback after batch 005 changes deterministic selection. The
+current complete local-Supabase suite passes 74 files / 824 tests; lint,
+typecheck, catalog and coverage freshness, batch-003 verification, and focused
+batch-005 validation are clean. The final integration PR remains open and
+unmerged for Tony.
 
 ## Context and Orientation
 
@@ -1344,7 +1391,7 @@ warning from product docs, or treat repository inclusion as rights approval.
 
 ## Artifacts and Notes
 
-Current accepted factory coverage:
+Implementation-start accepted factory baseline:
 
     batch-001: 13 accepted
     batch-002: 14 accepted
@@ -1365,7 +1412,7 @@ Current accepted factory coverage:
     tileset:               2
     ui-icon:               8
 
-The 64 count covers accepted factory assets only. It does not include original
+This 64-entry baseline covers accepted factory assets only. It does not include original
 hand-authored bundled entries such as `hero-sprite`, `girl-avatar-sprite`,
 forest props, message panels, or individual terrain tiles.
 

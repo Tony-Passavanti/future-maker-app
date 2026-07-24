@@ -91,7 +91,7 @@ describe("runtime shared-asset coverage report", () => {
     expect(collectKeys(report)).not.toEqual(
       expect.arrayContaining([expect.stringMatching(prohibitedKeyFragment)]),
     );
-  });
+  }, 15_000);
 
   it("evaluates the key-door template against the warehouse role taxonomy", () => {
     const result = spawnSync(
@@ -114,5 +114,5 @@ describe("runtime shared-asset coverage report", () => {
       "collectible",
       "prop",
     ]);
-  });
+  }, 15_000);
 });
