@@ -136,7 +136,38 @@ S6-S9 and may not begin before that acceptance.
       prefixes now admit punctuation while excluding IPv6-internal colons, and
       all 15 focused tests plus the 75-file/841-test full suite, lint, and
       typecheck passed. Follow-up review remains.
-- [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
+- [x] (2026-07-24) S1 PR #256 received the required reviewer `+1` on commit
+      `156ce11`, then squash-merged into `feat/ai-first-semantic-starters` as
+      `8059603`. Recovery point: S2 starts from that integration commit; PR #256
+      and its resolved threads preserve the complete review trail.
+- [x] S1: Add typed semantic-intent contracts and the evaluation corpus.
+- [ ] (2026-07-24) S2 started on `feat/semantic-starter-interpreter`. Behavior:
+      a safe consent-authorized free-form prompt is interpreted into a validated
+      semantic intent before semantic regex routing. Zone 1, unit test. First
+      red: `app/(app)/my-games/actions.unit.test.ts` — `returns a validated
+      dodge/collect semantic intent for the snowy sled-courier prompt`; it fails
+      because the preview action has no semantic interpreter path. Embeddings,
+      asset ranking, generated documents, other families, and boundary redesign
+      are out of scope. Likely files are `semanticInterpreter*`, `actions.ts`,
+      its unit test, and this plan.
+- [x] (2026-07-24) S2 red captured: the snowy anchor returned the old bounded
+      retry card instead of a semantic plan. The interpreter now parses and
+      validates the S1 union, retries invalid output once with consent recheck,
+      returns bounded invalid/unavailable results, and routes supported
+      dodge/collect previews before deterministic semantic matching. The signed
+      token carries the validated intent server-side; all semantic strings pass
+      output safety again before preview and token acceptance. A no-consent
+      regression proves no provider call occurs. Fifty-six focused tests plus
+      the 76-file/849-test full suite, lint, and typecheck passed. Local review
+      remains.
+- [x] (2026-07-24) S2 local review found two P1 control-flow issues. A malicious
+      provider safety-block summary reached child-visible/logged fields, and an
+      `unsupported` semantic result fell through to deterministic or legacy AI
+      routing. Genuine red regressions captured both. Safety blocks now use
+      server-owned refusal copy, while unsupported is logged and returned as a
+      terminal bounded decline after one provider call. Fifty-eight focused
+      tests plus the 76-file/851-test full suite, lint, and typecheck passed.
+      Local re-review returned no findings. PR creation and GitHub review remain.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
@@ -260,6 +291,15 @@ spec with the fake providers enabled. S5 owns the working-features update.
 - Own-key filtering alone does not bound a polluted/custom prototype. Count all
   enumerated candidates against a limit derived from the finite schema plus the
   eight permitted diagnostics, including inherited candidates that are skipped.
+- Existing planner tests own detailed classifier/planner call counts. Their
+  test-only `FMS_FAKE_SEMANTIC_INTERPRETER=unsupported` mode bypasses the new
+  route so those tests continue exercising the legacy fallback in isolation;
+  the new anchor test clears it and exercises the production interpreter HTTP
+  boundary. Runtime behavior has no default bypass.
+- Model disposition does not authorize model-authored refusal text. Safety
+  blocks use server-owned child-facing/logged copy, and a validated unsupported
+  intent is terminal so deterministic or legacy model routes cannot override
+  the interpreter or cause an additional provider disclosure.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.

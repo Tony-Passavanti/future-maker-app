@@ -27,6 +27,14 @@ import {
   validateStarterPlannerProposal,
 } from "@/lib/starter-prompts/plannerAnthropic";
 import { validateStarterPromptPlan } from "@/lib/starter-prompts/plannerContract";
+import {
+  validateSemanticStarterIntent,
+  type DodgeCollectSemanticIntent,
+} from "@/lib/starter-prompts/semanticIntent";
+import {
+  interpretSemanticStarterPrompt,
+  type SemanticStarterInterpreterDiagnostic,
+} from "@/lib/starter-prompts/semanticInterpreter";
 import { starterPrimaryCategoryForCapabilityFamily } from "@/lib/starter-prompts/starterCapabilityClassifier";
 import {
   buildStarterDocumentFromPlan,
@@ -62,6 +70,10 @@ const STARTER_PLAN_TOKEN_VERSION = 1;
 const STARTER_PLAN_TOKEN_TTL_MS = 10 * 60 * 1000;
 const AI_STARTER_CLASSIFIER_RETRY_MESSAGE =
   "I had trouble interpreting this starter idea. Please try again.";
+const SEMANTIC_STARTER_SAFETY_BLOCK_MESSAGE =
+  "That starter idea includes unsafe content, so try a safer game prompt.";
+const SEMANTIC_STARTER_UNSUPPORTED_MESSAGE =
+  "I can currently interpret dodge-and-collect games. Try describing what the player collects and avoids.";
 const STARTER_ROUTING_PROTECTED_IP_TERMS =
   /\b(?:among[-\s]?us|flappy|fortnite|galaga|mario|minecraft|pac[-\s]?man|pokemon|roblox|sonic|stardew|zelda)\b/;
 const STARTER_ROUTING_EXPLICIT_PRODUCT_SCOPE_TERMS =
@@ -365,6 +377,233 @@ export async function prepareV1StarterPlanForUser(
   }
 
   const ageBand = starterAgeBandFromChild(child);
+  const promptSafety = filterChattyPrompt(trimmedPrompt);
+  if (!promptSafety.allowed) {
+    const blockedOutcome = buildStarterPromptCreationOutcome({
+      gameName: V1_PROJECT_NAME_PREFIX,
+      prompt: trimmedPrompt,
+      ageBand,
+    });
+    if (blockedOutcome.kind !== "needs_new_prompt") {
+      throw new Error("Blocked starter prompt unexpectedly produced a plan.");
+    }
+    await logStarterPromptSafetyEvent(admin, {
+      pseudonymId,
+      ageBracket: child.age_bracket,
+      activeChildId,
+      prompt: trimmedPrompt,
+      classification: blockedOutcome.classification,
+    });
+    if (promptIsOverLength) {
+      return {
+        ok: false,
+        reason: "invalid_input",
+        error: `Starter idea must be ${STARTER_PROMPT_MAX_LENGTH} characters or less.`,
+      };
+    }
+    return {
+      ok: false,
+      reason: "needs_new_prompt",
+      classification: blockedOutcome.classification,
+      aiRoutingStatus: "not_attempted_ineligible",
+    };
+  }
+
+  if (promptIsOverLength) {
+    return {
+      ok: false,
+      reason: "invalid_input",
+      error: `Starter idea must be ${STARTER_PROMPT_MAX_LENGTH} characters or less.`,
+    };
+  }
+
+  if (
+    promptSafety.allowed &&
+    isStarterPlannerInputPolicySafeText(trimmedPrompt) &&
+    process.env.FMS_FAKE_SEMANTIC_INTERPRETER !== "unsupported"
+  ) {
+    const semanticScopes = await activeScopesForChild(admin, activeChildId);
+    if (semanticScopes.has("ai_logging")) {
+      const semanticResult = await interpretSemanticStarterPrompt(
+        { prompt: trimmedPrompt, ageBand },
+        {
+          isRetryAuthorized: async () => {
+            const retryScopes = await activeScopesForChild(
+              admin,
+              activeChildId,
+            );
+            return retryScopes.has("ai_logging");
+          },
+        },
+      );
+
+      if (
+        semanticResult.kind === "intent" &&
+        semanticResult.intent.supportDisposition === "supported"
+      ) {
+        const semanticIntent = semanticResult.intent;
+        const semanticPreview = semanticDodgeCollectPreview({
+          prompt: trimmedPrompt,
+          ageBand,
+          intent: semanticIntent,
+        });
+        const { plan } = semanticPreview;
+        const recommendedGameName = normalizeStarterGameName(
+          semanticIntent.suggestedGameName,
+          V1_PROJECT_NAME_PREFIX,
+        );
+        const proposal: StarterPlannerProposal = {
+          ...semanticPreview.proposal,
+          recommendedGameName,
+        };
+        const semanticSafety = evaluateSemanticStarterIntentSafety(
+          semanticIntent,
+        );
+        const planSafety = evaluateAiStarterPlannerOutputSafety({
+          childFacingSummary: semanticIntent.childFacingSummary,
+          plan,
+          proposal,
+          recommendedGameName,
+        });
+        if (!semanticSafety.safe || !planSafety.safe) {
+          const diagnostic = !semanticSafety.safe
+            ? semanticSafety.diagnostic
+            : planSafety.diagnostic;
+          await logStarterPlannerInteraction(admin, {
+            activeChildId,
+            prompt: trimmedPrompt,
+            status: "unsafe_output",
+            routingStatus: "attempted_unsafe_output",
+            reason: "semantic_interpreter_output_failed_safety_policy",
+            responseDisposition: "unsupported",
+            attemptCount: semanticResult.attemptCount,
+            safetyDiagnostic: diagnostic ?? undefined,
+          });
+          return {
+            ok: false,
+            reason: "needs_new_prompt",
+            classification: null,
+            aiRoutingStatus: "attempted_unsafe_output",
+          };
+        }
+
+        await logStarterPlannerInteraction(admin, {
+          activeChildId,
+          prompt: trimmedPrompt,
+          status: "plan_returned",
+          routingStatus: "attempted_plan_ready",
+          responseDisposition: "accepted",
+          responseText: semanticIntent.childFacingSummary,
+          recommendedGameName,
+          plan,
+          proposal,
+          attemptCount: semanticResult.attemptCount,
+        });
+
+        return {
+          ok: true,
+          aiRoutingStatus: "attempted_plan_ready",
+          planCard: {
+            childFacingSummary: semanticIntent.childFacingSummary,
+            classification: starterClassificationFromPlan(plan),
+            origin: "ai",
+            recommendedGameName,
+            starterPrompt: trimmedPrompt,
+            token: signStarterPlanToken({
+              version: STARTER_PLAN_TOKEN_VERSION,
+              authUserId,
+              activeChildId,
+              origin: "ai",
+              starterPrompt: trimmedPrompt,
+              recommendedGameName,
+              plan,
+              proposal,
+              semanticIntent,
+              expiresAt: Date.now() + STARTER_PLAN_TOKEN_TTL_MS,
+            }),
+          },
+        };
+      }
+
+      if (
+        semanticResult.kind === "intent" &&
+        semanticResult.intent.supportDisposition === "blocked_for_safety"
+      ) {
+        const classification = semanticBlockedClassification(
+          SEMANTIC_STARTER_SAFETY_BLOCK_MESSAGE,
+        );
+        await logStarterPromptSafetyEvent(admin, {
+          pseudonymId,
+          ageBracket: child.age_bracket,
+          activeChildId,
+          prompt: trimmedPrompt,
+          classification,
+        });
+        return {
+          ok: false,
+          reason: "needs_new_prompt",
+          classification,
+          aiRoutingStatus: "attempted_declined",
+        };
+      }
+
+      if (
+        semanticResult.kind === "intent" &&
+        semanticResult.intent.supportDisposition === "unsupported"
+      ) {
+        await logStarterPlannerInteraction(admin, {
+          activeChildId,
+          prompt: trimmedPrompt,
+          status: "declined",
+          routingStatus: "attempted_declined",
+          reason: `semantic_${semanticResult.intent.reasonCode}`,
+          responseDisposition: "unsupported",
+          attemptCount: semanticResult.attemptCount,
+        });
+        return {
+          ok: false,
+          reason: "needs_new_prompt",
+          classification: null,
+          message: SEMANTIC_STARTER_UNSUPPORTED_MESSAGE,
+          aiRoutingStatus: "attempted_declined",
+        };
+      }
+
+      if (semanticResult.kind !== "intent") {
+        const routingStatus =
+          semanticResult.kind === "invalid_output"
+            ? "attempted_invalid_output"
+            : "attempted_unavailable";
+        await logStarterPlannerInteraction(admin, {
+          activeChildId,
+          prompt: trimmedPrompt,
+          status:
+            semanticResult.kind === "invalid_output"
+              ? "invalid_output"
+              : "unavailable",
+          routingStatus,
+          reason:
+            semanticResult.kind === "invalid_output"
+              ? "invalid_semantic_interpreter_output"
+              : "semantic_interpreter_unavailable",
+          responseDisposition: "unsupported",
+          diagnostic:
+            semanticResult.kind === "invalid_output"
+              ? semanticDiagnosticForPlannerLog(semanticResult.diagnostic)
+              : undefined,
+          attemptCount: semanticResult.attemptCount,
+        });
+        return {
+          ok: false,
+          reason: "needs_new_prompt",
+          classification: null,
+          message: AI_STARTER_CLASSIFIER_RETRY_MESSAGE,
+          aiRoutingStatus: routingStatus,
+        };
+      }
+    }
+  }
+
   const outcome = buildStarterPromptCreationOutcome({
     gameName: V1_PROJECT_NAME_PREFIX,
     prompt: trimmedPrompt,
@@ -380,14 +619,6 @@ export async function prepareV1StarterPlanForUser(
         prompt: trimmedPrompt,
         classification: outcome.classification,
       });
-    }
-
-    if (promptIsOverLength) {
-      return {
-        ok: false,
-        reason: "invalid_input",
-        error: `Starter idea must be ${STARTER_PROMPT_MAX_LENGTH} characters or less.`,
-      };
     }
 
     const plannerEligible =
@@ -617,14 +848,6 @@ export async function prepareV1StarterPlanForUser(
       reason: "needs_new_prompt",
       classification: classifierRetryClassification,
       aiRoutingStatus: plannerAttempt.routingStatus,
-    };
-  }
-
-  if (promptIsOverLength) {
-    return {
-      ok: false,
-      reason: "invalid_input",
-      error: `Starter idea must be ${STARTER_PROMPT_MAX_LENGTH} characters or less.`,
     };
   }
 
@@ -875,6 +1098,7 @@ type StarterPlanTokenPayload = {
   recommendedGameName: string;
   plan: StarterPromptPlan;
   proposal?: StarterPlannerProposal;
+  semanticIntent?: DodgeCollectSemanticIntent;
   expiresAt: number;
 };
 
@@ -909,6 +1133,165 @@ function starterAgeBandFromChild(
   if (child.age_bracket === "7-9") return "8-10";
   if (child.age_bracket === "10-12") return "11-13";
   return "14-17";
+}
+
+function semanticDodgeCollectPreview({
+  prompt,
+  ageBand,
+  intent,
+}: {
+  prompt: string;
+  ageBand: StarterPromptAgeBand;
+  intent: DodgeCollectSemanticIntent;
+}): { plan: StarterPromptPlan; proposal: StarterPlannerProposal } {
+  const template = STARTER_TEMPLATE_CATALOG.find(
+    (candidate) =>
+      candidate.availability === "available" &&
+      candidate.id === "pixi-dodge-collect-arcade",
+  );
+  if (!template) {
+    throw new Error("The dodge/collect starter template is unavailable.");
+  }
+
+  const plan: StarterPromptPlan = {
+    promptId: "semantic-ai-dodge-collect",
+    sourcePrompt: prompt,
+    ageBand,
+    supportLevel: "supported_now",
+    safetyDisposition: "allowed",
+    intentFrame: {
+      ageBand,
+      primaryCategory: "arcade-action",
+      secondaryFacets: [],
+      theme: intent.theme.description,
+      playerRole: intent.player.description,
+      environment: intent.environment.description,
+      mechanics: [...template.capabilityIds],
+      objective: `Collect ${intent.collectible.description} while avoiding ${intent.hazard.description}.`,
+      requestedAssets: [
+        intent.environment.description,
+        intent.player.description,
+        intent.collectible.description,
+        intent.hazard.description,
+      ],
+      socialOrPersistenceRequests: [],
+      safetyNotes: [],
+      constraints: [...template.constraints],
+      contradictions: [],
+    },
+    templateId: template.id,
+    capabilityIds: [...template.capabilityIds],
+    childFacingSummary: intent.childFacingSummary,
+    deferredRequests: [],
+    blockedReasons: [],
+  };
+  const validation = validateStarterPromptPlan(plan);
+  if (!validation.ok) {
+    throw new Error("Semantic dodge/collect preview produced an invalid plan.");
+  }
+
+  return {
+    plan: validation.plan,
+    proposal: {
+      recommendedGameName: intent.suggestedGameName,
+      customizations: {
+        entityLabels: {
+          player: semanticEntityLabel(intent.player.description),
+          collectible: semanticEntityLabel(intent.collectible.description),
+          hazard: semanticEntityLabel(intent.hazard.description),
+          scene: semanticEntityLabel(intent.environment.description),
+        },
+      },
+    },
+  };
+}
+
+function semanticEntityLabel(value: string): string {
+  return value.trim().replace(/\s+/g, " ").slice(0, 40);
+}
+
+function semanticBlockedClassification(
+  childFacingSummary: string,
+): StarterPromptClassification {
+  return {
+    supportLevel: "blocked_for_safety",
+    primaryCategory: "arcade-action",
+    safetyDisposition: "blocked_for_safety",
+    templateId: "no-template",
+    capabilityIds: [],
+    childFacingSummary,
+    deferredRequests: [],
+    blockedReasons: [childFacingSummary],
+  };
+}
+
+function semanticDiagnosticForPlannerLog(
+  diagnostic: SemanticStarterInterpreterDiagnostic,
+): StarterPlannerInvalidOutputDiagnostic {
+  return {
+    stage: "interpretation_contract",
+    codes: diagnostic.codes,
+    paths: diagnostic.paths,
+  };
+}
+
+function evaluateSemanticStarterIntentSafety(
+  intent: DodgeCollectSemanticIntent,
+):
+  | { safe: true; diagnostic: null }
+  | { safe: false; diagnostic: StarterPlannerSafetyDiagnostic } {
+  const fields = [
+    { path: "semanticIntent.suggestedGameName", value: intent.suggestedGameName },
+    { path: "semanticIntent.childFacingSummary", value: intent.childFacingSummary },
+    ...(["theme", "environment", "player", "collectible", "hazard"] as const)
+      .flatMap((slot) => [
+        {
+          path: `semanticIntent.${slot}.description`,
+          value: intent[slot].description,
+        },
+        ...intent[slot].synonyms.map((value, index) => ({
+          path: `semanticIntent.${slot}.synonyms.${index}`,
+          value,
+        })),
+        ...intent[slot].visualQualifiers.map((value, index) => ({
+          path: `semanticIntent.${slot}.visualQualifiers.${index}`,
+          value,
+        })),
+      ]),
+  ];
+  const codes = new Set<StarterPlannerSafetyDiagnosticCode>();
+  const paths = new Set<string>();
+  for (const field of fields) {
+    if (!filterChattyPrompt(field.value).allowed) {
+      codes.add("prompt_filter");
+      paths.add(field.path);
+    }
+    if (
+      !isStarterPlannerOutputPolicySafeText(field.value, {
+        templateId: "pixi-dodge-collect-arcade",
+      })
+    ) {
+      codes.add("output_policy");
+      paths.add(field.path);
+    }
+  }
+
+  const aggregateText = fields.map(({ value }) => value).join(" ");
+  if (!filterChattyPrompt(aggregateText).allowed) {
+    codes.add("aggregate_prompt_filter");
+    paths.add("semanticIntent.$aggregate");
+  }
+  if (!isStarterPlannerOutputAggregatePolicySafeText(aggregateText)) {
+    codes.add("aggregate_policy");
+    paths.add("semanticIntent.$aggregate");
+  }
+
+  return paths.size === 0
+    ? { safe: true, diagnostic: null }
+    : {
+        safe: false,
+        diagnostic: { codes: [...codes], paths: [...paths] },
+      };
 }
 
 function recommendedGameNameForStarterPlan(plan: StarterPromptPlan): string {
@@ -1624,10 +2007,21 @@ function verifyStarterPlanToken({
       payload.proposal === undefined
         ? null
         : validateStarterPlannerProposal(payload.proposal);
+    const semanticValidation =
+      payload.semanticIntent === undefined
+        ? null
+        : validateSemanticStarterIntent(payload.semanticIntent);
+    const validatedSemanticIntent =
+      semanticValidation?.ok &&
+      semanticValidation.intent.supportDisposition === "supported"
+        ? semanticValidation.intent
+        : null;
     if (
       (payload.origin === "ai" &&
         (proposalValidation === null || !proposalValidation.ok)) ||
-      (payload.origin === "deterministic" && proposalValidation !== null)
+      (payload.origin === "deterministic" &&
+        (proposalValidation !== null || semanticValidation !== null)) ||
+      (semanticValidation !== null && validatedSemanticIntent === null)
     ) {
       return null;
     }
@@ -1642,6 +2036,12 @@ function verifyStarterPlanToken({
     ) {
       return null;
     }
+    if (
+      validatedSemanticIntent !== null &&
+      !evaluateSemanticStarterIntentSafety(validatedSemanticIntent).safe
+    ) {
+      return null;
+    }
 
     return {
       version: STARTER_PLAN_TOKEN_VERSION,
@@ -1653,6 +2053,9 @@ function verifyStarterPlanToken({
       plan: validation.plan,
       ...(proposalValidation?.ok
         ? { proposal: proposalValidation.proposal }
+        : {}),
+      ...(validatedSemanticIntent !== null
+        ? { semanticIntent: validatedSemanticIntent }
         : {}),
       expiresAt: payload.expiresAt,
     };

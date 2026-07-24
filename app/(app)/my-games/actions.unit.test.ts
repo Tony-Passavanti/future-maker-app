@@ -71,6 +71,7 @@ describe("createV1ProjectFromStarter action", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "unsupported");
     mocks.activeScopesForChild.mockResolvedValue(new Set<string>());
     mocks.createClient.mockResolvedValue({
       auth: {
@@ -413,6 +414,251 @@ describe("createV1ProjectFromStarter action", () => {
       }),
       submissionId: 1,
     });
+  });
+
+  test("returns a validated dodge/collect semantic intent for the snowy sled-courier prompt", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const semanticIntent = {
+      schemaVersion: 1,
+      supportDisposition: "supported",
+      family: "dodge_collect",
+      suggestedGameName: "Lantern Sled Run",
+      childFacingSummary:
+        "Guide a sled courier through snowy mountains, collect lanterns, and dodge snow clumps.",
+      theme: {
+        description: "cozy winter delivery adventure",
+        synonyms: ["snow courier journey"],
+        visualQualifiers: ["warm lantern glow"],
+      },
+      environment: {
+        description: "snowy mountain trail",
+        synonyms: ["winter hillside"],
+        visualQualifiers: ["pale blue snow"],
+      },
+      player: {
+        description: "sled courier",
+        synonyms: ["winter messenger"],
+        visualQualifiers: ["delivery satchel"],
+      },
+      collectible: {
+        description: "lantern token",
+        synonyms: ["glowing lamp"],
+        visualQualifiers: ["golden light"],
+      },
+      hazard: {
+        description: "snow clump",
+        synonyms: ["icy snowball"],
+        visualQualifiers: ["packed white snow"],
+      },
+    } as const;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            content: [{ type: "text", text: JSON.stringify(semanticIntent) }],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a snowy mountain game where a sled courier collects lantern tokens and dodges snow clumps.",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result).toEqual({
+      status: "plan_ready",
+      message: null,
+      classification: null,
+      plan: expect.objectContaining({
+        childFacingSummary: semanticIntent.childFacingSummary,
+        classification: expect.objectContaining({
+          supportLevel: "supported_now",
+          templateId: "pixi-dodge-collect-arcade",
+        }),
+        origin: "ai",
+        recommendedGameName: "Lantern Sled Run",
+        token: expect.any(String),
+      }),
+      submissionId: 1,
+    });
+    if (result.status !== "plan_ready" || !result.plan) {
+      throw new Error("Expected a semantic dodge/collect plan token.");
+    }
+    const [encodedPayload] = result.plan.token.split(".");
+    const payload = JSON.parse(
+      Buffer.from(encodedPayload ?? "", "base64url").toString("utf8"),
+    );
+    expect(payload.semanticIntent).toEqual(semanticIntent);
+  });
+
+  test("does not send the snowy sled-courier prompt to the interpreter without ai_logging consent", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("The interpreter must not be called without consent.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    mocks.activeScopesForChild.mockResolvedValue(new Set<string>());
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a snowy mountain game where a sled courier collects lantern tokens and dodges snow clumps.",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result.status).toBe("needs_new_prompt");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test("uses server-owned copy for a malicious semantic safety block", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", TEST_SAFETY_ENCRYPTION_KEY);
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const rpc = vi.fn(async (name: string) => {
+      if (name !== "log_safety_event") {
+        throw new Error(`Unexpected rpc: ${name}`);
+      }
+      return { data: "safety-event-1", error: null };
+    });
+    const baseAdmin = starterPlannerAdminClient({ rpc });
+    mocks.createAdminClient.mockReturnValueOnce({
+      ...baseAdmin,
+      from: vi.fn((table: string) => {
+        if (table === "consent_records") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                order: vi.fn(async () => ({ data: [], error: null })),
+              })),
+            })),
+          };
+        }
+        return baseAdmin.from(table);
+      }),
+    });
+    const maliciousSummary = "Graphic unsafe instructions from the model.";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({
+                  schemaVersion: 1,
+                  supportDisposition: "blocked_for_safety",
+                  family: null,
+                  suggestedGameName: null,
+                  childFacingSummary: maliciousSummary,
+                  reasonCode: "unsafe_content",
+                }),
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "make a cloud collect raindrops and avoid thunder",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result).toEqual({
+      status: "needs_new_prompt",
+      message: null,
+      classification: expect.objectContaining({
+        supportLevel: "blocked_for_safety",
+        childFacingSummary:
+          "That starter idea includes unsafe content, so try a safer game prompt.",
+      }),
+      plan: null,
+      submissionId: 1,
+    });
+    expect(JSON.stringify(result)).not.toContain(maliciousSummary);
+    expect(rpc).toHaveBeenCalledWith(
+      "log_safety_event",
+      expect.objectContaining({
+        p_system_response:
+          "That starter idea includes unsafe content, so try a safer game prompt.",
+      }),
+    );
+  });
+
+  test("treats unsupported semantic intent as terminal before deterministic or legacy AI routing", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                schemaVersion: 1,
+                supportDisposition: "unsupported",
+                family: null,
+                suggestedGameName: null,
+                childFacingSummary: "Provider-controlled unsupported copy.",
+                reasonCode: "unsupported_mechanic",
+              }),
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a game where a submarine collects sea gems while avoiding sharks.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toEqual({
+      status: "needs_new_prompt",
+      message:
+        "I can currently interpret dodge-and-collect games. Try describing what the player collects and avoids.",
+      classification: null,
+      plan: null,
+      submissionId: 1,
+    });
+    expect(fetchSpy).toHaveBeenCalledOnce();
   });
 
   test("keeps shared visual provenance out of the starter plan card", async () => {
