@@ -172,6 +172,19 @@ const selectPreferredPack = (
       ({ slot, candidates }) =>
         !slot.required && candidates.some((entry) => entry.packId === packId),
     ).length;
+    const explicitCoreCoverage = slotsWithCandidates.filter(
+      ({ slot, candidates }) =>
+        slot.role !== "arcade-player-object" &&
+        slot.role !== "player-character" &&
+        normalizeTerms(slot.explicitIntentTerms ?? []).length > 0 &&
+        candidates.some(
+          (entry) =>
+            entry.packId === packId &&
+            scoreExplicitIntent(entry, slot.explicitIntentTerms).some(
+              (score) => score > 0,
+            ),
+        ),
+    ).length;
     const entries = supportingSlots.flatMap(({ candidates }) =>
       candidates.filter((entry) => entry.packId === packId),
     );
@@ -179,7 +192,12 @@ const selectPreferredPack = (
 
     return {
       value: packId,
-      score: [requiredCoverage, themeScore, optionalCoverage],
+      score: [
+        requiredCoverage,
+        explicitCoreCoverage,
+        themeScore,
+        optionalCoverage,
+      ],
       stableRank: stableRank(request, "preferred-pack", packIds, packId),
     };
   });

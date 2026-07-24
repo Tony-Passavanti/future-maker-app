@@ -182,6 +182,11 @@ not hide legally required attribution.
       finding with a red unit regression: text-only Anthropic replies now reject
       false newly-drawn or generated-art claims through the same child-facing
       sanitizer used by operation replies. The focused file passes all 75 tests.
+- [x] (2026-07-24 02:51Z) Addressed PR #254's second review finding with a red
+      starter regression: object-only cloud-pearl/lightning-seed prompts now use
+      one sky-harvest pack, while explicit cross-pack player requests and
+      known-good unmatched fallbacks remain intact. The selector/starter gate
+      passes 2 files / 74 tests and the fixture coverage report remains current.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.

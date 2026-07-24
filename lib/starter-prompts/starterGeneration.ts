@@ -3752,6 +3752,12 @@ function applySharedArcadeStarterAssets({
     positiveLabel,
     negativeLabel,
   });
+  const playerIntentTerms =
+    requestedTerms.player.length > 0 ||
+    (requestedTerms.positive.length > 0 &&
+      requestedTerms.negative.length > 0)
+      ? requestedTerms.player
+      : [playerLabel];
   const selection = selectSharedAssetSet({
     styleContract: "pixi-overhead-arcade-v1",
     templateId: plan.templateId,
@@ -3771,10 +3777,7 @@ function applySharedArcadeStarterAssets({
         id: "player",
         role: "arcade-player-object",
         required: true,
-        explicitIntentTerms: [
-          playerLabel,
-          ...requestedTerms.player,
-        ],
+        explicitIntentTerms: playerIntentTerms,
       },
       {
         id: "positive",

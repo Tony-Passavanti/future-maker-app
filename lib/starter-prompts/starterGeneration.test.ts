@@ -1058,6 +1058,28 @@ describe("starter prompt deterministic generation", () => {
     expect(normalizeGameDocument(document!).ok).toBe(true);
   });
 
+  it("keeps object-only catch/avoid prompts on one shared pack", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Cloud Catch",
+      prompt: "catch cloud pearls and avoid lightning seeds",
+      ageBand: "8-10",
+    });
+
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected object-only catch/avoid prompt to create.");
+    }
+
+    const selectedPackIds = outcome.document.assets
+      .filter((asset) => asset.source?.type === "shared-warehouse")
+      .map((asset) => asset.source?.packId);
+
+    expect(new Set(selectedPackIds)).toEqual(
+      new Set(["sky-harvest-arcade-pack"]),
+    );
+    expect(normalizeGameDocument(outcome.document).ok).toBe(true);
+  });
+
   it("lets an explicit arcade player override the coherent supporting pack", () => {
     for (const templateId of [
       "pixi-catch-avoid-arcade",
