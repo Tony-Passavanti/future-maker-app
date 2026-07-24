@@ -1,0 +1,368 @@
+import { describe, expect, it } from "vitest";
+
+import type { DodgeCollectSemanticIntent } from "../../starter-prompts/semanticIntent";
+import type { SharedAssetCatalogEntry } from "../assetCatalog";
+import { findSharedAssetCatalogEntries } from "../assets";
+import { loadGeneratedSemanticAssetIndex } from "./generatedIndex.server";
+import { resolveSemanticAssetSet } from "./resolveAssetSet";
+
+const intent: DodgeCollectSemanticIntent = {
+  schemaVersion: 1,
+  supportDisposition: "supported",
+  family: "dodge_collect",
+  suggestedGameName: "Snowy Courier",
+  childFacingSummary: "Collect lanterns and avoid snow clumps.",
+  theme: description("snowy mountain"),
+  environment: description("snowy summit trail"),
+  player: description("sled courier"),
+  collectible: description("lantern token"),
+  hazard: description("snow clump"),
+};
+
+describe("resolveSemanticAssetSet", () => {
+  it("resolves the snowy sled-courier anchor to the accepted catalog pack", () => {
+    const catalog = findSharedAssetCatalogEntries({});
+    const index = loadGeneratedSemanticAssetIndex();
+    const vectors = new Map(
+      index.entries.map((indexedEntry) => [
+        indexedEntry.catalogEntryId,
+        indexedEntry.vector,
+      ]),
+    );
+    const vectorFor = (id: string) => {
+      const vector = vectors.get(id);
+      if (!vector) throw new Error(`Missing fixture vector for ${id}.`);
+      return vector;
+    };
+
+    const result = resolveSemanticAssetSet({
+      intent,
+      catalog,
+      vectorsByCatalogEntryId: vectors,
+      queryVectors: {
+        environment: vectorFor("snowy-summit-courier-summit-trail-01"),
+        player: vectorFor("snowy-summit-courier-sled-courier-01"),
+        collectible: vectorFor("snowy-summit-courier-lantern-token-01"),
+        hazard: vectorFor("snowy-summit-courier-snow-clump-01"),
+      },
+    });
+
+    expect(result.preferredPackId).toBe("snowy-summit-courier-arcade-pack");
+    expect(SEMANTIC_SLOT_IDS(result)).toEqual([
+      "snowy-summit-courier-summit-trail-01",
+      "snowy-summit-courier-sled-courier-01",
+      "snowy-summit-courier-lantern-token-01",
+      "snowy-summit-courier-snow-clump-01",
+    ]);
+  });
+
+  it("selects a coherent snowy set for semantically described dodge/collect slots", () => {
+    const catalog = [
+      entry("snowy-background", "snowy-pack", "background", ["summit trail"]),
+      entry("snowy-player", "snowy-pack", "arcade-player-object", [
+        "sled courier",
+      ]),
+      entry("snowy-collectible", "snowy-pack", "collectible", [
+        "lantern token",
+      ]),
+      entry("snowy-hazard", "snowy-pack", "hazard", ["snow clump"]),
+      entry("forest-background", "forest-pack", "background", [
+        "woodland trail",
+      ]),
+    ];
+
+    const result = resolveSemanticAssetSet({
+      intent,
+      catalog,
+      vectorsByCatalogEntryId: new Map(
+        catalog.map((candidate) => [candidate.id, [1, 0]]),
+      ),
+      queryVectors: {
+        environment: [1, 0],
+        player: [1, 0],
+        collectible: [1, 0],
+        hazard: [1, 0],
+      },
+    });
+
+    expect(result.preferredPackId).toBe("snowy-pack");
+    expect(
+      Object.fromEntries(
+        Object.entries(result.slots).map(([slot, resolution]) => [
+          slot,
+          resolution.selected?.id,
+        ]),
+      ),
+    ).toEqual({
+      environment: "snowy-background",
+      player: "snowy-player",
+      collectible: "snowy-collectible",
+      hazard: "snowy-hazard",
+    });
+  });
+
+  it("filters candidates by role, style, usage eligibility, and player animation", () => {
+    const compatible = entry(
+      "compatible-player",
+      "pack",
+      "arcade-player-object",
+      ["sled courier"],
+    );
+    const wrongRole = entry("wrong-role", "pack", "collectible", [
+      "sled courier",
+    ]);
+    const wrongStyle = {
+      ...compatible,
+      id: "wrong-style",
+      styleContract: "pixi-top-down-adventure-v1" as const,
+    };
+    const wrongUsage = {
+      ...compatible,
+      id: "wrong-usage",
+      usageEligibility: undefined,
+    };
+    const wrongAnimation = {
+      ...compatible,
+      id: "wrong-animation",
+      animationContract: undefined,
+    };
+
+    const result = resolve({
+      catalog: [wrongRole, wrongStyle, wrongUsage, wrongAnimation, compatible],
+      intentOverride: { player: description("sled courier") },
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.player.selected?.id).toBe("compatible-player");
+    expect(result.diagnostics.consideredCandidateIdsBySlot.player).toEqual([
+      "compatible-player",
+    ]);
+    expect(result.diagnostics.candidatesBySlot.player[0]).toMatchObject({
+      catalogEntryId: "compatible-player",
+      components: {
+        lexical: expect.any(Number),
+        vector: expect.any(Number),
+        themePackAffinity: expect.any(Number),
+      },
+      total: expect.any(Number),
+    });
+  });
+
+  it("prefers an exact multiword alias over a vector-only candidate", () => {
+    const exact = entry("exact", "pack-a", "collectible", ["lantern token"]);
+    const vectorOnly = entry("vector-only", "pack-b", "collectible", [
+      "bright prize",
+    ]);
+    const result = resolve({
+      catalog: [exact, vectorOnly],
+      vectors: new Map([
+        [exact.id, [-1, 0]],
+        [vectorOnly.id, [1, 0]],
+      ]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.collectible.selected?.id).toBe("exact");
+  });
+
+  it("recovers a synonym through vector similarity without exact vocabulary", () => {
+    const semanticMatch = entry("lantern", "pack", "collectible", [
+      "portable lamp",
+    ]);
+    const unrelated = entry("acorn", "pack", "collectible", ["forest acorn"]);
+    const result = resolve({
+      catalog: [semanticMatch, unrelated],
+      intentOverride: { collectible: description("glowing beacon") },
+      vectors: new Map([
+        [semanticMatch.id, [1, 0]],
+        [unrelated.id, [-1, 0]],
+      ]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.collectible).toMatchObject({
+      selected: { id: "lantern" },
+      confidence: "confident",
+      reason: "semantic_match",
+    });
+  });
+
+  it("chooses a coherent pack when mixed candidates are only slightly stronger individually", () => {
+    const catalog = [
+      entry("snow-bg", "snow-pack", "background", ["snowy summit trail"]),
+      entry("snow-player", "snow-pack", "arcade-player-object", [
+        "sled courier",
+      ]),
+      entry("snow-item", "snow-pack", "collectible", ["lantern token"]),
+      entry("snow-hazard", "snow-pack", "hazard", ["snow clump"]),
+      entry("mixed-bg", "mixed-a", "background", ["snowy summit trail"]),
+      entry("mixed-player", "mixed-b", "arcade-player-object", [
+        "sled courier",
+      ]),
+      entry("mixed-item", "mixed-c", "collectible", ["lantern token"]),
+      entry("mixed-hazard", "mixed-d", "hazard", ["snow clump"]),
+    ];
+    const vectors = new Map(
+      catalog.map((candidate) => [
+        candidate.id,
+        candidate.id.startsWith("mixed") ? [1, 0] : [0.9, 0.435889894],
+      ]),
+    );
+
+    const result = resolve({ catalog, vectors, queryVector: [1, 0] });
+
+    expect(result.preferredPackId).toBe("snow-pack");
+    expect(SEMANTIC_SLOT_IDS(result)).toEqual([
+      "snow-bg",
+      "snow-player",
+      "snow-item",
+      "snow-hazard",
+    ]);
+  });
+
+  it("returns an explicit low-confidence result instead of pretending an unrelated match", () => {
+    const unrelated = entry("ocean-item", "ocean", "collectible", [
+      "sea shell",
+    ]);
+    const result = resolve({
+      catalog: [unrelated],
+      intentOverride: { collectible: description("lantern token") },
+      vectors: new Map([[unrelated.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.collectible).toEqual({
+      selected: null,
+      confidence: "low_confidence",
+      score: 0,
+      reason: "below_confidence_threshold",
+    });
+  });
+
+  it("does not let a below-threshold candidate displace a confident match through pack coherence", () => {
+    const catalog = [
+      entry("other-bg", "other-pack", "background", ["snowy summit trail"]),
+      entry("other-player", "other-pack", "arcade-player-object", ["sled courier"]),
+      entry("other-hazard", "other-pack", "hazard", ["snow clump"]),
+      entry("low-item", "other-pack", "collectible", ["unrelated prize"]),
+      entry("confident-item", "snowy", "collectible", ["unrelated prize"]),
+    ];
+    const vectors = new Map(
+      catalog.map((candidate) => [
+        candidate.id,
+        candidate.id === "low-item"
+          ? [0.95, 0.3122499]
+          : candidate.id === "confident-item"
+            ? [0.9, 0.4358899]
+            : [1, 0],
+      ]),
+    );
+
+    const result = resolve({ catalog, vectors, queryVector: [1, 0] });
+
+    expect(result.slots.collectible).toMatchObject({
+      selected: { id: "confident-item" },
+      confidence: "confident",
+    });
+  });
+
+  it("treats overflowing cosine calculations as low confidence", () => {
+    const candidate = entry("extreme", "pack", "collectible", ["unrelated prize"]);
+    const result = resolve({
+      catalog: [candidate],
+      vectors: new Map([[candidate.id, [1e308, 1e308]]]),
+      queryVector: [1e308, 1e308],
+    });
+
+    expect(result.slots.collectible).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+      reason: "below_confidence_threshold",
+    });
+    expect(Number.isFinite(result.slots.collectible.score)).toBe(true);
+  });
+
+  it("breaks equal-score ties by stable catalog id", () => {
+    const alpha = entry("alpha", "pack", "hazard", ["snow clump"]);
+    const zeta = entry("zeta", "pack", "hazard", ["snow clump"]);
+    const first = resolve({ catalog: [zeta, alpha], queryVector: [1, 0] });
+    const second = resolve({ catalog: [alpha, zeta], queryVector: [1, 0] });
+
+    expect(first.slots.hazard.selected?.id).toBe("alpha");
+    expect(second.slots.hazard.selected?.id).toBe("alpha");
+  });
+});
+
+function resolve({
+  catalog,
+  intentOverride = {},
+  vectors,
+  queryVector,
+}: {
+  catalog: SharedAssetCatalogEntry[];
+  intentOverride?: Partial<DodgeCollectSemanticIntent>;
+  vectors?: ReadonlyMap<string, readonly number[]>;
+  queryVector: readonly number[];
+}) {
+  return resolveSemanticAssetSet({
+    intent: { ...intent, ...intentOverride },
+    catalog,
+    vectorsByCatalogEntryId:
+      vectors ??
+      new Map(catalog.map((candidate) => [candidate.id, queryVector])),
+    queryVectors: {
+      environment: queryVector,
+      player: queryVector,
+      collectible: queryVector,
+      hazard: queryVector,
+    },
+  });
+}
+
+function SEMANTIC_SLOT_IDS(result: ReturnType<typeof resolveSemanticAssetSet>) {
+  return [
+    result.slots.environment.selected?.id,
+    result.slots.player.selected?.id,
+    result.slots.collectible.selected?.id,
+    result.slots.hazard.selected?.id,
+  ];
+}
+
+function description(descriptionText: string) {
+  return {
+    description: descriptionText,
+    synonyms: [],
+    visualQualifiers: [],
+  };
+}
+
+function entry(
+  id: string,
+  packId: string,
+  role: SharedAssetCatalogEntry["roles"][number],
+  aliases: string[],
+): SharedAssetCatalogEntry {
+  return {
+    id,
+    assetIds: [id],
+    packId,
+    roles: [role],
+    tags: aliases,
+    aliases,
+    styleContract: "pixi-overhead-arcade-v1",
+    defaultSize: { width: 64, height: 64 },
+    defaultAnchor: { x: 0.5, y: 0.5 },
+    usageEligibility: "internal-prototype",
+    ...(role === "arcade-player-object"
+      ? {
+          animationContract: {
+            kind: "arcade-profile" as const,
+            profile: "arcade-catcher" as const,
+            states: ["idle"],
+            directions: ["none"],
+            framesPerAnimation: { idle: 1 },
+          },
+        }
+      : {}),
+  };
+}

@@ -243,7 +243,34 @@ S6-S9 and may not begin before that acceptance.
       pre-existing 140-file formatting baseline, but the generated artifact is
       absent from that warning list. Fresh local review returned no findings;
       GitHub follow-up review remains.
-- [ ] S3: Add the generated semantic asset index and embedding adapter.
+- [x] (2026-07-24) S3 PR #258 received the required reviewer `+1` on latest
+      commit `bef7f77`, with all findings resolved, then squash-merged into
+      `feat/ai-first-semantic-starters` as `f1cebd6`. Recovery point: S4 starts
+      from that integration commit; PR #258 preserves the generator, artifact,
+      trust-boundary, and review trail.
+- [x] S3: Add the generated semantic asset index and embedding adapter.
+- [x] (2026-07-24) S4 implemented locally on
+      `feat/semantic-asset-resolver`. Behavior:
+      compatible semantic candidates resolve to one coherent snowy
+      dodge/collect asset set. Zone 1, unit test. First red:
+      `lib/game-engine/semantic-assets/resolveAssetSet.test.ts` — `selects a
+      coherent snowy set for semantically described dodge/collect slots`; it
+      fails because S3 provides vectors but no hard-filtered joint resolver,
+      confidence, diagnostics, or fallback contract. Starter/action wiring,
+      persistence, UI/E2E, new art, other families, and remote vector storage
+      are out of scope. Likely files are a new resolver and tests under
+      `semantic-assets/`, a narrow `sharedAssetSelection.ts` adaptation only if
+      required, and both ExecPlans.
+- [x] (2026-07-24) S4 red captured the missing `resolveAssetSet` module. Green
+      adds hard role/style/usage/animation filters; hybrid alias, morphology,
+      vector, and theme scoring; joint pack-coherent selection; explicit
+      per-role thresholds; null safe fallback; score-component diagnostics;
+      and stable ID tie-breaking. Local review found and resolved three issues:
+      low-confidence pack displacement, diagnostics without a server-only
+      boundary, and non-finite cosine overflow. Their regressions bring the
+      focused suite to 10 tests, including the accepted snowy catalog IDs. Full
+      verification passes 80 files / 882 tests, lint, and typecheck. Fresh
+      local review returned no findings; the PR reviewer loop remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
