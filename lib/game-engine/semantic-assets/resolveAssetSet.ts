@@ -33,7 +33,7 @@ export type SemanticAssetSetResolution = {
   slots: Record<SemanticAssetSlotName, SemanticAssetSlotResolution>;
   diagnostics: {
     consideredCandidateIdsBySlot: Record<SemanticAssetSlotName, string[]>;
-    jointCandidateCountBySlot: Record<SemanticAssetSlotName, number>;
+    evaluatedCoherencePatterns: number;
     candidatesBySlot: Record<
       SemanticAssetSlotName,
       Array<{
@@ -78,8 +78,6 @@ const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
   hazard: 0.34,
 };
 
-const MAX_GLOBAL_CANDIDATES_PER_SLOT = 6;
-const MAX_COHERENT_PACKS = 10;
 const PACK_COHERENCE_BONUS = 0.02;
 
 export function resolveSemanticAssetSet({
@@ -123,19 +121,8 @@ export function resolveSemanticAssetSet({
       ),
     ]),
   ) as Record<SemanticAssetSlotName, RankedCandidate[]>;
-  const coherentPackIds = selectCoherentPackIds(
-    allConfidentCandidatesBySlot,
-  );
-  const confidentCandidatesBySlot = Object.fromEntries(
-    SEMANTIC_ASSET_SLOTS.map((slot) => [
-      slot,
-      retainJointCandidates(
-        allConfidentCandidatesBySlot[slot],
-        coherentPackIds,
-      ),
-    ]),
-  ) as Record<SemanticAssetSlotName, RankedCandidate[]>;
-  const chosen = chooseCoherentSet(confidentCandidatesBySlot);
+  const coherentChoice = chooseCoherentSet(allConfidentCandidatesBySlot);
+  const chosen = coherentChoice.selected;
   const slots = Object.fromEntries(
     SEMANTIC_ASSET_SLOTS.map((slot) => {
       const candidate = chosen[slot] ?? null;
@@ -180,12 +167,7 @@ export function resolveSemanticAssetSet({
           rankedBySlot[slot].map(({ entry }) => entry.id),
         ]),
       ) as Record<SemanticAssetSlotName, string[]>,
-      jointCandidateCountBySlot: Object.fromEntries(
-        SEMANTIC_ASSET_SLOTS.map((slot) => [
-          slot,
-          confidentCandidatesBySlot[slot].length,
-        ]),
-      ) as Record<SemanticAssetSlotName, number>,
+      evaluatedCoherencePatterns: coherentChoice.evaluatedPatterns,
       candidatesBySlot: Object.fromEntries(
         SEMANTIC_ASSET_SLOTS.map((slot) => [
           slot,
@@ -198,69 +180,6 @@ export function resolveSemanticAssetSet({
       ) as SemanticAssetSetResolution["diagnostics"]["candidatesBySlot"],
     },
   };
-}
-
-function retainJointCandidates(
-  rankedCandidates: readonly RankedCandidate[],
-  coherentPackIds: ReadonlySet<string>,
-): RankedCandidate[] {
-  const retainedById = new Map(
-    rankedCandidates
-      .slice(0, MAX_GLOBAL_CANDIDATES_PER_SLOT)
-      .map((candidate) => [candidate.entry.id, candidate]),
-  );
-  const representedPacks = new Set(
-    [...retainedById.values()].map((candidate) => candidate.entry.packId),
-  );
-  for (const candidate of rankedCandidates) {
-    if (
-      !coherentPackIds.has(candidate.entry.packId) ||
-      representedPacks.has(candidate.entry.packId)
-    ) {
-      continue;
-    }
-    representedPacks.add(candidate.entry.packId);
-    retainedById.set(candidate.entry.id, candidate);
-  }
-  return [...retainedById.values()].sort(compareRankedCandidates);
-}
-
-function selectCoherentPackIds(
-  rankedBySlot: Record<SemanticAssetSlotName, RankedCandidate[]>,
-): Set<string> {
-  const bestByPackAndSlot = new Map<
-    string,
-    Partial<Record<SemanticAssetSlotName, RankedCandidate>>
-  >();
-  for (const slot of SEMANTIC_ASSET_SLOTS) {
-    for (const candidate of rankedBySlot[slot]) {
-      const bySlot = bestByPackAndSlot.get(candidate.entry.packId) ?? {};
-      if (!bySlot[slot]) bySlot[slot] = candidate;
-      bestByPackAndSlot.set(candidate.entry.packId, bySlot);
-    }
-  }
-
-  return new Set(
-    [...bestByPackAndSlot.entries()]
-      .map(([packId, bySlot]) => {
-        const candidates = SEMANTIC_ASSET_SLOTS.flatMap((slot) =>
-          bySlot[slot] ? [bySlot[slot]] : [],
-        );
-        return {
-          packId,
-          potential:
-            candidates.reduce((sum, candidate) => sum + candidate.score, 0) +
-            coherenceBonus(candidates),
-        };
-      })
-      .sort(
-        (left, right) =>
-          right.potential - left.potential ||
-          left.packId.localeCompare(right.packId),
-      )
-      .slice(0, MAX_COHERENT_PACKS)
-      .map(({ packId }) => packId),
-  );
 }
 
 function isCompatible(
@@ -348,50 +267,129 @@ function lexicalSimilarity(
 
 function chooseCoherentSet(
   rankedBySlot: Record<SemanticAssetSlotName, RankedCandidate[]>,
-): Partial<Record<SemanticAssetSlotName, RankedCandidate>> {
+): {
+  selected: Partial<Record<SemanticAssetSlotName, RankedCandidate>>;
+  evaluatedPatterns: number;
+} {
+  const availableSlots = SEMANTIC_ASSET_SLOTS.filter(
+    (slot) => rankedBySlot[slot].length > 0,
+  );
+  const patterns = buildSlotPartitions(availableSlots);
+  const bestBySlotAndPack = Object.fromEntries(
+    availableSlots.map((slot) => {
+      const byPack = new Map<string, RankedCandidate>();
+      for (const candidate of rankedBySlot[slot]) {
+        if (!byPack.has(candidate.entry.packId)) {
+          byPack.set(candidate.entry.packId, candidate);
+        }
+      }
+      return [slot, byPack];
+    }),
+  ) as Partial<Record<SemanticAssetSlotName, Map<string, RankedCandidate>>>;
   let best: Partial<Record<SemanticAssetSlotName, RankedCandidate>> | null =
     null;
   let bestScore = Number.NEGATIVE_INFINITY;
   let bestKey = "";
 
-  const visit = (
-    index: number,
-    selected: Partial<Record<SemanticAssetSlotName, RankedCandidate>>,
-  ) => {
-    if (index === SEMANTIC_ASSET_SLOTS.length) {
-      const selectedCandidates = SEMANTIC_ASSET_SLOTS.flatMap((slot) =>
-        selected[slot] ? [selected[slot]] : [],
-      );
-      const score =
-        selectedCandidates.reduce(
-          (sum, candidate) => sum + candidate.score,
-          0,
-        ) + coherenceBonus(selectedCandidates);
-      const key = SEMANTIC_ASSET_SLOTS.map(
-        (slot) => selected[slot]?.entry.id ?? "",
-      ).join("|");
-      if (score > bestScore || (score === bestScore && key < bestKey)) {
-        best = { ...selected };
-        bestScore = score;
-        bestKey = key;
+  for (const pattern of patterns) {
+    const selected: Partial<Record<SemanticAssetSlotName, RankedCandidate>> =
+      {};
+    let valid = true;
+    for (const block of pattern) {
+      const blockChoice = bestPackForSlotBlock(block, bestBySlotAndPack);
+      if (!blockChoice) {
+        valid = false;
+        break;
       }
-      return;
+      for (const [slot, candidate] of blockChoice) {
+        selected[slot] = candidate;
+      }
     }
-    const slot = SEMANTIC_ASSET_SLOTS[index];
-    const candidates = rankedBySlot[slot];
-    if (candidates.length === 0) {
-      visit(index + 1, selected);
-      return;
+    if (!valid) continue;
+    const score = coherentSelectionScore(selected);
+    const key = coherentSelectionKey(selected);
+    if (score > bestScore || (score === bestScore && key < bestKey)) {
+      best = selected;
+      bestScore = score;
+      bestKey = key;
     }
-    for (const candidate of candidates) {
-      selected[slot] = candidate;
-      visit(index + 1, selected);
-      delete selected[slot];
-    }
-  };
-  visit(0, {});
+  }
 
-  return best ?? {};
+  return { selected: best ?? {}, evaluatedPatterns: patterns.length };
+}
+
+function buildSlotPartitions(
+  slots: readonly SemanticAssetSlotName[],
+): SemanticAssetSlotName[][][] {
+  let partitions: SemanticAssetSlotName[][][] = [[]];
+  for (const slot of slots) {
+    const next: SemanticAssetSlotName[][][] = [];
+    for (const partition of partitions) {
+      for (let blockIndex = 0; blockIndex < partition.length; blockIndex += 1) {
+        next.push(
+          partition.map((block, index) =>
+            index === blockIndex ? [...block, slot] : [...block],
+          ),
+        );
+      }
+      next.push([...partition.map((block) => [...block]), [slot]]);
+    }
+    partitions = next;
+  }
+  return partitions;
+}
+
+function bestPackForSlotBlock(
+  slots: readonly SemanticAssetSlotName[],
+  bestBySlotAndPack: Partial<
+    Record<SemanticAssetSlotName, Map<string, RankedCandidate>>
+  >,
+): Array<[SemanticAssetSlotName, RankedCandidate]> | null {
+  const firstSlotCandidates = bestBySlotAndPack[slots[0]];
+  if (!firstSlotCandidates) return null;
+  let best: Array<[SemanticAssetSlotName, RankedCandidate]> | null = null;
+  let bestScore = Number.NEGATIVE_INFINITY;
+  let bestKey = "";
+
+  for (const packId of [...firstSlotCandidates.keys()].sort()) {
+    const candidates = slots.map((slot) =>
+      bestBySlotAndPack[slot]?.get(packId),
+    );
+    if (candidates.some((candidate) => !candidate)) continue;
+    const entries = slots.map(
+      (slot, index) => [slot, candidates[index] as RankedCandidate] as const,
+    );
+    const score =
+      entries.reduce((sum, [, candidate]) => sum + candidate.score, 0) +
+      coherenceBonus(entries.map(([, candidate]) => candidate));
+    const key = entries.map(([, candidate]) => candidate.entry.id).join("|");
+    if (score > bestScore || (score === bestScore && key < bestKey)) {
+      best = entries.map(([slot, candidate]) => [slot, candidate]);
+      bestScore = score;
+      bestKey = key;
+    }
+  }
+  return best;
+}
+
+function coherentSelectionScore(
+  selected: Partial<Record<SemanticAssetSlotName, RankedCandidate>>,
+): number {
+  const candidates = SEMANTIC_ASSET_SLOTS.flatMap((slot) =>
+    selected[slot] ? [selected[slot]] : [],
+  );
+  return (
+    candidates.reduce((sum, candidate) => sum + candidate.score, 0) +
+    coherenceBonus(candidates)
+  );
+}
+
+function coherentSelectionKey(
+  selected: Partial<Record<SemanticAssetSlotName, RankedCandidate>>,
+): string {
+  return SEMANTIC_ASSET_SLOTS.map(
+    (slot) => selected[slot]?.entry.id ?? "",
+  ).join("|");
 }
 
 function coherenceBonus(candidates: readonly RankedCandidate[]): number {

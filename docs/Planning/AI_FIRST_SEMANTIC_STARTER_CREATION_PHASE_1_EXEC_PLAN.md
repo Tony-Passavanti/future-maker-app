@@ -299,6 +299,18 @@ S6-S9 and may not begin before that acceptance.
       event-insert failure in `sessionDetail.test.ts`; its focused retry passed,
       followed by a clean 80-file / 887-test run. Lint and typecheck pass; fresh
       local review returned no findings. Latest-push GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found a fixed ten-pack shortlist
+      could still omit an eleventh-ranked partial-coherence winner. Two failing
+      regressions led to an exact optimizer over the 15 set partitions of four
+      slots. It evaluates every pack's best candidate per required slot with
+      work linear in pack count, eliminating both arbitrary pack cutoffs and
+      Cartesian growth. Focused coverage passes 16 tests, including 30-pack
+      scale and eleventh-pack correctness. Fresh local review returned no
+      findings. Repeated full runs encountered unrelated upstream setup-write
+      failures in `restoreDocument.test.ts` and `sendMessage.test.ts`; the
+      focused retry passed, then the complete suite passed 80 files / 888 tests
+      with two workers. Lint and typecheck pass. Latest-push GitHub review
+      remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

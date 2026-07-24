@@ -283,9 +283,7 @@ describe("resolveSemanticAssetSet", () => {
     const vectors = new Map(
       catalog.map((candidate) => [
         candidate.id,
-        candidate.id.startsWith("coherent")
-          ? [0.98, 0.1989975]
-          : [1, 0],
+        candidate.id.startsWith("coherent") ? [0.98, 0.1989975] : [1, 0],
       ]),
     );
 
@@ -300,7 +298,7 @@ describe("resolveSemanticAssetSet", () => {
     ]);
   });
 
-  it("bounds joint search candidates as the catalog gains many packs", () => {
+  it("bounds joint coherence patterns as the catalog gains many packs", () => {
     const slotDefinitions = [
       ["environment", "background", "snowy summit trail"],
       ["player", "arcade-player-object", "sled courier"],
@@ -320,12 +318,64 @@ describe("resolveSemanticAssetSet", () => {
 
     const result = resolve({ catalog, queryVector: [1, 0] });
 
-    expect(
-      Object.values(result.diagnostics.jointCandidateCountBySlot).every(
-        (count) => count <= 16,
-      ),
-    ).toBe(true);
+    expect(result.diagnostics.evaluatedCoherencePatterns).toBe(15);
     expect(result.preferredPackId).toBe("pack-00");
+  });
+
+  it("keeps an eleventh-ranked pack that wins through partial coherence", () => {
+    const external = [
+      entry("external-bg", "external-bg", "background", ["snowy summit trail"]),
+      entry("external-player", "external-player", "arcade-player-object", [
+        "sled courier",
+      ]),
+    ];
+    const target = [
+      entry("target-item", "target-pack", "collectible", ["lantern token"]),
+      entry("target-hazard", "target-pack", "hazard", ["snow clump"]),
+    ];
+    const strongerHazards = Array.from({ length: 6 }, (_, index) =>
+      entry(`stronger-hazard-${index}`, `mixed-${index}`, "hazard", [
+        "snow clump",
+      ]),
+    );
+    const mediocrePacks = Array.from({ length: 10 }, (_, index) => [
+      entry(`mediocre-bg-${index}`, `snowy-${index}`, "background", [
+        "plain scene",
+      ]),
+      entry(
+        `mediocre-player-${index}`,
+        `snowy-${index}`,
+        "arcade-player-object",
+        ["plain mover"],
+      ),
+      entry(`mediocre-item-${index}`, `snowy-${index}`, "collectible", [
+        "plain prize",
+      ]),
+      entry(`mediocre-hazard-${index}`, `snowy-${index}`, "hazard", [
+        "plain obstacle",
+      ]),
+    ]).flat();
+    const catalog = [
+      ...external,
+      ...target,
+      ...strongerHazards,
+      ...mediocrePacks,
+    ];
+    const vectors = new Map(
+      catalog.map((candidate) => [
+        candidate.id,
+        candidate.id.startsWith("target") ? [0.98, 0.1989975] : [1, 0],
+      ]),
+    );
+
+    const result = resolve({ catalog, vectors, queryVector: [1, 0] });
+
+    expect(SEMANTIC_SLOT_IDS(result)).toEqual([
+      "external-bg",
+      "external-player",
+      "target-item",
+      "target-hazard",
+    ]);
   });
 
   it("returns an explicit low-confidence result instead of pretending an unrelated match", () => {
@@ -350,7 +400,9 @@ describe("resolveSemanticAssetSet", () => {
   it("does not let a below-threshold candidate displace a confident match through pack coherence", () => {
     const catalog = [
       entry("other-bg", "other-pack", "background", ["snowy summit trail"]),
-      entry("other-player", "other-pack", "arcade-player-object", ["sled courier"]),
+      entry("other-player", "other-pack", "arcade-player-object", [
+        "sled courier",
+      ]),
       entry("other-hazard", "other-pack", "hazard", ["snow clump"]),
       entry("low-item", "other-pack", "collectible", ["unrelated prize"]),
       entry("confident-item", "snowy", "collectible", ["unrelated prize"]),
@@ -375,7 +427,9 @@ describe("resolveSemanticAssetSet", () => {
   });
 
   it("treats overflowing cosine calculations as low confidence", () => {
-    const candidate = entry("extreme", "pack", "collectible", ["unrelated prize"]);
+    const candidate = entry("extreme", "pack", "collectible", [
+      "unrelated prize",
+    ]);
     const result = resolve({
       catalog: [candidate],
       vectors: new Map([[candidate.id, [1e308, 1e308]]]),
