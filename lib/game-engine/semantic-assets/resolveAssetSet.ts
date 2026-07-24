@@ -71,10 +71,10 @@ const SLOT_ROLES: Record<SemanticAssetSlotName, SharedAssetCatalogRole> = {
 };
 
 const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
-  environment: 0.38,
-  player: 0.4,
-  collectible: 0.4,
-  hazard: 0.4,
+  environment: 0.32,
+  player: 0.34,
+  collectible: 0.34,
+  hazard: 0.34,
 };
 
 const MAX_CANDIDATES_PER_SLOT = 6;
@@ -397,7 +397,10 @@ function tokens(value: string): string[] {
 
 function sameWord(left: string, right: string): boolean {
   if (left === right) return true;
-  const stem = (value: string) => value.replace(/(?:ies|ing|ed|es|s)$/u, "");
+  const stem = (value: string) =>
+    value.endsWith("ies")
+      ? `${value.slice(0, -3)}y`
+      : value.replace(/(?:ing|ed|es|s)$/u, "");
   return stem(left) === stem(right);
 }
 

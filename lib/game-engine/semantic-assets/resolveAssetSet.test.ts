@@ -174,7 +174,7 @@ describe("resolveSemanticAssetSet", () => {
       catalog: [semanticMatch, unrelated],
       intentOverride: { collectible: description("glowing beacon") },
       vectors: new Map([
-        [semanticMatch.id, [1, 0]],
+        [semanticMatch.id, [0.8, 0.6]],
         [unrelated.id, [-1, 0]],
       ]),
       queryVector: [1, 0],
@@ -185,6 +185,18 @@ describe("resolveSemanticAssetSet", () => {
       confidence: "confident",
       reason: "semantic_match",
     });
+  });
+
+  it("normalizes an ies plural to its singular y form", () => {
+    const berry = entry("berry", "bakery", "collectible", ["berry"]);
+    const result = resolve({
+      catalog: [berry],
+      intentOverride: { collectible: description("berries") },
+      vectors: new Map([[berry.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.collectible.selected?.id).toBe("berry");
   });
 
   it("chooses a coherent pack when mixed candidates are only slightly stronger individually", () => {
@@ -251,9 +263,9 @@ describe("resolveSemanticAssetSet", () => {
       catalog.map((candidate) => [
         candidate.id,
         candidate.id === "low-item"
-          ? [0.95, 0.3122499]
+          ? [0.65, 0.7599342]
           : candidate.id === "confident-item"
-            ? [0.9, 0.4358899]
+            ? [0.55, 0.8351647]
             : [1, 0],
       ]),
     );

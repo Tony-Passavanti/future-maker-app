@@ -271,6 +271,15 @@ S6-S9 and may not begin before that acceptance.
       focused suite to 10 tests, including the accepted snowy catalog IDs. Full
       verification passes 80 files / 882 tests, lint, and typecheck. Fresh
       local review returned no findings; the PR reviewer loop remains.
+- [x] (2026-07-24) S4 GitHub review on PR #259 found vector-only synonym
+      confidence was calibrated to identical vectors and `-ies` morphology did
+      not restore `y`. Both findings were reproduced with failing tests, then
+      fixed with explicit per-role thresholds calibrated to a cosine-0.8 match
+      and `berries`/`berry` normalization. Focused coverage is now 11 tests;
+      follow-up local review returned no findings. The first full rerun had an
+      unrelated consent-insert upstream failure in `imagePreview.test.ts`; its
+      focused retry passed, followed by a clean 80-file / 883-test full run.
+      Lint and typecheck pass. Follow-up GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
