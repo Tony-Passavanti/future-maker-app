@@ -109,61 +109,73 @@ not hide legally required attribution.
 ## Progress
 
 - [x] (2026-07-23 18:00Z) Started a clean planning worktree and branch from
-  `origin/main` at `ae18541`, which includes asset-factory batch 003.
+      `origin/main` at `ae18541`, which includes asset-factory batch 003.
 - [x] (2026-07-23 18:10Z) Read the repository workflow, TDD, ExecPlan, asset
-  factory, licensing, runtime catalog, starter planner, starter document, and
-  Chatty operation paths relevant to this initiative.
+      factory, licensing, runtime catalog, starter planner, starter document, and
+      Chatty operation paths relevant to this initiative.
 - [x] (2026-07-23 18:15Z) Audited the accepted factory inventory and current
-  integration gaps.
+      integration gaps.
 - [x] (2026-07-23 18:22Z) Authored this initial implementation plan.
 - [x] (2026-07-23 18:24Z) Self-reviewed the documentation-only change against
-  repository workflow, TDD, licensing, and ExecPlan requirements.
+      repository workflow, TDD, licensing, and ExecPlan requirements.
 - [x] (2026-07-23 18:30Z) Revised the plan so warehouse reuse remains invisible
-  in child-facing creation and editing copy without making false fresh-image
-  claims.
+      in child-facing creation and editing copy without making false fresh-image
+      claims.
 - [x] (2026-07-23 18:40Z) Clarified that packs are soft cohesion signals and
-  explicit visual requests search all compatible accepted assets globally.
+      explicit visual requests search all compatible accepted assets globally.
 - [x] (2026-07-23 19:40Z) Completed S1 through reviewed PR #245: the canonical
-  projection contains all 64 accepted assets once, validates runtime files and
-  eligibility metadata, and passes 30 focused catalog tests. Three independent
-  local review passes resolved five P2 findings and ended with no findings.
+      projection contains all 64 accepted assets once, validates runtime files and
+      eligibility metadata, and passes 30 focused catalog tests. Three independent
+      local review passes resolved five P2 findings and ended with no findings.
 - [x] (2026-07-23 19:54Z) Implemented S2 red/green locally: nine selector tests
-  cover coherent packs, global explicit intent, hard compatibility, structured
-  misses, retry determinism, seeded within-pack distribution, optional-slot
-  omission, and lexicographic intent precedence. Two local review passes
-  resolved three P2 findings and ended with no findings; the slice PR remains
-  pending.
+      cover coherent packs, global explicit intent, hard compatibility, structured
+      misses, retry determinism, seeded within-pack distribution, optional-slot
+      omission, and lexicographic intent precedence. Two local review passes
+      resolved three P2 findings and ended with no findings; the slice PR remains
+      pending.
 - [x] (2026-07-23 20:09Z) Completed S2 through reviewed PR #246 and
-  squash-merged it into `feat/shared-asset-ai-integration`.
+      squash-merged it into `feat/shared-asset-ai-integration`.
 - [x] (2026-07-23 20:39Z) Completed S3 through reviewed PR #247. Supported
-  catch/avoid and dodge/collect starters now copy only selected coherent core
-  visuals, preserve gameplay, and retain known-good fallbacks.
+      catch/avoid and dodge/collect starters now copy only selected coherent core
+      visuals, preserve gameplay, and retain known-good fallbacks.
 - [x] (2026-07-23 22:37Z) Completed S4 through reviewed PR #248 after eight
-  GitHub review threads. Chatty now applies bounded single-role and whole-theme
-  visual changes without exposing warehouse provenance or claiming fresh art.
+      GitHub review threads. Chatty now applies bounded single-role and whole-theme
+      visual changes without exposing warehouse provenance or claiming fresh art.
 - [x] (2026-07-23 23:56Z) Completed S5 through reviewed PR #249 after two
-  GitHub review findings. The optional arcade presentation contract, bounded
-  catch/warning runtime state, accessible HUD icons, starter/Chatty pack
-  wiring, reference-safe pruning, and port-3003 Playwright path are merged.
-- [x] (2026-07-24 00:07Z) Implemented S6 locally. Supported top-down adventure
-  and key-door documents now bind coherent compatible player, stationary NPC,
-  quest item, and goal-prop art while preserving their existing gameplay
-  entities, collision bounds, and rules. Local-review P2 findings about mixed
-  supporting packs, inherited collision dimensions, and plural matching plus a
-  GitHub P2 about unmatched requested objects were fixed with red regressions.
-  The focused 150-test gate, port-3004 Playwright path, lint, typecheck, and
-  diff checks pass; final independent re-review has no findings, and the slice
-  PR remains pending.
+      GitHub review findings. The optional arcade presentation contract, bounded
+      catch/warning runtime state, accessible HUD icons, starter/Chatty pack
+      wiring, reference-safe pruning, and port-3003 Playwright path are merged.
+- [x] (2026-07-24 00:07Z) Completed S6 through reviewed PR #251. Supported top-down adventure
+      and key-door documents now bind coherent compatible player, stationary NPC,
+      quest item, and goal-prop art while preserving their existing gameplay
+      entities, collision bounds, and rules. Local-review P2 findings about mixed
+      supporting packs, inherited collision dimensions, and plural matching plus a
+      GitHub P2 about unmatched requested objects were fixed with red regressions.
+      The focused 150-test gate, port-3004 Playwright path, lint, typecheck, and
+      diff checks passed; final independent re-review and GitHub review completed
+      with no remaining findings.
+- [ ] (2026-07-24 01:14Z) Implemented S7 locally. The combined create/edit E2E
+      now proves coherent sky and rooftop selections, append-only persistence,
+      reload survival, zero image-generation request/preview side effects, loaded
+      visible images, and child-facing language without provenance or fresh-art
+      claims. The fixture coverage report evaluates five curated `supported_now`
+      fixtures: two collection-avoidance fixtures have full role coverage and
+      three retain bounded documented fallbacks. Focused 383-test, coverage-check,
+      lint, typecheck, and all 13 required Playwright cases pass across the full
+      run plus focused cold-start reruns. After review corrections, the complete
+      local-Supabase suite passes all 69 files and 799 tests without fake-image
+      mode, and the two S7 acceptance scenarios pass together against the same
+      local persistence stack. Independent re-review and PR review remain.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.
 - [x] S4: Let Chatty apply compatible warehouse-backed arcade and adventure
-  visual changes.
+      visual changes.
 - [x] S5: Add the arcade presentation contract for backgrounds, effects,
-  warning markers, and HUD icons.
+      warning markers, and HUD icons.
 - [x] S6: Use compatible shared packs in adventure starter generation.
 - [ ] S7: Complete combined E2E validation, product documentation, and the
-  final integration PR review cycle.
+      final integration PR review cycle.
 
 ## Parallelization Plan
 
@@ -392,6 +404,27 @@ must not be edited outside their assigned serialized slice.
   deterministically adds normalized pack theme terms while preserving all
   accepted tags and aliases.
 
+- Observation: the real starter UI initially split the accepted sky-harvest
+  fixture across sky core art and star-catcher background/presentation art.
+  Evidence: the first combined E2E red showed the parser preserved the player
+  and object labels but reduced the theme to a generic catch-arcade label. A
+  bounded deterministic fixture now retains `sky harvest`, and all eight active
+  player/object/background/presentation references resolve to one pack.
+
+- Observation: whole-theme replacement could stack a new generated background
+  over the starter background because the two proven paths use different
+  stable entity IDs.
+  Evidence: the combined E2E observed both `arcade-background` and
+  `generated-arcade-background` as active. The background upsert now removes
+  the superseded starter form while preserving both persisted ID contracts.
+
+- Observation: five curated fixtures are both `supported_now` and mapped to a
+  current runtime template. The catch/avoid and dodge/collect fixtures have
+  complete evaluated shared-role coverage; rescue adventure, soft-shooter, and
+  maze-dot retain known-good fallbacks for uncovered roles.
+  Evidence: `runtime-coverage-gaps.json` is generated from the fixture module
+  and actual starter documents without emitting prompts or identity fields.
+
 ## Decision Log
 
 - Decision: use a trusted deterministic selector between AI interpretation and
@@ -502,6 +535,14 @@ must not be edited outside their assigned serialized slice.
   telemetry, if desired later, requires its own consent/privacy slice.
   Date/Author: 2026-07-23 / Tony and Codex.
 
+- Decision: keep both existing arcade background entity IDs compatible and
+  remove the superseded starter form only when the trusted upsert installs the
+  generated-background form.
+  Rationale: changing a persisted starter ID would break older assumptions;
+  leaving both entities would render two themes. Normalizing at the upsert
+  boundary preserves backward compatibility and one visible background.
+  Date/Author: 2026-07-24 / Codex.
+
 ## Outcomes & Retrospective
 
 Planning outcome as of 2026-07-23: the needed work is not a new asset warehouse.
@@ -514,7 +555,7 @@ internal mechanics should appear in creation or editing copy. The visible
 result must be presented as one prompt-shaped game, not as a catalog assembly
 or stock-art selection workflow.
 
-Implementation outcome through S6: the integration branch now projects all 64
+Implementation outcome through S7 local acceptance: the integration branch now projects all 64
 accepted internal-prototype assets, selects compatible entries deterministically,
 uses coherent core visuals in supported arcade starters, and lets Chatty apply
 bounded single-role or whole-theme changes. Arcade documents may declare catch
@@ -523,7 +564,10 @@ documents. Runtime effects are bounded and reset safely; HUD text stays visible
 and accessible when optional images are absent or fail to load. Supported
 adventure and key-door starters also bind coherent compatible warehouse players,
 stationary NPCs, quest items, and goal props; when a chosen pack lacks a fully
-authored top-down player, the known-good bundled player remains in place.
+authored top-down player, the known-good bundled player remains in place. The
+combined browser path verifies that shared selection consumes no generated-
+image quota or private preview storage and that the child sees one requested
+theme rather than internal provenance.
 
 Focused S5 verification passes 374 unit/component tests and the port-3003
 Playwright HUD path. Its full local suite reaches 47 passing files and 693
@@ -532,10 +576,16 @@ passing tests; 20 Supabase-dependent suites cannot start without the local
 S6 focused starter/document/render/catalog/selector gate passes 150 tests plus
 the port-3004 adventure Playwright path, lint, and typecheck. Its full local
 suite reaches 47 passing files and 697 passing tests, with the same 20 missing
-local Supabase environment suite starts. The public/commercial licensing state
-is unchanged: every selected factory asset remains restricted to
-internal-prototype eligibility pending explicit rights approval. S7 combined
-validation/reporting remains.
+local Supabase environment suite starts. S7's focused gate passes 383 tests;
+the required Playwright pair covers 13 cases, with 11 passing in the complete
+run and the two cold-start timeout cases passing after their current-path
+timeouts were corrected. The privacy-bounded runtime coverage report is
+current for five curated supported fixtures. After local-review corrections,
+the complete local-Supabase suite passes all 69 files / 799 tests without
+fake-image mode, and both S7 acceptance scenarios pass together against that
+local persistence stack. The public/commercial licensing state is unchanged:
+every selected factory asset remains restricted to internal-prototype
+eligibility pending explicit rights approval.
 
 ## Context and Orientation
 

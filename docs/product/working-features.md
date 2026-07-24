@@ -5,7 +5,8 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: starter prompt Phase 6 through live starter capability routing closeout and asset-factory batch-003.
+Reflects: shared-asset AI integration through combined S7 acceptance and
+asset-factory batch-003.
 
 ---
 
@@ -213,6 +214,10 @@ The current Pixi JSON editor surface shows:
   player objects, eight falling collectibles, eight falling hazards, four
   animated catch effects, four lane backgrounds, six HUD icons, and three
   warning/spawn markers; all 61 PNGs use `pixi-overhead-arcade-v1`
+- every QA-accepted factory entry from batches 001-003 is projected once into
+  the runtime catalog with explicit `internal-prototype` eligibility; the
+  generated projection and privacy-bounded fixture coverage report have
+  repeatable `--check` commands
 - document-owned starter terrain rows and palette entries that render forest
   boundary, grass, path, water, and forest-floor tiles from
   `GameDocument.assets` instead of renderer hardcoding
@@ -256,6 +261,10 @@ The current Pixi JSON editor surface shows:
   checkpoint with requests such as "Add a checkpoint"; accepted edits save a
   new append-only document version, update the live arcade runtime, and persist
   after reload
+- whole-theme Chatty requests such as "Make it a rooftop recycling game" use
+  one compatible factory pack for active catch/avoid objects, background,
+  effects, and available HUD icons; the edit uses no image-generation rate
+  slot or private preview, appends one document version, and survives reload
 - for Pixi arcade documents, Chatty image prompts can target arcade player,
   collectible, hazard, and background roles; accepted image previews keep the
   existing approval gate, promote the preview to public `game-assets` storage,
@@ -297,6 +306,9 @@ The current Pixi JSON editor surface shows:
   document manifest with `shared-warehouse` provenance, preserves the
   compatible `idle-down` player animation, and leaves non-player entities using
   their existing visuals
+- child-facing starter plans, Chatty replies, editor summaries, History rows,
+  and approval surfaces describe the requested theme or visible objects without
+  exposing internal reuse provenance or falsely claiming freshly made art
 - Chatty can add a connected `night-forest` scene from a safe starter template; the playable preview transitions through the connected exit into the new scene and renders its night background palette
 - when Chatty cannot apply a bounded Pixi edit, the child sees a safe
   validation message with smaller suggested changes; if a key-door edit leaves
@@ -427,9 +439,17 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   conversion, fake Chatty does not auto-repair, the closed tool-schema entries,
   and the explicit repair button confirmation path.
 - E2E: `npx playwright test tests/e2e/pixi-starter-assets.spec.ts` - verifies
-  the starter Pixi canvas mounts with the bundled visual assets, uses the
-  non-arcade follow camera viewport, follows player movement, and has no Pixi
-  asset texture-load warnings.
+  a prompt-built adventure fallback and compatible shared adventure/arcade art
+  mount through the Pixi canvas, use the expected camera viewport, keep HUD
+  text usable, and produce no Pixi asset texture-load warnings.
+- E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "shared warehouse pack|without exposing provenance"` -
+  verifies coherent sky creation, a persisted rooftop theme replacement, no
+  image-generation side effects, reload survival, and child-safe language.
+- Consistency: `node scripts/asset-factory/report-runtime-coverage.mjs --check` -
+  verifies the checked-in bounded report for all curated `supported_now`
+  fixtures is current. Current coverage is complete for the two collection-
+  avoidance arcade fixtures; the rescue-adventure, soft-shooter, and maze-dot
+  fixtures retain documented known-good fallbacks for uncovered roles.
 - Unit: `npx vitest run lib/game-engine/document.test.ts` - normalizes the
   default document and preserves the bundled player and terrain asset
   references, including bounded arcade loop modes, timer, spawner, projectile,
@@ -592,6 +612,10 @@ chat-only New Game prompts:
 - catch/avoid and dodge/collect starters use different default scene colors,
   player visuals, collectible visuals, and hazard visuals so the two starter
   families are visually distinguishable before any generated-asset edits
+- catch/avoid and dodge/collect starters select deterministic compatible
+  factory art for player, collectible, hazard, optional background, effects,
+  and available HUD roles; explicit requested objects may select another
+  compatible pack while unrelated supporting art remains coherent
 - safe soft-shooter prompts in the spirit of Galaga create a
   `pixi-soft-shooter-arcade` document with harmless projectile cooldowns,
   incoming target waves, score, lives, retry, and safety guards that reject
@@ -649,6 +673,13 @@ Older age bands keep the normal template defaults. Leaderboards, sharing,
 multiplayer, full Pac-Man clone behavior, and complex enemy AI remain deferred;
 checkpoints are available as a bounded Chatty edit after an arcade game exists.
 
+Supported adventure and key-door starters select compatible factory players,
+NPCs, quest items, collectibles, and goal props when a matching pack covers the
+requested bounded intent. Missing roles keep the known-good bundled visual and
+the original collision bounds. Factory-generated art remains restricted to
+internal prototypes and non-commercial demos until explicit public/commercial
+rights approval updates the recorded license state.
+
 The first supported customization prompt shape is narrow: prompts like "make a forest room where I decorate with mushrooms and choose a girl avatar" create a `pixi-customization-room` V1 document. The generated customization starter uses one compatible shared-catalog player avatar, one shared-catalog mushroom decoration, top-down movement, and the existing Pixi V1 editor/runtime path. Manual placement controls, body customization, style scoring, unlock progression, saved looks, public sharing, online posting, and photo or room-scan based customization remain deferred.
 
 A constrained or deferred prompt keeps the modal open, displays the starter classification, and lets the user edit the prompt. Each populated card reserves a stable action row where **Open editor** and **Delete** appear side by side on card hover or focus, and remain visible on touch screens.
@@ -661,6 +692,7 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 - Unit: `npx vitest run lib/starter-prompts/starterCapabilityClassifier.test.ts lib/starter-prompts/plannerAnthropic.test.ts` - covers structured capability validation for supported collection-avoidance plans, rejection of unsupported capability combinations such as soft shooting plus collectible pickups or keypad-code door unlocking, forced temperature-zero Anthropic classifier and planner tool requests, the bounded interpretation/proposal schema, and server-owned catalog-backed plan assembly.
 - Unit: `npx vitest run app/(app)/my-games/actions.unit.test.ts` - covers starter plan-card state, AI planner consent gating, bounded AI-origin plan cards including the rocket/stars/asteroids collection-avoidance prompt with catalog-owned negated template boundaries, classifier-selected template routing, one invalid classifier retry, one recoverable planner retry, bounded exhaustion metadata, generic temporary failure after planner retry exhaustion, single-attempt decline/unavailable/safety paths, bounded planner outcome logging, signed-token safety, and consent re-checks before AI retries and AI-origin confirmation.
 - E2E: `npx playwright test tests/e2e/my-games.spec.ts tests/e2e/new-game.spec.ts` — covers populated, empty, hover-revealed project-card actions without card resizing, touch-visible project-card actions, confirmed project deletion, starter-modal classification, supported story starter creation, supported key-door starter creation, supported arcade starter creation cases, and the arcade editor preview avoiding dark letterbox bands around the scaled game viewport.
+- Runtime coverage: `npm test -- scripts/asset-factory/report-runtime-coverage.test.ts` and `node scripts/asset-factory/report-runtime-coverage.mjs --check` - cover deterministic report generation, stale-report rejection, and omission of raw prompts and identity fields.
 - Focused unit: `npx vitest run lib/starter-prompts/starterCapabilityClassifier.test.ts lib/starter-prompts/plannerAnthropic.test.ts app/(app)/my-games/actions.unit.test.ts` - covers authoritative family context, submarine-shaped dodge/collect classification, sanitized classifier repair guidance, server-owned dodge/collect interpretation with raw-field fail-closed checks, consent-gated categorical early-route events, and diagnostic-write failure tolerance.
 - Integration: `npx vitest run lib/projects/deleteProject.test.ts` - covers active-child project deletion, V1 document cascade cleanup, another-child rejection, and retained session/event history after deleting a project.
 - Unit: `npx vitest run lib/projects/deleteProject.unit.test.ts` - covers database deletion before best-effort storage cleanup so asset cleanup failures cannot corrupt a still-visible game.

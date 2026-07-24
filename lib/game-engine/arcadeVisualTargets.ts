@@ -1,6 +1,7 @@
 import type { GameEntity, GameScene } from "./types";
 
 export const ARCADE_BACKGROUND_ENTITY_ID = "generated-arcade-background";
+const STARTER_ARCADE_BACKGROUND_ENTITY_ID = "arcade-background";
 
 export type ArcadeVisualTargetRole =
   | "arcade-player-object"
@@ -44,10 +45,19 @@ export const upsertArcadeBackgroundEntity = (
     ...scene,
     entities:
       existingIndex === -1
-        ? [backgroundEntity, ...scene.entities]
-        : scene.entities.map((entity, index) =>
-            index === existingIndex ? backgroundEntity : entity,
-          ),
+        ? [
+            backgroundEntity,
+            ...scene.entities.filter(
+              (entity) => entity.id !== STARTER_ARCADE_BACKGROUND_ENTITY_ID,
+            ),
+          ]
+        : scene.entities
+            .map((entity, index) =>
+              index === existingIndex ? backgroundEntity : entity,
+            )
+            .filter(
+              (entity) => entity.id !== STARTER_ARCADE_BACKGROUND_ENTITY_ID,
+            ),
   };
 };
 
