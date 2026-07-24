@@ -243,6 +243,43 @@ describe("semantic starter intent contract", () => {
     }
   });
 
+  it("rejects non-HTTP URL schemes in semantic descriptions", () => {
+    for (const description of [
+      "s3://bucket/player.png",
+      "ftp://example.com/player.png",
+      "file:///tmp/player.png",
+    ]) {
+      expectIssue(
+        {
+          ...VALID_DODGE_COLLECT_INTENT,
+          player: {
+            ...VALID_DODGE_COLLECT_INTENT.player,
+            description,
+          },
+        },
+        "forbidden-content",
+        "player.description",
+      );
+    }
+  });
+
+  it("bounds unknown-field diagnostics from untrusted provider objects", () => {
+    const unknownFields = Object.fromEntries(
+      Array.from({ length: 100 }, (_, index) => [`unexpected${index}`, true]),
+    );
+    const result = validateSemanticStarterIntent({
+      ...VALID_DODGE_COLLECT_INTENT,
+      ...unknownFields,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(
+        result.issues.filter(({ code }) => code === "unknown-field"),
+      ).toHaveLength(8);
+    }
+  });
+
   it("rejects blank, oversized, and oversized-list slot content", () => {
     expectIssue(
       {

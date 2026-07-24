@@ -130,8 +130,9 @@ const SLOT_STRING_LIMIT = 80;
 const DESCRIPTION_LIMIT = 160;
 const SUMMARY_LIMIT = 240;
 const GAME_NAME_LIMIT = 80;
+const UNKNOWN_FIELD_DIAGNOSTIC_LIMIT = 8;
 const URL_OR_ASSET_PATH =
-  /https?:\/\/|data:|\/api\/|\/storage\/|\/game-engine-assets\/|(?:^|\s)(?:\.{0,2}\/)[^\s]+\.(?:gif|jpe?g|png|svg|webp)\b/i;
+  /\b[a-z][a-z0-9+.-]*:\/\/|data:|\/api\/|\/storage\/|\/game-engine-assets\/|(?:^|\s)(?:\.{0,2}\/)[^\s]+\.(?:gif|jpe?g|png|svg|webp)\b/i;
 const EXPLICIT_CATALOG_REFERENCE =
   /(?:^|\b)(?:asset|catalog|private):|\basset_[a-z0-9_-]+/i;
 const CODE_SHAPED_CONTENT =
@@ -509,6 +510,7 @@ function validateUnknownKeys(
   pathPrefix: string,
   issues: SemanticStarterIntentValidationIssue[],
 ): void {
+  let unknownFieldCount = 0;
   for (const key of Object.keys(value)) {
     if (!allowedKeys.has(key)) {
       addIssue(issues, {
@@ -516,6 +518,10 @@ function validateUnknownKeys(
         path: `${pathPrefix}${key}`,
         message: "Semantic starter intent contains a field outside its schema.",
       });
+      unknownFieldCount += 1;
+      if (unknownFieldCount === UNKNOWN_FIELD_DIAGNOSTIC_LIMIT) {
+        return;
+      }
     }
   }
 }

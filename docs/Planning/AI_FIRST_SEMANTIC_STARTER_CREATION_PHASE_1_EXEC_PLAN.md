@@ -59,6 +59,12 @@ S6-S9 and may not begin before that acceptance.
       single `array-too-long` issue, and 13 focused tests plus the
       75-file/839-test full suite, lint, and typecheck passed. Follow-up review
       remains.
+- [x] (2026-07-24) S1 PR #256's next review found two remaining malformed-model
+      boundaries: non-HTTP URL schemes and unbounded unknown-field diagnostics.
+      Two genuine red regressions captured both gaps; generic `scheme://`
+      references are now forbidden and unknown-field reporting stops after
+      eight entries. Fifteen focused tests plus the 75-file/841-test full suite,
+      lint, and typecheck passed. Follow-up review remains.
 - [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
@@ -141,6 +147,11 @@ spec with the fake providers enabled. S5 owns the working-features update.
 - Oversized provider arrays require the same treatment: reporting a bounded
   list violation and returning immediately avoids traversing arbitrary model
   output or accumulating an unbounded issue list.
+- A URL boundary must reject generic `scheme://` references, not just HTTP,
+  because model output can name server and local assets through schemes such as
+  `s3`, `ftp`, or `file`. Unknown-field diagnostics are likewise capped at
+  eight per object so malformed provider objects cannot create unbounded issue
+  output.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.
