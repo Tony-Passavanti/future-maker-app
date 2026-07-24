@@ -230,6 +230,16 @@ not hide legally required attribution.
       existing unsupported `space gems` fallback remains intact. After one
       transient consent-test failure passed alone, the clean full rerun passes
       72 files / 818 tests with lint and typecheck clean.
+- [x] (2026-07-24 04:46Z) Addressed PR #254's ninth review finding with a red
+      domain-operation regression: a trusted shared `prop` visual remains a
+      valid prop target when attached to a goal entity, while the separate
+      named bundled-prop exception stays limited to decorations.
+- [x] (2026-07-24 04:46Z) Addressed PR #254's tenth review finding with a red
+      domain-operation regression: descriptive visual terms now singularize
+      `ies` to `y`, so `berries` can select and pass the post-selection match
+      for a berry asset. The domain gate passes 77 tests, and the complete
+      local-Supabase suite passes 72 files / 820 tests with lint and typecheck
+      clean.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.

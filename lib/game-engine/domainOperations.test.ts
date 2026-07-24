@@ -1697,6 +1697,44 @@ describe("V1 domain operation helpers", () => {
     );
   });
 
+  it("matches a shared visual for an ies plural intent", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "make a game where I catch stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "collectible",
+            terms: ["berries"],
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.operations).toEqual(
+      expect.arrayContaining([
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "berry-bloom-01",
+        },
+      ]),
+    );
+  });
+
   it.each([
     "catalog",
     "shared",
@@ -2025,6 +2063,64 @@ describe("V1 domain operation helpers", () => {
       expect.objectContaining({ assetId: "coral-lantern-01" }),
     );
     expect(stillUntouchedBush).toEqual(untouchedBush);
+  });
+
+  it("replaces a shared prop visual attached to an adventure goal entity", () => {
+    const copied = applyGameDocumentOperations(createDefaultGameDocument(), {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "copy-shared-catalog-asset",
+          catalogEntryId: "tide-door-01",
+        },
+      ],
+    });
+    expect(copied.ok).toBe(true);
+    if (!copied.ok) {
+      throw new Error(copied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const goal = copied.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.kind === "goal");
+    if (!goal) {
+      throw new Error("Expected an adventure goal entity.");
+    }
+    goal.components.visual = {
+      mode: "asset",
+      assetId: "tide-door-01",
+      opacity: 1,
+    };
+
+    const result = convertDomainOperationsToDocumentOperations(
+      copied.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "replace-visual-from-shared-catalog",
+            role: "prop",
+            entityId: goal.id,
+            terms: ["moon gate"],
+          },
+        ],
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.operations).toEqual([
+      {
+        type: "copy-shared-catalog-asset",
+        catalogEntryId: "moon-gate-01",
+      },
+      {
+        type: "changeEntityAsset",
+        entityId: goal.id,
+        assetId: "moon-gate-01",
+      },
+    ]);
   });
 
   it("replaces only the named compatible adventure NPC visual", () => {

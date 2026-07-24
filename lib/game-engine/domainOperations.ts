@@ -1526,10 +1526,10 @@ const isSharedVisualTarget = (
       );
     case "prop":
       return (
-        entity.kind === "decoration" &&
-        (currentVisualRole(document, entity) === "prop" ||
-          (allowNamedBundledProp &&
-            isKnownBundledPropDecoration(document, entity)))
+        currentVisualRole(document, entity) === "prop" ||
+        (entity.kind === "decoration" &&
+          allowNamedBundledProp &&
+          isKnownBundledPropDecoration(document, entity))
       );
     case "background":
       return currentVisualRole(document, entity) === "background";
@@ -1646,14 +1646,18 @@ const matchesSharedVisualTerms = (
   return requestedTokens.some((token) => candidateTokens.has(token));
 };
 
-const singularVisualIntentToken = (token: string): string =>
-  token.length > 3 &&
-  token.endsWith("s") &&
-  !token.endsWith("ss") &&
-  !token.endsWith("us") &&
-  !token.endsWith("is")
+const singularVisualIntentToken = (token: string): string => {
+  if (token.length > 3 && token.endsWith("ies")) {
+    return `${token.slice(0, -3)}y`;
+  }
+  return token.length > 3 &&
+    token.endsWith("s") &&
+    !token.endsWith("ss") &&
+    !token.endsWith("us") &&
+    !token.endsWith("is")
     ? token.slice(0, -1)
     : token;
+};
 
 const normalizeDescriptiveVisualTerms = (terms: string[]): string[] =>
   terms.flatMap((term) => {
