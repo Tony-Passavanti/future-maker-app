@@ -1,0 +1,19 @@
+{
+  "batchId": "batch-004",
+  "generatedAt": "2026-07-23T23:34:28.867Z",
+  "summary": {
+    "expectedAssets": 96,
+    "acceptedAssets": 96,
+    "retryAssets": 0,
+    "expectedOutputFiles": 184,
+    "acceptedOutputFiles": 184
+  },
+  "checks": [
+    "declared output exists",
+    "declared dimensions",
+    "foreground transparency",
+    "opaque backgrounds",
+    "generation provenance",
+    "sha256 recorded"
+  ]
+}

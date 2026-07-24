@@ -1,0 +1,26 @@
+{
+  "batchId": "batch-004",
+  "generatedAt": "2026-07-23T19:35:28.494Z",
+  "targetCounts": {
+    "arcade-player-object": 8,
+    "collectible": 16,
+    "hazard": 16,
+    "projectile": 8,
+    "effect": 16,
+    "background": 8,
+    "ui-icon": 16,
+    "warning-marker": 8
+  },
+  "acceptedCounts": {},
+  "currentGaps": {
+    "arcade-player-object": 8,
+    "collectible": 16,
+    "hazard": 16,
+    "projectile": 8,
+    "effect": 16,
+    "background": 8,
+    "ui-icon": 16,
+    "warning-marker": 8
+  },
+  "recommendedNextBatch": "Complete runtime integration and then audit real selection coverage before choosing another theme."
+}

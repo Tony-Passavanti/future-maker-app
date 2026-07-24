@@ -1,0 +1,924 @@
+{
+  "batchId": "batch-004",
+  "existingAcceptedAssetIds": [
+    "moon-garden-helper-01",
+    "star-seed-01",
+    "moon-gate-01",
+    "moon-flower-01",
+    "crystal-pond-tileset-01",
+    "star-catcher-basket-01",
+    "falling-star-01",
+    "falling-rock-01",
+    "sparkle-catch-effect-01",
+    "soft-starfield-bg-01",
+    "life-heart-icon-01",
+    "lunar-fox-companion-01",
+    "garden-helper-robot-01",
+    "coral-cove-diver-01",
+    "coral-cove-guide-01",
+    "turtle-companion-01",
+    "reef-helper-crab-01",
+    "pearl-shell-01",
+    "tide-door-01",
+    "coral-lantern-01",
+    "reef-lagoon-tileset-01",
+    "bubble-submarine-01",
+    "air-bubble-01",
+    "jellyfish-hazard-01",
+    "bubble-pop-effect-01",
+    "reef-depth-bg-01",
+    "oxygen-tank-icon-01",
+    "sun-sail-catcher-01",
+    "sun-drop-01",
+    "cloud-pearl-01",
+    "storm-puff-01",
+    "lightning-seed-01",
+    "sunburst-catch-effect-01",
+    "sky-lanes-bg-01",
+    "score-sun-icon-01",
+    "timer-hourglass-icon-01",
+    "storm-warning-marker-01",
+    "petal-catcher-cart-01",
+    "berry-bloom-01",
+    "golden-acorn-01",
+    "thorn-pod-01",
+    "muddy-splash-01",
+    "leaf-swirl-catch-effect-01",
+    "garden-lanes-bg-01",
+    "life-leaf-icon-01",
+    "thorn-spawn-marker-01",
+    "recycler-rover-01",
+    "clean-can-01",
+    "paper-star-01",
+    "sticky-goop-01",
+    "broken-crate-01",
+    "recycle-spark-effect-01",
+    "rooftop-sort-bg-01",
+    "recycle-score-icon-01",
+    "shield-badge-icon-01",
+    "drop-zone-warning-marker-01",
+    "crystal-cup-catcher-01",
+    "glow-gem-01",
+    "moon-token-01",
+    "wobble-boulder-01",
+    "crystal-shard-hazard-01",
+    "prism-pop-effect-01",
+    "crystal-cave-bg-01",
+    "timer-crystal-icon-01"
+  ],
+  "packs": [
+    {
+      "packId": "bakery-parade-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "bakery",
+        "pastry",
+        "treat",
+        "kitchen"
+      ],
+      "plannedAssetIds": [
+        "bakery-parade-mixing-bowl-catcher-01",
+        "bakery-parade-berry-tart-01",
+        "bakery-parade-fruit-slice-01",
+        "bakery-parade-flour-puff-01",
+        "bakery-parade-burnt-toast-01",
+        "bakery-parade-sprinkle-sparkle-01",
+        "bakery-parade-frosting-swirl-effect-01",
+        "bakery-parade-sprinkle-burst-effect-01",
+        "bakery-parade-warm-bakery-lane-01",
+        "bakery-parade-cupcake-score-icon-01",
+        "bakery-parade-oven-timer-icon-01",
+        "bakery-parade-oven-glow-warning-marker-01"
+      ]
+    },
+    {
+      "packId": "snowy-summit-courier-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "snow",
+        "sled",
+        "mountain",
+        "courier"
+      ],
+      "plannedAssetIds": [
+        "snowy-summit-courier-sled-courier-01",
+        "snowy-summit-courier-lantern-token-01",
+        "snowy-summit-courier-trail-star-01",
+        "snowy-summit-courier-snow-clump-01",
+        "snowy-summit-courier-icy-gust-01",
+        "snowy-summit-courier-warm-light-pulse-01",
+        "snowy-summit-courier-snow-spark-effect-01",
+        "snowy-summit-courier-warmth-ring-effect-01",
+        "snowy-summit-courier-summit-trail-01",
+        "snowy-summit-courier-warmth-life-icon-01",
+        "snowy-summit-courier-trail-timer-icon-01",
+        "snowy-summit-courier-snowflake-warning-marker-01"
+      ]
+    },
+    {
+      "packId": "robot-workshop-cleanup-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "robot",
+        "workshop",
+        "cleanup",
+        "repair"
+      ],
+      "plannedAssetIds": [
+        "robot-workshop-cleanup-cleanup-pod-01",
+        "robot-workshop-cleanup-recycle-gear-01",
+        "robot-workshop-cleanup-energy-cell-01",
+        "robot-workshop-cleanup-goop-blob-01",
+        "robot-workshop-cleanup-static-cloud-01",
+        "robot-workshop-cleanup-magnetic-pulse-01",
+        "robot-workshop-cleanup-repair-spark-effect-01",
+        "robot-workshop-cleanup-bubble-cleanup-effect-01",
+        "robot-workshop-cleanup-friendly-workshop-01",
+        "robot-workshop-cleanup-charge-score-icon-01",
+        "robot-workshop-cleanup-shield-life-icon-01",
+        "robot-workshop-cleanup-repair-ring-warning-marker-01"
+      ]
+    },
+    {
+      "packId": "moonlight-music-festival-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "moon",
+        "music",
+        "festival",
+        "rhythm"
+      ],
+      "plannedAssetIds": [
+        "moonlight-music-festival-star-drum-catcher-01",
+        "moonlight-music-festival-light-orb-01",
+        "moonlight-music-festival-rhythm-star-01",
+        "moonlight-music-festival-sleepy-cloud-01",
+        "moonlight-music-festival-ribbon-tangle-01",
+        "moonlight-music-festival-sound-wave-01",
+        "moonlight-music-festival-moon-spark-effect-01",
+        "moonlight-music-festival-note-ripple-effect-01",
+        "moonlight-music-festival-moonlit-festival-01",
+        "moonlight-music-festival-note-score-icon-01",
+        "moonlight-music-festival-moon-timer-icon-01",
+        "moonlight-music-festival-stage-glow-warning-marker-01"
+      ]
+    },
+    {
+      "packId": "desert-oasis-delivery-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "desert",
+        "oasis",
+        "delivery",
+        "sand"
+      ],
+      "plannedAssetIds": [
+        "desert-oasis-delivery-sand-skimmer-01",
+        "desert-oasis-delivery-water-drop-01",
+        "desert-oasis-delivery-date-fruit-01",
+        "desert-oasis-delivery-tumble-shape-01",
+        "desert-oasis-delivery-dust-puff-01",
+        "desert-oasis-delivery-breeze-ring-01",
+        "desert-oasis-delivery-oasis-spark-effect-01",
+        "desert-oasis-delivery-sand-swirl-effect-01",
+        "desert-oasis-delivery-oasis-lane-01",
+        "desert-oasis-delivery-water-score-icon-01",
+        "desert-oasis-delivery-map-timer-icon-01",
+        "desert-oasis-delivery-palm-glow-warning-marker-01"
+      ]
+    },
+    {
+      "packId": "friendly-fossil-museum-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "fossil",
+        "museum",
+        "cleaning",
+        "gem"
+      ],
+      "plannedAssetIds": [
+        "friendly-fossil-museum-fossil-cleaning-bot-01",
+        "friendly-fossil-museum-fossil-fragment-01",
+        "friendly-fossil-museum-gem-sample-01",
+        "friendly-fossil-museum-dust-cloud-01",
+        "friendly-fossil-museum-wobble-block-01",
+        "friendly-fossil-museum-cleanup-puff-01",
+        "friendly-fossil-museum-brush-spark-effect-01",
+        "friendly-fossil-museum-gallery-glow-effect-01",
+        "friendly-fossil-museum-museum-gallery-01",
+        "friendly-fossil-museum-fossil-score-icon-01",
+        "friendly-fossil-museum-care-life-icon-01",
+        "friendly-fossil-museum-display-glow-warning-marker-01"
+      ]
+    },
+    {
+      "packId": "enchanted-library-light-chase-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "library",
+        "lamp",
+        "bookmark",
+        "light"
+      ],
+      "plannedAssetIds": [
+        "enchanted-library-light-chase-reading-lamp-glider-01",
+        "enchanted-library-light-chase-moon-bookmark-01",
+        "enchanted-library-light-chase-star-page-01",
+        "enchanted-library-light-chase-sleepy-dust-puff-01",
+        "enchanted-library-light-chase-ink-blob-01",
+        "enchanted-library-light-chase-guiding-light-01",
+        "enchanted-library-light-chase-page-spark-effect-01",
+        "enchanted-library-light-chase-lamp-glow-effect-01",
+        "enchanted-library-light-chase-magical-library-01",
+        "enchanted-library-light-chase-light-score-icon-01",
+        "enchanted-library-light-chase-bookmark-life-icon-01",
+        "enchanted-library-light-chase-page-glow-warning-marker-01"
+      ]
+    },
+    {
+      "packId": "toybox-city-helper-arcade-pack",
+      "styleContract": "pixi-overhead-arcade-v1",
+      "themeTags": [
+        "toy",
+        "city",
+        "rover",
+        "helper"
+      ],
+      "plannedAssetIds": [
+        "toybox-city-helper-toy-delivery-rover-01",
+        "toybox-city-helper-building-block-01",
+        "toybox-city-helper-repair-part-01",
+        "toybox-city-helper-soft-cube-01",
+        "toybox-city-helper-paint-blob-01",
+        "toybox-city-helper-bubble-signal-01",
+        "toybox-city-helper-repair-ring-effect-01",
+        "toybox-city-helper-block-spark-effect-01",
+        "toybox-city-helper-toy-city-lane-01",
+        "toybox-city-helper-repair-score-icon-01",
+        "toybox-city-helper-star-shield-icon-01",
+        "toybox-city-helper-block-glow-warning-marker-01"
+      ]
+    }
+  ],
+  "dedupeDecisions": [
+    {
+      "decisionId": "dedupe-batch-004-roles",
+      "sourceNeedIds": [
+        "need-bakery-parade-player",
+        "need-bakery-parade-collectible-berry-tart",
+        "need-bakery-parade-collectible-fruit-slice",
+        "need-bakery-parade-hazard-flour-puff",
+        "need-bakery-parade-hazard-burnt-toast",
+        "need-bakery-parade-projectile-sprinkle-sparkle",
+        "need-bakery-parade-effect-frosting-swirl-effect",
+        "need-bakery-parade-effect-sprinkle-burst-effect",
+        "need-bakery-parade-background-warm-bakery-lane",
+        "need-bakery-parade-hud-icon-cupcake-score-icon",
+        "need-bakery-parade-hud-icon-oven-timer-icon",
+        "need-bakery-parade-warning-marker-oven-glow-warning-marker",
+        "need-snowy-summit-courier-player",
+        "need-snowy-summit-courier-collectible-lantern-token",
+        "need-snowy-summit-courier-collectible-trail-star",
+        "need-snowy-summit-courier-hazard-snow-clump",
+        "need-snowy-summit-courier-hazard-icy-gust",
+        "need-snowy-summit-courier-projectile-warm-light-pulse",
+        "need-snowy-summit-courier-effect-snow-spark-effect",
+        "need-snowy-summit-courier-effect-warmth-ring-effect",
+        "need-snowy-summit-courier-background-summit-trail",
+        "need-snowy-summit-courier-hud-icon-warmth-life-icon",
+        "need-snowy-summit-courier-hud-icon-trail-timer-icon",
+        "need-snowy-summit-courier-warning-marker-snowflake-warning-marker",
+        "need-robot-workshop-cleanup-player",
+        "need-robot-workshop-cleanup-collectible-recycle-gear",
+        "need-robot-workshop-cleanup-collectible-energy-cell",
+        "need-robot-workshop-cleanup-hazard-goop-blob",
+        "need-robot-workshop-cleanup-hazard-static-cloud",
+        "need-robot-workshop-cleanup-projectile-magnetic-pulse",
+        "need-robot-workshop-cleanup-effect-repair-spark-effect",
+        "need-robot-workshop-cleanup-effect-bubble-cleanup-effect",
+        "need-robot-workshop-cleanup-background-friendly-workshop",
+        "need-robot-workshop-cleanup-hud-icon-charge-score-icon",
+        "need-robot-workshop-cleanup-hud-icon-shield-life-icon",
+        "need-robot-workshop-cleanup-warning-marker-repair-ring-warning-marker",
+        "need-moonlight-music-festival-player",
+        "need-moonlight-music-festival-collectible-light-orb",
+        "need-moonlight-music-festival-collectible-rhythm-star",
+        "need-moonlight-music-festival-hazard-sleepy-cloud",
+        "need-moonlight-music-festival-hazard-ribbon-tangle",
+        "need-moonlight-music-festival-projectile-sound-wave",
+        "need-moonlight-music-festival-effect-moon-spark-effect",
+        "need-moonlight-music-festival-effect-note-ripple-effect",
+        "need-moonlight-music-festival-background-moonlit-festival",
+        "need-moonlight-music-festival-hud-icon-note-score-icon",
+        "need-moonlight-music-festival-hud-icon-moon-timer-icon",
+        "need-moonlight-music-festival-warning-marker-stage-glow-warning-marker",
+        "need-desert-oasis-delivery-player",
+        "need-desert-oasis-delivery-collectible-water-drop",
+        "need-desert-oasis-delivery-collectible-date-fruit",
+        "need-desert-oasis-delivery-hazard-tumble-shape",
+        "need-desert-oasis-delivery-hazard-dust-puff",
+        "need-desert-oasis-delivery-projectile-breeze-ring",
+        "need-desert-oasis-delivery-effect-oasis-spark-effect",
+        "need-desert-oasis-delivery-effect-sand-swirl-effect",
+        "need-desert-oasis-delivery-background-oasis-lane",
+        "need-desert-oasis-delivery-hud-icon-water-score-icon",
+        "need-desert-oasis-delivery-hud-icon-map-timer-icon",
+        "need-desert-oasis-delivery-warning-marker-palm-glow-warning-marker",
+        "need-friendly-fossil-museum-player",
+        "need-friendly-fossil-museum-collectible-fossil-fragment",
+        "need-friendly-fossil-museum-collectible-gem-sample",
+        "need-friendly-fossil-museum-hazard-dust-cloud",
+        "need-friendly-fossil-museum-hazard-wobble-block",
+        "need-friendly-fossil-museum-projectile-cleanup-puff",
+        "need-friendly-fossil-museum-effect-brush-spark-effect",
+        "need-friendly-fossil-museum-effect-gallery-glow-effect",
+        "need-friendly-fossil-museum-background-museum-gallery",
+        "need-friendly-fossil-museum-hud-icon-fossil-score-icon",
+        "need-friendly-fossil-museum-hud-icon-care-life-icon",
+        "need-friendly-fossil-museum-warning-marker-display-glow-warning-marker",
+        "need-enchanted-library-light-chase-player",
+        "need-enchanted-library-light-chase-collectible-moon-bookmark",
+        "need-enchanted-library-light-chase-collectible-star-page",
+        "need-enchanted-library-light-chase-hazard-sleepy-dust-puff",
+        "need-enchanted-library-light-chase-hazard-ink-blob",
+        "need-enchanted-library-light-chase-projectile-guiding-light",
+        "need-enchanted-library-light-chase-effect-page-spark-effect",
+        "need-enchanted-library-light-chase-effect-lamp-glow-effect",
+        "need-enchanted-library-light-chase-background-magical-library",
+        "need-enchanted-library-light-chase-hud-icon-light-score-icon",
+        "need-enchanted-library-light-chase-hud-icon-bookmark-life-icon",
+        "need-enchanted-library-light-chase-warning-marker-page-glow-warning-marker",
+        "need-toybox-city-helper-player",
+        "need-toybox-city-helper-collectible-building-block",
+        "need-toybox-city-helper-collectible-repair-part",
+        "need-toybox-city-helper-hazard-soft-cube",
+        "need-toybox-city-helper-hazard-paint-blob",
+        "need-toybox-city-helper-projectile-bubble-signal",
+        "need-toybox-city-helper-effect-repair-ring-effect",
+        "need-toybox-city-helper-effect-block-spark-effect",
+        "need-toybox-city-helper-background-toy-city-lane",
+        "need-toybox-city-helper-hud-icon-repair-score-icon",
+        "need-toybox-city-helper-hud-icon-star-shield-icon",
+        "need-toybox-city-helper-warning-marker-block-glow-warning-marker"
+      ],
+      "plannedAssetIds": [
+        "bakery-parade-mixing-bowl-catcher-01",
+        "bakery-parade-berry-tart-01",
+        "bakery-parade-fruit-slice-01",
+        "bakery-parade-flour-puff-01",
+        "bakery-parade-burnt-toast-01",
+        "bakery-parade-sprinkle-sparkle-01",
+        "bakery-parade-frosting-swirl-effect-01",
+        "bakery-parade-sprinkle-burst-effect-01",
+        "bakery-parade-warm-bakery-lane-01",
+        "bakery-parade-cupcake-score-icon-01",
+        "bakery-parade-oven-timer-icon-01",
+        "bakery-parade-oven-glow-warning-marker-01",
+        "snowy-summit-courier-sled-courier-01",
+        "snowy-summit-courier-lantern-token-01",
+        "snowy-summit-courier-trail-star-01",
+        "snowy-summit-courier-snow-clump-01",
+        "snowy-summit-courier-icy-gust-01",
+        "snowy-summit-courier-warm-light-pulse-01",
+        "snowy-summit-courier-snow-spark-effect-01",
+        "snowy-summit-courier-warmth-ring-effect-01",
+        "snowy-summit-courier-summit-trail-01",
+        "snowy-summit-courier-warmth-life-icon-01",
+        "snowy-summit-courier-trail-timer-icon-01",
+        "snowy-summit-courier-snowflake-warning-marker-01",
+        "robot-workshop-cleanup-cleanup-pod-01",
+        "robot-workshop-cleanup-recycle-gear-01",
+        "robot-workshop-cleanup-energy-cell-01",
+        "robot-workshop-cleanup-goop-blob-01",
+        "robot-workshop-cleanup-static-cloud-01",
+        "robot-workshop-cleanup-magnetic-pulse-01",
+        "robot-workshop-cleanup-repair-spark-effect-01",
+        "robot-workshop-cleanup-bubble-cleanup-effect-01",
+        "robot-workshop-cleanup-friendly-workshop-01",
+        "robot-workshop-cleanup-charge-score-icon-01",
+        "robot-workshop-cleanup-shield-life-icon-01",
+        "robot-workshop-cleanup-repair-ring-warning-marker-01",
+        "moonlight-music-festival-star-drum-catcher-01",
+        "moonlight-music-festival-light-orb-01",
+        "moonlight-music-festival-rhythm-star-01",
+        "moonlight-music-festival-sleepy-cloud-01",
+        "moonlight-music-festival-ribbon-tangle-01",
+        "moonlight-music-festival-sound-wave-01",
+        "moonlight-music-festival-moon-spark-effect-01",
+        "moonlight-music-festival-note-ripple-effect-01",
+        "moonlight-music-festival-moonlit-festival-01",
+        "moonlight-music-festival-note-score-icon-01",
+        "moonlight-music-festival-moon-timer-icon-01",
+        "moonlight-music-festival-stage-glow-warning-marker-01",
+        "desert-oasis-delivery-sand-skimmer-01",
+        "desert-oasis-delivery-water-drop-01",
+        "desert-oasis-delivery-date-fruit-01",
+        "desert-oasis-delivery-tumble-shape-01",
+        "desert-oasis-delivery-dust-puff-01",
+        "desert-oasis-delivery-breeze-ring-01",
+        "desert-oasis-delivery-oasis-spark-effect-01",
+        "desert-oasis-delivery-sand-swirl-effect-01",
+        "desert-oasis-delivery-oasis-lane-01",
+        "desert-oasis-delivery-water-score-icon-01",
+        "desert-oasis-delivery-map-timer-icon-01",
+        "desert-oasis-delivery-palm-glow-warning-marker-01",
+        "friendly-fossil-museum-fossil-cleaning-bot-01",
+        "friendly-fossil-museum-fossil-fragment-01",
+        "friendly-fossil-museum-gem-sample-01",
+        "friendly-fossil-museum-dust-cloud-01",
+        "friendly-fossil-museum-wobble-block-01",
+        "friendly-fossil-museum-cleanup-puff-01",
+        "friendly-fossil-museum-brush-spark-effect-01",
+        "friendly-fossil-museum-gallery-glow-effect-01",
+        "friendly-fossil-museum-museum-gallery-01",
+        "friendly-fossil-museum-fossil-score-icon-01",
+        "friendly-fossil-museum-care-life-icon-01",
+        "friendly-fossil-museum-display-glow-warning-marker-01",
+        "enchanted-library-light-chase-reading-lamp-glider-01",
+        "enchanted-library-light-chase-moon-bookmark-01",
+        "enchanted-library-light-chase-star-page-01",
+        "enchanted-library-light-chase-sleepy-dust-puff-01",
+        "enchanted-library-light-chase-ink-blob-01",
+        "enchanted-library-light-chase-guiding-light-01",
+        "enchanted-library-light-chase-page-spark-effect-01",
+        "enchanted-library-light-chase-lamp-glow-effect-01",
+        "enchanted-library-light-chase-magical-library-01",
+        "enchanted-library-light-chase-light-score-icon-01",
+        "enchanted-library-light-chase-bookmark-life-icon-01",
+        "enchanted-library-light-chase-page-glow-warning-marker-01",
+        "toybox-city-helper-toy-delivery-rover-01",
+        "toybox-city-helper-building-block-01",
+        "toybox-city-helper-repair-part-01",
+        "toybox-city-helper-soft-cube-01",
+        "toybox-city-helper-paint-blob-01",
+        "toybox-city-helper-bubble-signal-01",
+        "toybox-city-helper-repair-ring-effect-01",
+        "toybox-city-helper-block-spark-effect-01",
+        "toybox-city-helper-toy-city-lane-01",
+        "toybox-city-helper-repair-score-icon-01",
+        "toybox-city-helper-star-shield-icon-01",
+        "toybox-city-helper-block-glow-warning-marker-01"
+      ],
+      "reason": "Each pack keeps distinct gameplay-role silhouettes and themes; only like-for-like role needs within a pack are consolidated into one stable catalog asset."
+    }
+  ],
+  "reuseCandidates": [
+    {
+      "sourceNeedIds": [],
+      "existingAssetIds": [
+        "moon-garden-helper-01",
+        "star-seed-01",
+        "moon-gate-01",
+        "moon-flower-01",
+        "crystal-pond-tileset-01",
+        "star-catcher-basket-01",
+        "falling-star-01",
+        "falling-rock-01",
+        "sparkle-catch-effect-01",
+        "soft-starfield-bg-01",
+        "life-heart-icon-01",
+        "lunar-fox-companion-01",
+        "garden-helper-robot-01",
+        "coral-cove-diver-01",
+        "coral-cove-guide-01",
+        "turtle-companion-01",
+        "reef-helper-crab-01",
+        "pearl-shell-01",
+        "tide-door-01",
+        "coral-lantern-01",
+        "reef-lagoon-tileset-01",
+        "bubble-submarine-01",
+        "air-bubble-01",
+        "jellyfish-hazard-01",
+        "bubble-pop-effect-01",
+        "reef-depth-bg-01",
+        "oxygen-tank-icon-01",
+        "sun-sail-catcher-01",
+        "sun-drop-01",
+        "cloud-pearl-01",
+        "storm-puff-01",
+        "lightning-seed-01",
+        "sunburst-catch-effect-01",
+        "sky-lanes-bg-01",
+        "score-sun-icon-01",
+        "timer-hourglass-icon-01",
+        "storm-warning-marker-01",
+        "petal-catcher-cart-01",
+        "berry-bloom-01",
+        "golden-acorn-01",
+        "thorn-pod-01",
+        "muddy-splash-01",
+        "leaf-swirl-catch-effect-01",
+        "garden-lanes-bg-01",
+        "life-leaf-icon-01",
+        "thorn-spawn-marker-01",
+        "recycler-rover-01",
+        "clean-can-01",
+        "paper-star-01",
+        "sticky-goop-01",
+        "broken-crate-01",
+        "recycle-spark-effect-01",
+        "rooftop-sort-bg-01",
+        "recycle-score-icon-01",
+        "shield-badge-icon-01",
+        "drop-zone-warning-marker-01",
+        "crystal-cup-catcher-01",
+        "glow-gem-01",
+        "moon-token-01",
+        "wobble-boulder-01",
+        "crystal-shard-hazard-01",
+        "prism-pop-effect-01",
+        "crystal-cave-bg-01",
+        "timer-crystal-icon-01"
+      ],
+      "decision": "reuse-not-selected",
+      "reason": "Existing accepted assets cover star, bubble reef, sky harvest, garden picnic, rooftop recycling, and crystal cave concepts but do not satisfy these eight new theme/role combinations without semantic duplication."
+    }
+  ],
+  "newAssetRationale": [
+    {
+      "assetId": "bakery-parade-mixing-bowl-catcher-01",
+      "reason": "Adds a distinct player for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-berry-tart-01",
+      "reason": "Adds a distinct collectible for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-fruit-slice-01",
+      "reason": "Adds a distinct collectible for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-flour-puff-01",
+      "reason": "Adds a distinct hazard for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-burnt-toast-01",
+      "reason": "Adds a distinct hazard for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-sprinkle-sparkle-01",
+      "reason": "Adds a distinct projectile for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-frosting-swirl-effect-01",
+      "reason": "Adds a distinct effect for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-sprinkle-burst-effect-01",
+      "reason": "Adds a distinct effect for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-warm-bakery-lane-01",
+      "reason": "Adds a distinct background for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-cupcake-score-icon-01",
+      "reason": "Adds a distinct hud-icon for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-oven-timer-icon-01",
+      "reason": "Adds a distinct hud-icon for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "bakery-parade-oven-glow-warning-marker-01",
+      "reason": "Adds a distinct warning-marker for the bakery-parade-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-sled-courier-01",
+      "reason": "Adds a distinct player for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-lantern-token-01",
+      "reason": "Adds a distinct collectible for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-trail-star-01",
+      "reason": "Adds a distinct collectible for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-snow-clump-01",
+      "reason": "Adds a distinct hazard for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-icy-gust-01",
+      "reason": "Adds a distinct hazard for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-warm-light-pulse-01",
+      "reason": "Adds a distinct projectile for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-snow-spark-effect-01",
+      "reason": "Adds a distinct effect for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-warmth-ring-effect-01",
+      "reason": "Adds a distinct effect for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-summit-trail-01",
+      "reason": "Adds a distinct background for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-warmth-life-icon-01",
+      "reason": "Adds a distinct hud-icon for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-trail-timer-icon-01",
+      "reason": "Adds a distinct hud-icon for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "snowy-summit-courier-snowflake-warning-marker-01",
+      "reason": "Adds a distinct warning-marker for the snowy-summit-courier-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-cleanup-pod-01",
+      "reason": "Adds a distinct player for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-recycle-gear-01",
+      "reason": "Adds a distinct collectible for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-energy-cell-01",
+      "reason": "Adds a distinct collectible for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-goop-blob-01",
+      "reason": "Adds a distinct hazard for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-static-cloud-01",
+      "reason": "Adds a distinct hazard for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-magnetic-pulse-01",
+      "reason": "Adds a distinct projectile for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-repair-spark-effect-01",
+      "reason": "Adds a distinct effect for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-bubble-cleanup-effect-01",
+      "reason": "Adds a distinct effect for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-friendly-workshop-01",
+      "reason": "Adds a distinct background for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-charge-score-icon-01",
+      "reason": "Adds a distinct hud-icon for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-shield-life-icon-01",
+      "reason": "Adds a distinct hud-icon for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "robot-workshop-cleanup-repair-ring-warning-marker-01",
+      "reason": "Adds a distinct warning-marker for the robot-workshop-cleanup-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-star-drum-catcher-01",
+      "reason": "Adds a distinct player for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-light-orb-01",
+      "reason": "Adds a distinct collectible for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-rhythm-star-01",
+      "reason": "Adds a distinct collectible for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-sleepy-cloud-01",
+      "reason": "Adds a distinct hazard for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-ribbon-tangle-01",
+      "reason": "Adds a distinct hazard for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-sound-wave-01",
+      "reason": "Adds a distinct projectile for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-moon-spark-effect-01",
+      "reason": "Adds a distinct effect for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-note-ripple-effect-01",
+      "reason": "Adds a distinct effect for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-moonlit-festival-01",
+      "reason": "Adds a distinct background for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-note-score-icon-01",
+      "reason": "Adds a distinct hud-icon for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-moon-timer-icon-01",
+      "reason": "Adds a distinct hud-icon for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "moonlight-music-festival-stage-glow-warning-marker-01",
+      "reason": "Adds a distinct warning-marker for the moonlight-music-festival-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-sand-skimmer-01",
+      "reason": "Adds a distinct player for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-water-drop-01",
+      "reason": "Adds a distinct collectible for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-date-fruit-01",
+      "reason": "Adds a distinct collectible for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-tumble-shape-01",
+      "reason": "Adds a distinct hazard for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-dust-puff-01",
+      "reason": "Adds a distinct hazard for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-breeze-ring-01",
+      "reason": "Adds a distinct projectile for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-oasis-spark-effect-01",
+      "reason": "Adds a distinct effect for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-sand-swirl-effect-01",
+      "reason": "Adds a distinct effect for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-oasis-lane-01",
+      "reason": "Adds a distinct background for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-water-score-icon-01",
+      "reason": "Adds a distinct hud-icon for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-map-timer-icon-01",
+      "reason": "Adds a distinct hud-icon for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "desert-oasis-delivery-palm-glow-warning-marker-01",
+      "reason": "Adds a distinct warning-marker for the desert-oasis-delivery-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-fossil-cleaning-bot-01",
+      "reason": "Adds a distinct player for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-fossil-fragment-01",
+      "reason": "Adds a distinct collectible for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-gem-sample-01",
+      "reason": "Adds a distinct collectible for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-dust-cloud-01",
+      "reason": "Adds a distinct hazard for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-wobble-block-01",
+      "reason": "Adds a distinct hazard for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-cleanup-puff-01",
+      "reason": "Adds a distinct projectile for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-brush-spark-effect-01",
+      "reason": "Adds a distinct effect for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-gallery-glow-effect-01",
+      "reason": "Adds a distinct effect for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-museum-gallery-01",
+      "reason": "Adds a distinct background for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-fossil-score-icon-01",
+      "reason": "Adds a distinct hud-icon for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-care-life-icon-01",
+      "reason": "Adds a distinct hud-icon for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "friendly-fossil-museum-display-glow-warning-marker-01",
+      "reason": "Adds a distinct warning-marker for the friendly-fossil-museum-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-reading-lamp-glider-01",
+      "reason": "Adds a distinct player for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-moon-bookmark-01",
+      "reason": "Adds a distinct collectible for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-star-page-01",
+      "reason": "Adds a distinct collectible for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-sleepy-dust-puff-01",
+      "reason": "Adds a distinct hazard for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-ink-blob-01",
+      "reason": "Adds a distinct hazard for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-guiding-light-01",
+      "reason": "Adds a distinct projectile for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-page-spark-effect-01",
+      "reason": "Adds a distinct effect for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-lamp-glow-effect-01",
+      "reason": "Adds a distinct effect for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-magical-library-01",
+      "reason": "Adds a distinct background for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-light-score-icon-01",
+      "reason": "Adds a distinct hud-icon for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-bookmark-life-icon-01",
+      "reason": "Adds a distinct hud-icon for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "enchanted-library-light-chase-page-glow-warning-marker-01",
+      "reason": "Adds a distinct warning-marker for the enchanted-library-light-chase-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-toy-delivery-rover-01",
+      "reason": "Adds a distinct player for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-building-block-01",
+      "reason": "Adds a distinct collectible for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-repair-part-01",
+      "reason": "Adds a distinct collectible for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-soft-cube-01",
+      "reason": "Adds a distinct hazard for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-paint-blob-01",
+      "reason": "Adds a distinct hazard for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-bubble-signal-01",
+      "reason": "Adds a distinct projectile for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-repair-ring-effect-01",
+      "reason": "Adds a distinct effect for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-block-spark-effect-01",
+      "reason": "Adds a distinct effect for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-toy-city-lane-01",
+      "reason": "Adds a distinct background for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-repair-score-icon-01",
+      "reason": "Adds a distinct hud-icon for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-star-shield-icon-01",
+      "reason": "Adds a distinct hud-icon for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    },
+    {
+      "assetId": "toybox-city-helper-block-glow-warning-marker-01",
+      "reason": "Adds a distinct warning-marker for the toybox-city-helper-arcade-pack theme that is absent from the accepted inventory."
+    }
+  ]
+}
