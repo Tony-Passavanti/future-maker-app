@@ -326,6 +326,16 @@ S6-S9 and may not begin before that acceptance.
       tests; full verification passes 80 files / 890 tests with two workers,
       lint, and typecheck. Fresh local review returned no findings. Latest-push
       GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found singular requests did not
+      match safe plural catalog aliases. The first fix reproduced and covered
+      `garden lane`/`garden lanes`; local review then caught ambiguous terminal
+      `s` words such as `new`/`news`. A second failing regression led to weighted
+      request-token coverage: catalog-side noun-plural normalization is weak
+      evidence that requires contextual support, while request-side inflection
+      remains full evidence and reverse catalog verb expansion stays forbidden.
+      Focused coverage passes 20 tests; full verification passes 80 files / 892
+      tests with two workers, lint, and typecheck. Fresh local review returned
+      no findings. Latest-push GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

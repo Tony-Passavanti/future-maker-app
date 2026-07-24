@@ -167,7 +167,9 @@ describe("resolveSemanticAssetSet", () => {
 
   it("scores theme synonyms as alternatives instead of one diluted phrase", () => {
     const themed = entry("themed", "snowy", "collectible", ["lantern token"]);
-    const unrelated = entry("unrelated", "plain", "collectible", ["lantern token"]);
+    const unrelated = entry("unrelated", "plain", "collectible", [
+      "lantern token",
+    ]);
     const result = resolve({
       catalog: [themed, unrelated],
       intentOverride: {
@@ -210,7 +212,9 @@ describe("resolveSemanticAssetSet", () => {
   });
 
   it("keeps orthogonal vectors with weak generic overlap below confidence", () => {
-    const weakMatch = entry("weak", "plain-pack", "collectible", ["plain blue token"]);
+    const weakMatch = entry("weak", "plain-pack", "collectible", [
+      "plain blue token",
+    ]);
     const result = resolve({
       catalog: [weakMatch],
       intentOverride: { collectible: description("glowing red token") },
@@ -258,6 +262,35 @@ describe("resolveSemanticAssetSet", () => {
     });
 
     expect(result.slots.hazard).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
+  it("matches a singular request token to a plural controlled alias", () => {
+    const lanes = entry("lanes", "garden", "background", [
+      "garden lanes background",
+    ]);
+    const result = resolve({
+      catalog: [lanes],
+      intentOverride: { environment: description("garden lane") },
+      vectors: new Map([[lanes.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.environment.selected?.id).toBe("lanes");
+  });
+
+  it("does not treat a terminal-s catalog word as a confident plural match", () => {
+    const news = entry("news", "studio", "collectible", ["news"]);
+    const result = resolve({
+      catalog: [news],
+      intentOverride: { collectible: description("new") },
+      vectors: new Map([[news.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.collectible).toMatchObject({
       selected: null,
       confidence: "low_confidence",
     });
