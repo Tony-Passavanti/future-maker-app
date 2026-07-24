@@ -255,6 +255,11 @@ not hide legally required attribution.
       the known-good fallback core. The reviewer prompt now retains only the
       coherent star-catcher player, collectible, and hazard fallback assets;
       the five-fixture report records bounded fallbacks for every fixture.
+- [x] (2026-07-24 14:11Z) Addressed PR #254's twelfth review finding with a red
+      selector regression: required presentation tags now match normalized
+      words inside descriptive catalog tag phrases, so the Bakery Parade
+      `cupcake score icon` and `oven timer icon` remain eligible for bounded
+      `score` and `timer` HUD slots.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.

@@ -142,6 +142,39 @@ describe("selectSharedAssetSet", () => {
     expect(result.selectedBySlot.warning?.tags).toContain("warning-marker");
   });
 
+  it("matches required presentation tags within descriptive tag phrases", () => {
+    const result = selectSharedAssetSet({
+      styleContract: "pixi-overhead-arcade-v1",
+      templateId: "pixi-catch-avoid-arcade",
+      ageBand: "8-10",
+      stableSeed: "bakery-presentation-tags",
+      usageScope: "internal-prototype",
+      intentTerms: ["bakery", "pastry"],
+      slots: [
+        {
+          id: "score",
+          role: "ui-icon",
+          required: true,
+          requiredTags: ["score"],
+        },
+        {
+          id: "timer",
+          role: "ui-icon",
+          required: true,
+          requiredTags: ["timer"],
+        },
+      ],
+    });
+
+    expect(result.selectedBySlot.score?.id).toBe(
+      "bakery-parade-cupcake-score-icon-01",
+    );
+    expect(result.selectedBySlot.timer?.id).toBe(
+      "bakery-parade-oven-timer-icon-01",
+    );
+    expect(result.unmatchedRequiredSlots).toEqual([]);
+  });
+
   it("accepts a candidate matching any one bounded alternative tag", () => {
     const result = selectSharedAssetSet({
       styleContract: "pixi-overhead-arcade-v1",

@@ -107,7 +107,7 @@ const hasRequiredTags = (
     return true;
   }
 
-  const candidateTags = new Set(entry.tags.map(normalizePhrase));
+  const candidateTags = normalizedTagTerms(entry.tags);
   return requiredTags
     .map(normalizePhrase)
     .filter(Boolean)
@@ -122,7 +122,7 @@ const hasAnyRequiredTag = (
     return true;
   }
 
-  const candidateTags = new Set(entry.tags.map(normalizePhrase));
+  const candidateTags = normalizedTagTerms(entry.tags);
   return requiredAnyTags
     .map(normalizePhrase)
     .filter(Boolean)
@@ -443,6 +443,14 @@ const singularizeLastPhraseToken = (phrase: string): string => {
 
 const tokenizeTerms = (terms: string[]): string[] =>
   normalizeTerms(terms).flatMap((term) => term.split(" ").filter(Boolean));
+
+const normalizedTagTerms = (tags: string[]): Set<string> => {
+  const phrases = tags.map(normalizePhrase).filter(Boolean);
+  return new Set([
+    ...phrases,
+    ...phrases.flatMap((phrase) => phrase.split(" ").filter(Boolean)),
+  ]);
+};
 
 const normalizePhrase = (value: string): string =>
   value
