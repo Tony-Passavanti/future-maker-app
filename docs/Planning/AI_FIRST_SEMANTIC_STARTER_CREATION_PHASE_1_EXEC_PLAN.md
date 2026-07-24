@@ -32,6 +32,110 @@ S6-S9 and may not begin before that acceptance.
 - [x] (2026-07-24) Phase 1 plan authored on the integration branch.
 - [x] (2026-07-24) Historical starter-creation plans moved under
       `docs/Planning/archive/starter-creation/` and indexed as non-executable.
+- [x] (2026-07-24) S1 implemented locally on
+      `feat/semantic-intent-contract`: the predicted missing-module red was
+      captured, 12 focused contract tests passed, and the 75-file/838-test full
+      suite, lint, and typecheck passed after local-review fixes. Final local
+      review and GitHub review remain.
+- [x] (2026-07-24) S1 PR #256 opened against the integration branch. GitHub
+      review found that short catalog IDs embedded in prose escaped the first
+      boundary implementation; the failing `gem-01` regression was captured,
+      boundary-aware matching replaced the length heuristic, and focused/full
+      tests, lint, and typecheck returned green. Follow-up review remains.
+- [x] (2026-07-24) S1 PR #256's next review found that parseable document JSON
+      could be hidden in a string slot. The predicted regression failed, the
+      validator now rejects embedded parseable object/array payloads, including
+      prose- and fence-wrapped JSON, without banning ordinary braces. Focused
+      and full tests, lint, and typecheck returned green. Follow-up review
+      remains.
+- [x] (2026-07-24) S1 PR #256's subsequent review found that an already
+      oversized provider string still entered deeper document scanning. A red
+      regression proved the extra inspection, length failures now short-circuit,
+      and 12 focused tests plus the 75-file/838-test full suite, lint, and
+      typecheck passed. Follow-up review remains.
+- [x] (2026-07-24) S1 PR #256's following review found the equivalent
+      boundedness gap for oversized semantic arrays. A red regression captured
+      the 17 unwanted per-entry issues, oversized lists now stop after their
+      single `array-too-long` issue, and 13 focused tests plus the
+      75-file/839-test full suite, lint, and typecheck passed. Follow-up review
+      remains.
+- [x] (2026-07-24) S1 PR #256's next review found two remaining malformed-model
+      boundaries: non-HTTP URL schemes and unbounded unknown-field diagnostics.
+      Two genuine red regressions captured both gaps; generic `scheme://`
+      references are now forbidden and unknown-field reporting stops after
+      eight entries. Fifteen focused tests plus the 75-file/841-test full suite,
+      lint, and typecheck passed. Follow-up review remains.
+- [x] (2026-07-24) S1 PR #256's subsequent URL review supplied non-slash
+      schemes (`javascript:`, `mailto:`, and `blob:`) that escaped the generic
+      `scheme://` check. The expanded regression failed, the boundary now
+      rejects a scheme token whose colon is immediately followed by content
+      while preserving ordinary `label: description` prose, and all 15 focused
+      tests plus the 75-file/841-test full suite, lint, and typecheck passed.
+      One initial full-suite run had a transient Supabase insert response in an
+      unrelated rename test; that test and the complete suite passed on rerun.
+      Follow-up review remains.
+- [x] (2026-07-24) Local review of that URL follow-up identified spaced
+      non-slash forms such as `javascript: alert(1)`. The genuine red was
+      captured, known `blob`, `data`, `file`, `javascript`, and `mailto`
+      schemes are now rejected even with post-colon whitespace, and all 15
+      focused tests plus the 75-file/841-test full suite, lint, and typecheck
+      passed. Follow-up review remains.
+- [x] (2026-07-24) S1 PR #256's next review found `Object.keys` still
+      materialized every unknown key before the diagnostic loop stopped. A
+      genuine red Proxy regression proved descriptor inspection continued past
+      the cap; validation now iterates own enumerable keys and exits after eight
+      unknown fields without allocating a key array. Sixteen focused tests plus
+      the 75-file/842-test full suite, lint, and typecheck passed. One initial
+      full run hit an unrelated transient Supabase seed response; the focused
+      test and full rerun passed. Follow-up review remains.
+- [x] (2026-07-24) Local review found inherited enumerable keys could still be
+      traversed without bound because only own unknown fields advanced the cap.
+      A genuine red custom-prototype Proxy regression captured the traversal;
+      total candidate inspection now stops at the schema key count plus eight.
+      Seventeen focused tests plus the 75-file/843-test full suite, lint, and
+      typecheck passed. Follow-up review remains.
+- [x] (2026-07-24) Local re-review found host matching lacked a right token
+      boundary and could reject valid hosts as prefixes of longer identifier or
+      version text. Genuine red suffix regressions were captured, named and IP
+      host matches now require a complete host/port/path token, and all 15
+      focused tests plus the 75-file/841-test full suite, lint, and typecheck
+      passed. Follow-up review remains.
+- [x] (2026-07-24) S1 PR #256's next review found scheme-less resource forms
+      such as `custom-player.png` and `www.example.com/player.png`. The genuine
+      red was captured, filename- and `www`-shaped references are now rejected,
+      and all 15 focused tests plus the 75-file/841-test full suite, lint, and
+      typecheck passed. Follow-up review remains.
+- [x] (2026-07-24) Local review extended scheme-less URL coverage to bare
+      hosts and host paths such as `example.com/player` and
+      `cdn.example.net/assets/player`. The genuine red was captured, bounded
+      hostname-shaped references are now rejected, and all 15 focused tests
+      plus the 75-file/841-test full suite, lint, and typecheck passed. One
+      initial full run had another unrelated transient Supabase response in a
+      restore-document test; its focused rerun and the complete rerun passed.
+      Follow-up review remains.
+- [x] (2026-07-24) Local re-review found that scheme-less IPv4 and bracketed
+      IPv6 host paths escaped alphabetic-host detection. The genuine red was
+      captured for loopback examples, bounded IP-host patterns were added, and
+      all 15 focused tests plus the 75-file/841-test full suite, lint, and
+      typecheck passed. Follow-up review remains.
+- [x] (2026-07-24) Local re-review found `_` and `-` were incorrectly treated
+      as punctuation before embedded IP/scheme-like identifier text. Genuine
+      red regressions captured `version_...` and `release-...` examples, those
+      identifier characters are now excluded from token prefixes, and all 15
+      focused tests plus the 75-file/841-test full suite, lint, and typecheck
+      passed. Follow-up review remains.
+- [x] (2026-07-24) Local re-review showed the raw IP shapes both over-rejected
+      invalid version-like text and missed IPv4-mapped IPv6. Genuine red tests
+      captured the false positives and mapped address. IP candidates now pass
+      actual bounded IPv4-octet or URL IPv6 parsing before rejection, and all
+      15 focused tests plus the 75-file/841-test full suite, lint, and typecheck
+      passed. Follow-up review remains.
+- [x] (2026-07-24) Local re-review found punctuation-wrapped scheme and IP
+      references escaped start/whitespace-only boundaries. The genuine red was
+      captured for parenthesized and `host=` examples, bounded non-identifier
+      prefixes now admit punctuation while excluding IPv6-internal colons, and
+      all 15 focused tests plus the 75-file/841-test full suite, lint, and
+      typecheck passed. Follow-up review remains.
 - [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
@@ -90,6 +194,72 @@ spec with the fake providers enabled. S5 owns the working-features update.
 - The shared catalog is currently small enough to load a generated vector index
   in server memory. A database vector extension would add deployment and schema
   work without improving the first vertical slice.
+- S1 needed separate `unsupported` and `blocked_for_safety` union members with
+  no creation slots. This makes it structurally impossible for a validated
+  safety block to carry player, environment, or asset-selection instructions.
+- S1 local review found that generic code-keyword rejection would also reject
+  ordinary phrases such as "class pet hamster" and that generic `asset_`
+  detection missed real hyphenated catalog IDs. The validator now recognizes
+  identifiers from the actual runtime and accepted batch catalogs plus asset
+  paths, detects code-shaped syntax rather than isolated words or punctuation,
+  and returns canonical retrieval text. Inferring identifier shape with a regex
+  was insufficient because current IDs include numeric and nonnumeric forms.
+- GitHub review then proved that even a real identifier set is insufficient if
+  substring matching ignores short IDs. Catalog IDs are now matched at
+  identifier-token boundaries regardless of length, including an embedded
+  `gem-01` regression.
+- The model-output boundary must also inspect string contents for parseable
+  object or array JSON, including JSON wrapped in prose or Markdown fences.
+  Strict object keys alone do not stop a model from placing document structure
+  inside a nominally descriptive string.
+- Untrusted strings that already exceed their field limit must not continue
+  into catalog, code, or document-content inspection. Length rejection now
+  short-circuits deeper work, bounding the cost of malicious provider output.
+- Oversized provider arrays require the same treatment: reporting a bounded
+  list violation and returning immediately avoids traversing arbitrary model
+  output or accumulating an unbounded issue list.
+- A URL boundary must reject generic `scheme://` references, not just HTTP,
+  because model output can name server and local assets through schemes such as
+  `s3`, `ftp`, or `file`. Unknown-field diagnostics are likewise capped at
+  eight per object so malformed provider objects cannot create unbounded issue
+  output.
+- Generic scheme rejection also needs to cover URI forms without `//`, such as
+  `mailto:`, `blob:`, and `javascript:`. Requiring content immediately after
+  the colon distinguishes those references from ordinary descriptive prose
+  such as `theme: snowy mountain adventure`.
+- Known non-slash schemes may legally or operationally be interpreted after
+  post-colon whitespace. Explicitly rejecting the small dangerous/resource
+  scheme set closes that form without treating every `label: description`
+  phrase as a URL.
+- Resource references may omit a scheme entirely. Image-filename-shaped tokens
+  and `www` domain forms must be rejected alongside explicit URIs before model
+  descriptions become trusted retrieval text.
+- Scheme-less URLs also need bounded hostname detection independent of a `www`
+  prefix or image extension; otherwise ordinary bare domains and CDN paths can
+  enter trusted semantic slots.
+- Scheme-less resource hosts include IP literals as well as named domains.
+  Bounded IPv4 and bracketed-IPv6 patterns close those references while the
+  existing short-string limit bounds overall matching cost.
+- IP-shaped text cannot be rejected solely by character shape: invalid dotted
+  versions and bracketed labels are ordinary text, while mapped IPv6 contains
+  dots. Bounded candidate extraction followed by IPv4-octet or URL IPv6
+  parsing separates these cases.
+- Scheme and host tokens may be wrapped in punctuation or assigned after `=`.
+  Their left boundary therefore admits non-identifier punctuation but excludes
+  dots and colons so internal IPv6 fragments do not become fake schemes or
+  hosts.
+- Underscores and hyphens are identifier/version separators rather than URL
+  wrapper punctuation for this boundary. Excluding them avoids rejecting
+  benign embedded IP- or scheme-shaped text while retaining `(` and `=` cases.
+- Host matching needs a right boundary as well as a left boundary; otherwise a
+  valid host prefix inside a longer underscore, hyphen, or dotted token becomes
+  a false resource reference.
+- Capping unknown-field diagnostics is insufficient if the validator first
+  materializes every key. Bounded own-key iteration must stop inspection at the
+  same cap to bound both diagnostics and enumeration work.
+- Own-key filtering alone does not bound a polluted/custom prototype. Count all
+  enumerated candidates against a limit derived from the finite schema plus the
+  eight permitted diagnostics, including inherited candidates that are skipped.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.
@@ -125,6 +295,12 @@ cases, provider latency, and prompts that expose missing contract fields.
 - Decision: Exact aliases are useful evidence inside retrieval, not a gate that
   bypasses AI interpretation. Reason: exact matches should improve ranking
   without making natural wording a correctness requirement. Date: 2026-07-24.
+- Decision: Semantic descriptions use one required normalized description plus
+  bounded synonym and visual-qualifier arrays. All union members reject unknown
+  fields, and supported Phase 1 intents require theme, environment, player,
+  collectible, and hazard slots. Reason: S2 needs enough descriptive evidence
+  for retrieval without accepting catalog identifiers or arbitrary document
+  structure. Date: 2026-07-24.
 - Decision: The prior
   `docs/Planning/archive/starter-creation/SEMANTIC_ASSET_CACHE_EXEC_PLAN.md` is
   superseded rather than deleted. It addressed a Chatty catalog-offer

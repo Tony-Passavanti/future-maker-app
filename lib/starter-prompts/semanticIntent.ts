@@ -1,0 +1,594 @@
+import { findSharedAssetCatalogEntries } from "@/lib/game-engine/assets";
+import batch005ArcadeCatalogJson from "@/lib/game-engine/batch005ArcadeCatalog.json";
+
+export const SEMANTIC_STARTER_INTENT_SCHEMA_VERSION = 1 as const;
+
+export const SEMANTIC_STARTER_SUPPORT_DISPOSITIONS = [
+  "supported",
+  "unsupported",
+  "blocked_for_safety",
+] as const;
+
+export type SemanticStarterSupportDisposition =
+  (typeof SEMANTIC_STARTER_SUPPORT_DISPOSITIONS)[number];
+
+export type SemanticDescription = {
+  description: string;
+  synonyms: readonly string[];
+  visualQualifiers: readonly string[];
+};
+
+export type DodgeCollectSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "supported";
+  family: "dodge_collect";
+  suggestedGameName: string;
+  childFacingSummary: string;
+  theme: SemanticDescription;
+  environment: SemanticDescription;
+  player: SemanticDescription;
+  collectible: SemanticDescription;
+  hazard: SemanticDescription;
+};
+
+export const SEMANTIC_STARTER_UNSUPPORTED_REASON_CODES = [
+  "ambiguous_request",
+  "unsupported_mechanic",
+] as const;
+
+export type SemanticStarterUnsupportedReasonCode =
+  (typeof SEMANTIC_STARTER_UNSUPPORTED_REASON_CODES)[number];
+
+export type UnsupportedSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "unsupported";
+  family: null;
+  suggestedGameName: null;
+  childFacingSummary: string;
+  reasonCode: SemanticStarterUnsupportedReasonCode;
+};
+
+export const SEMANTIC_STARTER_BLOCKED_REASON_CODES = [
+  "unsafe_content",
+] as const;
+
+export type SemanticStarterBlockedReasonCode =
+  (typeof SEMANTIC_STARTER_BLOCKED_REASON_CODES)[number];
+
+export type SafetyBlockedSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "blocked_for_safety";
+  family: null;
+  suggestedGameName: null;
+  childFacingSummary: string;
+  reasonCode: SemanticStarterBlockedReasonCode;
+};
+
+export type SemanticStarterIntent =
+  | DodgeCollectSemanticIntent
+  | UnsupportedSemanticIntent
+  | SafetyBlockedSemanticIntent;
+
+export type SemanticStarterIntentIssueCode =
+  | "array-too-long"
+  | "forbidden-content"
+  | "invalid-array"
+  | "invalid-intent-shape"
+  | "invalid-string"
+  | "string-too-long"
+  | "unknown-field"
+  | "unsupported-disposition"
+  | "unsupported-family"
+  | "unsupported-reason"
+  | "unsupported-schema-version";
+
+export type SemanticStarterIntentValidationIssue = {
+  code: SemanticStarterIntentIssueCode;
+  path: string;
+  message: string;
+};
+
+export type SemanticStarterIntentValidationResult =
+  | {
+      ok: true;
+      intent: SemanticStarterIntent;
+      issues: [];
+    }
+  | {
+      ok: false;
+      issues: SemanticStarterIntentValidationIssue[];
+    };
+
+const BASE_KEYS = new Set([
+  "childFacingSummary",
+  "family",
+  "schemaVersion",
+  "suggestedGameName",
+  "supportDisposition",
+]);
+
+const SUPPORTED_KEYS = new Set([
+  ...BASE_KEYS,
+  "collectible",
+  "environment",
+  "hazard",
+  "player",
+  "theme",
+]);
+
+const DECLINED_KEYS = new Set([...BASE_KEYS, "reasonCode"]);
+const SLOT_KEYS = new Set(["description", "synonyms", "visualQualifiers"]);
+const SLOT_NAMES = [
+  "theme",
+  "environment",
+  "player",
+  "collectible",
+  "hazard",
+] as const;
+const SLOT_LIST_LIMIT = 8;
+const SLOT_STRING_LIMIT = 80;
+const DESCRIPTION_LIMIT = 160;
+const SUMMARY_LIMIT = 240;
+const GAME_NAME_LIMIT = 80;
+const UNKNOWN_FIELD_DIAGNOSTIC_LIMIT = 8;
+const URL_OR_ASSET_PATH =
+  /\b(?:blob|data|file|javascript|mailto):\s*|(?:^|[^a-z0-9+._\-:])[a-z][a-z0-9+.-]*:[^\s]|\bwww\.[^\s]+|\b(?:[a-z0-9](?:[a-z0-9-]{0,62})\.)+[a-z]{2,63}(?:\/[^\s]*)?(?![a-z0-9._-])|\/api\/|\/storage\/|\/game-engine-assets\/|(?:^|\s)[^\s]+\.(?:gif|jpe?g|png|svg|webp)\b/i;
+const IP_HOST_REFERENCE_CANDIDATE =
+  /(?:^|[^a-z0-9._:\-])(\[[0-9a-f:.]{2,64}\]|(?:\d{1,3}\.){3}\d{1,3})(?::\d{1,5})?(?:\/[^\s]*)?(?![a-z0-9._-])/gi;
+const EXPLICIT_CATALOG_REFERENCE =
+  /(?:^|\b)(?:asset|catalog|private):|\basset_[a-z0-9_-]+/i;
+const CODE_SHAPED_CONTENT =
+  /\bfunction\s+[a-z_$][\w$]*\s*\(|\bclass\s+[a-z_$][\w$]*\s*(?:\{|extends\b)|\b(?:const|let|var)\s+[a-z_$][\w$]*\s*=|\b(?:import|export)\s+(?:\{|\*|default\b|type\s+|[a-z_$][\w$]*\s+from\b)|=>|<\/?script\b/i;
+const CATALOG_IDENTIFIERS = buildCatalogIdentifierSet();
+
+export function validateSemanticStarterIntent(
+  value: unknown,
+): SemanticStarterIntentValidationResult {
+  if (!isRecord(value)) {
+    return {
+      ok: false,
+      issues: [
+        {
+          code: "invalid-intent-shape",
+          path: "intent",
+          message: "Semantic starter intent must be an object.",
+        },
+      ],
+    };
+  }
+
+  const issues: SemanticStarterIntentValidationIssue[] = [];
+  const disposition = value.supportDisposition;
+  const allowedKeys =
+    disposition === "supported"
+      ? SUPPORTED_KEYS
+      : disposition === "unsupported" || disposition === "blocked_for_safety"
+        ? DECLINED_KEYS
+        : new Set([...SUPPORTED_KEYS, ...DECLINED_KEYS]);
+
+  validateUnknownKeys(value, allowedKeys, "", issues);
+
+  if (value.schemaVersion !== SEMANTIC_STARTER_INTENT_SCHEMA_VERSION) {
+    addIssue(issues, {
+      code: "unsupported-schema-version",
+      path: "schemaVersion",
+      message: "Semantic starter intent must use schema version 1.",
+    });
+  }
+
+  if (!includesString(SEMANTIC_STARTER_SUPPORT_DISPOSITIONS, disposition)) {
+    addIssue(issues, {
+      code: "unsupported-disposition",
+      path: "supportDisposition",
+      message: "Semantic starter intent has an unsupported disposition.",
+    });
+  }
+
+  validateString(
+    value.childFacingSummary,
+    "childFacingSummary",
+    SUMMARY_LIMIT,
+    issues,
+  );
+
+  if (disposition === "supported") {
+    validateSupportedIntent(value, issues);
+  } else if (disposition === "unsupported") {
+    validateDeclinedIntent(
+      value,
+      SEMANTIC_STARTER_UNSUPPORTED_REASON_CODES,
+      issues,
+    );
+  } else if (disposition === "blocked_for_safety") {
+    validateDeclinedIntent(
+      value,
+      SEMANTIC_STARTER_BLOCKED_REASON_CODES,
+      issues,
+    );
+  }
+
+  if (issues.length > 0) {
+    return { ok: false, issues };
+  }
+
+  return {
+    ok: true,
+    intent: normalizeIntent(value as SemanticStarterIntent),
+    issues: [],
+  };
+}
+
+function validateSupportedIntent(
+  value: Record<string, unknown>,
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  if (value.family !== "dodge_collect") {
+    addIssue(issues, {
+      code: "unsupported-family",
+      path: "family",
+      message: "Phase 1 supports only the dodge_collect family.",
+    });
+  }
+
+  validateString(
+    value.suggestedGameName,
+    "suggestedGameName",
+    GAME_NAME_LIMIT,
+    issues,
+  );
+
+  for (const slotName of SLOT_NAMES) {
+    validateSlot(value[slotName], slotName, issues);
+  }
+}
+
+function validateDeclinedIntent(
+  value: Record<string, unknown>,
+  allowedReasons: readonly string[],
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  if (value.family !== null) {
+    addIssue(issues, {
+      code: "unsupported-family",
+      path: "family",
+      message: "Declined semantic intents must not select a game family.",
+    });
+  }
+
+  if (value.suggestedGameName !== null) {
+    addIssue(issues, {
+      code: "invalid-intent-shape",
+      path: "suggestedGameName",
+      message: "Declined semantic intents must not suggest a game name.",
+    });
+  }
+
+  if (
+    typeof value.reasonCode !== "string" ||
+    !allowedReasons.includes(value.reasonCode)
+  ) {
+    addIssue(issues, {
+      code: "unsupported-reason",
+      path: "reasonCode",
+      message: "Semantic starter intent has an unsupported reason code.",
+    });
+  }
+}
+
+function validateSlot(
+  value: unknown,
+  path: string,
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  if (!isRecord(value)) {
+    addIssue(issues, {
+      code: "invalid-intent-shape",
+      path,
+      message: `${path} must be a semantic description object.`,
+    });
+    return;
+  }
+
+  validateUnknownKeys(value, SLOT_KEYS, `${path}.`, issues);
+  validateString(
+    value.description,
+    `${path}.description`,
+    DESCRIPTION_LIMIT,
+    issues,
+  );
+  validateStringList(value.synonyms, `${path}.synonyms`, issues);
+  validateStringList(
+    value.visualQualifiers,
+    `${path}.visualQualifiers`,
+    issues,
+  );
+}
+
+function validateStringList(
+  value: unknown,
+  path: string,
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  if (!Array.isArray(value)) {
+    addIssue(issues, {
+      code: "invalid-array",
+      path,
+      message: `${path} must be an array.`,
+    });
+    return;
+  }
+
+  if (value.length > SLOT_LIST_LIMIT) {
+    addIssue(issues, {
+      code: "array-too-long",
+      path,
+      message: `${path} may contain at most ${SLOT_LIST_LIMIT} entries.`,
+    });
+    return;
+  }
+
+  for (const [index, entry] of value.entries()) {
+    validateString(entry, `${path}.${index}`, SLOT_STRING_LIMIT, issues);
+  }
+}
+
+function validateString(
+  value: unknown,
+  path: string,
+  maxLength: number,
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    addIssue(issues, {
+      code: "invalid-string",
+      path,
+      message: `${path} must be a non-empty string.`,
+    });
+    return;
+  }
+
+  if (value.length > maxLength) {
+    addIssue(issues, {
+      code: "string-too-long",
+      path,
+      message: `${path} may contain at most ${maxLength} characters.`,
+    });
+    return;
+  }
+
+  if (hasForbiddenContent(value)) {
+    addIssue(issues, {
+      code: "forbidden-content",
+      path,
+      message: `${path} must contain only descriptive language.`,
+    });
+  }
+}
+
+function normalizeIntent(intent: SemanticStarterIntent): SemanticStarterIntent {
+  if (intent.supportDisposition !== "supported") {
+    return {
+      ...intent,
+      childFacingSummary: normalizeDisplayText(intent.childFacingSummary),
+    };
+  }
+
+  return {
+    ...intent,
+    suggestedGameName: normalizeDisplayText(intent.suggestedGameName),
+    childFacingSummary: normalizeDisplayText(intent.childFacingSummary),
+    theme: normalizeDescription(intent.theme),
+    environment: normalizeDescription(intent.environment),
+    player: normalizeDescription(intent.player),
+    collectible: normalizeDescription(intent.collectible),
+    hazard: normalizeDescription(intent.hazard),
+  };
+}
+
+function normalizeDescription(
+  description: SemanticDescription,
+): SemanticDescription {
+  return {
+    description: normalizeRetrievalText(description.description),
+    synonyms: normalizeRetrievalList(description.synonyms),
+    visualQualifiers: normalizeRetrievalList(description.visualQualifiers),
+  };
+}
+
+function normalizeRetrievalList(values: readonly string[]): string[] {
+  return [...new Set(values.map(normalizeRetrievalText))];
+}
+
+function normalizeRetrievalText(value: string): string {
+  return normalizeDisplayText(value).toLocaleLowerCase("en-US");
+}
+
+function normalizeDisplayText(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+function hasForbiddenContent(value: string): boolean {
+  return (
+    URL_OR_ASSET_PATH.test(value) ||
+    containsValidIpHostReference(value) ||
+    EXPLICIT_CATALOG_REFERENCE.test(value) ||
+    CODE_SHAPED_CONTENT.test(value) ||
+    isDocumentShapedJson(value) ||
+    containsCatalogIdentifier(value)
+  );
+}
+
+function containsValidIpHostReference(value: string): boolean {
+  for (const match of value.matchAll(IP_HOST_REFERENCE_CANDIDATE)) {
+    const host = match[1];
+    if (!host) {
+      continue;
+    }
+
+    if (host.startsWith("[")) {
+      try {
+        new URL(`http://${host}/`);
+        return true;
+      } catch {
+        continue;
+      }
+    }
+
+    if (
+      host
+        .split(".")
+        .every(
+          (octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255,
+        )
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function isDocumentShapedJson(value: string): boolean {
+  for (let startIndex = 0; startIndex < value.length; startIndex += 1) {
+    const openingCharacter = value[startIndex];
+    const closingCharacter = openingCharacter === "{" ? "}" : "]";
+    if (openingCharacter !== "{" && openingCharacter !== "[") {
+      continue;
+    }
+
+    for (
+      let endIndex = value.length - 1;
+      endIndex > startIndex;
+      endIndex -= 1
+    ) {
+      if (value[endIndex] !== closingCharacter) {
+        continue;
+      }
+
+      try {
+        const parsed: unknown = JSON.parse(
+          value.slice(startIndex, endIndex + 1),
+        );
+        if (typeof parsed === "object" && parsed !== null) {
+          return true;
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  return false;
+}
+
+function buildCatalogIdentifierSet(): ReadonlySet<string> {
+  const identifiers = new Set<string>();
+
+  for (const entry of findSharedAssetCatalogEntries({})) {
+    identifiers.add(entry.id.toLocaleLowerCase("en-US"));
+    identifiers.add(entry.packId.toLocaleLowerCase("en-US"));
+    for (const assetId of entry.assetIds) {
+      identifiers.add(assetId.toLocaleLowerCase("en-US"));
+    }
+  }
+
+  for (const entry of batch005ArcadeCatalogJson) {
+    identifiers.add(entry.assetId.toLocaleLowerCase("en-US"));
+    identifiers.add(entry.packId.toLocaleLowerCase("en-US"));
+  }
+
+  return identifiers;
+}
+
+function containsCatalogIdentifier(value: string): boolean {
+  const normalized = value.trim().toLocaleLowerCase("en-US");
+  if (CATALOG_IDENTIFIERS.has(normalized)) {
+    return true;
+  }
+
+  for (const identifier of CATALOG_IDENTIFIERS) {
+    if (containsBoundedIdentifier(normalized, identifier)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function containsBoundedIdentifier(value: string, identifier: string): boolean {
+  let startIndex = value.indexOf(identifier);
+
+  while (startIndex !== -1) {
+    const before = startIndex === 0 ? "" : value[startIndex - 1];
+    const endIndex = startIndex + identifier.length;
+    const after = endIndex === value.length ? "" : value[endIndex];
+
+    if (!isIdentifierCharacter(before) && !isIdentifierCharacter(after)) {
+      return true;
+    }
+
+    startIndex = value.indexOf(identifier, startIndex + 1);
+  }
+
+  return false;
+}
+
+function isIdentifierCharacter(value: string): boolean {
+  return /^[a-z0-9_-]$/i.test(value);
+}
+
+function validateUnknownKeys(
+  value: Record<string, unknown>,
+  allowedKeys: ReadonlySet<string>,
+  pathPrefix: string,
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  let unknownFieldCount = 0;
+  let inspectedKeyCount = 0;
+  const keyInspectionLimit = allowedKeys.size + UNKNOWN_FIELD_DIAGNOSTIC_LIMIT;
+  for (const key in value) {
+    inspectedKeyCount += 1;
+    if (inspectedKeyCount > keyInspectionLimit) {
+      return;
+    }
+    if (!Object.hasOwn(value, key)) {
+      continue;
+    }
+    if (!allowedKeys.has(key)) {
+      addIssue(issues, {
+        code: "unknown-field",
+        path: `${pathPrefix}${key}`,
+        message: "Semantic starter intent contains a field outside its schema.",
+      });
+      unknownFieldCount += 1;
+      if (unknownFieldCount === UNKNOWN_FIELD_DIAGNOSTIC_LIMIT) {
+        return;
+      }
+    }
+  }
+}
+
+function addIssue(
+  issues: SemanticStarterIntentValidationIssue[],
+  issue: SemanticStarterIntentValidationIssue,
+): void {
+  if (
+    !issues.some(
+      (existing) =>
+        existing.code === issue.code && existing.path === issue.path,
+    )
+  ) {
+    issues.push(issue);
+  }
+}
+
+function includesString<TValue extends string>(
+  values: readonly TValue[],
+  value: unknown,
+): value is TValue {
+  return typeof value === "string" && values.includes(value as TValue);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
