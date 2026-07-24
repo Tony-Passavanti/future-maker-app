@@ -80,6 +80,48 @@ S6-S9 and may not begin before that acceptance.
       schemes are now rejected even with post-colon whitespace, and all 15
       focused tests plus the 75-file/841-test full suite, lint, and typecheck
       passed. Follow-up review remains.
+- [x] (2026-07-24) Local re-review found host matching lacked a right token
+      boundary and could reject valid hosts as prefixes of longer identifier or
+      version text. Genuine red suffix regressions were captured, named and IP
+      host matches now require a complete host/port/path token, and all 15
+      focused tests plus the 75-file/841-test full suite, lint, and typecheck
+      passed. Follow-up review remains.
+- [x] (2026-07-24) S1 PR #256's next review found scheme-less resource forms
+      such as `custom-player.png` and `www.example.com/player.png`. The genuine
+      red was captured, filename- and `www`-shaped references are now rejected,
+      and all 15 focused tests plus the 75-file/841-test full suite, lint, and
+      typecheck passed. Follow-up review remains.
+- [x] (2026-07-24) Local review extended scheme-less URL coverage to bare
+      hosts and host paths such as `example.com/player` and
+      `cdn.example.net/assets/player`. The genuine red was captured, bounded
+      hostname-shaped references are now rejected, and all 15 focused tests
+      plus the 75-file/841-test full suite, lint, and typecheck passed. One
+      initial full run had another unrelated transient Supabase response in a
+      restore-document test; its focused rerun and the complete rerun passed.
+      Follow-up review remains.
+- [x] (2026-07-24) Local re-review found that scheme-less IPv4 and bracketed
+      IPv6 host paths escaped alphabetic-host detection. The genuine red was
+      captured for loopback examples, bounded IP-host patterns were added, and
+      all 15 focused tests plus the 75-file/841-test full suite, lint, and
+      typecheck passed. Follow-up review remains.
+- [x] (2026-07-24) Local re-review found `_` and `-` were incorrectly treated
+      as punctuation before embedded IP/scheme-like identifier text. Genuine
+      red regressions captured `version_...` and `release-...` examples, those
+      identifier characters are now excluded from token prefixes, and all 15
+      focused tests plus the 75-file/841-test full suite, lint, and typecheck
+      passed. Follow-up review remains.
+- [x] (2026-07-24) Local re-review showed the raw IP shapes both over-rejected
+      invalid version-like text and missed IPv4-mapped IPv6. Genuine red tests
+      captured the false positives and mapped address. IP candidates now pass
+      actual bounded IPv4-octet or URL IPv6 parsing before rejection, and all
+      15 focused tests plus the 75-file/841-test full suite, lint, and typecheck
+      passed. Follow-up review remains.
+- [x] (2026-07-24) Local re-review found punctuation-wrapped scheme and IP
+      references escaped start/whitespace-only boundaries. The genuine red was
+      captured for parenthesized and `host=` examples, bounded non-identifier
+      prefixes now admit punctuation while excluding IPv6-internal colons, and
+      all 15 focused tests plus the 75-file/841-test full suite, lint, and
+      typecheck passed. Follow-up review remains.
 - [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
@@ -175,6 +217,29 @@ spec with the fake providers enabled. S5 owns the working-features update.
   post-colon whitespace. Explicitly rejecting the small dangerous/resource
   scheme set closes that form without treating every `label: description`
   phrase as a URL.
+- Resource references may omit a scheme entirely. Image-filename-shaped tokens
+  and `www` domain forms must be rejected alongside explicit URIs before model
+  descriptions become trusted retrieval text.
+- Scheme-less URLs also need bounded hostname detection independent of a `www`
+  prefix or image extension; otherwise ordinary bare domains and CDN paths can
+  enter trusted semantic slots.
+- Scheme-less resource hosts include IP literals as well as named domains.
+  Bounded IPv4 and bracketed-IPv6 patterns close those references while the
+  existing short-string limit bounds overall matching cost.
+- IP-shaped text cannot be rejected solely by character shape: invalid dotted
+  versions and bracketed labels are ordinary text, while mapped IPv6 contains
+  dots. Bounded candidate extraction followed by IPv4-octet or URL IPv6
+  parsing separates these cases.
+- Scheme and host tokens may be wrapped in punctuation or assigned after `=`.
+  Their left boundary therefore admits non-identifier punctuation but excludes
+  dots and colons so internal IPv6 fragments do not become fake schemes or
+  hosts.
+- Underscores and hyphens are identifier/version separators rather than URL
+  wrapper punctuation for this boundary. Excluding them avoids rejecting
+  benign embedded IP- or scheme-shaped text while retaining `(` and `=` cases.
+- Host matching needs a right boundary as well as a left boundary; otherwise a
+  valid host prefix inside a longer underscore, hyphen, or dotted token becomes
+  a false resource reference.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.

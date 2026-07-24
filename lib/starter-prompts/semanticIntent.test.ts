@@ -254,6 +254,16 @@ describe("semantic starter intent contract", () => {
       "mailto: user@example.com",
       "blob:https://example.com/player-id",
       "blob: https://example.com/player-id",
+      "www.example.com/player.png",
+      "custom-player.png",
+      "example.com/player",
+      "cdn.example.net/assets/player",
+      "127.0.0.1/assets/player",
+      "[::1]/assets/player",
+      "[::ffff:192.0.2.1]/assets/player",
+      "use (s3://bucket/player)",
+      "host=127.0.0.1/assets/player",
+      "host=[::1]/assets/player",
     ]) {
       expectIssue(
         {
@@ -277,6 +287,27 @@ describe("semantic starter intent contract", () => {
         },
       }).ok,
     ).toBe(true);
+    for (const description of [
+      "version 999.999.999.999",
+      "winter badge [dead]",
+      "version_127.0.0.1",
+      "release-127.0.0.1",
+      "version_s3://bucket/player",
+      "127.0.0.1_release",
+      "[::1]_release",
+      "127.0.0.1.999",
+      "example.com_suffix",
+    ]) {
+      expect(
+        validateSemanticStarterIntent({
+          ...VALID_DODGE_COLLECT_INTENT,
+          theme: {
+            ...VALID_DODGE_COLLECT_INTENT.theme,
+            description,
+          },
+        }).ok,
+      ).toBe(true);
+    }
   });
 
   it("bounds unknown-field diagnostics from untrusted provider objects", () => {

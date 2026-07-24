@@ -132,7 +132,9 @@ const SUMMARY_LIMIT = 240;
 const GAME_NAME_LIMIT = 80;
 const UNKNOWN_FIELD_DIAGNOSTIC_LIMIT = 8;
 const URL_OR_ASSET_PATH =
-  /\b(?:blob|data|file|javascript|mailto):\s*|\b[a-z][a-z0-9+.-]*:[^\s]|\/api\/|\/storage\/|\/game-engine-assets\/|(?:^|\s)(?:\.{0,2}\/)[^\s]+\.(?:gif|jpe?g|png|svg|webp)\b/i;
+  /\b(?:blob|data|file|javascript|mailto):\s*|(?:^|[^a-z0-9+._\-:])[a-z][a-z0-9+.-]*:[^\s]|\bwww\.[^\s]+|\b(?:[a-z0-9](?:[a-z0-9-]{0,62})\.)+[a-z]{2,63}(?:\/[^\s]*)?(?![a-z0-9._-])|\/api\/|\/storage\/|\/game-engine-assets\/|(?:^|\s)[^\s]+\.(?:gif|jpe?g|png|svg|webp)\b/i;
+const IP_HOST_REFERENCE_CANDIDATE =
+  /(?:^|[^a-z0-9._:\-])(\[[0-9a-f:.]{2,64}\]|(?:\d{1,3}\.){3}\d{1,3})(?::\d{1,5})?(?:\/[^\s]*)?(?![a-z0-9._-])/gi;
 const EXPLICIT_CATALOG_REFERENCE =
   /(?:^|\b)(?:asset|catalog|private):|\basset_[a-z0-9_-]+/i;
 const CODE_SHAPED_CONTENT =
@@ -408,11 +410,42 @@ function normalizeDisplayText(value: string): string {
 function hasForbiddenContent(value: string): boolean {
   return (
     URL_OR_ASSET_PATH.test(value) ||
+    containsValidIpHostReference(value) ||
     EXPLICIT_CATALOG_REFERENCE.test(value) ||
     CODE_SHAPED_CONTENT.test(value) ||
     isDocumentShapedJson(value) ||
     containsCatalogIdentifier(value)
   );
+}
+
+function containsValidIpHostReference(value: string): boolean {
+  for (const match of value.matchAll(IP_HOST_REFERENCE_CANDIDATE)) {
+    const host = match[1];
+    if (!host) {
+      continue;
+    }
+
+    if (host.startsWith("[")) {
+      try {
+        new URL(`http://${host}/`);
+        return true;
+      } catch {
+        continue;
+      }
+    }
+
+    if (
+      host
+        .split(".")
+        .every(
+          (octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255,
+        )
+    ) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 function isDocumentShapedJson(value: string): boolean {
