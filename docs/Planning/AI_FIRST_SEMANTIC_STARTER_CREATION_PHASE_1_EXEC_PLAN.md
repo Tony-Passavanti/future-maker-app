@@ -168,6 +168,14 @@ S6-S9 and may not begin before that acceptance.
       terminal bounded decline after one provider call. Fifty-eight focused
       tests plus the 76-file/851-test full suite, lint, and typecheck passed.
       Local re-review returned no findings. PR creation and GitHub review remain.
+- [x] (2026-07-24) S2 GitHub review on PR #257 found that a structurally valid
+      supported intent rejected by the post-model safety boundary returned no
+      child-visible retry guidance. A genuine red regression captured the null
+      message. The unsafe-output branch now returns bounded server-owned retry
+      copy without exposing provider text. The 59-test focused suite and the
+      76-file/852-test full suite, lint, and typecheck passed. Fresh local and
+      GitHub review remain before merge. The mandatory local follow-up review
+      returned no findings.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.

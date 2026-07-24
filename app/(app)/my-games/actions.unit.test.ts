@@ -612,6 +612,81 @@ describe("createV1ProjectFromStarter action", () => {
     );
   });
 
+  test("returns server-owned retry guidance when supported semantic output fails safety", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({
+                  schemaVersion: 1,
+                  supportDisposition: "supported",
+                  family: "dodge_collect",
+                  suggestedGameName: "Unsafe Game Name",
+                  childFacingSummary:
+                    "Use guns and blood while the player collects stars.",
+                  theme: {
+                    description: "space adventure",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  environment: {
+                    description: "star field",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  player: {
+                    description: "rocket",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  collectible: {
+                    description: "star",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  hazard: {
+                    description: "asteroid",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                }),
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "make a rocket collect stars and avoid asteroids",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result).toEqual({
+      status: "needs_new_prompt",
+      message:
+        "I couldn't safely use that game description. Try describing it another way.",
+      classification: null,
+      plan: null,
+      submissionId: 1,
+    });
+  });
+
   test("treats unsupported semantic intent as terminal before deterministic or legacy AI routing", async () => {
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");

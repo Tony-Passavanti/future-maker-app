@@ -72,6 +72,8 @@ const AI_STARTER_CLASSIFIER_RETRY_MESSAGE =
   "I had trouble interpreting this starter idea. Please try again.";
 const SEMANTIC_STARTER_SAFETY_BLOCK_MESSAGE =
   "That starter idea includes unsafe content, so try a safer game prompt.";
+const SEMANTIC_STARTER_UNSAFE_OUTPUT_MESSAGE =
+  "I couldn't safely use that game description. Try describing it another way.";
 const SEMANTIC_STARTER_UNSUPPORTED_MESSAGE =
   "I can currently interpret dodge-and-collect games. Try describing what the player collects and avoids.";
 const STARTER_ROUTING_PROTECTED_IP_TERMS =
@@ -482,6 +484,7 @@ export async function prepareV1StarterPlanForUser(
           return {
             ok: false,
             reason: "needs_new_prompt",
+            message: SEMANTIC_STARTER_UNSAFE_OUTPUT_MESSAGE,
             classification: null,
             aiRoutingStatus: "attempted_unsafe_output",
           };
