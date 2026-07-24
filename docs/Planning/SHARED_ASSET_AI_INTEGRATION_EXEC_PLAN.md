@@ -154,7 +154,7 @@ not hide legally required attribution.
       The focused 150-test gate, port-3004 Playwright path, lint, typecheck, and
       diff checks passed; final independent re-review and GitHub review completed
       with no remaining findings.
-- [ ] (2026-07-24 01:14Z) Implemented S7 locally. The combined create/edit E2E
+- [x] (2026-07-24 01:55Z) Completed S7 through reviewed PR #253. The combined create/edit E2E
       now proves coherent sky and rooftop selections, append-only persistence,
       reload survival, zero image-generation request/preview side effects, loaded
       visible images, and child-facing language without provenance or fresh-art
@@ -165,7 +165,8 @@ not hide legally required attribution.
       run plus focused cold-start reruns. After review corrections, the complete
       local-Supabase suite passes all 69 files and 799 tests without fake-image
       mode, and the two S7 acceptance scenarios pass together against the same
-      local persistence stack. Independent re-review and PR review remain.
+      local persistence stack. Independent local re-review and GitHub review
+      completed with no remaining findings.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.
