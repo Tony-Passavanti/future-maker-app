@@ -1,12 +1,17 @@
 # Make starter planning reliable after successful classification
 
+> **Archived historical plan. Do not execute.** This reliability initiative
+> was completed in July 2026. Its free-form planning path is superseded by the
+> active AI-first semantic starter creation plans in `docs/Planning/`.
+
 This ExecPlan is a living document. The sections `Progress`, `Surprises &
 Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to
 date as work proceeds. Maintain this document in accordance with
 `docs/development/PLANS.md`.
 
 This plan is a focused continuation of
-`docs/Planning/STARTER_PROMPT_ROUTING_EXEC_PLAN.md`. That parent initiative
+`docs/Planning/archive/starter-creation/STARTER_PROMPT_ROUTING_EXEC_PLAN.md`.
+That parent initiative
 established structured classification, classifier-selected template planning,
 and field-aware post-planner safety. This plan addresses the remaining live
 planner reliability problem without reopening those completed routing and
@@ -146,7 +151,8 @@ new playable game.
 - [x] (2026-07-23) Diagnosed a distinct upstream routing and classifier-contract
       gap with the submarine/sea-gems/sharks prompt. The completed R1-R7 work
       remains valid for planner reliability; the new issue is tracked separately
-      in `docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`.
+      in
+      `docs/Planning/archive/starter-creation/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`.
 - [x] (2026-07-23) Completed that C1-C4 follow-up without weakening planner
       safety, retry, consent, or privacy boundaries. The exact submarine prompt
       returned 10/10 plan cards using `pixi-dodge-collect-arcade`; accepted

@@ -1,5 +1,11 @@
 # LLM-Interpreted Game Creation With a Plan Card
 
+> **Archived historical plan. Do not execute.** This initiative was completed
+> in July 2026. Its deterministic-first direction for future free-form starter
+> creation is superseded by
+> `docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md` and
+> `docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_EXEC_PLAN.md`.
+
 This ExecPlan is a living document. The sections `Progress`, `Surprises &
 Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to
 date as work proceeds. It must be maintained in accordance with
@@ -94,7 +100,8 @@ title, quest item, and helper NPC echo their words.
   submarine/sea-gems/sharks prompt. The word `drive` is rejected by a semantic
   pre-classifier gate, while `pilot` and `are` controls reach the classifier.
 - [ ] Execute the serial C1-C4 follow-up in
-  `docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md` before
+  `docs/Planning/archive/starter-creation/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`
+  before
   treating broad safe-miss routing as complete.
 
 ## Parallelization Plan
@@ -300,15 +307,17 @@ review.
 ## Outcomes & Retrospective
 
 The first starter prompt routing and reliability follow-ups are tracked in
-`docs/Planning/STARTER_PROMPT_ROUTING_EXEC_PLAN.md` and
-`docs/Planning/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`. They established the
+`docs/Planning/archive/starter-creation/STARTER_PROMPT_ROUTING_EXEC_PLAN.md` and
+`docs/Planning/archive/starter-creation/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`.
+They established the
 deterministic fast path, consent-gated structured classification, server-owned
 plan assembly, and bounded retries, and they proved the protected rocket prompt
 could create a game reliably. The 2026-07-23 submarine reproduction showed that
 the broader safe-miss invariant is not yet complete: semantic pre-classifier
 gating can still reject ordinary gameplay language, and the classifier is not
 shown the same capability rules its output must satisfy. The remaining work is
-defined in `docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`.
+defined in
+`docs/Planning/archive/starter-creation/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`.
 
 ## Resolved Customization Contract
 

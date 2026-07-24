@@ -30,6 +30,8 @@ S6-S9 and may not begin before that acceptance.
 
 - [x] (2026-07-24) PR #254 merged into `main` as the shared-asset baseline.
 - [x] (2026-07-24) Phase 1 plan authored on the integration branch.
+- [x] (2026-07-24) Historical starter-creation plans moved under
+      `docs/Planning/archive/starter-creation/` and indexed as non-executable.
 - [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
@@ -124,8 +126,9 @@ cases, provider latency, and prompts that expose missing contract fields.
   bypasses AI interpretation. Reason: exact matches should improve ranking
   without making natural wording a correctness requirement. Date: 2026-07-24.
 - Decision: The prior
-  `docs/Planning/SEMANTIC_ASSET_CACHE_EXEC_PLAN.md` is superseded rather than
-  deleted. It addressed a Chatty catalog-offer experience and pgvector storage,
+  `docs/Planning/archive/starter-creation/SEMANTIC_ASSET_CACHE_EXEC_PLAN.md` is
+  superseded rather than deleted. It addressed a Chatty catalog-offer
+  experience and pgvector storage,
   not typed starter-game slots. Historical completed and diagnostic plans are
   retained as evidence. Date: 2026-07-24.
 
@@ -383,14 +386,22 @@ adapter is acceptable if it follows existing provider patterns.
 
 PR #254 is the baseline and was squash-merged to `main` at commit
 `bc9a5a841d292528c2dcbfc2cac995485a1982ef` on 2026-07-24. Historical context
-is in `docs/Planning/SHARED_ASSET_AI_INTEGRATION_EXEC_PLAN.md`,
-`docs/Planning/LLM_INTERPRETED_CREATION_EXEC_PLAN.md`,
-`docs/Planning/STARTER_PROMPT_ROUTING_EXEC_PLAN.md`,
-`docs/Planning/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`, and
-`docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`. They are
+is in
+`docs/Planning/archive/starter-creation/SHARED_ASSET_AI_INTEGRATION_EXEC_PLAN.md`,
+`docs/Planning/archive/starter-creation/LLM_INTERPRETED_CREATION_EXEC_PLAN.md`,
+`docs/Planning/archive/starter-creation/STARTER_PROMPT_ROUTING_EXEC_PLAN.md`,
+`docs/Planning/archive/starter-creation/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`,
+and
+`docs/Planning/archive/starter-creation/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`.
+They are
 evidence, not active implementation instructions where they conflict with this
 plan.
 
 Revision note (2026-07-24): Initial plan split from the broader initiative at
 Tony's request. It authorizes autonomous S1-S5 execution and establishes a hard
 manual acceptance boundary before other game families.
+
+Revision note (2026-07-24): Moved completed and superseded predecessor plans to
+`docs/Planning/archive/starter-creation/`, added `docs/Planning/README.md` as the
+status entry point, and updated all historical references. No implementation
+scope or slice ordering changed.

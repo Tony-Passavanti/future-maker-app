@@ -1,5 +1,10 @@
 # Use the shared asset warehouse in AI-created and Chatty-edited games
 
+> **Archived completed plan. Do not execute.** S1-S7 and the final integration
+> review completed through PR #254 in July 2026. The shipped shared-asset
+> foundation remains an input to the active AI-first semantic starter creation
+> plans in `docs/Planning/`.
+
 This ExecPlan is a living document. The sections `Progress`, `Surprises &
 Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to
 date as work proceeds.
@@ -476,7 +481,8 @@ must not be edited outside their assigned serialized slice.
   `GameCanvas` renders textual HUD values without document-selected icons.
 
 - Observation: the existing
-  `docs/Planning/SEMANTIC_ASSET_CACHE_EXEC_PLAN.md` solves a related but later
+  `docs/Planning/archive/starter-creation/SEMANTIC_ASSET_CACHE_EXEC_PLAN.md`
+  solves a related but later
   problem: fuzzy semantic matching before user-requested image generation.
   It is not required to choose assets for a structured starter or bounded
   Chatty role swap.
