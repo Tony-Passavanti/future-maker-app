@@ -141,10 +141,18 @@ not hide legally required attribution.
 - [x] (2026-07-23 22:37Z) Completed S4 through reviewed PR #248 after eight
   GitHub review threads. Chatty now applies bounded single-role and whole-theme
   visual changes without exposing warehouse provenance or claiming fresh art.
-- [x] (2026-07-23 22:58Z) Implemented and locally reviewed S5. The optional
-  arcade presentation contract, transient catch/warning runtime state,
-  accessible HUD icons, starter/Chatty pack wiring, reference-safe pruning,
-  and the port-3003 Playwright path are green; the slice PR remains pending.
+- [x] (2026-07-23 23:56Z) Completed S5 through reviewed PR #249 after two
+  GitHub review findings. The optional arcade presentation contract, bounded
+  catch/warning runtime state, accessible HUD icons, starter/Chatty pack
+  wiring, reference-safe pruning, and port-3003 Playwright path are merged.
+- [x] (2026-07-24 00:07Z) Implemented S6 locally. Supported top-down adventure
+  and key-door documents now bind coherent compatible player, stationary NPC,
+  quest item, and goal-prop art while preserving their existing gameplay
+  entities, collision bounds, and rules. Two local-review P2 findings about
+  mixed supporting packs and inherited collision dimensions were fixed with
+  red regressions. The focused 149-test gate, port-3004 Playwright path, lint,
+  typecheck, and diff checks pass; final independent re-review has no findings,
+  and the slice PR remains pending.
 - [x] S1: Make accepted factory manifests the canonical runtime projection.
 - [x] S2: Add deterministic, pack-aware shared asset selection.
 - [x] S3: Use selected shared core visuals in arcade starter generation.
@@ -152,7 +160,7 @@ not hide legally required attribution.
   visual changes.
 - [x] S5: Add the arcade presentation contract for backgrounds, effects,
   warning markers, and HUD icons.
-- [ ] S6: Use compatible shared packs in adventure starter generation.
+- [x] S6: Use compatible shared packs in adventure starter generation.
 - [ ] S7: Complete combined E2E validation, product documentation, and the
   final integration PR review cycle.
 
@@ -505,22 +513,28 @@ internal mechanics should appear in creation or editing copy. The visible
 result must be presented as one prompt-shaped game, not as a catalog assembly
 or stock-art selection workflow.
 
-Implementation outcome through S5: the integration branch now projects all 64
+Implementation outcome through S6: the integration branch now projects all 64
 accepted internal-prototype assets, selects compatible entries deterministically,
 uses coherent core visuals in supported arcade starters, and lets Chatty apply
 bounded single-role or whole-theme changes. Arcade documents may declare catch
 effects, spawn warnings, and score/lives/timer icons without migrating older
 documents. Runtime effects are bounded and reset safely; HUD text stays visible
-and accessible when optional images are absent or fail to load.
+and accessible when optional images are absent or fail to load. Supported
+adventure and key-door starters also bind coherent compatible warehouse players,
+stationary NPCs, quest items, and goal props; when a chosen pack lacks a fully
+authored top-down player, the known-good bundled player remains in place.
 
-Focused S5 verification passes 298 unit/component tests and the port-3003
-Playwright HUD path. The full local suite reaches 47 passing files and 687
+Focused S5 verification passes 374 unit/component tests and the port-3003
+Playwright HUD path. Its full local suite reaches 47 passing files and 693
 passing tests; 20 Supabase-dependent suites cannot start without the local
 `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` configuration. The
-public/commercial licensing state is unchanged: every selected factory asset
-remains restricted to internal-prototype eligibility pending explicit rights
-approval. S6 adventure starter coverage and S7 combined validation/reporting
-remain.
+S6 focused starter/document/render/catalog/selector gate passes 149 tests plus
+the port-3004 adventure Playwright path, lint, and typecheck. Its full local
+suite reaches 47 passing files and 696 passing tests, with the same 20 missing
+local Supabase environment suite starts. The public/commercial licensing state
+is unchanged: every selected factory asset remains restricted to
+internal-prototype eligibility pending explicit rights approval. S7 combined
+validation/reporting remains.
 
 ## Context and Orientation
 

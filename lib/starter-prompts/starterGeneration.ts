@@ -631,7 +631,7 @@ function buildPixiStarterDocument({
     plan.intentFrame.requestedAssets.at(-1) ?? objectiveLabel,
   );
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -693,6 +693,16 @@ function buildPixiStarterDocument({
       },
     ],
   };
+
+  return applySharedAdventureStarterAssets({
+    document,
+    plan,
+    playerEntityId: "player",
+    npcEntityId: "helper-npc",
+    collectibleEntityId: "quest-item",
+    propEntityId: "story-goal",
+    inventoryItemId: "quest-token",
+  });
 }
 
 type ArcadeAgeFitProfile = {
@@ -1186,7 +1196,7 @@ function buildPixiKeyDoorStoryPuzzleDocument({
   const gateName = toTitleLabel(seed.gateLabel);
   const objectiveLabel = sanitizeDerivedText(seed.objectiveLabel);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -1246,6 +1256,16 @@ function buildPixiKeyDoorStoryPuzzleDocument({
       },
     ],
   };
+
+  return applySharedAdventureStarterAssets({
+    document,
+    plan,
+    playerEntityId: "player",
+    npcEntityId: "key-door-guide",
+    collectibleEntityId: "key-pickup",
+    propEntityId: "locked-gate",
+    inventoryItemId: "quest-key",
+  });
 }
 
 function buildPixiCustomizationRoomDocument({
@@ -3412,6 +3432,206 @@ function createArcadeCatchAvoidAssets() {
 
 function createArcadeDodgeCollectAssets() {
   return copySharedArcadeAssets(["bubble-submarine-01", "star-seed-01"]);
+}
+
+function applySharedAdventureStarterAssets({
+  document,
+  plan,
+  playerEntityId,
+  npcEntityId,
+  collectibleEntityId,
+  propEntityId,
+  inventoryItemId,
+}: {
+  document: GameDocument;
+  plan: StarterPromptPlan;
+  playerEntityId: string;
+  npcEntityId: string;
+  collectibleEntityId: string;
+  propEntityId: string;
+  inventoryItemId: string;
+}): GameDocument {
+  const selection = selectSharedAssetSet({
+    styleContract: "pixi-top-down-adventure-v1",
+    templateId: plan.templateId,
+    ageBand: plan.ageBand,
+    stableSeed: [
+      plan.promptId,
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+    ].join("|"),
+    usageScope: "internal-prototype",
+    intentTerms: [
+      plan.intentFrame.theme,
+      plan.intentFrame.environment,
+      ...plan.intentFrame.requestedAssets,
+    ],
+    slots: [
+      {
+        id: "player",
+        role: "player-character",
+        required: false,
+        explicitIntentTerms: [plan.intentFrame.playerRole],
+        compatibleAnimation: {
+          kind: "adventure-character",
+          requiredState: "walk",
+          requiredDirection: "down",
+        },
+      },
+      {
+        id: "npc",
+        role: "npc",
+        required: false,
+      },
+      {
+        id: "collectible",
+        role: "collectible",
+        required: false,
+      },
+      {
+        id: "prop",
+        role: "prop",
+        required: false,
+      },
+    ],
+  });
+  const selectedPlayer = selection.selectedBySlot.player;
+  const effectivePackId =
+    selection.preferredPackId ?? selectedPlayer?.packId;
+  const selectedInEffectivePack = (slotId: string) => {
+    const entry = selection.selectedBySlot[slotId];
+    return entry?.packId === effectivePackId ? entry : undefined;
+  };
+  const npcEntry = selectedInEffectivePack("npc");
+  const collectibleEntry = selectedInEffectivePack("collectible");
+  const propEntry = selectedInEffectivePack("prop");
+  const playerEntry =
+    selectedPlayer &&
+    selectedPlayer.packId === effectivePackId &&
+    isCompatibleTopDownAdventurePlayer(selectedPlayer)
+      ? selectedPlayer
+      : undefined;
+  const selectedEntries = [
+    playerEntry,
+    npcEntry,
+    collectibleEntry,
+    propEntry,
+  ].filter((entry): entry is SharedAssetCatalogEntry => entry !== undefined);
+  if (selectedEntries.length === 0) {
+    return document;
+  }
+
+  const assets = selectedEntries.reduce(
+    (manifest, entry) => copySharedCatalogAssetToManifest(manifest, entry.id),
+    document.assets,
+  );
+  const entryByEntityId = new Map<string, SharedAssetCatalogEntry>([
+    ...(playerEntry ? [[playerEntityId, playerEntry] as const] : []),
+    ...(npcEntry ? [[npcEntityId, npcEntry] as const] : []),
+    ...(collectibleEntry
+      ? [[collectibleEntityId, collectibleEntry] as const]
+      : []),
+    ...(propEntry ? [[propEntityId, propEntry] as const] : []),
+  ]);
+  const appliedDocument: GameDocument = {
+    ...document,
+    assets,
+    inventory: {
+      ...document.inventory,
+      items: document.inventory.items.map((item) =>
+        item.id === inventoryItemId && collectibleEntry
+          ? {
+              ...item,
+              assetId: collectibleEntry.assetIds[0] ?? collectibleEntry.id,
+            }
+          : item,
+      ),
+    },
+    scenes: document.scenes.map((scene) => ({
+      ...scene,
+      entities: scene.entities.map((entity) => {
+        const entry = entryByEntityId.get(entity.id);
+        return entry
+          ? applyCatalogMetadataToAdventureEntity(entity, entry)
+          : entity;
+      }),
+    })),
+  };
+
+  const referencedAssetIds = collectReferencedGameAssetIds(appliedDocument);
+  return {
+    ...appliedDocument,
+    assets: appliedDocument.assets.filter(
+      (asset) =>
+        asset.source?.type !== "shared-warehouse" ||
+        referencedAssetIds.has(asset.id),
+    ),
+  };
+}
+
+function isCompatibleTopDownAdventurePlayer(
+  entry: SharedAssetCatalogEntry,
+): boolean {
+  const contract = entry.animationContract;
+  return (
+    contract?.kind === "adventure-character" &&
+    ["idle", "walk"].every((state) => contract.states.includes(state)) &&
+    ["up", "down", "left", "right"].every((direction) =>
+      contract.directions?.includes(direction),
+    )
+  );
+}
+
+function applyCatalogMetadataToAdventureEntity(
+  entity: GameEntity,
+  entry: SharedAssetCatalogEntry,
+): GameEntity {
+  const transform = entity.components.transform;
+  const collider = entity.components.collider;
+  const adjustedCollider =
+    collider && transform
+      ? collider.shape === "rectangle"
+        ? {
+            ...collider,
+            size: collider.size
+              ? { ...collider.size }
+              : { ...transform.size },
+          }
+        : {
+            ...collider,
+            offset: {
+              x:
+                collider.offset.x +
+                (transform.size.width - entry.defaultSize.width) / 2,
+              y:
+                collider.offset.y +
+                (transform.size.height - entry.defaultSize.height) / 2,
+            },
+            radius:
+              collider.radius ??
+              Math.min(transform.size.width, transform.size.height) / 2,
+          }
+      : collider;
+
+  return {
+    ...entity,
+    components: {
+      ...entity.components,
+      transform: transform
+        ? {
+            ...transform,
+            size: { ...entry.defaultSize },
+          }
+        : undefined,
+      visual: {
+        mode: "asset",
+        assetId: entry.assetIds[0] ?? entry.id,
+        ...(entity.kind === "player" ? { animation: "idle-down" } : {}),
+        opacity: entity.components.visual?.opacity ?? 1,
+      },
+      collider: adjustedCollider,
+    },
+  };
 }
 
 function applySharedArcadeStarterAssets({
