@@ -349,6 +349,7 @@ function validateString(
       path,
       message: `${path} may contain at most ${maxLength} characters.`,
     });
+    return;
   }
 
   if (hasForbiddenContent(value)) {

@@ -276,6 +276,27 @@ describe("semantic starter intent contract", () => {
     );
   });
 
+  it("short-circuits content inspection for strings that are already oversized", () => {
+    const oversizedDocument = JSON.stringify({
+      assets: Array.from({ length: 30 }, (_, index) => `asset-${index}`),
+    });
+    const result = validateSemanticStarterIntent({
+      ...VALID_DODGE_COLLECT_INTENT,
+      player: {
+        ...VALID_DODGE_COLLECT_INTENT.player,
+        description: oversizedDocument,
+      },
+    });
+
+    expect(oversizedDocument.length).toBeGreaterThan(160);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(
+        result.issues.filter(({ path }) => path === "player.description"),
+      ).toEqual([expect.objectContaining({ code: "string-too-long" })]);
+    }
+  });
+
   it("accepts a bounded unsupported intent without creation slots", () => {
     const intent = {
       schemaVersion: 1,

@@ -34,7 +34,7 @@ S6-S9 and may not begin before that acceptance.
       `docs/Planning/archive/starter-creation/` and indexed as non-executable.
 - [x] (2026-07-24) S1 implemented locally on
       `feat/semantic-intent-contract`: the predicted missing-module red was
-      captured, 11 focused contract tests passed, and the 75-file/837-test full
+      captured, 12 focused contract tests passed, and the 75-file/838-test full
       suite, lint, and typecheck passed after local-review fixes. Final local
       review and GitHub review remain.
 - [x] (2026-07-24) S1 PR #256 opened against the integration branch. GitHub
@@ -48,6 +48,11 @@ S6-S9 and may not begin before that acceptance.
       prose- and fence-wrapped JSON, without banning ordinary braces. Focused
       and full tests, lint, and typecheck returned green. Follow-up review
       remains.
+- [x] (2026-07-24) S1 PR #256's subsequent review found that an already
+      oversized provider string still entered deeper document scanning. A red
+      regression proved the extra inspection, length failures now short-circuit,
+      and 12 focused tests plus the 75-file/838-test full suite, lint, and
+      typecheck passed. Follow-up review remains.
 - [ ] S1: Add typed semantic-intent contracts and the evaluation corpus.
 - [ ] S2: Add the AI-first interpreter behind a strict server boundary.
 - [ ] S3: Add the generated semantic asset index and embedding adapter.
@@ -124,6 +129,9 @@ spec with the fake providers enabled. S5 owns the working-features update.
   object or array JSON, including JSON wrapped in prose or Markdown fences.
   Strict object keys alone do not stop a model from placing document structure
   inside a nominally descriptive string.
+- Untrusted strings that already exceed their field limit must not continue
+  into catalog, code, or document-content inspection. Length rejection now
+  short-circuits deeper work, bounding the cost of malicious provider output.
 
 Add new evidence here, especially measured resolver scores, false-positive
 cases, provider latency, and prompts that expose missing contract fields.
