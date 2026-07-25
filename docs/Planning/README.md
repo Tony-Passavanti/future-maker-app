@@ -9,8 +9,8 @@ that work.
 ## Active
 
 - `ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` — Phase 1 S5 is manually
-  accepted and Tony has authorized autonomous H1-H7 implementation on
-  `feat/ai-first-semantic-starters`. Stop after H7 for the plan's manual gate.
+  accepted and Tony has authorized autonomous H1-H13 implementation on
+  `feat/ai-first-semantic-starters`. Stop after H13 for the plan's manual gate.
 
 ## Gated
 

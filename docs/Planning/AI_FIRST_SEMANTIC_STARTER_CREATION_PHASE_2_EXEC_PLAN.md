@@ -137,7 +137,7 @@ before checking the gate below.
 
 The target base remains `feat/ai-first-semantic-starters`. Each slice uses a
 separate branch/worktree and one PR targeting that integration branch. The
-dependency graph is `Phase 1 acceptance -> Phase 1.5 H1-H7 -> Phase 1.5 manual
+dependency graph is `Phase 1 acceptance -> Phase 1.5 H1-H13 -> Phase 1.5 manual
 acceptance -> S6 -> S7 -> S8 -> S9`. Keep it
 serialized: the slices share the interpreter union, provider schema, resolver,
 starter action, and generation switch. The clarity gained by one contract

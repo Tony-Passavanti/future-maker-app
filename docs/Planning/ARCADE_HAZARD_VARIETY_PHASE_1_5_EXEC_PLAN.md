@@ -47,7 +47,8 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       dodge/collect manual result after the invalid-wrapper and unsafe-output
       repair fixes passed live testing.
 - [x] (2026-07-25) Entry gate B: Tony explicitly accepted this finalized Phase
-      1.5 ExecPlan and authorized autonomous implementation through H7.
+      1.5 ExecPlan and authorized autonomous implementation through its final
+      integration slice.
 - [x] (2026-07-25) Completeness review finalized the 750 ms hit-protection and
       projected-reaction guarantees, motion/tuning bounds, pool identity,
       semantic deduplication, unique asset selection, atomic persistence, and
@@ -60,15 +61,25 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [ ] H4: Add five difficulty levels and independent hazard tuning operations.
 - [ ] H5: Extend semantic creation and asset resolution to multiple hazard
       types.
-- [ ] H6: Add bounded Chatty hazard-composition and tuning commands.
-- [ ] H7: Integrate, balance, document, review, and publish the Phase 1.5 manual
+- [x] (2026-07-25) Documentation PR #261 review required an interim H3
+      concurrency rule, port-aware Playwright configuration, per-slice working
+      feature updates, and focused Chatty slices. The plan now runs H1-H13 with
+      unchanged product scope.
+- [ ] H6: Map Chatty general difficulty commands.
+- [ ] H7: Map Chatty simultaneous-density commands.
+- [ ] H8: Map Chatty spawn-frequency commands.
+- [ ] H9: Map Chatty global and named-type speed commands.
+- [ ] H10: Map Chatty global and named-type motion commands.
+- [ ] H11: Map Chatty same-type abundance commands.
+- [ ] H12: Add distinct hazard types through Chatty atomically.
+- [ ] H13: Integrate, balance, document, review, and publish the Phase 1.5 manual
       test runbook.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
       the only authority that unlocks Phase 2 S6.
 
 ## Parallelization Plan
 
-Run H1 through H7 serially. Although some tests live in different files, the
+Run H1 through H13 serially. Although some tests live in different files, the
 slices share `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
 `lib/game-engine/runtime.ts`, `lib/starter-prompts/`, and Chatty's operation
 contracts. Parallel edits would create competing authorities for motion,
@@ -87,24 +98,25 @@ approval.
   Branch: `feat/arcade-hazard-motion`. Owns the motion and warning portions of
   `lib/game-engine/types.ts`, `document.ts`, `runtime.ts`, `render.ts`, and
   their colocated tests. Avoids semantic intent, asset resolution, Chatty,
-  starter generation, package files, database files, and product docs. Locks
-  the game-document and runtime contracts. No dev server is required. Run the
-  focused document/runtime/render tests plus the full test, lint, and typecheck
-  gates. Defer `docs/product/working-features.md` to H7.
+  starter generation, package files, database files, and product docs other
+  than the required working-features entry. Locks the game-document and runtime
+  contracts. No dev server is required. Run the focused
+  document/runtime/render tests plus the full test, lint, and typecheck gates.
+  Update `docs/product/working-features.md` for the post-merge behavior.
 - H2, contact protection. Status: serial. Depends on H1. Branch:
   `feat/arcade-hazard-hit-protection`. Owns spawned avoid-contact runtime state,
   collision application, retry/terminal reset behavior, and focused runtime
   tests. Avoids scheduler, pool, semantic, Chatty, asset, package, database, and
-  product-document changes. Locks arcade contact semantics. No dev server is
-  required. Run focused runtime tests plus the full gates. Defer working
-  features to H7.
+  unrelated product-document changes. Locks arcade contact semantics. No dev
+  server is required. Run focused runtime tests plus the full gates and update
+  working features for the post-merge behavior.
 - H3, multi-type pools and speed variation. Status: serial. Depends on H2.
   Branch: `feat/arcade-hazard-pools`. Owns the hazard-group and scheduler
   portions of the same game-engine files plus starter document construction in
   `lib/starter-prompts/starterGeneration.ts` and focused tests. Avoids semantic
   provider and Chatty files. Locks runtime scheduling and starter generation.
   No dev server is required. Run focused runtime/generation tests and the full
-  gates. Defer working features to H7.
+  gates, then update working features for the post-merge behavior.
 - H4, five-level difficulty and independent tuning. Status: serial. Depends on
   H3. Branch: `feat/arcade-five-level-difficulty`. Owns difficulty and document
   operation types in `lib/game-engine/types.ts`, `document.ts`,
@@ -113,7 +125,8 @@ approval.
   compile-time exhaustiveness; H6 owns natural-language mapping. Avoids
   semantic interpretation and asset resolution. Locks the operation union and
   difficulty contract. No dev server is required. Run focused operation and
-  document tests plus the full gates. Defer working features to H7.
+  document tests plus the full gates, then update working features for the
+  post-merge behavior.
 - H5, semantic multi-hazard creation. Status: serial. Depends on H4. Branch:
   `feat/semantic-multi-hazard-creation`. Owns
   `lib/starter-prompts/semanticIntent*`, `semanticInterpreter*`, semantic asset
@@ -122,27 +135,53 @@ approval.
   `app/(app)/my-games/actions.ts`, and focused tests. Avoids Chatty edit
   mapping. Locks safety, consent, semantic contracts, asset resolution, and the
   starter action. No dev server is required for focused work. Run the semantic
-  contract/interpreter/resolver/action tests and all full gates. Defer working
-  features to H7.
-- H6, Chatty hazard customization. Status: serial. Depends on H5. Branch:
-  `feat/chatty-hazard-customization`. Owns Chatty's bounded provider schema,
-  deterministic fake mapping, domain-operation conversion, safety/logging
-  metadata, Chatty panel affordances where needed, and focused component/action
-  tests. Avoids changing motion mathematics or semantic starter contracts.
-  Locks Chatty provider and game-document operations. Use port 3013 for its
-  Playwright journey. Run focused Chatty and operation tests, the relevant
-  Playwright spec, and all full gates. Defer working features to H7.
-- H7, integration and manual gate. Status: serial. Depends on H6. Branch:
+  contract/interpreter/resolver/action tests and all full gates, then update
+  working features for the post-merge behavior.
+- H6, Chatty difficulty. Status: serial. Depends on H5. Branch:
+  `feat/chatty-hazard-difficulty`. Owns only exact/relative difficulty provider
+  mapping, fake mapping, conversion, logging metadata, focused tests, the
+  corresponding Playwright journey, and the one-time port-aware Playwright
+  configuration described below. Locks Chatty's provider schema while active.
+  Update working features.
+- H7, Chatty density. Status: serial. Depends on H6. Branch:
+  `feat/chatty-hazard-density`. Owns only simultaneous-concurrency language,
+  fake/provider mapping, conversion, boundary replies, logging metadata,
+  focused tests, and its Playwright journey. Update working features.
+- H8, Chatty frequency. Status: serial. Depends on H7. Branch:
+  `feat/chatty-hazard-frequency`. Owns only spawn-frequency language,
+  fake/provider mapping, conversion, boundary replies, logging metadata,
+  focused tests, and its Playwright journey. Update working features.
+- H9, Chatty speed. Status: serial. Depends on H8. Branch:
+  `feat/chatty-hazard-speed`. Owns global and unambiguous named-type speed
+  language, fake/provider mapping, conversion, boundary replies, logging
+  metadata, focused tests, and its Playwright journey. Update working features.
+- H10, Chatty motion. Status: serial. Depends on H9. Branch:
+  `feat/chatty-hazard-motion`. Owns global variety and unambiguous named-type
+  profile language, fake/provider mapping, conversion, boundary replies,
+  logging metadata, focused tests, and its Playwright journey. Update working
+  features.
+- H11, Chatty same-type abundance. Status: serial. Depends on H10. Branch:
+  `feat/chatty-hazard-abundance`. Owns only named existing-type weight changes
+  and the documented conditional concurrency step, plus fake/provider mapping,
+  replies, logging metadata, focused tests, and its Playwright journey. Update
+  working features.
+- H12, Chatty distinct-type addition. Status: serial. Depends on H11. Branch:
+  `feat/chatty-hazard-type-addition`. Owns the external semantic resolver call,
+  consent recheck, manifest/pool/document transaction, fourth-type guidance,
+  safety and logging metadata, focused action/component tests, and its
+  Playwright journey. Update working features. It must not alter motion math or
+  semantic starter contracts.
+- H13, integration and manual gate. Status: serial. Depends on H12. Branch:
   `feat/arcade-hazard-variety-integration`. Owns combined E2E fixtures,
   balancing corrections proven by tests, both AI-first ExecPlans,
   `docs/Planning/README.md`, the new manual runbook, and
-  `docs/product/working-features.md`. It may change shared implementation files
-  only for integration defects reproduced by a failing test. Locks all shared
-  initiative files. Use port 3013. Run the full tests, lint, typecheck, all New
-  Game and Pixi Chatty Playwright coverage, and a production build if required
-  by the repository workflow.
+  final reconciliation of `docs/product/working-features.md`. It may change
+  shared implementation files only for integration defects reproduced by a
+  failing test. Locks all shared initiative files. Use port 3013. Run the full
+  tests, lint, typecheck, all New Game and Pixi Chatty Playwright coverage, and
+  a production build if required by the repository workflow.
 
-After H7 merges, fetch `origin/main`. Incorporate it into the integration
+After H13 merges, fetch `origin/main`. Incorporate it into the integration
 branch using the repository's safe non-destructive workflow: rebase only when
 the published branch can be updated without rewriting history; otherwise merge
 `origin/main`. Never force-push. Update PR #255, complete required checks and
@@ -176,6 +215,23 @@ while synchronized warnings are active` proves two avoid spawners currently
   only one pooled entity exists.
   Evidence: `ARCADE_DIFFICULTY_PRESETS` in
   `lib/game-engine/operations.ts` and the one-entity starter construction.
+- Observation: PR #261 review found that H3 originally referred to a difficulty
+  concurrency baseline that H4 had not introduced yet.
+  Evidence: the current three-level difficulty contract has only speed and
+  spawn-rate multipliers. H3 now owns an interim easy 1, normal 2, hard 3
+  mapping that H4 replaces with the accepted five-level mapping.
+- Observation: `playwright.config.ts` hard-codes port 3000, so merely naming
+  port 3013 in this plan does not isolate a worktree browser run.
+  Evidence: PR #261 review traced both `baseURL` and `webServer.url` to 3000.
+  H6 now owns a tested environment-driven port configuration.
+- Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
+  and type addition have independent failure and safety paths.
+  Evidence: PR #261 review found that the former combined H6 could not satisfy
+  the repository's one-behavior slice rule. They are now H6-H12.
+- Observation: The plan is serialized, so its user-visible slices cannot use
+  the parallel-plan exception to defer working-features documentation.
+  Evidence: PR #261 review applied the `AGENTS.md` last-step rule. Every slice
+  now owns its post-merge working-features update.
 
 ## Decision Log
 
@@ -225,6 +281,11 @@ while synchronized warnings are active` proves two avoid spawners currently
   Rationale: Hazard configuration belongs in the existing validated game
   document, and deterministic scheduling can use repository-native utilities.
   Date/Author: 2026-07-25, Codex.
+- Decision: Split Chatty customization into seven serial behavior slices and
+  move final integration to H13.
+  Rationale: Each command family needs its own genuine red, minimal green,
+  review boundary, working-features update, and recoverable PR.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
 - Decision: One avoid-object contact starts 750 ms of player hit protection.
   Only the colliding hazard deactivates; other hazards continue moving, and
   contacts during the protection window cannot remove another life.
@@ -249,7 +310,7 @@ while synchronized warnings are active` proves two avoid spawners currently
 
 ## Outcomes & Retrospective
 
-Not started. At H7, compare the shipped behavior with the purpose above. Record
+Not started. At H13, compare the shipped behavior with the purpose above. Record
 which prompt variations passed, the measured fairness limits, any profile or
 difficulty values changed during balancing, remaining unsupported motion, and
 the final PR/manual-gate state.
@@ -381,9 +442,10 @@ The lightweight legacy adapter uses pool capacity 1, variation 0, and
 `straight-only` so an existing one-hazard document keeps its played behavior.
 
 Move the authoritative avoid-object concurrency limit out of contradictory
-per-spawner values. Effective concurrency is the explicit tuning value when
-present, otherwise the current difficulty baseline, and is always capped by
-the configured pool capacity. During normalization,
+per-spawner values. Before H4 exists, H3 maps the current three presets to an
+interim server-owned concurrency baseline of easy 1, normal 2, and hard 3,
+always capped by pool capacity. H4 replaces this closed interim mapping with
+the accepted five-level baseline and optional explicit tuning. During normalization,
 adapt a legacy single-spawner document to the new one-type/one-instance
 representation and reject inconsistent legacy multi-spawner limits. Do not mutate stored
 documents outside the existing normalize-on-load behavior. The scheduler must
@@ -394,8 +456,9 @@ that scheduling opportunity without queueing it; never release missed spawns
 later as a burst.
 
 On every activation, calculate effective speed from the type's base speed,
-seeded per-spawn variation, the current difficulty baseline, and explicit
-speed tuning. Store the result in runtime state for that activation. Two
+seeded per-spawn variation, and the existing difficulty speed multiplier. H4
+adds explicit speed tuning after this behavior is reviewed. Store the result in
+runtime state for that activation. Two
 instances of the same type may therefore move at different speeds, and types
 may have different base speeds. The speed remains stable until that instance
 collides or exits; its next activation may receive another deterministic value.
@@ -415,7 +478,7 @@ exit, skipped-spawn behavior, game retry, and lightweight legacy normalization.
 ### H4: Five levels and independent tuning axes
 
 Expand difficulty to `very-easy`, `easy`, `normal`, `hard`, and `very-hard`.
-Use these initial baselines, subject only to H7 play-test corrections recorded
+Use these initial baselines, subject only to H13 play-test corrections recorded
 in the Decision Log: speed multipliers 0.75, 0.9, 1.0, 1.2, and 1.4; spawn-rate
 multipliers 0.7, 0.85, 1.0, 1.2, and 1.4; and default concurrency 1, 1, 2, 3,
 and 5. Normal remains the starter default.
@@ -514,50 +577,118 @@ motion phrases, a forbidden fourth type, unsafe content, and model-invented
 mechanics. Add action/generation tests proving the signed preview and confirmed
 document retain all validated types without exposing catalog IDs.
 
-### H6: Chatty hazard customization
+### H6: Chatty general difficulty
 
-Extend Chatty's closed provider schema and deterministic fake mapper to
-distinguish general difficulty from explicit hazard controls. Map "make it
-harder" and "make it easier" to one-level changes unless the child names an
-exact level. Map "add more hazards" to one higher simultaneous concurrency.
-Map "spawn more hazards" and "spawn hazards more often" to frequency only. Map
-"make hazards faster" to global speed only. Map a named request such as "make
-the icicles slower" or
-"make the snowballs zigzag" to the existing validated type. Map "make movement
-less predictable" to a higher bounded profile variety, not randomness. Map
-"add more snowballs" to a bounded increase in that existing type's spawn weight
-and, only when needed to make another instance visible, one concurrency step;
-it does not add a new type.
-
-Add a closed operation for adding a distinct hazard type from one to three
-short safe descriptive terms. The model supplies no IDs or URLs. Server code
-uses the shared semantic asset resolver, verifies consent where external
-embedding is required, applies the same confidence and manifest-safe copying
-boundaries as starter creation, and then rebalances the static pool. A request
-for a fourth type receives server-owned bounded guidance and no document
-change. Hazard-type removal is out of scope for Phase 1.5.
-
-Support exact type-directed phrases and safe pronoun-free follow-ups when the
-current document makes the target unambiguous. Ambiguous "make that one faster"
-must ask for the type rather than guessing. Child-facing replies may name the
-visible hazard and result but must not mention catalogs, packs, IDs, runtime
-seeds, or policy internals.
-At the minimum or maximum of difficulty, concurrency, frequency, speed, weight,
-or movement variety, return a safe explanatory no-op rather than claiming a
-change. For a new type, resolve assets, prepare the rebalanced pool and manifest,
-validate the whole resulting document, and persist it as one operation. Any
-provider, consent, confidence, copying, validation, or save failure leaves the
-saved game unchanged.
+Extend Chatty's closed provider schema and deterministic fake mapper only for
+general difficulty. Map "make it harder" and "make it easier" to one-level
+changes and exact supported labels to exact difficulty operations. At either
+endpoint, return server-owned no-op guidance rather than claiming a change.
+Preserve every explicit concurrency, frequency, speed, motion, and type-weight
+override.
 
 The first failing test is `lib/game-engine/domainOperations.test.ts` named
-`maps density frequency speed motion and type additions to independent hazard
-operations`. It fails because current Chatty supports only three-level general
-difficulty and spawn rate. Add provider contract tests, operation tests,
-component regressions, safety/consent tests, logging tests, and a Playwright
-journey that performs at least four independent commands without one erasing
-the others.
+`maps relative Chatty difficulty without erasing explicit hazard tuning`. It
+fails because Chatty currently accepts only the old three exact presets. Add
+focused provider, fake-mapper, conversion, reply, logging, component regression,
+and Playwright coverage for this behavior only.
 
-### H7: Integration, balancing, and manual gate
+H6 also owns the one-time Playwright isolation change. Parameterize
+`playwright.config.ts` from a bounded `PLAYWRIGHT_PORT` environment variable,
+defaulting to the existing port 3000. Derive both `baseURL`, `webServer.url`, and
+the dev-server command from the same validated value. Run H6-H13 browser tests
+with `PLAYWRIGHT_PORT=3013`; do not hard-code 3013 as the repository default.
+
+### H7: Chatty simultaneous density
+
+Map "add more hazards" to one higher explicit simultaneous-concurrency value
+without changing difficulty, frequency, speed, movement, type count, or type
+weights. At five, return server-owned maximum guidance with no document change.
+Do not treat "spawn more hazards" as density language.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps add more hazards to concurrency only`. It fails because Chatty has no
+hazard-concurrency domain request. Add focused provider, fake-mapper,
+conversion, boundary-reply, logging, component regression, and Playwright
+coverage for this behavior only.
+
+### H8: Chatty spawn frequency
+
+Map "spawn more hazards" and "spawn hazards more often" to a bounded frequency
+increment without changing concurrency, difficulty, speed, movement, type
+count, or weights. Map the corresponding less-often/slower-spawn language to a
+decrement. At either bound, return an explanatory no-op.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps spawn more hazards to frequency only`. It fails because the existing
+spawn-rate operation is not distinguished from the new hazard-density intent.
+Add focused provider, fake-mapper, conversion, boundary-reply, logging,
+component regression, and Playwright coverage for this behavior only.
+
+### H9: Chatty global and named-type speed
+
+Map "make hazards faster" or slower to the global explicit speed axis. Map an
+unambiguous named request such as "make the icicles slower" to only that
+validated existing type. Ambiguous pronouns or unknown names ask for a type
+rather than guessing. Bounds return an explanatory no-op.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps a named hazard speed request to only that type`. It fails because Chatty
+has no validated hazard-type lookup or per-type speed request. Add focused
+global and named provider/fake mapping, lookup, conversion, reply, logging,
+component regression, and Playwright coverage as one speed behavior.
+
+### H10: Chatty global and named-type motion
+
+Map "make movement less predictable" to one higher closed global movement
+variety, never unseeded randomness. Map an unambiguous named request such as
+"make the snowballs zigzag" to that type's validated weave profile subset.
+Unknown or ambiguous targets ask for clarification, and bounds return an
+explanatory no-op.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps a named hazard motion request to only that type`. It fails because Chatty
+has no closed movement-variety or named-profile request. Add focused global and
+named provider/fake mapping, lookup, conversion, reply, logging, component
+regression, and Playwright coverage as one motion behavior.
+
+### H11: Chatty same-type abundance
+
+Map "add more snowballs" to a bounded increase in the named existing type's
+spawn weight. Only when current concurrency prevents a second instance from
+becoming visible may the same operation add one concurrency step. It never
+creates a new type, changes frequency, or changes general difficulty. Unknown
+or ambiguous names ask for clarification; maximum weight/concurrency returns
+an explanatory no-op.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps add more of a named hazard to its weight without adding a type`. It fails
+because Chatty has no existing-type abundance request. Add focused provider,
+fake-mapper, lookup, conversion, boundary-reply, logging, component regression,
+and Playwright coverage for this behavior only.
+
+### H12: Chatty distinct-type addition
+
+Add a closed operation for adding one distinct hazard type from one to three
+short safe descriptive terms. The model supplies no IDs or URLs. Server code
+uses the shared semantic asset resolver, rechecks consent where external
+embedding is required, applies the starter confidence and manifest-copying
+boundaries, assigns server-owned identity, and rebalances the static pool. A
+fourth type receives server-owned guidance and no document change. Hazard-type
+removal stays out of scope.
+
+Resolve assets, prepare the rebalanced pool and manifest, validate the complete
+document, and persist it atomically. Any provider, consent, confidence, copying,
+validation, or save failure leaves the saved game unchanged. Child-facing
+replies may name the visible result but never catalogs, packs, IDs, seeds, or
+policy internals.
+
+The first failing test is `app/(app)/games/[id]/actions.unit.test.ts` named
+`adds one resolved hazard type atomically to an eligible arcade game`. It fails
+because Chatty cannot resolve or transact a new hazard type. Add focused
+provider, resolver, consent, safety, atomicity, logging, component, and
+Playwright tests for this behavior only.
+
+### H13: Integration, balancing, and manual gate
 
 Build deterministic E2E fixtures for a catch/avoid game and a dodge/collect
 game with three types and five pooled instances. Exercise top, left, and right
@@ -585,7 +716,7 @@ setup, at least twelve creation/customization prompts, expected document and
 visual outcomes, five-level comparisons, and the exact screenshots/diagnostics
 Tony should provide for a mismatch.
 
-After local and GitHub review, squash-merge H7 into the integration branch,
+After local and GitHub review, squash-merge H13 into the integration branch,
 safely synchronize latest `main`, run complete integration verification,
 update draft PR #255, and complete its latest-head reviewer cycle. Leave the PR
 open and unmerged. Stop before Phase 2 and wait for Tony's explicit manual
@@ -611,21 +742,24 @@ After the focused red/green/refactor loop, run from that slice's worktree:
     npm run lint
     npx tsc --noEmit
 
-H6 and H7 also run the relevant browser journeys with the repository's normal
-Playwright setup and port 3013. Before each non-documentation commit, invoke the
-local `code-reviewer`, triage every finding, and rerun affected tests. Push the
-slice, open its PR to `feat/ai-first-semantic-starters`, poll checks and every
-review thread/reaction, fix actionable findings, and restart the reviewer
-window after every follow-up push. Squash-merge only after the required review
-signal. Update this plan with branch, commit, PR, test output, decisions, and
-recovery information before starting the next slice.
+H6-H13 also run their relevant browser journeys with
+`PLAYWRIGHT_PORT=3013 npm run test:e2e -- <spec and filters>` after H6 makes the
+configuration port-aware. On PowerShell set `PLAYWRIGHT_PORT=3013` for the
+process environment before invoking the same npm command. Before each
+non-documentation commit, invoke the local `code-reviewer`, triage every
+finding, and rerun affected tests. Push the slice, open its PR to
+`feat/ai-first-semantic-starters`, poll checks and every review thread/reaction,
+fix actionable findings, and restart the reviewer window after every follow-up
+push. Squash-merge only after the required review signal. Update this plan with
+branch, commit, PR, test output, decisions, and recovery information before
+starting the next slice.
 
 ## Validation and Acceptance
 
 Automated acceptance requires all focused tests and the full repository test,
-lint, and typecheck gates to pass after every slice. H6 requires a Chatty browser
-journey. H7 requires all New Game and Pixi Chatty browser coverage and the
-complete five-level balancing matrix.
+lint, and typecheck gates to pass after every slice. H6-H12 each require their
+focused Chatty browser journey on port 3013. H13 requires all New Game and Pixi
+Chatty browser coverage and the complete five-level balancing matrix.
 
 The human-visible acceptance scenarios are:
 
@@ -656,7 +790,7 @@ The human-visible acceptance scenarios are:
 - A side-entry path that cannot provide 750 ms of projected visible travel to
   the player's current bounds is replaced or deferred, never spawned anyway.
 
-Phase 1.5 is complete only when H1-H7 are reviewed and merged into
+Phase 1.5 is complete only when H1-H13 are reviewed and merged into
 `feat/ai-first-semantic-starters`, the branch contains latest `main`, all gates
 pass, PR #255 is reviewed at its latest head and remains open/unmerged, the
 manual runbook is checked in, and Tony explicitly accepts the observed result.
@@ -774,5 +908,10 @@ implementation remained pending the separate ExecPlan acceptance gate at this
 checkpoint.
 
 Revision note (2026-07-25): Tony accepted the finalized Phase 1.5 ExecPlan and
-authorized autonomous H1-H7 implementation. The final H7 manual gate remains a
-hard stop before Phase 2 S6.
+authorized autonomous implementation through its final integration slice. The
+final H13 manual gate remains a hard stop before Phase 2 S6.
+
+Revision note (2026-07-25): PR #261 review defined H3's interim concurrency,
+made Playwright port-aware, assigned working-features updates to every serial
+user-visible slice, and split Chatty customization into H6-H12. Final
+integration is now H13; product scope and Tony's authorization are unchanged.
