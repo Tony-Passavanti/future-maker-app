@@ -240,6 +240,33 @@ describe("resolveSemanticAssetSet", () => {
     expect(result.slots.collectible.selected?.id).toBe("berry");
   });
 
+  it("normalizes a ves plural to its singular f form", () => {
+    const leaf = entry("leaf", "jungle", "background", ["leaf"]);
+    const result = resolve({
+      catalog: [leaf],
+      intentOverride: { environment: description("leaves") },
+      vectors: new Map([[leaf.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.environment.selected?.id).toBe("leaf");
+  });
+
+  it("does not invent an irregular singular for every ves ending", () => {
+    const cafe = entry("cafe", "city", "background", ["cafe"]);
+    const result = resolve({
+      catalog: [cafe],
+      intentOverride: { environment: description("caves") },
+      vectors: new Map([[cafe.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.environment).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
   it("preserves terminal e when comparing an inflected word", () => {
     const house = entry("house", "village", "background", ["house"]);
     const result = resolve({

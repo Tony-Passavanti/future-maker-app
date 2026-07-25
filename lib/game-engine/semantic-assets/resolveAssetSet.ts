@@ -81,6 +81,9 @@ const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
 const PACK_COHERENCE_BONUS = 0.02;
 const WEAK_MORPHOLOGY_WEIGHT = 0.58;
 const NON_PLURAL_S_TOKENS = new Set(["news"]);
+const IRREGULAR_NOUN_FORMS = new Map<string, readonly string[]>([
+  ["leaves", ["leaf"]],
+]);
 const NEGATION_TOKENS = new Set(["never", "no", "not", "without"]);
 const CONNECTIVE_TOKENS = new Set([
   "a",
@@ -653,6 +656,7 @@ function morphologicalForms(value: string): Set<string> {
 function catalogNounForms(value: string): Set<string> {
   const forms = new Set([value]);
   if (NON_PLURAL_S_TOKENS.has(value)) return forms;
+  for (const form of IRREGULAR_NOUN_FORMS.get(value) ?? []) forms.add(form);
   if (value.length > 3 && value.endsWith("ies")) {
     forms.add(`${value.slice(0, -3)}y`);
   }
