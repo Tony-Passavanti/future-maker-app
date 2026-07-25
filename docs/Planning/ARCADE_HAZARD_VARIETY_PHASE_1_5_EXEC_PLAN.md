@@ -90,6 +90,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review assigned runtime consumption to
       H4B-H4E and split H5 into non-routed semantic planning H5A plus tuned,
       age-safe activation and confirmation H5B.
+- [x] (2026-07-25) Latest-head PR #261 review required an explicit catch/avoid
+      discriminant and positive-object slot, plus real local-Supabase H5B tests
+      for consent loss and atomic persistence failure.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H1 must not start before this external
@@ -392,6 +395,18 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: PR #261 latest-head review assigned scheduler/motion consumption to
   H4B-H4E and split the former H5 into non-routed H5A planning plus H5B tuned,
   age-safe activation and confirmation.
+- Observation: The current semantic union and action route only
+  `dodge_collect`, so catch/avoid cannot be inferred safely from an existing
+  template or positive asset.
+  Evidence: PR #261 latest-head review traced the hard-coded family,
+  `collectible` slot, preview objective, and template selection. H5A now defines
+  a strict `catch_avoid`/`catchObject` alternative and H5B preserves it through
+  signed confirmation.
+- Observation: Browser success cannot prove confirmation-time consent loss or
+  database atomicity.
+  Evidence: PR #261 latest-head review classified H5B's consent boundary as
+  Zone 4 and persistence as Zone 2; both now require authenticated real-local-
+  Supabase failure tests.
 
 ## Decision Log
 
@@ -475,6 +490,13 @@ while synchronized warnings are active` proves two avoid spawners currently
   success, while routing H5A before tuning and age policy are complete would
   expose an unsafe partial feature. The split gives each contract a genuine red
   and keeps the integration branch safe at every merge point.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: Semantic arcade intent uses explicit `dodge_collect` with
+  `collectible` or `catch_avoid` with `catchObject`, and H5B verifies consent
+  and atomic persistence against real local Supabase.
+  Rationale: A discriminated positive slot prevents cross-family coercion, and
+  real auth/consent/database tests are required to prove no project is created
+  after permission loss or a partial write failure.
   Date/Author: 2026-07-25, Codex after PR #261 review.
 - Decision: One avoid-object contact starts 750 ms of player hit protection.
   Only the colliding hazard deactivates; other hazards continue moving, and
@@ -860,6 +882,16 @@ paths. H5A returns an internal server-owned resolved plan only; it does not
 route a user request, sign a preview, copy assets, persist a project, or expose
 UI. H5B owns that activation boundary.
 
+Replace the single supported intent with a strict discriminated union. Shared
+slots are theme, environment, player, and hazards. `family: "dodge_collect"`
+requires exactly one `collectible` positive-object slot and forbids
+`catchObject`; `family: "catch_avoid"` requires exactly one `catchObject` slot
+and forbids `collectible`. Both positive-object slots use the existing bounded
+`SemanticDescription` shape. Unknown, missing, cross-family, or simultaneous
+positive slots fail validation. Keep catch/avoid and dodge/collect as the only
+eligible families; classification may not infer one from the chosen asset or
+template after semantic validation.
+
 Extend strict unknown-field, length, count, URL/ID/document, and output-safety
 validation to every hazard entry. Require a bounded integer
 `requestedHazardCount` in provider output. A supported response is valid only
@@ -883,7 +915,9 @@ no resolved plan. The verifier cannot add or rewrite intent; a complete result
 only authorizes the already validated intent to continue.
 
 Batch every validated hazard asset query with the existing environment,
-player, and collectible/catch-object queries. Resolve each hazard through hard
+player, and discriminated collectible or catch-object query. Map `collectible`
+only to the dodge/collect positive role and `catchObject` only to the
+catch/avoid positive role. Resolve each hazard through hard
 role, provenance, usage, animation, and style filters before semantic ranking.
 Prefer a coherent pack across the complete set, but never use one asset for a
 semantically unrelated type solely for pack coherence. Distinct validated
@@ -903,18 +937,22 @@ not add this planner to the action routing switch or signed-token contract in
 H5A.
 
 The first failing test is
-`lib/starter-prompts/semanticInterpreter.test.ts` named `extracts three bounded
-hazard descriptions`. It fails because the intent has one `hazard` object. Add
+`lib/starter-prompts/semanticIntent.test.ts` named `validates bounded
+multi-hazard plans for dodge collect and catch avoid`. It fails because the
+intent supports only `family: "dodge_collect"` with one `hazard` object. Add
 corpus cases for one type/many instances, multiple types, repeated wording,
 reversed clauses, misspellings, a forbidden fourth type, unsafe content, and
-model-invented mechanics. Include a four-item prompt whose malformed provider
+model-invented mechanics across both families. Add exact tests for each
+discriminant, positive slot, forbidden cross-family slot, and missing slot.
+Include a four-item prompt whose malformed provider
 response reports `requestedHazardCount: 4` but returns a supported three-entry
 array; validation must fail closed with no resolved plan. Also test a
 self-consistent but truncated result reporting count three and returning three
 hazards for a four-hazard prompt; the independent completeness pass must return
 `too_many_hazard_types` and prevent a resolved plan. Add resolver tests proving
 all validated types receive distinct safe assets and no catalog ID or internal
-plan reaches action output. Do not add action, generation, signed-token,
+plan reaches action output. Prove collectible and catch-object queries retain
+their correct server-owned roles. Do not add action, generation, signed-token,
 persistence, tuning, or Playwright behavior in H5A.
 
 ### H5B: Tuned age-safe multi-hazard starter activation
@@ -956,14 +994,20 @@ validated requested tuning within the normal bounds.
 Activate H5A planning in the existing semantic starter action only after this
 slice's tuning and age-fit contracts validate. Generate multi-hazard
 dodge/collect and catch/avoid documents through the reviewed H3A-H4E runtime
-contracts. Carry the validated hazard array, tuning, and server-owned plan
+contracts. Route only from the validated family discriminant: dodge/collect
+selects its existing template/builder and collectible preview role;
+catch/avoid selects its existing template/builder and catch-object preview
+role. Preview objectives, labels, signed data, and confirmation must retain the
+same discriminant and positive slot. Reject a token whose family, template, or
+positive slot disagrees instead of coercing it to dodge/collect. Carry the
+validated hazard array, tuning, and server-owned plan
 through the signed token, confirmation-time consent recheck, asset copying, and
 final document validation. Prepare the complete manifest and document in
 memory, validate them, and persist only after every required hazard succeeds so
 neither preview nor confirmation can leave partial assets or a partial project.
 Phase 2 S6 consumes this accepted contract rather than reimplementing it.
 
-Classify H5B as Zone 3. The first failing test is
+Classify the user-visible journey as Zone 3. The first failing test is
 `tests/e2e/new-game.spec.ts` named `creates a tuned multi-hazard starter while
 preserving authoritative age fit`. It fails because H5A is not routed or signed
 and its plan carries no tuning. Add focused schema, interpreter, generation,
@@ -975,8 +1019,23 @@ concurrency 1, and `straight-only` movement with no explicit speed/frequency
 tuning overrides. Add the
 prompt-to-preview-to-confirm Playwright golden path here: enter a safe tuned
 multi-hazard prompt, observe every requested hazard label in preview, confirm,
-and open a saved game with distinct types and bounded tuning. H5B must not merge
-if that complete browser journey fails.
+and open a saved game with distinct types and bounded tuning. Use catch/avoid as
+the anchor path and add a dodge/collect routing regression; assert each preview
+uses its correct positive-object language and confirmed builder.
+
+Also classify confirmation-time consent and persistence as Zones 4 and 2.
+Before production code, add real-local-Supabase tests in
+`app/(app)/my-games/actions.test.ts` named `creates no project when semantic
+confirmation loses consent` and `persists no partial semantic project when
+asset or project persistence fails`. Create authenticated parent/child,
+pseudonym, consent, and project state through the real test database; revoke
+the required scope between preview and confirmation for the first case. For
+each asset-copy, manifest, document, and project-write failure point, query the
+database afterward and prove there is no project, partial manifest, orphaned
+asset reference, or success event. Mock only external provider/resolver I/O
+needed to select the deterministic plan or failure point; do not mock Supabase,
+auth, active-child lookup, consent records, or persistence. H5B must not merge
+if either integration test or the complete browser journey fails.
 
 ### H6: Playwright port isolation
 
@@ -1229,10 +1288,11 @@ starting the next slice.
 
 Automated acceptance requires all focused tests and the full repository test,
 lint, and typecheck gates to pass after every slice. H5B requires its semantic
-starter golden path with the current default Playwright configuration. H7-H13
-each require their focused Chatty browser journey on port 3013. H14 requires
-all New Game and Pixi Chatty browser coverage and the complete five-level
-balancing matrix.
+starter golden path with the current default Playwright configuration plus its
+real-local-Supabase consent-loss and atomic-persistence tests. H7-H13 each
+require their focused Chatty browser journey on port 3013. H14 requires all New
+Game and Pixi Chatty browser coverage and the complete five-level balancing
+matrix.
 
 The human-visible acceptance scenarios are:
 
@@ -1358,13 +1418,27 @@ and trust boundaries must remain equivalent to these shapes:
       movementVariety?: "straight-only" | "mixed" | "varied";
     };
 
+    type SemanticHazardFamilySlots =
+      | {
+          family: "dodge_collect";
+          collectible: SemanticDescription;
+          catchObject?: never;
+        }
+      | {
+          family: "catch_avoid";
+          catchObject: SemanticDescription;
+          collectible?: never;
+        };
+
+    type SupportedSemanticHazardPlan = SemanticHazardFamilySlots & {
+      disposition: "supported";
+      requestedHazardCount: 1 | 2 | 3;
+      hazards: SemanticHazardRequest[];
+    };
+
     // H5A internal planning contract; it is not routed or signed.
     type SemanticHazardPlanProviderResult =
-      | {
-          disposition: "supported";
-          requestedHazardCount: 1 | 2 | 3;
-          hazards: SemanticHazardRequest[];
-        }
+      | SupportedSemanticHazardPlan
       | {
           disposition: "unsupported";
           reason: "too_many_hazard_types";
@@ -1373,12 +1447,12 @@ and trust boundaries must remain equivalent to these shapes:
 
     // H5B final routed provider contract.
     type SemanticHazardProviderResult =
-      | {
+      | (SemanticHazardFamilySlots & {
           disposition: "supported";
           requestedHazardCount: 1 | 2 | 3;
           hazards: TunedSemanticHazardRequest[];
           tuning?: SemanticStarterHazardTuning;
-        }
+        })
       | {
           disposition: "unsupported";
           reason: "too_many_hazard_types";
@@ -1464,3 +1538,9 @@ Revision note (2026-07-25): Latest-head PR #261 review assigned runtime
 consumption and focused runtime tests to H4B-H4E. It also split the former H5
 into internal, non-routed H5A semantic planning and H5B tuned, age-safe routing,
 preview, confirmation, persistence, and browser proof.
+
+Revision note (2026-07-25): Latest-head PR #261 review defined catch/avoid as an
+explicit semantic family with a required `catchObject` slot, distinct from
+dodge/collect's `collectible`. H5B now requires Zone 4 consent-loss and Zone 2
+atomic-persistence tests against real local Supabase in addition to its Zone 3
+Playwright journey.
