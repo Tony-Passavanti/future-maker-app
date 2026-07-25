@@ -667,16 +667,22 @@ density, and frequency into the initial document without permitting arbitrary
 numbers or operations.
 
 Age-fit is authoritative over requested tuning. For the existing 5–7 age band,
-apply the young profile after semantic interpretation: final difficulty
-`easy`, maximum concurrency 1, frequency multiplier 0.8, global speed
-multiplier 0.75, and movement `straight-only`. Ignore conflicting global or
-per-type faster/more-varied hints for that age band while retaining the safe
-semantic hazard identities and existing hitbox/player-speed adjustments. The
-preview may say the game was adjusted to fit the age band but must not expose
-policy internals. Older supported age bands may receive validated requested
-tuning within the normal bounds. Add a regression where a 5–7 prompt asks for
-very-hard difficulty, five concurrent snowballs, frequent spawns, and varied
-fast motion; the confirmed document must retain the young profile values.
+apply the young profile after semantic interpretation: write the existing
+arcade difficulty result `{ preset: "easy", speedMultiplier: 0.75,
+spawnRateMultiplier: 0.8 }`, maximum concurrency 1, and movement
+`straight-only`. The 0.75 value is the final age-policy speed in the arcade
+difficulty object; it is not an editable hazard-tuning multiplier, does not
+compose with the new easy baseline, and is not subject to H4's one-decimal
+hazard-tuning grid. Omit global and per-type speed/frequency tuning overrides
+for this age band and ignore conflicting faster/more-varied hints while
+retaining the safe semantic hazard identities and existing hitbox/player-speed
+adjustments. The preview may say the game was adjusted to fit the age band but
+must not expose policy internals. Older supported age bands may receive
+validated requested tuning within the normal bounds. Add a regression where a
+5–7 prompt asks for very-hard difficulty, five concurrent snowballs, frequent
+spawns, and varied fast motion; the confirmed document must retain exactly the
+young difficulty object, concurrency 1, and `straight-only` movement with no
+explicit speed/frequency tuning overrides.
 
 Extend strict unknown-field, length, count, URL/ID/document, and output-safety
 validation to every hazard entry. Require a bounded integer
