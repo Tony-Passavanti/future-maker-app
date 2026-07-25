@@ -294,6 +294,20 @@ describe("resolveSemanticAssetSet", () => {
     });
   });
 
+  it("collapses a doubled consonant in a past-tense request", () => {
+    const starPage = entry("star-page", "library", "collectible", [
+      "star page",
+    ]);
+    const result = resolve({
+      catalog: [starPage],
+      intentOverride: { collectible: description("starred page") },
+      vectors: new Map([[starPage.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.collectible.selected?.id).toBe("star-page");
+  });
+
   it("matches a singular request token to a plural controlled alias", () => {
     const lanes = entry("lanes", "garden", "background", [
       "garden lanes background",

@@ -643,7 +643,9 @@ function morphologicalForms(value: string): Set<string> {
   const forms = catalogNounForms(value);
   if (value.length > 4 && value.endsWith("ed")) {
     forms.add(value.slice(0, -1));
-    forms.add(value.slice(0, -2));
+    const base = value.slice(0, -2);
+    forms.add(base);
+    if (base.at(-1) === base.at(-2)) forms.add(base.slice(0, -1));
   }
   if (value.length > 4 && value.endsWith("ing")) {
     const base = value.slice(0, -3);

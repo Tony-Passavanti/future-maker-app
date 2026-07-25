@@ -428,6 +428,13 @@ S6-S9 and may not begin before that acceptance.
       noun map. Focused coverage passes 48 tests; full verification passes 80
       files / 920 tests with two workers, lint, and typecheck. Fresh local
       review returned no findings; follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found past-tense doubled
+      consonants were not collapsed, so actual catalog alias `star page` did not
+      match `starred page` without vector help. A failing regression applied the
+      existing bounded doubled-consonant rule to `-ed` stems. Focused coverage
+      passes 49 tests; full verification passes 80 files / 921 tests with two
+      workers, lint, and typecheck. Fresh local review returned no findings;
+      follow-up GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
