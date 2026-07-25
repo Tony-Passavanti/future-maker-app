@@ -65,6 +65,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       concurrency rule, port-aware Playwright configuration, per-slice working
       feature updates, and focused Chatty slices. The plan now runs H1-H13 with
       unchanged product scope.
+- [ ] Documentation checkpoint PR #261: follow-up commit `a6465d5` addresses
+      all four initial findings; all threads are answered and resolved. Await
+      latest-head GitHub review, then squash-merge before H1 branches.
 - [ ] H6: Map Chatty general difficulty commands.
 - [ ] H7: Map Chatty simultaneous-density commands.
 - [ ] H8: Map Chatty spawn-frequency commands.
@@ -122,7 +125,7 @@ approval.
   operation types in `lib/game-engine/types.ts`, `document.ts`,
   `operations.ts`, `domainOperations.ts`, and tests. It may update the bounded
   operation schemas in `lib/chatty/pixiAnthropic.ts` only enough to preserve
-  compile-time exhaustiveness; H6 owns natural-language mapping. Avoids
+  compile-time exhaustiveness; H6-H11 own their natural-language mappings. Avoids
   semantic interpretation and asset resolution. Locks the operation union and
   difficulty contract. No dev server is required. Run focused operation and
   document tests plus the full gates, then update working features for the
