@@ -107,6 +107,8 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       H5A owns multi-type generation while H5B owns tuning only.
 - [x] (2026-07-25) Latest-head PR #261 review moved the age-fit edit guard into
       prerequisite H4F and required `straight` in every hazard type profile set.
+- [x] (2026-07-25) Latest-head PR #261 review made the saved Pixi document
+      authoritative in H4F and moved its red to the actual Pixi server action.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -954,6 +956,17 @@ or motion requests are safe no-ops with child-facing adjustment guidance that
 does not expose policy internals. Missing or malformed required child profile
 data fails closed. Older supported bands retain normal bounded operations.
 
+Treat the client-supplied `GameDocument` as an edit proposal, never the
+authoritative pre-edit state. Load the current saved Pixi document for the
+authenticated project and active child, verify its version and ownership, apply
+the accepted operation to that server-owned document, then reapply and validate
+the complete young profile immediately before every save. For 5–7 this final
+check proves the exact young difficulty object, concurrency 1,
+`straight-only`, no named motion override, and no explicit global/named speed
+or frequency override even when the requested operation itself is allowed. A
+stale, tampered, missing, or mismatched client document cannot replace server
+state.
+
 Implement one exhaustive server-owned operation-policy boundary. H7-H13 add
 their new operations to that classification and retain focused 5–7 regressions.
 Type identity and multi-type spawn-weight changes may remain available because
@@ -962,12 +975,16 @@ one-type abundance request maps to blocked concurrency. Keep logs categorical
 and pseudonymized without age, birth date, profile content, or raw prompt text.
 
 Classify this authenticated guard as Zone 4. The first failing test is
-`lib/chatty/sendMessage.test.ts` named `preserves the young arcade profile for
-existing Chatty difficulty and spawn-rate edits`. It fails because the current
-path checks child ID and consent but not age. Use real local Supabase for parent,
-active-child, and age-band lookup; mock only provider mapping. Add missing-profile
-fail-closed, older-band pass-through, pseudonymized logging, component, and
-Playwright regressions before H4F merges.
+`app/(app)/games/[id]/actions.test.ts` named `rejects a tampered Pixi document
+and preserves the server-owned young arcade profile`. It fails because
+`sendPixiChattyMessage` applies an operation to the client-provided document
+without loading age or authoritative saved state. Use real local Supabase for
+project/document, parent, active-child, and age-band lookup; mock only Pixi
+provider mapping. Submit concurrency 5 and varied motion with an otherwise
+allowed type-weight edit, then prove the saved document retains the complete
+young profile. Add existing difficulty/spawn-rate rejection, version mismatch,
+missing-profile fail-closed, older-band pass-through, pseudonymized logging,
+component, and Playwright regressions before H4F merges.
 
 ### H5A: Default semantic multi-hazard creation
 
@@ -1637,3 +1654,8 @@ Revision note (2026-07-25): Latest-head PR #261 review added prerequisite H4F
 so existing and future Chatty edits cannot overwrite a young profile before
 H5A/H5B land. H3A now requires every type to configure `straight`, guaranteeing
 the `straight-only` policy always has a valid motion path.
+
+Revision note (2026-07-25): Latest-head PR #261 review hardened H4F against
+client-document tampering. The Pixi action must load server-owned saved state,
+reapply the complete young profile before every save, and prove the boundary in
+a real-Supabase action test.
