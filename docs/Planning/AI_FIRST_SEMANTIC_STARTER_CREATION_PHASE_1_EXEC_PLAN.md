@@ -485,6 +485,17 @@ S6-S9 and may not begin before that acceptance.
       targeting `feat/ai-first-semantic-starters`. Recovery point: resume from
       that PR/branch and complete its required checks and latest-push reviewer
       cycle before squash-merging into the integration branch.
+- [x] (2026-07-24) PR #260 review found the globally enabled snowy E2E fake
+      intercepted every non-snowy starter prompt before its established test
+      route. A genuine red changed the existing laundry-castle fake-planner
+      action test to run under the snowy fixture and reproduced bounded retry
+      output instead of a plan. The fixture gate now enables semantic routing
+      only for the anchor prompt and preserves prior routing for every other
+      E2E prompt. The red test, the 56-test focused suite, lint, and typecheck
+      pass. All 11 tests in `tests/e2e/new-game.spec.ts` pass under the shared
+      fake-provider configuration, including the role-aware snowy anchor.
+      The 81-file / 922-test full suite also passes, and fresh local review
+      returned no findings. Latest-push GitHub review remains before merge.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not

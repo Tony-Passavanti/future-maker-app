@@ -41,6 +41,11 @@ gate below.
       is complete and PR #260 targets the integration branch. This records
       provenance only; the manual entry
       gate remains unchanged and unchecked.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: PR #260's first GitHub finding
+      was reproduced and fixed by scoping the snowy semantic test fixture to
+      its anchor prompt; all 11 starter-creation E2E journeys now pass together.
+      Fresh local review returned no findings; GitHub follow-up review remains.
+      The manual entry gate remains unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.

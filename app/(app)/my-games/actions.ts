@@ -450,7 +450,7 @@ export async function prepareV1StarterPlanForUser(
   if (
     promptSafety.allowed &&
     isStarterPlannerInputPolicySafeText(trimmedPrompt) &&
-    process.env.FMS_FAKE_SEMANTIC_INTERPRETER !== "unsupported"
+    semanticStarterInterpreterIsEnabledFor(trimmedPrompt)
   ) {
     const semanticScopes = await activeScopesForChild(admin, activeChildId);
     if (semanticScopes.has("ai_logging")) {
@@ -962,6 +962,18 @@ export async function deleteProject(
 
   revalidatePath("/my-games");
   return { ok: true };
+}
+
+function semanticStarterInterpreterIsEnabledFor(prompt: string): boolean {
+  const fakeMode = process.env.FMS_FAKE_SEMANTIC_INTERPRETER;
+  if (fakeMode === "unsupported") return false;
+  if (fakeMode !== "snowy-anchor") return true;
+
+  const normalizedPrompt = prompt.toLowerCase();
+  return (
+    normalizedPrompt.includes("snowy mountain") &&
+    normalizedPrompt.includes("sled courier")
+  );
 }
 
 export async function createV1ProjectFromStarter(

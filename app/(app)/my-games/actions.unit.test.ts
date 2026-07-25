@@ -350,6 +350,7 @@ describe("createV1ProjectFromStarter action", () => {
 
   test("returns an AI-origin plan card for fake-planner prompts when ai_logging consent is active", async () => {
     vi.stubEnv("FMS_FAKE_STARTER_PLANNER", "1");
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
