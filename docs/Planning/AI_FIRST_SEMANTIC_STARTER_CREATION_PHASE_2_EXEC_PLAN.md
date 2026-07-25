@@ -37,8 +37,9 @@ gate below.
 - [x] (2026-07-24) Phase 1 recovery checkpoint: S4 is reviewed and merged as
       `a0f4510`. S5's semantic dodge/collect generation, pre-persistence
       validation, and snowy preview-confirm-render coverage are locally green
-      on `feat/semantic-dodge-collect-integration` while the mandatory review
-      and PR cycle continue. This records provenance only; the manual entry
+      on `feat/semantic-dodge-collect-integration`; the mandatory local review
+      is complete and PR #260 targets the integration branch. This records
+      provenance only; the manual entry
       gate remains unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft

@@ -481,6 +481,10 @@ S6-S9 and may not begin before that acceptance.
       background/player/catch/avoid entity-to-catalog assignments directly.
       Focused re-review passed 56 tests and returned no findings; the complete
       81-file / 922-test suite and focused Playwright test passed again.
+- [x] (2026-07-24) S5 commit `8e55837` was pushed and opened as PR #260
+      targeting `feat/ai-first-semantic-starters`. Recovery point: resume from
+      that PR/branch and complete its required checks and latest-push reviewer
+      cycle before squash-merging into the integration branch.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not
