@@ -118,6 +118,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review added activation-time fairness,
       effective-baseline concurrency increments, and moved latest-main
       reconciliation inside H14's local and GitHub review boundary.
+- [x] (2026-07-25) Latest-head PR #261 review expanded H4F's authoritative young
+      profile enforcement to direct document saves and image-preview acceptance,
+      closing every client-document persistence bypass.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -239,8 +242,10 @@ approval.
   update working features.
 - H4F, age-fit Chatty guard. Status: serial. Depends on H4E. Branch:
   `feat/chatty-age-fit-edit-guard`. Owns the authenticated server-side age-band
-  lookup and exhaustive operation-policy boundary for existing and future
-  hazard edits, its narrow compare-and-swap migration under
+  lookup, exhaustive operation-policy boundary for existing and future hazard
+  edits, and centralized age-policy enforcement below every client-document
+  save path, including direct saves and image-preview acceptance. It owns its
+  narrow compare-and-swap migration under
   `supabase/migrations/**`, and any database-type regeneration caused only by
   that migration. It does not add new language mappings. Locks migrations and
   generated database types while active. Run focused action, real-Supabase
@@ -436,6 +441,13 @@ while synchronized warnings are active` proves two avoid spawners currently
   child and consent lookup without an age-band edit policy. H4F now owns that
   server-side policy boundary, and every affected later command has a 5–7
   regression.
+- Observation: Guarding only Chatty operation application still leaves direct
+  saves and image-preview acceptance able to persist client-provided young-age
+  tuning.
+  Evidence: PR #261 latest-head review traced both actions to document
+  persistence outside `sendPixiChattyMessage`. H4F now centralizes final
+  authenticated age-policy enforcement below all three client-document save
+  boundaries and proves direct/image saves against real persisted state.
 - Observation: Delaying that boundary until H7 exposes young H5A/H5B games to
   existing difficulty and spawn-rate edits, and `straight-only` is unsafe when
   a type can omit `straight`.
@@ -1024,6 +1036,18 @@ or frequency override even when the requested operation itself is allowed. A
 stale, tampered, missing, or mismatched client document cannot replace server
 state.
 
+Centralize the final authenticated age-policy reapplication beneath every
+server action that can persist a client-provided Pixi document. This includes
+`sendPixiChattyMessage`, the public direct `saveGameDocument` path, and
+`acceptPixiChattyImagePreview` through its persistence helper. Each boundary
+must resolve the project owner and active child through server-owned state,
+derive the age band, reapply the complete 5–7 profile, validate the resulting
+document, and only then enter the expected-version save. No action or helper may
+call lower-level persistence with an unenforced client document. Image-preview
+acceptance may apply the authorized asset result, but it cannot preserve or
+introduce client-supplied concurrency, difficulty, frequency, speed, or motion
+values that violate the young profile.
+
 Make persistence an atomic compare-and-swap. Add a narrowly scoped H4F database
 migration that requires the expected current document-version ID when saving a
 new version and updates current state only when it still matches. A concurrent
@@ -1050,8 +1074,11 @@ allowed type-weight edit, then prove the saved document retains the complete
 young profile. Add existing difficulty/spawn-rate rejection, version mismatch,
 provider-input capture proving no client field is sent, two concurrent requests
 from one expected version proving exactly one CAS save succeeds, missing-profile
-fail-closed, older-band pass-through, pseudonymized logging, component, and
-Playwright regressions before H4F merges.
+fail-closed, older-band pass-through, direct-save tampering, image-preview
+acceptance tampering, pseudonymized logging, component, and Playwright
+regressions before H4F merges. The direct-save and image-acceptance regressions
+must query the real saved document afterward and prove every young-profile field
+was restored while the otherwise authorized edit was retained.
 
 ### H5A: Default semantic multi-hazard creation
 
@@ -1745,3 +1772,8 @@ Revision note (2026-07-25): Latest-head PR #261 review requires H1 to recheck
 the 750 ms reaction margin when each warning expires, makes relative concurrency
 start from the effective difficulty baseline when no override exists, and moves
 latest-main reconciliation into H14 before its verification and review gates.
+
+Revision note (2026-07-25): Latest-head PR #261 review expanded H4F from the
+Chatty action to every client-document persistence boundary. Direct saves and
+image-preview acceptance must resolve server-owned age, reapply the full young
+profile, validate, and use expected-version persistence.
