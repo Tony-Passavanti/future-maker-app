@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { loadGeneratedSemanticAssetIndex } from "@/lib/game-engine/semantic-assets/generatedIndex.server";
 import type { EmbeddingClient } from "@/lib/game-engine/semantic-assets/types";
@@ -52,7 +52,7 @@ const plan: StarterPromptPlan = {
 };
 
 describe("buildSemanticDodgeCollectDocument", () => {
-  it("builds the snowy sled-courier document from fake semantic embeddings", async () => {
+  it("batches all semantic asset queries in one embedding request", async () => {
     const interpretation = await interpretSemanticStarterPrompt(
       { prompt: plan.sourcePrompt, ageBand: plan.ageBand },
       { provider: async () => JSON.stringify(intent) },
@@ -76,19 +76,19 @@ describe("buildSemanticDodgeCollectDocument", () => {
     const fakeEmbedder: EmbeddingClient = {
       model: index.model,
       dimensions: index.dimensions,
-      async embed(input) {
-        const id = [...idsByDescription].find(([description]) =>
-          input.startsWith(description),
-        )?.[1];
-        const vector = id ? vectors.get(id) : undefined;
-        if (!vector) throw new Error(`Unexpected semantic query: ${input}`);
-        return vector;
+      async embed() {
+        throw new Error("Runtime semantic queries must be batched.");
       },
-      async embedMany() {
-        throw new Error(
-          "The runtime resolver embeds one bounded slot at a time.",
-        );
-      },
+      embedMany: vi.fn(async (inputs: readonly string[]) =>
+        inputs.map((input) => {
+          const id = [...idsByDescription].find(([description]) =>
+            input.startsWith(description),
+          )?.[1];
+          const vector = id ? vectors.get(id) : undefined;
+          if (!vector) throw new Error(`Unexpected semantic query: ${input}`);
+          return vector;
+        }),
+      ),
     };
 
     const result = await buildSemanticDodgeCollectDocument({
@@ -99,6 +99,8 @@ describe("buildSemanticDodgeCollectDocument", () => {
     });
 
     expect(result.kind).toBe("created");
+    expect(fakeEmbedder.embedMany).toHaveBeenCalledOnce();
+    expect(vi.mocked(fakeEmbedder.embedMany).mock.calls[0]?.[0]).toHaveLength(4);
     if (result.kind !== "created") return;
     const assetsById = new Map(
       result.document.assets.map((asset) => [asset.id, asset]),

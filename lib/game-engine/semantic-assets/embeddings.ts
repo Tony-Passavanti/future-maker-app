@@ -114,18 +114,39 @@ export const embedSemanticSlotDescription = async (
   slot: SemanticSlotDescription,
   client: EmbeddingClient,
 ): Promise<number[]> => {
-  if (!isSemanticSlotDescription(slot)) {
-    throw new Error("Semantic slot description is invalid.");
-  }
-  const input = [slot.description, ...slot.synonyms, ...slot.visualQualifiers]
-    .map(normalizeText)
-    .filter(Boolean)
-    .join("; ");
+  const input = semanticSlotEmbeddingInput(slot);
   const vector = await client.embed(input);
   if (!isEmbeddingVector(vector, client.dimensions)) {
     throw new Error("Semantic embedding vector is invalid.");
   }
   return [...vector];
+};
+
+export const embedSemanticSlotDescriptions = async (
+  slots: readonly SemanticSlotDescription[],
+  client: EmbeddingClient,
+): Promise<number[][]> => {
+  const inputs = slots.map(semanticSlotEmbeddingInput);
+  const vectors = await client.embedMany(inputs);
+  if (
+    vectors.length !== inputs.length ||
+    !vectors.every((vector) => isEmbeddingVector(vector, client.dimensions))
+  ) {
+    throw new Error("Semantic embedding vectors are invalid.");
+  }
+  return vectors.map((vector) => [...vector]);
+};
+
+const semanticSlotEmbeddingInput = (
+  slot: SemanticSlotDescription,
+): string => {
+  if (!isSemanticSlotDescription(slot)) {
+    throw new Error("Semantic slot description is invalid.");
+  }
+  return [slot.description, ...slot.synonyms, ...slot.visualQualifiers]
+    .map(normalizeText)
+    .filter(Boolean)
+    .join("; ");
 };
 
 const isSemanticSlotDescription = (value: SemanticSlotDescription): boolean =>

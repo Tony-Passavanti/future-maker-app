@@ -6,7 +6,7 @@ import {
   SEMANTIC_ASSET_EMBEDDING_DIMENSIONS,
   SEMANTIC_ASSET_EMBEDDING_MODEL,
 } from "@/lib/game-engine/semantic-assets/catalogIndex";
-import { embedSemanticSlotDescription } from "@/lib/game-engine/semantic-assets/embeddings";
+import { embedSemanticSlotDescriptions } from "@/lib/game-engine/semantic-assets/embeddings";
 import { createOpenAiEmbeddingClient } from "@/lib/game-engine/semantic-assets/embeddings.server";
 import { loadGeneratedSemanticAssetIndex } from "@/lib/game-engine/semantic-assets/generatedIndex.server";
 import {
@@ -64,16 +64,12 @@ export async function buildSemanticDodgeCollectDocument({
   }
   const supportedIntent = validatedIntent.intent as DodgeCollectSemanticIntent;
 
+  const embeddedSlots = await embedSemanticSlotDescriptions(
+    SEMANTIC_ASSET_SLOTS.map((slot) => supportedIntent[slot]),
+    embeddingClient,
+  );
   const queryVectors = Object.fromEntries(
-    await Promise.all(
-      SEMANTIC_ASSET_SLOTS.map(async (slot) => [
-        slot,
-        await embedSemanticSlotDescription(
-          supportedIntent[slot],
-          embeddingClient,
-        ),
-      ]),
-    ),
+    SEMANTIC_ASSET_SLOTS.map((slot, index) => [slot, embeddedSlots[index]]),
   ) as Record<SemanticAssetSlotName, number[]>;
   const resolution = resolveSemanticAssetSet({
     intent: supportedIntent,
@@ -134,20 +130,22 @@ function snowyAnchorEmbeddingClient(
   const vectors = new Map(
     index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
   );
+  const vectorForQuery = (query: string) => {
+    const targetId = [...targetIds].find(([description]) =>
+      query.startsWith(description),
+    )?.[1];
+    const vector = targetId ? vectors.get(targetId) : undefined;
+    if (!vector) throw new Error("No fake semantic embedding for this query.");
+    return vector;
+  };
   return {
     model: index.model,
     dimensions: index.dimensions,
     async embed(query) {
-      const targetId = [...targetIds].find(([description]) =>
-        query.startsWith(description),
-      )?.[1];
-      const vector = targetId ? vectors.get(targetId) : undefined;
-      if (!vector)
-        throw new Error("No fake semantic embedding for this query.");
-      return vector;
+      return vectorForQuery(query);
     },
-    async embedMany() {
-      throw new Error("Fake runtime embedding batches are unsupported.");
+    async embedMany(inputs) {
+      return inputs.map(vectorForQuery);
     },
   };
 }

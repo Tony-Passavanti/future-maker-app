@@ -86,6 +86,12 @@ gate below.
       all 11 New Game browser journeys pass; local review returned no findings.
       Latest-push PR #255 review remains. The manual entry gate remains unchanged
       and unchecked.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: PR #255 follow-up review batched
+      the four validated runtime semantic queries into one embedding request and
+      added both semantic fake switches to the canonical E2E-only environment
+      documentation. Focused and full gates pass, the snowy browser journey
+      passes, and local review returned no findings. Latest-push PR #255 review
+      remains; the manual entry gate is unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.

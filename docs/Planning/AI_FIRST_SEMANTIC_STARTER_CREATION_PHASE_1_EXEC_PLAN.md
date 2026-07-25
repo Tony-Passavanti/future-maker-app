@@ -562,6 +562,18 @@ S6-S9 and may not begin before that acceptance.
       all 11 New Game Playwright journeys pass. Final local review returned no
       findings. Latest-push PR #255 review remains; the manual gate is unchanged
       and unchecked.
+- [x] (2026-07-24) PR #255 follow-up review found runtime confirmation issued
+      four separate OpenAI embedding requests and the two semantic fake-provider
+      switches were absent from the canonical environment manifests. A genuine
+      orchestration red failed when the single-text embedding method was called.
+      The four validated slot queries now use one `embedMany` request, with
+      response count and vector dimensions validated before resolution; the
+      snowy fake implements the same batch shape. `.env.example` and
+      `docs/development/env.md` now list both fake switches as local E2E-only and
+      production-unset. Focused coverage passes 12 tests; the full suite passes
+      81 files / 927 tests with two workers; lint, typecheck, and the snowy
+      browser journey pass. Local review returned no findings. Latest-push PR
+      #255 review remains; the manual gate stays unchanged and unchecked.
 - [x] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not
