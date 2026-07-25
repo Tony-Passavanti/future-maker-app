@@ -56,15 +56,16 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [ ] H1: Add bounded hazard motion profiles and off-screen entry warnings.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
-- [ ] H3: Add pooled multi-type hazards, global concurrency, and deterministic
-      per-instance speed variation.
+- [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
+- [ ] H3B: Schedule pooled hazards under one global concurrency limit.
+- [ ] H3C: Assign deterministic per-activation hazard speed variation.
 - [ ] H4: Add five difficulty levels and independent hazard tuning operations.
 - [ ] H5: Extend semantic creation and asset resolution to multiple hazard
       types.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
       concurrency rule, port-aware Playwright configuration, per-slice working
-      feature updates, and focused Chatty slices. The plan now runs H1-H14 with
-      unchanged product scope.
+      feature updates, and focused Chatty slices. The plan now runs H1-H14,
+      including independent H3A-H3C slices, with unchanged product scope.
 - [x] (2026-07-25) Every PR #261 review finding through commit `8cfadf8` was
       answered and resolved. The final review round identified exact relative
       increments, observable one-type abundance, distinct-asset exclusion, and
@@ -89,7 +90,8 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 
 ## Parallelization Plan
 
-Run H1 through H14 serially. Although some tests live in different files, the
+Run H1, H2, H3A, H3B, H3C, and H4 through H14 serially. Although some tests
+live in different files, the
 slices share `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
 `lib/game-engine/runtime.ts`, `lib/starter-prompts/`, and Chatty's operation
 contracts. Parallel edits would create competing authorities for motion,
@@ -120,15 +122,29 @@ approval.
   unrelated product-document changes. Locks arcade contact semantics. No dev
   server is required. Run focused runtime tests plus the full gates and update
   working features for the post-merge behavior.
-- H3, multi-type pools and speed variation. Status: serial. Depends on H2.
-  Branch: `feat/arcade-hazard-pools`. Owns the hazard-group and scheduler
-  portions of the same game-engine files plus starter document construction in
-  `lib/starter-prompts/starterGeneration.ts` and focused tests. Avoids semantic
-  provider and Chatty files. Locks runtime scheduling and starter generation.
-  No dev server is required. Run focused runtime/generation tests and the full
-  gates, then update working features for the post-merge behavior.
+- H3A, multi-type pool representation. Status: serial. Depends on H2.
+  Branch: `feat/arcade-hazard-pools`. Owns the hazard-group and pool-member
+  types and normalization portions of the game-engine files plus starter
+  document construction in `lib/starter-prompts/starterGeneration.ts` and
+  focused tests. Avoids runtime scheduling, speed assignment, semantic provider,
+  and Chatty files. Locks the hazard-pool document contract and starter
+  generation. No dev server is required. Run focused document/generation tests
+  and the full gates, then update working features for the post-merge behavior.
+- H3B, global pooled concurrency. Status: serial. Depends on H3A. Branch:
+  `feat/arcade-hazard-concurrency`. Owns only active/warning-reserved global cap
+  enforcement, inactive-member selection, staggering, no-backlog behavior, and
+  focused runtime tests. Avoids changing the pool schema, per-activation speed,
+  semantic, and Chatty files. Locks pooled runtime scheduling. No dev server is
+  required. Run focused runtime tests and full gates, then update working
+  features.
+- H3C, deterministic speed variation. Status: serial. Depends on H3B. Branch:
+  `feat/arcade-hazard-speed-variation`. Owns only seeded activation-speed
+  selection and its runtime state/tests. Avoids pool allocation, concurrency,
+  semantic, and Chatty changes. Locks per-activation hazard speed semantics. No
+  dev server is required. Run focused runtime tests and full gates, then update
+  working features.
 - H4, five-level difficulty and independent tuning. Status: serial. Depends on
-  H3. Branch: `feat/arcade-five-level-difficulty`. Owns difficulty and document
+  H3C. Branch: `feat/arcade-five-level-difficulty`. Owns difficulty and document
   operation types in `lib/game-engine/types.ts`, `document.ts`,
   `operations.ts`, `domainOperations.ts`, and tests. It may update the bounded
   operation schemas in `lib/chatty/pixiAnthropic.ts` only enough to preserve
@@ -235,7 +251,7 @@ while synchronized warnings are active` proves two avoid spawners currently
 - Observation: PR #261 review found that H3 originally referred to a difficulty
   concurrency baseline that H4 had not introduced yet.
   Evidence: the current three-level difficulty contract has only speed and
-  spawn-rate multipliers. H3 now owns an interim easy 1, normal 2, hard 3
+  spawn-rate multipliers. H3B now owns an interim easy 1, normal 2, hard 3
   mapping that H4 replaces with the accepted five-level mapping.
 - Observation: `playwright.config.ts` hard-codes port 3000, so merely naming
   port 3013 in this plan does not isolate a worktree browser run.
@@ -290,6 +306,16 @@ while synchronized warnings are active` proves two avoid spawners currently
   difficulty, concurrency, or frequency into a newly created game.
   Evidence: PR #261 latest-head review traced those promised starter controls
   to no semantic field; H5 now has one closed global tuning object.
+- Observation: Pool representation, global concurrency scheduling, and
+  per-activation speed variation have independent failure paths and observable
+  contracts.
+  Evidence: PR #261 latest-head review split the former H3 into H3A, H3B, and
+  H3C, each with its own red, branch, PR, working-features update, and review.
+- Observation: Existing young-age arcade generation overwrites difficulty after
+  construction, so semantic requested tuning needs explicit age-fit precedence.
+  Evidence: `applyArcadeAgeFitProfile` currently sets the 5–7 profile to easy,
+  0.75 speed, and 0.8 frequency; H5 now also caps concurrency and motion for
+  that age band.
 
 ## Decision Log
 
@@ -481,7 +507,7 @@ simultaneous contacts, contact after expiry, deactivating only the colliding
 hazard, preserving other active hazards, retry reset, terminal reset, and
 non-regression coverage for maze patrol, soft shooter, and platformer contact.
 
-### H3: Multi-type pools, concurrency, and speed variation
+### H3A: Multi-type hazard and pool representation
 
 Introduce one server-owned arcade hazard configuration that contains a bounded
 pool capacity, a deterministic schedule seed, and one to three hazard type
@@ -496,43 +522,64 @@ carry one validated server-owned hazard-type ID.
 
 New Phase 1.5 starter documents use pool capacity 5, equal initial type weights
 of 1, per-spawn variation of 0.15, and default movement variety `mixed`.
-`mixed` still chooses deterministically and does not imply unseeded randomness.
-The lightweight legacy adapter uses pool capacity 1, variation 0, and
-`straight-only` so an existing one-hazard document keeps its played behavior.
+`mixed` still describes a validated closed profile set; H3C later owns seeded
+per-activation selection. The lightweight legacy adapter uses pool capacity 1,
+variation 0, and `straight-only` so an existing one-hazard document keeps its
+played behavior. During normalization, adapt a legacy single-spawner document
+to the new one-type/one-instance representation and reject inconsistent legacy
+multi-spawner limits. Do not mutate stored documents outside the existing
+normalize-on-load behavior.
+
+Update catch/avoid and dodge/collect starter builders to emit the bounded static
+pool without changing their default art, one-active-hazard runtime behavior, or
+life-loss behavior. Initially configure one type; H5 adds semantically distinct
+types. Existing one-hazard games must continue to load and play.
+
+The first failing test is `lib/game-engine/document.test.ts` named `normalizes a
+bounded multi-type hazard pool with unique reusable members`. It fails because
+the document has no hazard-group/type identity or pool contract. Add focused
+tests for one-to-three types, one-to-five members, unique member/entity IDs,
+type allocation, weights, starter output, invalid references, and lightweight
+legacy normalization. Do not add global concurrent activation or runtime speed
+selection in H3A.
+
+### H3B: Global pooled concurrency scheduling
 
 Move the authoritative avoid-object concurrency limit out of contradictory
-per-spawner values. Before H4 exists, H3 maps the current three presets to an
+per-spawner values. Before H4 exists, map the current three presets to an
 interim server-owned concurrency baseline of easy 1, normal 2, and hard 3,
 always capped by pool capacity. H4 replaces this closed interim mapping with
-the accepted five-level baseline and optional explicit tuning. During normalization,
-adapt a legacy single-spawner document to the new one-type/one-instance
-representation and reject inconsistent legacy multi-spawner limits. Do not mutate stored
-documents outside the existing normalize-on-load behavior. The scheduler must
-count active and warning-reserved instances globally, choose only an inactive
-pool entity, and stagger first warnings so five entities do not enter together
-at time zero. When concurrency is full or no fair entry is available, consume
-that scheduling opportunity without queueing it; never release missed spawns
-later as a burst.
+the accepted five-level baseline and optional explicit tuning. The scheduler
+must count active and warning-reserved instances globally, choose only an
+inactive pool entity, and stagger first warnings so five entities do not enter
+together at time zero. Use each type's fixed base speed in this slice. When
+concurrency is full or no fair entry is available, consume that scheduling
+opportunity without queueing it; never release missed spawns later as a burst.
+
+The first failing test is `lib/game-engine/runtime.test.ts` named `enforces one
+global active-plus-warning cap across pooled hazard types`. It fails because
+runtime applies `maxActive` independently per spawner. Add focused tests for the
+three interim preset caps, inactive-member selection, warning reservations,
+type weighting, staggered first warnings, collision/exit reuse, skipped-spawn
+behavior, no backlog burst, retry, and deterministic replay. Do not add
+per-activation speed variation in H3B.
+
+### H3C: Deterministic per-activation speed variation
 
 On every activation, calculate effective speed from the type's base speed,
 seeded per-spawn variation, and the existing difficulty speed multiplier. H4
 adds explicit speed tuning after this behavior is reviewed. Store the result in
-runtime state for that activation. Two
-instances of the same type may therefore move at different speeds, and types
-may have different base speeds. The speed remains stable until that instance
-collides or exits; its next activation may receive another deterministic value.
+runtime state for that activation. Two instances of the same type may therefore
+move at different speeds, and types may have different base speeds. The speed
+remains stable until that instance collides or exits; its next activation may
+receive another deterministic value.
 
-Update catch/avoid and dodge/collect starter builders to emit the bounded pool
-without changing their default art or life-loss behavior. Initially configure
-one type; H5 adds semantically distinct types. Existing one-hazard games must
-continue to load and play.
-
-The first failing test is `lib/game-engine/runtime.test.ts` named `runs five
-pooled hazards across three types with deterministic per-spawn speeds`. It
-fails because runtime state has one fixed document speed and generated games
-have one hazard entity. Add tests for global active-plus-warning caps, unique
-instance IDs, type weighting, deterministic replay, collision reset, natural
-exit, skipped-spawn behavior, game retry, and lightweight legacy normalization.
+The first failing test is `lib/game-engine/runtime.test.ts` named `assigns
+deterministic per-activation speeds to pooled hazards`. It fails because motion
+uses one document-fixed speed for every activation. Add focused tests for the
+0 through 0.25 variation bounds, same-type differences, different type base
+speeds, stable active speed, deterministic replay, retry, and final H1 vector
+speed bounds. Do not change allocation or global concurrency behavior in H3C.
 
 ### H4: Five levels and independent tuning axes
 
@@ -619,6 +666,18 @@ such as "a very hard game with five snowballs spawning often" carry difficulty,
 density, and frequency into the initial document without permitting arbitrary
 numbers or operations.
 
+Age-fit is authoritative over requested tuning. For the existing 5–7 age band,
+apply the young profile after semantic interpretation: final difficulty
+`easy`, maximum concurrency 1, frequency multiplier 0.8, global speed
+multiplier 0.75, and movement `straight-only`. Ignore conflicting global or
+per-type faster/more-varied hints for that age band while retaining the safe
+semantic hazard identities and existing hitbox/player-speed adjustments. The
+preview may say the game was adjusted to fit the age band but must not expose
+policy internals. Older supported age bands may receive validated requested
+tuning within the normal bounds. Add a regression where a 5–7 prompt asks for
+very-hard difficulty, five concurrent snowballs, frequent spawns, and varied
+fast motion; the confirmed document must retain the young profile values.
+
 Extend strict unknown-field, length, count, URL/ID/document, and output-safety
 validation to every hazard entry. Require a bounded integer
 `requestedHazardCount` in provider output. A supported response is valid only
@@ -653,8 +712,9 @@ clumps`. A low-confidence
 required hazard returns the existing prompt-free categorical failure without
 partial project persistence.
 
-Generate multi-hazard dodge/collect and catch/avoid documents through the H3
-pool. This slice owns the multi-hazard catch/avoid semantic creation necessary
+Generate multi-hazard dodge/collect and catch/avoid documents through the
+reviewed H3A-H3C pool and scheduler. This slice owns the multi-hazard
+catch/avoid semantic creation necessary
 to demonstrate the feature before Phase 2; Phase 2 S6 will consume this
 accepted contract rather than reimplement it. Carry the validated hazard array
 and server-owned plan through the signed token, confirmation-time consent
@@ -929,7 +989,7 @@ The human-visible acceptance scenarios are:
 - A side-entry path that cannot provide 750 ms of projected visible travel to
   the player's current bounds is replaced or deferred, never spawned anyway.
 
-Phase 1.5 is complete only when H1-H14 are reviewed and merged into
+Phase 1.5 is complete only when H1-H14, including H3A-H3C, are reviewed and merged into
 `feat/ai-first-semantic-starters`, the branch contains latest `main`, all gates
 pass, PR #255 is reviewed at its latest head and remains open/unmerged, the
 manual runbook is checked in, and Tony explicitly accepts the observed result.
@@ -1087,7 +1147,7 @@ Revision note (2026-07-25): Tony accepted the finalized Phase 1.5 ExecPlan and
 authorized autonomous implementation through its final integration slice. The
 final H14 manual gate remains a hard stop before Phase 2 S6.
 
-Revision note (2026-07-25): PR #261 review defined H3's interim concurrency,
+Revision note (2026-07-25): PR #261 review defined H3B's interim concurrency,
 required a separate tested Playwright-port slice, assigned working-features
 updates to every serial user-visible slice, and split Chatty customization into
 H7-H13. Final integration is now H14; product scope and Tony's authorization
