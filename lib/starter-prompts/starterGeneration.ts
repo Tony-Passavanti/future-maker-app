@@ -70,7 +70,8 @@ const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
 const STARTER_CLASSIFIER_INPUT_INELIGIBLE_TERMS =
   /\b(3[-\s]?d|accounts?|ads?|arrows?|aunts?|battle|boss(?:es)?|boyfriend|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|co[-\s]?play|cooperative(?:ly)?|cousins?|crush|currency|dads?|darts?|dating|defeat(?:s|ed|ing)?|destroy(?:s|ed|ing)?|dialogue|enem(?:y|ies)|family|fathers?|fight|fighting|fireballs?|flappy|fortnite|friends?|galaga|girlfriend|grandmas?|grandmothers?|grandpas?|grandfathers?|grandparents?|guns?|hurt(?:s|ing)?|injur(?:e|es|ed|ies|ing|y)|huge|infinite|lasers?|leaderboards?|levels?|mario|massive|minecraft|minigames?|missiles?|moms?|money|mothers?|multiplayer|nephews?|nieces?|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|school|shop|siblings?|sisters?|social|sonic|stardew|students?|teachers?|teams?|together|trade|trading|tycoon|uncles?|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bpac[-\s]?man\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
 const STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS =
-  /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|projectiles?|puzzles?|riddles?|runners?|snake|solve|solving|talking|timed|timers?|vr)\b/;
+  /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|projectiles?|puzzles?|riddles?|snake|solve|solving|talking|timed|timers?|vr)\b/;
+const STARTER_PLANNER_RUNNER_TERM = /\brunners?\b/;
 const STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS =
   /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming)\b/;
 const STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS =
@@ -450,6 +451,14 @@ export function isAiStarterPlannerFallbackEligible(
 
 export function isStarterPlannerInputPolicySafeText(value: string): boolean {
   return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value));
+}
+
+export function isSemanticStarterInterpreterInputPolicySafeText(
+  value: string,
+): boolean {
+  return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value), {
+    allowRunnerPlayerDescription: true,
+  });
 }
 
 type StarterPlannerOutputPolicyOptions = {
@@ -2907,13 +2916,21 @@ function hasUnsupportedPlannerOutputTimerScope(
   );
 }
 
-function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
+function hasPlannerIneligibleRetryPrompt(
+  normalizedPrompt: string,
+  {
+    allowRunnerPlayerDescription = false,
+  }: { allowRunnerPlayerDescription?: boolean } = {},
+): boolean {
   return (
     STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
     STARTER_CLASSIFIER_INPUT_INELIGIBLE_TERMS.test(
       starterPlannerOutputDenylistText(normalizedPrompt),
     ) ||
     STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(normalizedPrompt) ||
+    ((!allowRunnerPlayerDescription ||
+      !hasRunnerPlayerDescription(normalizedPrompt)) &&
+      STARTER_PLANNER_RUNNER_TERM.test(normalizedPrompt)) ||
     hasStarterPlannerPlannedOnlyInputTerms(normalizedPrompt) ||
     hasUnsupportedRunnerMovementScope(normalizedPrompt) ||
     hasPlannerInputLiteralBombCombatRequest(normalizedPrompt) ||
@@ -2922,6 +2939,12 @@ function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
     hasUnsupportedPetCareScope(normalizedPrompt) ||
     hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
     hasUnsupportedCustomizationStyleScope(normalizedPrompt)
+  );
+}
+
+function hasRunnerPlayerDescription(normalizedText: string): boolean {
+  return /\brunners?\b(?:\s+(?:that|who))?\s+(?:avoids?|catch(?:es)?|collects?|dodges?|gathers?|grabs?|steers?\s+clear)\b/.test(
+    normalizedText,
   );
 }
 
@@ -2994,6 +3017,10 @@ function hasUnsupportedSurvivalCraftingScope(normalizedText: string): boolean {
 
 function hasUnsupportedRunnerMovementScope(normalizedText: string): boolean {
   return (
+    /\b(?:endless|auto)[-\s]+runners?\b/.test(normalizedText) ||
+    /\brunners?\s+(?:courses?|games?|genres?|levels?|mechanics?|modes?)\b/.test(
+      normalizedText,
+    ) ||
     /\brunning\s+games?\b/.test(normalizedText) ||
     /\b(?:runs?|running)\s+(?:through|over|around)\s+(?:hoops?|logs?|cones?|obstacles?)\b/.test(
       normalizedText,

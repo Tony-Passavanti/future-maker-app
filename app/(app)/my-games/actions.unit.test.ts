@@ -559,6 +559,155 @@ describe("createV1ProjectFromStarter action", () => {
     expect(admin.from).not.toHaveBeenCalledWith("projects");
   });
 
+  test("routes a runner player description to the semantic interpreter", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                schemaVersion: 1,
+                supportDisposition: "supported",
+                family: "dodge_collect",
+                suggestedGameName: "Firefly Forest Run",
+                childFacingSummary:
+                  "Guide a jungle runner through the forest, gather fireflies, and avoid thorny vines.",
+                theme: {
+                  description: "glowing jungle adventure",
+                  synonyms: [],
+                  visualQualifiers: [],
+                },
+                environment: {
+                  description: "jungle trail",
+                  synonyms: [],
+                  visualQualifiers: [],
+                },
+                player: {
+                  description: "jungle runner",
+                  synonyms: ["forest explorer"],
+                  visualQualifiers: [],
+                },
+                collectible: {
+                  description: "firefly",
+                  synonyms: ["glowing bug"],
+                  visualQualifiers: [],
+                },
+                hazard: {
+                  description: "thorny vine",
+                  synonyms: ["prickly plant"],
+                  visualQualifiers: [],
+                },
+              }),
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "A jungle runner gathers fireflies and steers clear of thorny vines.",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result).toMatchObject({
+      status: "plan_ready",
+      plan: {
+        origin: "ai",
+        recommendedGameName: "Firefly Forest Run",
+      },
+    });
+    expect(fetchSpy).toHaveBeenCalledOnce();
+  });
+
+  test("does not send a privacy-sensitive runner prompt to the semantic interpreter", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Privacy-sensitive prompts must not reach the provider.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "A jungle runner shares my email while gathering fireflies and avoiding vines.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({ status: "needs_new_prompt" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test("does not send an unsupported runner-game prompt to the semantic interpreter", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Unsupported runner games must not reach the provider.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a runner game where I collect coins and avoid walls.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({ status: "needs_new_prompt" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test("does not send an endless-runner genre prompt to the semantic interpreter", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Unsupported runner genres must not reach the provider.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make an endless runner where I collect coins and avoid walls.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({ status: "needs_new_prompt" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   test("does not send the snowy sled-courier prompt to the interpreter without ai_logging consent", async () => {
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
     const fetchSpy = vi.fn(async () => {

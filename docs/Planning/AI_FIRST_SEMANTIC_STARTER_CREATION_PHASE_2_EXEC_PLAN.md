@@ -58,6 +58,15 @@ gate below.
       anchor browser journey pass, and the manual runbook is checked in. Draft
       PR #255 review remains; the manual entry gate remains unchanged and
       unchecked.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: draft PR #255 review found the
+      documented `jungle runner` character synonym was still rejected by the
+      legacy planner input policy. The correction permits only runner-as-player
+      dodge/collect wording while preserving every other legacy restriction;
+      action regressions keep privacy-sensitive, runner-game, and endless-runner
+      prompts away from the provider. Full verification passes 81 files / 926
+      tests, lint, and typecheck, and final local review returned no findings.
+      Latest-push PR #255 review remains; the manual entry gate remains unchanged
+      and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.

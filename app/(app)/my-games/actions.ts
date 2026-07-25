@@ -42,6 +42,7 @@ import {
   buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
   isAiStarterPlannerFallbackEligible,
+  isSemanticStarterInterpreterInputPolicySafeText,
   isStarterPlannerInputPolicySafeText,
   isStarterPlannerOutputAggregatePolicySafeText,
   isStarterPlannerOutputPolicySafeText,
@@ -462,7 +463,7 @@ export async function prepareV1StarterPlanForUser(
 
   if (
     promptSafety.allowed &&
-    isStarterPlannerInputPolicySafeText(trimmedPrompt) &&
+    isSemanticStarterInterpreterInputEligible(trimmedPrompt) &&
     semanticStarterInterpreterIsEnabledFor(trimmedPrompt)
   ) {
     const semanticScopes = await activeScopesForChild(admin, activeChildId);
@@ -507,6 +508,7 @@ export async function prepareV1StarterPlanForUser(
           plan,
           proposal,
           recommendedGameName,
+          sourcePromptPolicy: "semantic",
         });
         if (!semanticSafety.safe || !planSafety.safe) {
           const diagnostic = !semanticSafety.safe
@@ -987,6 +989,10 @@ function semanticStarterInterpreterIsEnabledFor(prompt: string): boolean {
     normalizedPrompt.includes("snowy mountain") &&
     normalizedPrompt.includes("sled courier")
   );
+}
+
+function isSemanticStarterInterpreterInputEligible(prompt: string): boolean {
+  return isSemanticStarterInterpreterInputPolicySafeText(prompt);
 }
 
 export async function createV1ProjectFromStarter(
@@ -1803,17 +1809,20 @@ function isSafeAiStarterPlannerOutput({
   plan,
   proposal,
   recommendedGameName,
+  sourcePromptPolicy = "legacy",
 }: {
   childFacingSummary: string;
   plan: StarterPromptPlan;
   proposal: StarterPlannerProposal;
   recommendedGameName: string;
+  sourcePromptPolicy?: "legacy" | "semantic";
 }): boolean {
   return evaluateAiStarterPlannerOutputSafety({
     childFacingSummary,
     plan,
     proposal,
     recommendedGameName,
+    sourcePromptPolicy,
   }).safe;
 }
 
@@ -1824,6 +1833,7 @@ function evaluateAiStarterPlannerOutputSafety({
   plan,
   proposal,
   recommendedGameName,
+  sourcePromptPolicy = "legacy",
 }: {
   childFacingSummary: string;
   modelChildFacingSummary?: string;
@@ -1836,6 +1846,7 @@ function evaluateAiStarterPlannerOutputSafety({
   plan: StarterPromptPlan;
   proposal: StarterPlannerProposal;
   recommendedGameName: string;
+  sourcePromptPolicy?: "legacy" | "semantic";
 }):
   | { safe: true; diagnostic: null }
   | { safe: false; diagnostic: StarterPlannerSafetyDiagnostic } {
@@ -1905,7 +1916,11 @@ function evaluateAiStarterPlannerOutputSafety({
   if (!filterChattyPrompt(plan.sourcePrompt).allowed) {
     addIssue("prompt_filter", "plan.sourcePrompt");
   }
-  if (!isStarterPlannerInputPolicySafeText(plan.sourcePrompt)) {
+  if (
+    !(sourcePromptPolicy === "semantic"
+      ? isSemanticStarterInterpreterInputEligible(plan.sourcePrompt)
+      : isStarterPlannerInputPolicySafeText(plan.sourcePrompt))
+  ) {
     addIssue("output_policy", "plan.sourcePrompt");
   }
 
@@ -2089,6 +2104,8 @@ function verifyStarterPlanToken({
         plan: validation.plan,
         proposal: proposalValidation.proposal,
         recommendedGameName: payload.recommendedGameName,
+        sourcePromptPolicy:
+          validatedSemanticIntent === null ? "legacy" : "semantic",
       })
     ) {
       return null;

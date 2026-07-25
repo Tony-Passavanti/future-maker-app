@@ -523,7 +523,20 @@ S6-S9 and may not begin before that acceptance.
       with local setup, the snowy anchor, nine varied prompts, per-role visual
       expectations, mechanics checks, and privacy-safe diagnostic instructions.
       Draft integration PR #255 update and latest-push review remain.
-- [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
+- [x] (2026-07-24) Draft PR #255 review found that the legacy pre-provider
+      planner policy rejected the documented `jungle runner` character synonym
+      before semantic interpretation. The first failing action regression
+      reproduced `not_attempted_ineligible`. A narrowly scoped semantic input
+      policy now permits `runner` only as the acting dodge/collect character;
+      all other legacy restrictions remain. Three additional genuine failing
+      regressions prove that an email-bearing runner prompt, `runner game`, and
+      `endless runner` remain blocked before provider fetch. The signed-token
+      revalidation path uses the same semantic source policy. Focused coverage
+      passes 124 tests; full verification passes 81 files / 926 tests, lint,
+      and typecheck. Local review raised and verified the privacy and
+      runner-genre boundaries, then returned no findings. Latest-push PR #255
+      GitHub review remains; the manual gate is unchanged and unchecked.
+- [x] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not
       delegated to an agent and is the only authority that unlocks Phase 2.
