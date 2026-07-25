@@ -81,7 +81,7 @@ const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
 const PACK_COHERENCE_BONUS = 0.02;
 const WEAK_MORPHOLOGY_WEIGHT = 0.58;
 const NON_PLURAL_S_TOKENS = new Set(["news"]);
-const NEGATION_TOKENS = new Set(["never", "no", "not"]);
+const NEGATION_TOKENS = new Set(["never", "no", "not", "without"]);
 const CONNECTIVE_TOKENS = new Set([
   "a",
   "about",
@@ -142,7 +142,6 @@ const CONNECTIVE_TOKENS = new Set([
   "via",
   "with",
   "within",
-  "without",
   "yet",
 ]);
 const ROLE_BOILERPLATE_TOKENS = new Set([
@@ -350,14 +349,10 @@ function lexicalSimilarity(
   candidateTerms: readonly string[],
   excludedTokens: ReadonlySet<string>,
 ): number {
-  if (containsNegation(term)) return 0;
-  const positiveCandidateTerms = candidateTerms.filter(
-    (candidate) => !containsNegation(candidate),
-  );
   const requestedTokens = semanticTokens(term, excludedTokens);
   if (requestedTokens.length === 0) return 0;
   if (
-    positiveCandidateTerms.some(
+    candidateTerms.some(
       (candidate) =>
         semanticTokens(candidate, excludedTokens).join(" ") ===
         requestedTokens.join(" "),
@@ -366,7 +361,7 @@ function lexicalSimilarity(
     return 1;
   }
   return Math.max(
-    ...positiveCandidateTerms.map((candidate) => {
+    ...candidateTerms.map((candidate) => {
       const candidateTokens = semanticTokens(candidate, excludedTokens);
       const overlap = requestedTokens.reduce(
         (sum, token) =>
@@ -383,10 +378,6 @@ function lexicalSimilarity(
     }),
     0,
   );
-}
-
-function containsNegation(value: string): boolean {
-  return tokens(value).some((token) => NEGATION_TOKENS.has(token));
 }
 
 function chooseCoherentSet(
@@ -607,7 +598,13 @@ function semanticTokens(
   value: string,
   excludedTokens: ReadonlySet<string> = new Set(),
 ): string[] {
-  return tokens(value).filter(
+  const valueTokens = tokens(value);
+  const negationIndex = valueTokens.findIndex((token) =>
+    NEGATION_TOKENS.has(token),
+  );
+  const affirmativeTokens =
+    negationIndex === -1 ? valueTokens : valueTokens.slice(0, negationIndex);
+  return affirmativeTokens.filter(
     (token) =>
       !CONNECTIVE_TOKENS.has(token) &&
       !isRoleBoilerplateToken(token) &&

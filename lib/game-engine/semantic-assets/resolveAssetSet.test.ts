@@ -746,6 +746,64 @@ describe("resolveSemanticAssetSet", () => {
     });
   });
 
+  it("preserves affirmative evidence before a negated clause", () => {
+    const background = entry(
+      "bakery-counters",
+      "bakery",
+      "background",
+      ["tidy bakery counters with no readable labels"],
+    );
+    const result = resolve({
+      catalog: [background],
+      intentOverride: {
+        environment: description(
+          "tidy bakery counters with no readable labels",
+        ),
+      },
+      vectors: new Map([[background.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.environment.selected?.id).toBe("bakery-counters");
+  });
+
+  it("does not invert a request using without into a positive match", () => {
+    const background = entry("snow-background", "snow", "background", [
+      "snow",
+    ]);
+    const result = resolve({
+      catalog: [background],
+      intentOverride: { environment: description("without snow") },
+      vectors: new Map([[background.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.environment).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
+  it("does not use a catalog phrase with without as positive evidence", () => {
+    const background = entry(
+      "clear-background",
+      "clear",
+      "background",
+      ["without snow"],
+    );
+    const result = resolve({
+      catalog: [background],
+      intentOverride: { environment: description("snow") },
+      vectors: new Map([[background.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.environment).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
   it("preserves meaningful theme evidence shared by role candidates", () => {
     const hazards = [
       entry("snow-clump", "snow", "hazard", ["snow", "clump"]),

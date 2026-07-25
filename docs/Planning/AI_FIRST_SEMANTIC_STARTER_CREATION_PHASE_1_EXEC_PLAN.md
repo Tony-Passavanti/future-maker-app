@@ -407,10 +407,19 @@ S6-S9 and may not begin before that acceptance.
       contribute no lexical evidence, while catalog text remains intact.
       Local review then caught the mirror case: positive `readable text` matched
       the current catalog-shaped phrase `no readable text`. Its failing
-      regression made negated catalog phrases ineligible as positive lexical
-      evidence. Focused coverage passes 43 tests; full verification passes 80
-      files / 915 tests with two workers, lint, and typecheck. Fresh local
-      review returned no findings; follow-up GitHub review remains.
+      regression first made whole negated phrases ineligible; latest-push
+      GitHub review then caught that this also discarded affirmative context in
+      `tidy bakery counters with no readable labels`. A final failing regression
+      scopes negation conservatively: meaningful tokens before the first
+      negation remain, while the negation and suffix provide no lexical
+      evidence. Local review then found `without` still inverted request and
+      catalog meanings because it remained a connective; request- and
+      candidate-side failing regressions moved it into the negation-boundary
+      set. Focused coverage passes 46 tests. The first full run had an unrelated
+      Supabase fixture failure in `projectsRls.test.ts`; its focused retry
+      passed, followed by a clean 80-file / 918-test run with two workers. Lint
+      and typecheck pass; fresh local review returned no findings. Follow-up
+      GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
