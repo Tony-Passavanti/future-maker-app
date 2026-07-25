@@ -81,6 +81,7 @@ const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
 const PACK_COHERENCE_BONUS = 0.02;
 const WEAK_MORPHOLOGY_WEIGHT = 0.58;
 const NON_PLURAL_S_TOKENS = new Set(["news"]);
+const NEGATION_TOKENS = new Set(["never", "no", "not"]);
 const CONNECTIVE_TOKENS = new Set([
   "a",
   "about",
@@ -349,10 +350,14 @@ function lexicalSimilarity(
   candidateTerms: readonly string[],
   excludedTokens: ReadonlySet<string>,
 ): number {
+  if (containsNegation(term)) return 0;
+  const positiveCandidateTerms = candidateTerms.filter(
+    (candidate) => !containsNegation(candidate),
+  );
   const requestedTokens = semanticTokens(term, excludedTokens);
   if (requestedTokens.length === 0) return 0;
   if (
-    candidateTerms.some(
+    positiveCandidateTerms.some(
       (candidate) =>
         semanticTokens(candidate, excludedTokens).join(" ") ===
         requestedTokens.join(" "),
@@ -361,7 +366,7 @@ function lexicalSimilarity(
     return 1;
   }
   return Math.max(
-    ...candidateTerms.map((candidate) => {
+    ...positiveCandidateTerms.map((candidate) => {
       const candidateTokens = semanticTokens(candidate, excludedTokens);
       const overlap = requestedTokens.reduce(
         (sum, token) =>
@@ -378,6 +383,10 @@ function lexicalSimilarity(
     }),
     0,
   );
+}
+
+function containsNegation(value: string): boolean {
+  return tokens(value).some((token) => NEGATION_TOKENS.has(token));
 }
 
 function chooseCoherentSet(

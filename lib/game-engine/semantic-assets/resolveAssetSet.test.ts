@@ -671,6 +671,81 @@ describe("resolveSemanticAssetSet", () => {
     },
   );
 
+  it.each(["no", "not", "never"])(
+    "does not treat negation %s as asset-specific evidence",
+    (negation) => {
+      const background = entry(
+        `generic-${negation}-background`,
+        "generic",
+        "background",
+        [`${negation} text`],
+      );
+      const result = resolve({
+        catalog: [background],
+        intentOverride: {
+          environment: description(`background with ${negation} obstacles`),
+        },
+        vectors: new Map([[background.id, [-1, 0]]]),
+        queryVector: [1, 0],
+      });
+
+      expect(result.slots.environment).toMatchObject({
+        selected: null,
+        confidence: "low_confidence",
+      });
+    },
+  );
+
+  it.each([
+    ["no", "snow"],
+    ["not", "ice"],
+  ])(
+    "does not invert negated request %s %s into a positive match",
+    (negation, subject) => {
+      const background = entry(
+        `${subject}-background`,
+        subject,
+        "background",
+        [subject],
+      );
+      const result = resolve({
+        catalog: [background],
+        intentOverride: {
+          environment: description(`${negation} ${subject}`),
+        },
+        vectors: new Map([[background.id, [-1, 0]]]),
+        queryVector: [1, 0],
+      });
+
+      expect(result.slots.environment).toMatchObject({
+        selected: null,
+        confidence: "low_confidence",
+      });
+    },
+  );
+
+  it("does not use a negated catalog phrase as positive lexical evidence", () => {
+    const background = entry(
+      "quiet-library",
+      "library",
+      "background",
+      [
+        "quiet magical library playfield with blank book spines and no readable text",
+      ],
+    );
+    const result = resolve({
+      catalog: [background],
+      intentOverride: { environment: description("readable text") },
+      vectors: new Map([[background.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.environment).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
   it("preserves meaningful theme evidence shared by role candidates", () => {
     const hazards = [
       entry("snow-clump", "snow", "hazard", ["snow", "clump"]),

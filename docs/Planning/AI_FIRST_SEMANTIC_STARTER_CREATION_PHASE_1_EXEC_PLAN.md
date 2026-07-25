@@ -398,6 +398,19 @@ S6-S9 and may not begin before that acceptance.
       Focused coverage passes 37 tests; full verification passes 80 files / 909
       tests with two workers, lint, and typecheck. Fresh local review returned
       no findings; follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found standalone negation could
+      remain after role/function-word filtering: `background with no obstacles`
+      reduced to `no` and matched unrelated `no text` metadata. The first
+      three-case failing matrix filtered `no`, `not`, and `never`; local review
+      then caught that deleting negation inverted `no snow` into positive
+      `snow`. Two more failing regressions led negated request phrases to
+      contribute no lexical evidence, while catalog text remains intact.
+      Local review then caught the mirror case: positive `readable text` matched
+      the current catalog-shaped phrase `no readable text`. Its failing
+      regression made negated catalog phrases ineligible as positive lexical
+      evidence. Focused coverage passes 43 tests; full verification passes 80
+      files / 915 tests with two workers, lint, and typecheck. Fresh local
+      review returned no findings; follow-up GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
