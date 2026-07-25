@@ -10,6 +10,7 @@ import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
+import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
 import { logEvent } from "@/lib/logEvent";
 import { deleteProjectForUser } from "@/lib/projects/deleteProject";
@@ -27,6 +28,7 @@ import {
   validateStarterPlannerProposal,
 } from "@/lib/starter-prompts/plannerAnthropic";
 import { validateStarterPromptPlan } from "@/lib/starter-prompts/plannerContract";
+import { buildRuntimeSemanticDodgeCollectDocument } from "@/lib/starter-prompts/semanticDodgeCollectGeneration.server";
 import {
   validateSemanticStarterIntent,
   type DodgeCollectSemanticIntent,
@@ -76,6 +78,8 @@ const SEMANTIC_STARTER_UNSAFE_OUTPUT_MESSAGE =
   "I couldn't safely use that game description. Try describing it another way.";
 const SEMANTIC_STARTER_UNSUPPORTED_MESSAGE =
   "I can currently interpret dodge-and-collect games. Try describing what the player collects and avoids.";
+const SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE =
+  "I couldn't find a close enough set of art for that idea. Try describing the player, setting, collectible, and hazard another way.";
 const STARTER_ROUTING_PROTECTED_IP_TERMS =
   /\b(?:among[-\s]?us|flappy|fortnite|galaga|mario|minecraft|pac[-\s]?man|pokemon|roblox|sonic|stardew|zelda)\b/;
 const STARTER_ROUTING_EXPLICIT_PRODUCT_SCOPE_TERMS =
@@ -287,19 +291,39 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
     gameName,
     plan,
     proposal,
+    semanticIntent,
   }: {
     authUserId: string;
     activeChildId: string;
     gameName: string;
     plan: StarterPromptPlan;
     proposal?: StarterPlannerProposal;
+    semanticIntent?: DodgeCollectSemanticIntent;
   },
 ): Promise<CreateV1ProjectFromStarterResult> {
-  const pseudonymId = await resolveActivePseudonym(admin, {
-    authUserId,
-    activeChildId,
-  });
-  const document = buildStarterDocumentFromPlan({ gameName, plan });
+  const semanticGeneration = semanticIntent
+    ? await buildRuntimeSemanticDodgeCollectDocument({
+        gameName,
+        plan,
+        intent: semanticIntent,
+      })
+    : null;
+  if (semanticGeneration?.kind === "low_confidence") {
+    console.info("Semantic starter asset resolution status", {
+      status: "low_confidence",
+    });
+    return {
+      ok: false,
+      reason: "needs_new_prompt",
+      classification: starterClassificationFromPlan(plan),
+      message: SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE,
+    };
+  }
+  const document = semanticGeneration
+    ? semanticGeneration.kind === "created"
+      ? semanticGeneration.document
+      : null
+    : buildStarterDocumentFromPlan({ gameName, plan });
   if (!document) {
     return {
       ok: false,
@@ -310,12 +334,25 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
   const finalDocument = proposal
     ? applyPlanCustomizations(document, proposal.customizations)
     : document;
+  const normalizedDocument = normalizeGameDocument(finalDocument);
+  if (!normalizedDocument.ok) {
+    return {
+      ok: false,
+      reason: "server_error",
+      error: "Starter plan produced an invalid game document.",
+    };
+  }
+
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId,
+    activeChildId,
+  });
 
   const { data: created, error: insertError } = await admin
     .from("projects")
     .insert({
       pseudonym_id: pseudonymId,
-      name: finalDocument.title,
+      name: normalizedDocument.document.title,
       genre: "top_down",
       template_id: V1_PROJECT_TEMPLATE_ID,
     })
@@ -333,7 +370,7 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
     authUserId,
     activeChildId,
     projectId: created.id,
-    document: finalDocument,
+    document: normalizedDocument.document,
   });
   if (!saveResult.ok) {
     await admin.from("projects").delete().eq("id", created.id);
@@ -344,7 +381,11 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
     };
   }
 
-  return { ok: true, projectId: created.id, name: finalDocument.title };
+  return {
+    ok: true,
+    projectId: created.id,
+    name: normalizedDocument.document.title,
+  };
 }
 
 export async function prepareV1StarterPlanForUser(
@@ -422,7 +463,7 @@ export async function prepareV1StarterPlanForUser(
   if (
     promptSafety.allowed &&
     isStarterPlannerInputPolicySafeText(trimmedPrompt) &&
-    process.env.FMS_FAKE_SEMANTIC_INTERPRETER !== "unsupported"
+    semanticStarterInterpreterIsEnabledFor(trimmedPrompt)
   ) {
     const semanticScopes = await activeScopesForChild(admin, activeChildId);
     if (semanticScopes.has("ai_logging")) {
@@ -936,6 +977,18 @@ export async function deleteProject(
   return { ok: true };
 }
 
+function semanticStarterInterpreterIsEnabledFor(prompt: string): boolean {
+  const fakeMode = process.env.FMS_FAKE_SEMANTIC_INTERPRETER;
+  if (fakeMode === "unsupported") return false;
+  if (fakeMode !== "snowy-anchor") return true;
+
+  const normalizedPrompt = prompt.toLowerCase();
+  return (
+    normalizedPrompt.includes("snowy mountain") &&
+    normalizedPrompt.includes("sled courier")
+  );
+}
+
 export async function createV1ProjectFromStarter(
   previousState: CreateStarterProjectState,
   formData: FormData,
@@ -1068,6 +1121,7 @@ export async function createV1ProjectFromStarter(
       gameName,
       plan: verifiedPlan.plan,
       proposal: verifiedPlan.proposal,
+      semanticIntent: verifiedPlan.semanticIntent,
     });
 
     if (result.ok) {

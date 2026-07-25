@@ -34,6 +34,24 @@ gate below.
       index. S4's exact server-only hybrid resolver and forty-nine-test matrix
       are locally green while PR #259 completes latest-push review. The manual
       entry gate remains unchanged and unchecked.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: S4 is reviewed and merged as
+      `a0f4510`. S5's semantic dodge/collect generation, pre-persistence
+      validation, and snowy preview-confirm-render coverage are locally green
+      on `feat/semantic-dodge-collect-integration`; the mandatory local review
+      is complete and PR #260 targets the integration branch. This records
+      provenance only; the manual entry
+      gate remains unchanged and unchecked.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: PR #260's first GitHub finding
+      was reproduced and fixed by scoping the snowy semantic test fixture to
+      its anchor prompt; all 11 starter-creation E2E journeys now pass together.
+      Fresh local review returned no findings; GitHub follow-up review remains.
+      The manual entry gate remains unchanged and unchecked.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: PR #260's second GitHub
+      finding was reproduced and fixed so a low-confidence required asset role
+      returns bounded rewording guidance plus a prompt-free categorical
+      breadcrumb instead of a generic server failure. Fresh local review
+      returned no findings; GitHub follow-up review remains. The manual entry
+      gate remains unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.

@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: shared-asset AI integration through combined S7 acceptance and
+Reflects: AI-first semantic starter creation Phase 1 through S5 and
 asset-factory batch-005.
 
 ---
@@ -603,6 +603,27 @@ text while preserving raw model interpretation solely for the unchanged
 fail-closed safety checks. Raw text is not shown, tokenized, or success-logged;
 validated proposal labels still provide prompt-specific theming.
 
+Phase 1 now routes consented free-form starter ideas through a validated
+semantic interpreter before game-family construction. The supported family is
+currently `dodge_collect`: the trusted intent requires theme, environment,
+player, collectible, and hazard descriptions. On **Make it!**, the server
+rechecks consent, verifies the signed plan token, embeds the four asset roles,
+and jointly resolves a compatible coherent set from the server-owned catalog
+and generated index. The resolved background, player, collectible, and hazard
+are copied through the existing manifest-safe path and the document is
+validated before any project is inserted. Provider failure, stale index, or a
+low-confidence required role returns bounded retry guidance without partial
+persistence. Catalog IDs, rankings, and resolver diagnostics remain
+server-only. Other game families remain outside the AI-first path until later
+phases; their deterministic builders remain available for explicit fixtures
+and existing fallback routes.
+
+The anchor prompt “Make a snowy mountain game where a sled courier collects
+lantern tokens and dodges snow clumps” now resolves to a snowy mountain
+background, winter courier-like player, lantern/light collectible, and
+snow/ice hazard from one coherent arcade pack. Free-form dodge/collect asset
+choice no longer depends on exact regex vocabulary.
+
 Each project card includes a **Delete** button. Clicking it opens a confirmation dialog named for the game, moves keyboard focus to **Cancel**, traps Tab/Shift+Tab inside the dialog until it closes, and **Delete game** permanently removes the project from the active child's library. Project-owned game data is removed, but prior editor/play `sessions` rows and their linked event timelines are preserved for the admin dashboard with an unknown-project label. Another child's project returns `Project not found.` and is not deleted.
 
 The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with a **Starter prompt** field. Submitting a supported safe prompt shows a plan card before project creation; **Change my idea** returns to the prompt, and **Make it!** creates the project with the reviewed game name and redirects into the editor at `/games/[id]`. Deterministic support covers small rescue, find, collect, help, explore, and return-object variants. Supported story prompts seed a simplified prompt-built V1 document with one prompt-shaped scene, helper NPC, quest item, goal, non-rendered scene exit, and solid edge boundaries instead of carrying forward the old Forest Crossing sample structure.
@@ -709,6 +730,7 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 - Integration: `npx vitest run lib/projects/deleteProject.test.ts` - covers active-child project deletion, V1 document cascade cleanup, another-child rejection, and retained session/event history after deleting a project.
 - Unit: `npx vitest run lib/projects/deleteProject.unit.test.ts` - covers database deletion before best-effort storage cleanup so asset cleanup failures cannot corrupt a still-visible game.
 - Focused arcade E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "soft-shooter"` and `npx playwright test tests/e2e/new-game.spec.ts -g "maze-dot"` - cover the newer arcade starter creation paths.
+- Focused semantic dodge/collect E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "semantic snowy dodge/collect set"` - covers consented semantic preview, signed confirmation, coherent snowy asset persistence, and Pixi rendering with deterministic test providers.
 - Focused customization: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "creates a bounded customization starter game from a decorate prompt"` and `npx playwright test tests/e2e/new-game.spec.ts -g "bounded Pixi customization starter"` - cover the new customization starter prompt shape.
 - Focused customization guard: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "keeps broad customization requests out of the bounded starter path"` - covers deferred customization scope staying retryable.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.

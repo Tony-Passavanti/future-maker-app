@@ -443,7 +443,69 @@ S6-S9 and may not begin before that acceptance.
       49 tests; full verification passes 80 files / 921 tests with two workers,
       lint, and typecheck. Fresh local review returned no findings; follow-up
       GitHub review remains.
-- [ ] S4: Add the compatible, coherent hybrid asset resolver.
+- [x] (2026-07-24) S4 PR #259 received the required latest-head reviewer
+      `+1`, with no unresolved threads, and squash-merged into
+      `feat/ai-first-semantic-starters` as `a0f4510`. Recovery point: S5 starts
+      from that integration commit; PR #259 preserves the complete resolver
+      calibration and review trail.
+- [x] S4: Add the compatible, coherent hybrid asset resolver.
+- [x] (2026-07-24) S5 started on
+      `feat/semantic-dodge-collect-integration`. Behavior: confirming a safe,
+      consented dodge/collect proposal builds the saved game from the four
+      semantically resolved asset roles. Zone 1, integration test. First red:
+      `lib/starter-prompts/semanticDodgeCollectGeneration.server.test.ts` â€”
+      `builds the snowy sled-courier document from fake semantic embeddings`;
+      it failed because no orchestration path embedded the interpreted slots,
+      resolved all four roles, and supplied those choices to the document
+      builder. Other game families, new catalog assets, safety-policy changes,
+      and S6+ are out of scope. Likely files were semantic generation and
+      tests, starter generation, the confirm action and tests, focused E2E,
+      working-features documentation, and both ExecPlans.
+- [x] (2026-07-24) S5 local implementation connects the validated signed
+      dodge/collect intent to runtime embeddings, the generated server-owned
+      index, the exact S4 resolver, and the existing manifest-copying builder.
+      All four required slots must be confident; provider/index/selection
+      failures return before project insertion. The final generated document
+      is normalized before the project write and is normalized again at the
+      existing save boundary. The anchor integration test uses a fake
+      interpreter and fake embedder while the focused Playwright test exercises
+      preview, confirmation, persistence, and rendering with deterministic
+      server test providers. Focused unit/integration coverage passes 125
+      tests; the full suite passes 81 files / 922 tests; lint and typecheck
+      pass; the focused Playwright test passes 1/1. The first browser attempt
+      hit a worktree-only Turbopack external-junction error; the documented
+      Webpack dev mode on port 3011 passed without changing the app path.
+      Local review found that the first tests only proved unordered manifest
+      membership and that an accidental formatting pass added unrelated churn.
+      The churn was removed, and both integration and E2E coverage now assert
+      background/player/catch/avoid entity-to-catalog assignments directly.
+      Focused re-review passed 56 tests and returned no findings; the complete
+      81-file / 922-test suite and focused Playwright test passed again.
+- [x] (2026-07-24) S5 commit `8e55837` was pushed and opened as PR #260
+      targeting `feat/ai-first-semantic-starters`. Recovery point: resume from
+      that PR/branch and complete its required checks and latest-push reviewer
+      cycle before squash-merging into the integration branch.
+- [x] (2026-07-24) PR #260 review found the globally enabled snowy E2E fake
+      intercepted every non-snowy starter prompt before its established test
+      route. A genuine red changed the existing laundry-castle fake-planner
+      action test to run under the snowy fixture and reproduced bounded retry
+      output instead of a plan. The fixture gate now enables semantic routing
+      only for the anchor prompt and preserves prior routing for every other
+      E2E prompt. The red test, the 56-test focused suite, lint, and typecheck
+      pass. All 11 tests in `tests/e2e/new-game.spec.ts` pass under the shared
+      fake-provider configuration, including the role-aware snowy anchor.
+      The 81-file / 922-test full suite also passes, and fresh local review
+      returned no findings. Latest-push GitHub review remains before merge.
+- [x] (2026-07-24) PR #260 follow-up review found expected low-confidence
+      resolver outcomes were collapsed into a generic service failure. A
+      genuine confirmation red required bounded server-owned rewording guidance
+      and reproduced the generic error. Low confidence now returns
+      `needs_new_prompt` with the existing plan classification and writes only
+      the categorical `{ status: "low_confidence" }` operator breadcrumb;
+      invalid runtime requests remain server errors. The regression proves the
+      breadcrumb contains no prompt text. The focused 56-test suite, lint, and
+      typecheck pass; the 81-file / 922-test full suite also passes. Fresh local
+      review returned no findings; latest-push GitHub review remains.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not
