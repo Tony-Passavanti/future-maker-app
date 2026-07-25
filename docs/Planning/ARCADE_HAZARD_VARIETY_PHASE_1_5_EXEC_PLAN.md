@@ -65,12 +65,13 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [ ] H4C: Add exact and relative hazard-frequency operations.
 - [ ] H4D: Add global and named-type hazard-speed operations.
 - [ ] H4E: Add global and named-type hazard-movement operations.
+- [ ] H4F: Enforce authoritative age fit at the Chatty operation boundary.
 - [ ] H5A: Ship a default age-safe multi-hazard semantic creation path.
 - [ ] H5B: Add requested starter tuning with authoritative age-fit precedence.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
       concurrency rule, port-aware Playwright configuration, per-slice working
       feature updates, and focused Chatty slices. The plan now runs H1-H14,
-      including independent H3A-H3C, H4A-H4E, and H5A-H5B slices, with
+      including independent H3A-H3C, H4A-H4F, and H5A-H5B slices, with
       unchanged product scope.
 - [x] (2026-07-25) Every PR #261 review finding through commit `8cfadf8` was
       answered and resolved. The final review round identified exact relative
@@ -85,7 +86,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       could claim success beyond a legacy document's static pool. H4B and H8
       now use the smaller of five and pool capacity as the effective maximum.
 - [x] (2026-07-25) Latest-head PR #261 review found that Chatty edits could
-      bypass H5B's authoritative 5–7 age-fit profile. H7 now introduces a
+      bypass H5B's authoritative 5–7 age-fit profile. H4F now introduces a
       server-owned edit-policy boundary, and H8-H13 carry focused regressions.
 - [x] (2026-07-25) Latest-head PR #261 review assigned runtime consumption to
       H4B-H4E and split H5 into default live semantic creation H5A plus requested
@@ -104,6 +105,8 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review made named speed a true
       named-or-global override, attached the external gate to H0, and confirmed
       H5A owns multi-type generation while H5B owns tuning only.
+- [x] (2026-07-25) Latest-head PR #261 review moved the age-fit edit guard into
+      prerequisite H4F and required `straight` in every hazard type profile set.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -122,7 +125,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 
 ## Parallelization Plan
 
-Run H0, H1, H2, H3A-H3C, H4A-H4E, H5A-H5B, and H7-H14 serially. Although some
+Run H0, H1, H2, H3A-H3C, H4A-H4F, H5A-H5B, and H7-H14 serially. Although some
 tests live in different files, the
 slices share `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
 `lib/game-engine/runtime.ts`, `lib/starter-prompts/`, and Chatty's operation
@@ -221,7 +224,13 @@ approval.
   exhaustiveness; H7-H13 own natural-language mapping. No dev server is
   required. Run focused operation/document/runtime tests and full gates, then
   update working features.
-- H5A, default semantic multi-hazard creation. Status: serial. Depends on H4E. Branch:
+- H4F, age-fit Chatty guard. Status: serial. Depends on H4E. Branch:
+  `feat/chatty-age-fit-edit-guard`. Owns the authenticated server-side age-band
+  lookup and exhaustive operation-policy boundary for existing and future
+  hazard edits. It does not add new language mappings. Run focused action,
+  real-Supabase auth/age, component, and Playwright regressions plus full gates,
+  then update working features.
+- H5A, default semantic multi-hazard creation. Status: serial. Depends on H4F. Branch:
   `feat/semantic-multi-hazard-planning`. Owns
   `lib/starter-prompts/semanticIntent*`, `semanticInterpreter*`, semantic asset
   role/query mapping, completeness verification, default safe document
@@ -240,10 +249,9 @@ approval.
   gates; then update working features. H5B must not merge if the journey fails.
 - H7, Chatty difficulty. Status: serial. Depends on H5B. Branch:
   `feat/chatty-hazard-difficulty`. Owns only exact/relative difficulty provider
-  mapping, fake mapping, conversion, logging metadata, the server-owned
-  age-fit edit-policy boundary, focused tests, and the corresponding Playwright
-  journey. Locks Chatty's provider schema and edit-policy boundary while
-  active. Update working features.
+  mapping, fake mapping, conversion, logging metadata, focused tests, and the
+  corresponding Playwright journey. It extends H4F's exhaustive operation
+  classification but does not recreate the boundary. Update working features.
 - H8, Chatty density. Status: serial. Depends on H7. Branch:
   `feat/chatty-hazard-density`. Owns only simultaneous-concurrency language,
   fake/provider mapping, conversion, boundary replies, logging metadata,
@@ -402,9 +410,14 @@ while synchronized warnings are active` proves two avoid spawners currently
 - Observation: Applying age-fit only during starter creation does not make it
   authoritative during later Chatty edits.
   Evidence: PR #261 latest-head review traced `sendPixiChattyMessage` to active
-  child and consent lookup without an age-band edit policy. H7 now owns that
+  child and consent lookup without an age-band edit policy. H4F now owns that
   server-side policy boundary, and every affected later command has a 5–7
   regression.
+- Observation: Delaying that boundary until H7 exposes young H5A/H5B games to
+  existing difficulty and spawn-rate edits, and `straight-only` is unsafe when
+  a type can omit `straight`.
+  Evidence: PR #261 latest-head review moved the guard to prerequisite H4F and
+  made `straight` mandatory in H3A's validated type contract.
 - Observation: Persisted tuning has no observable value until runtime consumes
   it, and multi-hazard planning can be proven before starter tuning is exposed.
   Evidence: PR #261 latest-head review assigned scheduler/motion consumption to
@@ -688,7 +701,9 @@ pool capacity, a deterministic schedule seed, and one to three hazard type
 definitions. Each type has a stable ID, label, asset reference through the
 existing entity visual, integer spawn weight from 1 through 5, base speed,
 per-spawn speed variation from 0 through 0.25 of base speed, and allowed motion
-profiles. Keep five static pool entities in a
+profiles. Every type's allowed profile set must include `straight`; reject a
+type that omits it so global `straight-only` and the mandatory 5–7 policy can
+never produce an empty eligible set. Keep five static pool entities in a
 fully capable generated document. Allocate at least one entity to every
 configured type; remaining pool slots may be assigned by deterministic weight.
 Every entity ID and spawner seed must be unique, and every pooled entity must
@@ -715,8 +730,9 @@ bounded multi-type hazard pool with unique reusable members`. It fails because
 the document has no hazard-group/type identity or pool contract. Add focused
 tests for one-to-three types, one-to-five members, unique member/entity IDs,
 type allocation, weights, starter output, invalid references, and lightweight
-legacy normalization. Do not add global concurrent activation or runtime speed
-selection in H3A.
+legacy normalization. Include a type with only weave/diagonal and prove it is
+rejected for omitting `straight`. Do not add global concurrent activation or
+runtime speed selection in H3A.
 
 ### H3B: Global pooled concurrency scheduling
 
@@ -899,7 +915,7 @@ Add closed document/domain operations that set global movement variety to
 `straight-only`, `mixed`, or `varied`, or set one existing named type's motion
 to a validated non-empty subset of its configured profiles. `straight-only`
 selects only `straight`. `mixed` deterministically selects at most two
-configured profiles and includes `straight` when available. `varied` allows
+configured profiles and includes the H3A-required `straight`. `varied` allows
 the complete configured profile set. A named type's explicit subset takes
 precedence for that type; global variety controls types without a named motion
 override. Reject unknown named types, empty subsets, and profiles the type does
@@ -925,7 +941,35 @@ tests proving each global variety changes eligible future profiles, named
 precedence affects only that type, active paths remain stable, and replay is
 deterministic after retry.
 
-### H5A: Semantic multi-hazard planning
+### H4F: Authoritative age-fit Chatty guard
+
+Before applying any hazard operation, load the active child profile through the
+existing authenticated server path and derive a closed age-fit edit policy.
+Never accept age from the provider, client, request payload, or saved game. For
+the 5–7 band, preserve the existing young arcade difficulty object, maximum
+concurrency 1, omitted explicit frequency/global-or-named speed overrides, and
+`straight-only` global movement with no named motion override. Existing
+difficulty and spawn-rate commands and all later concurrency, frequency, speed,
+or motion requests are safe no-ops with child-facing adjustment guidance that
+does not expose policy internals. Missing or malformed required child profile
+data fails closed. Older supported bands retain normal bounded operations.
+
+Implement one exhaustive server-owned operation-policy boundary. H7-H13 add
+their new operations to that classification and retain focused 5–7 regressions.
+Type identity and multi-type spawn-weight changes may remain available because
+the young runtime allows only one straight, young-speed hazard at a time; a
+one-type abundance request maps to blocked concurrency. Keep logs categorical
+and pseudonymized without age, birth date, profile content, or raw prompt text.
+
+Classify this authenticated guard as Zone 4. The first failing test is
+`lib/chatty/sendMessage.test.ts` named `preserves the young arcade profile for
+existing Chatty difficulty and spawn-rate edits`. It fails because the current
+path checks child ID and consent but not age. Use real local Supabase for parent,
+active-child, and age-band lookup; mock only provider mapping. Add missing-profile
+fail-closed, older-band pass-through, pseudonymized logging, component, and
+Playwright regressions before H4F merges.
+
+### H5A: Default semantic multi-hazard creation
 
 Replace the single hazard description in the supported semantic arcade intent
 with a bounded non-empty hazard array of at most three entries. Provider output
@@ -1095,28 +1139,9 @@ must not merge if those regressions or the tuned browser journey fail.
 
 ### H7: Chatty general difficulty
 
-Before applying any new hazard operation, load the active child profile through
-the existing authenticated server path and derive a closed age-fit edit policy
-there. Do not accept an age band from the provider, client, request payload, or
-saved game. For the 5–7 band, preserve H5B's authoritative arcade difficulty
-object, maximum concurrency 1, omitted explicit frequency/global-or-named speed
-overrides, and `straight-only` global movement with no named motion override.
-Difficulty, concurrency, frequency, global or named speed, and global or named
-motion requests are safe no-ops with child-facing adjustment guidance that
-does not expose age-policy internals. A missing or malformed required child
-profile fails closed with no document change. Older supported bands retain the
-normal bounded operations. Keep logs categorical and pseudonymized; never add
-age, birth date, profile content, or raw prompt text to operation logs.
-
-Implement this as an exhaustive server-owned operation-policy boundary in H7.
-H8-H13 must add their new domain operation to that exhaustive classification
-and retain a focused 5–7 regression. Type identity and multi-type spawn-weight
-changes may remain available because the 5–7 runtime still allows only one
-straight, young-speed hazard at a time. A one-type H12 abundance request maps
-to blocked concurrency and is therefore a no-op. H13 may add a distinct visual
-type only if validation proves the resulting document still has the exact
-young difficulty object, concurrency 1, `straight-only` movement, and no
-explicit frequency or speed override.
+H7 extends H4F's exhaustive age-fit operation-policy boundary with its new
+difficulty requests. It does not reload age independently or reimplement the
+guard. H8-H13 follow the same rule and keep their focused 5–7 regressions.
 
 Extend Chatty's closed provider schema and deterministic fake mapper only for
 general difficulty. Map "make it harder" and "make it easier" to one-level
@@ -1366,7 +1391,7 @@ The human-visible acceptance scenarios are:
 - A side-entry path that cannot provide 750 ms of projected visible travel to
   the player's current bounds is replaced or deferred, never spawned anyway.
 
-Phase 1.5 is complete only when H0 and H1-H14, including H3A-H3C, H4A-H4E, and
+Phase 1.5 is complete only when H0 and H1-H14, including H3A-H3C, H4A-H4F, and
 H5A-H5B, are reviewed and merged into `feat/ai-first-semantic-starters`, the
 branch contains latest `main`, all gates
 pass, PR #255 is reviewed at its latest head and remains open/unmerged, the
@@ -1573,7 +1598,7 @@ report success when runtime cannot display another simultaneous hazard; new
 Phase 1.5 starters retain their five-member pool and full density range.
 
 Revision note (2026-07-25): Latest-head PR #261 review extended authoritative
-5–7 age fit through Chatty. H7 now introduces an authenticated, exhaustive edit
+5–7 age fit through Chatty. H4F now introduces an authenticated, exhaustive edit
 policy; H8-H13 add focused regressions so no later command can raise density,
 frequency, speed, or motion beyond the young profile.
 
@@ -1607,3 +1632,8 @@ Revision note (2026-07-25): Latest-head PR #261 review defined speed precedence
 as difficulty times named-or-global times seeded variation, attached PR #261's
 external activation condition to H0 consistently, and assigned live multi-type
 generation to H5A rather than H5B.
+
+Revision note (2026-07-25): Latest-head PR #261 review added prerequisite H4F
+so existing and future Chatty edits cannot overwrite a young profile before
+H5A/H5B land. H3A now requires every type to configure `straight`, guaranteeing
+the `straight-only` policy always has a valid motion path.
