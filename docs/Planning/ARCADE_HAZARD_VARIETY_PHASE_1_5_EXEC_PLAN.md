@@ -64,13 +64,14 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [ ] H4C: Add exact and relative hazard-frequency operations.
 - [ ] H4D: Add global and named-type hazard-speed operations.
 - [ ] H4E: Add global and named-type hazard-movement operations.
-- [ ] H5: Extend semantic creation and asset resolution to multiple hazard
-      types.
+- [ ] H5A: Interpret and resolve a bounded multi-hazard semantic plan without
+      routing or persistence.
+- [ ] H5B: Activate tuned, age-safe multi-hazard preview and confirmation.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
       concurrency rule, port-aware Playwright configuration, per-slice working
       feature updates, and focused Chatty slices. The plan now runs H1-H14,
-      including independent H3A-H3C and H4A-H4E slices, with unchanged product
-      scope.
+      including independent H3A-H3C, H4A-H4E, and H5A-H5B slices, with
+      unchanged product scope.
 - [x] (2026-07-25) Every PR #261 review finding through commit `8cfadf8` was
       answered and resolved. The final review round identified exact relative
       increments, observable one-type abundance, distinct-asset exclusion, and
@@ -84,8 +85,11 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       could claim success beyond a legacy document's static pool. H4B and H8
       now use the smaller of five and pool capacity as the effective maximum.
 - [x] (2026-07-25) Latest-head PR #261 review found that Chatty edits could
-      bypass H5's authoritative 5–7 age-fit profile. H7 now introduces a
+      bypass H5B's authoritative 5–7 age-fit profile. H7 now introduces a
       server-owned edit-policy boundary, and H8-H13 carry focused regressions.
+- [x] (2026-07-25) Latest-head PR #261 review assigned runtime consumption to
+      H4B-H4E and split H5 into non-routed semantic planning H5A plus tuned,
+      age-safe activation and confirmation H5B.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H1 must not start before this external
@@ -105,8 +109,8 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 
 ## Parallelization Plan
 
-Run H1, H2, H3A-H3C, H4A-H4E, and H5-H14 serially. Although some tests live in
-different files, the
+Run H1, H2, H3A-H3C, H4A-H4E, H5A-H5B, and H6-H14 serially. Although some
+tests live in different files, the
 slices share `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
 `lib/game-engine/runtime.ts`, `lib/starter-prompts/`, and Chatty's operation
 contracts. Parallel edits would create competing authorities for motion,
@@ -169,16 +173,18 @@ approval.
   operation/document tests and full gates, then update working features.
 - H4B, concurrency operations. Status: serial. Depends on H4A. Branch:
   `feat/arcade-hazard-concurrency-operations`. Owns only exact/relative
-  concurrency operation/domain types, application, replies, and focused tests.
-  Avoids other tuning axes and natural-language mapping. No dev server is
-  required. Run focused operation/document tests and full gates, then update
-  working features.
+  concurrency operation/domain types, application, replies, scheduler
+  consumption in `lib/game-engine/runtime.ts`, and focused tests. Avoids other
+  tuning axes and natural-language mapping. No dev server is required. Run
+  focused operation/document/runtime tests and full gates, then update working
+  features.
 - H4C, frequency operations. Status: serial. Depends on H4B. Branch:
   `feat/arcade-hazard-frequency-operations`. Owns only exact/relative frequency
-  operation/domain types, one-decimal arithmetic, application, replies, and
-  focused tests. Avoids other axes and natural-language mapping. No dev server
-  is required. Run focused operation/document tests and full gates, then update
-  working features.
+  operation/domain types, one-decimal arithmetic, application, replies,
+  scheduler interval consumption in `lib/game-engine/runtime.ts`, and focused
+  tests. Avoids other axes and natural-language mapping. No dev server is
+  required. Run focused operation/document/runtime tests and full gates, then
+  update working features.
 - H4D, speed operations. Status: serial. Depends on H4C. Branch:
   `feat/arcade-hazard-speed-operations`. Owns only global and validated
   named-type speed operation/domain types, one-decimal arithmetic, application,
@@ -187,24 +193,32 @@ approval.
   then update working features.
 - H4E, movement operations. Status: serial. Depends on H4D. Branch:
   `feat/arcade-hazard-motion-operations`. Owns only global variety and validated
-  named-type profile operation/domain types, application, replies, and focused
-  tests. It may update bounded Chatty schemas only for compile-time
+  named-type profile operation/domain types, application, replies, runtime
+  profile selection/motion consumption, and focused tests. It may update
+  bounded Chatty schemas only for compile-time
   exhaustiveness; H7-H13 own natural-language mapping. No dev server is
-  required. Run focused operation/document tests and full gates, then update
-  working features.
-- H5, semantic multi-hazard creation. Status: serial. Depends on H4E. Branch:
-  `feat/semantic-multi-hazard-creation`. Owns
+  required. Run focused operation/document/runtime tests and full gates, then
+  update working features.
+- H5A, semantic multi-hazard planning. Status: serial. Depends on H4E. Branch:
+  `feat/semantic-multi-hazard-planning`. Owns
   `lib/starter-prompts/semanticIntent*`, `semanticInterpreter*`, semantic asset
-  role/query mapping, semantic dodge/collect generation, catch/avoid starter
-  generation needed for multi-hazard prompts, signed-token validation in
-  `app/(app)/my-games/actions.ts`, and focused tests. Avoids Chatty edit
-  mapping. Locks safety, consent, semantic contracts, asset resolution, and the
-  starter action. No dev server is required for focused work. Run the semantic
-  contract/interpreter/resolver/action tests, one prompt-to-preview-to-confirm
-  Playwright golden path using the repository's current default Playwright
-  configuration, and all full gates, then update working features for the
-  post-merge behavior. H5 must not merge if the browser journey fails.
-- H6, Playwright port isolation. Status: serial. Depends on H5. Branch:
+  role/query mapping, completeness verification, and a server-owned resolved
+  plan returned only to tests/internal callers. It does not route requests,
+  sign previews, persist projects, expose UI, or carry tuning. Locks safety,
+  consent, semantic planning, and asset-resolution contracts. No dev server is
+  required. Run focused semantic contract/interpreter/resolver tests and full
+  gates. This non-user-visible contract slice does not update working features.
+- H5B, tuned age-safe starter activation. Status: serial. Depends on H5A.
+  Branch: `feat/semantic-multi-hazard-creation`. Owns starter-wide and per-type
+  tuning interpretation, age-fit precedence, multi-hazard document generation,
+  routing, signed-token validation and confirmation in
+  `app/(app)/my-games/actions.ts`, persistence, focused tests, and the first
+  prompt-to-preview-to-confirm Playwright golden path. Locks the starter action,
+  signed plan, age-fit policy, and persistence path. Run focused semantic,
+  generation, action, and token tests, the browser golden path using the current
+  default Playwright configuration, and all full gates; then update working
+  features. H5B must not merge if the browser journey fails.
+- H6, Playwright port isolation. Status: serial. Depends on H5B. Branch:
   `chore/playwright-configurable-port`. Owns only `playwright.config.ts`, its
   focused configuration test, and any package script strictly required to
   expose the same validated port to the dev command. It does not change game,
@@ -333,10 +347,10 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: PR #261 latest-head review compared the shipped 0.85/0.8 easy and
   1.25/1.25 hard pairs with the proposed values; the five-level table now keeps
   those shipped pairs exactly.
-- Observation: H5 exposes a complete Zone 3 starter-creation journey as soon as
+- Observation: H5B exposes a complete Zone 3 starter-creation journey as soon as
   it merges, so action and interpreter tests alone are insufficient.
   Evidence: PR #261 latest-head review required a prompt-to-preview-to-confirm
-  Playwright golden path in H5 rather than deferring first browser proof to H14.
+  Playwright golden path in H5B rather than deferring first browser proof to H14.
 - Observation: A provider can make its own requested count consistent with a
   silently truncated array, so count equality is not independent completeness
   evidence.
@@ -345,7 +359,7 @@ while synchronized warnings are active` proves two avoid spawners currently
 - Observation: Per-type speed and motion hints cannot carry prompt-wide
   difficulty, concurrency, or frequency into a newly created game.
   Evidence: PR #261 latest-head review traced those promised starter controls
-  to no semantic field; H5 now has one closed global tuning object.
+  to no semantic field; H5B now has one closed global tuning object.
 - Observation: Pool representation, global concurrency scheduling, and
   per-activation speed variation have independent failure paths and observable
   contracts.
@@ -360,7 +374,7 @@ while synchronized warnings are active` proves two avoid spawners currently
 - Observation: Existing young-age arcade generation overwrites difficulty after
   construction, so semantic requested tuning needs explicit age-fit precedence.
   Evidence: `applyArcadeAgeFitProfile` currently sets the 5–7 profile to easy,
-  0.75 speed, and 0.8 frequency; H5 now also caps concurrency and motion for
+  0.75 speed, and 0.8 frequency; H5B now also caps concurrency and motion for
   that age band.
 - Observation: A globally valid concurrency value can still be unobservable
   when it exceeds a particular document's static hazard pool.
@@ -373,6 +387,11 @@ while synchronized warnings are active` proves two avoid spawners currently
   child and consent lookup without an age-band edit policy. H7 now owns that
   server-side policy boundary, and every affected later command has a 5–7
   regression.
+- Observation: Persisted tuning has no observable value until runtime consumes
+  it, and multi-hazard planning can be proven before starter tuning is exposed.
+  Evidence: PR #261 latest-head review assigned scheduler/motion consumption to
+  H4B-H4E and split the former H5 into non-routed H5A planning plus H5B tuned,
+  age-safe activation and confirmation.
 
 ## Decision Log
 
@@ -448,6 +467,14 @@ while synchronized warnings are active` proves two avoid spawners currently
   Rationale: The provider, client, saved game, and requested operation cannot
   be trusted to preserve the authoritative 5–7 limits. A central exhaustive
   boundary prevents later command slices from reopening safety decisions.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: Every tuning operation slice owns its runtime consumption, and
+  semantic multi-hazard work is split into non-routed H5A planning followed by
+  tuned, age-safe H5B activation.
+  Rationale: Persisting an operation without play-time proof can create a false
+  success, while routing H5A before tuning and age policy are complete would
+  expose an unsafe partial feature. The split gives each contract a genuine red
+  and keeps the integration branch safe at every merge point.
   Date/Author: 2026-07-25, Codex after PR #261 review.
 - Decision: One avoid-object contact starts 750 ms of player hit protection.
   Only the colliding hazard deactivates; other hazards continue moving, and
@@ -610,8 +637,9 @@ normalize-on-load behavior.
 
 Update catch/avoid and dodge/collect starter builders to emit the bounded static
 pool without changing their default art, one-active-hazard runtime behavior, or
-life-loss behavior. Initially configure one type; H5 adds semantically distinct
-types. Existing one-hazard games must continue to load and play.
+life-loss behavior. Initially configure one type; H5A plans semantically
+distinct types and H5B activates their generation. Existing one-hazard games
+must continue to load and play.
 
 The first failing test is `lib/game-engine/document.test.ts` named `normalizes a
 bounded multi-type hazard pool with unique reusable members`. It fails because
@@ -718,13 +746,20 @@ and must preserve difficulty, frequency, global and named speed, global and
 named motion, and spawn weights. Keep operation log payloads categorical and
 numeric, without raw prompt text beyond existing consent rules.
 
+Update the H3B scheduler in this slice to consume explicit concurrency before
+falling back to the difficulty baseline, always capped by validated pool
+capacity. The persisted value and runtime reservation cap must therefore agree
+on the same frame and after retry.
+
 The first failing test is `lib/game-engine/operations.test.ts` named `changes
 hazard concurrency without changing other tuning axes`. It fails because no
 concurrency operation exists. Add table-driven tests for exact values,
 increments, both global boundaries, a smaller pool-capacity boundary, exact
 requests above that effective maximum, boundary guidance, inverse steps, and
 preservation of all other tuning fields. Do not add frequency, speed, movement,
-or spawn-weight operations in H4B.
+or spawn-weight operations in H4B. Add focused runtime tests proving explicit
+concurrency changes the active-plus-warning reservation cap, respects pool
+capacity, and survives retry.
 
 ### H4C: Independent hazard-frequency operations
 
@@ -740,12 +775,19 @@ no-op. Frequency operations preserve every other difficulty and tuning field.
 Keep operation logs numeric and categorical without raw prompt text beyond
 existing consent rules.
 
+Update the H3B scheduler in this slice to compose the difficulty spawn-rate
+baseline with explicit frequency when calculating every next-spawn interval.
+An accepted change must affect subsequent scheduling without changing an
+already active hazard, creating backlog, or breaking deterministic replay.
+
 The first failing test is `lib/game-engine/operations.test.ts` named `changes
 hazard frequency without changing other tuning axes`. It fails because no
 frequency operation exists. Add table-driven tests for the one-decimal grid,
 exact values, increments, both boundaries, boundary guidance, inverse steps,
 invalid precision, and preservation of every other tuning field. Do not add
-speed, movement, or spawn-weight operations in H4C.
+speed, movement, or spawn-weight operations in H4C. Add focused runtime tests
+proving frequency shortens or lengthens subsequent deterministic spawn
+intervals, creates no backlog burst, and survives retry.
 
 ### H4D: Independent global and named hazard-speed operations
 
@@ -790,29 +832,101 @@ do not alter the global choice or other types. Preserve difficulty and every
 non-motion tuning field. Keep operation logs categorical without raw prompt
 text beyond existing consent rules.
 
+Update H1 motion runtime in this slice to derive each activation's eligible
+profile set from named override precedence and then global variety. Profile
+selection remains seeded and deterministic. An accepted change affects future
+activations, never rewrites an active hazard's current path mid-flight, and
+survives retry deterministically.
+
 The first failing test is `lib/game-engine/operations.test.ts` named `changes
 one named hazard motion profile without changing global variety or other
 types`. It fails because no named motion operation exists. Add table-driven
 tests for all three global choices, deterministic mixed selection, named
 precedence, target lookup, subset validation, and preservation of unrelated
 fields. Natural-language Chatty mappings are out of scope until H11, and
-spawn-weight operations remain out of scope until H12.
+spawn-weight operations remain out of scope until H12. Add focused runtime
+tests proving each global variety changes eligible future profiles, named
+precedence affects only that type, active paths remain stable, and replay is
+deterministic after retry.
 
-### H5: Semantic multi-hazard starter creation
+### H5A: Semantic multi-hazard planning
 
 Replace the single hazard description in the supported semantic arcade intent
 with a bounded non-empty hazard array of at most three entries. Provider output
-contains only the existing safe semantic description plus optional bounded
-speed/motion hints. After strict validation, server code assigns a stable local
-key. Speed hints are qualitative
-`slow`, `normal`, or `fast`; motion hints use only the H1 profile names. The
-provider may interpret "slow snowballs and fast weaving icicles" into those
-enums but may not supply pixel speeds, weights, asset IDs, URLs, entry
-coordinates, seeds, or arbitrary paths.
-Map qualitative speed hints to server-owned multipliers of 0.8 for `slow`, 1.0
-for `normal`, and 1.2 for `fast` against the family base speed. A motion hint
-sets that type's initial explicit profile subset; an absent hint uses the new
-document's `mixed` default.
+contains only the existing safe semantic description. After strict validation,
+server code assigns a stable local key. The provider may not supply tuning,
+pixel speeds, weights, asset IDs, URLs, entry coordinates, seeds, or arbitrary
+paths. H5A returns an internal server-owned resolved plan only; it does not
+route a user request, sign a preview, copy assets, persist a project, or expose
+UI. H5B owns that activation boundary.
+
+Extend strict unknown-field, length, count, URL/ID/document, and output-safety
+validation to every hazard entry. Require a bounded integer
+`requestedHazardCount` in provider output. A supported response is valid only
+when that count equals the hazard-array length and is at most three. Four or
+more requested hazards must use a closed unsupported disposition with reason
+`too_many_hazard_types` and no hazard array. Keep the existing schema-valid but
+policy-unsafe repair path bounded to codes and paths. Recheck consent before a
+repair provider call. A fourth hazard returns server-owned guidance that the
+current game supports up to three distinct hazard types, creates no resolved
+plan, and is not silently dropped.
+
+Do not trust `requestedHazardCount` as independent proof of completeness. After
+a supported result passes schema and output-safety validation, make one bounded
+consent-gated semantic completeness call with only the original prompt and the
+validated semantic intent—never the catalog, assets, IDs, or document. Its
+closed result is `complete` or `incomplete` with reason
+`omitted_hazard_type`, `merged_distinct_hazard_types`, or
+`too_many_hazard_types`. Invalid verifier output, lost consent, any incomplete
+result, or verifier failure returns bounded server-owned guidance and creates
+no resolved plan. The verifier cannot add or rewrite intent; a complete result
+only authorizes the already validated intent to continue.
+
+Batch every validated hazard asset query with the existing environment,
+player, and collectible/catch-object queries. Resolve each hazard through hard
+role, provenance, usage, animation, and style filters before semantic ranking.
+Prefer a coherent pack across the complete set, but never use one asset for a
+semantically unrelated type solely for pack coherence. Distinct validated
+hazard entries must resolve to distinct asset IDs. Normalize and merge exact
+repeated semantic descriptions into one type with multiple possible instances;
+do not merge merely similar requested concepts such as `snowballs` and `snow
+clumps`. A low-confidence
+required hazard returns the existing prompt-free categorical failure without
+an internal resolved plan.
+
+Keep semantic eligibility limited to the accepted catch/avoid and
+dodge/collect capability sets; add regressions proving soft shooter, maze,
+runner, unsupported mechanics, unsafe input, and non-consented input do not
+enter this provider path. Return only a bounded server-owned plan containing
+validated semantic identities and resolved server-owned asset selections. Do
+not add this planner to the action routing switch or signed-token contract in
+H5A.
+
+The first failing test is
+`lib/starter-prompts/semanticInterpreter.test.ts` named `extracts three bounded
+hazard descriptions`. It fails because the intent has one `hazard` object. Add
+corpus cases for one type/many instances, multiple types, repeated wording,
+reversed clauses, misspellings, a forbidden fourth type, unsafe content, and
+model-invented mechanics. Include a four-item prompt whose malformed provider
+response reports `requestedHazardCount: 4` but returns a supported three-entry
+array; validation must fail closed with no resolved plan. Also test a
+self-consistent but truncated result reporting count three and returning three
+hazards for a four-hazard prompt; the independent completeness pass must return
+`too_many_hazard_types` and prevent a resolved plan. Add resolver tests proving
+all validated types receive distinct safe assets and no catalog ID or internal
+plan reaches action output. Do not add action, generation, signed-token,
+persistence, tuning, or Playwright behavior in H5A.
+
+### H5B: Tuned age-safe multi-hazard starter activation
+
+Extend the H5A hazard entry with optional bounded speed and motion hints. Speed
+hints are qualitative `slow`, `normal`, or `fast`; motion hints use only H1
+profile names. The provider may interpret "slow snowballs and fast weaving
+icicles" into those enums but may not supply pixel speeds, weights, asset IDs,
+URLs, entry coordinates, seeds, or arbitrary paths. Map speed hints to
+server-owned multipliers 0.8, 1.0, and 1.2 against the family base speed. A
+motion hint sets that type's explicit profile subset; an absent hint uses the
+new document's `mixed` default.
 
 Add an optional closed starter-tuning object for prompt-wide intent. It may
 contain one of the five difficulty labels, integer `maxConcurrent` from one
@@ -837,80 +951,32 @@ for this age band and ignore conflicting faster/more-varied hints while
 retaining the safe semantic hazard identities and existing hitbox/player-speed
 adjustments. The preview may say the game was adjusted to fit the age band but
 must not expose policy internals. Older supported age bands may receive
-validated requested tuning within the normal bounds. Add a regression where a
-5–7 prompt asks for very-hard difficulty, five concurrent snowballs, frequent
-spawns, and varied fast motion; the confirmed document must retain exactly the
-young difficulty object, concurrency 1, and `straight-only` movement with no
-explicit speed/frequency tuning overrides.
+validated requested tuning within the normal bounds.
 
-Extend strict unknown-field, length, count, URL/ID/document, and output-safety
-validation to every hazard entry. Require a bounded integer
-`requestedHazardCount` in provider output. A supported response is valid only
-when that count equals the hazard-array length and is at most three. Four or
-more requested hazards must use a closed unsupported disposition with reason
-`too_many_hazard_types` and no hazard array. Keep the existing schema-valid but
-policy-unsafe repair path bounded to codes and paths. Recheck consent before a
-repair provider call. A fourth hazard returns server-owned guidance that the
-current game supports up to three distinct hazard types, creates no signed
-preview, and is not silently dropped.
+Activate H5A planning in the existing semantic starter action only after this
+slice's tuning and age-fit contracts validate. Generate multi-hazard
+dodge/collect and catch/avoid documents through the reviewed H3A-H4E runtime
+contracts. Carry the validated hazard array, tuning, and server-owned plan
+through the signed token, confirmation-time consent recheck, asset copying, and
+final document validation. Prepare the complete manifest and document in
+memory, validate them, and persist only after every required hazard succeeds so
+neither preview nor confirmation can leave partial assets or a partial project.
+Phase 2 S6 consumes this accepted contract rather than reimplementing it.
 
-Do not trust `requestedHazardCount` as independent proof of completeness. After
-a supported result passes schema and output-safety validation, make one bounded
-consent-gated semantic completeness call with only the original prompt and the
-validated semantic intent—never the catalog, assets, IDs, or document. Its
-closed result is `complete` or `incomplete` with reason
-`omitted_hazard_type`, `merged_distinct_hazard_types`, or
-`too_many_hazard_types`. Invalid verifier output, lost consent, any incomplete
-result, or verifier failure returns bounded server-owned guidance and creates
-no signed preview. The verifier cannot add or rewrite intent; a complete result
-only authorizes the already validated intent to continue.
-
-Batch every validated hazard asset query with the existing environment,
-player, and collectible/catch-object queries. Resolve each hazard through hard
-role, provenance, usage, animation, and style filters before semantic ranking.
-Prefer a coherent pack across the complete set, but never use one asset for a
-semantically unrelated type solely for pack coherence. Distinct validated
-hazard entries must resolve to distinct asset IDs. Normalize and merge exact
-repeated semantic descriptions into one type with multiple possible instances;
-do not merge merely similar requested concepts such as `snowballs` and `snow
-clumps`. A low-confidence
-required hazard returns the existing prompt-free categorical failure without
-partial project persistence.
-
-Generate multi-hazard dodge/collect and catch/avoid documents through the
-reviewed H3A-H3C pool and scheduler. This slice owns the multi-hazard
-catch/avoid semantic creation necessary
-to demonstrate the feature before Phase 2; Phase 2 S6 will consume this
-accepted contract rather than reimplement it. Carry the validated hazard array
-and server-owned plan through the signed token, confirmation-time consent
-recheck, asset copying, and final document validation.
-Keep semantic eligibility limited to the accepted catch/avoid and
-dodge/collect capability sets; add regressions proving soft shooter, maze,
-runner, unsupported mechanics, unsafe input, and non-consented input do not
-enter this provider path. Prepare the complete manifest and document in memory,
-validate them, and persist only after every required hazard succeeds so neither
-preview nor confirmation can leave partial assets or a partial project.
-
-The first failing test is
-`lib/starter-prompts/semanticInterpreter.test.ts` named `extracts three bounded
-hazards with independent speed and motion hints`. It fails because the intent
-has one `hazard` object. Add corpus cases for one type/many instances, multiple
-types, repeated wording, reversed clauses, misspellings, qualitative speeds,
-motion phrases, a forbidden fourth type, unsafe content, and model-invented
-mechanics. Include a four-item prompt whose malformed provider response reports
-`requestedHazardCount: 4` but returns a supported three-entry array; validation
-must fail closed with no signed preview. Also test a self-consistent but
-truncated result reporting count three and returning three hazards for a
-four-hazard prompt; the independent completeness pass must return
-`too_many_hazard_types` and prevent a preview. Add action/generation tests
-proving the signed preview and confirmed document retain all validated types
-and starter-level difficulty, concurrency, frequency, speed, and motion without
-exposing catalog IDs. Add a Playwright golden path that enters a safe
-multi-hazard prompt, observes all requested hazard labels in the preview,
-confirms the starter, and verifies the saved game opens with the distinct
-hazard types and requested bounded starter tuning. Keep semantic failure
-boundaries in the narrower tests; the browser test proves the complete
-user-visible wiring before H5 merges.
+Classify H5B as Zone 3. The first failing test is
+`tests/e2e/new-game.spec.ts` named `creates a tuned multi-hazard starter while
+preserving authoritative age fit`. It fails because H5A is not routed or signed
+and its plan carries no tuning. Add focused schema, interpreter, generation,
+action, signed-token, confirmation, and atomicity tests for global and per-type
+tuning precedence. Add a 5–7 regression where a prompt asks for very-hard
+difficulty, five concurrent snowballs, frequent spawns, and varied fast motion;
+the confirmed document must retain exactly the young difficulty object,
+concurrency 1, and `straight-only` movement with no explicit speed/frequency
+tuning overrides. Add the
+prompt-to-preview-to-confirm Playwright golden path here: enter a safe tuned
+multi-hazard prompt, observe every requested hazard label in preview, confirm,
+and open a saved game with distinct types and bounded tuning. H5B must not merge
+if that complete browser journey fails.
 
 ### H6: Playwright port isolation
 
@@ -932,7 +998,7 @@ repository default.
 Before applying any new hazard operation, load the active child profile through
 the existing authenticated server path and derive a closed age-fit edit policy
 there. Do not accept an age band from the provider, client, request payload, or
-saved game. For the 5–7 band, preserve H5's authoritative arcade difficulty
+saved game. For the 5–7 band, preserve H5B's authoritative arcade difficulty
 object, maximum concurrency 1, omitted explicit frequency/global-or-named speed
 overrides, and `straight-only` global movement with no named motion override.
 Difficulty, concurrency, frequency, global or named speed, and global or named
@@ -1162,7 +1228,7 @@ starting the next slice.
 ## Validation and Acceptance
 
 Automated acceptance requires all focused tests and the full repository test,
-lint, and typecheck gates to pass after every slice. H5 requires its semantic
+lint, and typecheck gates to pass after every slice. H5B requires its semantic
 starter golden path with the current default Playwright configuration. H7-H13
 each require their focused Chatty browser journey on port 3013. H14 requires
 all New Game and Pixi Chatty browser coverage and the complete five-level
@@ -1197,9 +1263,9 @@ The human-visible acceptance scenarios are:
 - A side-entry path that cannot provide 750 ms of projected visible travel to
   the player's current bounds is replaced or deferred, never spawned anyway.
 
-Phase 1.5 is complete only when H1-H14, including H3A-H3C and H4A-H4E, are
-reviewed and merged into `feat/ai-first-semantic-starters`, the branch contains
-latest `main`, all gates
+Phase 1.5 is complete only when H1-H14, including H3A-H3C, H4A-H4E, and
+H5A-H5B, are reviewed and merged into `feat/ai-first-semantic-starters`, the
+branch contains latest `main`, all gates
 pass, PR #255 is reviewed at its latest head and remains open/unmerged, the
 manual runbook is checked in, and Tony explicitly accepts the observed result.
 
@@ -1277,6 +1343,9 @@ and trust boundaries must remain equivalent to these shapes:
 
     type SemanticHazardRequest = {
       description: string;
+    };
+
+    type TunedSemanticHazardRequest = SemanticHazardRequest & {
       speedHint?: "slow" | "normal" | "fast";
       motionHint?: HazardMotionProfile;
     };
@@ -1289,11 +1358,25 @@ and trust boundaries must remain equivalent to these shapes:
       movementVariety?: "straight-only" | "mixed" | "varied";
     };
 
-    type SemanticHazardProviderResult =
+    // H5A internal planning contract; it is not routed or signed.
+    type SemanticHazardPlanProviderResult =
       | {
           disposition: "supported";
           requestedHazardCount: 1 | 2 | 3;
           hazards: SemanticHazardRequest[];
+        }
+      | {
+          disposition: "unsupported";
+          reason: "too_many_hazard_types";
+          requestedHazardCount: number; // bounded integer 4 through 12
+        };
+
+    // H5B final routed provider contract.
+    type SemanticHazardProviderResult =
+      | {
+          disposition: "supported";
+          requestedHazardCount: 1 | 2 | 3;
+          hazards: TunedSemanticHazardRequest[];
           tuning?: SemanticStarterHazardTuning;
         }
       | {
@@ -1376,3 +1459,8 @@ Revision note (2026-07-25): Latest-head PR #261 review extended authoritative
 5–7 age fit through Chatty. H7 now introduces an authenticated, exhaustive edit
 policy; H8-H13 add focused regressions so no later command can raise density,
 frequency, speed, or motion beyond the young profile.
+
+Revision note (2026-07-25): Latest-head PR #261 review assigned runtime
+consumption and focused runtime tests to H4B-H4E. It also split the former H5
+into internal, non-routed H5A semantic planning and H5B tuned, age-safe routing,
+preview, confirmation, persistence, and browser proof.
