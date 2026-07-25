@@ -106,7 +106,7 @@ const SLOT_PROCEDURAL_TOKENS: Record<
   ReadonlySet<string>
 > = {
   environment: new Set(),
-  player: new Set(["catcher"]),
+  player: new Set(["catcher", "main"]),
   collectible: new Set(["collect", "positive", "reward", "score", "target"]),
   hazard: new Set(["avoid"]),
 };

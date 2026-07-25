@@ -381,6 +381,13 @@ S6-S9 and may not begin before that acceptance.
       verification passes 80 files / 900 tests with two workers, lint, and
       typecheck. Fresh local review returned no findings; follow-up GitHub
       review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found eight player records use
+      generic `main object` metadata, allowing `main character` to retain an
+      exact `main` token after boilerplate filtering. A failing regression added
+      `main` to the structured player procedural vocabulary. Focused coverage
+      passes 29 tests; full verification passes 80 files / 901 tests with two
+      workers, lint, and typecheck. Fresh local review returned no findings;
+      follow-up GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

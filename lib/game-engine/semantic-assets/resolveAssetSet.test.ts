@@ -604,6 +604,26 @@ describe("resolveSemanticAssetSet", () => {
     });
   });
 
+  it("does not treat main-object player metadata as specific evidence", () => {
+    const player = entry(
+      "generic-main-object",
+      "generic",
+      "arcade-player-object",
+      ["main object"],
+    );
+    const result = resolve({
+      catalog: [player],
+      intentOverride: { player: description("main character") },
+      vectors: new Map([[player.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.player).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
   it("preserves meaningful theme evidence shared by role candidates", () => {
     const hazards = [
       entry("snow-clump", "snow", "hazard", ["snow", "clump"]),
