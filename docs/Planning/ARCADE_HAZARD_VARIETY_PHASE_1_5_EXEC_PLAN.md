@@ -66,8 +66,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       feature updates, and focused Chatty slices. The plan now runs H1-H13 with
       unchanged product scope.
 - [ ] Documentation checkpoint PR #261: follow-up commit `a6465d5` addresses
-      all four initial findings; all threads are answered and resolved. Await
-      latest-head GitHub review, then squash-merge before H1 branches.
+      all four initial findings; all threads are answered and resolved. A
+      latest-head review added Zone 2 atomicity proof and one stale H7/H13
+      ownership correction; both are being addressed before H1 branches.
 - [ ] H6: Map Chatty general difficulty commands.
 - [ ] H7: Map Chatty simultaneous-density commands.
 - [ ] H8: Map Chatty spawn-frequency commands.
@@ -171,9 +172,9 @@ approval.
 - H12, Chatty distinct-type addition. Status: serial. Depends on H11. Branch:
   `feat/chatty-hazard-type-addition`. Owns the external semantic resolver call,
   consent recheck, manifest/pool/document transaction, fourth-type guidance,
-  safety and logging metadata, focused action/component tests, and its
-  Playwright journey. Update working features. It must not alter motion math or
-  semantic starter contracts.
+  safety and logging metadata, a real local-Supabase atomicity integration test,
+  focused action/component tests, and its Playwright journey. Update working
+  features. It must not alter motion math or semantic starter contracts.
 - H13, integration and manual gate. Status: serial. Depends on H12. Branch:
   `feat/arcade-hazard-variety-integration`. Owns combined E2E fixtures,
   balancing corrections proven by tests, both AI-first ExecPlans,
@@ -235,6 +236,11 @@ while synchronized warnings are active` proves two avoid spawners currently
   the parallel-plan exception to defer working-features documentation.
   Evidence: PR #261 review applied the `AGENTS.md` last-step rule. Every slice
   now owns its post-merge working-features update.
+- Observation: A mocked action test cannot prove H12 leaves persisted document
+  and manifest state unchanged after a mid-operation failure.
+  Evidence: PR #261 latest-head review classified the guarantee as Zone 2. H12
+  now starts with a real local-Supabase integration test and mocks only external
+  provider/resolver I/O.
 
 ## Decision Log
 
@@ -378,7 +384,7 @@ than applying 500 independently to both axes. Bound weave amplitude to 16
 through 96 pixels and frequency to 0.2 through 1.5 cycles per second. A
 top-entry path must have positive vertical progress; a left-entry path must
 have positive horizontal progress; a right-entry path must have negative
-horizontal progress. H7 may narrow product defaults based on play evidence but
+horizontal progress. H13 may narrow product defaults based on play evidence but
 may not widen these validation caps without a new decision.
 
 Extend runtime spawner state with the selected entry edge, velocity, weave
@@ -685,11 +691,14 @@ validation, or save failure leaves the saved game unchanged. Child-facing
 replies may name the visible result but never catalogs, packs, IDs, seeds, or
 policy internals.
 
-The first failing test is `app/(app)/games/[id]/actions.unit.test.ts` named
-`adds one resolved hazard type atomically to an eligible arcade game`. It fails
-because Chatty cannot resolve or transact a new hazard type. Add focused
-provider, resolver, consent, safety, atomicity, logging, component, and
-Playwright tests for this behavior only.
+Classify persistence atomicity as Zone 2. The first failing test is
+`lib/chatty/hazardTypeAddition.test.ts` named `leaves the saved document and
+manifest unchanged when hazard type addition fails`. It uses the real local
+Supabase stack, queries the saved game after resolver, consent, copying,
+validation, and persistence failure points, and never mocks the database. Mock
+only external provider/resolver I/O needed to select each failure point. Add
+supplemental provider, safety, action-boundary, logging, component, and
+Playwright tests for the successful behavior and bounded guidance.
 
 ### H13: Integration, balancing, and manual gate
 
