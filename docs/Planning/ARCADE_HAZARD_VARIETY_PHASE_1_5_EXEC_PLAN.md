@@ -80,6 +80,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       work to obey the one-behavior slice rule. H4A-H4E now isolate difficulty,
       concurrency, frequency, speed, and motion behind separate red tests,
       branches, PRs, working-feature updates, and review gates.
+- [x] (2026-07-25) Latest-head PR #261 review found that concurrency edits
+      could claim success beyond a legacy document's static pool. H4B and H8
+      now use the smaller of five and pool capacity as the effective maximum.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H1 must not start before this external
@@ -355,6 +358,11 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: `applyArcadeAgeFitProfile` currently sets the 5–7 profile to easy,
   0.75 speed, and 0.8 frequency; H5 now also caps concurrency and motion for
   that age band.
+- Observation: A globally valid concurrency value can still be unobservable
+  when it exceeds a particular document's static hazard pool.
+  Evidence: PR #261 latest-head review compared H3A's one-member legacy adapter
+  with H4B's former unconditional maximum of five. H4B and H8 now stop at the
+  document's effective pool-bound maximum and return no-op guidance there.
 
 ## Decision Log
 
@@ -416,6 +424,14 @@ while synchronized warnings are active` proves two avoid spawners currently
   distinct failure path and observable contract, so each needs its own genuine
   red, minimal green, review boundary, working-features update, and recoverable
   PR.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: Concurrency operations use `min(5, pool capacity)` as their
+  document-specific effective maximum and do not expand a normalized legacy
+  pool.
+  Rationale: A successful edit must change playable density. New Phase 1.5
+  starters already contain five static members, while preserving the
+  lightweight one-member legacy adapter avoids hiding pool allocation inside a
+  tuning operation.
   Date/Author: 2026-07-25, Codex after PR #261 review.
 - Decision: One avoid-object contact starts 750 ms of player hit protection.
   Only the colliding hazard deactivates; other hazards continue moving, and
@@ -672,21 +688,27 @@ operations in H4A.
 ### H4B: Independent hazard-concurrency operations
 
 Add closed document/domain operations that set exact maximum concurrency or
-increment it by one. Valid exact values are integers from 1 through 5. A step
-that would cross a bound lands exactly on that bound; a subsequent step in the
-same direction is a safe no-op with server-owned `already at minimum` or
-`already at maximum` guidance. Invalid exact values fail validation rather
-than being silently clamped. Operations cannot activate a sixth instance and
-must preserve difficulty, frequency, global and named speed, global and named
-motion, and spawn weights. Keep operation log payloads categorical and
+increment it by one. Valid document values are integers from 1 through 5, but
+the operation's effective maximum for a particular game is the smaller of five
+and that document's validated static pool capacity. An increment that would
+cross the effective maximum lands exactly on it; a subsequent increment in the
+same direction is a safe no-op with server-owned `already at maximum for this
+game` guidance. An exact request above the effective maximum also makes no
+document change and returns that guidance rather than clamping or reporting a
+successful invisible edit. Minimum-bound behavior uses `already at minimum`.
+Other invalid exact values fail validation rather than being silently clamped.
+Operations do not expand the static pool, cannot activate a sixth instance,
+and must preserve difficulty, frequency, global and named speed, global and
+named motion, and spawn weights. Keep operation log payloads categorical and
 numeric, without raw prompt text beyond existing consent rules.
 
 The first failing test is `lib/game-engine/operations.test.ts` named `changes
 hazard concurrency without changing other tuning axes`. It fails because no
 concurrency operation exists. Add table-driven tests for exact values,
-increments, both boundaries, boundary guidance, inverse steps, and preservation
-of all other tuning fields. Do not add frequency, speed, movement, or
-spawn-weight operations in H4B.
+increments, both global boundaries, a smaller pool-capacity boundary, exact
+requests above that effective maximum, boundary guidance, inverse steps, and
+preservation of all other tuning fields. Do not add frequency, speed, movement,
+or spawn-weight operations in H4B.
 
 ### H4C: Independent hazard-frequency operations
 
@@ -908,14 +930,16 @@ and Playwright coverage for this behavior only.
 
 Map "add more hazards" to one higher explicit simultaneous-concurrency value
 without changing difficulty, frequency, speed, movement, type count, or type
-weights. At five, return server-owned maximum guidance with no document change.
-Do not treat "spawn more hazards" as density language.
+weights. Stop at the smaller of five and the current document's validated pool
+capacity. At that effective maximum, return server-owned `already at maximum
+for this game` guidance with no document change. Do not treat "spawn more
+hazards" as density language and do not expand a legacy pool in this slice.
 
 The first failing test is `lib/game-engine/domainOperations.test.ts` named
 `maps add more hazards to concurrency only`. It fails because Chatty has no
 hazard-concurrency domain request. Add focused provider, fake-mapper,
-conversion, boundary-reply, logging, component regression, and Playwright
-coverage for this behavior only.
+conversion, five-member and legacy one-member boundary replies, logging,
+component regression, and Playwright coverage for this behavior only.
 
 ### H9: Chatty spawn frequency
 
@@ -1285,3 +1309,8 @@ Revision note (2026-07-25): Latest-head PR #261 review split the former H4 into
 H4A five-level difficulty, H4B concurrency, H4C frequency, H4D speed, and H4E
 motion. Each operation family now has one behavior, red test, branch, PR, and
 review boundary; product scope and the H14 manual gate are unchanged.
+
+Revision note (2026-07-25): Latest-head PR #261 review bounded H4B and H8 by
+each document's actual static pool capacity. Concurrency edits can no longer
+report success when runtime cannot display another simultaneous hazard; new
+Phase 1.5 starters retain their five-member pool and full density range.
