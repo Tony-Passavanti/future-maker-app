@@ -81,6 +81,69 @@ const CONFIDENCE_THRESHOLDS: Record<SemanticAssetSlotName, number> = {
 const PACK_COHERENCE_BONUS = 0.02;
 const WEAK_MORPHOLOGY_WEIGHT = 0.58;
 const NON_PLURAL_S_TOKENS = new Set(["news"]);
+const CONNECTIVE_TOKENS = new Set([
+  "a",
+  "about",
+  "above",
+  "across",
+  "after",
+  "against",
+  "along",
+  "among",
+  "an",
+  "and",
+  "around",
+  "as",
+  "at",
+  "before",
+  "behind",
+  "below",
+  "beneath",
+  "beside",
+  "between",
+  "beyond",
+  "but",
+  "by",
+  "despite",
+  "down",
+  "during",
+  "except",
+  "for",
+  "from",
+  "in",
+  "inside",
+  "into",
+  "is",
+  "like",
+  "near",
+  "nor",
+  "of",
+  "off",
+  "on",
+  "onto",
+  "or",
+  "out",
+  "outside",
+  "over",
+  "past",
+  "since",
+  "so",
+  "the",
+  "through",
+  "throughout",
+  "to",
+  "toward",
+  "under",
+  "underneath",
+  "until",
+  "up",
+  "upon",
+  "via",
+  "with",
+  "within",
+  "without",
+  "yet",
+]);
 const ROLE_BOILERPLATE_TOKENS = new Set([
   "arcade",
   "asset",
@@ -537,7 +600,9 @@ function semanticTokens(
 ): string[] {
   return tokens(value).filter(
     (token) =>
-      !isRoleBoilerplateToken(token) && !excludedTokens.has(token),
+      !CONNECTIVE_TOKENS.has(token) &&
+      !isRoleBoilerplateToken(token) &&
+      !excludedTokens.has(token),
   );
 }
 

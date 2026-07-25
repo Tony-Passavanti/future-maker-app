@@ -624,6 +624,53 @@ describe("resolveSemanticAssetSet", () => {
     });
   });
 
+  it("does not treat connective words as asset-specific evidence", () => {
+    const background = entry(
+      "generic-with-background",
+      "generic",
+      "background",
+      ["with"],
+    );
+    const result = resolve({
+      catalog: [background],
+      intentOverride: {
+        environment: description("environment with obstacles"),
+      },
+      vectors: new Map([[background.id, [-1, 0]]]),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.environment).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
+  it.each(["but", "near", "over", "under", "around", "through", "between"])(
+    "does not treat function word %s as asset-specific evidence",
+    (functionWord) => {
+      const background = entry(
+        `generic-${functionWord}-background`,
+        "generic",
+        "background",
+        [functionWord],
+      );
+      const result = resolve({
+        catalog: [background],
+        intentOverride: {
+          environment: description(`environment ${functionWord} obstacles`),
+        },
+        vectors: new Map([[background.id, [-1, 0]]]),
+        queryVector: [1, 0],
+      });
+
+      expect(result.slots.environment).toMatchObject({
+        selected: null,
+        confidence: "low_confidence",
+      });
+    },
+  );
+
   it("preserves meaningful theme evidence shared by role candidates", () => {
     const hazards = [
       entry("snow-clump", "snow", "hazard", ["snow", "clump"]),

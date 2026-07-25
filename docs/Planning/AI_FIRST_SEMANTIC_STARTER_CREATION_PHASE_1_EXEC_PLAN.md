@@ -388,6 +388,16 @@ S6-S9 and may not begin before that acceptance.
       passes 29 tests; full verification passes 80 files / 901 tests with two
       workers, lint, and typecheck. Fresh local review returned no findings;
       follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found a generic description
+      such as `environment with obstacles` could reduce to connective `with`
+      and exactly match unrelated catalog text. A failing regression introduced
+      a bounded lexical stopword set; local review then found representative
+      conjunctions and spatial prepositions still exposed the same path. A
+      seven-case failing matrix (`but`, `near`, `over`, `under`, `around`,
+      `through`, `between`) expanded the bounded function-word vocabulary.
+      Focused coverage passes 37 tests; full verification passes 80 files / 909
+      tests with two workers, lint, and typecheck. Fresh local review returned
+      no findings; follow-up GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
