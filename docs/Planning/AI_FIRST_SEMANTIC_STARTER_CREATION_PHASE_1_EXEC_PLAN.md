@@ -598,6 +598,23 @@ S6-S9 and may not begin before that acceptance.
       files / 930 tests with two workers; lint and typecheck pass. Local review
       returned no findings. Latest-push PR #255 review remains; the manual gate
       stays unchanged and unchecked pending Tony's retry.
+- [x] (2026-07-25) The next manual anchor attempt reached strict schema
+      validation but returned `attempted_unsafe_output`. A sanitized live
+      reproduction showed the provider had invented unsupported `race` and
+      `flying` mechanics in otherwise valid semantic fields. Two genuine reds
+      proved that valid-but-policy-unsafe intent text stopped before the repair
+      opportunity. The interpreter now accepts the existing server safety
+      evaluator as a validation boundary, rechecks `ai_logging` consent, and
+      retries once with only bounded `forbidden-content` codes and affected
+      field paths. Rejected provider text is never echoed into the retry. A
+      second unsafe response still fails closed as `attempted_unsafe_output`,
+      and the server rechecks all returned fields before signing a plan. The
+      provider contract also tells repair attempts not to invent mechanics.
+      Two sanitized live anchor checks returned safe intent, including one that
+      repaired successfully on attempt two. Focused interpreter and action
+      coverage passes 71 tests; the full suite passes 81 files / 934 tests with
+      two workers; lint and typecheck pass. Local and GitHub review remain. The
+      manual gate stays unchanged and unchecked pending Tony's retry.
 - [x] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not
@@ -1048,3 +1065,8 @@ Revision note (2026-07-24): Moved completed and superseded predecessor plans to
 `docs/Planning/archive/starter-creation/`, added `docs/Planning/README.md` as the
 status entry point, and updated all historical references. No implementation
 scope or slice ordering changed.
+
+Revision note (2026-07-25): Recorded the manual anchor's schema-valid but
+policy-unsafe provider wording and the consent-rechecked bounded repair path.
+This recovery change preserves the S5 safety boundary and leaves the manual
+acceptance gate unchecked.

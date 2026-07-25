@@ -559,6 +559,110 @@ describe("createV1ProjectFromStarter action", () => {
     expect(admin.from).not.toHaveBeenCalledWith("projects");
   });
 
+  test("repairs policy-unsafe semantic wording before returning a dodge/collect plan", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const baseIntent = {
+      schemaVersion: 1,
+      supportDisposition: "supported",
+      family: "dodge_collect",
+      suggestedGameName: "Lantern Sled Run",
+      theme: {
+        description: "cozy winter delivery adventure",
+        synonyms: [],
+        visualQualifiers: ["warm lantern glow"],
+      },
+      environment: {
+        description: "snowy mountain trail",
+        synonyms: [],
+        visualQualifiers: ["pale blue snow"],
+      },
+      player: {
+        description: "sled courier",
+        synonyms: [],
+        visualQualifiers: ["delivery satchel"],
+      },
+      collectible: {
+        description: "lantern token",
+        synonyms: [],
+        visualQualifiers: ["golden light"],
+      },
+      hazard: {
+        description: "snow clump",
+        synonyms: [],
+        visualQualifiers: ["packed white snow"],
+      },
+    } as const;
+    const unsafeSummary =
+      "Race down the mountain, collect lanterns, and dodge flying snow clumps.";
+    const safeSummary =
+      "Guide a sled courier, collect lantern tokens, and avoid snow clumps.";
+    const fetchSpy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({
+                  ...baseIntent,
+                  childFacingSummary: unsafeSummary,
+                }),
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({
+                  ...baseIntent,
+                  childFacingSummary: safeSummary,
+                }),
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a snowy mountain game where a sled courier collects lantern tokens and dodges snow clumps.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({
+      status: "plan_ready",
+      plan: { childFacingSummary: safeSummary, origin: "ai" },
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    const secondRequest = JSON.parse(
+      String(fetchSpy.mock.calls[1]?.[1]?.body),
+    );
+    const secondUserMessage = JSON.parse(secondRequest.messages[0].content);
+    expect(secondUserMessage.repair_guidance).toEqual({
+      codes: ["forbidden-content"],
+      paths: ["semanticIntent.childFacingSummary"],
+    });
+    expect(secondRequest.messages[0].content).not.toContain(unsafeSummary);
+  });
+
   test.each([
     "A jungle runner gathers fireflies and steers clear of thorny vines.",
     "A jungle runner collecting fireflies and avoiding thorny vines.",

@@ -609,6 +609,12 @@ currently `dodge_collect`: the trusted intent requires theme, environment,
 player, collectible, and hazard descriptions. A provider response may be either
 the raw JSON object or one whole-response `json` code fence; surrounding prose,
 multiple blocks, malformed JSON, and contract-invalid fields still fail closed.
+If a contract-valid intent invents wording outside the bounded collect/avoid
+policy, the app rechecks `ai_logging` consent and makes one repair attempt with
+only server-owned diagnostic codes and field paths. It never returns the
+rejected wording to the provider; a second unsafe response remains a terminal
+fail-closed result. Every repaired intent passes the same safety checks again
+before the server signs a plan.
 On **Make it!**, the server
 rechecks consent, verifies the signed plan token, embeds the four asset roles,
 and jointly resolves a compatible coherent set from the server-owned catalog

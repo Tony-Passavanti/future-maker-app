@@ -103,6 +103,14 @@ gate below.
       strict validation; surrounding prose remains invalid. The live anchor and
       all local gates pass, and local review returned no findings. Latest-push
       PR #255 review remains; the manual entry gate is unchanged and unchecked.
+- [x] (2026-07-25) Phase 1 manual-test recovery checkpoint: a subsequent live
+      anchor response was contract-valid but invented unsupported `race` and
+      `flying` mechanics, so the fail-closed output policy correctly returned
+      `attempted_unsafe_output`. Phase 1 now routes that result through one
+      consent-rechecked repair attempt carrying only bounded codes and field
+      paths; raw rejected output is not echoed, and a second unsafe response
+      remains terminal. This does not expand supported mechanics or alter the
+      Phase 2 entry gate, which remains unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.
@@ -357,3 +365,7 @@ implementation paths. The integration branch is
 Revision note (2026-07-24): Initial gated continuation authored at Tony's
 request. S6-S9 are separated from the dodge/collect vertical slice so no other
 game family changes before manual product validation.
+
+Revision note (2026-07-25): Added the Phase 1 unsafe-output repair recovery
+checkpoint so future S6 work inherits the consent and fail-closed boundaries.
+The Phase 2 entry gate remains unchecked.

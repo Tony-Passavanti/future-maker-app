@@ -40,6 +40,11 @@ export type SemanticStarterInterpreterResult =
       diagnostic: SemanticStarterInterpreterDiagnostic;
       attemptCount: number;
     }
+  | {
+      kind: "unsafe_output";
+      diagnostic: SemanticStarterInterpreterDiagnostic;
+      attemptCount: number;
+    }
   | { kind: "unavailable"; attemptCount: number };
 
 export async function interpretSemanticStarterPrompt(
@@ -47,9 +52,13 @@ export async function interpretSemanticStarterPrompt(
   {
     provider = anthropicSemanticStarterProvider,
     isRetryAuthorized = async () => true,
+    validateIntent,
   }: {
     provider?: SemanticStarterProvider;
     isRetryAuthorized?: () => Promise<boolean>;
+    validateIntent?: (
+      intent: SemanticStarterIntent,
+    ) => SemanticStarterInterpreterDiagnostic | null;
   } = {},
 ): Promise<SemanticStarterInterpreterResult> {
   let repairGuidance: SemanticStarterInterpreterDiagnostic | undefined;
@@ -66,7 +75,20 @@ export async function interpretSemanticStarterPrompt(
 
     const parsed = parseProviderIntent(providerText);
     if (parsed.ok) {
-      return { kind: "intent", intent: parsed.intent, attemptCount };
+      const unsafeDiagnostic = validateIntent?.(parsed.intent) ?? null;
+      if (!unsafeDiagnostic) {
+        return { kind: "intent", intent: parsed.intent, attemptCount };
+      }
+
+      repairGuidance = boundedDiagnostic(unsafeDiagnostic);
+      if (attemptCount === 2 || !(await isRetryAuthorized())) {
+        return {
+          kind: "unsafe_output",
+          diagnostic: repairGuidance,
+          attemptCount,
+        };
+      }
+      continue;
     }
 
     repairGuidance = parsed.diagnostic;
@@ -135,7 +157,7 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
       max_tokens: 1_200,
       temperature: 0,
       system:
-        "You are the kid-safe semantic interpreter for Future Maker Studio. Return exactly one JSON object and no Markdown. The only currently supported family is dodge_collect. For a supported dodge/collect idea, return schemaVersion 1, supportDisposition supported, family dodge_collect, suggestedGameName, childFacingSummary, and theme/environment/player/collectible/hazard objects. Every semantic object must contain description, synonyms, and visualQualifiers. Use short literal visual concepts from the child's meaning, including reasonable synonyms and qualifiers. Do not output asset IDs, catalog or pack names, URLs, file paths, code, game documents, custom mechanics, or external services. Return supportDisposition unsupported with family and suggestedGameName null plus reasonCode ambiguous_request or unsupported_mechanic when the mechanic is not a bounded dodge/collect game. Return blocked_for_safety with no creation slots and reasonCode unsafe_content for unsafe requests.",
+        "You are the kid-safe semantic interpreter for Future Maker Studio. Return exactly one JSON object and no Markdown. The only currently supported family is dodge_collect. For a supported dodge/collect idea, return schemaVersion 1, supportDisposition supported, family dodge_collect, suggestedGameName, childFacingSummary, and theme/environment/player/collectible/hazard objects. Every semantic object must contain description, synonyms, and visualQualifiers. Use short literal visual concepts from the child's meaning, including reasonable synonyms and qualifiers. Do not output asset IDs, catalog or pack names, URLs, file paths, code, game documents, custom mechanics, or external services. Describe only the bounded collect-and-avoid behavior; do not invent movement, competition, combat, social, commerce, size, progression, multiplayer, or other gameplay mechanics. The childFacingSummary must use only this pattern: Guide [player], collect [collectible], and avoid [hazard]. Keep semantic descriptions, synonyms, and visualQualifiers to short prompt-grounded noun or adjective phrases without gameplay verbs; optional arrays may be empty. When repair_guidance is present, completely replace every listed field without repeating or paraphrasing its rejected wording. For a listed synonym or visualQualifier, remove that entry or replace it with a literal prompt-grounded noun/adjective phrase. Return supportDisposition unsupported with family and suggestedGameName null plus reasonCode ambiguous_request or unsupported_mechanic when the mechanic is not a bounded dodge/collect game. Return blocked_for_safety with no creation slots and reasonCode unsafe_content for unsafe requests.",
       messages: [
         {
           role: "user",
@@ -217,6 +239,15 @@ function wholeResponseJsonText(providerText: string): string {
 
 function uniqueBounded<TValue extends string>(values: TValue[]): TValue[] {
   return [...new Set(values)].slice(0, MAX_DIAGNOSTIC_ITEMS);
+}
+
+function boundedDiagnostic(
+  diagnostic: SemanticStarterInterpreterDiagnostic,
+): SemanticStarterInterpreterDiagnostic {
+  return {
+    codes: uniqueBounded(diagnostic.codes),
+    paths: uniqueBounded(diagnostic.paths),
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -486,6 +486,18 @@ export async function prepareV1StarterPlanForUser(
             );
             return retryScopes.has("ai_logging");
           },
+          validateIntent: (intent) => {
+            if (intent.supportDisposition !== "supported") {
+              return null;
+            }
+            const safety = evaluateSemanticStarterIntentSafety(intent);
+            return safety.safe
+              ? null
+              : {
+                  codes: ["forbidden-content"],
+                  paths: safety.diagnostic.paths,
+                };
+          },
         },
       );
 
@@ -620,6 +632,29 @@ export async function prepareV1StarterPlanForUser(
           classification: null,
           message: SEMANTIC_STARTER_UNSUPPORTED_MESSAGE,
           aiRoutingStatus: "attempted_declined",
+        };
+      }
+
+      if (semanticResult.kind === "unsafe_output") {
+        await logStarterPlannerInteraction(admin, {
+          activeChildId,
+          prompt: trimmedPrompt,
+          status: "unsafe_output",
+          routingStatus: "attempted_unsafe_output",
+          reason: "semantic_interpreter_output_failed_safety_policy",
+          responseDisposition: "unsupported",
+          attemptCount: semanticResult.attemptCount,
+          safetyDiagnostic: {
+            codes: ["output_policy"],
+            paths: semanticResult.diagnostic.paths,
+          },
+        });
+        return {
+          ok: false,
+          reason: "needs_new_prompt",
+          message: SEMANTIC_STARTER_UNSAFE_OUTPUT_MESSAGE,
+          classification: null,
+          aiRoutingStatus: "attempted_unsafe_output",
         };
       }
 

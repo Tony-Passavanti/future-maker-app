@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { SemanticStarterIntent } from "./semanticIntent";
 import {
   interpretSemanticStarterPrompt,
   type SemanticStarterProvider,
@@ -117,6 +118,99 @@ describe("semantic starter interpreter", () => {
         },
       }),
     );
+  });
+
+  it("retries a policy-unsafe intent once with bounded field guidance", async () => {
+    const unsafeIntent = {
+      ...VALID_INTENT,
+      childFacingSummary:
+        "Race down the mountain, collect lanterns, and dodge flying snow clumps.",
+    };
+    const provider = vi
+      .fn<SemanticStarterProvider>()
+      .mockResolvedValueOnce(JSON.stringify(unsafeIntent))
+      .mockResolvedValueOnce(JSON.stringify(VALID_INTENT));
+    const validateIntent = vi.fn((intent: SemanticStarterIntent) =>
+      intent.supportDisposition === "supported" &&
+      intent.childFacingSummary.startsWith("Race")
+        ? {
+            codes: ["forbidden-content" as const],
+            paths: ["semanticIntent.childFacingSummary"],
+          }
+        : null,
+    );
+
+    await expect(
+      interpretSemanticStarterPrompt(INPUT, { provider, validateIntent }),
+    ).resolves.toEqual({
+      kind: "intent",
+      intent: VALID_INTENT,
+      attemptCount: 2,
+    });
+    expect(provider).toHaveBeenNthCalledWith(2, {
+      ...INPUT,
+      repairGuidance: {
+        codes: ["forbidden-content"],
+        paths: ["semanticIntent.childFacingSummary"],
+      },
+    });
+  });
+
+  it("returns unsafe output without retrying when consent is revoked", async () => {
+    const provider: SemanticStarterProvider = vi.fn(async () =>
+      JSON.stringify({
+        ...VALID_INTENT,
+        childFacingSummary:
+          "Race down the mountain, collect lanterns, and dodge flying snow clumps.",
+      }),
+    );
+
+    await expect(
+      interpretSemanticStarterPrompt(INPUT, {
+        provider,
+        validateIntent: () => ({
+          codes: ["forbidden-content"],
+          paths: ["semanticIntent.childFacingSummary"],
+        }),
+        isRetryAuthorized: async () => false,
+      }),
+    ).resolves.toEqual({
+      kind: "unsafe_output",
+      attemptCount: 1,
+      diagnostic: {
+        codes: ["forbidden-content"],
+        paths: ["semanticIntent.childFacingSummary"],
+      },
+    });
+    expect(provider).toHaveBeenCalledOnce();
+  });
+
+  it("fails closed after two policy-unsafe intent responses", async () => {
+    const provider: SemanticStarterProvider = vi.fn(async () =>
+      JSON.stringify({
+        ...VALID_INTENT,
+        childFacingSummary:
+          "Race down the mountain, collect lanterns, and dodge flying snow clumps.",
+      }),
+    );
+
+    await expect(
+      interpretSemanticStarterPrompt(INPUT, {
+        provider,
+        validateIntent: () => ({
+          codes: ["forbidden-content"],
+          paths: ["semanticIntent.childFacingSummary"],
+        }),
+      }),
+    ).resolves.toEqual({
+      kind: "unsafe_output",
+      attemptCount: 2,
+      diagnostic: {
+        codes: ["forbidden-content"],
+        paths: ["semanticIntent.childFacingSummary"],
+      },
+    });
+    expect(provider).toHaveBeenCalledTimes(2);
   });
 
   it("does not retry after consent authorization is revoked", async () => {
