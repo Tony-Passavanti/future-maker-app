@@ -112,6 +112,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review moved the saved-document load
       before the provider call, added atomic expected-version saves, and defined
       edge-relative straight motion for every entry edge.
+- [x] (2026-07-25) Latest-head PR #261 review assigned H3C the final H1 speed
+      bound and gave H4F/H5A explicit ownership of their migration and generated
+      database-type files.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -188,10 +191,10 @@ approval.
   then update working features.
 - H3C, deterministic speed variation. Status: serial. Depends on H3B. Branch:
   `feat/arcade-hazard-speed-variation`. Owns only seeded activation-speed
-  selection and its runtime state/tests. Avoids pool allocation, concurrency,
-  semantic, and Chatty changes. Locks per-activation hazard speed semantics. No
-  dev server is required. Run focused runtime tests and full gates, then update
-  working features.
+  selection, final H1 vector-magnitude enforcement, and its runtime state/tests.
+  Avoids pool allocation, concurrency, semantic, and Chatty changes. Locks
+  per-activation hazard speed semantics. No dev server is required. Run focused
+  runtime tests and full gates, then update working features.
 - H4A, five-level difficulty. Status: serial. Depends on
   H3C. Branch: `feat/arcade-five-level-difficulty`. Owns difficulty and document
   tuning representation in `lib/game-engine/types.ts`, `document.ts`,
@@ -232,19 +235,24 @@ approval.
 - H4F, age-fit Chatty guard. Status: serial. Depends on H4E. Branch:
   `feat/chatty-age-fit-edit-guard`. Owns the authenticated server-side age-band
   lookup and exhaustive operation-policy boundary for existing and future
-  hazard edits. It does not add new language mappings. Run focused action,
-  real-Supabase auth/age, component, and Playwright regressions plus full gates,
-  then update working features.
+  hazard edits, its narrow compare-and-swap migration under
+  `supabase/migrations/**`, and any database-type regeneration caused only by
+  that migration. It does not add new language mappings. Locks migrations and
+  generated database types while active. Run focused action, real-Supabase
+  auth/age, component, and Playwright regressions plus full gates, then update
+  working features.
 - H5A, default semantic multi-hazard creation. Status: serial. Depends on H4F. Branch:
   `feat/semantic-multi-hazard-planning`. Owns
   `lib/starter-prompts/semanticIntent*`, `semanticInterpreter*`, semantic asset
   role/query mapping, completeness verification, default safe document
   generation, action routing, signed confirmation, transactional persistence,
-  and a default prompt-to-preview-to-confirm Playwright journey. It does not
-  carry prompt-requested tuning. Locks safety, consent, semantic planning,
-  asset resolution, action, and persistence contracts. Run focused semantic,
-  action, real-Supabase, and browser tests plus full gates, then update working
-  features.
+  its transactional creation RPC migration under `supabase/migrations/**`, any
+  database-type regeneration caused only by that migration, and a default
+  prompt-to-preview-to-confirm Playwright journey. It does not carry
+  prompt-requested tuning. Locks safety, consent, semantic planning, asset
+  resolution, action, persistence, migrations, and generated database-type
+  contracts while active. Run focused semantic, action, real-Supabase, and
+  browser tests plus full gates, then update working features.
 - H5B, requested age-safe starter tuning. Status: serial. Depends on H5A.
   Branch: `feat/semantic-multi-hazard-creation`. Owns starter-wide and per-type
   tuning interpretation, age-fit precedence, tuned document generation,
@@ -778,17 +786,21 @@ H3B merges.
 On every activation, calculate effective speed from the type's base speed,
 seeded per-spawn variation, and the existing difficulty speed multiplier. H4D
 adds explicit speed tuning after this behavior is reviewed. Store the result in
-runtime state for that activation. Two instances of the same type may therefore
-move at different speeds, and types may have different base speeds. The speed
-remains stable until that instance collides or exits; its next activation may
-receive another deterministic value.
+runtime state for that activation. Enforce the final vector magnitude inside
+H1's inclusive 30 through 500 pixels-per-second safety bounds after composing
+the H3C inputs; H4D must reuse this single final-bound enforcement after it adds
+explicit tuning. Two instances of the same type may therefore move at different
+speeds, and types may have different base speeds. The speed remains stable until
+that instance collides or exits; its next activation may receive another
+deterministic value.
 
 The first failing test is `lib/game-engine/runtime.test.ts` named `assigns
 deterministic per-activation speeds to pooled hazards`. It fails because motion
 uses one document-fixed speed for every activation. Add focused tests for the
 0 through 0.25 variation bounds, same-type differences, different type base
 speeds, stable active speed, deterministic replay, retry, and final H1 vector
-speed bounds. Do not change allocation or global concurrency behavior in H3C.
+speed bounds, including a 500 px/s base at hard difficulty with maximum seeded
+variation. Do not change allocation or global concurrency behavior in H3C.
 
 ### H4A: Five difficulty levels and tuning preservation
 
@@ -810,7 +822,8 @@ existing 0.5 through 2.0 safe operation range, a global speed multiplier from
 `varied`. Per-type tuning may apply a 0.5 through 2.0 speed multiplier, select a
 non-empty subset of that type's validated profiles, and set its integer spawn
 weight from 1 through 5. Final effective vector speed will be clamped to the H1
-30 through 500 pixels-per-second safety bounds once H4D adds speed operations.
+30 through 500 pixels-per-second safety bounds by H3C's shared final-bound
+enforcement; H4D reuses that enforcement after adding speed operations.
 Effective values compose the difficulty baseline with explicit tuning.
 Changing difficulty must preserve every explicit tuning field. Clearing all
 tuning and operations for individual tuning axes are out of scope in H4A.
@@ -1690,3 +1703,8 @@ Revision note (2026-07-25): Latest-head PR #261 review now requires H4F to pass
 only the ownership-checked saved document to the external provider and to save
 with an atomic expected-version compare-and-swap. H1 defines `straight` as the
 inward normal for top, left, or right so young side-entry types remain playable.
+
+Revision note (2026-07-25): Latest-head PR #261 review moved final 30–500 px/s
+vector-magnitude enforcement into H3C so no intermediate slice can exceed H1's
+safety contract; H4D reuses the same enforcement. H4F and H5A now explicitly
+lock their own migration and generated database-type files while active.
