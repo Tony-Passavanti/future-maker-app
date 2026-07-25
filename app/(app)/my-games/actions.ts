@@ -78,6 +78,8 @@ const SEMANTIC_STARTER_UNSAFE_OUTPUT_MESSAGE =
   "I couldn't safely use that game description. Try describing it another way.";
 const SEMANTIC_STARTER_UNSUPPORTED_MESSAGE =
   "I can currently interpret dodge-and-collect games. Try describing what the player collects and avoids.";
+const SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE =
+  "I couldn't find a close enough set of art for that idea. Try describing the player, setting, collectible, and hazard another way.";
 const STARTER_ROUTING_PROTECTED_IP_TERMS =
   /\b(?:among[-\s]?us|flappy|fortnite|galaga|mario|minecraft|pac[-\s]?man|pokemon|roblox|sonic|stardew|zelda)\b/;
 const STARTER_ROUTING_EXPLICIT_PRODUCT_SCOPE_TERMS =
@@ -306,6 +308,17 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
         intent: semanticIntent,
       })
     : null;
+  if (semanticGeneration?.kind === "low_confidence") {
+    console.info("Semantic starter asset resolution status", {
+      status: "low_confidence",
+    });
+    return {
+      ok: false,
+      reason: "needs_new_prompt",
+      classification: starterClassificationFromPlan(plan),
+      message: SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE,
+    };
+  }
   const document = semanticGeneration
     ? semanticGeneration.kind === "created"
       ? semanticGeneration.document

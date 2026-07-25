@@ -514,6 +514,25 @@ describe("createV1ProjectFromStarter action", () => {
     );
     expect(payload.semanticIntent).toEqual(semanticIntent);
 
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const lowConfidenceFormData = new FormData();
+    lowConfidenceFormData.set("starterAction", "confirm");
+    lowConfidenceFormData.set("starterPlanToken", result.plan.token);
+    lowConfidenceFormData.set("gameName", "Lantern Sled Run");
+    await expect(
+      createV1ProjectFromStarter(result, lowConfidenceFormData),
+    ).resolves.toMatchObject({
+      status: "needs_new_prompt",
+      message:
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, collectible, and hazard another way.",
+    });
+    expect(infoSpy).toHaveBeenCalledWith(
+      "Semantic starter asset resolution status",
+      { status: "low_confidence" },
+    );
+    expect(JSON.stringify(infoSpy.mock.calls)).not.toContain("sled courier");
+    infoSpy.mockRestore();
+
     mocks.buildRuntimeSemanticDodgeCollectDocument.mockResolvedValueOnce({
       kind: "created",
       document: {},

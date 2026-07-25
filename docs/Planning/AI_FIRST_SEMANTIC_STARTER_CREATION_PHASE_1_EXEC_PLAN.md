@@ -496,6 +496,16 @@ S6-S9 and may not begin before that acceptance.
       fake-provider configuration, including the role-aware snowy anchor.
       The 81-file / 922-test full suite also passes, and fresh local review
       returned no findings. Latest-push GitHub review remains before merge.
+- [x] (2026-07-24) PR #260 follow-up review found expected low-confidence
+      resolver outcomes were collapsed into a generic service failure. A
+      genuine confirmation red required bounded server-owned rewording guidance
+      and reproduced the generic error. Low confidence now returns
+      `needs_new_prompt` with the existing plan classification and writes only
+      the categorical `{ status: "low_confidence" }` operator breadcrumb;
+      invalid runtime requests remain server errors. The regression proves the
+      breadcrumb contains no prompt text. The focused 56-test suite, lint, and
+      typecheck pass; the 81-file / 922-test full suite also passes. Fresh local
+      review returned no findings; latest-push GitHub review remains.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not
