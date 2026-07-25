@@ -101,9 +101,12 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       pooled scheduling H3B merges.
 - [x] (2026-07-25) Latest-head PR #261 review moved port isolation to H0 before
       every browser slice and added focused Zone 3 Playwright coverage to H1.
+- [x] (2026-07-25) Latest-head PR #261 review made named speed a true
+      named-or-global override, attached the external gate to H0, and confirmed
+      H5A owns multi-type generation while H5B owns tuning only.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
-      `feat/ai-first-semantic-starters`. H1 must not start before this external
+      `feat/ai-first-semantic-starters`. H0 must not start before this external
       condition is true.
 - [ ] H7: Map Chatty general difficulty commands.
 - [ ] H8: Map Chatty simultaneous-density commands.
@@ -135,7 +138,8 @@ and review for the latest push, and squash-merge only into the integration
 branch. Never merge the integration branch into `main` without Tony's explicit
 approval.
 
-- H0, Playwright port isolation. Status: serial. Depends on both entry gates.
+- H0, Playwright port isolation. Status: serial. Depends on both entry gates
+  and the external PR #261 activation condition.
   Branch: `chore/playwright-configurable-port`. Owns only
   `playwright.config.ts`, its focused configuration test, and any package script
   strictly required to expose the same validated port to the dev command. It
@@ -702,9 +706,9 @@ normalize-on-load behavior.
 
 Update catch/avoid and dodge/collect starter builders to emit the bounded static
 pool without changing their default art, one-active-hazard runtime behavior, or
-life-loss behavior. Initially configure one type; H5A plans semantically
-distinct types and H5B activates their generation. Existing one-hazard games
-must continue to load and play.
+life-loss behavior. Initially configure one type; H5A plans and activates
+semantically distinct type generation, while H5B only layers requested tuning
+onto that live path. Existing one-hazard games must continue to load and play.
 
 The first failing test is `lib/game-engine/document.test.ts` named `normalizes a
 bounded multi-type hazard pool with unique reusable members`. It fails because
@@ -869,21 +873,25 @@ restores the prior value unless the preceding step was a boundary no-op.
 Reject invalid precision and unknown named types rather than silently changing
 another target.
 
-Compose the difficulty baseline, global speed, named speed, and H3C seeded
-variation, then clamp final effective vector speed to H1's 30 through 500
-pixels-per-second safety bounds. The child-facing response says when that hard
-bound limited the request. A named operation changes only its target; a global
-operation does not rewrite named overrides. Preserve every other difficulty
-and tuning field, and keep operation logs numeric and categorical without raw
-prompt text beyond existing consent rules.
+Compose the difficulty baseline with exactly one explicit speed multiplier:
+use a type's named multiplier when present, otherwise use the global multiplier,
+then apply H3C seeded variation. Named and global multipliers are alternatives,
+not multiplicative layers. Clamp final effective vector speed to H1's 30 through
+500 pixels-per-second safety bounds. The child-facing response says when that
+hard bound limited the request. A named operation changes only its target; a
+global operation does not rewrite named overrides. Preserve every other
+difficulty and tuning field, and keep operation logs numeric and categorical
+without raw prompt text beyond existing consent rules.
 
 The first failing test is `lib/game-engine/operations.test.ts` named `changes
 one named hazard speed without changing other types or axes`. It fails because
 no named speed operation exists. Add table-driven tests for global and named
 targets, target lookup, the one-decimal grid, exact values, increments, both
 boundaries, boundary guidance, inverse steps, effective-speed composition,
-final safety clamping, deterministic replay, and preservation of all unrelated
-fields. Do not add movement or spawn-weight operations in H4D.
+final safety clamping, deterministic replay, named-over-global precedence, and
+preservation of all unrelated fields. Include global 1.2 with named 0.8 and
+prove the named type uses 0.8 rather than 0.96. Do not add movement or
+spawn-weight operations in H4D.
 
 ### H4E: Independent global and named hazard-movement operations
 
@@ -1037,7 +1045,10 @@ through five, frequency `sparse`, `normal`, or `frequent`, global speed `slow`,
 `normal`, or `fast`, and movement variety `straight-only`, `mixed`, or
 `varied`. Map frequency to server-owned explicit multipliers 0.8, 1.0, and 1.2
 and global speed to 0.8, 1.0, and 1.2. A per-type speed or motion hint takes
-precedence for that type; otherwise the global hint applies. This lets prompts
+precedence for that type; otherwise the global hint applies. Speed precedence
+uses H4D's named-or-global rule, so `fast` globally plus `slow` snowballs stores
+1.2 globally and 0.8 for snowballs, whose effective explicit multiplier is 0.8,
+not 0.96. This lets prompts
 such as "a very hard game with five snowballs spawning often" carry difficulty,
 density, and frequency into the initial document without permitting arbitrary
 numbers or operations.
@@ -1591,3 +1602,8 @@ Revision note (2026-07-25): Latest-head PR #261 review moved Playwright port
 isolation to prerequisite H0 so every browser-tested slice can use port 3013.
 H1 now starts with a Zone 3 warning/entry journey instead of relying only on
 runtime and render tests.
+
+Revision note (2026-07-25): Latest-head PR #261 review defined speed precedence
+as difficulty times named-or-global times seeded variation, attached PR #261's
+external activation condition to H0 consistently, and assigned live multi-type
+generation to H5A rather than H5B.

@@ -12,7 +12,7 @@ that work.
   accepted and Tony has authorized autonomous H0 and H1-H14 implementation, including
   the independent H3A-H3C, H4A-H4E, and H5A-H5B slices, on
   `feat/ai-first-semantic-starters`. This active listing has one pre-execution
-  guard: H1 must not begin until planning PR #261 has reviewer completion on
+  guard: H0 must not begin until planning PR #261 has reviewer completion on
   its latest head and is squash-merged into that integration branch. Stop after
   H14 for the plan's manual gate.
 
