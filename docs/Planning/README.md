@@ -9,7 +9,7 @@ that work.
 ## Active
 
 - `ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` — Phase 1 S5 is manually
-  accepted and Tony has authorized autonomous H1-H14 implementation, including
+  accepted and Tony has authorized autonomous H0 and H1-H14 implementation, including
   the independent H3A-H3C, H4A-H4E, and H5A-H5B slices, on
   `feat/ai-first-semantic-starters`. This active listing has one pre-execution
   guard: H1 must not begin until planning PR #261 has reviewer completion on

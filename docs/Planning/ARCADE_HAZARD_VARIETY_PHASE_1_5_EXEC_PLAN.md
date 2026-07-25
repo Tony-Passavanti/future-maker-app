@@ -53,6 +53,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       projected-reaction guarantees, motion/tuning bounds, pool identity,
       semantic deduplication, unique asset selection, atomic persistence, and
       exact boundary responses. No implementation has started.
+- [ ] H0: Parameterize the Playwright development-server port.
 - [ ] H1: Add bounded hazard motion profiles and off-screen entry warnings.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
@@ -98,11 +99,12 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review required H5A to land with its
       minimum live caller and required focused Zone 3 Playwright coverage before
       pooled scheduling H3B merges.
+- [x] (2026-07-25) Latest-head PR #261 review moved port isolation to H0 before
+      every browser slice and added focused Zone 3 Playwright coverage to H1.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H1 must not start before this external
       condition is true.
-- [ ] H6: Parameterize the Playwright development-server port.
 - [ ] H7: Map Chatty general difficulty commands.
 - [ ] H8: Map Chatty simultaneous-density commands.
 - [ ] H9: Map Chatty spawn-frequency commands.
@@ -117,7 +119,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 
 ## Parallelization Plan
 
-Run H1, H2, H3A-H3C, H4A-H4E, H5A-H5B, and H6-H14 serially. Although some
+Run H0, H1, H2, H3A-H3C, H4A-H4E, H5A-H5B, and H7-H14 serially. Although some
 tests live in different files, the
 slices share `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
 `lib/game-engine/runtime.ts`, `lib/starter-prompts/`, and Chatty's operation
@@ -133,15 +135,22 @@ and review for the latest push, and squash-merge only into the integration
 branch. Never merge the integration branch into `main` without Tony's explicit
 approval.
 
-- H1, bounded motion and entry. Status: serial. Depends on both entry gates.
+- H0, Playwright port isolation. Status: serial. Depends on both entry gates.
+  Branch: `chore/playwright-configurable-port`. Owns only
+  `playwright.config.ts`, its focused configuration test, and any package script
+  strictly required to expose the same validated port to the dev command. It
+  does not change product behavior and therefore does not update working
+  features. Locks Playwright configuration while active.
+- H1, bounded motion and entry. Status: serial. Depends on H0.
   Branch: `feat/arcade-hazard-motion`. Owns the motion and warning portions of
   `lib/game-engine/types.ts`, `document.ts`, `runtime.ts`, `render.ts`, and
   their colocated tests. Avoids semantic intent, asset resolution, Chatty,
   starter generation, package files, database files, and product docs other
   than the required working-features entry. Locks the game-document and runtime
-  contracts. No dev server is required. Run the focused
-  document/runtime/render tests plus the full test, lint, and typecheck gates.
-  Update `docs/product/working-features.md` for the post-merge behavior.
+  contracts. Classify the visible path as Zone 3. Run focused
+  document/runtime/render tests, a Playwright preview journey with
+  `PLAYWRIGHT_PORT=3013`, and the full test, lint, and typecheck gates. Update
+  `docs/product/working-features.md` for the post-merge behavior.
 - H2, contact protection. Status: serial. Depends on H1. Branch:
   `feat/arcade-hazard-hit-protection`. Owns spawned avoid-contact runtime state,
   collision application, retry/terminal reset behavior, and focused runtime
@@ -161,8 +170,8 @@ approval.
   `feat/arcade-hazard-concurrency`. Owns only active/warning-reserved global cap
   enforcement, inactive-member selection, staggering, no-backlog behavior, and
   focused runtime tests. Avoids changing the pool schema, per-activation speed,
-  semantic, and Chatty files. Locks pooled runtime scheduling. No dev server is
-  required. Classify the visible pooled path as Zone 3 and run a focused
+  semantic, and Chatty files. Locks pooled runtime scheduling. Classify the
+  visible pooled path as Zone 3 and run a focused
   Playwright game-preview journey in addition to runtime tests and full gates,
   then update working features.
 - H3C, deterministic speed variation. Status: serial. Depends on H3B. Branch:
@@ -208,7 +217,7 @@ approval.
   exhaustiveness; H7-H13 own natural-language mapping. No dev server is
   required. Run focused operation/document/runtime tests and full gates, then
   update working features.
-- H5A, semantic multi-hazard planning. Status: serial. Depends on H4E. Branch:
+- H5A, default semantic multi-hazard creation. Status: serial. Depends on H4E. Branch:
   `feat/semantic-multi-hazard-planning`. Owns
   `lib/starter-prompts/semanticIntent*`, `semanticInterpreter*`, semantic asset
   role/query mapping, completeness verification, default safe document
@@ -218,20 +227,14 @@ approval.
   asset resolution, action, and persistence contracts. Run focused semantic,
   action, real-Supabase, and browser tests plus full gates, then update working
   features.
-- H5B, tuned age-safe starter activation. Status: serial. Depends on H5A.
+- H5B, requested age-safe starter tuning. Status: serial. Depends on H5A.
   Branch: `feat/semantic-multi-hazard-creation`. Owns starter-wide and per-type
   tuning interpretation, age-fit precedence, tuned document generation,
   signed-token extension, focused tests, and a tuned Playwright journey. Locks
   the tuning and age-fit extensions to H5A's live route. Run focused semantic,
   generation, action, and token tests, the tuned browser path, and all full
   gates; then update working features. H5B must not merge if the journey fails.
-- H6, Playwright port isolation. Status: serial. Depends on H5B. Branch:
-  `chore/playwright-configurable-port`. Owns only `playwright.config.ts`, its
-  focused configuration test, and any package script strictly required to
-  expose the same validated port to the dev command. It does not change game,
-  provider, Chatty, or product behavior and therefore does not update working
-  features. Locks Playwright configuration while active.
-- H7, Chatty difficulty. Status: serial. Depends on H6. Branch:
+- H7, Chatty difficulty. Status: serial. Depends on H5B. Branch:
   `feat/chatty-hazard-difficulty`. Owns only exact/relative difficulty provider
   mapping, fake mapping, conversion, logging metadata, the server-owned
   age-fit edit-policy boundary, focused tests, and the corresponding Playwright
@@ -317,12 +320,16 @@ while synchronized warnings are active` proves two avoid spawners currently
 - Observation: `playwright.config.ts` hard-codes port 3000, so merely naming
   port 3013 in this plan does not isolate a worktree browser run.
   Evidence: PR #261 review traced both `baseURL` and `webServer.url` to 3000.
-  H6 now owns a tested environment-driven port configuration.
+  H0 now owns a tested environment-driven port configuration before any browser slice.
+- Observation: H1 changes visible warning and entry behavior, so focused
+  runtime/render proof alone cannot validate browser wiring.
+  Evidence: PR #261 latest-head review made H1 a Zone 3 path with a focused
+  top/left/right preview journey on the H0-provided isolated port.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy
   the repository's one-behavior slice rule. They are now H7-H13, after the
-  one-time Playwright configuration change was isolated as H6.
+  one-time Playwright configuration change was isolated as H0.
 - Observation: The plan is serialized, so its user-visible slices cannot use
   the parallel-plan exception to defer working-features documentation.
   Evidence: PR #261 review applied the `AGENTS.md` last-step rule. Every slice
@@ -594,6 +601,21 @@ scripts.
 
 ## Plan of Work
 
+### H0: Playwright port isolation
+
+Parameterize `playwright.config.ts` from a bounded `PLAYWRIGHT_PORT`
+environment variable, defaulting to the existing port 3000. Derive `baseURL`,
+`webServer.url`, and the dev-server command from the same validated integer.
+Reject non-integer values and values outside 1024 through 65535 before starting
+a server. This tooling behavior must not alter application runtime behavior.
+
+The first failing test is `playwright.config.test.ts` named `uses one validated
+PLAYWRIGHT_PORT for the server command and URLs`. It fails because the current
+configuration hard-codes port 3000 in two fields and does not pass a port to the
+dev command. Add focused default, override, and invalid-value tests. Run every
+H1-H14 browser journey with `PLAYWRIGHT_PORT=3013`; do not hard-code 3013 as the
+repository default.
+
 ### H1: Bounded motion profiles and fair entry
 
 Add a closed hazard-motion contract to `lib/game-engine/types.ts`. Use explicit
@@ -629,13 +651,14 @@ warnings do not conceal one another or form an immediate wall. Never activate
 a hazard on top of the player, and ensure the first visible frame crosses from
 outside rather than appearing inside the world.
 
-The first failing test is
-`lib/game-engine/runtime.test.ts` named `enters only from warned top left or
-right off-screen positions`. It fails because runtime motion is fixed to
-positive Y and the document contract has no entry edge or profile. Add focused
-document tests that reject bottom entry, unbounded speed, zero-exit paths, and
-unknown profiles. Add runtime tests for deferred unfair paths and separated
-warnings. Add render tests for warning positions on all three edges.
+Classify the visible preview path as Zone 3. The first failing test is
+`tests/e2e/pixi-preview.spec.ts` named `shows warned hazards entering from top
+left and right`. It fails because runtime motion is fixed to positive Y and the
+document contract has no entry edge or profile. Add focused document/runtime
+reds for the same contract. Document tests reject bottom entry, unbounded speed,
+zero-exit paths, and unknown profiles. Runtime tests cover deferred unfair paths
+and separated warnings; render tests cover warning positions on all three
+edges. Run this browser journey with `PLAYWRIGHT_PORT=3013` before H1 merges.
 
 ### H2: Multi-contact hit protection
 
@@ -1059,21 +1082,6 @@ Add real-local-Supabase regressions proving tuned confirmation uses the same
 Zone 4 consent and Zone 2 transactional boundaries established by H5A. H5B
 must not merge if those regressions or the tuned browser journey fail.
 
-### H6: Playwright port isolation
-
-Parameterize `playwright.config.ts` from a bounded `PLAYWRIGHT_PORT`
-environment variable, defaulting to the existing port 3000. Derive `baseURL`,
-`webServer.url`, and the dev-server command from the same validated integer.
-Reject non-integer values and values outside 1024 through 65535 before starting
-a server. This tooling behavior must not alter application runtime behavior.
-
-The first failing test is `playwright.config.test.ts` named `uses one validated
-PLAYWRIGHT_PORT for the server command and URLs`. It fails because the current
-configuration hard-codes port 3000 in two fields and does not pass a port to the
-dev command. Add focused default, override, and invalid-value tests. Run H7-H14
-browser tests with `PLAYWRIGHT_PORT=3013`; do not hard-code 3013 as the
-repository default.
-
 ### H7: Chatty general difficulty
 
 Before applying any new hazard operation, load the active child profile through
@@ -1275,13 +1283,15 @@ acceptance.
 
 ## Concrete Steps
 
-Do not implement H1 until both entry gates are checked and PR #261's external
+Do not implement H0 until both entry gates are checked and PR #261's external
 activation condition in `Progress` is true.
-When authorized, work from the repository root and create H1 from the latest
+When authorized, work from the repository root and create H0 from the latest
 integration branch:
 
     git fetch origin
-    git worktree add ../future-maker-h1 -b feat/arcade-hazard-motion origin/feat/ai-first-semantic-starters
+    git worktree add ../future-maker-h0 -b chore/playwright-configurable-port origin/feat/ai-first-semantic-starters
+
+After H0 is reviewed and merged, create H1 from the updated integration branch.
 
 Before production code in every slice, record the required behavior, TDD zone,
 test level, named first failing test, why it fails, out-of-scope work, and likely
@@ -1294,8 +1304,8 @@ After the focused red/green/refactor loop, run from that slice's worktree:
     npm run lint
     npx tsc --noEmit
 
-H7-H14 also run their relevant browser journeys with
-`PLAYWRIGHT_PORT=3013 npm run test:e2e -- <spec and filters>` after H6 makes the
+H1-H14 also run their relevant browser journeys with
+`PLAYWRIGHT_PORT=3013 npm run test:e2e -- <spec and filters>` after H0 makes the
 configuration port-aware. On PowerShell set `PLAYWRIGHT_PORT=3013` for the
 process environment before invoking the same npm command. Before each
 non-documentation commit, invoke the local `code-reviewer`, triage every
@@ -1345,7 +1355,7 @@ The human-visible acceptance scenarios are:
 - A side-entry path that cannot provide 750 ms of projected visible travel to
   the player's current bounds is replaced or deferred, never spawned anyway.
 
-Phase 1.5 is complete only when H1-H14, including H3A-H3C, H4A-H4E, and
+Phase 1.5 is complete only when H0 and H1-H14, including H3A-H3C, H4A-H4E, and
 H5A-H5B, are reviewed and merged into `feat/ai-first-semantic-starters`, the
 branch contains latest `main`, all gates
 pass, PR #255 is reviewed at its latest head and remains open/unmerged, the
@@ -1576,3 +1586,8 @@ Revision note (2026-07-25): Latest-head PR #261 review moved the minimum live,
 default, age-safe semantic route into H5A so no unused production planner lands;
 H5B now adds only requested tuning. H3B now requires focused Zone 3 Playwright
 proof before pooled scheduling merges.
+
+Revision note (2026-07-25): Latest-head PR #261 review moved Playwright port
+isolation to prerequisite H0 so every browser-tested slice can use port 3013.
+H1 now starts with a Zone 3 warning/entry journey instead of relying only on
+runtime and render tests.
