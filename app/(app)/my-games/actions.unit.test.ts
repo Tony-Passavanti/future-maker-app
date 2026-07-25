@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   createAdminClient: vi.fn(),
   getUser: vi.fn(),
   resolveActivePseudonym: vi.fn(),
+  buildRuntimeSemanticDodgeCollectDocument: vi.fn(),
 }));
 
 type MutableStarterPlanTokenPayload = {
@@ -46,6 +47,11 @@ vi.mock("@/lib/projects/resolveActivePseudonym", () => ({
   resolveActivePseudonym: mocks.resolveActivePseudonym,
 }));
 
+vi.mock("@/lib/starter-prompts/semanticDodgeCollectGeneration.server", () => ({
+  buildRuntimeSemanticDodgeCollectDocument:
+    mocks.buildRuntimeSemanticDodgeCollectDocument,
+}));
+
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
@@ -73,6 +79,9 @@ describe("createV1ProjectFromStarter action", () => {
     vi.resetAllMocks();
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "unsupported");
     mocks.activeScopesForChild.mockResolvedValue(new Set<string>());
+    mocks.buildRuntimeSemanticDodgeCollectDocument.mockResolvedValue({
+      kind: "low_confidence",
+    });
     mocks.createClient.mockResolvedValue({
       auth: {
         getUser: mocks.getUser,
@@ -422,7 +431,8 @@ describe("createV1ProjectFromStarter action", () => {
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const admin = starterPlannerAdminClient();
+    mocks.createAdminClient.mockReturnValue(admin);
     const semanticIntent = {
       schemaVersion: 1,
       supportDisposition: "supported",
@@ -502,6 +512,31 @@ describe("createV1ProjectFromStarter action", () => {
       Buffer.from(encodedPayload ?? "", "base64url").toString("utf8"),
     );
     expect(payload.semanticIntent).toEqual(semanticIntent);
+
+    mocks.buildRuntimeSemanticDodgeCollectDocument.mockResolvedValueOnce({
+      kind: "created",
+      document: {},
+    });
+    const confirmFormData = new FormData();
+    confirmFormData.set("starterAction", "confirm");
+    confirmFormData.set("starterPlanToken", result.plan.token);
+    confirmFormData.set("gameName", "Lantern Sled Run");
+    await expect(
+      createV1ProjectFromStarter(result, confirmFormData),
+    ).resolves.toMatchObject({
+      status: "error",
+      message: "Game creation is temporarily unavailable. Please try again.",
+    });
+    expect(mocks.buildRuntimeSemanticDodgeCollectDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gameName: "Lantern Sled Run",
+        intent: semanticIntent,
+        plan: expect.objectContaining({
+          templateId: "pixi-dodge-collect-arcade",
+        }),
+      }),
+    );
+    expect(admin.from).not.toHaveBeenCalledWith("projects");
   });
 
   test("does not send the snowy sled-courier prompt to the interpreter without ai_logging consent", async () => {

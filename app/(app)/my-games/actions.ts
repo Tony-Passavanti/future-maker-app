@@ -10,6 +10,7 @@ import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
+import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
 import { logEvent } from "@/lib/logEvent";
 import { deleteProjectForUser } from "@/lib/projects/deleteProject";
@@ -27,6 +28,7 @@ import {
   validateStarterPlannerProposal,
 } from "@/lib/starter-prompts/plannerAnthropic";
 import { validateStarterPromptPlan } from "@/lib/starter-prompts/plannerContract";
+import { buildRuntimeSemanticDodgeCollectDocument } from "@/lib/starter-prompts/semanticDodgeCollectGeneration.server";
 import {
   validateSemanticStarterIntent,
   type DodgeCollectSemanticIntent,
@@ -287,19 +289,28 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
     gameName,
     plan,
     proposal,
+    semanticIntent,
   }: {
     authUserId: string;
     activeChildId: string;
     gameName: string;
     plan: StarterPromptPlan;
     proposal?: StarterPlannerProposal;
+    semanticIntent?: DodgeCollectSemanticIntent;
   },
 ): Promise<CreateV1ProjectFromStarterResult> {
-  const pseudonymId = await resolveActivePseudonym(admin, {
-    authUserId,
-    activeChildId,
-  });
-  const document = buildStarterDocumentFromPlan({ gameName, plan });
+  const semanticGeneration = semanticIntent
+    ? await buildRuntimeSemanticDodgeCollectDocument({
+        gameName,
+        plan,
+        intent: semanticIntent,
+      })
+    : null;
+  const document = semanticGeneration
+    ? semanticGeneration.kind === "created"
+      ? semanticGeneration.document
+      : null
+    : buildStarterDocumentFromPlan({ gameName, plan });
   if (!document) {
     return {
       ok: false,
@@ -310,12 +321,25 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
   const finalDocument = proposal
     ? applyPlanCustomizations(document, proposal.customizations)
     : document;
+  const normalizedDocument = normalizeGameDocument(finalDocument);
+  if (!normalizedDocument.ok) {
+    return {
+      ok: false,
+      reason: "server_error",
+      error: "Starter plan produced an invalid game document.",
+    };
+  }
+
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId,
+    activeChildId,
+  });
 
   const { data: created, error: insertError } = await admin
     .from("projects")
     .insert({
       pseudonym_id: pseudonymId,
-      name: finalDocument.title,
+      name: normalizedDocument.document.title,
       genre: "top_down",
       template_id: V1_PROJECT_TEMPLATE_ID,
     })
@@ -333,7 +357,7 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
     authUserId,
     activeChildId,
     projectId: created.id,
-    document: finalDocument,
+    document: normalizedDocument.document,
   });
   if (!saveResult.ok) {
     await admin.from("projects").delete().eq("id", created.id);
@@ -344,7 +368,11 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
     };
   }
 
-  return { ok: true, projectId: created.id, name: finalDocument.title };
+  return {
+    ok: true,
+    projectId: created.id,
+    name: normalizedDocument.document.title,
+  };
 }
 
 export async function prepareV1StarterPlanForUser(
@@ -1068,6 +1096,7 @@ export async function createV1ProjectFromStarter(
       gameName,
       plan: verifiedPlan.plan,
       proposal: verifiedPlan.proposal,
+      semanticIntent: verifiedPlan.semanticIntent,
     });
 
     if (result.ok) {

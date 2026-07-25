@@ -39,6 +39,13 @@ export type StarterPromptClassification = {
   blockedReasons: string[];
 };
 
+export type ResolvedDodgeCollectAssets = {
+  environment: SharedAssetCatalogEntry;
+  player: SharedAssetCatalogEntry;
+  collectible: SharedAssetCatalogEntry;
+  hazard: SharedAssetCatalogEntry;
+};
+
 export type StarterPromptCreationOutcome =
   | {
       kind: "create";
@@ -409,9 +416,11 @@ export function buildStarterPromptCreationOutcome(input: {
 export function buildStarterDocumentFromPlan({
   gameName,
   plan,
+  resolvedDodgeCollectAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedDodgeCollectAssets?: ResolvedDodgeCollectAssets;
 }): GameDocument | null {
   const validation = validateStarterPromptPlan(plan);
   if (!validation.ok || validation.plan.supportLevel !== "supported_now") {
@@ -421,6 +430,7 @@ export function buildStarterDocumentFromPlan({
   return buildPixiStarterDocument({
     gameName,
     plan: validation.plan,
+    resolvedDodgeCollectAssets,
   });
 }
 
@@ -590,9 +600,11 @@ export function isStarterPlannerOutputAggregatePolicySafeText(
 function buildPixiStarterDocument({
   gameName,
   plan,
+  resolvedDodgeCollectAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedDodgeCollectAssets?: ResolvedDodgeCollectAssets;
 }): GameDocument {
   if (plan.templateId === "pixi-catch-avoid-arcade") {
     return applyArcadeAgeFitProfile(
@@ -602,7 +614,11 @@ function buildPixiStarterDocument({
   }
   if (plan.templateId === "pixi-dodge-collect-arcade") {
     return applyArcadeAgeFitProfile(
-      buildPixiDodgeCollectArcadeDocument({ gameName, plan }),
+      buildPixiDodgeCollectArcadeDocument({
+        gameName,
+        plan,
+        resolvedAssets: resolvedDodgeCollectAssets,
+      }),
       plan.ageBand,
     );
   }
@@ -915,9 +931,11 @@ function buildPixiCatchAvoidArcadeDocument({
 function buildPixiDodgeCollectArcadeDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedDodgeCollectAssets;
 }): GameDocument {
   const seed =
     buildArcadeDodgeCollectSeed(plan.sourcePrompt) ??
@@ -1006,6 +1024,7 @@ function buildPixiDodgeCollectArcadeDocument({
   return applySharedArcadeStarterAssets({
     document,
     plan,
+    resolvedAssets,
     playerLabel: seed.playerRoleLabel,
     playerRolePromptDerived: seed.playerRolePromptDerived,
     positiveLabel: seed.collectibleLabel,
@@ -3758,6 +3777,7 @@ function applyCatalogMetadataToAdventureEntity(
 function applySharedArcadeStarterAssets({
   document,
   plan,
+  resolvedAssets,
   playerLabel,
   playerRolePromptDerived,
   positiveLabel,
@@ -3765,6 +3785,7 @@ function applySharedArcadeStarterAssets({
 }: {
   document: GameDocument;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedDodgeCollectAssets;
   playerLabel: string;
   playerRolePromptDerived: boolean;
   positiveLabel: string;
@@ -3784,7 +3805,18 @@ function applySharedArcadeStarterAssets({
           requestedTerms.negative.length > 0
         ? []
         : [playerLabel];
-  const selection = selectSharedAssetSet({
+  const selection = resolvedAssets
+    ? {
+        selectedBySlot: {
+          player: resolvedAssets.player,
+          positive: resolvedAssets.collectible,
+          negative: resolvedAssets.hazard,
+          background: resolvedAssets.environment,
+        },
+        unmatchedRequiredSlots: [],
+        preferredPackId: resolvedAssets.environment.packId,
+      }
+    : selectSharedAssetSet({
     styleContract: "pixi-overhead-arcade-v1",
     templateId: plan.templateId,
     ageBand: plan.ageBand,
@@ -3830,7 +3862,7 @@ function applySharedArcadeStarterAssets({
         explicitIntentTerms: requestedTerms.background,
       },
     ],
-  });
+      });
   if (selection.unmatchedRequiredSlots.length > 0) {
     return document;
   }

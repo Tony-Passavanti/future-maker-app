@@ -345,6 +345,65 @@ test("New Game modal creates a fake-planner interpreted starter game", async ({
   );
 });
 
+test("New Game preview and confirm render the semantic snowy dodge/collect set", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `semantic-snowy-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a snowy mountain game where a sled courier collects lantern tokens and dodges snow clumps.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+
+  await expect(dialog.getByText("AI interpretation")).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "Guide a sled courier through snowy mountains, collect lanterns, and dodge snow clumps.",
+    ),
+  ).toBeVisible();
+  await expect(dialog.getByLabel(/game name/i)).toHaveValue("Lantern Sled Run");
+
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: 45_000,
+  });
+  await expect(
+    page.getByTestId("game-engine-canvas-host").locator("canvas"),
+  ).toBeVisible();
+
+  const projectId = page.url().split("/").at(-1)!;
+  const document = await loadCurrentGameDocument(projectId);
+  const assetsById = new Map(
+    (document.assets ?? []).map((asset) => [asset.id, asset]),
+  );
+  const entities = document.scenes?.[0]?.entities ?? [];
+  const catalogIdForEntity = (entityId: string) => {
+    const assetId = entities.find((entity) => entity.id === entityId)?.components
+      ?.visual?.assetId;
+    return assetId
+      ? assetsById.get(assetId)?.source?.catalogAssetId
+      : undefined;
+  };
+  expect({
+    environment: catalogIdForEntity("arcade-background"),
+    player: catalogIdForEntity("player"),
+    collectible: catalogIdForEntity("falling-crystal"),
+    hazard: catalogIdForEntity("falling-hazard"),
+  }).toEqual({
+    environment: "snowy-summit-courier-summit-trail-01",
+    player: "snowy-summit-courier-sled-courier-01",
+    collectible: "snowy-summit-courier-lantern-token-01",
+    hazard: "snowy-summit-courier-snow-clump-01",
+  });
+});
+
 test("New Game modal creates named V1 projects", async ({ page }) => {
   const email = `e4-multi-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);

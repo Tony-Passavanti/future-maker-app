@@ -85,6 +85,27 @@ export async function interpretSemanticStarterPrompt(
 export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
   input,
 ) => {
+  if (process.env.FMS_FAKE_SEMANTIC_INTERPRETER === "snowy-anchor") {
+    if (
+      input.prompt.toLowerCase().includes("snowy mountain") &&
+      input.prompt.toLowerCase().includes("sled courier")
+    ) {
+      return JSON.stringify({
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "dodge_collect",
+        suggestedGameName: "Lantern Sled Run",
+        childFacingSummary:
+          "Guide a sled courier through snowy mountains, collect lanterns, and dodge snow clumps.",
+        theme: semanticDescription("cozy winter delivery adventure"),
+        environment: semanticDescription("snowy mountain trail"),
+        player: semanticDescription("sled courier"),
+        collectible: semanticDescription("lantern token"),
+        hazard: semanticDescription("snow clump"),
+      });
+    }
+    throw new Error("No fake semantic interpretation for this prompt.");
+  }
   if (process.env.FMS_FAKE_SEMANTIC_INTERPRETER === "unsupported") {
     return JSON.stringify({
       schemaVersion: 1,
@@ -145,6 +166,10 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
   );
   return textBlocks.map(({ text }) => text).join("").trim();
 };
+
+function semanticDescription(description: string) {
+  return { description, synonyms: [], visualQualifiers: [] };
+}
 
 function parseProviderIntent(
   providerText: string,
