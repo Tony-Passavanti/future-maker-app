@@ -145,8 +145,10 @@ approval.
   `app/(app)/my-games/actions.ts`, and focused tests. Avoids Chatty edit
   mapping. Locks safety, consent, semantic contracts, asset resolution, and the
   starter action. No dev server is required for focused work. Run the semantic
-  contract/interpreter/resolver/action tests and all full gates, then update
-  working features for the post-merge behavior.
+  contract/interpreter/resolver/action tests, one prompt-to-preview-to-confirm
+  Playwright golden path using the repository's current default Playwright
+  configuration, and all full gates, then update working features for the
+  post-merge behavior. H5 must not merge if the browser journey fails.
 - H6, Playwright port isolation. Status: serial. Depends on H5. Branch:
   `chore/playwright-configurable-port`. Owns only `playwright.config.ts`, its
   focused configuration test, and any package script strictly required to
@@ -270,6 +272,15 @@ while synchronized warnings are active` proves two avoid spawners currently
   override values retain finer precision than the step grid.
   Evidence: PR #261 latest-head review identified 1.95 -> 2.0 -> 1.9 as a
   counterexample, so exact overrides now require one-decimal values.
+- Observation: Replacing the existing easy/hard multipliers would change old
+  games even when their difficulty labels remain the same.
+  Evidence: PR #261 latest-head review compared the shipped 0.85/0.8 easy and
+  1.25/1.25 hard pairs with the proposed values; the five-level table now keeps
+  those shipped pairs exactly.
+- Observation: H5 exposes a complete Zone 3 starter-creation journey as soon as
+  it merges, so action and interpreter tests alone are insufficient.
+  Evidence: PR #261 latest-head review required a prompt-to-preview-to-confirm
+  Playwright golden path in H5 rather than deferring first browser proof to H14.
 
 ## Decision Log
 
@@ -518,9 +529,12 @@ exit, skipped-spawn behavior, game retry, and lightweight legacy normalization.
 
 Expand difficulty to `very-easy`, `easy`, `normal`, `hard`, and `very-hard`.
 Use these initial baselines, subject only to H14 play-test corrections recorded
-in the Decision Log: speed multipliers 0.75, 0.9, 1.0, 1.2, and 1.4; spawn-rate
-multipliers 0.7, 0.85, 1.0, 1.2, and 1.4; and default concurrency 1, 1, 2, 3,
-and 5. Normal remains the starter default.
+in the Decision Log: speed multipliers 0.7, 0.85, 1.0, 1.25, and 1.5;
+spawn-rate multipliers 0.65, 0.8, 1.0, 1.25, and 1.5; and default concurrency
+1, 1, 2, 3, and 5. Normal remains the starter default. The `easy`, `normal`,
+and `hard` speed/frequency pairs intentionally retain the current repository
+values so legacy documents preserve their effective behavior without hidden
+compatibility overrides.
 
 Add a separate bounded hazard-tuning object for explicit overrides. It records
 an optional concurrency from 1 through 5, a frequency multiplier within the
@@ -631,7 +645,11 @@ mechanics. Include a four-item prompt whose malformed provider response reports
 `requestedHazardCount: 4` but returns a supported three-entry array; validation
 must fail closed with no signed preview. Add action/generation tests proving the
 signed preview and confirmed document retain all validated types without
-exposing catalog IDs.
+exposing catalog IDs. Add a Playwright golden path that enters a safe
+multi-hazard prompt, observes all requested hazard labels in the preview,
+confirms the starter, and verifies the saved game opens with the distinct
+hazard types. Keep semantic failure boundaries in the narrower tests; the
+browser test proves the complete user-visible wiring before H5 merges.
 
 ### H6: Playwright port isolation
 
@@ -840,9 +858,11 @@ starting the next slice.
 ## Validation and Acceptance
 
 Automated acceptance requires all focused tests and the full repository test,
-lint, and typecheck gates to pass after every slice. H7-H13 each require their
-focused Chatty browser journey on port 3013. H14 requires all New Game and Pixi
-Chatty browser coverage and the complete five-level balancing matrix.
+lint, and typecheck gates to pass after every slice. H5 requires its semantic
+starter golden path with the current default Playwright configuration. H7-H13
+each require their focused Chatty browser journey on port 3013. H14 requires
+all New Game and Pixi Chatty browser coverage and the complete five-level
+balancing matrix.
 
 The human-visible acceptance scenarios are:
 
