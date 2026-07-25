@@ -574,6 +574,17 @@ S6-S9 and may not begin before that acceptance.
       81 files / 927 tests with two workers; lint, typecheck, and the snowy
       browser journey pass. Local review returned no findings. Latest-push PR
       #255 review remains; the manual gate stays unchanged and unchecked.
+- [x] (2026-07-24) PR #255 follow-up review found runner-as-character routing
+      accepted finite verbs but rejected natural gerunds such as `runner
+      collecting ... and avoiding ...`. The existing action regression became a
+      two-phrase matrix and failed on the gerund form before production changed.
+      The bounded acting-character predicate now accepts corresponding
+      collect/avoid gerunds while the privacy-sensitive, runner-game, and
+      endless-runner exclusions remain green. Runner coverage passes 5 tests;
+      the action suite passes 61 tests; the full suite passes 81 files / 928
+      tests with two workers; lint and typecheck pass. Local review returned no
+      findings. Latest-push PR #255 review remains; the manual gate stays
+      unchanged and unchecked.
 - [x] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not

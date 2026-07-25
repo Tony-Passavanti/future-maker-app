@@ -92,6 +92,11 @@ gate below.
       documentation. Focused and full gates pass, the snowy browser journey
       passes, and local review returned no findings. Latest-push PR #255 review
       remains; the manual entry gate is unchanged and unchecked.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: runner-as-character routing now
+      accepts natural collect/avoid gerunds while keeping privacy-sensitive and
+      runner-genre prompts away from the provider. Focused and full gates pass,
+      and local review returned no findings. Latest-push PR #255 review remains;
+      the manual entry gate is unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.

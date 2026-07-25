@@ -2943,7 +2943,7 @@ function hasPlannerIneligibleRetryPrompt(
 }
 
 function hasRunnerPlayerDescription(normalizedText: string): boolean {
-  return /\brunners?\b(?:\s+(?:that|who))?\s+(?:avoids?|catch(?:es)?|collects?|dodges?|gathers?|grabs?|steers?\s+clear)\b/.test(
+  return /\brunners?\b(?:\s+(?:that|who))?\s+(?:avoid(?:s|ing)?|catch(?:es|ing)?|collect(?:s|ing)?|dodg(?:e|es|ing)|gather(?:s|ing)?|grab(?:s|bing)?|steer(?:s|ing)?\s+clear)\b/.test(
     normalizedText,
   );
 }

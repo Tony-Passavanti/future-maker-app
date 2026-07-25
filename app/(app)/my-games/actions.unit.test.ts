@@ -559,7 +559,12 @@ describe("createV1ProjectFromStarter action", () => {
     expect(admin.from).not.toHaveBeenCalledWith("projects");
   });
 
-  test("routes a runner player description to the semantic interpreter", async () => {
+  test.each([
+    "A jungle runner gathers fireflies and steers clear of thorny vines.",
+    "A jungle runner collecting fireflies and avoiding thorny vines.",
+  ])(
+    "routes a runner player description to the semantic interpreter: %s",
+    async (runnerPrompt) => {
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
@@ -616,10 +621,7 @@ describe("createV1ProjectFromStarter action", () => {
     const { createV1ProjectFromStarter } = await import("./actions");
     const formData = new FormData();
     formData.set("starterAction", "classify");
-    formData.set(
-      "starterPrompt",
-      "A jungle runner gathers fireflies and steers clear of thorny vines.",
-    );
+    formData.set("starterPrompt", runnerPrompt);
 
     const result = await createV1ProjectFromStarter(initialState, formData);
 
@@ -631,7 +633,8 @@ describe("createV1ProjectFromStarter action", () => {
       },
     });
     expect(fetchSpy).toHaveBeenCalledOnce();
-  });
+    },
+  );
 
   test("preserves a supported non-dodge family outside semantic routing", async () => {
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
