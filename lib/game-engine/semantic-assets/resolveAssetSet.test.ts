@@ -587,6 +587,41 @@ describe("resolveSemanticAssetSet", () => {
     });
   });
 
+  it("does not treat procedural role metadata as specific evidence", () => {
+    const hazards = [
+      entry("snow-clump", "snow", "hazard", ["snow clump", "avoid"]),
+    ];
+    const result = resolve({
+      catalog: hazards,
+      intentOverride: { hazard: description("avoid") },
+      vectors: new Map(hazards.map((hazard) => [hazard.id, [-1, 0]])),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.hazard).toMatchObject({
+      selected: null,
+      confidence: "low_confidence",
+    });
+  });
+
+  it("preserves meaningful theme evidence shared by role candidates", () => {
+    const hazards = [
+      entry("snow-clump", "snow", "hazard", ["snow", "clump"]),
+      entry("snow-boulder", "snow", "hazard", ["snow", "boulder"]),
+    ];
+    const result = resolve({
+      catalog: hazards,
+      intentOverride: { hazard: description("snow") },
+      vectors: new Map(hazards.map((hazard) => [hazard.id, [-1, 0]])),
+      queryVector: [1, 0],
+    });
+
+    expect(result.slots.hazard).toMatchObject({
+      confidence: "confident",
+      reason: "semantic_match",
+    });
+  });
+
   it("does not let a below-threshold candidate displace a confident match through pack coherence", () => {
     const catalog = [
       entry("other-bg", "other-pack", "background", ["snowy summit trail"]),

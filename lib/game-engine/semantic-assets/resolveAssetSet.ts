@@ -101,6 +101,15 @@ const ROLE_BOILERPLATE_TOKENS = new Set([
   "safe",
   "token",
 ]);
+const SLOT_PROCEDURAL_TOKENS: Record<
+  SemanticAssetSlotName,
+  ReadonlySet<string>
+> = {
+  environment: new Set(),
+  player: new Set(["catcher"]),
+  collectible: new Set(["collect", "positive", "reward", "score", "target"]),
+  hazard: new Set(["avoid"]),
+};
 
 export function resolveSemanticAssetSet({
   intent,
@@ -112,13 +121,16 @@ export function resolveSemanticAssetSet({
   const rankedBySlot = Object.fromEntries(
     SEMANTIC_ASSET_SLOTS.map((slot) => {
       const terms = descriptionTerms(intent[slot]);
-      const candidates = catalog
-        .filter((entry) => isCompatible(entry, slot))
+      const compatibleEntries = catalog.filter((entry) =>
+        isCompatible(entry, slot),
+      );
+      const candidates = compatibleEntries
         .map((entry) => {
           const components = candidateScoreComponents({
             entry,
             terms,
             themeTerms,
+            excludedLexicalTokens: SLOT_PROCEDURAL_TOKENS[slot],
             queryVector: queryVectors[slot],
             entryVector: vectorsByCatalogEntryId.get(entry.id),
           });
@@ -228,24 +240,30 @@ function candidateScoreComponents({
   entry,
   terms,
   themeTerms,
+  excludedLexicalTokens,
   queryVector,
   entryVector,
 }: {
   entry: SharedAssetCatalogEntry;
   terms: string[];
   themeTerms: string[];
+  excludedLexicalTokens: ReadonlySet<string>;
   queryVector: readonly number[];
   entryVector: readonly number[] | undefined;
 }): SemanticAssetScoreComponents {
-  const aliases = [...entry.aliases, ...entry.tags, entry.id].map(normalize);
+  const aliases = candidateLexicalTerms(entry);
   const lexical = Math.max(
-    ...terms.map((term) => lexicalSimilarity(term, aliases)),
+    ...terms.map((term) =>
+      lexicalSimilarity(term, aliases, excludedLexicalTokens),
+    ),
     0,
   );
   const vector = entryVector ? normalizedCosine(queryVector, entryVector) : 0;
   const packThemeCandidates = [normalize(entry.packId), ...aliases];
   const packTheme = Math.max(
-    ...themeTerms.map((term) => lexicalSimilarity(term, packThemeCandidates)),
+    ...themeTerms.map((term) =>
+      lexicalSimilarity(term, packThemeCandidates, excludedLexicalTokens),
+    ),
     0,
   );
   return {
@@ -266,20 +284,22 @@ function totalCandidateScore(components: SemanticAssetScoreComponents): number {
 function lexicalSimilarity(
   term: string,
   candidateTerms: readonly string[],
+  excludedTokens: ReadonlySet<string>,
 ): number {
-  const requestedTokens = semanticTokens(term);
+  const requestedTokens = semanticTokens(term, excludedTokens);
   if (requestedTokens.length === 0) return 0;
   if (
     candidateTerms.some(
       (candidate) =>
-        semanticTokens(candidate).join(" ") === requestedTokens.join(" "),
+        semanticTokens(candidate, excludedTokens).join(" ") ===
+        requestedTokens.join(" "),
     )
   ) {
     return 1;
   }
   return Math.max(
     ...candidateTerms.map((candidate) => {
-      const candidateTokens = semanticTokens(candidate);
+      const candidateTokens = semanticTokens(candidate, excludedTokens);
       const overlap = requestedTokens.reduce(
         (sum, token) =>
           sum +
@@ -507,8 +527,18 @@ function tokens(value: string): string[] {
   return normalize(value).split(/\s+/).filter(Boolean);
 }
 
-function semanticTokens(value: string): string[] {
-  return tokens(value).filter((token) => !isRoleBoilerplateToken(token));
+function candidateLexicalTerms(entry: SharedAssetCatalogEntry): string[] {
+  return [...entry.aliases, ...entry.tags, entry.id].map(normalize);
+}
+
+function semanticTokens(
+  value: string,
+  excludedTokens: ReadonlySet<string> = new Set(),
+): string[] {
+  return tokens(value).filter(
+    (token) =>
+      !isRoleBoilerplateToken(token) && !excludedTokens.has(token),
+  );
 }
 
 function isRoleBoilerplateToken(token: string): boolean {

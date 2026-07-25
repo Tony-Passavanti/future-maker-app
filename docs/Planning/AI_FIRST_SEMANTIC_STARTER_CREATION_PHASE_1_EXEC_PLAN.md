@@ -370,6 +370,17 @@ S6-S9 and may not begin before that acceptance.
       coverage passes 26 tests; full verification passes 80 files / 898 tests
       with two workers, lint, and typecheck. Fresh local review returned no
       findings; follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found role-wide procedural
+      metadata remained: every eligible hazard carries `avoid`, making that
+      generic description an exact lexical match. The first failing regression
+      tried catalog-frequency exclusion; local review proved that would both
+      erase meaningful shared themes such as `snow` and miss a lone candidate.
+      Two failing regressions replaced it with structured per-slot procedural
+      vocabulary (`catcher`, collect/score/target terms, and `avoid`) while
+      preserving shared semantic themes. Focused coverage passes 28 tests; full
+      verification passes 80 files / 900 tests with two workers, lint, and
+      typecheck. Fresh local review returned no findings; follow-up GitHub
+      review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
