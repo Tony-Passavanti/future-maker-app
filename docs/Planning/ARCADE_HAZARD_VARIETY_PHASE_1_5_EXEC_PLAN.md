@@ -93,6 +93,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review required an explicit catch/avoid
       discriminant and positive-object slot, plus real local-Supabase H5B tests
       for consent loss and atomic persistence failure.
+- [x] (2026-07-25) Latest-head PR #261 review authorized a narrow transactional
+      H5B creation RPC and moved exact-repeat normalization before distinct
+      counting and asset resolution.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H1 must not start before this external
@@ -407,6 +410,14 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: PR #261 latest-head review classified H5B's consent boundary as
   Zone 4 and persistence as Zone 2; both now require authenticated real-local-
   Supabase failure tests.
+- Observation: The existing starter flow inserts a project before saving its
+  initial document version, and compensating deletion can also fail.
+  Evidence: PR #261 latest-head review showed that no test can prove atomicity
+  without a single database transaction; H5B now owns a narrow creation RPC.
+- Observation: Resolving assets before exact-repeat normalization wastes work
+  and can falsely require two assets for one semantic hazard type.
+  Evidence: PR #261 latest-head review moved canonical merge and distinct-count
+  validation ahead of every hazard asset query.
 
 ## Decision Log
 
@@ -452,9 +463,12 @@ while synchronized warnings are active` proves two avoid spawners currently
   a unique ID but may safely reference the same server-owned asset as another
   instance of its type.
   Date/Author: 2026-07-25, Codex.
-- Decision: No database migration or new package is authorized by this plan.
-  Rationale: Hazard configuration belongs in the existing validated game
-  document, and deterministic scheduling can use repository-native utilities.
+- Decision: No new package is authorized. Database changes are limited to one
+  H5B migration that adds a transactional project-plus-initial-document-version
+  RPC; hazard configuration itself remains in the validated game document.
+  Rationale: Deterministic scheduling needs no database change, but the existing
+  insert-then-save flow and compensating delete cannot prove atomic creation.
+  The narrow RPC is required for the accepted no-partial-project guarantee.
   Date/Author: 2026-07-25, Codex.
 - Decision: Split Chatty customization into seven serial behavior slices,
   isolate Playwright port support in one tooling slice, and move final
@@ -497,6 +511,11 @@ while synchronized warnings are active` proves two avoid spawners currently
   Rationale: A discriminated positive slot prevents cross-family coercion, and
   real auth/consent/database tests are required to prove no project is created
   after permission loss or a partial write failure.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: H5B may add one transactional creation RPC, and H5A canonicalizes
+  exact repeated hazards before count validation or asset resolution.
+  Rationale: Atomicity cannot rely on compensation, and one repeated semantic
+  type should consume one type slot and one resolved asset.
   Date/Author: 2026-07-25, Codex after PR #261 review.
 - Decision: One avoid-object contact starts 750 ms of player hit protection.
   Only the colliding hazard deactivates; other hazards continue moving, and
@@ -894,9 +913,12 @@ template after semantic validation.
 
 Extend strict unknown-field, length, count, URL/ID/document, and output-safety
 validation to every hazard entry. Require a bounded integer
-`requestedHazardCount` in provider output. A supported response is valid only
-when that count equals the hazard-array length and is at most three. Four or
-more requested hazards must use a closed unsupported disposition with reason
+`requestedHazardCount` in provider output. First canonicalize and merge exact
+repeated descriptions, preserving one stable type with multiple requested
+instances. A supported response is valid only when the count equals this
+normalized distinct-type length and is at most three; never compare it to the
+raw pre-normalization array length. Four or more distinct requested hazards
+must use a closed unsupported disposition with reason
 `too_many_hazard_types` and no hazard array. Keep the existing schema-valid but
 policy-unsafe repair path bounded to codes and paths. Recheck consent before a
 repair provider call. A fourth hazard returns server-owned guidance that the
@@ -917,14 +939,14 @@ only authorizes the already validated intent to continue.
 Batch every validated hazard asset query with the existing environment,
 player, and discriminated collectible or catch-object query. Map `collectible`
 only to the dodge/collect positive role and `catchObject` only to the
-catch/avoid positive role. Resolve each hazard through hard
+catch/avoid positive role. Canonicalize and merge exact repeated hazard
+descriptions before issuing any asset query; do not resolve or copy an asset for
+an entry that normalization discards. Resolve each remaining hazard through hard
 role, provenance, usage, animation, and style filters before semantic ranking.
 Prefer a coherent pack across the complete set, but never use one asset for a
-semantically unrelated type solely for pack coherence. Distinct validated
-hazard entries must resolve to distinct asset IDs. Normalize and merge exact
-repeated semantic descriptions into one type with multiple possible instances;
-do not merge merely similar requested concepts such as `snowballs` and `snow
-clumps`. A low-confidence
+semantically unrelated type solely for pack coherence. Distinct normalized
+hazard types must resolve to distinct asset IDs. Do not merge merely similar
+requested concepts such as `snowballs` and `snow clumps`. A low-confidence
 required hazard returns the existing prompt-free categorical failure without
 an internal resolved plan.
 
@@ -1006,6 +1028,16 @@ final document validation. Prepare the complete manifest and document in
 memory, validate them, and persist only after every required hazard succeeds so
 neither preview nor confirmation can leave partial assets or a partial project.
 Phase 2 S6 consumes this accepted contract rather than reimplementing it.
+
+Add one H5B Supabase migration for a transactional RPC that creates the project
+row and its initial validated game-document version in one database transaction.
+The RPC accepts only the already authenticated/authorized server-owned fields
+needed by the current two writes, derives or verifies account, active child,
+pseudonym, and ownership with the same RLS/auth boundaries, and returns no
+secret or raw prompt content. It must roll back both rows and any initial event
+write on every constraint, document-version, or event failure. Replace the
+insert-then-save-plus-compensating-delete path only for verified starter
+creation; do not broaden privileges or alter existing update/version APIs.
 
 Classify the user-visible journey as Zone 3. The first failing test is
 `tests/e2e/new-game.spec.ts` named `creates a tuned multi-hazard starter while
@@ -1432,7 +1464,7 @@ and trust boundaries must remain equivalent to these shapes:
 
     type SupportedSemanticHazardPlan = SemanticHazardFamilySlots & {
       disposition: "supported";
-      requestedHazardCount: 1 | 2 | 3;
+      requestedHazardCount: 1 | 2 | 3; // normalized distinct descriptions
       hazards: SemanticHazardRequest[];
     };
 
@@ -1449,7 +1481,7 @@ and trust boundaries must remain equivalent to these shapes:
     type SemanticHazardProviderResult =
       | (SemanticHazardFamilySlots & {
           disposition: "supported";
-          requestedHazardCount: 1 | 2 | 3;
+          requestedHazardCount: 1 | 2 | 3; // normalized distinct descriptions
           hazards: TunedSemanticHazardRequest[];
           tuning?: SemanticStarterHazardTuning;
         })
@@ -1544,3 +1576,8 @@ explicit semantic family with a required `catchObject` slot, distinct from
 dodge/collect's `collectible`. H5B now requires Zone 4 consent-loss and Zone 2
 atomic-persistence tests against real local Supabase in addition to its Zone 3
 Playwright journey.
+
+Revision note (2026-07-25): Latest-head PR #261 review authorized one narrow
+H5B transactional creation RPC so project and initial version cannot diverge.
+H5A now merges exact repeated hazard descriptions before distinct count
+validation and before issuing any asset query.
