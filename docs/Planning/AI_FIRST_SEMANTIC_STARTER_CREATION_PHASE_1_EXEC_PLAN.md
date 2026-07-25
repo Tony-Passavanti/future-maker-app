@@ -435,6 +435,14 @@ S6-S9 and may not begin before that acceptance.
       passes 49 tests; full verification passes 80 files / 921 tests with two
       workers, lint, and typecheck. Fresh local review returned no findings;
       follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found resolver compatibility did
+      not enforce optional `batchId` and `licenseType`, allowing an alternate
+      catalog entry without provenance into ranking. The existing hard-filter
+      test failed after adding an unprovenanced exact match; non-empty batch and
+      license metadata are now required before ranking. Focused coverage remains
+      49 tests; full verification passes 80 files / 921 tests with two workers,
+      lint, and typecheck. Fresh local review returned no findings; follow-up
+      GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.

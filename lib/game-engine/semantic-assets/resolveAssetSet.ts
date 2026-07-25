@@ -288,6 +288,8 @@ function isCompatible(
 ): boolean {
   if (
     entry.usageEligibility !== "internal-prototype" ||
+    !entry.batchId?.trim() ||
+    !entry.licenseType?.trim() ||
     entry.styleContract !== "pixi-overhead-arcade-v1" ||
     !entry.roles.includes(SLOT_ROLES[slot])
   ) {

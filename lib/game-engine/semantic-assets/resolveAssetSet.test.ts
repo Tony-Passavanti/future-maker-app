@@ -126,9 +126,22 @@ describe("resolveSemanticAssetSet", () => {
       id: "wrong-animation",
       animationContract: undefined,
     };
+    const missingProvenance = {
+      ...compatible,
+      id: "missing-provenance",
+      batchId: undefined,
+      licenseType: undefined,
+    };
 
     const result = resolve({
-      catalog: [wrongRole, wrongStyle, wrongUsage, wrongAnimation, compatible],
+      catalog: [
+        wrongRole,
+        wrongStyle,
+        wrongUsage,
+        wrongAnimation,
+        missingProvenance,
+        compatible,
+      ],
       intentOverride: { player: description("sled courier") },
       queryVector: [1, 0],
     });
@@ -981,6 +994,8 @@ function entry(
     defaultSize: { width: 64, height: 64 },
     defaultAnchor: { x: 0.5, y: 0.5 },
     usageEligibility: "internal-prototype",
+    batchId: "test-batch",
+    licenseType: "internal-prototype-test-license",
     ...(role === "arcade-player-object"
       ? {
           animationContract: {
