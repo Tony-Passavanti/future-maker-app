@@ -262,6 +262,14 @@ while synchronized warnings are active` proves two avoid spawners currently
   an asset already assigned to an existing type.
   Evidence: PR #261 latest-head review required existing hazard asset IDs to be
   excluded before ranking a Chatty type addition.
+- Observation: A maximum output-array length cannot distinguish an honest
+  three-type request from a four-type request silently truncated by a provider.
+  Evidence: PR #261 latest-head review required an explicit requested count and
+  closed `too_many_hazard_types` disposition.
+- Observation: Additive decimal steps cannot be exactly invertible when stored
+  override values retain finer precision than the step grid.
+  Evidence: PR #261 latest-head review identified 1.95 -> 2.0 -> 1.9 as a
+  counterexample, so exact overrides now require one-decimal values.
 
 ## Decision Log
 
@@ -550,7 +558,9 @@ multipliers move by 0.1, are rounded to one decimal place after every operation,
 and remain within 0.5 through 2.0. A step that would cross a bound lands exactly
 on that bound; a subsequent step in the same direction is a no-op with the
 corresponding bound guidance. Applying one inverse step restores the prior
-value unless the preceding step was already a boundary no-op.
+value unless the preceding step was already a boundary no-op. Exact frequency
+and speed override values must also be on this one-decimal grid; reject values
+such as 1.95 rather than storing hidden precision or silently quantizing them.
 
 The first failing test is `lib/game-engine/operations.test.ts` named `preserves
 explicit hazard tuning while moving through five difficulty levels`. It fails
@@ -576,7 +586,11 @@ sets that type's initial explicit profile subset; an absent hint uses the new
 document's `mixed` default.
 
 Extend strict unknown-field, length, count, URL/ID/document, and output-safety
-validation to every hazard entry. Keep the existing schema-valid but
+validation to every hazard entry. Require a bounded integer
+`requestedHazardCount` in provider output. A supported response is valid only
+when that count equals the hazard-array length and is at most three. Four or
+more requested hazards must use a closed unsupported disposition with reason
+`too_many_hazard_types` and no hazard array. Keep the existing schema-valid but
 policy-unsafe repair path bounded to codes and paths. Recheck consent before a
 repair provider call. A fourth hazard returns server-owned guidance that the
 current game supports up to three distinct hazard types, creates no signed
@@ -613,8 +627,11 @@ hazards with independent speed and motion hints`. It fails because the intent
 has one `hazard` object. Add corpus cases for one type/many instances, multiple
 types, repeated wording, reversed clauses, misspellings, qualitative speeds,
 motion phrases, a forbidden fourth type, unsafe content, and model-invented
-mechanics. Add action/generation tests proving the signed preview and confirmed
-document retain all validated types without exposing catalog IDs.
+mechanics. Include a four-item prompt whose malformed provider response reports
+`requestedHazardCount: 4` but returns a supported three-entry array; validation
+must fail closed with no signed preview. Add action/generation tests proving the
+signed preview and confirmed document retain all validated types without
+exposing catalog IDs.
 
 ### H6: Playwright port isolation
 
@@ -913,7 +930,7 @@ and trust boundaries must remain equivalent to these shapes:
     };
 
     type ArcadeHazardTypeTuning = {
-      speedMultiplier?: number; // 0.5 through 2.0
+      speedMultiplier?: number; // 0.5 through 2.0, one decimal place
       spawnWeight?: number; // integer 1 through 5
       motionProfiles?: HazardMotionProfile[]; // non-empty validated subset
     };
@@ -926,12 +943,30 @@ and trust boundaries must remain equivalent to these shapes:
       pool: ArcadeHazardPoolMember[];
       tuning?: {
         maxConcurrent?: number; // integer 1 through 5
-        frequencyMultiplier?: number;
-        speedMultiplier?: number;
+        frequencyMultiplier?: number; // 0.5 through 2.0, one decimal place
+        speedMultiplier?: number; // 0.5 through 2.0, one decimal place
         movementVariety?: "straight-only" | "mixed" | "varied";
         types?: Record<string, ArcadeHazardTypeTuning>;
       };
     };
+
+    type SemanticHazardRequest = {
+      description: string;
+      speedHint?: "slow" | "normal" | "fast";
+      motionHint?: HazardMotionProfile;
+    };
+
+    type SemanticHazardProviderResult =
+      | {
+          disposition: "supported";
+          requestedHazardCount: 1 | 2 | 3;
+          hazards: SemanticHazardRequest[];
+        }
+      | {
+          disposition: "unsupported";
+          reason: "too_many_hazard_types";
+          requestedHazardCount: number; // bounded integer 4 through 12
+        };
 
 Do not let the model populate `id`, numeric speed, variation, weight, entry
 coordinates, seeds, asset IDs, or document operations. The model returns only
