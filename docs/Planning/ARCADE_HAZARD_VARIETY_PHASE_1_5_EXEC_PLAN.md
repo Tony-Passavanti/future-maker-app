@@ -109,6 +109,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       prerequisite H4F and required `straight` in every hazard type profile set.
 - [x] (2026-07-25) Latest-head PR #261 review made the saved Pixi document
       authoritative in H4F and moved its red to the actual Pixi server action.
+- [x] (2026-07-25) Latest-head PR #261 review moved the saved-document load
+      before the provider call, added atomic expected-version saves, and defined
+      edge-relative straight motion for every entry edge.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -490,12 +493,14 @@ while synchronized warnings are active` proves two avoid spawners currently
   a unique ID but may safely reference the same server-owned asset as another
   instance of its type.
   Date/Author: 2026-07-25, Codex.
-- Decision: No new package is authorized. Database changes are limited to one
-  H5A migration that adds a transactional project-plus-initial-document-version
-  RPC; hazard configuration itself remains in the validated game document.
-  Rationale: Deterministic scheduling needs no database change, but the existing
-  insert-then-save flow and compensating delete cannot prove atomic creation.
-  The narrow RPC is required for the accepted no-partial-project guarantee.
+- Decision: No new package is authorized. Database changes are limited to an
+  H4F expected-version compare-and-swap save migration and an H5A transactional
+  project-plus-initial-document-version RPC; hazard configuration remains in
+  the validated game document.
+  Rationale: Deterministic scheduling needs no database change, but concurrent
+  edits need atomic version preconditions and starter creation cannot rely on a
+  compensating delete. Both migrations are narrow guarantees for accepted
+  persistence behavior.
   Date/Author: 2026-07-25, Codex.
 - Decision: Split Chatty customization into seven serial behavior slices,
   isolate Playwright port support in one tooling slice, and move final
@@ -651,11 +656,19 @@ have positive horizontal progress; a right-entry path must have negative
 horizontal progress. H14 may narrow product defaults based on play evidence but
 may not widen these validation caps without a new decision.
 
+Define `straight` relative to the selected entry edge: top travels along the
+positive-Y inward normal, left along positive X, and right along negative X.
+It is valid for every allowed edge and always exits through the opposite edge.
+Do not interpret `straight` as vertical-only. Add validation/runtime coverage
+for a type whose only allowed entry is left or right under `straight-only`,
+including the 5–7 policy.
+
 Extend runtime spawner state with the selected entry edge, velocity, weave
 phase/amplitude/frequency where applicable, and exit boundary. A hazard starts
 fully outside the world by at least its complete width or height. Top-entry
 profiles may be straight, diagonal, or weave. Left/right entry supports
-horizontal sweep and a bounded diagonal component. A profile must eventually
+edge-relative straight, horizontal sweep, and a bounded diagonal component. A
+profile must eventually
 leave the world without relying on collision. Deactivate it after its complete
 bounds cross any exit edge; do not bounce, wrap, clamp, or re-enter it.
 
@@ -957,15 +970,26 @@ does not expose policy internals. Missing or malformed required child profile
 data fails closed. Older supported bands retain normal bounded operations.
 
 Treat the client-supplied `GameDocument` as an edit proposal, never the
-authoritative pre-edit state. Load the current saved Pixi document for the
-authenticated project and active child, verify its version and ownership, apply
-the accepted operation to that server-owned document, then reapply and validate
-the complete young profile immediately before every save. For 5–7 this final
+authoritative pre-edit state. Before invoking the Pixi Chatty provider, load the
+current saved Pixi document for the authenticated project and active child and
+verify its version and ownership. Pass only that normalized server-owned
+document to the provider; never disclose client-injected document fields or let
+them influence operation selection. Apply the accepted operation to that same
+server-owned document, then reapply and validate the complete young profile
+immediately before every save. For 5–7 this final
 check proves the exact young difficulty object, concurrency 1,
 `straight-only`, no named motion override, and no explicit global/named speed
 or frequency override even when the requested operation itself is allowed. A
 stale, tampered, missing, or mismatched client document cannot replace server
 state.
+
+Make persistence an atomic compare-and-swap. Add a narrowly scoped H4F database
+migration that requires the expected current document-version ID when saving a
+new version and updates current state only when it still matches. A concurrent
+winner causes the stale request to make no write and return bounded retry
+guidance; do not silently overwrite or automatically replay a model-selected
+operation against changed state. Preserve existing ownership/RLS checks and
+version history.
 
 Implement one exhaustive server-owned operation-policy boundary. H7-H13 add
 their new operations to that classification and retain focused 5–7 regressions.
@@ -983,8 +1007,10 @@ project/document, parent, active-child, and age-band lookup; mock only Pixi
 provider mapping. Submit concurrency 5 and varied motion with an otherwise
 allowed type-weight edit, then prove the saved document retains the complete
 young profile. Add existing difficulty/spawn-rate rejection, version mismatch,
-missing-profile fail-closed, older-band pass-through, pseudonymized logging,
-component, and Playwright regressions before H4F merges.
+provider-input capture proving no client field is sent, two concurrent requests
+from one expected version proving exactly one CAS save succeeds, missing-profile
+fail-closed, older-band pass-through, pseudonymized logging, component, and
+Playwright regressions before H4F merges.
 
 ### H5A: Default semantic multi-hazard creation
 
@@ -1659,3 +1685,8 @@ Revision note (2026-07-25): Latest-head PR #261 review hardened H4F against
 client-document tampering. The Pixi action must load server-owned saved state,
 reapply the complete young profile before every save, and prove the boundary in
 a real-Supabase action test.
+
+Revision note (2026-07-25): Latest-head PR #261 review now requires H4F to pass
+only the ownership-checked saved document to the external provider and to save
+with an atomic expected-version compare-and-swap. H1 defines `straight` as the
+inward normal for top, left, or right so young side-entry types remain playable.
