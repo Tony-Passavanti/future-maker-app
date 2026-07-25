@@ -6,13 +6,14 @@ satisfies the readiness rules in `AGENTS.md` and `docs/development/PLANS.md`.
 Unchecked boxes in an archived or deferred plan are not authorization to resume
 that work.
 
-## Pending activation
+## Active
 
 - `ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` — Phase 1 S5 is manually
   accepted and Tony has authorized autonomous H1-H14 implementation on
-  `feat/ai-first-semantic-starters`. Implementation begins only after planning
-  PR #261 has reviewer completion on its latest head and is squash-merged into
-  that integration branch. Stop after H14 for the plan's manual gate.
+  `feat/ai-first-semantic-starters`. This active listing has one pre-execution
+  guard: H1 must not begin until planning PR #261 has reviewer completion on
+  its latest head and is squash-merged into that integration branch. Stop after
+  H14 for the plan's manual gate.
 
 ## Gated
 
