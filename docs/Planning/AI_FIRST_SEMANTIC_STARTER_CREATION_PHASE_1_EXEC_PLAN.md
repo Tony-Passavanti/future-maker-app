@@ -506,6 +506,23 @@ S6-S9 and may not begin before that acceptance.
       breadcrumb contains no prompt text. The focused 56-test suite, lint, and
       typecheck pass; the 81-file / 922-test full suite also passes. Fresh local
       review returned no findings; latest-push GitHub review remains.
+- [x] (2026-07-24) PR #260 received the required reviewer `+1` on latest commit
+      `7d7bc15`, with both review findings resolved and no open threads, then
+      squash-merged into `feat/ai-first-semantic-starters` as `1b9a14f`.
+      Recovery point: the integration branch contains S1-S5 and PR #260
+      preserves the complete implementation and review trail.
+- [x] (2026-07-24) The integration branch fetched current `origin/main` at
+      `bc9a5a8`; that commit is already its exact merge base and ancestor, so no
+      merge or history rewrite was required. Integration verification passes
+      81 files / 922 tests, lint, and typecheck. The full 11-journey
+      `new-game.spec.ts` run passed 10 journeys; its first cold Webpack compile
+      exceeded an existing 15-second redirect timeout, and the same warmed test
+      immediately passed 1/1. The semantic anchor passed in the full run.
+- [x] (2026-07-24) Added the Phase 1 manual test runbook at
+      `docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_MANUAL_TEST_RUNBOOK.md`
+      with local setup, the snowy anchor, nine varied prompts, per-role visual
+      expectations, mechanics checks, and privacy-safe diagnostic instructions.
+      Draft integration PR #255 update and latest-push review remain.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not
