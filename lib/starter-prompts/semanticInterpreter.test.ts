@@ -60,6 +60,41 @@ describe("semantic starter interpreter", () => {
     });
   });
 
+  it("accepts a whole-response fenced JSON intent", async () => {
+    const provider: SemanticStarterProvider = vi.fn(
+      async () => `\`\`\`json\n${JSON.stringify(VALID_INTENT)}\n\`\`\``,
+    );
+
+    await expect(
+      interpretSemanticStarterPrompt(INPUT, { provider }),
+    ).resolves.toEqual({
+      kind: "intent",
+      intent: VALID_INTENT,
+      attemptCount: 1,
+    });
+  });
+
+  it("does not extract fenced JSON from surrounding prose", async () => {
+    const provider: SemanticStarterProvider = vi.fn(
+      async () =>
+        `Here is the result:\n\`\`\`json\n${JSON.stringify(VALID_INTENT)}\n\`\`\``,
+    );
+
+    await expect(
+      interpretSemanticStarterPrompt(INPUT, {
+        provider,
+        isRetryAuthorized: async () => false,
+      }),
+    ).resolves.toEqual({
+      kind: "invalid_output",
+      attemptCount: 1,
+      diagnostic: {
+        codes: ["invalid_json"],
+        paths: ["intent"],
+      },
+    });
+  });
+
   it("retries invalid JSON once with bounded validation guidance", async () => {
     const provider = vi
       .fn<SemanticStarterProvider>()

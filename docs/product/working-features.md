@@ -606,7 +606,10 @@ validated proposal labels still provide prompt-specific theming.
 Phase 1 now routes consented free-form starter ideas through a validated
 semantic interpreter before game-family construction. The supported family is
 currently `dodge_collect`: the trusted intent requires theme, environment,
-player, collectible, and hazard descriptions. On **Make it!**, the server
+player, collectible, and hazard descriptions. A provider response may be either
+the raw JSON object or one whole-response `json` code fence; surrounding prose,
+multiple blocks, malformed JSON, and contract-invalid fields still fail closed.
+On **Make it!**, the server
 rechecks consent, verifies the signed plan token, embeds the four asset roles,
 and jointly resolves a compatible coherent set from the server-owned catalog
 and generated index. The resolved background, player, collectible, and hazard

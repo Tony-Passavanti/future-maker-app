@@ -585,6 +585,19 @@ S6-S9 and may not begin before that acceptance.
       tests with two workers; lint and typecheck pass. Local review returned no
       findings. Latest-push PR #255 review remains; the manual gate stays
       unchanged and unchecked.
+- [x] (2026-07-25) Manual anchor testing reproduced
+      `attempted_invalid_output`. A direct sanitized provider reproduction
+      showed Claude returned a contract-valid intent inside a whole-response
+      `json` code fence on both attempts, so parsing failed before schema
+      validation. A genuine unit red now covers that exact wrapper, plus a
+      boundary regression that keeps fenced JSON surrounded by prose invalid.
+      The parser unwraps only one entire-response `json` fence, retains the
+      original response-size cap, and still applies the complete intent
+      validator. The live anchor now returns a valid `dodge_collect` intent on
+      attempt one. Focused coverage passes 18 tests; the full suite passes 81
+      files / 930 tests with two workers; lint and typecheck pass. Local review
+      returned no findings. Latest-push PR #255 review remains; the manual gate
+      stays unchanged and unchecked pending Tony's retry.
 - [x] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not

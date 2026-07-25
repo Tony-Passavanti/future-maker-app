@@ -185,7 +185,7 @@ function parseProviderIntent(
 
   let value: unknown;
   try {
-    value = JSON.parse(providerText);
+    value = JSON.parse(wholeResponseJsonText(providerText));
   } catch {
     return {
       ok: false,
@@ -205,6 +205,14 @@ function parseProviderIntent(
       paths: uniqueBounded(validation.issues.map(({ path }) => path)),
     },
   };
+}
+
+function wholeResponseJsonText(providerText: string): string {
+  const fencedJson =
+    /^\s*```json[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*\s*$/i.exec(
+      providerText,
+    );
+  return fencedJson?.[1] ?? providerText;
 }
 
 function uniqueBounded<TValue extends string>(values: TValue[]): TValue[] {

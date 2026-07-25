@@ -97,6 +97,12 @@ gate below.
       runner-genre prompts away from the provider. Focused and full gates pass,
       and local review returned no findings. Latest-push PR #255 review remains;
       the manual entry gate is unchanged and unchecked.
+- [x] (2026-07-25) Phase 1 manual-test recovery checkpoint: the live anchor's
+      valid intent arrived inside a whole-response `json` fence and was rejected
+      as invalid JSON. Phase 1 now unwraps only that exact bounded wrapper before
+      strict validation; surrounding prose remains invalid. The live anchor and
+      all local gates pass, and local review returned no findings. Latest-push
+      PR #255 review remains; the manual entry gate is unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.
