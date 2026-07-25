@@ -281,6 +281,15 @@ while synchronized warnings are active` proves two avoid spawners currently
   it merges, so action and interpreter tests alone are insufficient.
   Evidence: PR #261 latest-head review required a prompt-to-preview-to-confirm
   Playwright golden path in H5 rather than deferring first browser proof to H14.
+- Observation: A provider can make its own requested count consistent with a
+  silently truncated array, so count equality is not independent completeness
+  evidence.
+  Evidence: PR #261 latest-head review required a separate consent-gated
+  prompt-versus-intent completeness result before preview signing.
+- Observation: Per-type speed and motion hints cannot carry prompt-wide
+  difficulty, concurrency, or frequency into a newly created game.
+  Evidence: PR #261 latest-head review traced those promised starter controls
+  to no semantic field; H5 now has one closed global tuning object.
 
 ## Decision Log
 
@@ -599,6 +608,17 @@ for `normal`, and 1.2 for `fast` against the family base speed. A motion hint
 sets that type's initial explicit profile subset; an absent hint uses the new
 document's `mixed` default.
 
+Add an optional closed starter-tuning object for prompt-wide intent. It may
+contain one of the five difficulty labels, integer `maxConcurrent` from one
+through five, frequency `sparse`, `normal`, or `frequent`, global speed `slow`,
+`normal`, or `fast`, and movement variety `straight-only`, `mixed`, or
+`varied`. Map frequency to server-owned explicit multipliers 0.8, 1.0, and 1.2
+and global speed to 0.8, 1.0, and 1.2. A per-type speed or motion hint takes
+precedence for that type; otherwise the global hint applies. This lets prompts
+such as "a very hard game with five snowballs spawning often" carry difficulty,
+density, and frequency into the initial document without permitting arbitrary
+numbers or operations.
+
 Extend strict unknown-field, length, count, URL/ID/document, and output-safety
 validation to every hazard entry. Require a bounded integer
 `requestedHazardCount` in provider output. A supported response is valid only
@@ -609,6 +629,17 @@ policy-unsafe repair path bounded to codes and paths. Recheck consent before a
 repair provider call. A fourth hazard returns server-owned guidance that the
 current game supports up to three distinct hazard types, creates no signed
 preview, and is not silently dropped.
+
+Do not trust `requestedHazardCount` as independent proof of completeness. After
+a supported result passes schema and output-safety validation, make one bounded
+consent-gated semantic completeness call with only the original prompt and the
+validated semantic intent—never the catalog, assets, IDs, or document. Its
+closed result is `complete` or `incomplete` with reason
+`omitted_hazard_type`, `merged_distinct_hazard_types`, or
+`too_many_hazard_types`. Invalid verifier output, lost consent, any incomplete
+result, or verifier failure returns bounded server-owned guidance and creates
+no signed preview. The verifier cannot add or rewrite intent; a complete result
+only authorizes the already validated intent to continue.
 
 Batch every validated hazard asset query with the existing environment,
 player, and collectible/catch-object queries. Resolve each hazard through hard
@@ -643,13 +674,18 @@ types, repeated wording, reversed clauses, misspellings, qualitative speeds,
 motion phrases, a forbidden fourth type, unsafe content, and model-invented
 mechanics. Include a four-item prompt whose malformed provider response reports
 `requestedHazardCount: 4` but returns a supported three-entry array; validation
-must fail closed with no signed preview. Add action/generation tests proving the
-signed preview and confirmed document retain all validated types without
+must fail closed with no signed preview. Also test a self-consistent but
+truncated result reporting count three and returning three hazards for a
+four-hazard prompt; the independent completeness pass must return
+`too_many_hazard_types` and prevent a preview. Add action/generation tests
+proving the signed preview and confirmed document retain all validated types
+and starter-level difficulty, concurrency, frequency, speed, and motion without
 exposing catalog IDs. Add a Playwright golden path that enters a safe
 multi-hazard prompt, observes all requested hazard labels in the preview,
 confirms the starter, and verifies the saved game opens with the distinct
-hazard types. Keep semantic failure boundaries in the narrower tests; the
-browser test proves the complete user-visible wiring before H5 merges.
+hazard types and requested bounded starter tuning. Keep semantic failure
+boundaries in the narrower tests; the browser test proves the complete
+user-visible wiring before H5 merges.
 
 ### H6: Playwright port isolation
 
@@ -976,16 +1012,35 @@ and trust boundaries must remain equivalent to these shapes:
       motionHint?: HazardMotionProfile;
     };
 
+    type SemanticStarterHazardTuning = {
+      difficulty?: "very-easy" | "easy" | "normal" | "hard" | "very-hard";
+      maxConcurrent?: 1 | 2 | 3 | 4 | 5;
+      frequency?: "sparse" | "normal" | "frequent";
+      globalSpeed?: "slow" | "normal" | "fast";
+      movementVariety?: "straight-only" | "mixed" | "varied";
+    };
+
     type SemanticHazardProviderResult =
       | {
           disposition: "supported";
           requestedHazardCount: 1 | 2 | 3;
           hazards: SemanticHazardRequest[];
+          tuning?: SemanticStarterHazardTuning;
         }
       | {
           disposition: "unsupported";
           reason: "too_many_hazard_types";
           requestedHazardCount: number; // bounded integer 4 through 12
+        };
+
+    type SemanticHazardCompletenessResult =
+      | { disposition: "complete" }
+      | {
+          disposition: "incomplete";
+          reason:
+            | "omitted_hazard_type"
+            | "merged_distinct_hazard_types"
+            | "too_many_hazard_types";
         };
 
 Do not let the model populate `id`, numeric speed, variation, weight, entry
