@@ -112,9 +112,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review moved the saved-document load
       before the provider call, added atomic expected-version saves, and defined
       edge-relative straight motion for every entry edge.
-- [x] (2026-07-25) Latest-head PR #261 review assigned H3C the final H1 speed
-      bound and gave H4F/H5A explicit ownership of their migration and generated
-      database-type files.
+- [x] (2026-07-25) Latest-head PR #261 review assigned H1 the fully composed
+      runtime speed bound, required H3C/H4D to reuse it, and gave H4F/H5A
+      explicit ownership of their migration and generated database-type files.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -159,10 +159,11 @@ approval.
 - H1, bounded motion and entry. Status: serial. Depends on H0.
   Branch: `feat/arcade-hazard-motion`. Owns the motion and warning portions of
   `lib/game-engine/types.ts`, `document.ts`, `runtime.ts`, `render.ts`, and
-  their colocated tests. Avoids semantic intent, asset resolution, Chatty,
-  starter generation, package files, database files, and product docs other
-  than the required working-features entry. Locks the game-document and runtime
-  contracts. Classify the visible path as Zone 3. Run focused
+  their colocated tests, including final composed vector-magnitude enforcement.
+  Avoids semantic intent, asset resolution, Chatty, starter generation, package
+  files, database files, and product docs other than the required
+  working-features entry. Locks the game-document and runtime contracts.
+  Classify the visible path as Zone 3. Run focused
   document/runtime/render tests, a Playwright preview journey with
   `PLAYWRIGHT_PORT=3013`, and the full test, lint, and typecheck gates. Update
   `docs/product/working-features.md` for the post-merge behavior.
@@ -191,10 +192,11 @@ approval.
   then update working features.
 - H3C, deterministic speed variation. Status: serial. Depends on H3B. Branch:
   `feat/arcade-hazard-speed-variation`. Owns only seeded activation-speed
-  selection, final H1 vector-magnitude enforcement, and its runtime state/tests.
-  Avoids pool allocation, concurrency, semantic, and Chatty changes. Locks
-  per-activation hazard speed semantics. No dev server is required. Run focused
-  runtime tests and full gates, then update working features.
+  selection, reuse of H1's final vector-magnitude enforcement, and its runtime
+  state/tests. Avoids pool allocation, concurrency, semantic, and Chatty
+  changes. Locks per-activation hazard speed semantics. No dev server is
+  required. Run focused runtime tests and full gates, then update working
+  features.
 - H4A, five-level difficulty. Status: serial. Depends on
   H3C. Branch: `feat/arcade-five-level-difficulty`. Owns difficulty and document
   tuning representation in `lib/game-engine/types.ts`, `document.ts`,
@@ -657,8 +659,12 @@ and bounded parameters needed by those profiles. Do not accept `bottom` as an
 entry edge. Extend `lib/game-engine/document.ts` to validate every numeric
 field and reject combinations that cannot enter and leave the current world.
 Keep effective vector magnitude inside 30 through 500 pixels per second rather
-than applying 500 independently to both axes. Bound weave amplitude to 16
-through 96 pixels and frequency to 0.2 through 1.5 cycles per second. A
+than applying 500 independently to both axes. Enforce this bound on the fully
+composed runtime velocity after applying the existing difficulty multiplier,
+not only on the stored base vector, and expose one enforcement path that H3C and
+H4D must reuse when they add seeded variation and explicit tuning. Bound weave
+amplitude to 16 through 96 pixels and frequency to 0.2 through 1.5 cycles per
+second. A
 top-entry path must have positive vertical progress; a left-entry path must
 have positive horizontal progress; a right-entry path must have negative
 horizontal progress. H14 may narrow product defaults based on play evidence but
@@ -699,6 +705,8 @@ reds for the same contract. Document tests reject bottom entry, unbounded speed,
 zero-exit paths, and unknown profiles. Runtime tests cover deferred unfair paths
 and separated warnings; render tests cover warning positions on all three
 edges. Run this browser journey with `PLAYWRIGHT_PORT=3013` before H1 merges.
+Include focused runtime cases proving a 500 px/s stored vector at hard
+difficulty still has a final magnitude no greater than 500 px/s.
 
 ### H2: Multi-contact hit protection
 
@@ -788,11 +796,11 @@ seeded per-spawn variation, and the existing difficulty speed multiplier. H4D
 adds explicit speed tuning after this behavior is reviewed. Store the result in
 runtime state for that activation. Enforce the final vector magnitude inside
 H1's inclusive 30 through 500 pixels-per-second safety bounds after composing
-the H3C inputs; H4D must reuse this single final-bound enforcement after it adds
-explicit tuning. Two instances of the same type may therefore move at different
-speeds, and types may have different base speeds. The speed remains stable until
-that instance collides or exits; its next activation may receive another
-deterministic value.
+the H3C inputs by reusing H1's enforcement path; H4D must reuse it again after
+adding explicit tuning. Two instances of the same type may therefore move at
+different speeds, and types may have different base speeds. The speed remains
+stable until that instance collides or exits; its next activation may receive
+another deterministic value.
 
 The first failing test is `lib/game-engine/runtime.test.ts` named `assigns
 deterministic per-activation speeds to pooled hazards`. It fails because motion
@@ -822,8 +830,8 @@ existing 0.5 through 2.0 safe operation range, a global speed multiplier from
 `varied`. Per-type tuning may apply a 0.5 through 2.0 speed multiplier, select a
 non-empty subset of that type's validated profiles, and set its integer spawn
 weight from 1 through 5. Final effective vector speed will be clamped to the H1
-30 through 500 pixels-per-second safety bounds by H3C's shared final-bound
-enforcement; H4D reuses that enforcement after adding speed operations.
+30 through 500 pixels-per-second safety bounds by H1's shared final-bound
+enforcement; H3C and H4D reuse it after adding variation and speed operations.
 Effective values compose the difficulty baseline with explicit tuning.
 Changing difficulty must preserve every explicit tuning field. Clearing all
 tuning and operations for individual tuning axes are out of scope in H4A.
@@ -1705,6 +1713,7 @@ with an atomic expected-version compare-and-swap. H1 defines `straight` as the
 inward normal for top, left, or right so young side-entry types remain playable.
 
 Revision note (2026-07-25): Latest-head PR #261 review moved final 30–500 px/s
-vector-magnitude enforcement into H3C so no intermediate slice can exceed H1's
-safety contract; H4D reuses the same enforcement. H4F and H5A now explicitly
-lock their own migration and generated database-type files while active.
+vector-magnitude enforcement into H1 so every independently merged intermediate
+state satisfies the safety contract; H3C and H4D reuse the same enforcement.
+H4F and H5A now explicitly lock their own migration and generated database-type
+files while active.
