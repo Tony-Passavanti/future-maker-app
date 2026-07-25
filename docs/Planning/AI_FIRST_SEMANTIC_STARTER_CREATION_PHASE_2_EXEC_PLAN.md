@@ -73,6 +73,11 @@ gate below.
       integration-branch change before manual testing and still requires its
       latest-head reviewer cycle. PR #255 remains draft, open, and unmerged;
       the manual entry gate remains unchanged and unchecked.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: final PR #255 review found and
+      corrected stale environment documentation for the runtime
+      `OPENAI_API_KEY` semantic-resolution dependency. No secret or runtime
+      behavior changed. Latest-push review remains; the manual entry gate stays
+      unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.

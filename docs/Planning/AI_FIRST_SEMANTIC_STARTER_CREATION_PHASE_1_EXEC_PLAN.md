@@ -542,6 +542,12 @@ S6-S9 and may not begin before that acceptance.
       final integration-branch change before manual testing; its latest-head
       reviewer cycle remains. PR #255 stays draft, open, and unmerged, and the
       manual gate remains unchanged and unchecked.
+- [x] (2026-07-24) The evidence-only PR #255 review found the environment
+      manifest still described `OPENAI_API_KEY` as an offline-index dependency,
+      despite S5 using it to embed validated semantic asset queries at runtime.
+      `.env.example` and `docs/development/env.md` now document both uses without
+      exposing or changing any secret. Latest-push review remains; PR #255 and
+      the manual gate remain open and unchecked.
 - [x] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not
