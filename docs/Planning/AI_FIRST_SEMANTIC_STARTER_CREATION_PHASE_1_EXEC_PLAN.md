@@ -548,6 +548,20 @@ S6-S9 and may not begin before that acceptance.
       `.env.example` and `docs/development/env.md` now document both uses without
       exposing or changing any secret. Latest-push review remains; PR #255 and
       the manual gate remain open and unchecked.
+- [x] (2026-07-24) PR #255 review found the Phase 1 dodge-only interpreter ran
+      before deterministic classification, so a provider decline could intercept
+      already-supported story, key-door, catch/avoid, soft-shooter, maze, and
+      customization families. A genuine action red reproduced a fairy story
+      returning `needs_new_prompt` after provider access. The action now computes
+      the server-owned deterministic outcome first and attempts Phase 1 semantics
+      only for a deterministic miss or an existing `pixi-dodge-collect-arcade`
+      plan. The regression proves the story remains deterministic and never
+      calls the provider; semantic anchor, safety, and unsupported-miss coverage
+      remain green. The focused action suite passes 60 tests, the full suite
+      passes 81 files / 927 tests with two workers, lint and typecheck pass, and
+      all 11 New Game Playwright journeys pass. Final local review returned no
+      findings. Latest-push PR #255 review remains; the manual gate is unchanged
+      and unchecked.
 - [x] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not

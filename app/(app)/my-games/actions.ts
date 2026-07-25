@@ -461,8 +461,16 @@ export async function prepareV1StarterPlanForUser(
     };
   }
 
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName: V1_PROJECT_NAME_PREFIX,
+    prompt: trimmedPrompt,
+    ageBand,
+  });
+
   if (
     promptSafety.allowed &&
+    (outcome.kind === "needs_new_prompt" ||
+      outcome.plan.templateId === "pixi-dodge-collect-arcade") &&
     isSemanticStarterInterpreterInputEligible(trimmedPrompt) &&
     semanticStarterInterpreterIsEnabledFor(trimmedPrompt)
   ) {
@@ -649,12 +657,6 @@ export async function prepareV1StarterPlanForUser(
       }
     }
   }
-
-  const outcome = buildStarterPromptCreationOutcome({
-    gameName: V1_PROJECT_NAME_PREFIX,
-    prompt: trimmedPrompt,
-    ageBand,
-  });
 
   if (outcome.kind === "needs_new_prompt") {
     if (outcome.classification.supportLevel === "blocked_for_safety") {

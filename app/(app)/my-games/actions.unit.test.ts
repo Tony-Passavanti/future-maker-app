@@ -633,6 +633,40 @@ describe("createV1ProjectFromStarter action", () => {
     expect(fetchSpy).toHaveBeenCalledOnce();
   });
 
+  test("preserves a supported non-dodge family outside semantic routing", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Supported non-dodge families must bypass Phase 1 AI.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "a fairy adventure where i save a lost teddy",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result).toMatchObject({
+      status: "plan_ready",
+      plan: {
+        origin: "deterministic",
+        classification: {
+          templateId: "pixi-top-down-adventure",
+        },
+      },
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   test("does not send a privacy-sensitive runner prompt to the semantic interpreter", async () => {
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
@@ -790,7 +824,7 @@ describe("createV1ProjectFromStarter action", () => {
     formData.set("starterAction", "classify");
     formData.set(
       "starterPrompt",
-      "make a cloud collect raindrops and avoid thunder",
+      "Make a snowy mountain game where a sled courier collects lantern tokens and dodges snow clumps.",
     );
 
     const result = await createV1ProjectFromStarter(initialState, formData);
@@ -876,7 +910,7 @@ describe("createV1ProjectFromStarter action", () => {
     formData.set("starterAction", "classify");
     formData.set(
       "starterPrompt",
-      "make a rocket collect stars and avoid asteroids",
+      "Make a snowy mountain game where a sled courier collects lantern tokens and dodges snow clumps.",
     );
 
     const result = await createV1ProjectFromStarter(initialState, formData);

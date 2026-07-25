@@ -78,6 +78,14 @@ gate below.
       `OPENAI_API_KEY` semantic-resolution dependency. No secret or runtime
       behavior changed. Latest-push review remains; the manual entry gate stays
       unchanged and unchecked.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: PR #255 review found the
+      dodge-only interpreter intercepted existing supported non-dodge families.
+      Deterministic classification now gates Phase 1 semantics to misses or the
+      existing dodge/collect template. A story-family no-fetch regression, the
+      60-test action suite, 81-file / 927-test full suite, lint, typecheck, and
+      all 11 New Game browser journeys pass; local review returned no findings.
+      Latest-push PR #255 review remains. The manual entry gate remains unchanged
+      and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.
