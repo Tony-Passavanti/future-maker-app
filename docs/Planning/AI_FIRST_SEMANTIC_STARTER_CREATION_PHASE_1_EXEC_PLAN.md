@@ -22,9 +22,11 @@ This phase intentionally proves the new architecture with one complete game
 family before other families move. Tony has authorized autonomous execution
 through S5. After S5 is merged into the integration branch, Tony will manually
 test dodge/collect. Work must then stop until he explicitly accepts the result.
-The linked Phase 2 plan at
+After that acceptance, the linked Phase 1.5 hazard-variety plan at
+`docs/Planning/ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` may begin when Tony
+also accepts it. Phase 2 at
 `docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_EXEC_PLAN.md` owns
-S6-S9 and may not begin before that acceptance.
+S6-S9 and may not begin before Phase 1.5 implementation and manual acceptance.
 
 ## Progress
 
@@ -615,10 +617,18 @@ S6-S9 and may not begin before that acceptance.
       coverage passes 71 tests; the full suite passes 81 files / 934 tests with
       two workers; lint and typecheck pass. Local and GitHub review remain. The
       manual gate stays unchanged and unchecked pending Tony's retry.
+- [x] (2026-07-25) Manual product discussion identified a prerequisite before
+      Phase 2: multiple hazard types and instances, independent speed/density/
+      frequency/motion tuning, five difficulty levels, and fair top/left/right
+      off-screen entry. The detailed gated continuation is
+      `docs/Planning/ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md`. This does not
+      check or bypass the S5 manual gate.
 - [x] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
-- [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not
-      delegated to an agent and is the only authority that unlocks Phase 2.
+- [x] (2026-07-25) Manual gate: Tony accepted the S5 dodge/collect behavior
+      after the live invalid-wrapper and unsafe-output repair fixes. Phase 1.5
+      planning may now proceed, but H1 still requires acceptance of its own
+      finalized ExecPlan.
 
 ## Parallelization Plan
 
@@ -950,7 +960,8 @@ non-destructive workflow, then update the draft integration PR to `main` and
 complete the reviewer cycle there. Leave that PR open and unmerged. Give Tony
 a short runbook containing setup, the anchor prompt, at least nine varied
 dodge/collect prompts, expected semantic outcomes, and what diagnostic details
-to report for a mismatch. Stop. Do not begin S6.
+to report for a mismatch. Stop. Do not begin Phase 1.5 or S6 until Tony checks
+the applicable manual and plan gates.
 
 ## Concrete Steps
 
@@ -1070,3 +1081,11 @@ Revision note (2026-07-25): Recorded the manual anchor's schema-valid but
 policy-unsafe provider wording and the consent-rechecked bounded repair path.
 This recovery change preserves the S5 safety boundary and leaves the manual
 acceptance gate unchecked.
+
+Revision note (2026-07-25): Linked the newly planned Phase 1.5 arcade hazard
+variety prerequisite. The current S5 manual gate remains unchanged and must be
+accepted before Phase 1.5 implementation begins.
+
+Revision note (2026-07-25): Tony manually accepted the repaired S5
+dodge/collect result. Phase 1 is complete at its product gate; authorization to
+implement Phase 1.5 remains controlled by that plan's separate acceptance gate.

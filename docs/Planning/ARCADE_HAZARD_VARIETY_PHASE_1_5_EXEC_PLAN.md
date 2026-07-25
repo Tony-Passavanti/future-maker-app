@@ -1,0 +1,778 @@
+# Arcade Hazard Variety, Phase 1.5: Types, Density, Speed, and Motion
+
+This ExecPlan is a living document. The sections `Progress`, `Surprises &
+Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must remain current
+as work proceeds. Maintain it in accordance with
+`docs/development/PLANS.md`. Every implementation slice still begins with the
+concise Plan -> Red -> Green -> Refactor -> Review fields required by
+`AGENTS.md`.
+
+## Purpose / Big Picture
+
+Children should be able to make an arcade game feel meaningfully different by
+changing more than one global speed or spawn-rate number. After this plan, a
+catch/avoid or dodge/collect game can contain up to three visually distinct
+hazard types, up to five simultaneous hazard instances, different speeds among
+instances of the same type, different base speeds among types, and a bounded
+mix of straight, diagonal, weaving, and horizontal-sweep movement. Hazards
+always begin fully outside the visible playfield and enter only from the top,
+left, or right. They never spawn from below the screen.
+
+A child can request these properties during starter creation or change them
+later with Chatty. General requests such as "make the game harder" move through
+five difficulty levels. Specific requests remain independent: "add more
+hazards" changes simultaneous density, "spawn hazards more often" changes
+frequency, "make the icicles faster" changes one type's speed, "make the
+snowballs zigzag" changes one type's motion, and "add falling branches as
+another hazard" adds a distinct type. These adjustments must compose rather
+than silently overwrite one another.
+
+This plan is Phase 1.5 in the AI-first semantic starter initiative. It runs
+after Tony accepts the Phase 1 S5 dodge/collect manual result and before Phase
+2 S6. Its slice PRs target `feat/ai-first-semantic-starters`. After its final
+slice, update draft PR #255, complete the latest-push GitHub reviewer cycle,
+leave that PR open and unmerged, and stop for Tony's manual acceptance. Do not
+start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
+
+## Progress
+
+- [x] (2026-07-25) Product direction recorded: support multiple types and
+      multiple instances, five difficulty levels, independent density and
+      frequency commands, per-type and per-instance speeds, and bounded
+      multi-direction motion.
+- [x] (2026-07-25) Entry boundary recorded: every hazard begins fully off-screen
+      at the top, left, or right and receives a warning before entry; bottom
+      entry is forbidden.
+- [x] (2026-07-25) Entry gate A: Tony explicitly accepted the Phase 1 S5
+      dodge/collect manual result after the invalid-wrapper and unsafe-output
+      repair fixes passed live testing.
+- [x] (2026-07-25) Entry gate B: Tony explicitly accepted this finalized Phase
+      1.5 ExecPlan and authorized autonomous implementation through H7.
+- [x] (2026-07-25) Completeness review finalized the 750 ms hit-protection and
+      projected-reaction guarantees, motion/tuning bounds, pool identity,
+      semantic deduplication, unique asset selection, atomic persistence, and
+      exact boundary responses. No implementation has started.
+- [ ] H1: Add bounded hazard motion profiles and off-screen entry warnings.
+- [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
+      inside one protection window.
+- [ ] H3: Add pooled multi-type hazards, global concurrency, and deterministic
+      per-instance speed variation.
+- [ ] H4: Add five difficulty levels and independent hazard tuning operations.
+- [ ] H5: Extend semantic creation and asset resolution to multiple hazard
+      types.
+- [ ] H6: Add bounded Chatty hazard-composition and tuning commands.
+- [ ] H7: Integrate, balance, document, review, and publish the Phase 1.5 manual
+      test runbook.
+- [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
+      the only authority that unlocks Phase 2 S6.
+
+## Parallelization Plan
+
+Run H1 through H7 serially. Although some tests live in different files, the
+slices share `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
+`lib/game-engine/runtime.ts`, `lib/starter-prompts/`, and Chatty's operation
+contracts. Parallel edits would create competing authorities for motion,
+difficulty, and semantic hazard identity.
+
+Every slice starts from the latest
+`origin/feat/ai-first-semantic-starters`, uses its own branch and worktree, and
+opens one PR back to `feat/ai-first-semantic-starters`. Use Conventional
+Commits, capture a genuine red before production code, invoke the local
+`code-reviewer` before every non-documentation commit, complete GitHub checks
+and review for the latest push, and squash-merge only into the integration
+branch. Never merge the integration branch into `main` without Tony's explicit
+approval.
+
+- H1, bounded motion and entry. Status: serial. Depends on both entry gates.
+  Branch: `feat/arcade-hazard-motion`. Owns the motion and warning portions of
+  `lib/game-engine/types.ts`, `document.ts`, `runtime.ts`, `render.ts`, and
+  their colocated tests. Avoids semantic intent, asset resolution, Chatty,
+  starter generation, package files, database files, and product docs. Locks
+  the game-document and runtime contracts. No dev server is required. Run the
+  focused document/runtime/render tests plus the full test, lint, and typecheck
+  gates. Defer `docs/product/working-features.md` to H7.
+- H2, contact protection. Status: serial. Depends on H1. Branch:
+  `feat/arcade-hazard-hit-protection`. Owns spawned avoid-contact runtime state,
+  collision application, retry/terminal reset behavior, and focused runtime
+  tests. Avoids scheduler, pool, semantic, Chatty, asset, package, database, and
+  product-document changes. Locks arcade contact semantics. No dev server is
+  required. Run focused runtime tests plus the full gates. Defer working
+  features to H7.
+- H3, multi-type pools and speed variation. Status: serial. Depends on H2.
+  Branch: `feat/arcade-hazard-pools`. Owns the hazard-group and scheduler
+  portions of the same game-engine files plus starter document construction in
+  `lib/starter-prompts/starterGeneration.ts` and focused tests. Avoids semantic
+  provider and Chatty files. Locks runtime scheduling and starter generation.
+  No dev server is required. Run focused runtime/generation tests and the full
+  gates. Defer working features to H7.
+- H4, five-level difficulty and independent tuning. Status: serial. Depends on
+  H3. Branch: `feat/arcade-five-level-difficulty`. Owns difficulty and document
+  operation types in `lib/game-engine/types.ts`, `document.ts`,
+  `operations.ts`, `domainOperations.ts`, and tests. It may update the bounded
+  operation schemas in `lib/chatty/pixiAnthropic.ts` only enough to preserve
+  compile-time exhaustiveness; H6 owns natural-language mapping. Avoids
+  semantic interpretation and asset resolution. Locks the operation union and
+  difficulty contract. No dev server is required. Run focused operation and
+  document tests plus the full gates. Defer working features to H7.
+- H5, semantic multi-hazard creation. Status: serial. Depends on H4. Branch:
+  `feat/semantic-multi-hazard-creation`. Owns
+  `lib/starter-prompts/semanticIntent*`, `semanticInterpreter*`, semantic asset
+  role/query mapping, semantic dodge/collect generation, catch/avoid starter
+  generation needed for multi-hazard prompts, signed-token validation in
+  `app/(app)/my-games/actions.ts`, and focused tests. Avoids Chatty edit
+  mapping. Locks safety, consent, semantic contracts, asset resolution, and the
+  starter action. No dev server is required for focused work. Run the semantic
+  contract/interpreter/resolver/action tests and all full gates. Defer working
+  features to H7.
+- H6, Chatty hazard customization. Status: serial. Depends on H5. Branch:
+  `feat/chatty-hazard-customization`. Owns Chatty's bounded provider schema,
+  deterministic fake mapping, domain-operation conversion, safety/logging
+  metadata, Chatty panel affordances where needed, and focused component/action
+  tests. Avoids changing motion mathematics or semantic starter contracts.
+  Locks Chatty provider and game-document operations. Use port 3013 for its
+  Playwright journey. Run focused Chatty and operation tests, the relevant
+  Playwright spec, and all full gates. Defer working features to H7.
+- H7, integration and manual gate. Status: serial. Depends on H6. Branch:
+  `feat/arcade-hazard-variety-integration`. Owns combined E2E fixtures,
+  balancing corrections proven by tests, both AI-first ExecPlans,
+  `docs/Planning/README.md`, the new manual runbook, and
+  `docs/product/working-features.md`. It may change shared implementation files
+  only for integration defects reproduced by a failing test. Locks all shared
+  initiative files. Use port 3013. Run the full tests, lint, typecheck, all New
+  Game and Pixi Chatty Playwright coverage, and a production build if required
+  by the repository workflow.
+
+After H7 merges, fetch `origin/main`. Incorporate it into the integration
+branch using the repository's safe non-destructive workflow: rebase only when
+the published branch can be updated without rewriting history; otherwise merge
+`origin/main`. Never force-push. Update PR #255, complete required checks and
+the latest-head GitHub reviewer cycle, resolve every actionable finding, and
+leave the PR draft/open/unmerged for Tony's manual test and explicit approval.
+
+## Surprises & Discoveries
+
+- Observation: The document validator already accepts `spawner.maxActive` from
+  1 through 30, but a generated catch/avoid game contains only one reusable
+  hazard entity with `maxActive: 1`.
+  Evidence: `makeArcadeAvoidObject` in
+  `lib/starter-prompts/starterGeneration.ts` creates one `falling-rock`, while
+  `normalizeSpawner` in `lib/game-engine/document.ts` validates the broader
+  numeric range.
+- Observation: The runtime counts active or warning-reserved objects by arcade
+  role across the whole scene, even though the limit is stored on each
+  spawner.
+  Evidence: `countReservedSpawnedObjects` and `updateArcadeSpawners` in
+  `lib/game-engine/runtime.ts`; the existing test `reserves an avoid spawn slot
+while synchronized warnings are active` proves two avoid spawners currently
+  share a one-object cap.
+- Observation: Falling speed is currently a document-fixed positive Y value,
+  and runtime state has no per-spawn velocity or motion phase.
+  Evidence: `updateFallingMotion` reads
+  `entity.components.fallingMotion.speedY` every frame. Supporting instance
+  variation therefore requires bounded runtime motion state, not only more
+  entity copies.
+- Observation: Current difficulty changes only speed and spawn-rate
+  multipliers. Increasing spawn rate cannot create another active object when
+  only one pooled entity exists.
+  Evidence: `ARCADE_DIFFICULTY_PRESETS` in
+  `lib/game-engine/operations.ts` and the one-entity starter construction.
+
+## Decision Log
+
+- Decision: Support at most three distinct hazard types and five simultaneous
+  hazard instances in Phase 1.5.
+  Rationale: These limits create visible variety while bounding document size,
+  semantic output, asset resolution calls, collision work, warnings, and
+  manual balancing.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Hazards may enter only from fully off-screen top, left, or right
+  positions. Bottom entry is invalid.
+  Rationale: The player occupies the lower playfield in current arcade
+  templates; bottom entry is difficult to see and undermines fair reaction
+  time.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Phase 1.5 supports straight, diagonal, gentle weave, and horizontal
+  sweep profiles. Bouncing, homing, chasing, arbitrary curves, physics-driven
+  paths, teleporting, and sudden unannounced direction changes are deferred.
+  Rationale: A closed profile set is expressive, testable, deterministic, and
+  compatible with entry warnings.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Use deterministic seeded choices for type, pool instance, entry,
+  speed, and motion phase. Never use `Math.random` in runtime scheduling.
+  Rationale: A game may feel unpredictable to a child while remaining
+  reproducible for tests, retries, and debugging.
+  Date/Author: 2026-07-25, Codex.
+- Decision: Store five difficulty baselines separately from explicit hazard
+  tuning.
+  Rationale: "Make it harder" and "spawn hazards more often" express different
+  intent. A later general difficulty change must not erase an explicit density,
+  frequency, speed, or movement choice.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Reuse the same safe life-loss behavior for every hazard type in
+  this phase.
+  Rationale: Hazard-specific damage, powers, status effects, and movement AI
+  are new mechanics rather than visual/difficulty variety.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Extend the current static `GameEntity` model with a bounded pool of
+  validated hazard entities rather than creating arbitrary runtime-only
+  entities.
+  Rationale: Static pooled entities keep rendering, collision, asset manifest,
+  signed-token, and document-validation boundaries intact. Each pool entity has
+  a unique ID but may safely reference the same server-owned asset as another
+  instance of its type.
+  Date/Author: 2026-07-25, Codex.
+- Decision: No database migration or new package is authorized by this plan.
+  Rationale: Hazard configuration belongs in the existing validated game
+  document, and deterministic scheduling can use repository-native utilities.
+  Date/Author: 2026-07-25, Codex.
+- Decision: One avoid-object contact starts 750 ms of player hit protection.
+  Only the colliding hazard deactivates; other hazards continue moving, and
+  contacts during the protection window cannot remove another life.
+  Rationale: The current entity-order collision loop can otherwise consume
+  several lives in one frame when pooled hazards overlap.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: A scheduled hazard must provide at least 750 ms of projected travel
+  time from its first visible frame to possible overlap with the player's
+  current bounds, in addition to the minimum 300 ms warning. If the selected
+  path cannot provide that margin, the deterministic scheduler tries another
+  valid entry/path or defers the spawn without creating backlog.
+  Rationale: An edge warning alone does not make a fast side-entry hazard fair
+  when the player is already close to that edge.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Preserve only a lightweight additive adapter for existing
+  one-hazard documents; do not build a database migration or a general legacy
+  version framework.
+  Rationale: The app has no production document population, but the adapter
+  keeps current templates, fixtures, and locally saved games useful at low
+  complexity.
+  Date/Author: 2026-07-25, Codex.
+
+## Outcomes & Retrospective
+
+Not started. At H7, compare the shipped behavior with the purpose above. Record
+which prompt variations passed, the measured fairness limits, any profile or
+difficulty values changed during balancing, remaining unsupported motion, and
+the final PR/manual-gate state.
+
+## Context and Orientation
+
+The app stores a Pixi game as a validated `GameDocument` defined in
+`lib/game-engine/types.ts` and normalized in
+`lib/game-engine/document.ts`. A scene contains static `GameEntity` objects.
+The renderer creates ephemeral runtime state in `lib/game-engine/runtime.ts`.
+"Ephemeral" means the positions and timers change while a game is playing but
+are not written back to the saved document.
+
+Catch/avoid and dodge/collect use the `arcade-loop` system. A hazard entity has
+an `arcadeObject` with role `avoid`, a collider, a life-loss hazard component,
+motion, and a spawner. Today `fallingMotion` supplies one positive vertical
+speed and the spawner reuses the same entity after it leaves the screen or
+collides. `updateArcadeSpawners` schedules activation, and
+`updateFallingMotion` moves active objects straight down. A warning marker is
+runtime presentation state shown before an avoid object becomes active.
+
+In this plan, a "hazard type" is one semantic and visual kind, such as snow
+clump, icicle, or falling branch. A "hazard instance" is one simultaneously
+active copy of a type. A "pool" is the bounded set of static hazard entities
+that the runtime reuses. "Concurrency" is the maximum number of active or
+warning-reserved hazard instances. A "motion profile" is one validated movement
+rule from the closed set straight, diagonal, weave, or horizontal sweep. A
+"deterministic scheduler" chooses the next type, pool entity, entry point,
+speed, and profile from a seed and sequence so the same document and inputs
+produce the same choices.
+
+Semantic starter creation is server-owned. A consented safe prompt is parsed by
+`lib/starter-prompts/semanticInterpreter.ts` into a strictly validated union in
+`lib/starter-prompts/semanticIntent.ts`. The model never receives the catalog
+and never selects asset IDs. Server code under
+`lib/game-engine/semantic-assets/` resolves validated text against the
+server-owned catalog. The chosen asset references and intent are carried
+through the existing signed-token and confirmation boundaries in
+`app/(app)/my-games/actions.ts`. Preserve input filtering, consent rechecks,
+COPPA boundaries, pseudonymization, encrypted safety logging, bounded output
+diagnostics, manifest copying, and final document validation.
+
+Chatty uses a closed operation union in `lib/game-engine/types.ts`, validates
+domain operations in `lib/game-engine/domainOperations.ts`, applies them in
+`lib/game-engine/operations.ts`, and maps bounded natural-language requests in
+`lib/chatty/pixiAnthropic.ts`. Chatty may request a type or tuning operation but
+must not emit arbitrary document patches, asset IDs, URLs, code, or runtime
+scripts.
+
+## Plan of Work
+
+### H1: Bounded motion profiles and fair entry
+
+Add a closed hazard-motion contract to `lib/game-engine/types.ts`. Use explicit
+profile names such as `straight`, `diagonal`, `weave`, and
+`horizontal-sweep`; an allowed entry edge union of `top`, `left`, and `right`;
+and bounded parameters needed by those profiles. Do not accept `bottom` as an
+entry edge. Extend `lib/game-engine/document.ts` to validate every numeric
+field and reject combinations that cannot enter and leave the current world.
+Keep effective vector magnitude inside 30 through 500 pixels per second rather
+than applying 500 independently to both axes. Bound weave amplitude to 16
+through 96 pixels and frequency to 0.2 through 1.5 cycles per second. A
+top-entry path must have positive vertical progress; a left-entry path must
+have positive horizontal progress; a right-entry path must have negative
+horizontal progress. H7 may narrow product defaults based on play evidence but
+may not widen these validation caps without a new decision.
+
+Extend runtime spawner state with the selected entry edge, velocity, weave
+phase/amplitude/frequency where applicable, and exit boundary. A hazard starts
+fully outside the world by at least its complete width or height. Top-entry
+profiles may be straight, diagonal, or weave. Left/right entry supports
+horizontal sweep and a bounded diagonal component. A profile must eventually
+leave the world without relying on collision. Deactivate it after its complete
+bounds cross any exit edge; do not bounce, wrap, clamp, or re-enter it.
+
+Generalize the avoid warning so it marks the actual entry edge and predicted
+entry point. Keep a minimum 300 ms warning at every difficulty level. Warning
+state reserves a concurrency slot. From the first visible frame, the selected
+path must provide at least 750 ms before its projected bounds could overlap the
+player's current bounds. If it cannot, try another deterministic valid
+entry/path and then defer the spawn if none qualifies. Separate simultaneous
+warning/entry bounds by at least the larger hazard dimension plus 16 pixels so
+warnings do not conceal one another or form an immediate wall. Never activate
+a hazard on top of the player, and ensure the first visible frame crosses from
+outside rather than appearing inside the world.
+
+The first failing test is
+`lib/game-engine/runtime.test.ts` named `enters only from warned top left or
+right off-screen positions`. It fails because runtime motion is fixed to
+positive Y and the document contract has no entry edge or profile. Add focused
+document tests that reject bottom entry, unbounded speed, zero-exit paths, and
+unknown profiles. Add runtime tests for deferred unfair paths and separated
+warnings. Add render tests for warning positions on all three edges.
+
+### H2: Multi-contact hit protection
+
+Add 750 ms of runtime hit protection after an avoid-object contact. Deactivate
+only the colliding spawned hazard. Keep every other hazard active, but ignore
+additional avoid life deltas until the protection window expires. Reset this
+state on retry and terminal completion. This protection applies only to the
+catch/avoid and dodge/collect spawned-hazard loops and does not change maze
+patrol, soft-shooter, or platformer contact behavior.
+
+The first failing test is `lib/game-engine/runtime.test.ts` named `removes only
+one life for overlapping hazards inside the protection window`. It fails
+because the collision loop applies every avoid-object life delta in entity
+order and runtime state has no contact-protection timer. Add focused tests for
+simultaneous contacts, contact after expiry, deactivating only the colliding
+hazard, preserving other active hazards, retry reset, terminal reset, and
+non-regression coverage for maze patrol, soft shooter, and platformer contact.
+
+### H3: Multi-type pools, concurrency, and speed variation
+
+Introduce one server-owned arcade hazard configuration that contains a bounded
+pool capacity, a deterministic schedule seed, and one to three hazard type
+definitions. Each type has a stable ID, label, asset reference through the
+existing entity visual, integer spawn weight from 1 through 5, base speed,
+per-spawn speed variation from 0 through 0.25 of base speed, and allowed motion
+profiles. Keep five static pool entities in a
+fully capable generated document. Allocate at least one entity to every
+configured type; remaining pool slots may be assigned by deterministic weight.
+Every entity ID and spawner seed must be unique, and every pooled entity must
+carry one validated server-owned hazard-type ID.
+
+New Phase 1.5 starter documents use pool capacity 5, equal initial type weights
+of 1, per-spawn variation of 0.15, and default movement variety `mixed`.
+`mixed` still chooses deterministically and does not imply unseeded randomness.
+The lightweight legacy adapter uses pool capacity 1, variation 0, and
+`straight-only` so an existing one-hazard document keeps its played behavior.
+
+Move the authoritative avoid-object concurrency limit out of contradictory
+per-spawner values. Effective concurrency is the explicit tuning value when
+present, otherwise the current difficulty baseline, and is always capped by
+the configured pool capacity. During normalization,
+adapt a legacy single-spawner document to the new one-type/one-instance
+representation and reject inconsistent legacy multi-spawner limits. Do not mutate stored
+documents outside the existing normalize-on-load behavior. The scheduler must
+count active and warning-reserved instances globally, choose only an inactive
+pool entity, and stagger first warnings so five entities do not enter together
+at time zero. When concurrency is full or no fair entry is available, consume
+that scheduling opportunity without queueing it; never release missed spawns
+later as a burst.
+
+On every activation, calculate effective speed from the type's base speed,
+seeded per-spawn variation, the current difficulty baseline, and explicit
+speed tuning. Store the result in runtime state for that activation. Two
+instances of the same type may therefore move at different speeds, and types
+may have different base speeds. The speed remains stable until that instance
+collides or exits; its next activation may receive another deterministic value.
+
+Update catch/avoid and dodge/collect starter builders to emit the bounded pool
+without changing their default art or life-loss behavior. Initially configure
+one type; H5 adds semantically distinct types. Existing one-hazard games must
+continue to load and play.
+
+The first failing test is `lib/game-engine/runtime.test.ts` named `runs five
+pooled hazards across three types with deterministic per-spawn speeds`. It
+fails because runtime state has one fixed document speed and generated games
+have one hazard entity. Add tests for global active-plus-warning caps, unique
+instance IDs, type weighting, deterministic replay, collision reset, natural
+exit, skipped-spawn behavior, game retry, and lightweight legacy normalization.
+
+### H4: Five levels and independent tuning axes
+
+Expand difficulty to `very-easy`, `easy`, `normal`, `hard`, and `very-hard`.
+Use these initial baselines, subject only to H7 play-test corrections recorded
+in the Decision Log: speed multipliers 0.75, 0.9, 1.0, 1.2, and 1.4; spawn-rate
+multipliers 0.7, 0.85, 1.0, 1.2, and 1.4; and default concurrency 1, 1, 2, 3,
+and 5. Normal remains the starter default.
+
+Add a separate bounded hazard-tuning object for explicit overrides. It records
+an optional concurrency from 1 through 5, a frequency multiplier within the
+existing 0.5 through 2.0 safe operation range, a global speed multiplier from
+0.5 through 2.0, and a movement variety level `straight-only`, `mixed`, or
+`varied`. Per-type tuning may apply a 0.5 through 2.0 speed multiplier, select a
+non-empty subset of that type's validated profiles, and set its integer spawn
+weight from 1 through 5. Final effective vector speed is clamped to the H1 30
+through 500 pixels-per-second safety bounds, and the child-facing response says
+when a hard bound limited the request. Effective values compose the difficulty
+baseline with explicit tuning. Changing difficulty must preserve explicit
+tuning. Clearing all tuning is out of scope; each axis can be changed
+explicitly without resetting the others.
+
+`straight-only` selects only `straight`. `mixed` deterministically selects at
+most two configured profiles and includes `straight` when available. `varied`
+allows the complete configured profile set. A named type's explicit non-empty
+profile subset takes precedence for that type; global variety controls types
+without a named motion override. Difficulty changes do not rewrite either
+global or named motion choices.
+
+Add closed document/domain operations that set an exact difficulty, move one
+level harder or easier, set or increment concurrency, set or increment spawn
+frequency, set global or named-type speed, and set global or named-type
+movement variety. Increment operations at a boundary are safe no-ops with
+server-owned `already at minimum` or `already at maximum` guidance; exact
+invalid values fail validation rather than being silently clamped. Operations
+do not invent a fourth type or sixth active instance. Keep operation log
+payloads categorical and numeric, without raw prompt text beyond existing
+consent rules.
+
+The first failing test is `lib/game-engine/operations.test.ts` named `preserves
+explicit hazard tuning while moving through five difficulty levels`. It fails
+because the current three presets overwrite the only speed and frequency
+fields. Add table-driven tests for all five levels, boundary increments,
+per-type lookup, independent composition, inverse easier/harder behavior, and
+normalization of older three-level documents.
+
+### H5: Semantic multi-hazard starter creation
+
+Replace the single hazard description in the supported semantic arcade intent
+with a bounded non-empty hazard array of at most three entries. Provider output
+contains only the existing safe semantic description plus optional bounded
+speed/motion hints. After strict validation, server code assigns a stable local
+key. Speed hints are qualitative
+`slow`, `normal`, or `fast`; motion hints use only the H1 profile names. The
+provider may interpret "slow snowballs and fast weaving icicles" into those
+enums but may not supply pixel speeds, weights, asset IDs, URLs, entry
+coordinates, seeds, or arbitrary paths.
+Map qualitative speed hints to server-owned multipliers of 0.8 for `slow`, 1.0
+for `normal`, and 1.2 for `fast` against the family base speed. A motion hint
+sets that type's initial explicit profile subset; an absent hint uses the new
+document's `mixed` default.
+
+Extend strict unknown-field, length, count, URL/ID/document, and output-safety
+validation to every hazard entry. Keep the existing schema-valid but
+policy-unsafe repair path bounded to codes and paths. Recheck consent before a
+repair provider call. A fourth hazard returns server-owned guidance that the
+current game supports up to three distinct hazard types, creates no signed
+preview, and is not silently dropped.
+
+Batch every validated hazard asset query with the existing environment,
+player, and collectible/catch-object queries. Resolve each hazard through hard
+role, provenance, usage, animation, and style filters before semantic ranking.
+Prefer a coherent pack across the complete set, but never use one asset for a
+semantically unrelated type solely for pack coherence. Distinct validated
+hazard entries must resolve to distinct asset IDs. Normalize and merge exact
+repeated semantic descriptions into one type with multiple possible instances;
+do not merge merely similar requested concepts such as `snowballs` and `snow
+clumps`. A low-confidence
+required hazard returns the existing prompt-free categorical failure without
+partial project persistence.
+
+Generate multi-hazard dodge/collect and catch/avoid documents through the H3
+pool. This slice owns the multi-hazard catch/avoid semantic creation necessary
+to demonstrate the feature before Phase 2; Phase 2 S6 will consume this
+accepted contract rather than reimplement it. Carry the validated hazard array
+and server-owned plan through the signed token, confirmation-time consent
+recheck, asset copying, and final document validation.
+Keep semantic eligibility limited to the accepted catch/avoid and
+dodge/collect capability sets; add regressions proving soft shooter, maze,
+runner, unsupported mechanics, unsafe input, and non-consented input do not
+enter this provider path. Prepare the complete manifest and document in memory,
+validate them, and persist only after every required hazard succeeds so neither
+preview nor confirmation can leave partial assets or a partial project.
+
+The first failing test is
+`lib/starter-prompts/semanticInterpreter.test.ts` named `extracts three bounded
+hazards with independent speed and motion hints`. It fails because the intent
+has one `hazard` object. Add corpus cases for one type/many instances, multiple
+types, repeated wording, reversed clauses, misspellings, qualitative speeds,
+motion phrases, a forbidden fourth type, unsafe content, and model-invented
+mechanics. Add action/generation tests proving the signed preview and confirmed
+document retain all validated types without exposing catalog IDs.
+
+### H6: Chatty hazard customization
+
+Extend Chatty's closed provider schema and deterministic fake mapper to
+distinguish general difficulty from explicit hazard controls. Map "make it
+harder" and "make it easier" to one-level changes unless the child names an
+exact level. Map "add more hazards" to one higher simultaneous concurrency.
+Map "spawn more hazards" and "spawn hazards more often" to frequency only. Map
+"make hazards faster" to global speed only. Map a named request such as "make
+the icicles slower" or
+"make the snowballs zigzag" to the existing validated type. Map "make movement
+less predictable" to a higher bounded profile variety, not randomness. Map
+"add more snowballs" to a bounded increase in that existing type's spawn weight
+and, only when needed to make another instance visible, one concurrency step;
+it does not add a new type.
+
+Add a closed operation for adding a distinct hazard type from one to three
+short safe descriptive terms. The model supplies no IDs or URLs. Server code
+uses the shared semantic asset resolver, verifies consent where external
+embedding is required, applies the same confidence and manifest-safe copying
+boundaries as starter creation, and then rebalances the static pool. A request
+for a fourth type receives server-owned bounded guidance and no document
+change. Hazard-type removal is out of scope for Phase 1.5.
+
+Support exact type-directed phrases and safe pronoun-free follow-ups when the
+current document makes the target unambiguous. Ambiguous "make that one faster"
+must ask for the type rather than guessing. Child-facing replies may name the
+visible hazard and result but must not mention catalogs, packs, IDs, runtime
+seeds, or policy internals.
+At the minimum or maximum of difficulty, concurrency, frequency, speed, weight,
+or movement variety, return a safe explanatory no-op rather than claiming a
+change. For a new type, resolve assets, prepare the rebalanced pool and manifest,
+validate the whole resulting document, and persist it as one operation. Any
+provider, consent, confidence, copying, validation, or save failure leaves the
+saved game unchanged.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps density frequency speed motion and type additions to independent hazard
+operations`. It fails because current Chatty supports only three-level general
+difficulty and spawn rate. Add provider contract tests, operation tests,
+component regressions, safety/consent tests, logging tests, and a Playwright
+journey that performs at least four independent commands without one erasing
+the others.
+
+### H7: Integration, balancing, and manual gate
+
+Build deterministic E2E fixtures for a catch/avoid game and a dodge/collect
+game with three types and five pooled instances. Exercise top, left, and right
+entry; straight, diagonal, weave, and horizontal sweep; distinct base speeds;
+same-type per-instance variation; warnings; collision; life loss; scoring;
+timer completion where applicable; retry; and Chatty edits. Assert observable
+behavior and bounded document state, not frame-exact private scheduler
+implementation. Keep exact coordinates, seeded sequences, velocities, and
+timing assertions in focused runtime tests; Playwright proves that multiple
+types, warnings, contacts, and independent edits are visibly observable.
+
+Run a balancing matrix across five difficulty levels in the 640 by 480 starter
+world. Verify warnings remain at least 300 ms, hazards begin completely
+off-screen, no bottom entry occurs, no activation overlaps the player's current
+bounds, every accepted entry preserves the 750 ms projected reaction margin,
+one collision window removes at most one life, warning bounds do not overlap,
+no path becomes permanently trapped on-screen, missed spawns do not burst, and
+effective vector speed never exceeds validation bounds. Record any baseline
+changes with evidence in the Decision Log.
+
+Update `docs/product/working-features.md`, the Phase 1 and Phase 2 ExecPlans,
+and `docs/Planning/README.md`. Create
+`docs/Planning/ARCADE_HAZARD_VARIETY_PHASE_1_5_MANUAL_TEST_RUNBOOK.md` with local
+setup, at least twelve creation/customization prompts, expected document and
+visual outcomes, five-level comparisons, and the exact screenshots/diagnostics
+Tony should provide for a mismatch.
+
+After local and GitHub review, squash-merge H7 into the integration branch,
+safely synchronize latest `main`, run complete integration verification,
+update draft PR #255, and complete its latest-head reviewer cycle. Leave the PR
+open and unmerged. Stop before Phase 2 and wait for Tony's explicit manual
+acceptance.
+
+## Concrete Steps
+
+Do not implement H1 until both entry gates in `Progress` are checked with dates.
+When authorized, work from the repository root and create H1 from the latest
+integration branch:
+
+    git fetch origin
+    git worktree add ../future-maker-h1 -b feat/arcade-hazard-motion origin/feat/ai-first-semantic-starters
+
+Before production code in every slice, record the required behavior, TDD zone,
+test level, named first failing test, why it fails, out-of-scope work, and likely
+files. Run the named test and preserve its genuine failure output. If it fails
+for another reason, stop and update this plan before implementation.
+
+After the focused red/green/refactor loop, run from that slice's worktree:
+
+    npm test -- --run --maxWorkers=2
+    npm run lint
+    npx tsc --noEmit
+
+H6 and H7 also run the relevant browser journeys with the repository's normal
+Playwright setup and port 3013. Before each non-documentation commit, invoke the
+local `code-reviewer`, triage every finding, and rerun affected tests. Push the
+slice, open its PR to `feat/ai-first-semantic-starters`, poll checks and every
+review thread/reaction, fix actionable findings, and restart the reviewer
+window after every follow-up push. Squash-merge only after the required review
+signal. Update this plan with branch, commit, PR, test output, decisions, and
+recovery information before starting the next slice.
+
+## Validation and Acceptance
+
+Automated acceptance requires all focused tests and the full repository test,
+lint, and typecheck gates to pass after every slice. H6 requires a Chatty browser
+journey. H7 requires all New Game and Pixi Chatty browser coverage and the
+complete five-level balancing matrix.
+
+The human-visible acceptance scenarios are:
+
+- A prompt asking for snow clumps, icicles, and falling branches produces three
+  visibly distinct hazard types from coherent compatible assets.
+- At Normal difficulty, two hazards may be visible simultaneously; at Very
+  Hard, up to five may be visible, subject to warning reservations.
+- Two snow clumps active together can travel at different seeded speeds, while
+  icicles retain a different type-level base speed.
+- Hazards enter from fully outside the top, left, or right edge. None enter from
+  below, appear directly inside the playfield, or activate on the player.
+- Straight, diagonal, weave, and horizontal-sweep movement are visible and
+  replay deterministically from the same document and input sequence.
+- "Spawn hazards more often" changes frequency without changing concurrency,
+  type count, or difficulty label.
+- "Add more hazards" changes concurrency without adding a type or changing
+  frequency.
+- "Make the game harder" moves one of five levels without erasing explicit
+  frequency, concurrency, speed, or motion choices.
+- "Make the icicles slower" changes only the named type. "Make movement less
+  predictable" expands the bounded profile mix without enabling random,
+  homing, bouncing, or bottom-entry behavior.
+- A fourth type, sixth concurrent instance, unsafe request, revoked consent,
+  low-confidence asset, invalid provider output, or tampered signed token fails
+  closed with server-owned guidance and no partial project persistence.
+- Simultaneous contacts remove at most one life during each 750 ms protection
+  window, while non-colliding hazards remain active.
+- A side-entry path that cannot provide 750 ms of projected visible travel to
+  the player's current bounds is replaced or deferred, never spawned anyway.
+
+Phase 1.5 is complete only when H1-H7 are reviewed and merged into
+`feat/ai-first-semantic-starters`, the branch contains latest `main`, all gates
+pass, PR #255 is reviewed at its latest head and remains open/unmerged, the
+manual runbook is checked in, and Tony explicitly accepts the observed result.
+
+## Idempotence and Recovery
+
+All seeded scheduling must be idempotent: the same normalized document, runtime
+start state, delta sequence, and player inputs produce the same hazard choices
+and motion. Re-running generated semantic index work without catalog or model
+changes must produce no diff. Provider failures, invalid outputs, consent loss,
+low confidence, and document-validation failures must return without partially
+inserting a project or partially modifying a saved document.
+
+Never recover by resetting hard, force-pushing, discarding another worktree's
+changes, or weakening safety and validation. Preserve a failed slice branch and
+record the exact failing command, last green commit, and changed files in
+`Progress`. A future agent should fetch the recorded branch, inspect `git
+status`, and resume from the failing test. If a shared published integration
+branch cannot be rebased without history rewriting, merge latest `origin/main`
+non-destructively and rerun both sides' focused tests.
+
+Legacy one-hazard documents use one lightweight additive normalization adapter
+to one type, one pool instance, straight top-entry behavior, and their prior
+effective speed/frequency. Do not add a database migration or generalized
+version framework. If the adapter cannot preserve a fixture or local game's
+behavior, record the discovery and update that non-production document or
+fixture explicitly rather than silently guessing.
+
+## Interfaces and Dependencies
+
+The exact TypeScript names may adapt during red/green work, but the information
+and trust boundaries must remain equivalent to these shapes:
+
+    type HazardEntryEdge = "top" | "left" | "right";
+    type HazardMotionProfile =
+      | "straight"
+      | "diagonal"
+      | "weave"
+      | "horizontal-sweep";
+
+    type ArcadeHazardType = {
+      id: string;
+      label: string;
+      baseSpeed: number;
+      speedVariation: number;
+      spawnWeight: number;
+      allowedEntries: HazardEntryEdge[];
+      motionProfiles: HazardMotionProfile[];
+    };
+
+    type ArcadeHazardPoolMember = {
+      entityId: string;
+      hazardTypeId: string;
+    };
+
+    type ArcadeHazardTypeTuning = {
+      speedMultiplier?: number; // 0.5 through 2.0
+      spawnWeight?: number; // integer 1 through 5
+      motionProfiles?: HazardMotionProfile[]; // non-empty validated subset
+    };
+
+    type ArcadeHazardConfiguration = {
+      seed: string;
+      poolCapacity: number; // integer 1 through 5
+      defaultMovementVariety: "straight-only" | "mixed" | "varied";
+      types: ArcadeHazardType[];
+      pool: ArcadeHazardPoolMember[];
+      tuning?: {
+        maxConcurrent?: number; // integer 1 through 5
+        frequencyMultiplier?: number;
+        speedMultiplier?: number;
+        movementVariety?: "straight-only" | "mixed" | "varied";
+        types?: Record<string, ArcadeHazardTypeTuning>;
+      };
+    };
+
+Do not let the model populate `id`, numeric speed, variation, weight, entry
+coordinates, seeds, asset IDs, or document operations. The model returns only
+validated semantic descriptions and closed qualitative hints. Server code
+creates IDs, numeric profiles, scheduling configuration, asset references, and
+the complete game document.
+
+Do not add a database, pgvector, physics, pathfinding, or random-number package.
+Reuse the current server-only embedding client and generated catalog index. The
+model never receives the catalog. Preserve the existing fake providers for
+deterministic tests and extend them only with bounded fixtures.
+
+## Artifacts and Notes
+
+The predecessor is
+`docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md`. Phase 2
+is `docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_EXEC_PLAN.md` and
+must remain gated until this plan's manual acceptance. Historical starter plans
+under `docs/Planning/archive/starter-creation/` are evidence, not executable
+alternatives.
+
+The target integration branch is `feat/ai-first-semantic-starters`, and its
+open final PR is #255 targeting `main`. This plan does not authorize merging
+that PR, deploying production Vercel or Supabase, changing external accounts or
+secrets, or starting Phase 2.
+
+Revision note (2026-07-25): Initial Phase 1.5 plan authored from Tony's product
+decisions. It adds bounded multi-type and multi-instance hazards, five
+difficulty levels, independent tuning, per-instance speed variation, and
+top/left/right off-screen motion while explicitly deferring bottom entry and
+unbounded movement.
+
+Revision note (2026-07-25): Completeness-review recommendations approved by
+Tony. Added 750 ms hit protection and projected entry reaction time, concrete
+motion and tuning bounds, no-backlog scheduling, exact boundary responses,
+server-owned type identity, distinct asset requirements, atomic persistence,
+scoped routing regressions, lightweight legacy adaptation, and
+deterministic-test ownership. Phase 1 S5 is manually accepted; Phase 1.5
+implementation remained pending the separate ExecPlan acceptance gate at this
+checkpoint.
+
+Revision note (2026-07-25): Tony accepted the finalized Phase 1.5 ExecPlan and
+authorized autonomous H1-H7 implementation. The final H7 manual gate remains a
+hard stop before Phase 2 S6.

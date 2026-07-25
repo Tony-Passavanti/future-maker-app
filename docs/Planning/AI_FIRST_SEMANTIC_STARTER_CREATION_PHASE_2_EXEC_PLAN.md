@@ -14,12 +14,13 @@ families, removes obsolete free-form semantic regex paths, and completes the
 integration PR for Tony's final review.
 
 This plan is deliberately separate so implementation cannot run ahead of
-product validation. It is not ready to execute until Tony manually tests S5
-from
-`docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md` and
-explicitly accepts the dodge/collect behavior. If he requests changes, make
-them under Phase 1 and repeat its review and manual test before checking the
-gate below.
+product validation. Tony has manually accepted S5 from
+`docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md`. This
+plan remains blocked until the reviewed Phase 1.5 work in
+`docs/Planning/ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` is complete and Tony
+explicitly accepts its hazard-variety manual result. If he requests changes,
+make them in the owning predecessor plan and repeat its review and manual test
+before checking the gate below.
 
 ## Progress
 
@@ -111,9 +112,19 @@ gate below.
       paths; raw rejected output is not echoed, and a second unsafe response
       remains terminal. This does not expand supported mechanics or alter the
       Phase 2 entry gate, which remains unchanged and unchecked.
-- [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
-- [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
-      shooter.
+- [x] (2026-07-25) Phase 1.5 planning checkpoint: Tony selected bounded
+      multi-type and multi-instance hazards, five difficulty levels,
+      independent density/frequency/speed/motion controls, and fair off-screen
+      top/left/right entry as a prerequisite to S6. The separate Phase 1.5 plan
+      owns that work and its manual gate; no implementation is authorized by
+      this checkpoint.
+- [x] (2026-07-25) Tony manually accepted the repaired Phase 1 S5
+      dodge/collect result. Phase 2 remains gated on completed Phase 1.5
+      implementation and Tony's subsequent hazard-variety manual acceptance.
+- [ ] Entry gate: Tony explicitly accepts the completed Phase 1.5
+      hazard-variety result.
+- [ ] S6: Complete any catch/avoid semantic roles not already delivered by
+      Phase 1.5 and extend typed interpretation and resolution to soft shooter.
 - [ ] S7: Extend typed interpretation and resolution to adventure, maze/puzzle,
       key/door, and customization-capable starter families that are supported
       by the current template catalog.
@@ -126,19 +137,22 @@ gate below.
 
 The target base remains `feat/ai-first-semantic-starters`. Each slice uses a
 separate branch/worktree and one PR targeting that integration branch. The
-dependency graph is `manual acceptance -> S6 -> S7 -> S8 -> S9`. Keep it
+dependency graph is `Phase 1 acceptance -> Phase 1.5 H1-H7 -> Phase 1.5 manual
+acceptance -> S6 -> S7 -> S8 -> S9`. Keep it
 serialized: the slices share the interpreter union, provider schema, resolver,
 starter action, and generation switch. The clarity gained by one contract
 owner outweighs parallel speed.
 
-S6 owns the catch/avoid and soft-shooter union variants, interpreter fixtures,
-resolution role mappings, and their generator integrations. S7 owns variants
-and mappings for every remaining currently supported family discovered in
-`lib/starter-prompts/templateCatalog.ts`. S8 owns removal/cleanup in existing
-classifier, planner, and generation modules plus the combined evaluation/E2E
-suite and `docs/product/working-features.md`. S9 owns only integration conflict
-resolution, plan records, PR metadata, and verification fixes proven necessary
-by the final gates.
+S6 owns the soft-shooter union variant, its interpreter fixtures, resolution
+role mappings, and generator integration, plus only catch/avoid semantic gaps
+that the accepted Phase 1.5 plan explicitly leaves behind. It must not replace
+the Phase 1.5 hazard array, scheduler, motion, or tuning contracts. S7 owns
+variants and mappings for every remaining currently supported family
+discovered in `lib/starter-prompts/templateCatalog.ts`. S8 owns removal/cleanup
+in existing classifier, planner, and generation modules plus the combined
+evaluation/E2E suite and `docs/product/working-features.md`. S9 owns only
+integration conflict resolution, plan records, PR metadata, and verification
+fixes proven necessary by the final gates.
 
 Shared-risk locks are `app/(app)/my-games/actions.ts`, all files under
 `lib/starter-prompts/`, `lib/game-engine/sharedAssetSelection.ts`, the generated
@@ -213,13 +227,16 @@ request.
 
 ## Plan of Work
 
-### S6: Remaining arcade families
+### S6: Remaining arcade family work
 
-Inspect the accepted Phase 1 contracts and current template catalog. Add typed
-variants for catch/avoid and soft shooter. Catch/avoid must represent setting,
-player or catcher, positive object, and avoided object. Soft shooter must
-represent setting, player, target, projectile, and any template-supported
-hazard. Do not add fields the existing engine cannot express.
+Inspect the accepted Phase 1 and Phase 1.5 contracts and current template
+catalog. Phase 1.5 owns multi-hazard catch/avoid semantic creation; do not
+reimplement its hazard array, scheduler, motion, or tuning. Complete only any
+remaining catch/avoid semantic roles or evaluation gaps, then add the typed
+soft-shooter variant. Catch/avoid must retain setting, player or catcher,
+positive object, and the accepted hazard array. Soft shooter must represent
+setting, player, target, projectile, and any template-supported hazard. Do not
+add fields the existing engine cannot express.
 
 Extend the provider schema, strict validator, semantic fixture corpus, asset
 role mapping, and server document builders. Test reversed clauses, synonyms,
@@ -284,9 +301,9 @@ approval.
 
 ## Concrete Steps
 
-Do nothing until the Progress entry gate contains Tony's explicit acceptance
-and date. Then, from the repository root, fetch the integration branch and make
-a slice worktree, for example:
+Do nothing until the Progress entry gate contains Tony's explicit Phase 1.5
+acceptance and date. Then, from the repository root, fetch the integration
+branch and make a slice worktree, for example:
 
     git fetch origin
     git worktree add ../future-maker-s6 -b feat/semantic-arcade-families origin/feat/ai-first-semantic-starters
@@ -369,3 +386,12 @@ game family changes before manual product validation.
 Revision note (2026-07-25): Added the Phase 1 unsafe-output repair recovery
 checkpoint so future S6 work inherits the consent and fail-closed boundaries.
 The Phase 2 entry gate remains unchecked.
+
+Revision note (2026-07-25): Inserted the dedicated arcade hazard-variety Phase
+1.5 plan before S6 and revised S6 to consume its accepted multi-hazard
+catch/avoid contract. The Phase 2 entry gate now requires explicit Phase 1.5
+manual acceptance and remains unchecked.
+
+Revision note (2026-07-25): Recorded Tony's Phase 1 S5 manual acceptance. This
+does not unlock S6; Phase 1.5 implementation and its separate manual product
+gate remain mandatory predecessors.
