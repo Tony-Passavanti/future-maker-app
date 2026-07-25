@@ -29,6 +29,11 @@ gate below.
       content-addressed 256-entry server-owned semantic index under validation.
       This records provenance only and does not satisfy or modify the manual
       entry gate below.
+- [x] (2026-07-24) Phase 1 recovery checkpoint: S3 is reviewed and merged as
+      `f1cebd6`, providing a server-only, content-addressed 256-entry semantic
+      index. S4's exact server-only hybrid resolver and forty-nine-test matrix
+      are locally green while PR #259 completes latest-push review. The manual
+      entry gate remains unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the Phase 1 dodge/collect result.
 - [ ] S6: Extend typed interpretation and resolution to catch/avoid and soft
       shooter.

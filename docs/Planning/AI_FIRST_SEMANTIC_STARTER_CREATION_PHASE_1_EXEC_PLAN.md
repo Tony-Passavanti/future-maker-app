@@ -243,7 +243,206 @@ S6-S9 and may not begin before that acceptance.
       pre-existing 140-file formatting baseline, but the generated artifact is
       absent from that warning list. Fresh local review returned no findings;
       GitHub follow-up review remains.
-- [ ] S3: Add the generated semantic asset index and embedding adapter.
+- [x] (2026-07-24) S3 PR #258 received the required reviewer `+1` on latest
+      commit `bef7f77`, with all findings resolved, then squash-merged into
+      `feat/ai-first-semantic-starters` as `f1cebd6`. Recovery point: S4 starts
+      from that integration commit; PR #258 preserves the generator, artifact,
+      trust-boundary, and review trail.
+- [x] S3: Add the generated semantic asset index and embedding adapter.
+- [x] (2026-07-24) S4 implemented locally on
+      `feat/semantic-asset-resolver`. Behavior:
+      compatible semantic candidates resolve to one coherent snowy
+      dodge/collect asset set. Zone 1, unit test. First red:
+      `lib/game-engine/semantic-assets/resolveAssetSet.test.ts` — `selects a
+      coherent snowy set for semantically described dodge/collect slots`; it
+      fails because S3 provides vectors but no hard-filtered joint resolver,
+      confidence, diagnostics, or fallback contract. Starter/action wiring,
+      persistence, UI/E2E, new art, other families, and remote vector storage
+      are out of scope. Likely files are a new resolver and tests under
+      `semantic-assets/`, a narrow `sharedAssetSelection.ts` adaptation only if
+      required, and both ExecPlans.
+- [x] (2026-07-24) S4 red captured the missing `resolveAssetSet` module. Green
+      adds hard role/style/usage/animation filters; hybrid alias, morphology,
+      vector, and theme scoring; joint pack-coherent selection; explicit
+      per-role thresholds; null safe fallback; score-component diagnostics;
+      and stable ID tie-breaking. Local review found and resolved three issues:
+      low-confidence pack displacement, diagnostics without a server-only
+      boundary, and non-finite cosine overflow. Their regressions bring the
+      focused suite to 10 tests, including the accepted snowy catalog IDs. Full
+      verification passes 80 files / 882 tests, lint, and typecheck. Fresh
+      local review returned no findings; the PR reviewer loop remains.
+- [x] (2026-07-24) S4 GitHub review on PR #259 found vector-only synonym
+      confidence was calibrated to identical vectors and `-ies` morphology did
+      not restore `y`. Both findings were reproduced with failing tests, then
+      fixed with explicit per-role thresholds calibrated to a cosine-0.8 match
+      and `berries`/`berry` normalization. Focused coverage is now 11 tests;
+      follow-up local review returned no findings. The first full rerun had an
+      unrelated consent-insert upstream failure in `imagePreview.test.ts`; its
+      focused retry passed, followed by a clean 80-file / 883-test full run.
+      Lint and typecheck pass. Follow-up GitHub review remains.
+- [x] (2026-07-24) S4 follow-up GitHub review found top-six per-slot pruning
+      could hide a coherent pack. A failing seventh-ranked-pack regression now
+      keeps each globally shortlisted pack's best representative. Local review
+      then found the resulting search needed an explicit growth bound. A
+      failing 30-pack regression led to a deterministic top-ten coherent-pack
+      shortlist plus six per-slot leaders, capping joint search at 16 candidates
+      per slot / 65,536 combinations. Focused coverage passes 13 tests; full
+      verification passes 80 files / 885 tests, lint, and typecheck. Fresh
+      local review returned no findings; latest-push GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found e-ending inflections such
+      as `prizes`/`prize` lost lexical overlap. A failing regression led to
+      bounded morphology variants that preserve terminal `e`. Local review
+      then found symmetric expansion could turn controlled catalog noun `seed`
+      into request token `see`; a failing non-match regression made expansion
+      directional from request to catalog and tightened short `-ed` handling.
+      Focused coverage passes 15 tests. One full run had an unrelated upstream
+      event-insert failure in `sessionDetail.test.ts`; its focused retry passed,
+      followed by a clean 80-file / 887-test run. Lint and typecheck pass; fresh
+      local review returned no findings. Latest-push GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found a fixed ten-pack shortlist
+      could still omit an eleventh-ranked partial-coherence winner. Two failing
+      regressions led to an exact optimizer over the 15 set partitions of four
+      slots. It evaluates every pack's best candidate per required slot with
+      work linear in pack count, eliminating both arbitrary pack cutoffs and
+      Cartesian growth. Focused coverage passes 16 tests, including 30-pack
+      scale and eleventh-pack correctness. Fresh local review returned no
+      findings. Repeated full runs encountered unrelated upstream setup-write
+      failures in `restoreDocument.test.ts` and `sendMessage.test.ts`; the
+      focused retry passed, then the complete suite passed 80 files / 888 tests
+      with two workers. Lint and typecheck pass. Latest-push GitHub review
+      remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found orthogonal cosine was
+      shifted from zero to `0.5`, allowing weak generic lexical overlap to look
+      confident. A failing orthogonal-vector/one-of-three-token regression led
+      to cosine clamped directly to `[0, 1]` and thresholds recalibrated so a
+      cosine-0.8 synonym remains confident while exact aliases still dominate.
+      Focused coverage passes 17 tests; full verification passes 80 files / 889
+      tests with two workers, lint, and typecheck. Fresh local review returned
+      no findings. Latest-push GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found joining theme synonyms
+      diluted exact alternatives. A failing `winter`/`snowy`/`icy` near-tie
+      regression led theme descriptions, synonyms, and visual qualifiers to be
+      scored independently with maximum affinity. Focused coverage passes 18
+      tests; full verification passes 80 files / 890 tests with two workers,
+      lint, and typecheck. Fresh local review returned no findings. Latest-push
+      GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found singular requests did not
+      match safe plural catalog aliases. The first fix reproduced and covered
+      `garden lane`/`garden lanes`; local review then caught ambiguous terminal
+      `s` words such as `new`/`news`. A second failing regression led to weighted
+      request-token coverage: catalog-side noun-plural normalization is weak
+      evidence that requires contextual support, while request-side inflection
+      remains full evidence and reverse catalog verb expansion stays forbidden.
+      Focused coverage passes 20 tests; full verification passes 80 files / 892
+      tests with two workers, lint, and typecheck. Fresh local review returned
+      no findings. Latest-push GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found generic role labels could
+      supply false lexical confidence, including plural forms such as
+      `backgrounds`, `players`, `prizes`, and `hazards`. Singular and plural
+      failing regressions led semantic tokenization to remove the bounded
+      server-owned role vocabulary after safe noun-form normalization. Focused
+      coverage passes 22 tests; full verification passes 80 files / 894 tests
+      with two workers, lint, and typecheck. Fresh local review returned no
+      findings; latest-push GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found the inverse ambiguity:
+      request-side `news` could normalize to controlled alias `new` at full
+      weight. A failing `garden news`/`garden new` regression led the bounded
+      noun normalizer to preserve the known non-plural token `news` in both
+      directions. Focused coverage passes 23 tests; full verification passes
+      80 files / 895 tests with two workers, lint, and typecheck. Fresh local
+      review returned no findings; follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found unconditional dropped-`e`
+      derivation made bakery `icing` an exact lexical match for unrelated
+      `ice`. The first failing regression removed that form, then local review
+      caught the valid contextual `garden gliding`/`garden glide` case. A second
+      failing regression led dropped-`e` `-ing` matches to contribute only weak
+      evidence: insufficient alone, but usable when another meaningful token
+      agrees. Focused coverage passes 25 tests. The first full run had an
+      unrelated upstream child-insert failure in `actions.test.ts`; its focused
+      retry passed, followed by a clean 80-file / 897-test run with two workers.
+      Lint and typecheck pass; fresh local review returned no findings.
+      Follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found catalog-wide metadata
+      such as `arcade`, `overhead`, and `child-safe` could survive role-label
+      filtering and make generic requests look asset-specific. A failing
+      `arcade player` regression led those bounded server-owned metadata tokens
+      to be excluded from lexical evidence alongside role boilerplate. Focused
+      coverage passes 26 tests; full verification passes 80 files / 898 tests
+      with two workers, lint, and typecheck. Fresh local review returned no
+      findings; follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found role-wide procedural
+      metadata remained: every eligible hazard carries `avoid`, making that
+      generic description an exact lexical match. The first failing regression
+      tried catalog-frequency exclusion; local review proved that would both
+      erase meaningful shared themes such as `snow` and miss a lone candidate.
+      Two failing regressions replaced it with structured per-slot procedural
+      vocabulary (`catcher`, collect/score/target terms, and `avoid`) while
+      preserving shared semantic themes. Focused coverage passes 28 tests; full
+      verification passes 80 files / 900 tests with two workers, lint, and
+      typecheck. Fresh local review returned no findings; follow-up GitHub
+      review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found eight player records use
+      generic `main object` metadata, allowing `main character` to retain an
+      exact `main` token after boilerplate filtering. A failing regression added
+      `main` to the structured player procedural vocabulary. Focused coverage
+      passes 29 tests; full verification passes 80 files / 901 tests with two
+      workers, lint, and typecheck. Fresh local review returned no findings;
+      follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found a generic description
+      such as `environment with obstacles` could reduce to connective `with`
+      and exactly match unrelated catalog text. A failing regression introduced
+      a bounded lexical stopword set; local review then found representative
+      conjunctions and spatial prepositions still exposed the same path. A
+      seven-case failing matrix (`but`, `near`, `over`, `under`, `around`,
+      `through`, `between`) expanded the bounded function-word vocabulary.
+      Focused coverage passes 37 tests; full verification passes 80 files / 909
+      tests with two workers, lint, and typecheck. Fresh local review returned
+      no findings; follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found standalone negation could
+      remain after role/function-word filtering: `background with no obstacles`
+      reduced to `no` and matched unrelated `no text` metadata. The first
+      three-case failing matrix filtered `no`, `not`, and `never`; local review
+      then caught that deleting negation inverted `no snow` into positive
+      `snow`. Two more failing regressions led negated request phrases to
+      contribute no lexical evidence, while catalog text remains intact.
+      Local review then caught the mirror case: positive `readable text` matched
+      the current catalog-shaped phrase `no readable text`. Its failing
+      regression first made whole negated phrases ineligible; latest-push
+      GitHub review then caught that this also discarded affirmative context in
+      `tidy bakery counters with no readable labels`. A final failing regression
+      scopes negation conservatively: meaningful tokens before the first
+      negation remain, while the negation and suffix provide no lexical
+      evidence. Local review then found `without` still inverted request and
+      catalog meanings because it remained a connective; request- and
+      candidate-side failing regressions moved it into the negation-boundary
+      set. Focused coverage passes 46 tests. The first full run had an unrelated
+      Supabase fixture failure in `projectsRls.test.ts`; its focused retry
+      passed, followed by a clean 80-file / 918-test run with two workers. Lint
+      and typecheck pass; fresh local review returned no findings. Follow-up
+      GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found current catalog alias
+      `leaf` did not match child wording `leaves`. A failing regression extended
+      noun normalization with `-ves` candidates; local review then proved the
+      generic rule could invent `cafe` from `caves`. A second failing regression
+      replaced suffix guessing with an explicit `leaves` to `leaf` irregular
+      noun map. Focused coverage passes 48 tests; full verification passes 80
+      files / 920 tests with two workers, lint, and typecheck. Fresh local
+      review returned no findings; follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found past-tense doubled
+      consonants were not collapsed, so actual catalog alias `star page` did not
+      match `starred page` without vector help. A failing regression applied the
+      existing bounded doubled-consonant rule to `-ed` stems. Focused coverage
+      passes 49 tests; full verification passes 80 files / 921 tests with two
+      workers, lint, and typecheck. Fresh local review returned no findings;
+      follow-up GitHub review remains.
+- [x] (2026-07-24) S4 latest-push GitHub review found resolver compatibility did
+      not enforce optional `batchId` and `licenseType`, allowing an alternate
+      catalog entry without provenance into ranking. The existing hard-filter
+      test failed after adding an unprovenanced exact match; non-empty batch and
+      license metadata are now required before ranking. Focused coverage remains
+      49 tests; full verification passes 80 files / 921 tests with two workers,
+      lint, and typecheck. Fresh local review returned no findings; follow-up
+      GitHub review remains.
 - [ ] S4: Add the compatible, coherent hybrid asset resolver.
 - [ ] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
