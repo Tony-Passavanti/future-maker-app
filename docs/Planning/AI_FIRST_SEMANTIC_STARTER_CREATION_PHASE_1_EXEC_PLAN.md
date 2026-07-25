@@ -536,6 +536,12 @@ S6-S9 and may not begin before that acceptance.
       and typecheck. Local review raised and verified the privacy and
       runner-genre boundaries, then returned no findings. Latest-push PR #255
       GitHub review remains; the manual gate is unchanged and unchecked.
+- [x] (2026-07-24) Draft PR #255 received the required reviewer `+1` on
+      implementation commit `b456812`, with its runner-routing finding resolved
+      and no open review threads. This evidence-only plan checkpoint is the
+      final integration-branch change before manual testing; its latest-head
+      reviewer cycle remains. PR #255 stays draft, open, and unmerged, and the
+      manual gate remains unchanged and unchecked.
 - [x] S5: Route dodge/collect through the new pipeline, validate it end to end,
       update the integration PR, and publish the manual test runbook.
 - [ ] Manual gate: Tony accepts the S5 dodge/collect behavior. This item is not
