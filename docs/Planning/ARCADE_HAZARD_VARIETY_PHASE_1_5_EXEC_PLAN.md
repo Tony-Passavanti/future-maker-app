@@ -65,13 +65,14 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [ ] H4C: Add exact and relative hazard-frequency operations.
 - [ ] H4D: Add global and named-type hazard-speed operations.
 - [ ] H4E: Add global and named-type hazard-movement operations.
-- [ ] H4F: Enforce authoritative age fit at the Chatty operation boundary.
+- [ ] H4F: Add atomic expected-version document persistence.
+- [ ] H4G: Enforce authoritative age fit at every client-document save boundary.
 - [ ] H5A: Ship a default age-safe multi-hazard semantic creation path.
 - [ ] H5B: Add requested starter tuning with authoritative age-fit precedence.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
       concurrency rule, port-aware Playwright configuration, per-slice working
       feature updates, and focused Chatty slices. The plan now runs H1-H14,
-      including independent H3A-H3C, H4A-H4F, and H5A-H5B slices, with
+      including independent H3A-H3C, H4A-H4G, and H5A-H5B slices, with
       unchanged product scope.
 - [x] (2026-07-25) Every PR #261 review finding through commit `8cfadf8` was
       answered and resolved. The final review round identified exact relative
@@ -86,7 +87,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       could claim success beyond a legacy document's static pool. H4B and H8
       now use the smaller of five and pool capacity as the effective maximum.
 - [x] (2026-07-25) Latest-head PR #261 review found that Chatty edits could
-      bypass H5B's authoritative 5–7 age-fit profile. H4F now introduces a
+      bypass H5B's authoritative 5–7 age-fit profile. H4G now introduces a
       server-owned edit-policy boundary, and H8-H13 carry focused regressions.
 - [x] (2026-07-25) Latest-head PR #261 review assigned runtime consumption to
       H4B-H4E and split H5 into default live semantic creation H5A plus requested
@@ -106,21 +107,24 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       named-or-global override, attached the external gate to H0, and confirmed
       H5A owns multi-type generation while H5B owns tuning only.
 - [x] (2026-07-25) Latest-head PR #261 review moved the age-fit edit guard into
-      prerequisite H4F and required `straight` in every hazard type profile set.
+      prerequisite H4G and required `straight` in every hazard type profile set.
 - [x] (2026-07-25) Latest-head PR #261 review made the saved Pixi document
-      authoritative in H4F and moved its red to the actual Pixi server action.
+      authoritative in H4G and moved its red to the actual Pixi server action.
 - [x] (2026-07-25) Latest-head PR #261 review moved the saved-document load
       before the provider call, added atomic expected-version saves, and defined
       edge-relative straight motion for every entry edge.
 - [x] (2026-07-25) Latest-head PR #261 review assigned H1 the fully composed
       runtime speed bound, required H3C/H4D to reuse it, and gave H4F/H5A
-      explicit ownership of their migration and generated database-type files.
+      explicit ownership of their migrations and generated database-type files.
 - [x] (2026-07-25) Latest-head PR #261 review added activation-time fairness,
       effective-baseline concurrency increments, and moved latest-main
       reconciliation inside H14's local and GitHub review boundary.
-- [x] (2026-07-25) Latest-head PR #261 review expanded H4F's authoritative young
+- [x] (2026-07-25) Latest-head PR #261 review expanded H4G's authoritative young
       profile enforcement to direct document saves and image-preview acceptance,
       closing every client-document persistence bypass.
+- [x] (2026-07-25) Latest-head PR #261 review split Zone 2 expected-version
+      persistence into H4F and moved the Zone 4 age-policy guard to dependent
+      H4G, giving each behavior an independent red, branch, PR, and review.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -139,7 +143,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 
 ## Parallelization Plan
 
-Run H0, H1, H2, H3A-H3C, H4A-H4F, H5A-H5B, and H7-H14 serially. Although some
+Run H0, H1, H2, H3A-H3C, H4A-H4G, H5A-H5B, and H7-H14 serially. Although some
 tests live in different files, the
 slices share `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
 `lib/game-engine/runtime.ts`, `lib/starter-prompts/`, and Chatty's operation
@@ -240,18 +244,26 @@ approval.
   exhaustiveness; H7-H13 own natural-language mapping. No dev server is
   required. Run focused operation/document/runtime tests and full gates, then
   update working features.
-- H4F, age-fit Chatty guard. Status: serial. Depends on H4E. Branch:
-  `feat/chatty-age-fit-edit-guard`. Owns the authenticated server-side age-band
-  lookup, exhaustive operation-policy boundary for existing and future hazard
-  edits, and centralized age-policy enforcement below every client-document
+- H4F, atomic expected-version persistence. Status: serial. Depends on H4E.
+  Branch: `feat/game-document-expected-version-save`. Owns the narrow
+  compare-and-swap migration under `supabase/migrations/**`, the expected-version
+  save contract in `lib/game-engine/saveDocument.ts`, focused real-Supabase
+  integration tests, and any database-type regeneration caused only by that
+  migration. Locks migrations, generated database types, and the low-level
+  document save contract while active. It does not change age policy, Chatty,
+  image-preview behavior, or product-visible game behavior. Run focused Zone 2
+  integration tests and full gates. This persistence-only slice does not update
+  working features.
+- H4G, authoritative age-fit document guard. Status: serial. Depends on H4F.
+  Branch: `feat/young-document-save-guard`. Owns the authenticated server-side
+  age-band lookup, exhaustive operation-policy boundary for existing and future
+  hazard edits, and centralized age-policy enforcement below every client-document
   save path, including direct saves and image-preview acceptance. It owns its
-  narrow compare-and-swap migration under
-  `supabase/migrations/**`, and any database-type regeneration caused only by
-  that migration. It does not add new language mappings. Locks migrations and
-  generated database types while active. Run focused action, real-Supabase
+  use of H4F's expected-version save boundary but does not modify its migration.
+  It does not add new language mappings. Run focused action, real-Supabase
   auth/age, component, and Playwright regressions plus full gates, then update
   working features.
-- H5A, default semantic multi-hazard creation. Status: serial. Depends on H4F. Branch:
+- H5A, default semantic multi-hazard creation. Status: serial. Depends on H4G. Branch:
   `feat/semantic-multi-hazard-planning`. Owns
   `lib/starter-prompts/semanticIntent*`, `semanticInterpreter*`, semantic asset
   role/query mapping, completeness verification, default safe document
@@ -273,7 +285,7 @@ approval.
 - H7, Chatty difficulty. Status: serial. Depends on H5B. Branch:
   `feat/chatty-hazard-difficulty`. Owns only exact/relative difficulty provider
   mapping, fake mapping, conversion, logging metadata, focused tests, and the
-  corresponding Playwright journey. It extends H4F's exhaustive operation
+  corresponding Playwright journey. It extends H4G's exhaustive operation
   classification but does not recreate the boundary. Update working features.
 - H8, Chatty density. Status: serial. Depends on H7. Branch:
   `feat/chatty-hazard-density`. Owns only simultaneous-concurrency language,
@@ -438,20 +450,20 @@ while synchronized warnings are active` proves two avoid spawners currently
 - Observation: Applying age-fit only during starter creation does not make it
   authoritative during later Chatty edits.
   Evidence: PR #261 latest-head review traced `sendPixiChattyMessage` to active
-  child and consent lookup without an age-band edit policy. H4F now owns that
+  child and consent lookup without an age-band edit policy. H4G now owns that
   server-side policy boundary, and every affected later command has a 5–7
   regression.
 - Observation: Guarding only Chatty operation application still leaves direct
   saves and image-preview acceptance able to persist client-provided young-age
   tuning.
   Evidence: PR #261 latest-head review traced both actions to document
-  persistence outside `sendPixiChattyMessage`. H4F now centralizes final
+  persistence outside `sendPixiChattyMessage`. H4G now centralizes final
   authenticated age-policy enforcement below all three client-document save
   boundaries and proves direct/image saves against real persisted state.
 - Observation: Delaying that boundary until H7 exposes young H5A/H5B games to
   existing difficulty and spawn-rate edits, and `straight-only` is unsafe when
   a type can omit `straight`.
-  Evidence: PR #261 latest-head review moved the guard to prerequisite H4F and
+  Evidence: PR #261 latest-head review moved the guard to prerequisite H4G and
   made `straight` mandatory in H3A's validated type contract.
 - Observation: Persisted tuning has no observable value until runtime consumes
   it, and multi-hazard planning can be proven before starter tuning is exposed.
@@ -1009,7 +1021,30 @@ tests proving each global variety changes eligible future profiles, named
 precedence affects only that type, active paths remain stable, and replay is
 deterministic after retry.
 
-### H4F: Authoritative age-fit Chatty guard
+### H4F: Atomic expected-version document persistence
+
+Make document persistence an atomic compare-and-swap. Add a narrowly scoped
+database migration that requires the expected current document-version ID when
+saving a new version and updates current state only when it still matches. The
+load contract must return that opaque server-owned version ID alongside the
+normalized document so authorized callers can submit it back; it must not infer
+the expected ID from client document metadata. A concurrent winner causes the
+stale request to make no write and return bounded retry guidance. Do not silently
+overwrite or automatically replay an edit against changed state. Preserve
+existing ownership/RLS checks and append-only version history.
+
+Classify this persistence behavior as Zone 2. The first failing test is
+`lib/game-engine/saveDocument.test.ts` named `allows exactly one save from two
+requests with the same expected version`. It fails because
+`save_game_document_version` accepts no expected version and serializes both
+writes as successful new versions. Use the real local Supabase stack and issue
+two concurrent saves for one owned project's same loaded version ID. Prove
+exactly one succeeds, the loser gets bounded stale-version guidance, only one
+new history row exists, and current state points to the winner. Add focused
+initial-save, stale-version, ownership, retry-after-reload, and history
+regressions. Do not add age lookup or modify client-document policy in H4F.
+
+### H4G: Authoritative age-fit document guard
 
 Before applying any hazard operation, load the active child profile through the
 existing authenticated server path and derive a closed age-fit edit policy.
@@ -1048,13 +1083,10 @@ acceptance may apply the authorized asset result, but it cannot preserve or
 introduce client-supplied concurrency, difficulty, frequency, speed, or motion
 values that violate the young profile.
 
-Make persistence an atomic compare-and-swap. Add a narrowly scoped H4F database
-migration that requires the expected current document-version ID when saving a
-new version and updates current state only when it still matches. A concurrent
-winner causes the stale request to make no write and return bounded retry
-guidance; do not silently overwrite or automatically replay a model-selected
-operation against changed state. Preserve existing ownership/RLS checks and
-version history.
+Use H4F's atomic expected-version save for every path in this slice. A
+concurrent winner causes a stale action to make no write and return bounded
+retry guidance; do not silently overwrite or automatically replay a
+model-selected operation against changed state.
 
 Implement one exhaustive server-owned operation-policy boundary. H7-H13 add
 their new operations to that classification and retain focused 5–7 regressions.
@@ -1072,11 +1104,10 @@ project/document, parent, active-child, and age-band lookup; mock only Pixi
 provider mapping. Submit concurrency 5 and varied motion with an otherwise
 allowed type-weight edit, then prove the saved document retains the complete
 young profile. Add existing difficulty/spawn-rate rejection, version mismatch,
-provider-input capture proving no client field is sent, two concurrent requests
-from one expected version proving exactly one CAS save succeeds, missing-profile
-fail-closed, older-band pass-through, direct-save tampering, image-preview
-acceptance tampering, pseudonymized logging, component, and Playwright
-regressions before H4F merges. The direct-save and image-acceptance regressions
+provider-input capture proving no client field is sent, stale-version handling,
+missing-profile fail-closed, older-band pass-through, direct-save tampering,
+image-preview acceptance tampering, pseudonymized logging, component, and Playwright
+regressions before H4G merges. The direct-save and image-acceptance regressions
 must query the real saved document afterward and prove every young-profile field
 was restored while the otherwise authorized edit was retained.
 
@@ -1250,7 +1281,7 @@ must not merge if those regressions or the tuned browser journey fail.
 
 ### H7: Chatty general difficulty
 
-H7 extends H4F's exhaustive age-fit operation-policy boundary with its new
+H7 extends H4G's exhaustive age-fit operation-policy boundary with its new
 difficulty requests. It does not reload age independently or reimplement the
 guard. H8-H13 follow the same rule and keep their focused 5–7 regressions.
 
@@ -1505,7 +1536,7 @@ The human-visible acceptance scenarios are:
 - A side-entry path that cannot provide 750 ms of projected visible travel to
   the player's current bounds is replaced or deferred, never spawned anyway.
 
-Phase 1.5 is complete only when H0 and H1-H14, including H3A-H3C, H4A-H4F, and
+Phase 1.5 is complete only when H0 and H1-H14, including H3A-H3C, H4A-H4G, and
 H5A-H5B, are reviewed and merged into `feat/ai-first-semantic-starters`, the
 branch contains latest `main`, all gates
 pass, PR #255 is reviewed at its latest head and remains open/unmerged, the
@@ -1712,7 +1743,7 @@ report success when runtime cannot display another simultaneous hazard; new
 Phase 1.5 starters retain their five-member pool and full density range.
 
 Revision note (2026-07-25): Latest-head PR #261 review extended authoritative
-5–7 age fit through Chatty. H4F now introduces an authenticated, exhaustive edit
+5–7 age fit through Chatty. H4G now introduces an authenticated, exhaustive edit
 policy; H8-H13 add focused regressions so no later command can raise density,
 frequency, speed, or motion beyond the young profile.
 
@@ -1747,17 +1778,17 @@ as difficulty times named-or-global times seeded variation, attached PR #261's
 external activation condition to H0 consistently, and assigned live multi-type
 generation to H5A rather than H5B.
 
-Revision note (2026-07-25): Latest-head PR #261 review added prerequisite H4F
+Revision note (2026-07-25): Latest-head PR #261 review added prerequisite H4G
 so existing and future Chatty edits cannot overwrite a young profile before
 H5A/H5B land. H3A now requires every type to configure `straight`, guaranteeing
 the `straight-only` policy always has a valid motion path.
 
-Revision note (2026-07-25): Latest-head PR #261 review hardened H4F against
+Revision note (2026-07-25): Latest-head PR #261 review hardened H4G against
 client-document tampering. The Pixi action must load server-owned saved state,
 reapply the complete young profile before every save, and prove the boundary in
 a real-Supabase action test.
 
-Revision note (2026-07-25): Latest-head PR #261 review now requires H4F to pass
+Revision note (2026-07-25): Latest-head PR #261 review now requires H4G to pass
 only the ownership-checked saved document to the external provider and to save
 with an atomic expected-version compare-and-swap. H1 defines `straight` as the
 inward normal for top, left, or right so young side-entry types remain playable.
@@ -1766,14 +1797,19 @@ Revision note (2026-07-25): Latest-head PR #261 review moved final 30–500 px/s
 vector-magnitude enforcement into H1 so every independently merged intermediate
 state satisfies the safety contract; H3C and H4D reuse the same enforcement.
 H4F and H5A now explicitly lock their own migration and generated database-type
-files while active.
+files while active; H4G consumes H4F's persistence contract.
 
 Revision note (2026-07-25): Latest-head PR #261 review requires H1 to recheck
 the 750 ms reaction margin when each warning expires, makes relative concurrency
 start from the effective difficulty baseline when no override exists, and moves
 latest-main reconciliation into H14 before its verification and review gates.
 
-Revision note (2026-07-25): Latest-head PR #261 review expanded H4F from the
+Revision note (2026-07-25): Latest-head PR #261 review expanded H4G from the
 Chatty action to every client-document persistence boundary. Direct saves and
 image-preview acceptance must resolve server-owned age, reapply the full young
 profile, validate, and use expected-version persistence.
+
+Revision note (2026-07-25): Latest-head PR #261 review split atomic
+expected-version persistence into Zone 2 slice H4F with a real-Supabase
+concurrency red. The authoritative age-policy behavior is now H4G and consumes
+H4F's reviewed save contract.
