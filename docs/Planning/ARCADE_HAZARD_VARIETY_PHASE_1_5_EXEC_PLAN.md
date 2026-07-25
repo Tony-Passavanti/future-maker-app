@@ -83,6 +83,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review found that concurrency edits
       could claim success beyond a legacy document's static pool. H4B and H8
       now use the smaller of five and pool capacity as the effective maximum.
+- [x] (2026-07-25) Latest-head PR #261 review found that Chatty edits could
+      bypass H5's authoritative 5–7 age-fit profile. H7 now introduces a
+      server-owned edit-policy boundary, and H8-H13 carry focused regressions.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H1 must not start before this external
@@ -209,8 +212,9 @@ approval.
   features. Locks Playwright configuration while active.
 - H7, Chatty difficulty. Status: serial. Depends on H6. Branch:
   `feat/chatty-hazard-difficulty`. Owns only exact/relative difficulty provider
-  mapping, fake mapping, conversion, logging metadata, focused tests, the
-  corresponding Playwright journey. Locks Chatty's provider schema while
+  mapping, fake mapping, conversion, logging metadata, the server-owned
+  age-fit edit-policy boundary, focused tests, and the corresponding Playwright
+  journey. Locks Chatty's provider schema and edit-policy boundary while
   active. Update working features.
 - H8, Chatty density. Status: serial. Depends on H7. Branch:
   `feat/chatty-hazard-density`. Owns only simultaneous-concurrency language,
@@ -363,6 +367,12 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: PR #261 latest-head review compared H3A's one-member legacy adapter
   with H4B's former unconditional maximum of five. H4B and H8 now stop at the
   document's effective pool-bound maximum and return no-op guidance there.
+- Observation: Applying age-fit only during starter creation does not make it
+  authoritative during later Chatty edits.
+  Evidence: PR #261 latest-head review traced `sendPixiChattyMessage` to active
+  child and consent lookup without an age-band edit policy. H7 now owns that
+  server-side policy boundary, and every affected later command has a 5–7
+  regression.
 
 ## Decision Log
 
@@ -432,6 +442,12 @@ while synchronized warnings are active` proves two avoid spawners currently
   starters already contain five static members, while preserving the
   lightweight one-member legacy adapter avoids hiding pool allocation inside a
   tuning operation.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: Chatty derives the active child's age band on the server and checks
+  a closed age-fit edit policy before applying any hazard operation.
+  Rationale: The provider, client, saved game, and requested operation cannot
+  be trusted to preserve the authoritative 5–7 limits. A central exhaustive
+  boundary prevents later command slices from reopening safety decisions.
   Date/Author: 2026-07-25, Codex after PR #261 review.
 - Decision: One avoid-object contact starts 750 ms of player hit protection.
   Only the colliding hazard deactivates; other hazards continue moving, and
@@ -913,6 +929,29 @@ repository default.
 
 ### H7: Chatty general difficulty
 
+Before applying any new hazard operation, load the active child profile through
+the existing authenticated server path and derive a closed age-fit edit policy
+there. Do not accept an age band from the provider, client, request payload, or
+saved game. For the 5–7 band, preserve H5's authoritative arcade difficulty
+object, maximum concurrency 1, omitted explicit frequency/global-or-named speed
+overrides, and `straight-only` global movement with no named motion override.
+Difficulty, concurrency, frequency, global or named speed, and global or named
+motion requests are safe no-ops with child-facing adjustment guidance that
+does not expose age-policy internals. A missing or malformed required child
+profile fails closed with no document change. Older supported bands retain the
+normal bounded operations. Keep logs categorical and pseudonymized; never add
+age, birth date, profile content, or raw prompt text to operation logs.
+
+Implement this as an exhaustive server-owned operation-policy boundary in H7.
+H8-H13 must add their new domain operation to that exhaustive classification
+and retain a focused 5–7 regression. Type identity and multi-type spawn-weight
+changes may remain available because the 5–7 runtime still allows only one
+straight, young-speed hazard at a time. A one-type H12 abundance request maps
+to blocked concurrency and is therefore a no-op. H13 may add a distinct visual
+type only if validation proves the resulting document still has the exact
+young difficulty object, concurrency 1, `straight-only` movement, and no
+explicit frequency or speed override.
+
 Extend Chatty's closed provider schema and deterministic fake mapper only for
 general difficulty. Map "make it harder" and "make it easier" to one-level
 changes and exact supported labels to exact difficulty operations. At either
@@ -924,7 +963,10 @@ The first failing test is `lib/game-engine/domainOperations.test.ts` named
 `maps relative Chatty difficulty without erasing explicit hazard tuning`. It
 fails because Chatty currently accepts only the old three exact presets. Add
 focused provider, fake-mapper, conversion, reply, logging, component regression,
-and Playwright coverage for this behavior only.
+and Playwright coverage for this behavior only. Add an authenticated action
+regression proving a 5–7 harder request leaves the complete young profile
+unchanged and returns bounded guidance; a missing child profile must also fail
+closed.
 
 ### H8: Chatty simultaneous density
 
@@ -939,7 +981,9 @@ The first failing test is `lib/game-engine/domainOperations.test.ts` named
 `maps add more hazards to concurrency only`. It fails because Chatty has no
 hazard-concurrency domain request. Add focused provider, fake-mapper,
 conversion, five-member and legacy one-member boundary replies, logging,
-component regression, and Playwright coverage for this behavior only.
+component regression, and Playwright coverage for this behavior only. Add a
+5–7 regression proving the five-member pool remains capped at one active hazard
+with no document change.
 
 ### H9: Chatty spawn frequency
 
@@ -954,7 +998,9 @@ The first failing test is `lib/game-engine/domainOperations.test.ts` named
 `maps spawn more hazards to frequency only`. It fails because the existing
 spawn-rate operation is not distinguished from the new hazard-density intent.
 Add focused provider, fake-mapper, conversion, boundary-reply, logging,
-component regression, and Playwright coverage for this behavior only.
+component regression, and Playwright coverage for this behavior only. Add a
+5–7 regression proving more-often and less-often requests preserve the young
+frequency policy and create no explicit frequency override.
 
 ### H10: Chatty global and named-type speed
 
@@ -970,7 +1016,9 @@ The first failing test is `lib/game-engine/domainOperations.test.ts` named
 `maps a named hazard speed request to only that type`. It fails because Chatty
 has no validated hazard-type lookup or per-type speed request. Add focused
 global and named provider/fake mapping, lookup, conversion, reply, logging,
-component regression, and Playwright coverage as one speed behavior.
+component regression, and Playwright coverage as one speed behavior. Add 5–7
+global and named regressions proving faster/slower requests preserve the final
+0.75 age-policy speed and create no explicit speed override.
 
 ### H11: Chatty global and named-type motion
 
@@ -984,7 +1032,9 @@ The first failing test is `lib/game-engine/domainOperations.test.ts` named
 `maps a named hazard motion request to only that type`. It fails because Chatty
 has no closed movement-variety or named-profile request. Add focused global and
 named provider/fake mapping, lookup, conversion, reply, logging, component
-regression, and Playwright coverage as one motion behavior.
+regression, and Playwright coverage as one motion behavior. Add 5–7 global and
+named regressions proving varied/weave requests preserve `straight-only` with
+no named motion override.
 
 ### H12: Chatty same-type abundance
 
@@ -1003,7 +1053,9 @@ The first failing test is `lib/game-engine/domainOperations.test.ts` named
 `maps add more of a named hazard to its weight without adding a type`. It fails
 because Chatty has no existing-type abundance request. Add focused provider,
 fake-mapper, lookup, conversion, boundary-reply, logging, component regression,
-and Playwright coverage for this behavior only.
+and Playwright coverage for this behavior only. Add 5–7 regressions proving a
+one-type request cannot raise concurrency, while a multi-type weight change
+still preserves every young-profile cap.
 
 ### H13: Chatty distinct-type addition
 
@@ -1033,7 +1085,10 @@ Supabase stack, queries the saved game after resolver, consent, copying,
 validation, and persistence failure points, and never mocks the database. Mock
 only external provider/resolver I/O needed to select each failure point. Add
 supplemental provider, safety, action-boundary, logging, component, and
-Playwright tests for the successful behavior and bounded guidance.
+Playwright tests for the successful behavior and bounded guidance. Add a 5–7
+success regression proving the rebalanced document retains the exact young
+difficulty object, concurrency 1, `straight-only` movement, and no explicit
+frequency or speed override.
 
 ### H14: Integration, balancing, and manual gate
 
@@ -1046,6 +1101,8 @@ behavior and bounded document state, not frame-exact private scheduler
 implementation. Keep exact coordinates, seeded sequences, velocities, and
 timing assertions in focused runtime tests; Playwright proves that multiple
 types, warnings, contacts, and independent edits are visibly observable.
+Include an authenticated 5–7 combined journey that attempts every capped
+Chatty command family and proves the young profile never changes.
 
 Run a balancing matrix across five difficulty levels in the 640 by 480 starter
 world. Verify warnings remain at least 300 ms, hazards begin completely
@@ -1314,3 +1371,8 @@ Revision note (2026-07-25): Latest-head PR #261 review bounded H4B and H8 by
 each document's actual static pool capacity. Concurrency edits can no longer
 report success when runtime cannot display another simultaneous hazard; new
 Phase 1.5 starters retain their five-member pool and full density range.
+
+Revision note (2026-07-25): Latest-head PR #261 review extended authoritative
+5–7 age fit through Chatty. H7 now introduces an authenticated, exhaustive edit
+policy; H8-H13 add focused regressions so no later command can raise density,
+frequency, speed, or motion beyond the young profile.
