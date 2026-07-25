@@ -115,6 +115,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review assigned H1 the fully composed
       runtime speed bound, required H3C/H4D to reuse it, and gave H4F/H5A
       explicit ownership of their migration and generated database-type files.
+- [x] (2026-07-25) Latest-head PR #261 review added activation-time fairness,
+      effective-baseline concurrency increments, and moved latest-main
+      reconciliation inside H14's local and GitHub review boundary.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -297,7 +300,8 @@ approval.
   features. It must not alter motion math or semantic starter contracts.
 - H14, integration and manual gate. Status: serial. Depends on H13. Branch:
   `feat/arcade-hazard-variety-integration`. Owns combined E2E fixtures,
-  balancing corrections proven by tests, both AI-first ExecPlans,
+  safe synchronization of latest `origin/main`, balancing corrections proven by
+  tests, both AI-first ExecPlans,
   `docs/Planning/README.md`, the new manual runbook, and
   final reconciliation of `docs/product/working-features.md`. It may change
   shared implementation files only for integration defects reproduced by a
@@ -305,12 +309,16 @@ approval.
   tests, lint, typecheck, all New Game and Pixi Chatty Playwright coverage, and
   a production build if required by the repository workflow.
 
-After H14 merges, fetch `origin/main`. Incorporate it into the integration
-branch using the repository's safe non-destructive workflow: rebase only when
-the published branch can be updated without rewriting history; otherwise merge
-`origin/main`. Never force-push. Update PR #255, complete required checks and
-the latest-head GitHub reviewer cycle, resolve every actionable finding, and
-leave the PR draft/open/unmerged for Tony's manual test and explicit approval.
+At the start of H14, fetch `origin/main` and incorporate it into the H14 worktree
+using the repository's safe non-destructive workflow: rebase only when the
+published H14 branch can be updated without rewriting history; otherwise merge
+`origin/main`. Never force-push. Resolve any conflicts in H14, then run H14's
+complete local verification and required pre-commit `code-reviewer` against the
+reconciled diff before committing or pushing it. Squash-merge the reviewed H14
+PR into the integration branch. Then update PR #255, complete required checks
+and the latest-head GitHub reviewer cycle, resolve every actionable finding,
+and leave the PR draft/open/unmerged for Tony's manual test and explicit
+approval.
 
 ## Surprises & Discoveries
 
@@ -690,8 +698,11 @@ Generalize the avoid warning so it marks the actual entry edge and predicted
 entry point. Keep a minimum 300 ms warning at every difficulty level. Warning
 state reserves a concurrency slot. From the first visible frame, the selected
 path must provide at least 750 ms before its projected bounds could overlap the
-player's current bounds. If it cannot, try another deterministic valid
-entry/path and then defer the spawn if none qualifies. Separate simultaneous
+player's current bounds. Recheck that projection against the player's
+then-current bounds when the warning expires. If the warned path is no longer
+fair, cancel it without activating the hazard, deterministically select another
+eligible path with a fresh minimum 300 ms warning, or defer the spawn if none
+qualifies. Separate simultaneous
 warning/entry bounds by at least the larger hazard dimension plus 16 pixels so
 warnings do not conceal one another or form an immediate wall. Never activate
 a hazard on top of the player, and ensure the first visible frame crosses from
@@ -703,8 +714,9 @@ left and right`. It fails because runtime motion is fixed to positive Y and the
 document contract has no entry edge or profile. Add focused document/runtime
 reds for the same contract. Document tests reject bottom entry, unbounded speed,
 zero-exit paths, and unknown profiles. Runtime tests cover deferred unfair paths
-and separated warnings; render tests cover warning positions on all three
-edges. Run this browser journey with `PLAYWRIGHT_PORT=3013` before H1 merges.
+and separated warnings, including a player moving toward the warned edge before
+activation; render tests cover warning positions on all three edges. Run this
+browser journey with `PLAYWRIGHT_PORT=3013` before H1 merges.
 Include focused runtime cases proving a 500 px/s stored vector at hard
 difficulty still has a final magnitude no greater than 500 px/s.
 
@@ -870,6 +882,13 @@ and must preserve difficulty, frequency, global and named speed, global and
 named motion, and spawn weights. Keep operation log payloads categorical and
 numeric, without raw prompt text beyond existing consent rules.
 
+When no explicit `tuning.maxConcurrent` exists, a relative operation starts
+from the effective difficulty baseline, capped by validated pool capacity, and
+persists the one-step result as the explicit value. It never assumes an absent
+override means one. Thus `add more hazards` on a Hard five-slot game moves from
+three to four rather than from one to two; the same rule applies in both
+directions and at every difficulty baseline.
+
 Update the H3B scheduler in this slice to consume explicit concurrency before
 falling back to the difficulty baseline, always capped by validated pool
 capacity. The persisted value and runtime reservation cap must therefore agree
@@ -879,11 +898,12 @@ The first failing test is `lib/game-engine/operations.test.ts` named `changes
 hazard concurrency without changing other tuning axes`. It fails because no
 concurrency operation exists. Add table-driven tests for exact values,
 increments, both global boundaries, a smaller pool-capacity boundary, exact
-requests above that effective maximum, boundary guidance, inverse steps, and
-preservation of all other tuning fields. Do not add frequency, speed, movement,
-or spawn-weight operations in H4B. Add focused runtime tests proving explicit
-concurrency changes the active-plus-warning reservation cap, respects pool
-capacity, and survives retry.
+requests above that effective maximum, boundary guidance, inverse steps, every
+difficulty baseline with no explicit override, and preservation of all other
+tuning fields. Do not add frequency, speed, movement, or spawn-weight operations
+in H4B. Add focused runtime tests proving explicit concurrency changes the
+active-plus-warning reservation cap, respects pool capacity, and survives
+retry.
 
 ### H4C: Independent hazard-frequency operations
 
@@ -1375,11 +1395,14 @@ setup, at least twelve creation/customization prompts, expected document and
 visual outcomes, five-level comparisons, and the exact screenshots/diagnostics
 Tony should provide for a mismatch.
 
-After local and GitHub review, squash-merge H14 into the integration branch,
-safely synchronize latest `main`, run complete integration verification,
-update draft PR #255, and complete its latest-head reviewer cycle. Leave the PR
-open and unmerged. Stop before Phase 2 and wait for Tony's explicit manual
-acceptance.
+Before H14's local verification and review, fetch and safely incorporate latest
+`origin/main` in the H14 worktree. Resolve any integration conflicts there and
+include them in H14's failing-test evidence where behavior changes. Run complete
+integration verification and the required local `code-reviewer` against that
+reconciled state. After local and GitHub review, squash-merge H14 into the
+integration branch, update draft PR #255, and complete its latest-head reviewer
+cycle. Leave the PR open and unmerged. Stop before Phase 2 and wait for Tony's
+explicit manual acceptance.
 
 ## Concrete Steps
 
@@ -1717,3 +1740,8 @@ vector-magnitude enforcement into H1 so every independently merged intermediate
 state satisfies the safety contract; H3C and H4D reuse the same enforcement.
 H4F and H5A now explicitly lock their own migration and generated database-type
 files while active.
+
+Revision note (2026-07-25): Latest-head PR #261 review requires H1 to recheck
+the 750 ms reaction margin when each warning expires, makes relative concurrency
+start from the effective difficulty baseline when no override exists, and moves
+latest-main reconciliation into H14 before its verification and review gates.
