@@ -2114,6 +2114,37 @@ describe("V1 game document operations", () => {
     expect(roundTripDifficulty.summary?.join(" ")).not.toContain(
       "limited to the safe maximum",
     );
+
+    const standaloneDifficultySource = structuredClone(noOpDifficultySource);
+    const standaloneDifficultyArcade = standaloneDifficultySource.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (standaloneDifficultyArcade?.id !== "arcade-loop") {
+      throw new Error("Expected configured arcade system.");
+    }
+    standaloneDifficultyArcade.difficulty = {
+      preset: "very-easy",
+      speedMultiplier: 0.7,
+      spawnRateMultiplier: 0.65,
+    };
+    const standaloneDifficulty = applyGameDocumentOperations(
+      standaloneDifficultySource,
+      {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-difficulty", preset: "very-hard" },
+        ],
+      },
+    );
+    expect(standaloneDifficulty).toEqual(
+      expect.objectContaining({
+        ok: true,
+        authoritativeSummary: true,
+        summary: expect.arrayContaining([
+          expect.stringContaining("limited to the safe maximum"),
+        ]),
+      }),
+    );
   });
 
   it("reports both minimum and maximum speed clamps from one global edit", () => {

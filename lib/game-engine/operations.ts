@@ -192,11 +192,22 @@ export const applyGameDocumentOperations = (
     ),
   );
   if (finalClampGuidance) {
+    let guidanceIndex = -1;
     for (let index = envelope.operations.length - 1; index >= 0; index -= 1) {
       if (isArcadeHazardSpeedOperation(envelope.operations[index])) {
-        finalSummary[index] += finalClampGuidance;
+        guidanceIndex = index;
         break;
       }
+    }
+    if (guidanceIndex < 0) {
+      guidanceIndex = envelope.operations.findLastIndex(
+        (operation) =>
+          operation.type === "set-arcade-difficulty" ||
+          operation.type === "change-arcade-difficulty",
+      );
+    }
+    if (guidanceIndex >= 0) {
+      finalSummary[guidanceIndex] += finalClampGuidance;
     }
   }
 
@@ -3001,6 +3012,38 @@ const arcadeHazardFinalSpeedClampGuidance = (
   document: GameDocument,
   operations: GameDocumentOperation[],
 ): string => {
+  const hasDifficultyOperation = operations.some(
+    (operation) =>
+      operation.type === "set-arcade-difficulty" ||
+      operation.type === "change-arcade-difficulty",
+  );
+  if (
+    !hasDifficultyOperation &&
+    !operations.some(isArcadeHazardSpeedOperation)
+  ) {
+    return "";
+  }
+  const sourceArcadeSystem = sourceDocument.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (
+    sourceArcadeSystem?.id !== "arcade-loop" ||
+    arcadeSystem?.id !== "arcade-loop" ||
+    !arcadeSystem.hazards
+  ) {
+    return "";
+  }
+  const sourceDifficultySpeed =
+    sourceArcadeSystem.difficulty?.speedMultiplier ??
+    ARCADE_DIFFICULTY_PRESETS.normal.speedMultiplier;
+  const finalDifficultySpeed =
+    arcadeSystem.difficulty?.speedMultiplier ??
+    ARCADE_DIFFICULTY_PRESETS.normal.speedMultiplier;
+  const difficultySpeedChanged =
+    sourceDifficultySpeed !== finalDifficultySpeed;
   const targets = new Set<string | undefined>();
   for (const operation of operations) {
     if (!isArcadeHazardSpeedOperation(operation)) {
@@ -3013,18 +3056,8 @@ const arcadeHazardFinalSpeedClampGuidance = (
         : undefined;
     targets.add(hazardTypeId);
   }
-  if (targets.size === 0) {
-    return "";
-  }
-
-  const arcadeSystem = findArcadeLoopSystem(document);
-  const sourceDifficultySpeed =
-    findArcadeLoopSystem(sourceDocument).difficulty?.speedMultiplier ??
-    ARCADE_DIFFICULTY_PRESETS.normal.speedMultiplier;
-  const finalDifficultySpeed =
-    arcadeSystem.difficulty?.speedMultiplier ??
-    ARCADE_DIFFICULTY_PRESETS.normal.speedMultiplier;
-  if (sourceDifficultySpeed !== finalDifficultySpeed) {
+  if (difficultySpeedChanged) {
+    targets.add(undefined);
     for (const [hazardTypeId, tuning] of Object.entries(
       arcadeSystem.hazards?.tuning?.types ?? {},
     )) {
@@ -3032,6 +3065,9 @@ const arcadeHazardFinalSpeedClampGuidance = (
         targets.add(hazardTypeId);
       }
     }
+  }
+  if (targets.size === 0) {
+    return "";
   }
   const guidance = new Set<string>();
   for (const hazardTypeId of targets) {

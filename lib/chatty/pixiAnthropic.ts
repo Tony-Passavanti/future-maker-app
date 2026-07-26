@@ -938,6 +938,9 @@ const explicitSpeedTargetFromPrompt = (prompt: string): string | null => {
     /\b(?:speed\s+up|slow\s+down)\s+(?:the\s+)?(.{1,60}?)(?=\s+(?:so|because)\b|[.!?]|$)/.exec(
       prompt,
     )?.[1] ??
+    /\bset\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?(.{1,60}?)\s+(?:to|at|=)\s*[+-]?\d+(?:\.\d+)?\b/.exec(
+      prompt,
+    )?.[1] ??
     /\bset\s+(?:the\s+)?(.{1,60}?)\s+speed\s+(?:to|at|=)\b/.exec(prompt)
       ?.[1] ??
     null
@@ -977,6 +980,9 @@ const arcadeHazardSpeedFromPrompt = (
     ),
     new RegExp(
       `\\bset\\s+(?:the\\s+)?${playerTarget}(?:'s)?\\s+speed(?:\\s+(?:to|at|=)\\s*[+-]?\\d+(?:\\.\\d+)?)?\\b`,
+    ),
+    new RegExp(
+      `\\bset\\s+(?:the\\s+)?speed\\s+of\\s+(?:the\\s+)?${playerTarget}\\s+(?:to|at|=)\\s*[+-]?\\d+(?:\\.\\d+)?\\b`,
     ),
     new RegExp(
       `\\b(?:the\\s+)?${playerTarget}(?:'s)?\\s+speed\\s+(?:to|at|=)\\s*[+-]?\\d+(?:\\.\\d+)?\\b`,
@@ -1144,6 +1150,9 @@ const arcadeHazardSpeedFromPrompt = (
 
   const exactMatch =
     /\bspeed\s+(?:multiplier\s+)?(?:to|at|=)\s*([+-]?\d+(?:\.\d+)?)\b/.exec(
+      prompt,
+    ) ??
+    /\bset\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?.{1,60}?\s+(?:to|at|=)\s*([+-]?\d+(?:\.\d+)?)\b/.exec(
       prompt,
     );
   const exactMultiplier = exactMatch?.[1] ? Number(exactMatch[1]) : null;
