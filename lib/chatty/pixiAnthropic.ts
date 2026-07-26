@@ -922,7 +922,10 @@ const arcadeHazardSpeedFromPrompt = (
       | "change-arcade-hazard-type-speed";
   }
 > | "invalid" | null => {
-  if (!/\b(speed|faster|slower)\b/.test(prompt)) {
+  if (
+    !/\b(speed|faster|slower)\b/.test(prompt) &&
+    !/\bslow\s+down\b/.test(prompt)
+  ) {
     return null;
   }
   const arcadeSystem = document.systems.find(
@@ -930,8 +933,15 @@ const arcadeHazardSpeedFromPrompt = (
   );
   if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
     const targetsHazardSpeed =
-      /\bhazards?\s+(?:move\s+)?(?:speed|faster|slower)\b/.test(prompt) ||
-      /\b(?:speed|pace)\s+of\s+(?:the\s+)?hazards?\b/.test(prompt);
+      /\b(?:all\s+|every\s+|the\s+)?hazards?\s+(?:(?:go|move)\s+)?(?:much\s+)?(?:speed|faster|slower)\b/.test(
+        prompt,
+      ) ||
+      /\b(?:speed\s+up|slow\s+down)\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
+        prompt,
+      ) ||
+      /\b(?:speed|pace)\s+of\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
+        prompt,
+      );
     return targetsHazardSpeed ? "invalid" : null;
   }
 
@@ -1015,9 +1025,9 @@ const arcadeHazardSpeedFromPrompt = (
         };
   }
 
-  const direction = /\b(slower|decrease|reduce)\b/.test(prompt)
+  const direction = /\b(slower|decrease|reduce)\b|\bslow\s+down\b/.test(prompt)
     ? "decrease"
-    : /\b(faster|increase|raise)\b/.test(prompt)
+    : /\b(faster|increase|raise)\b|\bspeed\s+up\b/.test(prompt)
       ? "increase"
       : null;
   if (!direction) {

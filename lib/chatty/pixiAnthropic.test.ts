@@ -168,15 +168,21 @@ describe("fakePixiChattyModelClient", () => {
   });
 
   it("maps global and named hazard speed requests without changing player speed", async () => {
-    await expect(
-      fakePixiChattyModelClient({
-        prompt: "Make the hazards faster.",
-        document: createDefaultGameDocument(),
-      }),
-    ).resolves.toEqual({
-      kind: "decline",
-      reply: "Sorry, I can't do that quite yet!",
-    });
+    for (const prompt of [
+      "Make the hazards faster.",
+      "Make the hazards go faster.",
+      "Speed up the hazards.",
+    ]) {
+      await expect(
+        fakePixiChattyModelClient({
+          prompt,
+          document: createDefaultGameDocument(),
+        }),
+      ).resolves.toEqual({
+        kind: "decline",
+        reply: "Sorry, I can't do that quite yet!",
+      });
+    }
     await expect(
       fakePixiChattyModelClient({
         prompt: "Make the player faster so it can avoid hazards.",
@@ -256,6 +262,26 @@ describe("fakePixiChattyModelClient", () => {
         },
       }),
     );
+    for (const [prompt, direction] of [
+      ["Speed up the hazards.", "increase"],
+      ["Slow down the hazards.", "decrease"],
+    ] as const) {
+      await expect(
+        fakePixiChattyModelClient({ prompt, document: outcome.document }),
+      ).resolves.toEqual(
+        expect.objectContaining({
+          envelope: {
+            schemaVersion: 1,
+            operations: [
+              {
+                type: "change-arcade-hazard-global-speed",
+                direction,
+              },
+            ],
+          },
+        }),
+      );
+    }
     await expect(
       fakePixiChattyModelClient({
         prompt: "Set all hazard speed to 1.4.",
