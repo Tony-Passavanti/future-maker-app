@@ -2617,13 +2617,19 @@ const readArcadeDifficultyPreset = (
   input: unknown,
   path: string,
   issues: GameDocumentIssue[],
-): "easy" | "normal" | "hard" => {
-  if (input !== "easy" && input !== "normal" && input !== "hard") {
+): "very-easy" | "easy" | "normal" | "hard" | "very-hard" => {
+  if (
+    input !== "very-easy" &&
+    input !== "easy" &&
+    input !== "normal" &&
+    input !== "hard" &&
+    input !== "very-hard"
+  ) {
     addIssue(
       issues,
       path,
       "invalid_value",
-      "Arcade difficulty preset must be easy, normal, or hard.",
+      "Arcade difficulty preset must be very-easy, easy, normal, hard, or very-hard.",
     );
     return "normal";
   }

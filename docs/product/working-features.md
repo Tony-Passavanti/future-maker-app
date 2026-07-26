@@ -351,7 +351,8 @@ The current Pixi JSON editor surface shows:
   as game-over or completed, depending on the document's `endBehavior`
 - authored Pixi V1 arcade falling objects can opt into deterministic spawners;
   spawned objects start inactive, use document-defined lane sequences, respect
-  bounded active-object caps, and apply `easy` / `normal` / `hard` difficulty
+  bounded active-object caps, and apply `very-easy` / `easy` / `normal` /
+  `hard` / `very-hard` difficulty
   speed and spawn-rate multipliers during runtime
 - authored Pixi V1 arcade spawners can constrain entry to the top, left, or
   right edge and choose from bounded straight, diagonal, weave, and horizontal-
@@ -367,11 +368,14 @@ The current Pixi JSON editor surface shows:
   a one-type, one-member, straight-only adapter only in the normalized runtime
   copy
 - pooled avoid hazards use one authoritative active-plus-warning concurrency
-  limit across every type: the interim `easy`, `normal`, and `hard` limits are
-  one, two, and three, capped by available pool members; scheduling chooses only
+  limit across every type: the five difficulty baselines are one, one, two,
+  three, and five, capped by available pool members; scheduling chooses only
   inactive members by deterministic type weight, staggers initial warnings,
   consumes blocked opportunities without a later burst, and reuses members
   after collision or exit
+- closed document and domain operations can set any valid difficulty exactly or
+  move one level harder/easier; boundary moves preserve the document and return
+  server-owned minimum/maximum guidance, while invalid exact values fail
 - each pooled hazard activation deterministically samples its type's bounded
   zero-to-25-percent speed variation around the type base speed, composes that
   with difficulty, and then reuses the shared 30–500 px/s final velocity bound;

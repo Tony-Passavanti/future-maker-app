@@ -24,10 +24,12 @@ export const ARCADE_HAZARD_MIN_SPEED = 30;
 export const ARCADE_HAZARD_MAX_SPEED = 500;
 const ARCADE_WARNING_RESERVATION_GAP = 16;
 const RUNTIME_MAX_STEP_MS = 100;
-const INTERIM_ARCADE_HAZARD_CONCURRENCY = {
+const ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY = {
+  "very-easy": 1,
   easy: 1,
   normal: 2,
   hard: 3,
+  "very-hard": 5,
 } as const;
 
 export const createRuntimeState = (
@@ -557,7 +559,7 @@ const updateArcadeSpawners = (
       spawner.objectRole === "avoid" && arcadeSystem.hazards
         ? Math.min(
             arcadeSystem.hazards.poolCapacity,
-            INTERIM_ARCADE_HAZARD_CONCURRENCY[
+            ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY[
               arcadeSystem.difficulty?.preset ?? "normal"
             ],
           )
@@ -737,7 +739,7 @@ const schedulePooledHazardWarning = (
 
   const maxConcurrent = Math.min(
     hazards.poolCapacity,
-    INTERIM_ARCADE_HAZARD_CONCURRENCY[
+    ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY[
       arcadeSystem.difficulty?.preset ?? "normal"
     ],
   );

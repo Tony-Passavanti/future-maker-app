@@ -874,6 +874,182 @@ describe("V1 game document operations", () => {
     ]);
   });
 
+  it("moves through five difficulty levels without rewriting the game document", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const normalized = applyGameDocumentOperation(outcome.document, {
+      type: "set-arcade-difficulty",
+      preset: "normal",
+    });
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(normalized.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const result = applyGameDocumentOperation(normalized.document, {
+      type: "set-arcade-difficulty",
+      preset: "very-easy",
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const beforeWithoutDifficulty = structuredClone(normalized.document);
+    const afterWithoutDifficulty = structuredClone(result.document);
+    const beforeArcade = beforeWithoutDifficulty.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const afterArcade = afterWithoutDifficulty.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (beforeArcade?.id !== "arcade-loop" || afterArcade?.id !== "arcade-loop") {
+      throw new Error("Expected arcade systems.");
+    }
+    delete beforeArcade.difficulty;
+    delete afterArcade.difficulty;
+
+    expect(afterWithoutDifficulty).toEqual(beforeWithoutDifficulty);
+    expect(
+      result.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "very-easy",
+          speedMultiplier: 0.7,
+          spawnRateMultiplier: 0.65,
+        },
+      }),
+    );
+
+    const expectedLevels = [
+      ["very-easy", 0.7, 0.65],
+      ["easy", 0.85, 0.8],
+      ["normal", 1, 1],
+      ["hard", 1.25, 1.25],
+      ["very-hard", 1.5, 1.5],
+    ] as const;
+    let current = normalized.document;
+    for (const [preset, speedMultiplier, spawnRateMultiplier] of expectedLevels) {
+      const exact = applyGameDocumentOperation(current, {
+        type: "set-arcade-difficulty",
+        preset,
+      });
+      expect(exact.ok).toBe(true);
+      if (!exact.ok) {
+        throw new Error(exact.issues.map((issue) => issue.message).join("\n"));
+      }
+      expect(
+        exact.document.systems.find((system) => system.id === "arcade-loop"),
+      ).toEqual(
+        expect.objectContaining({
+          difficulty: { preset, speedMultiplier, spawnRateMultiplier },
+        }),
+      );
+      current = exact.document;
+    }
+
+    const maximum = applyGameDocumentOperation(current, {
+      type: "change-arcade-difficulty",
+      direction: "harder",
+    });
+    expect(maximum).toEqual(
+      expect.objectContaining({
+        ok: true,
+        document: current,
+        summary: ["Arcade difficulty is already at maximum."],
+      }),
+    );
+    if (!maximum.ok) {
+      throw new Error(maximum.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    for (const [preset] of [...expectedLevels].reverse().slice(1)) {
+      const easier = applyGameDocumentOperation(current, {
+        type: "change-arcade-difficulty",
+        direction: "easier",
+      });
+      expect(easier.ok).toBe(true);
+      if (!easier.ok) {
+        throw new Error(easier.issues.map((issue) => issue.message).join("\n"));
+      }
+      expect(
+        easier.document.systems.find((system) => system.id === "arcade-loop"),
+      ).toEqual(expect.objectContaining({ difficulty: expect.objectContaining({ preset }) }));
+      current = easier.document;
+    }
+
+    const minimum = applyGameDocumentOperation(current, {
+      type: "change-arcade-difficulty",
+      direction: "easier",
+    });
+    expect(minimum).toEqual(
+      expect.objectContaining({
+        ok: true,
+        document: current,
+        summary: ["Arcade difficulty is already at minimum."],
+      }),
+    );
+
+    const harder = applyGameDocumentOperation(current, {
+      type: "change-arcade-difficulty",
+      direction: "harder",
+    });
+    expect(harder.ok).toBe(true);
+    if (!harder.ok) {
+      throw new Error(harder.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      harder.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        difficulty: expect.objectContaining({ preset: "easy" }),
+      }),
+    );
+    const inverse = applyGameDocumentOperation(harder.document, {
+      type: "change-arcade-difficulty",
+      direction: "easier",
+    });
+    expect(inverse).toEqual(
+      expect.objectContaining({ ok: true, document: current }),
+    );
+
+    const invalid = applyGameDocumentOperation(current, {
+      type: "set-arcade-difficulty",
+      preset: "impossible",
+    } as never);
+    expect(invalid).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({ path: "preset", code: "invalid_value" }),
+        ]),
+      }),
+    );
+
+    const invalidDirection = applyGameDocumentOperation(current, {
+      type: "change-arcade-difficulty",
+      direction: "sideways",
+    } as never);
+    expect(invalidDirection).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({ path: "direction", code: "invalid_value" }),
+        ]),
+      }),
+    );
+  });
+
   it("adds arcade checkpoints and enables checkpoint retry support", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",

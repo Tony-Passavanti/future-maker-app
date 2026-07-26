@@ -105,7 +105,18 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
             required: ["type", "preset"],
             properties: {
               type: { const: "set-arcade-difficulty" },
-              preset: { enum: ["easy", "normal", "hard"] },
+              preset: {
+                enum: ["very-easy", "easy", "normal", "hard", "very-hard"],
+              },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "direction"],
+            properties: {
+              type: { const: "change-arcade-difficulty" },
+              direction: { enum: ["harder", "easier"] },
             },
           },
           {
@@ -836,6 +847,8 @@ const replyForOperation = (operation: DomainOperation): string => {
       return `I changed the arcade timer to ${operation.durationSeconds} seconds.`;
     case "set-arcade-difficulty":
       return `I changed the arcade difficulty to ${operation.preset}.`;
+    case "change-arcade-difficulty":
+      return `I made the arcade difficulty ${operation.direction}.`;
     case "set-arcade-spawn-rate":
       return `I changed the arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":

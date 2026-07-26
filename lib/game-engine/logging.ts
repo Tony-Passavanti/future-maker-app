@@ -180,6 +180,10 @@ export const summarizeGameDocumentOperation = (
       return {
         preset: operation.preset,
       };
+    case "change-arcade-difficulty":
+      return {
+        direction: operation.direction,
+      };
     case "set-arcade-spawn-rate":
       return {
         spawn_rate_multiplier: operation.spawnRateMultiplier,

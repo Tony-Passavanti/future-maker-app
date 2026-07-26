@@ -280,7 +280,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       `feat/ai-first-semantic-starters`; latest-head GitHub review returned a
       clean `+1` with zero review threads, and PR #266 squash-merged into the
       integration branch as `3b57d29`.
-- [ ] H3C: Assign deterministic per-activation hazard speed variation.
+- [x] H3C: Assign deterministic per-activation hazard speed variation.
       Slice plan recorded before implementation: behavior — each pooled hazard
       activation receives a deterministic bounded speed that remains stable for
       that activation; TDD zone — 1 pure runtime logic; test level — unit; first
@@ -319,7 +319,54 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       formula composition, H1 bound reuse, warning/active stability, sequence
       advancement, retry replay, tests, or slice scope. Commit, PR, and GitHub
       review remain.
+      Commit `c82f1c4` opened PR #267 against
+      `feat/ai-first-semantic-starters`; latest-head GitHub review returned a
+      clean `+1` with zero threads, and PR #267 squash-merged into the
+      integration branch as `fe405a6`.
 - [ ] H4A: Add five difficulty levels without rewriting other game state.
+      Slice plan recorded before implementation: behavior — difficulty changes
+      move through five closed levels while preserving every non-difficulty
+      document field; TDD zone — 1 pure logic; test level — unit; first failing
+      test — `lib/game-engine/operations.test.ts` named `moves through five
+      difficulty levels without rewriting the game document`; why it fails now —
+      document and operation contracts accept only easy, normal, and hard;
+      out of scope — any hazard tuning object, concurrency/frequency/speed/
+      movement/weight operations, natural-language mappings, semantic routing,
+      persistence, and assets; likely files — `lib/game-engine/types.ts`,
+      `lib/game-engine/document.ts`, `lib/game-engine/operations.ts`,
+      `lib/game-engine/domainOperations.ts`, their focused tests,
+      `docs/product/working-features.md`, and this ExecPlan. Add `very-easy` and
+      `very-hard` with speed multipliers 0.7/1.5, spawn-rate multipliers
+      0.65/1.5, and default pooled concurrency 1/5 while preserving the current
+      easy/normal/hard pairs and Normal default. Exact set and one-level harder/
+      easier operations must be closed, invalid exact values must fail, and
+      boundary increments must make no document change with server-owned
+      minimum/maximum guidance. Cover all levels, inverse increments, structural
+      preservation, age-policy baselines, and legacy three-level normalization.
+      Worktree `phase-1-5-h4a` and branch
+      `feat/arcade-five-level-difficulty` start from integration commit
+      `fe405a6`. Red evidence: the named test rejected `very-easy` with
+      `result.ok === false`, exactly because the three-level contract did not
+      recognize it. Green expands normalization, document/domain operations,
+      categorical logging, and the provider schema to the five closed values;
+      adds relative harder/easier operations with state-aware boundary
+      guidance; and replaces H3B's interim concurrency map with the accepted
+      1/1/2/3/5 baselines. The named test covers all five exact presets,
+      structural preservation, inverse traversal, both no-op boundaries, and
+      invalid exact rejection. Focused operation/domain/document/runtime/
+      Chatty/logging verification passes 359/359, including legacy hard
+      normalization, existing Normal/young-age profiles, and all five runtime
+      concurrency baselines. The required full Vitest gate passes 1042/1042
+      with `--maxWorkers=2`; lint and typecheck pass. Local review, commit, PR,
+      and GitHub review remain. First local review found that the relative
+      document operation accepted an arbitrary direction and that successful
+      harder traversal lacked an inverse regression. The follow-up red accepted
+      `sideways`, mutated toward easier, and emitted it in the summary. Closed
+      direction validation now rejects it without mutation, and the named test
+      proves a successful harder step followed by easier restores the source.
+      Post-fix full verification again passes 1042/1042; lint and typecheck pass.
+      Final local re-review found no remaining issues. Commit, PR, and GitHub
+      review remain.
 - [ ] H4B: Add exact and relative hazard-concurrency operations.
 - [ ] H4C: Add exact and relative hazard-frequency operations.
 - [ ] H4D: Add global and named-type hazard-speed operations.

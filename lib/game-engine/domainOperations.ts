@@ -19,6 +19,7 @@ import { applyGameDocumentOperations } from "./operations";
 import { selectSharedAssetSet } from "./sharedAssetSelection";
 import { parseSupportTextLines } from "./supportText";
 import type {
+  ArcadeDifficultyPreset,
   GameDocument,
   GameEntity,
   GameDocumentIssue,
@@ -106,7 +107,11 @@ export type DomainOperation =
     }
   | {
       type: "set-arcade-difficulty";
-      preset: "easy" | "normal" | "hard";
+      preset: ArcadeDifficultyPreset;
+    }
+  | {
+      type: "change-arcade-difficulty";
+      direction: "harder" | "easier";
     }
   | {
       type: "set-arcade-spawn-rate";
@@ -353,13 +358,28 @@ const parseDomainOperation = (
       if (!presetValidation.ok) {
         return presetValidation;
       }
-      const preset = operation.preset as "easy" | "normal" | "hard";
+      const preset = operation.preset as ArcadeDifficultyPreset;
 
       return {
         ok: true,
         operation: {
           type: operation.type,
           preset,
+        },
+      };
+    }
+    case "change-arcade-difficulty": {
+      if (operation.direction !== "harder" && operation.direction !== "easier") {
+        return invalidOperation(
+          `${path}.direction`,
+          "Domain operation difficulty direction must be harder or easier.",
+        );
+      }
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          direction: operation.direction,
         },
       };
     }
@@ -1006,13 +1026,19 @@ const validateArcadeDifficultyPreset = (
   value: unknown,
   path: string,
 ): { ok: true } | { ok: false; issues: GameDocumentIssue[] } => {
-  if (value === "easy" || value === "normal" || value === "hard") {
+  if (
+    value === "very-easy" ||
+    value === "easy" ||
+    value === "normal" ||
+    value === "hard" ||
+    value === "very-hard"
+  ) {
     return { ok: true };
   }
 
   return invalidOperation(
     path,
-    "Domain operation difficulty preset must be easy, normal, or hard.",
+    "Domain operation difficulty preset must be very-easy, easy, normal, hard, or very-hard.",
   );
 };
 
@@ -1051,6 +1077,8 @@ const convertDomainOperation = (
       );
     case "set-arcade-difficulty":
       return convertArcadeDifficulty(document, operation.preset);
+    case "change-arcade-difficulty":
+      return convertArcadeDifficultyChange(document, operation.direction);
     case "set-arcade-spawn-rate":
       return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
     case "add-arcade-checkpoint":
@@ -1765,7 +1793,7 @@ const convertArcadeTimer = (
 
 const convertArcadeDifficulty = (
   document: GameDocument,
-  preset: "easy" | "normal" | "hard",
+  preset: ArcadeDifficultyPreset,
 ): DomainOperationResult => {
   const hasArcadeLoop = document.systems.some(
     (system) => system.id === "arcade-loop" && system.enabled,
@@ -1785,6 +1813,26 @@ const convertArcadeDifficulty = (
         preset,
       },
     ],
+  };
+};
+
+const convertArcadeDifficultyChange = (
+  document: GameDocument,
+  direction: "harder" | "easier",
+): DomainOperationResult => {
+  const hasArcadeLoop = document.systems.some(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (!hasArcadeLoop) {
+    return invalidOperation(
+      "arcade-loop",
+      "Domain operation requires an enabled arcade loop system.",
+    );
+  }
+
+  return {
+    ok: true,
+    operations: [{ type: "change-arcade-difficulty", direction }],
   };
 };
 

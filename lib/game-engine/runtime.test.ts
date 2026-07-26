@@ -1418,7 +1418,9 @@ describe("V1 game runtime state", () => {
       expect(normalized.ok).toBe(true);
       if (!normalized.ok) {
         throw new Error(
-          normalized.issues.map((issue) => issue.message).join("\n"),
+          normalized.issues
+            .map((issue) => `${issue.path}: ${issue.message}`)
+            .join("\n"),
         );
       }
 
@@ -2221,32 +2223,97 @@ describe("V1 game runtime state", () => {
   });
 
   it.each([
+    ["very-easy", 1],
     ["easy", 1],
     ["normal", 2],
     ["hard", 3],
+    ["very-hard", 5],
   ] as const)(
-    "uses the interim %s pooled hazard concurrency cap",
+    "uses the %s pooled hazard concurrency baseline",
     (preset, expectedCap) => {
       const source = createCatchAvoidArcadeDocument();
+      const hazardTemplate = source.scenes[0].entities.find(
+        (entity) => entity.id === "rock-three",
+      );
+      if (!hazardTemplate) {
+        throw new Error("Expected hazard template.");
+      }
+      for (const [entityId, name] of [
+        ["rock-four", "Rock Four"],
+        ["rock-five", "Rock Five"],
+      ] as const) {
+        source.scenes[0].entities.push({
+          ...structuredClone(hazardTemplate),
+          id: entityId,
+          name,
+        });
+      }
       configureSeparatedHazardPool(source);
-      setArcadeDifficultyPreset(source, preset);
-      const normalized = normalizeGameDocument(source);
-      expect(normalized.ok).toBe(true);
-      if (!normalized.ok) {
-        throw new Error(
-          normalized.issues.map((issue) => issue.message).join("\n"),
+      for (const [entityId, seed, lane] of [
+        ["rock-four", "separated-pool-four", 272],
+        ["rock-five", "separated-pool-five", 352],
+      ] as const) {
+        configureAvoidSpawner(source, entityId, seed);
+        const entity = source.scenes[0].entities.find(
+          (candidate) => candidate.id === entityId,
+        );
+        Object.assign(
+          (entity?.components as unknown as GameEntity["components"]).spawner!,
+          {
+            lanes: [lane],
+            allowedEntries: ["top"],
+            motionProfiles: ["straight"],
+          },
         );
       }
+      for (const [entityId, lane] of [
+        ["rock-one", 32],
+        ["rock-two", 112],
+        ["rock-three", 192],
+        ["rock-four", 272],
+        ["rock-five", 352],
+      ] as const) {
+        const entity = source.scenes[0].entities.find(
+          (candidate) => candidate.id === entityId,
+        );
+        (entity?.components as unknown as GameEntity["components"]).spawner!.lanes = [lane];
+      }
+      const arcadeSystem = source.systems.find(
+        (system) => system.id === "arcade-loop",
+      ) as unknown as
+        | Extract<GameDocument["systems"][number], { id: "arcade-loop" }>
+        | undefined;
+      if (!arcadeSystem?.hazards) {
+        throw new Error("Expected pooled arcade hazards.");
+      }
+      arcadeSystem.hazards.types[0].allowedEntries = ["top"];
+      arcadeSystem.hazards.types[0].motionProfiles = ["straight"];
+      setArcadeDifficultyPreset(source, preset);
+      const normalized = normalizeGameDocument(source);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues
+            .map((issue) => `${issue.path}: ${issue.message}`)
+            .join("\n"),
+        );
+      }
+      expect(normalized.ok).toBe(true);
 
       let runtime = createRuntimeState(normalized.document);
-      for (let index = 0; index < 4; index += 1) {
+      for (let index = 0; index < 10; index += 1) {
         runtime = stepRuntime(normalized.document, runtime, {
           input: { moveX: 0, moveY: 0, interact: false },
           deltaMs: 100,
         });
       }
 
-      expect(countReservedTestHazards(runtime)).toBe(expectedCap);
+      expect(
+        ["rock-one", "rock-two", "rock-three", "rock-four", "rock-five"].filter(
+          (entityId) =>
+            runtime.entitiesById[entityId].active ||
+            runtime.arcade?.spawners?.[entityId].warning,
+        ),
+      ).toHaveLength(expectedCap);
     },
   );
 
@@ -4644,12 +4711,14 @@ function configureSeparatedHazardPool(
 
 function setArcadeDifficultyPreset(
   source: ReturnType<typeof createCatchAvoidArcadeDocument>,
-  preset: "easy" | "normal" | "hard",
+  preset: "very-easy" | "easy" | "normal" | "hard" | "very-hard",
 ) {
   const multipliers = {
+    "very-easy": { speedMultiplier: 0.7, spawnRateMultiplier: 0.65 },
     easy: { speedMultiplier: 0.85, spawnRateMultiplier: 0.8 },
     normal: { speedMultiplier: 1, spawnRateMultiplier: 1 },
     hard: { speedMultiplier: 1.25, spawnRateMultiplier: 1.25 },
+    "very-hard": { speedMultiplier: 1.5, spawnRateMultiplier: 1.5 },
   } as const;
   const arcadeSystem = source.systems.find(
     (system) => system.id === "arcade-loop",
