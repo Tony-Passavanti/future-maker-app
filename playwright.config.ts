@@ -1,5 +1,21 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const playwrightPortValue = process.env.PLAYWRIGHT_PORT ?? "3000";
+
+// Fail before Playwright starts a server so a typo cannot silently target a
+// different app or a privileged system port.
+if (!/^\d+$/.test(playwrightPortValue)) {
+  throw new Error(`Invalid PLAYWRIGHT_PORT: ${playwrightPortValue}`);
+}
+
+const playwrightPort = Number(playwrightPortValue);
+
+if (playwrightPort < 1024 || playwrightPort > 65_535) {
+  throw new Error(`Invalid PLAYWRIGHT_PORT: ${playwrightPortValue}`);
+}
+
+const playwrightOrigin = `http://localhost:${playwrightPort}`;
+
 export default defineConfig({
   // E2E specs live in tests/e2e and use the .spec.ts extension so they never
   // collide with Vitest's *.test.ts discovery.
@@ -14,13 +30,13 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: playwrightOrigin,
     trace: "retain-on-failure",
   },
   // Auto-boot `next dev` for the test run. Do not reuse an existing server:
   // E2E coverage depends on fake Chatty/image env vars and must not hit live AI.
   webServer: {
-    command: "npm run dev",
+    command: `npm run dev -- --port ${playwrightPort}`,
     env: {
       FMS_ADMIN_EMAILS: process.env.FMS_ADMIN_EMAILS
         ? `${process.env.FMS_ADMIN_EMAILS},admin-e2e@fms.local`
@@ -32,7 +48,7 @@ export default defineConfig({
       FMS_FAKE_SEMANTIC_INTERPRETER: "snowy-anchor",
       FMS_FAKE_SEMANTIC_ASSET_EMBEDDINGS: "snowy-anchor",
     },
-    url: "http://localhost:3000",
+    url: playwrightOrigin,
     reuseExistingServer: false,
     timeout: 120_000,
   },
