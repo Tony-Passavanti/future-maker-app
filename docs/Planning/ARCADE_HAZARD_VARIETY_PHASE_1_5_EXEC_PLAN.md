@@ -366,7 +366,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       proves a successful harder step followed by easier restores the source.
       Post-fix full verification again passes 1042/1042; lint and typecheck pass.
       Final local re-review found no remaining issues. Commit, PR, and GitHub
-      review remain.
+      review remain. Commit `306e8f6` opened PR #268 against
+      `feat/ai-first-semantic-starters`; GitHub checks and latest-head review
+      remain.
 - [ ] H4B: Add exact and relative hazard-concurrency operations.
 - [ ] H4C: Add exact and relative hazard-frequency operations.
 - [ ] H4D: Add global and named-type hazard-speed operations.
