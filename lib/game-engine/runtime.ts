@@ -1850,9 +1850,9 @@ const processTriggers = (
     }
   }
 
+  const contactElapsedMsByEntityId = new Map<string, number>();
   for (const entity of entities) {
     const runtimeEntity = runtime.entitiesById[entity.id];
-
     if (
       !runtimeEntity ||
       entity.id === playerRuntimeEntity.id ||
@@ -1871,10 +1871,48 @@ const processTriggers = (
       overlapsAtEndpoint ? 1 : Number.POSITIVE_INFINITY,
       sweepOverlapFraction,
     );
-    if (!Number.isFinite(contactFraction)) {
+    if (Number.isFinite(contactFraction)) {
+      contactElapsedMsByEntityId.set(entity.id, contactFraction * deltaMs);
+    }
+  }
+
+  const arcadeSystem = getArcadeLoopSystem(document);
+  let acceptedProtectedHazardId: string | undefined;
+  let acceptedProtectedHazardContactMs = Number.POSITIVE_INFINITY;
+  for (const entity of entities) {
+    const contactElapsedMs = contactElapsedMsByEntityId.get(entity.id);
+    if (
+      contactElapsedMs === undefined ||
+      !usesSpawnedHazardHitProtection(arcadeSystem, entity) ||
+      contactElapsedMs < hitProtectionMsAtStepStart ||
+      contactElapsedMs >= acceptedProtectedHazardContactMs
+    ) {
       continue;
     }
-    const contactElapsedMs = contactFraction * deltaMs;
+    acceptedProtectedHazardId = entity.id;
+    acceptedProtectedHazardContactMs = contactElapsedMs;
+  }
+
+  for (const entity of entities) {
+    const runtimeEntity = runtime.entitiesById[entity.id];
+
+    if (
+      !runtimeEntity ||
+      entity.id === playerRuntimeEntity.id ||
+      !entity.components.collider?.isTrigger
+    ) {
+      continue;
+    }
+    const contactElapsedMs = contactElapsedMsByEntityId.get(entity.id);
+    if (contactElapsedMs === undefined) {
+      continue;
+    }
+    if (
+      usesSpawnedHazardHitProtection(arcadeSystem, entity) &&
+      entity.id !== acceptedProtectedHazardId
+    ) {
+      continue;
+    }
 
     if (entity.components.collectible) {
       if (
@@ -1887,6 +1925,7 @@ const processTriggers = (
           entity,
           contactElapsedMs,
           hitProtectionMsAtStepStart,
+          deltaMs,
         )
       ) {
         if (runtime.status === "game-over" || runtime.completed) {
@@ -1942,6 +1981,7 @@ const processTriggers = (
         entity,
         contactElapsedMs,
         hitProtectionMsAtStepStart,
+        deltaMs,
       )
     ) {
       if (runtime.status === "game-over" || runtime.completed) {
@@ -2123,6 +2163,16 @@ const applyCheckpointSpawn = (
   return true;
 };
 
+const usesSpawnedHazardHitProtection = (
+  arcadeSystem: ReturnType<typeof getArcadeLoopSystem>,
+  entity: GameEntity,
+): boolean =>
+  (arcadeSystem?.mode === "catch-avoid" ||
+    arcadeSystem?.mode === "dodge-collect") &&
+  entity.components.arcadeObject?.role === "avoid" &&
+  entity.components.spawner !== undefined &&
+  entity.components.fallingMotion !== undefined;
+
 const applyArcadeContact = (
   document: GameDocument,
   scene: GameScene,
@@ -2132,6 +2182,7 @@ const applyArcadeContact = (
   entity: GameEntity,
   contactElapsedMs: number,
   hitProtectionMsAtStepStart: number,
+  deltaMs: number,
 ): boolean => {
   const arcadeObject = entity.components.arcadeObject;
   const arcadeSystem = getArcadeLoopSystem(document);
@@ -2139,12 +2190,10 @@ const applyArcadeContact = (
     return false;
   }
 
-  const isProtectedSpawnedHazardContact =
-    (arcadeSystem.mode === "catch-avoid" ||
-      arcadeSystem.mode === "dodge-collect") &&
-    arcadeObject.role === "avoid" &&
-    entity.components.spawner !== undefined &&
-    entity.components.fallingMotion !== undefined;
+  const isProtectedSpawnedHazardContact = usesSpawnedHazardHitProtection(
+    arcadeSystem,
+    entity,
+  );
   if (
     isProtectedSpawnedHazardContact &&
     ((runtime.arcade.hitProtectionMsRemaining ?? 0) > 0 ||
@@ -2185,7 +2234,10 @@ const applyArcadeContact = (
     ),
   };
   if (isProtectedSpawnedHazardContact) {
-    runtime.arcade.hitProtectionMsRemaining = ARCADE_HAZARD_HIT_PROTECTION_MS;
+    runtime.arcade.hitProtectionMsRemaining = Math.max(
+      0,
+      ARCADE_HAZARD_HIT_PROTECTION_MS - Math.max(0, deltaMs - contactElapsedMs),
+    );
   }
 
   if (arcadeObject.role === "catch") {

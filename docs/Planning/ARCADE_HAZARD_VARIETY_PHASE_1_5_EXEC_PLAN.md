@@ -136,7 +136,15 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       74-test runtime suite. Repeated full Vitest (989 tests), lint, and
       typecheck pass. Final local review confirmed exact curved and linear TOI,
       expiry equality, mode boundaries, and cleanup behavior with no findings;
-      commit, PR, and GitHub review remain.
+      commit `05411c5` opened PR #264 against the integration branch. GitHub
+      review found new protection was not aged through the post-impact frame
+      remainder and scene order could win over physical contact order. Focused
+      duration and two-hazard ordering reds now pass by retaining end-of-frame
+      duration and preselecting the earliest eligible TOI. Repeated gates and
+      local review remain. Full Vitest (991 tests), lint, and typecheck pass;
+      local review confirmed impact-time aging, deterministic TOI ordering,
+      equality, and mode boundaries with no findings. Follow-up push and
+      latest-head GitHub review remain.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
 - [ ] H3B: Schedule pooled hazards under one global concurrency limit.
 - [ ] H3C: Assign deterministic per-activation hazard speed variation.
@@ -643,6 +651,13 @@ while synchronized warnings are active` proves two avoid spawners currently
   mathematically at derivative critical points and solve their monotonic AABB
   entry intervals; focused weave and horizontal-sweep contacts just after expiry
   are accepted without weakening H1's collision coverage.
+- Observation: A protection window must begin at physical impact, not the frame
+  endpoint, and the hazard accepted for that impact must be selected by TOI
+  rather than document entity order.
+  Evidence: PR #264 review supplied both cases. New protection subtracts the
+  post-impact portion of the current frame, while a contact prepass selects the
+  earliest eligible spawned hazard before applying entity effects. Focused 10 ms
+  impact and reversed scene/physical order regressions preserve both rules.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy
