@@ -427,6 +427,7 @@ export type GameDocumentResult =
       document: GameDocument;
       summary?: string[];
       changed?: false;
+      operationChanges?: boolean[];
     }
   | {
       ok: false;

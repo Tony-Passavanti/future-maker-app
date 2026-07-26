@@ -414,7 +414,16 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       1048/1048; lint and typecheck pass. Final local re-review found no
       remaining issues. Commit `ab4cf41` opened PR #269 against
       `feat/ai-first-semantic-starters`; GitHub checks and latest-head review
-      remain.
+      remain. GitHub review found that a mixed envelope with one real change and
+      one boundary no-op still logged both as applied and returned blanket
+      provider success. The follow-up red reproduced that with a lives change
+      plus an above-pool concurrency request. Envelope results now retain
+      per-operation change status; the action saves the real edit, excludes the
+      no-op from `appliedOperations`, and returns the combined server-owned
+      summary. Focused action verification passes 3/3; the combined focused gate
+      passes 402/402 and the full gate passes 1049/1049; lint and typecheck pass.
+      Post-fix local review found no remaining issues. Follow-up commit, push,
+      and restarted GitHub review remain.
 - [ ] H4C: Add exact and relative hazard-frequency operations.
 - [ ] H4D: Add global and named-type hazard-speed operations.
 - [ ] H4E: Add global and named-type hazard-movement operations.

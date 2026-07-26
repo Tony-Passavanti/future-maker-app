@@ -132,6 +132,7 @@ export const applyGameDocumentOperations = (
   let document = normalizedSource.ok ? normalizedSource.document : source;
   const summary: string[] = [];
   let changed = false;
+  const operationChanges: boolean[] = [];
 
   for (const [index, operation] of envelope.operations.entries()) {
     const issues = validateOperation(document, operation).map((issue) => ({
@@ -162,6 +163,7 @@ export const applyGameDocumentOperations = (
 
     summary.push(summarizeOperation(operation, document));
     changed ||= changesDocument;
+    operationChanges.push(changesDocument);
     document = normalized.document;
   }
 
@@ -170,6 +172,7 @@ export const applyGameDocumentOperations = (
     document,
     summary,
     ...(changed ? {} : { changed: false as const }),
+    ...(operationChanges.every(Boolean) ? {} : { operationChanges }),
   };
 };
 

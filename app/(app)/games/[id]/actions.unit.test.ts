@@ -127,6 +127,65 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     expect(mocks.saveGameDocumentForUser).not.toHaveBeenCalled();
     expect(mocks.logV1ChattyOperations).not.toHaveBeenCalled();
   });
+
+  it("excludes a boundary no-op from a mixed envelope's applied log", async () => {
+    const document = starterDocument(2);
+    const savedDocument = structuredClone(document);
+    const arcadeSystem = savedDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop") {
+      throw new Error("Expected arcade system.");
+    }
+    arcadeSystem.lives = { ...arcadeSystem.lives, start: 4, max: 4 };
+    mocks.saveGameDocumentForUser.mockResolvedValueOnce({
+      ok: true,
+      document: savedDocument,
+      gameDocumentId: "document-1",
+      versionId: "version-2",
+      version: 2,
+    });
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: "I made both changes.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-lives", lives: 4 },
+          { type: "set-arcade-hazard-concurrency", maxConcurrent: 3 },
+        ],
+      },
+    });
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "make two changes",
+      "session-1",
+    );
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        ok: true,
+        reply:
+          "Set arcade lives to 4. Arcade hazard concurrency is already at maximum for this game.",
+        responseDisposition: "accepted",
+      }),
+    );
+    expect(mocks.saveGameDocumentForUser).toHaveBeenCalledTimes(1);
+    expect(mocks.logV1ChattyOperations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        responseText:
+          "Set arcade lives to 4. Arcade hazard concurrency is already at maximum for this game.",
+        proposedOperations: [
+          { type: "set-arcade-lives", lives: 4 },
+          { type: "set-arcade-hazard-concurrency", maxConcurrent: 3 },
+        ],
+        appliedOperations: [{ type: "set-arcade-lives", lives: 4 }],
+      }),
+    );
+  });
 });
 
 function starterDocument(
