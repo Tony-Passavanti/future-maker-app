@@ -60,7 +60,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
 - [ ] H3B: Schedule pooled hazards under one global concurrency limit.
 - [ ] H3C: Assign deterministic per-activation hazard speed variation.
-- [ ] H4A: Add five difficulty levels while preserving explicit tuning.
+- [ ] H4A: Add five difficulty levels without rewriting other game state.
 - [ ] H4B: Add exact and relative hazard-concurrency operations.
 - [ ] H4C: Add exact and relative hazard-frequency operations.
 - [ ] H4D: Add global and named-type hazard-speed operations.
@@ -144,6 +144,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review defined absent speed-override
       baselines: global starts at 1.0 and a new named override starts from the
       inherited global value when present, otherwise 1.0.
+- [x] (2026-07-25) Latest-head PR #261 review removed future tuning fields from
+      H4A; H4B-H4E now each introduce only their own representation alongside
+      its operation and runtime consumption.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -228,38 +231,41 @@ approval.
   required. Run focused runtime tests and full gates, then update working
   features.
 - H4A, five-level difficulty. Status: serial. Depends on
-  H3C. Branch: `feat/arcade-five-level-difficulty`. Owns difficulty and document
-  tuning representation in `lib/game-engine/types.ts`, `document.ts`,
+  H3C. Branch: `feat/arcade-five-level-difficulty`. Owns only difficulty
+  representation in `lib/game-engine/types.ts`, `document.ts`,
   `operations.ts`, `domainOperations.ts`, and tests, plus only the exact/relative
   difficulty domain operations needed for its behavior. Avoids
   concurrency/frequency/speed/motion operations, natural-language mappings,
-  semantic interpretation, and asset resolution. Locks the difficulty and
-  tuning document contract. No dev server is required. Run focused
+  semantic interpretation, and asset resolution. Locks the difficulty document
+  contract. No dev server is required. Run focused
   operation/document tests and full gates, then update working features.
 - H4B, concurrency operations. Status: serial. Depends on H4A. Branch:
   `feat/arcade-hazard-concurrency-operations`. Owns only exact/relative
-  concurrency operation/domain types, application, replies, scheduler
-  consumption in `lib/game-engine/runtime.ts`, and focused tests. Avoids other
+  concurrency representation and operation/domain types, application, replies,
+  scheduler consumption in `lib/game-engine/runtime.ts`, and focused tests. Avoids other
   tuning axes and natural-language mapping. No dev server is required. Run
   focused operation/document/runtime tests and full gates, then update working
   features.
 - H4C, frequency operations. Status: serial. Depends on H4B. Branch:
   `feat/arcade-hazard-frequency-operations`. Owns only exact/relative frequency
-  operation/domain types, one-decimal arithmetic, application, replies,
-  scheduler interval consumption in `lib/game-engine/runtime.ts`, and focused
+  representation and operation/domain types, one-decimal arithmetic,
+  application, replies, scheduler interval consumption in
+  `lib/game-engine/runtime.ts`, and focused
   tests. Avoids other axes and natural-language mapping. No dev server is
   required. Run focused operation/document/runtime tests and full gates, then
   update working features.
 - H4D, speed operations. Status: serial. Depends on H4C. Branch:
   `feat/arcade-hazard-speed-operations`. Owns only global and validated
-  named-type speed operation/domain types, one-decimal arithmetic, application,
-  replies, and focused tests. Avoids other axes and natural-language mapping.
+  named-type speed representation and operation/domain types, one-decimal
+  arithmetic, application, replies, and focused tests. Avoids other axes and
+  natural-language mapping.
   No dev server is required. Run focused operation/runtime tests and full gates,
   then update working features.
 - H4E, movement operations. Status: serial. Depends on H4D. Branch:
   `feat/arcade-hazard-motion-operations`. Owns only global variety and validated
-  named-type profile operation/domain types, application, replies, runtime
-  profile selection/motion consumption, and focused tests. It may update
+  named-type motion representation and profile operation/domain types,
+  application, replies, runtime profile selection/motion consumption, and
+  focused tests. It may update
   bounded Chatty schemas only for compile-time
   exhaustiveness; H7-H13 own natural-language mapping. No dev server is
   required. Run focused operation/document/runtime tests and full gates, then
@@ -880,7 +886,7 @@ speeds, stable active speed, deterministic replay, retry, and final H1 vector
 speed bounds, including a 500 px/s base at hard difficulty with maximum seeded
 variation. Do not change allocation or global concurrency behavior in H3C.
 
-### H4A: Five difficulty levels and tuning preservation
+### H4A: Five difficulty levels
 
 Expand difficulty to `very-easy`, `easy`, `normal`, `hard`, and `very-hard`.
 Use these initial baselines, subject only to H14 play-test corrections recorded
@@ -891,41 +897,34 @@ and `hard` speed/frequency pairs intentionally retain the current repository
 values so legacy documents preserve their effective behavior without hidden
 compatibility overrides.
 
-Add a separate bounded hazard-tuning object for explicit overrides. H4A records
-the complete representation so later slices can add one operation family at a
-time. It records
-an optional concurrency from 1 through 5, a frequency multiplier within the
-existing 0.5 through 2.0 safe operation range, a global speed multiplier from
-0.5 through 2.0, and a movement variety level `straight-only`, `mixed`, or
-`varied`. Per-type tuning may apply a 0.5 through 2.0 speed multiplier, select a
-non-empty subset of that type's validated profiles, and set its integer spawn
-weight from 1 through 5. Final effective vector speed will be clamped to the H1
-30 through 500 pixels-per-second safety bounds by H1's shared final-bound
-enforcement; H3C and H4D reuse it after adding variation and speed operations.
-Effective values compose the difficulty baseline with explicit tuning.
-Changing difficulty must preserve every explicit tuning field. Clearing all
-tuning and operations for individual tuning axes are out of scope in H4A.
+Do not introduce the hazard-tuning object or any future-axis field in H4A. H4B,
+H4C, H4D, and H4E add concurrency, frequency, speed, and motion representation
+only when each slice also adds its operation and runtime consumption. Difficulty
+operations update only the difficulty object and otherwise preserve the
+normalized document structurally; every later axis slice adds a regression that
+difficulty changes preserve the field introduced by that slice.
 
 Add only the closed document/domain operations that set an exact difficulty or
 move one level harder or easier. An increment at a boundary is a safe no-op
 with server-owned `already at minimum` or `already at maximum` guidance. An
 exact invalid difficulty fails validation rather than being silently clamped.
 Keep operation log payloads categorical and numeric, without raw prompt text
-beyond existing consent rules. Difficulty operations do not rewrite any global
-or named tuning choice.
+beyond existing consent rules.
 
-The first failing test is `lib/game-engine/operations.test.ts` named `preserves
-explicit hazard tuning while moving through five difficulty levels`. It fails
-because the current three presets overwrite the only speed and frequency
-fields. Add table-driven tests for all five levels, boundary increments,
-inverse easier/harder behavior, preservation of every tuning field, the normal
-default, age-policy baselines, and normalization of older three-level
-documents. Do not add concurrency, frequency, speed, movement, or spawn-weight
+The first failing test is `lib/game-engine/operations.test.ts` named `moves
+through five difficulty levels without rewriting the game document`. It fails
+because the current contract accepts only three presets. Add table-driven tests
+for all five levels, boundary increments, inverse easier/harder behavior,
+preservation of the existing non-difficulty document, the normal default,
+age-policy baselines, and normalization of older three-level documents. Do not
+add a tuning object or concurrency, frequency, speed, movement, or spawn-weight
 operations in H4A.
 
 ### H4B: Independent hazard-concurrency operations
 
-Add closed document/domain operations that set exact maximum concurrency or
+Introduce the bounded hazard-tuning object with only optional integer
+`maxConcurrent` from 1 through 5; do not predeclare any other tuning axis. Add
+closed document/domain operations that set exact maximum concurrency or
 increment it by one. Valid document values are integers from 1 through 5, but
 the operation's effective maximum for a particular game is the smaller of five
 and that document's validated static pool capacity. An increment that would
@@ -936,9 +935,10 @@ document change and returns that guidance rather than clamping or reporting a
 successful invisible edit. Minimum-bound behavior uses `already at minimum`.
 Other invalid exact values fail validation rather than being silently clamped.
 Operations do not expand the static pool, cannot activate a sixth instance,
-and must preserve difficulty, frequency, global and named speed, global and
-named motion, and spawn weights. Keep operation log payloads categorical and
-numeric, without raw prompt text beyond existing consent rules.
+and must preserve difficulty, the H3A spawn weights, and every existing
+document field. Difficulty operations from H4A must preserve `maxConcurrent`.
+Keep operation log payloads categorical and numeric, without raw prompt text
+beyond existing consent rules.
 
 When no explicit `tuning.maxConcurrent` exists, a relative operation starts
 from the effective difficulty baseline, capped by validated pool capacity, and
@@ -957,15 +957,17 @@ hazard concurrency without changing other tuning axes`. It fails because no
 concurrency operation exists. Add table-driven tests for exact values,
 increments, both global boundaries, a smaller pool-capacity boundary, exact
 requests above that effective maximum, boundary guidance, inverse steps, every
-difficulty baseline with no explicit override, and preservation of all other
-tuning fields. Do not add frequency, speed, movement, or spawn-weight operations
-in H4B. Add focused runtime tests proving explicit concurrency changes the
+difficulty baseline with no explicit override, preservation of existing fields,
+and a difficulty change preserving `maxConcurrent`. Do not add frequency,
+speed, movement, or spawn-weight operations or fields in H4B. Add focused
+runtime tests proving explicit concurrency changes the
 active-plus-warning reservation cap, respects pool capacity, and survives
 retry.
 
 ### H4C: Independent hazard-frequency operations
 
-Add closed document/domain operations that set or increment the global hazard
+Extend the H4B tuning object with only optional `frequencyMultiplier`. Add
+closed document/domain operations that set or increment the global hazard
 frequency multiplier. Exact values are within 0.5 through 2.0 and must be on a
 one-decimal grid; reject values such as 1.95 rather than storing hidden
 precision or silently quantizing them. Relative changes use a server-owned 0.1
@@ -977,6 +979,12 @@ no-op. Frequency operations preserve every other difficulty and tuning field.
 Keep operation logs numeric and categorical without raw prompt text beyond
 existing consent rules.
 
+When no explicit frequency exists, a relative operation starts from neutral
+1.0 and persists the one-step result. Difficulty operations from H4A and
+concurrency operations from H4B must preserve `frequencyMultiplier`; frequency
+operations preserve difficulty and `maxConcurrent`. Do not predeclare speed or
+movement fields.
+
 Update the H3B scheduler in this slice to compose the difficulty spawn-rate
 baseline with explicit frequency when calculating every next-spawn interval.
 An accepted change must affect subsequent scheduling without changing an
@@ -986,14 +994,18 @@ The first failing test is `lib/game-engine/operations.test.ts` named `changes
 hazard frequency without changing other tuning axes`. It fails because no
 frequency operation exists. Add table-driven tests for the one-decimal grid,
 exact values, increments, both boundaries, boundary guidance, inverse steps,
-invalid precision, and preservation of every other tuning field. Do not add
-speed, movement, or spawn-weight operations in H4C. Add focused runtime tests
+invalid precision, the absent 1.0 baseline, preservation of difficulty and
+`maxConcurrent`, and a difficulty change preserving frequency. Do not add
+speed, movement, or spawn-weight operations or fields in H4C. Add focused
+runtime tests
 proving frequency shortens or lengthens subsequent deterministic spawn
 intervals, creates no backlog burst, and survives retry.
 
 ### H4D: Independent global and named hazard-speed operations
 
-Add closed document/domain operations that set or increment either the global
+Extend the H4C tuning object with optional `globalSpeedMultiplier` and a
+per-type entry containing only optional `speedMultiplier`; do not add motion
+fields. Add closed document/domain operations that set or increment either the global
 hazard speed multiplier or one existing named type's speed multiplier. Exact
 values are within 0.5 through 2.0 and must be on a one-decimal grid. Relative
 changes use a server-owned 0.1 additive step, round to one decimal place after
@@ -1021,13 +1033,18 @@ global operation does not rewrite named overrides. Preserve every other
 difficulty and tuning field, and keep operation logs numeric and categorical
 without raw prompt text beyond existing consent rules.
 
+Difficulty, concurrency, and frequency operations from H4A-H4C must preserve
+the speed fields introduced here. Speed operations preserve difficulty,
+`maxConcurrent`, `frequencyMultiplier`, and H3A spawn weights.
+
 The first failing test is `lib/game-engine/operations.test.ts` named `changes
 one named hazard speed without changing other types or axes`. It fails because
 no named speed operation exists. Add table-driven tests for global and named
 targets, target lookup, the one-decimal grid, exact values, increments, both
 boundaries, boundary guidance, inverse steps, effective-speed composition,
 final safety clamping, deterministic replay, named-over-global precedence, and
-preservation of all unrelated fields. Include global 1.2 with named 0.8 and
+preservation of all earlier fields, including a difficulty change preserving
+global and named speed. Include global 1.2 with named 0.8 and
 prove the named type uses 0.8 rather than 0.96. Do not add movement or
 spawn-weight operations in H4D. Include relative transitions from absent global
 and named overrides, especially inherited global 1.2 to named 1.1 and its
@@ -1035,7 +1052,10 @@ inverse.
 
 ### H4E: Independent global and named hazard-movement operations
 
-Add closed document/domain operations that set global movement variety to
+Extend the H4D tuning object with optional `movementVariety` and optional
+`motionProfiles` inside an existing per-type entry. Adding named motion must
+merge with, not overwrite, that entry's speed multiplier. Add closed
+document/domain operations that set global movement variety to
 `straight-only`, `mixed`, or `varied`, or set one existing named type's motion
 to a validated non-empty subset of its configured profiles. `straight-only`
 selects only `straight`. `mixed` deterministically selects at most two
@@ -1048,6 +1068,10 @@ do not alter the global choice or other types. Preserve difficulty and every
 non-motion tuning field. Keep operation logs categorical without raw prompt
 text beyond existing consent rules.
 
+Difficulty, concurrency, frequency, and speed operations from H4A-H4D must
+preserve the motion fields introduced here. Movement operations preserve every
+earlier field, including global and same-entry named speed.
+
 Update H1 motion runtime in this slice to derive each activation's eligible
 profile set from named override precedence and then global variety. Profile
 selection remains seeded and deterministic. An accepted change affects future
@@ -1059,7 +1083,9 @@ one named hazard motion profile without changing global variety or other
 types`. It fails because no named motion operation exists. Add table-driven
 tests for all three global choices, deterministic mixed selection, named
 precedence, target lookup, subset validation, and preservation of unrelated
-fields. Natural-language Chatty mappings are out of scope until H11, and
+fields, including difficulty changes preserving motion and named motion
+preserving a same-type speed override. Natural-language Chatty mappings are out
+of scope until H11, and
 spawn-weight operations remain out of scope until H12. Add focused runtime
 tests proving each global variety changes eligible future profiles, named
 precedence affects only that type, active paths remain stable, and replay is
@@ -1950,3 +1976,8 @@ Revision note (2026-07-25): Latest-head PR #261 review defined relative speed
 baselines for H4D and H10. An absent global override starts at neutral 1.0; an
 absent named override starts from the inherited global value or neutral 1.0 and
 then materializes its one-step named value.
+
+Revision note (2026-07-25): Latest-head PR #261 review removed unobservable
+future-axis fields from H4A. H4A adds only five-level difficulty; H4B, H4C, H4D,
+and H4E introduce concurrency, frequency, speed, and movement fields only when
+the same slice adds their operation and runtime proof.
