@@ -483,6 +483,61 @@ describe("V1 domain operation helpers", () => {
         }),
       ]),
     );
+    expect(
+      applied.document.systems.find((system) => system.id === "arcade-loop")
+        ?.hazards?.types,
+    ).toEqual([
+      expect.objectContaining({
+        id: "falling-rock-type",
+        label: "Storm Clouds",
+      }),
+    ]);
+  });
+
+  it("keeps every member of a pooled hazard type aligned after one entity rename", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "renameEntity",
+          entityId: "falling-rock-pool-2",
+          name: "Storm Clouds",
+        },
+      ],
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const arcadeSystem = applied.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const pooledEntityIds = new Set(
+      arcadeSystem?.id === "arcade-loop"
+        ? arcadeSystem.hazards?.pool.map((member) => member.entityId)
+        : [],
+    );
+    expect(
+      applied.document.scenes[0].entities
+        .filter((entity) => pooledEntityIds.has(entity.id))
+        .map((entity) => entity.name),
+    ).toEqual(Array.from({ length: 5 }, () => "Storm Clouds"));
+    expect(
+      arcadeSystem?.id === "arcade-loop"
+        ? arcadeSystem.hazards?.types[0]?.label
+        : undefined,
+    ).toBe("Storm Clouds");
   });
 
   it("rejects gameplay-only arcade object labels", () => {

@@ -197,7 +197,19 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       the unchanged full suite passed. Starter 68/68, runtime 78/78, domain
       operations 77/77, full Vitest 1021/1021, lint, and typecheck pass. Final
       local re-review confirmed both P1s resolved and returned no remaining
-      findings; commit, PR, and GitHub review remain.
+      findings. Commit `1cf9094` opened PR #265 against
+      `feat/ai-first-semantic-starters`. GitHub review found that the existing
+      bounded avoid-label edit renamed every pooled entity but left the
+      associated hazard-type label stale. The focused domain-operation red
+      reproduced `Rocks` after an edit to `Storm Clouds`; operation application
+      now synchronizes the matching pooled type label. Local follow-up review
+      found that a direct rename of one member would then leave same-type member
+      names inconsistent. A second focused red reproduced the mixed names; any
+      pooled-member rename now keeps every member of that type and its shared
+      type label aligned. Both focused tests pass. The repeated full gate passes
+      Vitest 1022/1022, lint, and typecheck. Final local re-review confirms the
+      standalone-member regression and non-pooled behavior are covered with no
+      remaining findings; latest-head GitHub review remains.
 - [ ] H3B: Schedule pooled hazards under one global concurrency limit.
 - [ ] H3C: Assign deterministic per-activation hazard speed variation.
 - [ ] H4A: Add five difficulty levels without rewriting other game state.
