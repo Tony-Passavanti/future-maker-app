@@ -2219,6 +2219,54 @@ describe("V1 game runtime state", () => {
     ).toHaveLength(1);
   });
 
+  it("separates warning reservations after edge rendering clamps their centers", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "clamped-warning-one-seed");
+    configureAvoidSpawner(source, "rock-two", "clamped-warning-two-seed");
+    for (const [entityId, lane] of [
+      ["rock-one", 160],
+      ["rock-two", 220],
+    ] as const) {
+      const entity = source.scenes[0].entities.find(
+        (candidate) => candidate.id === entityId,
+      )! as unknown as GameEntity;
+      Object.assign(entity.components.spawner!, {
+        allowedEntries: ["top"],
+        motionProfiles: ["straight"],
+        lanes: [lane],
+        maxActive: 2,
+      });
+      entity.components.collider = {
+        shape: "rectangle",
+        size: { width: 28, height: 28 },
+        offset: { x: -200, y: 0 },
+        isTrigger: true,
+      };
+    }
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(
+      Object.values(runtime.arcade?.spawners ?? {}).filter(
+        (spawner) => spawner.warning,
+      ),
+    ).toHaveLength(1);
+  });
+
   it("cancels activation when another hazard crowds the warned entry", () => {
     const source = createCatchAvoidArcadeDocument();
     configureAvoidSpawner(source, "rock-one", "activation-gap-seed");

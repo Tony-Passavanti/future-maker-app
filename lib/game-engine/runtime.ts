@@ -1143,6 +1143,29 @@ const warningPositionForSpawnPlan = (
       : { x: bounds.left, y: (bounds.top + bounds.bottom) / 2 };
 };
 
+const warningRenderedCenter = (
+  position: Vector2,
+  size: Size2,
+  worldSize: Size2,
+): Vector2 => {
+  return {
+    x:
+      clamp(
+        position.x - size.width / 2,
+        0,
+        Math.max(0, worldSize.width - size.width),
+      ) +
+      size.width / 2,
+    y:
+      clamp(
+        position.y - size.height / 2,
+        0,
+        Math.max(0, worldSize.height - size.height),
+      ) +
+      size.height / 2,
+  };
+};
+
 const motionFromWarning = (
   warning: RuntimeArcadeSpawnWarning,
 ): RuntimeArcadeHazardMotion => ({
@@ -1247,10 +1270,10 @@ const hasSeparatedWarningReservation = (
   if (!reservedEntity || !reservedRuntimeEntity) {
     return false;
   }
-  const center = warningPositionForSpawnPlan(
-    plan,
-    reservedEntity,
-    reservedRuntimeEntity,
+  const center = warningRenderedCenter(
+    warningPositionForSpawnPlan(plan, reservedEntity, reservedRuntimeEntity),
+    reservedRuntimeEntity.size,
+    scene.world.size,
   );
   const reservedBounds = getEntityBounds(
     { ...reservedRuntimeEntity, position: plan.startPosition },
@@ -1279,10 +1302,16 @@ const hasSeparatedWarningReservation = (
     if (!otherBounds) {
       return true;
     }
-    const otherCenter = state.warning?.position ?? {
-      x: (otherBounds.left + otherBounds.right) / 2,
-      y: (otherBounds.top + otherBounds.bottom) / 2,
-    };
+    const otherCenter = state.warning
+      ? warningRenderedCenter(
+          state.warning.position,
+          state.warning.size,
+          scene.world.size,
+        )
+      : {
+          x: (otherBounds.left + otherBounds.right) / 2,
+          y: (otherBounds.top + otherBounds.bottom) / 2,
+        };
     const requiredGap =
       Math.max(
         reservedBounds.right - reservedBounds.left,

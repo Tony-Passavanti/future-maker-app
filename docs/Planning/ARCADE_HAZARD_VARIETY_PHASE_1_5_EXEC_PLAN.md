@@ -58,11 +58,16 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       into `feat/ai-first-semantic-starters` as `a7e77a4`.
 - [ ] H1: Bounded motion, document validation, fair edge warnings, focused
       unit coverage, and the isolated-port Playwright journey are green on
-      `feat/arcade-hazard-motion`. Full Vitest (969 tests), lint, typecheck, and
+      `feat/arcade-hazard-motion`. Full Vitest (970 tests), lint, typecheck, and
       the final top/left/right Playwright rerun pass. Three local review rounds
       resolved six initial findings; three follow-up local review rounds resolved
-      three additional geometry findings and ended with no findings. PR #263
-      follow-up commit, latest-head GitHub review, and squash-merge remain.
+      three additional geometry findings and ended with no findings. PR #263's
+      latest-head GitHub review found that renderer-clamped warning centers
+      could diverge from reservation centers; the focused red now passes with
+      shared clamped-center comparison. The follow-up full Vitest (970 tests),
+      lint, typecheck, and port-3013 Playwright journey pass. Local review,
+      including the clamp follow-up round, ended with no findings. The
+      follow-up push, latest-head GitHub review, and squash-merge remain.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
@@ -497,6 +502,12 @@ while synchronized warnings are active` proves two avoid spawners currently
   half-height displacement inflated the diagonal distance. H1 now uses each
   warning's predicted edge point for center distance and collider bounds only
   for required dimensions.
+- Observation: A warning's stored edge prediction can lie outside the scene
+  even though its visible marker is clamped inside by the renderer.
+  Evidence: PR #263 latest-head review supplied an offset-collider case where
+  two raw centers passed the gap while their rendered markers overlapped at the
+  edge. H1 now applies the renderer-equivalent clamp before comparing warning
+  reservations, with a focused two-spawner regression.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy
