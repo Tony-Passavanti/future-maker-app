@@ -168,6 +168,28 @@ describe("fakePixiChattyModelClient", () => {
   });
 
   it("maps global and named hazard speed requests without changing player speed", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the player faster so it can avoid hazards.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I made the character move faster.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "make-player-move-faster" }],
+      },
+    });
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
       prompt: "catch falling stars and avoid rocks",

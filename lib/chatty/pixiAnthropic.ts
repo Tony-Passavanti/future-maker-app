@@ -929,7 +929,10 @@ const arcadeHazardSpeedFromPrompt = (
     (system) => system.id === "arcade-loop" && system.enabled,
   );
   if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
-    return null;
+    const targetsHazardSpeed =
+      /\bhazards?\s+(?:move\s+)?(?:speed|faster|slower)\b/.test(prompt) ||
+      /\b(?:speed|pace)\s+of\s+(?:the\s+)?hazards?\b/.test(prompt);
+    return targetsHazardSpeed ? "invalid" : null;
   }
 
   const normalizedPrompt = ` ${normalizePromptLabel(prompt)} `;
