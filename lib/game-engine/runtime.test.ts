@@ -2317,6 +2317,60 @@ describe("V1 game runtime state", () => {
     },
   );
 
+  it.each([
+    [1, 1],
+    [5, 3],
+  ] as const)(
+    "uses explicit hazard concurrency %s within pool capacity",
+    (maxConcurrent, expectedCap) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureSeparatedHazardPool(source);
+      const arcadeSystem = source.systems.find(
+        (system) => system.id === "arcade-loop",
+      ) as unknown as
+        | Extract<GameDocument["systems"][number], { id: "arcade-loop" }>
+        | undefined;
+      if (!arcadeSystem?.hazards) {
+        throw new Error("Expected pooled arcade hazards.");
+      }
+      arcadeSystem.difficulty = {
+        preset: "very-hard",
+        speedMultiplier: 1.5,
+        spawnRateMultiplier: 1.5,
+      };
+      arcadeSystem.hazards.tuning = { maxConcurrent };
+      const normalized = normalizeGameDocument(source);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+
+      let runtime = createRuntimeState(normalized.document);
+      for (let index = 0; index < 10; index += 1) {
+        runtime = stepRuntime(normalized.document, runtime, {
+          input: { moveX: 0, moveY: 0, interact: false },
+          deltaMs: 100,
+        });
+      }
+      expect(countReservedTestHazards(runtime)).toBe(expectedCap);
+
+      runtime.status = "game-over";
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false, retry: true },
+        deltaMs: 16,
+      });
+      for (let index = 0; index < 10; index += 1) {
+        runtime = stepRuntime(normalized.document, runtime, {
+          input: { moveX: 0, moveY: 0, interact: false },
+          deltaMs: 100,
+        });
+      }
+      expect(countReservedTestHazards(runtime)).toBe(expectedCap);
+    },
+  );
+
   it("staggers initial pooled warnings instead of reserving them together", () => {
     const source = createCatchAvoidArcadeDocument();
     configureSeparatedHazardPool(source);

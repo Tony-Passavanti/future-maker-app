@@ -184,6 +184,14 @@ export const summarizeGameDocumentOperation = (
       return {
         direction: operation.direction,
       };
+    case "set-arcade-hazard-concurrency":
+      return {
+        max_concurrent: operation.maxConcurrent,
+      };
+    case "change-arcade-hazard-concurrency":
+      return {
+        direction: operation.direction,
+      };
     case "set-arcade-spawn-rate":
       return {
         spawn_rate_multiplier: operation.spawnRateMultiplier,

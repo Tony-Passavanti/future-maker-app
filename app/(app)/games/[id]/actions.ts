@@ -89,6 +89,12 @@ export type SendPixiChattyMessageResult =
       responseDisposition: "unsupported";
     }
   | {
+      ok: true;
+      reply: string;
+      document: GameDocument;
+      responseDisposition: "unchanged";
+    }
+  | {
       ok: false;
       error: string;
       validationFeedback?: PixiChattyValidationFeedback;
@@ -419,6 +425,15 @@ export async function sendPixiChattyMessage(
       ok: false,
       error: validationFeedback.title,
       validationFeedback,
+    };
+  }
+
+  if (applied.changed === false) {
+    return {
+      ok: true,
+      reply: applied.summary?.join(" ") || modelResult.reply,
+      document: applied.document,
+      responseDisposition: "unchanged",
     };
   }
 

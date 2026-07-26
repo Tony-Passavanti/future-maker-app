@@ -114,6 +114,14 @@ export type DomainOperation =
       direction: "harder" | "easier";
     }
   | {
+      type: "set-arcade-hazard-concurrency";
+      maxConcurrent: number;
+    }
+  | {
+      type: "change-arcade-hazard-concurrency";
+      direction: "increase" | "decrease";
+    }
+  | {
       type: "set-arcade-spawn-rate";
       spawnRateMultiplier: number;
     }
@@ -373,6 +381,43 @@ const parseDomainOperation = (
         return invalidOperation(
           `${path}.direction`,
           "Domain operation difficulty direction must be harder or easier.",
+        );
+      }
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          direction: operation.direction,
+        },
+      };
+    }
+    case "set-arcade-hazard-concurrency": {
+      const validation = validateIntegerInRange(
+        operation.maxConcurrent,
+        `${path}.maxConcurrent`,
+        "maxConcurrent",
+        1,
+        5,
+      );
+      if (!validation.ok) {
+        return validation;
+      }
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          maxConcurrent: operation.maxConcurrent as number,
+        },
+      };
+    }
+    case "change-arcade-hazard-concurrency": {
+      if (
+        operation.direction !== "increase" &&
+        operation.direction !== "decrease"
+      ) {
+        return invalidOperation(
+          `${path}.direction`,
+          "Domain operation hazard concurrency direction must be increase or decrease.",
         );
       }
       return {
@@ -1079,6 +1124,16 @@ const convertDomainOperation = (
       return convertArcadeDifficulty(document, operation.preset);
     case "change-arcade-difficulty":
       return convertArcadeDifficultyChange(document, operation.direction);
+    case "set-arcade-hazard-concurrency":
+      return convertArcadeHazardConcurrency(
+        document,
+        operation.maxConcurrent,
+      );
+    case "change-arcade-hazard-concurrency":
+      return convertArcadeHazardConcurrencyChange(
+        document,
+        operation.direction,
+      );
     case "set-arcade-spawn-rate":
       return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
     case "add-arcade-checkpoint":
@@ -1835,6 +1890,44 @@ const convertArcadeDifficultyChange = (
     operations: [{ type: "change-arcade-difficulty", direction }],
   };
 };
+
+const convertArcadeHazardConcurrency = (
+  document: GameDocument,
+  maxConcurrent: number,
+): DomainOperationResult => {
+  if (!hasConfiguredArcadeHazards(document)) {
+    return invalidOperation(
+      "arcade-loop.hazards",
+      "Domain operation requires a configured arcade hazard pool.",
+    );
+  }
+  return {
+    ok: true,
+    operations: [{ type: "set-arcade-hazard-concurrency", maxConcurrent }],
+  };
+};
+
+const convertArcadeHazardConcurrencyChange = (
+  document: GameDocument,
+  direction: "increase" | "decrease",
+): DomainOperationResult => {
+  if (!hasConfiguredArcadeHazards(document)) {
+    return invalidOperation(
+      "arcade-loop.hazards",
+      "Domain operation requires a configured arcade hazard pool.",
+    );
+  }
+  return {
+    ok: true,
+    operations: [{ type: "change-arcade-hazard-concurrency", direction }],
+  };
+};
+
+const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
+  document.systems.some(
+    (system) =>
+      system.id === "arcade-loop" && system.enabled && system.hazards,
+  );
 
 const convertArcadeSpawnRate = (
   document: GameDocument,

@@ -559,9 +559,10 @@ const updateArcadeSpawners = (
       spawner.objectRole === "avoid" && arcadeSystem.hazards
         ? Math.min(
             arcadeSystem.hazards.poolCapacity,
-            ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY[
-              arcadeSystem.difficulty?.preset ?? "normal"
-            ],
+            arcadeSystem.hazards.tuning?.maxConcurrent ??
+              ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY[
+                arcadeSystem.difficulty?.preset ?? "normal"
+              ],
           )
         : spawner.maxActive;
     const isPooledAvoidSpawner =
@@ -739,9 +740,10 @@ const schedulePooledHazardWarning = (
 
   const maxConcurrent = Math.min(
     hazards.poolCapacity,
-    ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY[
-      arcadeSystem.difficulty?.preset ?? "normal"
-    ],
+    hazards.tuning?.maxConcurrent ??
+      ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY[
+        arcadeSystem.difficulty?.preset ?? "normal"
+      ],
   );
   if (countReservedSpawnedObjects(scene, runtime, "avoid") >= maxConcurrent) {
     for (const candidate of due) {

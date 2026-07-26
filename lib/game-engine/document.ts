@@ -2230,6 +2230,45 @@ const normalizeArcadeHazardConfiguration = (
     ),
     types,
     pool,
+    ...(input.tuning === undefined
+      ? {}
+      : {
+          tuning: normalizeArcadeHazardTuning(
+            input.tuning,
+            `${path}.tuning`,
+            issues,
+          ),
+        }),
+  };
+};
+
+const normalizeArcadeHazardTuning = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): NonNullable<ArcadeHazardConfiguration["tuning"]> => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade hazard tuning must be an object.",
+    );
+    return {};
+  }
+
+  return {
+    ...(input.maxConcurrent === undefined
+      ? {}
+      : {
+          maxConcurrent: readIntegerInRange(
+            input.maxConcurrent,
+            `${path}.maxConcurrent`,
+            1,
+            5,
+            issues,
+          ),
+        }),
   };
 };
 
