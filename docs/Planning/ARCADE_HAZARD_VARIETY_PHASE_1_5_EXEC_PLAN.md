@@ -58,7 +58,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       into `feat/ai-first-semantic-starters` as `a7e77a4`.
 - [ ] H1: Bounded motion, document validation, fair edge warnings, focused
       unit coverage, and the isolated-port Playwright journey are green on
-      `feat/arcade-hazard-motion`. Full Vitest (975 tests), lint, typecheck, and
+      `feat/arcade-hazard-motion`. Full Vitest (976 tests), lint, typecheck, and
       the final top/left/right Playwright rerun pass. Three local review rounds
       resolved six initial findings; three follow-up local review rounds resolved
       three additional geometry findings and ended with no findings. PR #263's
@@ -82,7 +82,12 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       now passes with padded entry-bound comparison, along with full Vitest
       (975 tests), lint, typecheck, and the port-3013 Playwright journey. Local
       review returned no findings. The next follow-up push, latest-head GitHub
-      review, and squash-merge remain.
+      review, and squash-merge remain. Its review found the maximum runtime step
+      consumed part of the promised first-visible-frame reaction margin; the
+      focused 800 ms activation-path red now passes by reserving that step, as
+      do full Vitest (976 tests), lint, typecheck, and the port-3013 Playwright
+      journey. Local review returned no findings. The next follow-up push,
+      latest-head GitHub review, and squash-merge remain.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
@@ -553,6 +558,11 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: PR #263 review supplied two 100-by-100 bounds whose centers pass the
   former radius check while the rectangles overlap on both axes. H1 now
   compares the actual warning/entry AABBs with 16 pixels of required padding.
+- Observation: Fairness measured from the fully outside activation position
+  loses up to one capped runtime step before the first moved frame is rendered.
+  Evidence: PR #263 review traced the shared 100 ms step cap and supplied the
+  near-threshold case. H1 now reserves that maximum step in addition to the
+  750 ms reaction margin, with a focused 800 ms path regression.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy

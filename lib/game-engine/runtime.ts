@@ -22,6 +22,7 @@ export const ARCADE_HAZARD_REACTION_MARGIN_MS = 750;
 export const ARCADE_HAZARD_MIN_SPEED = 30;
 export const ARCADE_HAZARD_MAX_SPEED = 500;
 const ARCADE_WARNING_RESERVATION_GAP = 16;
+const RUNTIME_MAX_STEP_MS = 100;
 
 export const createRuntimeState = (
   document: GameDocument,
@@ -203,7 +204,7 @@ export const stepRuntime = (
     return nextRuntime;
   }
 
-  const deltaMs = Math.max(0, Math.min(options.deltaMs, 100));
+  const deltaMs = Math.max(0, Math.min(options.deltaMs, RUNTIME_MAX_STEP_MS));
 
   if (runtime.status === "game-over") {
     if (options.input.retry === true) {
@@ -1222,7 +1223,10 @@ const hasFairProjectedReactionTime = (
     playerBounds,
     plan.velocity,
   );
-  return firstOverlapSeconds * 1_000 >= ARCADE_HAZARD_REACTION_MARGIN_MS;
+  return (
+    firstOverlapSeconds * 1_000 >=
+    ARCADE_HAZARD_REACTION_MARGIN_MS + RUNTIME_MAX_STEP_MS
+  );
 };
 
 const firstSweptBoundsOverlapSeconds = (

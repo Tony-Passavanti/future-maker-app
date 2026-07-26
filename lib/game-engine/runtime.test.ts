@@ -1701,6 +1701,39 @@ describe("V1 game runtime state", () => {
     expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
   });
 
+  it("reserves the reaction margin after the first rendered movement step", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "rendered-margin-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 160, y: 96 };
+    runtime.player.position = { x: 160, y: 96 };
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+  });
+
   it("uses collider geometry for offscreen entry and activation fairness", () => {
     const source = createCatchAvoidArcadeDocument();
     configureAvoidSpawner(source, "rock-one", "collider-fairness-seed");
