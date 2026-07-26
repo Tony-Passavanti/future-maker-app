@@ -55,8 +55,8 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       exact boundary responses. No implementation has started.
 - [ ] H0: Parameterize the Playwright development-server port. Implementation,
       focused red/green, local full gates, and required local review completed
-      on `chore/playwright-configurable-port`; commit, PR, GitHub review, and
-      squash-merge remain.
+      and committed as `6230b45` on `chore/playwright-configurable-port`; PR,
+      GitHub review, and squash-merge remain.
 - [ ] H1: Add bounded hazard motion profiles and off-screen entry warnings.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
