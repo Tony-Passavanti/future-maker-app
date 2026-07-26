@@ -59,9 +59,7 @@ export const calculateArcadeHazardSpeedBounds = (
     effectiveWeaveAmplitude,
     maximumLinearSpeed: Math.max(
       ARCADE_HAZARD_MIN_SPEED,
-      Math.sqrt(
-        ARCADE_HAZARD_MAX_SPEED ** 2 - peakOscillationSpeed ** 2,
-      ),
+      Math.sqrt(ARCADE_HAZARD_MAX_SPEED ** 2 - peakOscillationSpeed ** 2),
     ),
   };
 };
@@ -846,8 +844,26 @@ const schedulePooledHazardWarning = (
     return;
   }
 
-  const scheduleSequence = runtime.arcade.hazardScheduleSequence ?? 0;
-  const selected = chooseWeightedPooledHazard(hazards, due, scheduleSequence);
+  let scheduleSequence = runtime.arcade.hazardScheduleSequence ?? 0;
+  const compatibleDue = due.filter((candidate) => {
+    const profiles = tunedMotionProfilesForPooledMember(hazards, candidate);
+    if (profiles === undefined || profiles.length > 0) {
+      return true;
+    }
+    consumePooledHazardOpportunity(runtime, candidate);
+    scheduleSequence += 1;
+    return false;
+  });
+  runtime.arcade.hazardScheduleSequence = scheduleSequence;
+  if (compatibleDue.length === 0) {
+    return;
+  }
+
+  const selected = chooseWeightedPooledHazard(
+    hazards,
+    compatibleDue,
+    scheduleSequence,
+  );
   const state = runtime.arcade.spawners[selected.entity.id];
   consumePooledHazardOpportunity(runtime, selected, false);
   runtime.arcade.hazardScheduleSequence = scheduleSequence + 1;
@@ -879,6 +895,7 @@ const schedulePooledHazardWarning = (
     scene,
     runtime,
     variedBaseSpeed,
+    tunedMotionProfilesForPooledMember(hazards, selected),
   );
   if (!spawnPlan) {
     state.sequence += 1;
@@ -899,6 +916,39 @@ const schedulePooledHazardWarning = (
     elapsedMs: 0,
     durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
   };
+};
+
+const tunedMotionProfilesForPooledMember = (
+  hazards: NonNullable<ArcadeLoopSystem["hazards"]>,
+  candidate: DuePooledHazard,
+): HazardMotionProfile[] | undefined => {
+  const hazardType = hazards.types.find(
+    (type) => type.id === candidate.hazardTypeId,
+  );
+  if (
+    !hazardType ||
+    (hazards.tuning?.movementVariety === undefined &&
+      hazards.tuning?.types?.[hazardType.id]?.motionProfiles === undefined)
+  ) {
+    return undefined;
+  }
+  const spawner = candidate.entity.components.spawner;
+  if (!spawner) {
+    return [];
+  }
+  const memberProfiles = spawner.motionProfiles ?? ["straight"];
+  const memberEntries = spawner.allowedEntries ?? ["top"];
+  return effectiveArcadeHazardMotionProfiles(
+    hazardType.motionProfiles,
+    hazards.tuning?.movementVariety,
+    hazards.tuning?.types?.[hazardType.id]?.motionProfiles,
+  ).filter(
+    (profile) =>
+      memberProfiles.includes(profile) &&
+      memberEntries.some((edge) =>
+        supportedProfilesForEdge(edge).includes(profile),
+      ),
+  );
 };
 
 const consumePooledHazardOpportunity = (
@@ -1406,6 +1456,7 @@ const chooseHazardSpawnPlan = (
   scene: GameScene,
   runtime: GameRuntimeState,
   baseSpeed?: number,
+  eligibleMotionProfiles?: HazardMotionProfile[],
 ): HazardSpawnPlan | null => {
   const spawner = entity.components.spawner;
   const fallingMotion = entity.components.fallingMotion;
@@ -1415,7 +1466,8 @@ const chooseHazardSpawnPlan = (
   }
 
   const entries = spawner.allowedEntries ?? ["top"];
-  const profiles = spawner.motionProfiles ?? ["straight"];
+  const profiles = eligibleMotionProfiles ??
+    spawner.motionProfiles ?? ["straight"];
   const combinations = entries.flatMap((entryEdge) =>
     profiles
       .filter((profile) =>
@@ -1467,6 +1519,24 @@ const chooseHazardSpawnPlan = (
   }
 
   return null;
+};
+
+export const effectiveArcadeHazardMotionProfiles = (
+  configuredProfiles: HazardMotionProfile[],
+  movementVariety?: "straight-only" | "mixed" | "varied",
+  typeOverride?: HazardMotionProfile[],
+): HazardMotionProfile[] => {
+  if (typeOverride) {
+    return [...typeOverride];
+  }
+  if (movementVariety === "straight-only") {
+    return ["straight"];
+  }
+  if (movementVariety === "mixed") {
+    const second = configuredProfiles.find((profile) => profile !== "straight");
+    return second ? ["straight", second] : ["straight"];
+  }
+  return [...configuredProfiles];
 };
 
 const createHazardSpawnPlan = (
@@ -1528,11 +1598,7 @@ const createHazardSpawnPlan = (
         )
       : inward;
   const { effectiveWeaveAmplitude, maximumLinearSpeed } =
-    calculateArcadeHazardSpeedBounds(
-      profile,
-      weaveAmplitude,
-      weaveFrequency,
-    );
+    calculateArcadeHazardSpeedBounds(profile, weaveAmplitude, weaveFrequency);
   const velocity = enforceArcadeHazardVelocity(
     {
       x: direction.x * requestedSpeed,

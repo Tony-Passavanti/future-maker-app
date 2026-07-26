@@ -8,6 +8,7 @@ import {
   ARCADE_SPAWN_WARNING_DURATION_MS,
   calculateArcadeHazardVariationFactor,
   createRuntimeState,
+  effectiveArcadeHazardMotionProfiles,
   enforceArcadeHazardVelocity,
   stepRuntime,
 } from "./runtime";
@@ -2904,6 +2905,144 @@ describe("V1 game runtime state", () => {
     expect(replayed.arcade?.spawners?.["rock-two"].warning?.velocity).toEqual(
       globalVelocity,
     );
+  });
+
+  it("applies named hazard motion before global variety only to future activations", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as Extract<GameDocument["systems"][number], { id: "arcade-loop" }>;
+    const hazardType = arcadeSystem.hazards!.types[0];
+    hazardType.allowedEntries = ["top"];
+    hazardType.motionProfiles = ["straight", "weave"];
+    for (const member of arcadeSystem.hazards!.pool) {
+      const spawner = (
+        source.scenes[0].entities.find(
+          (entity) => entity.id === member.entityId,
+        )!.components as unknown as GameEntity["components"]
+      ).spawner!;
+      spawner.allowedEntries = ["top"];
+      spawner.motionProfiles = ["straight", "weave"];
+    }
+    arcadeSystem.hazards!.tuning = {
+      maxConcurrent: 1,
+      movementVariety: "straight-only",
+      types: { [hazardType.id]: { motionProfiles: ["weave"] } },
+    };
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.arcade!.spawners!["rock-one"].elapsedMs = 250;
+    const named = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(named.arcade?.spawners?.["rock-one"].warning?.profile).toBe("weave");
+
+    const globallyTuned = structuredClone(normalized.document);
+    const changedArcade = globallyTuned.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (changedArcade?.id !== "arcade-loop" || !changedArcade.hazards) {
+      throw new Error("Expected pooled hazards.");
+    }
+    changedArcade.hazards.tuning!.types = undefined;
+    const unchangedWarning = stepRuntime(globallyTuned, named, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(
+      unchangedWarning.arcade?.spawners?.["rock-one"].warning?.profile,
+    ).toBe("weave");
+
+    unchangedWarning.arcade!.spawners!["rock-one"].warning = undefined;
+    unchangedWarning.arcade!.spawners!["rock-one"].elapsedMs = 250;
+    const future = stepRuntime(globallyTuned, unchangedWarning, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(future.arcade?.spawners?.["rock-one"].warning?.profile).toBe(
+      "straight",
+    );
+  });
+
+  it("does not reserve a pooled member that cannot execute its tuned motion subset", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as Extract<GameDocument["systems"][number], { id: "arcade-loop" }>;
+    const hazardType = arcadeSystem.hazards!.types[0];
+    hazardType.allowedEntries = ["top"];
+    hazardType.motionProfiles = ["straight", "weave"];
+    arcadeSystem.hazards!.tuning = {
+      maxConcurrent: 1,
+      types: { [hazardType.id]: { motionProfiles: ["weave"] } },
+    };
+    for (const [entityId, motionProfiles] of [
+      ["rock-one", ["straight"]],
+      ["rock-two", ["straight", "weave"]],
+      ["rock-three", ["straight", "weave"]],
+    ] as const) {
+      const spawner = (
+        source.scenes[0].entities.find((entity) => entity.id === entityId)!
+          .components as unknown as GameEntity["components"]
+      ).spawner!;
+      spawner.allowedEntries = ["top"];
+      spawner.motionProfiles = [...motionProfiles];
+    }
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.arcade!.spawners!["rock-one"].elapsedMs = 250;
+    const stepped = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(stepped.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+    expect(stepped.arcade?.spawners?.["rock-one"].elapsedMs).toBeLessThan(250);
+    stepped.arcade!.spawners!["rock-one"].elapsedMs = 250;
+    stepped.arcade!.spawners!["rock-two"].elapsedMs = 250;
+    const compatible = stepRuntime(normalized.document, stepped, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(compatible.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+    expect(compatible.arcade?.spawners?.["rock-two"].warning?.profile).toBe(
+      "weave",
+    );
+  });
+
+  it("derives deterministic global hazard motion sets with named precedence", () => {
+    const configured = ["straight", "diagonal", "weave"] as const;
+    expect(
+      effectiveArcadeHazardMotionProfiles([...configured], "straight-only"),
+    ).toEqual(["straight"]);
+    expect(
+      effectiveArcadeHazardMotionProfiles([...configured], "mixed"),
+    ).toEqual(["straight", "diagonal"]);
+    expect(
+      effectiveArcadeHazardMotionProfiles([...configured], "varied"),
+    ).toEqual([...configured]);
+    expect(
+      effectiveArcadeHazardMotionProfiles([...configured], "straight-only", [
+        "weave",
+      ]),
+    ).toEqual(["weave"]);
   });
 
   it("samples symmetric half-open hazard speed variation endpoints", () => {

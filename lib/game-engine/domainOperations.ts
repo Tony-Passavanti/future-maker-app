@@ -20,11 +20,13 @@ import { selectSharedAssetSet } from "./sharedAssetSelection";
 import { parseSupportTextLines } from "./supportText";
 import type {
   ArcadeDifficultyPreset,
+  ArcadeHazardMovementVariety,
   GameDocument,
   GameEntity,
   GameDocumentIssue,
   GameDocumentOperation,
   GameScene,
+  HazardMotionProfile,
   Size2,
   Vector2,
 } from "./types";
@@ -148,6 +150,15 @@ export type DomainOperation =
       type: "change-arcade-hazard-type-speed";
       hazardTypeId: string;
       direction: "increase" | "decrease";
+    }
+  | {
+      type: "set-arcade-hazard-movement-variety";
+      movementVariety: ArcadeHazardMovementVariety;
+    }
+  | {
+      type: "set-arcade-hazard-type-motion";
+      hazardTypeId: string;
+      motionProfiles: HazardMotionProfile[];
     }
   | {
       type: "set-arcade-spawn-rate";
@@ -568,6 +579,78 @@ const parseDomainOperation = (
             : {}),
           direction: operation.direction,
         } as DomainOperation,
+      };
+    }
+    case "set-arcade-hazard-movement-variety": {
+      if (
+        operation.movementVariety !== "straight-only" &&
+        operation.movementVariety !== "mixed" &&
+        operation.movementVariety !== "varied"
+      ) {
+        return invalidOperation(
+          `${path}.movementVariety`,
+          "Domain operation movementVariety must be straight-only, mixed, or varied.",
+        );
+      }
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          movementVariety: operation.movementVariety,
+        },
+      };
+    }
+    case "set-arcade-hazard-type-motion": {
+      if (
+        typeof operation.hazardTypeId !== "string" ||
+        operation.hazardTypeId.length === 0
+      ) {
+        return invalidOperation(
+          `${path}.hazardTypeId`,
+          "Domain operation hazardTypeId must be a non-empty string.",
+        );
+      }
+      if (
+        !Array.isArray(operation.motionProfiles) ||
+        operation.motionProfiles.length === 0
+      ) {
+        return invalidOperation(
+          `${path}.motionProfiles`,
+          "Domain operation motionProfiles must be a non-empty array.",
+        );
+      }
+      const validProfiles = [
+        "straight",
+        "diagonal",
+        "weave",
+        "horizontal-sweep",
+      ];
+      if (
+        operation.motionProfiles.some(
+          (profile) => !validProfiles.includes(profile as string),
+        )
+      ) {
+        return invalidOperation(
+          `${path}.motionProfiles`,
+          "Domain operation motionProfiles must contain configured motion profiles.",
+        );
+      }
+      if (
+        new Set(operation.motionProfiles).size !==
+        operation.motionProfiles.length
+      ) {
+        return invalidOperation(
+          `${path}.motionProfiles`,
+          "Domain operation motionProfiles must be unique.",
+        );
+      }
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          hazardTypeId: operation.hazardTypeId,
+          motionProfiles: operation.motionProfiles as HazardMotionProfile[],
+        },
       };
     }
     case "set-arcade-spawn-rate": {
@@ -1290,6 +1373,9 @@ const convertDomainOperation = (
     case "set-arcade-hazard-type-speed":
     case "change-arcade-hazard-type-speed":
       return convertArcadeHazardSpeed(document, operation);
+    case "set-arcade-hazard-movement-variety":
+    case "set-arcade-hazard-type-motion":
+      return convertArcadeHazardMotion(document, operation);
     case "set-arcade-spawn-rate":
       return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
     case "add-arcade-checkpoint":
@@ -2142,6 +2228,54 @@ const convertArcadeHazardSpeed = (
       "hazardTypeId",
       "Domain operation must reference an existing hazard type.",
     );
+  }
+  return { ok: true, operations: [operation] };
+};
+
+const convertArcadeHazardMotion = (
+  document: GameDocument,
+  operation: Extract<
+    DomainOperation,
+    {
+      type:
+        | "set-arcade-hazard-movement-variety"
+        | "set-arcade-hazard-type-motion";
+    }
+  >,
+): DomainOperationResult => {
+  if (!hasConfiguredArcadeHazards(document)) {
+    return invalidOperation(
+      "arcade-loop.hazards",
+      "Domain operation requires a configured arcade hazard pool.",
+    );
+  }
+  if (operation.type === "set-arcade-hazard-type-motion") {
+    const arcadeSystem = document.systems.find(
+      (system) => system.id === "arcade-loop" && system.enabled,
+    );
+    const hazardType =
+      arcadeSystem?.id === "arcade-loop"
+        ? arcadeSystem.hazards?.types.find(
+            (type) => type.id === operation.hazardTypeId,
+          )
+        : undefined;
+    if (!hazardType) {
+      return invalidOperation(
+        "hazardTypeId",
+        "Domain operation must reference an existing hazard type.",
+      );
+    }
+    if (
+      operation.motionProfiles.length === 0 ||
+      operation.motionProfiles.some(
+        (profile) => !hazardType.motionProfiles.includes(profile),
+      )
+    ) {
+      return invalidOperation(
+        "motionProfiles",
+        "Domain operation motion profiles must be a non-empty configured subset for the hazard type.",
+      );
+    }
   }
   return { ok: true, operations: [operation] };
 };

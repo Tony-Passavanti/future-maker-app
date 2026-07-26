@@ -7,7 +7,7 @@ import {
   applyGameDocumentOperation,
   applyGameDocumentOperations,
 } from "./operations";
-import type { GameDocumentOperation } from "./types";
+import type { GameDocumentOperation, HazardMotionProfile } from "./types";
 
 describe("V1 game document operations", () => {
   it("updates player move speed without mutating the original document", () => {
@@ -1901,6 +1901,111 @@ describe("V1 game document operations", () => {
     );
   });
 
+  it("changes one named hazard motion profile without changing global variety or other types", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const document = structuredClone(outcome.document);
+    const arcadeSystem = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const targetType = arcadeSystem.hazards.types[0];
+    const otherType = {
+      ...structuredClone(targetType),
+      id: "snow-clump",
+      label: "Snow clump",
+      motionProfiles: ["straight", "diagonal"] as HazardMotionProfile[],
+    };
+    arcadeSystem.hazards.types.push(otherType);
+    arcadeSystem.hazards.pool[1].hazardTypeId = otherType.id;
+    arcadeSystem.hazards.tuning = {
+      movementVariety: "mixed",
+      types: {
+        [targetType.id]: { speedMultiplier: 0.8 },
+        [otherType.id]: { motionProfiles: ["straight"] },
+      },
+    };
+
+    const result = applyGameDocumentOperation(document, {
+      type: "set-arcade-hazard-type-motion",
+      hazardTypeId: targetType.id,
+      motionProfiles: ["straight", "weave"],
+    } as never);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      result.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: {
+            movementVariety: "mixed",
+            types: {
+              [targetType.id]: {
+                speedMultiplier: 0.8,
+                motionProfiles: ["straight", "weave"],
+              },
+              [otherType.id]: { motionProfiles: ["straight"] },
+            },
+          },
+        }),
+      }),
+    );
+
+    const global = applyGameDocumentOperation(result.document, {
+      type: "set-arcade-hazard-movement-variety",
+      movementVariety: "varied",
+    });
+    expect(global.ok).toBe(true);
+    if (!global.ok) {
+      throw new Error(global.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      global.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: expect.objectContaining({
+            movementVariety: "varied",
+            types: expect.objectContaining({
+              [targetType.id]: {
+                speedMultiplier: 0.8,
+                motionProfiles: ["straight", "weave"],
+              },
+            }),
+          }),
+        }),
+      }),
+    );
+
+    for (const motionProfiles of [[], ["teleport"]]) {
+      const invalid = applyGameDocumentOperation(document, {
+        type: "set-arcade-hazard-type-motion",
+        hazardTypeId: targetType.id,
+        motionProfiles,
+      } as GameDocumentOperation);
+      expect(invalid.ok).toBe(false);
+    }
+    const unknownType = applyGameDocumentOperation(document, {
+      type: "set-arcade-hazard-type-motion",
+      hazardTypeId: "missing-type",
+      motionProfiles: ["straight"],
+    });
+    expect(unknownType.ok).toBe(false);
+  });
+
   it("reports speed clamp guidance from the final composed envelope state", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -1963,9 +2068,7 @@ describe("V1 game document operations", () => {
         { type: "set-arcade-difficulty", preset: "very-easy" },
       ],
     });
-    expect(removed).toEqual(
-      expect.objectContaining({ ok: true }),
-    );
+    expect(removed).toEqual(expect.objectContaining({ ok: true }));
     if (!removed.ok) {
       throw new Error(removed.issues.map((issue) => issue.message).join("\n"));
     }
@@ -2131,9 +2234,7 @@ describe("V1 game document operations", () => {
       standaloneDifficultySource,
       {
         schemaVersion: 1,
-        operations: [
-          { type: "set-arcade-difficulty", preset: "very-hard" },
-        ],
+        operations: [{ type: "set-arcade-difficulty", preset: "very-hard" }],
       },
     );
     expect(standaloneDifficulty).toEqual(
@@ -2269,7 +2370,12 @@ describe("V1 game document operations", () => {
         hazardTypeId: "missing-hazard-type",
         direction: "increase",
       },
-    ] as const) {
+      {
+        type: "set-arcade-hazard-type-motion",
+        hazardTypeId: "missing-hazard-type",
+        motionProfiles: ["straight"],
+      },
+    ] satisfies GameDocumentOperation[]) {
       const result = applyGameDocumentOperation(
         createDefaultGameDocument(),
         operation,

@@ -212,6 +212,13 @@ export const summarizeGameDocumentOperation = (
         hazard_type_id: operation.hazardTypeId,
         direction: operation.direction,
       };
+    case "set-arcade-hazard-movement-variety":
+      return { movement_variety: operation.movementVariety };
+    case "set-arcade-hazard-type-motion":
+      return {
+        hazard_type_id: operation.hazardTypeId,
+        motion_profiles: operation.motionProfiles,
+      };
     case "set-arcade-spawn-rate":
       return {
         spawn_rate_multiplier: operation.spawnRateMultiplier,

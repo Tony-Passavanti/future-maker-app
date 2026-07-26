@@ -283,6 +283,15 @@ describe("V1 domain operation helpers", () => {
             direction: "decrease",
           },
           {
+            type: "set-arcade-hazard-movement-variety",
+            movementVariety: "mixed",
+          },
+          {
+            type: "set-arcade-hazard-type-motion",
+            hazardTypeId: "falling-rock-type",
+            motionProfiles: ["straight"],
+          },
+          {
             type: "set-arcade-spawn-rate",
             spawnRateMultiplier: 1.25,
           },
@@ -328,6 +337,15 @@ describe("V1 domain operation helpers", () => {
         type: "change-arcade-hazard-type-speed",
         hazardTypeId: "falling-rock-type",
         direction: "decrease",
+      },
+      {
+        type: "set-arcade-hazard-movement-variety",
+        movementVariety: "mixed",
+      },
+      {
+        type: "set-arcade-hazard-type-motion",
+        hazardTypeId: "falling-rock-type",
+        motionProfiles: ["straight"],
       },
       {
         type: "set-arcade-spawn-rate",

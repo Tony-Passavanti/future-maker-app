@@ -908,6 +908,10 @@ const replyForOperation = (operation: DomainOperation): string => {
       return `I set ${operation.hazardTypeId} hazard speed to ${operation.speedMultiplier}.`;
     case "change-arcade-hazard-type-speed":
       return `I changed ${operation.hazardTypeId} hazard speed to ${operation.direction}.`;
+    case "set-arcade-hazard-movement-variety":
+      return `I set hazard movement variety to ${operation.movementVariety}.`;
+    case "set-arcade-hazard-type-motion":
+      return `I changed ${operation.hazardTypeId} hazard movement.`;
     case "set-arcade-spawn-rate":
       return `I changed the arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":

@@ -2232,7 +2232,7 @@ const normalizeArcadeHazardConfiguration = (
           tuning: normalizeArcadeHazardTuning(
             input.tuning,
             `${path}.tuning`,
-            new Set(types.map((type) => type.id)),
+            new Map(types.map((type) => [type.id, type.motionProfiles])),
             issues,
           ),
         }),
@@ -2242,7 +2242,7 @@ const normalizeArcadeHazardConfiguration = (
 const normalizeArcadeHazardTuning = (
   input: unknown,
   path: string,
-  hazardTypeIds: Set<string>,
+  hazardTypeProfiles: Map<string, HazardMotionProfile[]>,
   issues: GameDocumentIssue[],
 ): NonNullable<ArcadeHazardConfiguration["tuning"]> => {
   if (!isRecord(input)) {
@@ -2293,7 +2293,16 @@ const normalizeArcadeHazardTuning = (
       : normalizeArcadeHazardTypeTuning(
           input.types,
           `${path}.types`,
-          hazardTypeIds,
+          hazardTypeProfiles,
+          issues,
+        );
+
+  const movementVariety =
+    input.movementVariety === undefined
+      ? undefined
+      : readArcadeHazardMovementVariety(
+          input.movementVariety,
+          `${path}.movementVariety`,
           issues,
         );
 
@@ -2311,6 +2320,7 @@ const normalizeArcadeHazardTuning = (
         }),
     ...(frequencyMultiplier === undefined ? {} : { frequencyMultiplier }),
     ...(globalSpeedMultiplier === undefined ? {} : { globalSpeedMultiplier }),
+    ...(movementVariety === undefined ? {} : { movementVariety }),
     ...(typeTuning === undefined ? {} : { types: typeTuning }),
   };
 };
@@ -2318,7 +2328,7 @@ const normalizeArcadeHazardTuning = (
 const normalizeArcadeHazardTypeTuning = (
   input: unknown,
   path: string,
-  hazardTypeIds: Set<string>,
+  hazardTypeProfiles: Map<string, HazardMotionProfile[]>,
   issues: GameDocumentIssue[],
 ): NonNullable<NonNullable<ArcadeHazardConfiguration["tuning"]>["types"]> => {
   if (!isRecord(input)) {
@@ -2334,7 +2344,8 @@ const normalizeArcadeHazardTypeTuning = (
   return Object.fromEntries(
     Object.entries(input).map(([hazardTypeId, value]) => {
       const entryPath = `${path}.${hazardTypeId}`;
-      if (!hazardTypeIds.has(hazardTypeId)) {
+      const configuredProfiles = hazardTypeProfiles.get(hazardTypeId);
+      if (!configuredProfiles) {
         addIssue(
           issues,
           entryPath,
@@ -2351,21 +2362,91 @@ const normalizeArcadeHazardTypeTuning = (
         );
         return [hazardTypeId, {}];
       }
+      const motionProfiles =
+        value.motionProfiles === undefined
+          ? undefined
+          : readArcadeHazardMotionProfileSubset(
+              value.motionProfiles,
+              `${entryPath}.motionProfiles`,
+              configuredProfiles ?? [],
+              issues,
+            );
       return [
         hazardTypeId,
-        value.speedMultiplier === undefined
-          ? {}
-          : {
-              speedMultiplier: readOneDecimalHazardMultiplier(
-                value.speedMultiplier,
-                `${entryPath}.speedMultiplier`,
-                "Arcade hazard type speed multiplier",
-                issues,
-              ),
-            },
+        {
+          ...(value.speedMultiplier === undefined
+            ? {}
+            : {
+                speedMultiplier: readOneDecimalHazardMultiplier(
+                  value.speedMultiplier,
+                  `${entryPath}.speedMultiplier`,
+                  "Arcade hazard type speed multiplier",
+                  issues,
+                ),
+              }),
+          ...(motionProfiles === undefined ? {} : { motionProfiles }),
+        },
       ];
     }),
   );
+};
+
+const readArcadeHazardMovementVariety = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "straight-only" | "mixed" | "varied" => {
+  if (input === "straight-only" || input === "mixed" || input === "varied") {
+    return input;
+  }
+  addIssue(
+    issues,
+    path,
+    "invalid_value",
+    "Arcade hazard movement variety must be straight-only, mixed, or varied.",
+  );
+  return "straight-only";
+};
+
+const readArcadeHazardMotionProfileSubset = (
+  input: unknown,
+  path: string,
+  configuredProfiles: HazardMotionProfile[],
+  issues: GameDocumentIssue[],
+): HazardMotionProfile[] => {
+  if (!Array.isArray(input) || input.length === 0) {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Arcade hazard motion profiles must be a non-empty array.",
+    );
+    return [];
+  }
+  const profiles = input.map((profile, index) => {
+    if (
+      typeof profile !== "string" ||
+      !configuredProfiles.includes(profile as HazardMotionProfile)
+    ) {
+      addIssue(
+        issues,
+        `${path}[${index}]`,
+        "invalid_value",
+        "Arcade hazard motion profile must be configured for its hazard type.",
+      );
+      return "straight";
+    }
+    return profile as HazardMotionProfile;
+  });
+  if (new Set(profiles).size !== profiles.length) {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Arcade hazard motion profiles must be unique.",
+    );
+  }
+  return profiles;
 };
 
 const readOneDecimalHazardMultiplier = (

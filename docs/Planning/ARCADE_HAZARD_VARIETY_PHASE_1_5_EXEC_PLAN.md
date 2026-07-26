@@ -484,7 +484,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       Follow-up commit `3d844c2` was pushed, the review thread was answered and
       resolved, and latest-head GitHub review returned a clean `+1`. PR #270
       squash-merged into the integration branch as `2cd9b82`.
-- [ ] H4D: Add global and named-type hazard-speed operations.
+- [x] H4D: Add global and named-type hazard-speed operations.
       Slice plan recorded before implementation: behavior - one named hazard
       speed changes independently while preserving every other type and tuning
       axis; TDD zone - 1 pure logic; test level - unit; first failing test -
@@ -595,7 +595,51 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       gate passed 1065/1065 with the fake-image flag scoped off. Lint and
       typecheck pass. Local review found no issues. Commit, push, thread
       resolution, and latest-head GitHub review remain.
+      Final GitHub review superseded the provisional provider/fake-routing
+      work described above: the accepted plan reserves every natural-language
+      hazard-speed mapping for H10 after H4G's age-policy boundary. H4D removed
+      those mappings and the four speed types from the advertised Anthropic
+      schema, added runtime tool-input allowlisting so an unadvertised model
+      operation cannot bypass that boundary, and retained only closed domain,
+      document, runtime, logging, and categorical-reply exhaustiveness. The
+      final scope-boundary red proved a model-returned speed operation was
+      accepted despite not being advertised; it now fails closed. Focused
+      verification passed 373/373 and the final full gate passed 1065/1065;
+      lint and typecheck passed. Local review returned no findings, latest-head
+      GitHub review returned a clean `+1`, and PR #271 squash-merged into the
+      integration branch as `c874992`.
 - [ ] H4E: Add global and named-type hazard-movement operations.
+      Slice plan recorded before implementation: behavior - one named hazard
+      motion profile changes independently; TDD zone - 1 pure logic; test
+      level - unit; first failing test - `lib/game-engine/operations.test.ts`
+      named `changes one named hazard motion profile without changing global
+      variety or other types`; why it fails now - H4D tuning has no global or
+      per-type motion selection and no closed movement operation; out of scope
+      - natural-language Chatty mapping, spawn-weight operations, semantic
+      creation, persistence, assets, and active-path rewrites; likely files -
+      game-engine types, normalization, document/domain operations, runtime,
+      categorical provider/logging exhaustiveness, focused tests, working
+      features, and this ExecPlan. Worktree `phase-1-5-h4e` and branch
+      `feat/arcade-hazard-motion-operations` start from integration commit
+      `c874992`.
+      Red evidence: the named-type operation returned `result.ok === false`
+      because H4D had no motion tuning field or closed operation. Green adds
+      optional global variety and per-type motion subsets, strict document and
+      domain validation, named-over-global precedence, deterministic global
+      profile selection, categorical logging/reply exhaustiveness, and runtime
+      consumption only when motion tuning is present so untuned documents keep
+      their existing spawner behavior. Self-review follow-up reds prove
+      duplicate subsets fail validation and named motion requests on non-arcade
+      documents return structured issues rather than throwing. Local review
+      found a tuned type subset could replace a particular pool member's
+      incompatible spawner profiles and leave no valid spawn combination. The
+      runtime regression reproduced an incompatible straight-only member
+      receiving a weave warning; scheduling now intersects tuned profiles with
+      each member's configured profiles and entry edges, consumes incompatible
+      due opportunities without a backlog, and selects a compatible member.
+      Focused verification passes 386/386; the full gate passes 1069/1069;
+      lint and typecheck pass. Follow-up local review returned no remaining
+      findings. Commit, push, and GitHub review remain.
 - [ ] H4F: Add atomic expected-version document persistence.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.
 - [ ] H5A: Add transactional starter-creation persistence.
