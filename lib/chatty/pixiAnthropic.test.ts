@@ -167,6 +167,214 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps global and named hazard speed requests without changing player speed", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the rocks faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I made falling-rock-type hazards faster.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-arcade-hazard-type-speed",
+            hazardTypeId: "falling-rock-type",
+            direction: "increase",
+          },
+        ],
+      },
+    });
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Set the rocks speed to 0.8.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "set-arcade-hazard-type-speed",
+              hazardTypeId: "falling-rock-type",
+              speedMultiplier: 0.8,
+            },
+          ],
+        },
+      }),
+    );
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make all hazards slower.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "change-arcade-hazard-global-speed",
+              direction: "decrease",
+            },
+          ],
+        },
+      }),
+    );
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Set all hazard speed to 1.4.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "set-arcade-hazard-global-speed",
+              speedMultiplier: 1.4,
+            },
+          ],
+        },
+      }),
+    );
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the character move faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        envelope: {
+          schemaVersion: 1,
+          operations: [{ type: "make-player-move-faster" }],
+        },
+      }),
+    );
+    for (const invalidMultiplier of ["0.4", "1.25", "1.95", "2.5"]) {
+      await expect(
+        fakePixiChattyModelClient({
+          prompt: `Set the rocks speed to ${invalidMultiplier}.`,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "decline",
+        reply: "Sorry, I can't do that quite yet!",
+      });
+    }
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Set the rocks speed to -1.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+    const numberedTypeDocument = structuredClone(outcome.document);
+    const arcadeSystem = numberedTypeDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    arcadeSystem.hazards.types[0].label = "Rock 2";
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make Rock 2 faster.",
+        document: numberedTypeDocument,
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "change-arcade-hazard-type-speed",
+              hazardTypeId: "falling-rock-type",
+              direction: "increase",
+            },
+          ],
+        },
+      }),
+    );
+    const overlappingTypeDocument = structuredClone(outcome.document);
+    const overlappingArcade = overlappingTypeDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (overlappingArcade?.id !== "arcade-loop" || !overlappingArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    overlappingArcade.hazards.types[0].label = "Rock";
+    overlappingArcade.hazards.types.push({
+      ...structuredClone(overlappingArcade.hazards.types[0]),
+      id: "red-rock-type",
+      label: "Red Rock",
+    });
+    overlappingArcade.hazards.pool[1].hazardTypeId = "red-rock-type";
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make red rock faster.",
+        document: overlappingTypeDocument,
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "change-arcade-hazard-type-speed",
+              hazardTypeId: "red-rock-type",
+              direction: "increase",
+            },
+          ],
+        },
+      }),
+    );
+  });
+
+  it("advertises global and named hazard speed edits to Anthropic", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const fetchMock = vi.fn(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        void input;
+        void init;
+        return new Response(
+          JSON.stringify({
+            content: [{ type: "text", text: "I can't do that quite yet." }],
+          }),
+          { status: 200 },
+        );
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await pixiAnthropicChattyModelClient({
+      prompt: "Make the rocks faster.",
+      document: createDefaultGameDocument(),
+    });
+
+    const [, init] = fetchMock.mock.calls[0];
+    const body = JSON.parse(init?.body as string) as { system: string };
+    expect(body.system).toContain("global hazard speed");
+    expect(body.system).toContain("named hazard type");
+    expect(body.system).toContain("hazardTypeId");
+  });
+
   it("maps an arcade checkpoint request to a bounded Pixi domain operation", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",

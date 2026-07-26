@@ -542,8 +542,40 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       now safely defers to the configuration issue when no enabled configured
       arcade system exists. Focused verification passes 375/375; the full gate
       passes 1061/1061 with the fake-image flag scoped off; lint and typecheck
-      pass. Follow-up local review found no issues. Commit, push, thread
-      resolution, and latest-head GitHub review remain.
+      pass. Follow-up local review found no issues. Follow-up commit `c91f850`
+      was pushed and the first review thread was answered and resolved. Latest-
+      head GitHub review then found that the real provider
+      prompt still described hazard speed as unsupported and the fake local
+      client sent named hazard-speed wording to player speed. Provider
+      instructions now advertise only the closed global and existing named-
+      type operations, including authoritative `hazardTypeId` lookup from the
+      document. Fake routing distinguishes player, global hazard, and named
+      hazard targets and supports exact or relative requests without changing
+      the existing spawn-frequency precedence. The global/named, exact/
+      relative, player-disambiguation, and provider-instruction reds now pass.
+      Local follow-up review found the fake exact-value regex could match a
+      valid prefix of an invalid token (`1.95` as `1` or `2.5` as `2`). The
+      off-grid/out-of-range red reproduced fallback to player speed. Fake
+      routing now parses the complete numeric token, validates the same 0.5-2.0
+      one-decimal grid, and declines a recognized invalid hazard-speed request
+      without falling through to another target. The next local review found
+      an unrelated number in a document-owned label such as `Rock 2` could be
+      mistaken for an exact multiplier and that a negative sign could be
+      dropped. The label-number and signed-value reds now pass by recognizing
+      a signed numeric token only after explicit `speed to`, `speed at`, or
+      `speed =` syntax; relative named requests ignore unrelated digits. Final
+      follow-up review found substring lookup could select `Rock` before the
+      more specific `Red Rock`. The overlapping-label red now passes with
+      whole normalized phrase matching, longest-match precedence, and a safe
+      decline for equally specific ambiguous matches. The final full-gate
+      sequence encountered documented transient local-Supabase upstream
+      failures while seeding restore, project-load, project-RLS, and event-log
+      tests; each focused retry passed, and the unchanged full suite then
+      passed.
+      Focused verification passes 377/377; the full gate passes 1063/1063 with
+      the fake-image flag scoped off; lint and typecheck pass. Follow-up local
+      review found no remaining issues. Commit, push, thread resolution, and
+      latest-head GitHub review remain.
 - [ ] H4E: Add global and named-type hazard-movement operations.
 - [ ] H4F: Add atomic expected-version document persistence.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.

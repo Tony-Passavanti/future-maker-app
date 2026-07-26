@@ -450,7 +450,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, arcade spawn rate, global hazard speed, or one existing named hazard type's speed for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. For named hazard speed edits, use only a hazardTypeId present in current_document; use global hazard speed operations when the request applies to every hazard. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -560,6 +560,14 @@ const fakeOperationFromPrompt = (
       type: "set-arcade-spawn-rate",
       spawnRateMultiplier: arcadeSpawnRate,
     };
+  }
+
+  const arcadeHazardSpeed = arcadeHazardSpeedFromPrompt(prompt, document);
+  if (arcadeHazardSpeed === "invalid") {
+    return null;
+  }
+  if (arcadeHazardSpeed) {
+    return arcadeHazardSpeed;
   }
 
   const arcadeDifficulty = arcadeDifficultyFromPrompt(prompt);
@@ -899,6 +907,101 @@ const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
   }
 
   return null;
+};
+
+const arcadeHazardSpeedFromPrompt = (
+  prompt: string,
+  document: GameDocument,
+): Extract<
+  DomainOperation,
+  {
+    type:
+      | "set-arcade-hazard-global-speed"
+      | "change-arcade-hazard-global-speed"
+      | "set-arcade-hazard-type-speed"
+      | "change-arcade-hazard-type-speed";
+  }
+> | "invalid" | null => {
+  if (!/\b(speed|faster|slower)\b/.test(prompt)) {
+    return null;
+  }
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    return null;
+  }
+
+  const normalizedPrompt = ` ${normalizePromptLabel(prompt)} `;
+  const typeMatches = arcadeSystem.hazards.types
+    .flatMap((type) => {
+      const score = Math.max(
+        ...[type.label, type.id]
+          .map(normalizePromptLabel)
+          .filter(Boolean)
+          .filter((phrase) => normalizedPrompt.includes(` ${phrase} `))
+          .map((phrase) => phrase.length),
+        0,
+      );
+      return score > 0 ? [{ type, score }] : [];
+    })
+    .sort((left, right) => right.score - left.score);
+  if (
+    typeMatches[0] &&
+    typeMatches[1] &&
+    typeMatches[0].score === typeMatches[1].score
+  ) {
+    return "invalid";
+  }
+  const namedType = typeMatches[0]?.type;
+  const targetsEveryHazard =
+    /\b(?:all|every|global)\s+(?:the\s+)?hazards?\b/.test(prompt) ||
+    /\bhazards?\s+(?:globally|everywhere)\b/.test(prompt) ||
+    (!namedType && /\bhazards?\b/.test(prompt));
+  if (!namedType && !targetsEveryHazard) {
+    return null;
+  }
+
+  const exactMatch =
+    /\bspeed\s+(?:multiplier\s+)?(?:to|at|=)\s*([+-]?\d+(?:\.\d+)?)\b/.exec(
+      prompt,
+    );
+  const exactMultiplier = exactMatch?.[1] ? Number(exactMatch[1]) : null;
+  if (exactMultiplier !== null) {
+    if (
+      exactMultiplier < 0.5 ||
+      exactMultiplier > 2 ||
+      !Number.isInteger(exactMultiplier * 10)
+    ) {
+      return "invalid";
+    }
+    return namedType && !targetsEveryHazard
+      ? {
+          type: "set-arcade-hazard-type-speed",
+          hazardTypeId: namedType.id,
+          speedMultiplier: exactMultiplier,
+        }
+      : {
+          type: "set-arcade-hazard-global-speed",
+          speedMultiplier: exactMultiplier,
+        };
+  }
+
+  const direction = /\b(slower|decrease|reduce)\b/.test(prompt)
+    ? "decrease"
+    : /\b(faster|increase|raise)\b/.test(prompt)
+      ? "increase"
+      : null;
+  if (!direction) {
+    return "invalid";
+  }
+  return namedType && !targetsEveryHazard
+    ? {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: namedType.id,
+        direction,
+      }
+    : { type: "change-arcade-hazard-global-speed", direction };
 };
 
 const catalogDecorationFromPrompt = (
