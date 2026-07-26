@@ -521,6 +521,7 @@ const applyValidatedOperation = (
       )) {
         entity.name = operation.name;
       }
+      synchronizeHazardTypeNames(document, operation.entityId, operation.name);
       return;
     case "moveEntity":
       findEntity(document, operation.entityId).components.transform!.position =
@@ -1959,6 +1960,38 @@ const findArcadeLoopSystem = (
   }
 
   return system;
+};
+
+const synchronizeHazardTypeNames = (
+  document: GameDocument,
+  entityId: string,
+  label: string,
+): void => {
+  const arcadeSystem = document.systems.find(
+    (candidate) => candidate.id === "arcade-loop" && candidate.enabled,
+  );
+  if (!arcadeSystem || arcadeSystem.id !== "arcade-loop") {
+    return;
+  }
+
+  const hazardTypeId = arcadeSystem.hazards?.pool.find(
+    (member) => member.entityId === entityId,
+  )?.hazardTypeId;
+  const hazardType = arcadeSystem.hazards?.types.find(
+    (candidate) => candidate.id === hazardTypeId,
+  );
+  if (hazardType) {
+    hazardType.label = label;
+  }
+
+  for (const member of arcadeSystem.hazards?.pool ?? []) {
+    if (member.hazardTypeId === hazardTypeId) {
+      const entity = maybeFindEntity(document, member.entityId);
+      if (entity) {
+        entity.name = label;
+      }
+    }
+  }
 };
 
 const maybeFindEntity = (

@@ -359,6 +359,13 @@ The current Pixi JSON editor surface shows:
   entry space, retain at least 750 ms of projected reaction time, keep their
   fully composed velocity between 30 and 500 pixels per second, and deactivate
   only after crossing their selected exit boundary
+- catch/avoid and dodge/collect documents can persist one server-owned hazard
+  configuration with one to three typed hazards and a one-to-five-member static
+  pool; validation bounds weights, base speeds, per-spawn variation, entry and
+  motion sets, requires `straight` for every type, and rejects duplicate or
+  missing type/entity/spawner references; older single-hazard documents receive
+  a one-type, one-member, straight-only adapter only in the normalized runtime
+  copy
 - spawned avoid-object contacts in catch/avoid and dodge/collect loops grant
   750 ms of hit protection: the colliding hazard deactivates, overlapping or
   immediately following hazards remain active without removing another life,
@@ -657,12 +664,13 @@ chat-only New Game prompts:
 - catch/avoid prompts such as "catch falling stars and avoid rocks" and the
   representative corpus prompt "make a game where i move a basket to catch
   eggs but not rocks" create a `pixi-catch-avoid-arcade` document with score,
-  lives, retry, deterministic spawners, and one falling catch object plus one
-  falling avoid object
+  lives, retry, one falling catch object, and five reusable avoid-object pool
+  members while preserving the current one-reserved-hazard play behavior
 - dodge/collect survival prompts such as "make a game where i dodge rolling
   rocks and collect crystals" and "make a rocket dodge astroids and get space
   gems" create a `pixi-dodge-collect-arcade` document with a survival timer,
-  collectible rewards, falling hazards, lives, and retry
+  collectible rewards, five reusable hazard pool members, lives, retry, and the
+  current one-reserved-hazard play behavior
 - catch/avoid and dodge/collect starters use different default scene colors,
   player visuals, collectible visuals, and hazard visuals so the two starter
   families are visually distinguishable before any generated-asset edits

@@ -3160,7 +3160,7 @@ describe("V1 game runtime state", () => {
   it("separates simultaneous warning reservations on the same edge", () => {
     const source = createCatchAvoidArcadeDocument();
     configureAvoidSpawner(source, "rock-one", "shared-warning-seed");
-    configureAvoidSpawner(source, "rock-two", "shared-warning-seed");
+    configureAvoidSpawner(source, "rock-two", "shared-warning-seed-two");
     for (const entityId of ["rock-one", "rock-two"]) {
       const spawner = source.scenes[0].entities.find(
         (entity) => entity.id === entityId,
@@ -3483,7 +3483,7 @@ describe("V1 game runtime state", () => {
   it("reserves an avoid spawn slot while synchronized warnings are active", () => {
     const source = createCatchAvoidArcadeDocument();
     configureAvoidSpawner(source, "rock-one", "shared-warning-seed");
-    configureAvoidSpawner(source, "rock-two", "shared-warning-seed");
+    configureAvoidSpawner(source, "rock-two", "shared-warning-seed-two");
 
     const normalized = normalizeGameDocument(source);
     expect(normalized.ok).toBe(true);
@@ -4015,6 +4015,51 @@ function configureAvoidSpawner(
     maxActive: 1,
     lanes: [160, 224],
     objectRole: "avoid",
+  };
+
+  const arcadeSystem = source.systems.find(
+    (system) => system.id === "arcade-loop",
+  ) as unknown as
+    | Extract<GameDocument["systems"][number], { id: "arcade-loop" }>
+    | undefined;
+  if (!arcadeSystem) {
+    throw new Error("Expected arcade loop system.");
+  }
+  const pooledHazards = source.scenes[0].entities.filter((candidate) => {
+    const candidateComponents =
+      candidate.components as unknown as GameEntity["components"];
+    return (
+      candidateComponents.arcadeObject?.role === "avoid" &&
+      candidateComponents.spawner?.objectRole === "avoid" &&
+      candidateComponents.fallingMotion !== undefined
+    );
+  });
+  const firstHazardComponents =
+    pooledHazards[0].components as unknown as GameEntity["components"];
+  const hazardTypeId = "runtime-test-hazard-type";
+  arcadeSystem.hazards = {
+    seed: "runtime-test-hazard-schedule",
+    poolCapacity: pooledHazards.length,
+    types: [
+      {
+        id: hazardTypeId,
+        label: "runtime test hazard",
+        baseSpeed: firstHazardComponents.fallingMotion!.speedY,
+        speedVariation: 0,
+        spawnWeight: 1,
+        allowedEntries: ["top", "left", "right"],
+        motionProfiles: [
+          "straight",
+          "diagonal",
+          "weave",
+          "horizontal-sweep",
+        ],
+      },
+    ],
+    pool: pooledHazards.map((hazard) => ({
+      entityId: hazard.id,
+      hazardTypeId,
+    })),
   };
 }
 
