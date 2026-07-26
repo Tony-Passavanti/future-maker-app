@@ -938,6 +938,9 @@ const arcadeHazardSpeedFromPrompt = (
       `\\b(?:increase|raise)\\s+(?:the\\s+)?${playerTarget}(?:'s)?\\s+speed\\b`,
     ),
     new RegExp(
+      `\\b(?:increase|raise)\\s+(?:the\\s+)?speed\\s+of\\s+(?:the\\s+)?${playerTarget}\\b`,
+    ),
+    new RegExp(
       `\\bset\\s+(?:the\\s+)?${playerTarget}(?:'s)?\\s+speed(?:\\s+(?:to|at|=)\\s*[+-]?\\d+(?:\\.\\d+)?)?\\b`,
     ),
     new RegExp(
@@ -954,7 +957,7 @@ const arcadeHazardSpeedFromPrompt = (
     /\b(?:speed\s+up|slow\s+down)\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
       prompt,
     ) ||
-    /\b(?:speed|pace)\s+of\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
+    /\bspeed\s+of\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
       prompt,
     );
   const arcadeSystem = document.systems.find(
@@ -1024,8 +1027,115 @@ const arcadeHazardSpeedFromPrompt = (
     /\b(?:all|every|global)\s+(?:the\s+)?hazards?\b/.test(prompt) ||
     /\bhazards?\s+(?:globally|everywhere)\b/.test(prompt) ||
     (!namedType && /\bhazards?\b/.test(prompt));
+  const prepositionalDirectionTargetMatch =
+    /\b(?:increase|raise|decrease|reduce)\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?(.{1,60})$/.exec(
+      prompt,
+    );
+  const directionLedTargetMatch =
+    /\b(?:increase|raise|decrease|reduce)\s+(?:the\s+)?(.{1,60}?)\s+speed\b(.*)$/.exec(
+      prompt,
+    );
+  const directionLedTarget = prepositionalDirectionTargetMatch?.[1]
+    ? prepositionalDirectionTargetMatch[1]
+        .split(/\b(?:so|because)\b/, 1)[0]
+        .trim()
+    : directionLedTargetMatch?.[1]
+      ? `${directionLedTargetMatch[1]} ${
+          directionLedTargetMatch[2]?.split(/\b(?:so|because)\b/, 1)[0] ?? ""
+        }`.trim()
+      : null;
+  const explicitTarget =
+    /\bmake\s+(?:the\s+)?(.{1,60}?)\s+(?:(?:go|move|run)\s+)?(?:much\s+)?(?:faster|slower)\b/.exec(
+      prompt,
+    )?.[1] ??
+    directionLedTarget ??
+    /^(?:please\s+)?(?!(?:make|set|speed\s+up|slow\s+down|increase|raise|decrease|reduce)\b)(?:the\s+)?(.{1,60}?)\s+(?:(?:go|move|run)\s+)?(?:much\s+)?(?:faster|slower)\b/.exec(
+      prompt,
+    )?.[1] ??
+    /\b(?:speed\s+up|slow\s+down)\s+(?:the\s+)?(.{1,60}?)(?=\s+(?:so|because)\b|[.!?]|$)/.exec(
+      prompt,
+    )?.[1] ??
+    /\bset\s+(?:the\s+)?(.{1,60}?)\s+speed\s+(?:to|at|=)\b/.exec(prompt)
+      ?.[1];
+  const normalizedExplicitTarget = explicitTarget
+    ? normalizePromptLabel(explicitTarget).replace(/\s+(?:now|please)$/, "")
+    : null;
+  const hasOnlyBenignTargetModifiers = (remainder: string) =>
+    remainder === "" ||
+    /^(?:a\s+(?:little|bit|lot)|slightly|some|more|less|please|now|right\s+now|for\s+me|if\s+you\s+can)(?:\s+(?:please|now))?$/.test(
+      remainder,
+    );
+  const remainderAfterAllowedTarget = (allowedTargets: string[]) => {
+    if (!normalizedExplicitTarget) {
+      return null;
+    }
+    const matchedTarget = allowedTargets
+      .sort((left, right) => right.length - left.length)
+      .find(
+        (target) =>
+          normalizedExplicitTarget === target ||
+          normalizedExplicitTarget.startsWith(`${target} `),
+      );
+    return matchedTarget
+      ? normalizedExplicitTarget.slice(matchedTarget.length).trim()
+      : null;
+  };
+  if (targetsEveryHazard && normalizedExplicitTarget) {
+    const globalRemainder = remainderAfterAllowedTarget([
+      "hazard",
+      "hazards",
+      "all hazard",
+      "all hazards",
+      "all the hazard",
+      "all the hazards",
+      "every hazard",
+      "every hazards",
+      "every the hazard",
+      "every the hazards",
+      "global hazard",
+      "global hazards",
+    ]);
+    if (
+      globalRemainder === null ||
+      !hasOnlyBenignTargetModifiers(globalRemainder)
+    ) {
+      return "invalid";
+    }
+  }
+  if (namedType && !targetsEveryHazard && normalizedExplicitTarget) {
+    const allowedTargets = [namedType.label, namedType.id]
+      .flatMap((value) => {
+        const phrase = normalizePromptLabel(value);
+        return [
+          phrase,
+          `${phrase} hazard`,
+          `${phrase} hazards`,
+          `all ${phrase}`,
+          `all the ${phrase}`,
+          `every ${phrase}`,
+          `every the ${phrase}`,
+        ];
+      });
+    const targetRemainder = remainderAfterAllowedTarget(allowedTargets);
+    if (
+      targetRemainder === null ||
+      !hasOnlyBenignTargetModifiers(targetRemainder)
+    ) {
+      return "invalid";
+    }
+  }
   if (!namedType && !targetsEveryHazard) {
-    return null;
+    const genericPlayerTarget = new Set([
+      "it",
+      "me",
+      "him",
+      "her",
+      "them",
+    ]);
+    return normalizedExplicitTarget &&
+      !genericPlayerTarget.has(normalizedExplicitTarget)
+      ? "invalid"
+      : null;
   }
 
   const exactMatch =
