@@ -53,12 +53,56 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       projected-reaction guarantees, motion/tuning bounds, pool identity,
       semantic deduplication, unique asset selection, atomic persistence, and
       exact boundary responses. No implementation has started.
-- [ ] H0: Parameterize the Playwright development-server port. Implementation,
-      focused red/green, local full gates, and required local review completed
-      and committed as `6230b45` on `chore/playwright-configurable-port`; PR,
-      #262 targets `feat/ai-first-semantic-starters`; GitHub review and
-      squash-merge remain.
-- [ ] H1: Add bounded hazard motion profiles and off-screen entry warnings.
+- [x] (2026-07-25) H0 parameterized the Playwright development-server port,
+      passed local and latest-head GitHub review, and squash-merged PR #262
+      into `feat/ai-first-semantic-starters` as `a7e77a4`.
+- [ ] H1: Bounded motion, document validation, fair edge warnings, focused
+      unit coverage, and the isolated-port Playwright journey are green on
+      `feat/arcade-hazard-motion`. Full Vitest (981 tests), lint, typecheck, and
+      the final top/left/right Playwright rerun pass. Three local review rounds
+      resolved six initial findings; three follow-up local review rounds resolved
+      three additional geometry findings and ended with no findings. PR #263's
+      latest-head GitHub review found that renderer-clamped warning centers
+      could diverge from reservation centers; the focused red now passes with
+      shared clamped-center comparison. The follow-up full Vitest (970 tests),
+      lint, typecheck, and port-3013 Playwright journey pass. Local review,
+      including the clamp follow-up round, ended with no findings. The
+      follow-up push triggered three more actionable GitHub findings covering
+      catch-path preservation, edge-adjacent diagonal direction, and catch
+      exclusion from hazard reservations. Their three focused reds now pass;
+      the full Vitest rerun (972 tests), lint, typecheck, and port-3013
+      Playwright journey pass. The additional local review returned no
+      findings. The next latest-head review found that fixed oscillation phase
+      could point out of the scene at right/bottom lanes; the two focused edge-
+      profile reds now pass with midpoint-aware phase, as do full Vitest (974
+      tests), lint, typecheck, and the port-3013 Playwright journey. Local
+      review returned no findings. Another follow-up push, latest-head GitHub
+      review, and squash-merge remain. The next review identified cross-edge
+      corner overlap hidden by Euclidean center distance; its 100-by-100 red
+      now passes with padded entry-bound comparison, along with full Vitest
+      (975 tests), lint, typecheck, and the port-3013 Playwright journey. Local
+      review returned no findings. The next follow-up push, latest-head GitHub
+      review, and squash-merge remain. Its review found the maximum runtime step
+      consumed part of the promised first-visible-frame reaction margin; the
+      focused 800 ms activation-path red now passes by reserving that step, as
+      do full Vitest (980 tests), lint, typecheck, and the port-3013 Playwright
+      journey. Local review returned no findings. The next follow-up push,
+      latest-head GitHub review, and squash-merge remain. That review found
+      narrow high-speed hazards could tunnel through the player between
+      endpoints; the focused 500 px/s side-entry red now passes with swept
+      spawned-hazard contact detection. Local follow-up review then found the
+      endpoint chord could miss supported oscillating arcs and projectile hits
+      could leave a stale sweep. Focused weave, horizontal-sweep, and projectile
+      ordering reds now pass with bounded curve segments and intercepted-sweep
+      removal. The repeated 980-test suite, lint, typecheck, and isolated-port
+      Playwright journey pass. Final local review confirmed the bounded curve
+      coverage and projectile ordering with no findings; follow-up push and
+      latest-head GitHub review found that oscillating hazards could despawn
+      during a temporary cross-axis excursion. The focused lane-zero weave red
+      now passes by gating deactivation on the selected exit edge; repeated
+      981-test suite, lint, typecheck, and isolated-port Playwright journey pass;
+      local review found no issues. Follow-up push and latest-head GitHub review
+      remain.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
@@ -437,6 +481,121 @@ while synchronized warnings are active` proves two avoid spawners currently
   runtime/render proof alone cannot validate browser wiring.
   Evidence: PR #261 latest-head review made H1 a Zone 3 path with a focused
   top/left/right preview journey on the H0-provided isolated port.
+- Observation: `stepRuntime` intentionally caps a single call at 100 ms, so a
+  300 ms warning cannot be advanced by one synthetic 300 ms test step.
+  Evidence: H1's first focused green attempt left warnings at 100 ms; the
+  corrected runtime tests advance the real clock in at most 100 ms increments,
+  matching the live render loop.
+- Observation: Warning reservation checks must compare only other spawner
+  reservations, not every active scene entity.
+  Evidence: H1's starter-based render regression initially deferred a valid
+  warning because static active entities were treated as entry reservations;
+  limiting the separation check to runtime spawner state restored the intended
+  hazard-only contract.
+- Observation: Bounding only a weave's inward vector does not bound its fully
+  composed instantaneous speed because sinusoidal displacement adds lateral
+  velocity.
+  Evidence: H1 local review calculated a possible 905 px/s lateral component
+  at the individual amplitude/frequency maxima. The document now rejects
+  incompatible oscillation pairs, runtime reserves vector magnitude for the
+  oscillation, and a focused regression proves the peak remains at most 500
+  px/s.
+- Observation: End-position intersection alone can miss a hazard that crosses
+  a very small world within one capped runtime step.
+  Evidence: H1 local review supplied the crossing case; focused coverage now
+  proves swept bounds register entry and immediately deactivate the fully
+  exited object instead of stranding it active offscreen.
+- Observation: Entry/profile compatibility must be validated in both
+  directions, and a warning reservation can become crowded before it expires.
+  Evidence: H1's second local review found that a mixed profile list retained
+  an unusable member and that only player fairness was rechecked at activation.
+  Focused regressions now require every profile to support a configured edge
+  and cancel activation when another hazard moves into the reserved gap.
+- Observation: One final full-suite attempt received a transient upstream
+  response while a pre-existing image-preview test inserted a local-Supabase
+  account.
+  Evidence: The isolated test passed immediately afterward, and the complete
+  rerun passed all 962 tests without an H1 change.
+- Observation: A later H1 follow-up full-suite attempt received the same class
+  of transient local-Supabase upstream response while creating test accounts
+  in `saveDocument.test.ts` and, on a subsequent cycle,
+  `deleteProject.test.ts`.
+  Evidence: Each exact failing test passed immediately in isolation, and the
+  unchanged complete reruns passed all 972 and then all 975 tests.
+- Observation: Transform rectangles are not always the collision geometry, and
+  the warning presentation asset is optional in otherwise valid documents.
+  Evidence: PR #263 review found that collider sizes/offsets could invalidate
+  transform-based entry safety and that assetless avoid spawners skipped the
+  delay. H1 now aligns and projects `getEntityBounds` collider geometry, keeps
+  the 300 ms reservation independently of presentation, and renders a bounded
+  built-in warning when no asset is configured.
+- Observation: Collider-only entry alignment is also insufficient when an
+  offset collider extends away from its visual, and spacing must measure both
+  hazards' collider bounds.
+  Evidence: Follow-up local review demonstrated negative-offset top/side
+  visuals entering early and an oversized neighboring collider passing the
+  transform-sized gap. Placement/world crossing now uses the union of visual
+  and collider extents, while collision fairness and separation use actual
+  collider bounds on both sides.
+- Observation: Warning separation needs the stored edge prediction for both
+  centers, not an offscreen collider center for one side.
+  Evidence: A focused 42 px same-edge case passed a 44 px required gap because
+  half-height displacement inflated the diagonal distance. H1 now uses each
+  warning's predicted edge point for center distance and collider bounds only
+  for required dimensions.
+- Observation: A warning's stored edge prediction can lie outside the scene
+  even though its visible marker is clamped inside by the renderer.
+  Evidence: PR #263 latest-head review supplied an offset-collider case where
+  two raw centers passed the gap while their rendered markers overlapped at the
+  edge. H1 now applies the renderer-equivalent clamp before comparing warning
+  reservations, with a focused two-spawner regression.
+- Observation: Hazard entry planning must remain isolated from catch spawners,
+  both when activating an object and when checking warning reservations.
+  Evidence: PR #263 review found catch objects no longer honored authored
+  `resetY`/`bottomY` paths and could delay nearby hazards. H1 now keeps catch
+  activation on its original falling path and excludes catch spawners from
+  avoid-only warning gaps, with focused regressions for both boundaries.
+- Observation: Alternating diagonal signs are unsafe for a lane near a cross-
+  axis edge because the outward sign can carry a narrow/tall object away before
+  it becomes visible.
+  Evidence: PR #263 review supplied the edge-adjacent case. H1 now selects the
+  diagonal cross-axis sign toward the world midpoint, and a focused regression
+  proves a left-edge top entry has positive horizontal progress.
+- Observation: Oscillation phase needs the same lane-aware inward bias as
+  diagonal direction.
+  Evidence: PR #263 review demonstrated that phase zero sends a right-edge
+  weave or bottom-edge horizontal sweep fully outward in its first step. H1 now
+  selects phase zero or pi toward the world midpoint, with focused regressions
+  for both profiles.
+- Observation: Euclidean warning-center distance does not guarantee rectangular
+  entry bounds are separated when hazards approach a shared corner from
+  different edges.
+  Evidence: PR #263 review supplied two 100-by-100 bounds whose centers pass the
+  former radius check while the rectangles overlap on both axes. H1 now
+  compares the actual warning/entry AABBs with 16 pixels of required padding.
+- Observation: Fairness measured from the fully outside activation position
+  loses up to one capped runtime step before the first moved frame is rendered.
+  Evidence: PR #263 review traced the shared 100 ms step cap and supplied the
+  near-threshold case. H1 now reserves that maximum step in addition to the
+  750 ms reaction margin, with a focused 800 ms path regression.
+- Observation: Endpoint-only trigger checks can miss a narrow hazard moving up
+  to 50 pixels during one legal 100 ms runtime step.
+  Evidence: PR #263 review supplied a 500 px/s side-entry tunneling case. H1 now
+  carries each moved avoid hazard's collider sweep into trigger processing, and
+  a focused 10-pixel collider regression proves the life loss is applied.
+- Observation: A straight chord between oscillating-motion endpoints does not
+  cover the actual sine arc, and movement sweeps outlive projectile resolution
+  unless interception explicitly invalidates them.
+  Evidence: Local review supplied both cases. Four bounded curve segments with
+  conservative chord-error padding cover weave and horizontal-sweep motion,
+  while projectile resolution removes intercepted target sweeps before trigger
+  processing. Three focused regressions preserve both behaviors.
+- Observation: Treating every fully-outside boundary as terminal conflicts with
+  supported oscillation because a hazard may temporarily leave and re-enter on
+  its cross axis before reaching the authored exit edge.
+  Evidence: PR #263 review supplied a top-entry lane-zero weave that exits left
+  around 500 ms. Deactivation now checks only the active motion's selected
+  bottom, left, or right exit; a focused regression preserves that journey.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy
