@@ -775,6 +775,14 @@ Older age bands keep the normal template defaults. Leaderboards, sharing,
 multiplayer, full Pac-Man clone behavior, and complex enemy AI remain deferred;
 checkpoints are available as a bounded Chatty edit after an arcade game exists.
 
+Pixi document saves use atomic expected-version checks. The editor keeps the
+opaque ID of the document version it loaded, advances that ID after each
+successful Chatty edit, image acceptance, repair, or history restore, and asks
+the child to reload when another save wins first. A stale request appends no
+history version and never silently overwrites the newer game. Signed Pixi image
+preview tokens bind the version that was current when the preview was created,
+so accepting an old preview cannot replace later work.
+
 Supported adventure and key-door starters select compatible factory players,
 NPCs, quest items, collectibles, and goal props when a matching pack covers the
 requested bounded intent. Missing roles keep the known-good bundled visual and
@@ -951,7 +959,7 @@ of this baseline.
 - Manual: `npm run dev`, open any page. Heading text on Cards renders in
   Bricolage Grotesque; body in DM Sans. Default buttons render in brand blue.
 
-### Database schema (18 migrations through V1 game document persistence)
+### Database schema (22 migrations through atomic V1 game document persistence)
 
 Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
 

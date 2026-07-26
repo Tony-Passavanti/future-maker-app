@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { createDefaultGameDocument } from "./defaultDocument";
-import { loadGameDocumentForUser, saveGameDocumentForUser } from "./saveDocument";
+import {
+  loadGameDocumentForUser,
+  saveGameDocumentForUser,
+} from "./saveDocument";
 import type { GameDocument } from "./types";
 import { cleanupChild, seedChild, type SeededChild } from "../test/seed";
 import { createAdminClient } from "../test/supabaseAdmin";
@@ -72,11 +75,11 @@ async function restoreVersion(input: {
   activeChildId: string;
   projectId: string;
   versionId: string;
+  expectedVersionId: string;
   sessionId: string | null;
 }) {
-  const { restoreGameDocumentVersionForUser } = await import(
-    "./restoreDocument"
-  );
+  const { restoreGameDocumentVersionForUser } =
+    await import("./restoreDocument");
 
   return restoreGameDocumentVersionForUser(admin, input);
 }
@@ -115,6 +118,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithTitle("First Saved Garden"),
+      expectedVersionId: null,
     });
     if (!firstSave.ok) {
       throw new Error(firstSave.error);
@@ -125,6 +129,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithTitle("Second Saved Garden"),
+      expectedVersionId: firstSave.versionId,
     });
     if (!secondSave.ok) {
       throw new Error(secondSave.error);
@@ -135,6 +140,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       versionId: firstSave.versionId,
+      expectedVersionId: secondSave.versionId,
       sessionId: alice.sessionId,
     });
 
@@ -211,12 +217,59 @@ describe("V1 game document restore", () => {
     expect(JSON.stringify(event?.payload)).not.toContain("First Saved Garden");
   });
 
+  test("rejects a stale restore without appending a version", async () => {
+    const firstSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: documentWithTitle("First Saved Garden"),
+      expectedVersionId: null,
+    });
+    if (!firstSave.ok) {
+      throw new Error(firstSave.error);
+    }
+    const secondSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: documentWithTitle("Second Saved Garden"),
+      expectedVersionId: firstSave.versionId,
+    });
+    if (!secondSave.ok) {
+      throw new Error(secondSave.error);
+    }
+
+    const restore = await restoreVersion({
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      versionId: firstSave.versionId,
+      expectedVersionId: firstSave.versionId,
+      sessionId: alice.sessionId,
+    });
+    const { data: versions } = await admin
+      .from("game_document_versions")
+      .select("id")
+      .eq("game_document_id", firstSave.gameDocumentId)
+      .order("version");
+
+    expect(restore).toEqual({
+      ok: false,
+      error: "This game changed while you were editing. Reload it and try again.",
+    });
+    expect(versions).toEqual([
+      { id: firstSave.versionId },
+      { id: secondSave.versionId },
+    ]);
+  });
+
   test("rejects another child's document version", async () => {
     const bobSave = await saveGameDocumentForUser(admin, {
       authUserId: bob.authUserId,
       activeChildId: bob.childProfileId,
       projectId: bob.projectId,
       document: documentWithTitle("Bob Saved Garden"),
+      expectedVersionId: null,
     });
     if (!bobSave.ok) {
       throw new Error(bobSave.error);
@@ -227,6 +280,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: bob.projectId,
       versionId: bobSave.versionId,
+      expectedVersionId: bobSave.versionId,
       sessionId: alice.sessionId,
     });
 
@@ -246,6 +300,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithTitle("First Saved Garden"),
+      expectedVersionId: null,
     });
     if (!firstSave.ok) {
       throw new Error(firstSave.error);
@@ -256,6 +311,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithTitle("Second Saved Garden"),
+      expectedVersionId: firstSave.versionId,
     });
     if (!secondSave.ok) {
       throw new Error(secondSave.error);
@@ -266,6 +322,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       versionId: firstSave.versionId,
+      expectedVersionId: secondSave.versionId,
       sessionId: bob.sessionId,
     });
 
@@ -288,6 +345,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithTitle("First Saved Garden"),
+      expectedVersionId: null,
     });
     if (!firstSave.ok) {
       throw new Error(firstSave.error);
@@ -298,6 +356,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithTitle("Second Saved Garden"),
+      expectedVersionId: firstSave.versionId,
     });
     if (!secondSave.ok) {
       throw new Error(secondSave.error);
@@ -308,6 +367,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       versionId: firstSave.versionId,
+      expectedVersionId: secondSave.versionId,
       sessionId: null,
     });
 
@@ -330,6 +390,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithTitle("First Project Garden"),
+      expectedVersionId: null,
     });
     if (!firstProjectSave.ok) {
       throw new Error(firstProjectSave.error);
@@ -342,6 +403,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: otherProjectId,
       document: documentWithTitle("Other Project Garden"),
+      expectedVersionId: null,
     });
     if (!otherProjectSave.ok) {
       throw new Error(otherProjectSave.error);
@@ -352,6 +414,7 @@ describe("V1 game document restore", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       versionId: otherProjectSave.versionId,
+      expectedVersionId: firstProjectSave.versionId,
       sessionId: alice.sessionId,
     });
 

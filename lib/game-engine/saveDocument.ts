@@ -6,6 +6,11 @@ import { normalizeGameDocument } from "./document";
 import type { GameDocument, GameDocumentIssue } from "./types";
 import { resolveActivePseudonym } from "../projects/resolveActivePseudonym";
 
+export const GAME_DOCUMENT_CHANGED_ERROR =
+  "This game changed while you were editing. Reload it and try again.";
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export type SaveGameDocumentResult =
   | {
       ok: true;
@@ -25,6 +30,7 @@ export type LoadGameDocumentResult =
       ok: true;
       document: GameDocument | null;
       version: number | null;
+      versionId: string | null;
     }
   | {
       ok: false;
@@ -50,13 +56,18 @@ export async function saveGameDocumentForUser(
     activeChildId,
     projectId,
     document,
+    expectedVersionId,
   }: {
     authUserId: string;
     activeChildId: string;
     projectId: string;
     document: GameDocument;
+    expectedVersionId: string | null;
   },
 ): Promise<SaveGameDocumentResult> {
+  if (expectedVersionId !== null && !UUID_RE.test(expectedVersionId)) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
   const normalized = normalizeGameDocument(document);
   if (!normalized.ok) {
     return {
@@ -93,9 +104,16 @@ export async function saveGameDocumentForUser(
       p_pseudonym_id: pseudonymId,
       p_schema_version: normalized.document.schemaVersion,
       p_document: toJson(normalized.document),
+      p_expected_version_id: expectedVersionId,
     })
     .single();
   if (error || !data) {
+    if (error?.message.includes("GAME_DOCUMENT_VERSION_CONFLICT")) {
+      return {
+        ok: false,
+        error: GAME_DOCUMENT_CHANGED_ERROR,
+      };
+    }
     return {
       ok: false,
       error: `Failed to save game document: ${error?.message ?? "No version returned."}`,
@@ -164,7 +182,7 @@ export async function loadGameDocumentForUser(
     };
   }
   if (!documentRoot?.current_version_id) {
-    return { ok: true, document: null, version: null };
+    return { ok: true, document: null, version: null, versionId: null };
   }
 
   const { data: version, error: versionError } = await admin
@@ -198,5 +216,6 @@ export async function loadGameDocumentForUser(
     ok: true,
     document: normalized.document,
     version: version.version,
+    versionId: documentRoot.current_version_id,
   };
 }

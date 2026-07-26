@@ -876,12 +876,17 @@ Tables:
 
 1. `saveGameDocument()` reads auth user and active child ID.
 2. It requires an active editor session for the project.
-3. `saveGameDocumentForUser()` validates and normalizes the V1 document.
-4. It resolves active pseudonym with ownership verification.
-5. It calls `save_game_document_version`.
-6. The RPC inserts a new `game_document_versions` row, updates
+3. The editor supplies the opaque current `game_document_versions.id` returned
+   by its load or previous successful save. Only an explicit first save uses
+   `null`, and only while no `game_documents` root exists.
+4. `saveGameDocumentForUser()` validates and normalizes the V1 document.
+5. It resolves active pseudonym with ownership verification.
+6. It calls `save_game_document_version` with the expected version ID.
+7. The RPC locks the document root, compares the current version atomically,
+   and only then inserts a new append-only version, advances
    `game_documents.current_version_id`, and updates `projects.last_edited_at`.
-7. The server action logs `project_saved`.
+8. A stale precondition inserts nothing and returns bounded reload guidance.
+9. The server action logs `project_saved` only after a successful save.
 
 Tables:
 

@@ -58,6 +58,7 @@ type SavedDocumentVersion = {
 type PixiChattyPanelProps = {
   projectId: string;
   document: GameDocument;
+  expectedVersionId?: string | null;
   sessionId?: string | null;
   disabledReason?: string | null;
   onDocumentChange: (
@@ -101,6 +102,7 @@ const ARCADE_SUGGESTED_PROMPT_TEMPLATE: readonly ArcadeSuggestedPromptTemplate[]
 export function PixiChattyPanel({
   projectId,
   document,
+  expectedVersionId,
   sessionId = null,
   disabledReason = null,
   onDocumentChange,
@@ -240,6 +242,7 @@ export function PixiChattyPanel({
             trimmedPrompt,
             sessionId,
             assetKind,
+            ...(expectedVersionId === undefined ? [] : [expectedVersionId]),
           );
           if (!result.ok) {
             setError(result.error);
@@ -261,6 +264,7 @@ export function PixiChattyPanel({
           document,
           trimmedPrompt,
           sessionId,
+          ...(expectedVersionId === undefined ? [] : [expectedVersionId]),
         );
         if (!result.ok) {
           if (result.validationFeedback) {
@@ -333,6 +337,7 @@ export function PixiChattyPanel({
         document,
         repairProposal,
         sessionId,
+        ...(expectedVersionId === undefined ? [] : [expectedVersionId]),
       );
       if (!result.ok) {
         if (result.validationFeedback) {
@@ -392,6 +397,7 @@ export function PixiChattyPanel({
           current.prompt,
           sessionId,
           current.assetKind,
+          ...(expectedVersionId === undefined ? [] : [expectedVersionId]),
         );
         if (!result.ok) {
           requestFocusRestoreAfterImagePreviewCloses();
@@ -833,9 +839,8 @@ const imageAssetKindForPrompt = (
   }
 
   const normalizedPrompt = prompt.toLowerCase();
-  const transformation = arcadeVisualTransformationIntentFromPrompt(
-    normalizedPrompt,
-  );
+  const transformation =
+    arcadeVisualTransformationIntentFromPrompt(normalizedPrompt);
   const transformationAssetKind = transformation
     ? arcadeVisualTransformationAssetKindForPrompt(document, normalizedPrompt)
     : null;
@@ -989,7 +994,9 @@ const hasArcadeSpawner = (document: GameDocument): boolean =>
     scene.entities.some((entity) => entity.components.spawner),
   );
 
-const arcadeSuggestedPromptsForDocument = (document: GameDocument): string[] => {
+const arcadeSuggestedPromptsForDocument = (
+  document: GameDocument,
+): string[] => {
   const catchObjectName = arcadeCatchObjectName(document);
   const avoidObjectName = arcadeAvoidObjectName(document);
   const hasSpawner = hasArcadeSpawner(document);

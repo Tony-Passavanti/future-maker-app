@@ -109,7 +109,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       behavior — spawned avoid contacts remove at most one life per 750 ms
       protection window; TDD zone — 1 pure logic; test level — unit; first
       failing test — `lib/game-engine/runtime.test.ts` named `removes only one
-      life for overlapping hazards inside the protection window`; why it fails
+  life for overlapping hazards inside the protection window`; why it fails
       now — `processTriggers` applies every overlapping avoid life delta in
       entity order and runtime state has no protection timer; out of scope —
       scheduling, pools, semantic routing, Chatty, assets, persistence, and
@@ -160,7 +160,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       expose a validated bounded hazard-pool contract; TDD zone â€” 1 pure
       logic; test level â€” unit; first failing test â€”
       `lib/game-engine/document.test.ts` named `normalizes a bounded multi-type
-      hazard pool with unique reusable members`; why it fails now â€” the arcade
+  hazard pool with unique reusable members`; why it fails now â€” the arcade
       system has no hazard configuration, type identity, or pool-member
       contract; out of scope â€” runtime scheduling, concurrent activation,
       per-activation speed selection, semantic/provider routing, Chatty,
@@ -219,7 +219,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       TDD zone — 3 UI/visible preview path; test level — unit runtime coverage
       plus a focused Playwright E2E journey; first failing test —
       `lib/game-engine/runtime.test.ts` named `enforces one global
-      active-plus-warning cap across pooled hazard types`; why it fails now —
+  active-plus-warning cap across pooled hazard types`; why it fails now —
       runtime has no server-owned pooled concurrency baseline and instead
       compares a global role reservation count with each legacy spawner's
       `maxActive`; out of scope —
@@ -285,7 +285,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       activation receives a deterministic bounded speed that remains stable for
       that activation; TDD zone — 1 pure runtime logic; test level — unit; first
       failing test — `lib/game-engine/runtime.test.ts` named `assigns
-      deterministic per-activation speeds to pooled hazards`; why it fails now —
+  deterministic per-activation speeds to pooled hazards`; why it fails now —
       pooled motion uses only the type's fixed base speed and difficulty
       multiplier; out of scope — pool allocation, global concurrency changes,
       five-level difficulty, explicit speed tuning, semantic/provider routing,
@@ -328,7 +328,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       move through five closed levels while preserving every non-difficulty
       document field; TDD zone — 1 pure logic; test level — unit; first failing
       test — `lib/game-engine/operations.test.ts` named `moves through five
-      difficulty levels without rewriting the game document`; why it fails now —
+  difficulty levels without rewriting the game document`; why it fails now —
       document and operation contracts accept only easy, normal, and hard;
       out of scope — any hazard tuning object, concurrency/frequency/speed/
       movement/weight operations, natural-language mappings, semantic routing,
@@ -376,7 +376,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       changes independently within the document's static pool capacity; TDD
       zone â€” 1 pure logic; test level â€” unit; first failing test â€”
       `lib/game-engine/operations.test.ts` named `changes hazard concurrency
-      without changing other tuning axes`; why it fails now â€” hazard
+  without changing other tuning axes`; why it fails now â€” hazard
       configuration has no tuning representation or concurrency operations;
       out of scope â€” frequency, speed, movement, spawn-weight, natural-language,
       semantic, persistence, and asset changes; likely files â€”
@@ -431,7 +431,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       frequency changes independently on a bounded one-decimal grid; TDD zone â€”
       1 pure logic; test level â€” unit; first failing test â€”
       `lib/game-engine/operations.test.ts` named `changes hazard frequency
-      without changing other tuning axes`; why it fails now â€” H4B tuning has
+  without changing other tuning axes`; why it fails now â€” H4B tuning has
       only concurrency and there is no frequency operation or runtime override;
       out of scope â€” speed, movement, spawn-weight, natural-language, semantic,
       persistence, and asset changes; likely files â€” game-engine types,
@@ -489,7 +489,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       speed changes independently while preserving every other type and tuning
       axis; TDD zone - 1 pure logic; test level - unit; first failing test -
       `lib/game-engine/operations.test.ts` named `changes one named hazard speed
-      without changing other types or axes`; why it fails now - H4C tuning has
+  without changing other types or axes`; why it fails now - H4C tuning has
       no global/per-type speed representation, operation, or runtime override;
       out of scope - movement, spawn-weight, natural-language mapping, semantic
       creation, persistence, and asset changes; likely files - game-engine
@@ -608,14 +608,13 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       lint and typecheck passed. Local review returned no findings, latest-head
       GitHub review returned a clean `+1`, and PR #271 squash-merged into the
       integration branch as `c874992`.
-- [ ] H4E: Add global and named-type hazard-movement operations.
+- [x] H4E: Add global and named-type hazard-movement operations.
       Slice plan recorded before implementation: behavior - one named hazard
       motion profile changes independently; TDD zone - 1 pure logic; test
       level - unit; first failing test - `lib/game-engine/operations.test.ts`
       named `changes one named hazard motion profile without changing global
-      variety or other types`; why it fails now - H4D tuning has no global or
-      per-type motion selection and no closed movement operation; out of scope
-      - natural-language Chatty mapping, spawn-weight operations, semantic
+  variety or other types`; why it fails now - H4D tuning has no global or
+      per-type motion selection and no closed movement operation; out of scope - natural-language Chatty mapping, spawn-weight operations, semantic
       creation, persistence, assets, and active-path rewrites; likely files -
       game-engine types, normalization, document/domain operations, runtime,
       categorical provider/logging exhaustiveness, focused tests, working
@@ -654,9 +653,69 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       transient local-Supabase account-insert failure in
       `renameProject.test.ts`; its focused retry passed, then the unchanged full
       gate passed 1070/1070. Lint and typecheck pass, and final local re-review
-      found no remaining issues. Follow-up commit, push, thread resolution, and
-      latest-head GitHub review remain.
+      found no remaining issues. Follow-up commit `9f155d8` was pushed, both
+      GitHub threads were answered and resolved, latest-head review returned a
+      clean `+1`, and PR #272 squash-merged into the integration branch as
+      `f349308`.
 - [ ] H4F: Add atomic expected-version document persistence.
+      Slice plan recorded before implementation: behavior - two saves from the
+      same expected current version allow exactly one winner; TDD zone - 2 DB;
+      test level - integration; first failing test -
+      `lib/game-engine/saveDocument.test.ts` named `allows exactly one save
+  from two requests with the same expected version`; why it fails now -
+      `save_game_document_version` accepts no expected version and serializes
+      both writes as successful versions; out of scope - age-policy lookup,
+      client-document policy, semantic routing, hazard operations, and Phase 2;
+      likely files - one narrow Supabase migration, generated database types,
+      save/load/version-history helpers, every production save caller and its
+      signed/client state, focused persistence/action/image/restore/starter
+      tests, working features, and this ExecPlan. Worktree `phase-1-5-h4f` and
+      branch `feat/game-document-expected-version-save` start from integration
+      commit `f349308`.
+      Red evidence: both concurrent requests succeeded and the assertion
+      expected one winner but received two. Green adds a five-argument,
+      service-role-only RPC with an explicit first-save precondition and a
+      row-locked current-version comparison. The winning transaction appends
+      and advances the head; initial-after-existing, mismatched, and concurrent
+      stale requests append nothing and return bounded reload guidance. Loads
+      now return the opaque current version ID. Direct saves, Chatty edits,
+      key-door repair, signed Pixi image previews, history restore, and all
+      starter creation paths carry their original expected version; successful
+      editor mutations advance client version state. Focused persistence is
+      9/9, action/Chatty UI is 43/43, and the broader affected persistence,
+      preview, history, restore, starter, and caller suites pass 164/164. A
+      stale signed-preview regression also proves promoted asset cleanup and no
+      history append. Local review found three Playwright seed helpers still
+      used the removed four-argument RPC, malformed expected IDs could expose a
+      raw UUID parse error, and restore lacked an explicit stale-head proof.
+      The seed helpers now use the initial/current preconditions, malformed IDs
+      fail with bounded guidance before RPC dispatch, and focused restore,
+      Chatty, and image-preview stale regressions prove no append or false
+      success. Follow-up local review returned no findings. A clean local
+      database reset applied all 22 migrations
+      through H4F. The current Supabase CLI image omitted its historical local
+      `service_role`/`authenticated` table grants after reset, so validation
+      restored the expected grants only in the disposable local database; no
+      grant change belongs to this slice. Final full Vitest passes 1077/1077;
+      lint and typecheck pass. Five of six affected Playwright journeys pass;
+      the H4F version-history, validation/repair, and pooled-runtime seed paths
+      are green. `pixi-preview.spec.ts`'s legacy smoke test still expects the
+      New Game button to navigate immediately rather than open the current
+      starter modal; that unrelated pre-existing assertion is recorded for
+      recovery and remains out of H4F scope. Commit `656191d` opened PR #273
+      against `feat/ai-first-semantic-starters`. GitHub review found that the
+      editor panel omitted an intentional `null` initial-save precondition and
+      the actions rejected it as if it were a missing argument, which stranded
+      legacy projects without a document root. The focused UI red received no
+      fifth argument where `null` was required, and the signed-image red
+      returned `{ ok: false }` instead of creating version 1. The panel and
+      save-capable Chatty/image/repair actions now distinguish `undefined`
+      (missing) from `null` (atomically prove no root), and signed preview
+      acceptance preserves the same distinction. The focused follow-up suites
+      pass 66/66. Full Vitest passes 1079/1079 with the documented local fake-
+      image test flag disabled; lint and typecheck pass. Local re-review of the
+      complete follow-up diff returned no findings. Follow-up commit/push and
+      latest-head GitHub review remain.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.
 - [ ] H5A: Add transactional starter-creation persistence.
 - [ ] H5B: Add single-hazard catch/avoid semantic family routing.

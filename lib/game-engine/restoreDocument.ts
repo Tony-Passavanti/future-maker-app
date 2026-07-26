@@ -47,12 +47,14 @@ export async function restoreGameDocumentVersionForUser(
     activeChildId,
     projectId,
     versionId,
+    expectedVersionId,
     sessionId,
   }: {
     authUserId: string;
     activeChildId: string;
     projectId: string;
     versionId: string;
+    expectedVersionId: string;
     sessionId: string | null;
   },
 ): Promise<RestoreGameDocumentVersionResult> {
@@ -151,6 +153,7 @@ export async function restoreGameDocumentVersionForUser(
     activeChildId,
     projectId,
     document: normalized.document,
+    expectedVersionId,
   });
   if (!saveResult.ok) {
     return saveResult;

@@ -868,6 +868,7 @@ export type Database = {
       save_game_document_version: {
         Args: {
           p_document: Json
+          p_expected_version_id: string | null
           p_project_id: string
           p_pseudonym_id: string
           p_schema_version: string
