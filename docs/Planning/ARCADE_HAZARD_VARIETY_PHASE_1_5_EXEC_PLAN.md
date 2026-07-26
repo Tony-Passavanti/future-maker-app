@@ -575,7 +575,16 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       Focused verification passes 377/377; the full gate passes 1063/1063 with
       the fake-image flag scoped off; lint and typecheck pass. Follow-up local
       review found no remaining issues. Commit, push, thread resolution, and
-      latest-head GitHub review remain.
+      latest-head GitHub review remain. Follow-up commit `9c5c0c3` was pushed,
+      the second review thread was answered and resolved, and latest-head
+      GitHub review found that a global edit clamping different types at
+      opposite limits reported only the maximum. The two-type red now proves a
+      slow type below 30 px/s and a fast type above 500 px/s produce both safe-
+      minimum and safe-maximum guidance; the summary collector no longer
+      returns after its first applicable bound. Focused verification passes
+      378/378; the full gate passes 1064/1064 with the fake-image flag scoped
+      off; lint and typecheck pass. Local review found no issues. Commit, push,
+      thread resolution, and latest-head GitHub review remain.
 - [ ] H4E: Add global and named-type hazard-movement operations.
 - [ ] H4F: Add atomic expected-version document persistence.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.

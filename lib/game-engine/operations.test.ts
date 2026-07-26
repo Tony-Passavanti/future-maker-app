@@ -1975,6 +1975,56 @@ describe("V1 game document operations", () => {
     );
   });
 
+  it("reports both minimum and maximum speed clamps from one global edit", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const source = structuredClone(outcome.document);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    arcadeSystem.difficulty = {
+      preset: "very-hard",
+      speedMultiplier: 1.5,
+      spawnRateMultiplier: 1.5,
+    };
+    arcadeSystem.hazards.types[0].baseSpeed = 500;
+    arcadeSystem.hazards.types[0].speedVariation = 0.25;
+    arcadeSystem.hazards.types.push({
+      ...structuredClone(arcadeSystem.hazards.types[0]),
+      id: "slow-hazard-type",
+      label: "Slow Hazards",
+      baseSpeed: 30,
+    });
+    arcadeSystem.hazards.pool[1].hazardTypeId = "slow-hazard-type";
+
+    const result = applyGameDocumentOperation(source, {
+      type: "set-arcade-hazard-global-speed",
+      speedMultiplier: 0.8,
+    });
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        ok: true,
+        authoritativeSummary: true,
+        summary: [expect.stringContaining("limited to the safe maximum")],
+      }),
+    );
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.summary?.join(" ")).toContain("limited to the safe minimum");
+  });
+
   it("rejects named hazard speed edits on non-arcade documents without throwing", () => {
     for (const operation of [
       {

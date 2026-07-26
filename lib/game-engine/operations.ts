@@ -2889,6 +2889,7 @@ const arcadeHazardSpeedClampGuidance = (
       );
     }
   }
+  const guidance: string[] = [];
   if (
     affectedTypes.some(
       (type) =>
@@ -2899,7 +2900,7 @@ const arcadeHazardSpeedClampGuidance = (
         (maximumLinearSpeedByTypeId.get(type.id) ?? 500),
     )
   ) {
-    return " Final hazard speed is limited to the safe maximum.";
+    guidance.push(" Final hazard speed is limited to the safe maximum.");
   }
   if (
     affectedTypes.some(
@@ -2911,9 +2912,9 @@ const arcadeHazardSpeedClampGuidance = (
         30,
     )
   ) {
-    return " Final hazard speed is limited to the safe minimum.";
+    guidance.push(" Final hazard speed is limited to the safe minimum.");
   }
-  return "";
+  return guidance.join("");
 };
 
 const operationHasAuthoritativeSummary = (
