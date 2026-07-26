@@ -138,6 +138,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review expanded H4F ownership to every
       production save caller and its original expected-version state, forbidding
       a legacy non-CAS fallback on the independently merged slice.
+- [x] (2026-07-25) Latest-head PR #261 review removed an undefined creation-
+      success event from H5A; the atomic unit is exactly the project and initial
+      document version, with a real null-document rollback probe.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -1163,8 +1166,8 @@ the otherwise authorized edit or historical content was retained.
 ### H5A: Transactional starter creation persistence
 
 Add one narrow Supabase migration for a transactional RPC that creates the
-project row, initial validated document version, and initial success event in
-one transaction. It accepts only authenticated server-owned fields, preserves
+project row and initial validated document version in one transaction. It
+accepts only authenticated server-owned fields, preserves
 existing account, child, pseudonym, ownership, and RLS boundaries, exposes no
 prompt or secret, and rolls back every row on failure. Route the existing
 verified starter-confirmation persistence through this RPC; do not change
@@ -1173,13 +1176,16 @@ or prompt-requested tuning in H5A.
 
 Classify this behavior as Zone 2. The first failing test is
 `app/(app)/my-games/actions.test.ts` named `rolls back starter creation when the
-initial event insert fails`. It fails because current starter creation inserts
-the project and document separately and relies on compensating cleanup. Use the
-real local Supabase stack, mock only the existing external planner I/O needed to
-reach confirmation, force failure at the version and event steps, and query
-afterward to prove no project, version, or success event survives. Add focused
-success, ownership, consent-loss-before-transaction, and duplicate-confirmation
-regressions. This persistence-only slice does not update working features.
+initial document insert fails`. It fails because no transactional creation RPC
+exists and current starter creation inserts the project before saving its
+document. Against the real local Supabase stack, invoke the new RPC directly
+with an otherwise valid owned project payload and a null `p_document`; the
+version table's non-null constraint must fail after the attempted project step,
+and the transaction must leave no project, document root, or version. The
+application path must validate its document before calling this RPC, so null is
+only a database rollback probe. Add focused application success, ownership,
+consent-loss-before-transaction, and duplicate-confirmation regressions. This
+persistence-only slice does not update working features.
 
 ### H5B: Semantic arcade family routing
 
@@ -1300,7 +1306,7 @@ correct server-owned roles. Add a default catch/avoid prompt-to-preview-to-
 confirm Playwright journey plus a dodge/collect routing regression. Add a Zone
 4 consent-loss regression and reuse H5A's Zone 2 transactional tests against
 real local Supabase; mock only external provider/resolver I/O. Query afterward
-to prove no project, version, or success event survives a consent or semantic-
+to prove no project or version survives a consent or semantic-
 constraint failure. Do not add prompt-requested tuning in H5C.
 
 ### H5D: Requested age-safe multi-hazard starter tuning
@@ -1919,3 +1925,8 @@ Revision note (2026-07-25): Latest-head PR #261 review requires H4F to migrate
 every save caller and its expected-version state in the same CAS slice. Direct,
 Chatty, repair, image, restore, and starter saves have no unprotected fallback;
 H4G later adds age policy without repairing persistence rollout gaps.
+
+Revision note (2026-07-25): Latest-head PR #261 review removed the undefined
+starter creation-success event from H5A. The RPC atomically creates only the
+project and initial document version, and its Zone 2 rollback test uses a null
+document to trigger the version table's existing non-null constraint.
