@@ -1794,6 +1794,7 @@ describe("starter prompt deterministic generation", () => {
         );
       }
       let runtime = createRuntimeState(normalized.document);
+      let maximumReservedCount = 0;
       for (let frame = 0; frame < 60; frame += 1) {
         runtime = stepRuntime(normalized.document, runtime, {
           input: { moveX: 0, moveY: 0, interact: false },
@@ -1804,8 +1805,10 @@ describe("starter prompt deterministic generation", () => {
             runtime.entitiesById[member.entityId]?.active ||
             runtime.arcade?.spawners?.[member.entityId]?.warning,
         ).length;
-        expect(reservedCount).toBeLessThanOrEqual(1);
+        maximumReservedCount = Math.max(maximumReservedCount, reservedCount);
+        expect(reservedCount).toBeLessThanOrEqual(2);
       }
+      expect(maximumReservedCount).toBe(2);
     },
   );
 

@@ -155,7 +155,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       answered and resolved the final finding; PR #264 received a clean
       latest-head `+1` with zero unresolved threads and squash-merged into
       `feat/ai-first-semantic-starters` as `4995c7e`.
-- [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
+- [x] H3A: Add the bounded multi-type hazard and static-pool representation.
       Slice plan recorded before implementation: behavior â€” arcade documents
       expose a validated bounded hazard-pool contract; TDD zone â€” 1 pure
       logic; test level â€” unit; first failing test â€”
@@ -209,8 +209,73 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       type label aligned. Both focused tests pass. The repeated full gate passes
       Vitest 1022/1022, lint, and typecheck. Final local re-review confirms the
       standalone-member regression and non-pooled behavior are covered with no
-      remaining findings; latest-head GitHub review remains.
+      remaining findings. Follow-up commit `9551b12` answered and resolved the
+      GitHub finding; PR #265 received a clean latest-head `+1` with zero
+      unresolved threads and squash-merged into
+      `feat/ai-first-semantic-starters` as `bbd7f2a`.
 - [ ] H3B: Schedule pooled hazards under one global concurrency limit.
+      Slice plan recorded before implementation: behavior — pooled avoid
+      hazards share one authoritative active-plus-warning concurrency limit;
+      TDD zone — 3 UI/visible preview path; test level — unit runtime coverage
+      plus a focused Playwright E2E journey; first failing test —
+      `lib/game-engine/runtime.test.ts` named `enforces one global
+      active-plus-warning cap across pooled hazard types`; why it fails now —
+      runtime has no server-owned pooled concurrency baseline and instead
+      compares a global role reservation count with each legacy spawner's
+      `maxActive`; out of scope —
+      per-activation speed variation, five-level difficulty, explicit tuning,
+      semantic/provider routing, Chatty, persistence, and asset generation;
+      likely files — `lib/game-engine/runtime.ts`,
+      `lib/game-engine/runtime.test.ts`, `tests/e2e/pixi-preview.spec.ts`,
+      `docs/product/working-features.md`, and this ExecPlan. The interim
+      server-owned caps are easy 1, normal 2, and hard 3, bounded by pool
+      capacity. Scheduling must reserve warnings globally, choose only inactive
+      members, stagger first warnings, consume blocked opportunities without a
+      backlog burst, reuse members after collision or exit, preserve seeded
+      weighting and deterministic replay, and keep fixed base speed until H3C.
+      Worktree `phase-1-5-h3b` and branch
+      `feat/arcade-hazard-concurrency` start from integration commit `bbd7f2a`.
+      The genuine first red expected Normal's two reservations but received one.
+      This corrected the plan's predicted independent-per-spawner failure:
+      current runtime already counts reservations globally by role, but every
+      pooled spawner still carries `maxActive: 1`, accidentally enforcing one.
+      Production implementation had not started, so the slice was re-planned
+      around replacing that legacy comparison with the system-owned pooled cap.
+      The green centralizes pooled scheduling, admits at most one new warning
+      per runtime step for visible staggering, selects an inactive type/member
+      by the configuration seed and type weights, uses the selected type's fixed
+      base speed, consumes due opportunities while capacity is full or fairness
+      fails, and records only transient scheduler sequence state. Focused tests
+      cover all three interim caps, pool-capacity bounds, warning reservations,
+      inactive selection, exact 1:3 deterministic weighting, distinct type
+      speeds, stagger timing, no-backlog behavior, deterministic replay, retry,
+      and reuse after collision or exit; runtime is 90/90. The first browser
+      attempt failed before runtime because the snowy prompt needs the semantic
+      interpreter while the fixture directly invokes the deterministic builder;
+      the known bakery catch/avoid generation path corrected the fixture. The
+      genuine Zone 3 red then observed zero because active/warning hazard data
+      attributes did not exist. The renderer now publishes both bounded counts,
+      and the focused port-3013 Playwright journey passes after observing a
+      warning, two simultaneous active hazards, collision game-over, and retry.
+      Cross-suite reconciliation updated H3A's one-reservation starter
+      expectation to Normal's observed maximum of two and made the render test
+      follow whichever weighted pool member owns the warning. A local Supabase
+      upstream insert and a cold Playwright-config import timeout both passed
+      focused unchanged retries; the consistently greater-than-five-second cold
+      import now has a test-only ten-second allowance. The required full Vitest
+      gate with `--maxWorkers=2` passes 1034/1034, as do lint and typecheck. A
+      three-test preview-file run also passed both hazard journeys; its unrelated
+      legacy smoke still expects the New Game button to bypass the now-current
+      starter modal and was left out of this scheduler slice. Final self-review
+      found that a pooled activation rejected for fairness retained a due
+      interval and could retry on the next frame. The focused no-immediate-retry
+      red reproduced that warning; pooled fairness failures now reset the
+      consumed interval, runtime remains 90/90, and the final required full gate
+      remains 1034/1034. The focused Playwright journey passes again using the
+      visible `Try again` control for deterministic focus, with lint and
+      typecheck clean. Final local review found no issues in cap enforcement,
+      consumption, deterministic weighting/retry, fixed type speed, renderer
+      diagnostics, or visible coverage. Commit, PR, and GitHub review remain.
 - [ ] H3C: Assign deterministic per-activation hazard speed variation.
 - [ ] H4A: Add five difficulty levels without rewriting other game state.
 - [ ] H4B: Add exact and relative hazard-concurrency operations.

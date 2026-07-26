@@ -25,16 +25,20 @@ afterEach(() => {
 });
 
 describe("Playwright port configuration", () => {
-  it("uses one validated PLAYWRIGHT_PORT for the server command and URLs", async () => {
-    const config = await loadPlaywrightConfig("3013");
-    const webServer = Array.isArray(config.webServer)
-      ? config.webServer[0]
-      : config.webServer;
+  it(
+    "uses one validated PLAYWRIGHT_PORT for the server command and URLs",
+    async () => {
+      const config = await loadPlaywrightConfig("3013");
+      const webServer = Array.isArray(config.webServer)
+        ? config.webServer[0]
+        : config.webServer;
 
-    expect(config.use?.baseURL).toBe("http://localhost:3013");
-    expect(webServer?.url).toBe("http://localhost:3013");
-    expect(webServer?.command).toBe("npm run dev -- --port 3013");
-  });
+      expect(config.use?.baseURL).toBe("http://localhost:3013");
+      expect(webServer?.url).toBe("http://localhost:3013");
+      expect(webServer?.command).toBe("npm run dev -- --port 3013");
+    },
+    10_000,
+  );
 
   it("defaults PLAYWRIGHT_PORT to 3000", async () => {
     const config = await loadPlaywrightConfig();
