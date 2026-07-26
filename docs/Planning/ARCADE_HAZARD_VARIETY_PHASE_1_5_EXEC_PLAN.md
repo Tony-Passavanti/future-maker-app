@@ -147,6 +147,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review removed future tuning fields from
       H4A; H4B-H4E now each introduce only their own representation alongside
       its operation and runtime consumption.
+- [x] (2026-07-25) Latest-head PR #261 review defined symmetric half-open seeded
+      speed variation and aligned final interfaces with the shared semantic
+      description, supported-intent fields, and `globalSpeedMultiplier` name.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -878,6 +881,17 @@ different speeds, and types may have different base speeds. The speed remains
 stable until that instance collides or exits; its next activation may receive
 another deterministic value.
 
+Let `v` be the validated `speedVariation` from 0 through 0.25 and let the
+existing deterministic scheduler PRNG produce one activation sample `u` in the
+half-open interval `[0, 1)`. The variation factor is
+`1 - v + (2 * v * u)`, so speed is sampled symmetrically from the inclusive
+lower bound `baseSpeed * (1 - v)` toward the exclusive upper bound
+`baseSpeed * (1 + v)`. When `v` is zero, the factor is exactly 1.0 and the PRNG
+sample must not affect speed. Compose this factor with difficulty and later
+H4D tuning, then apply H1's final vector-magnitude enforcement. Tests may inject
+`u = 0` and the largest representable sample below 1 to prove endpoint behavior;
+no implementation may sample from only the faster or slower half.
+
 The first failing test is `lib/game-engine/runtime.test.ts` named `assigns
 deterministic per-activation speeds to pooled hazards`. It fails because motion
 uses one document-fixed speed for every activation. Add focused tests for the
@@ -1277,8 +1291,8 @@ repeated descriptions, preserving one stable type with multiple requested
 instances. A supported response is valid only when the count equals this
 normalized distinct-type length and is at most three; never compare it to the
 raw pre-normalization array length. Four or more distinct requested hazards
-must use a closed unsupported disposition with reason
-`too_many_hazard_types` and no hazard array. Keep the existing schema-valid but
+must use `supportDisposition: "unsupported"` with `reasonCode:
+"too_many_hazard_types"` and no hazard array. Keep the existing schema-valid but
 policy-unsafe repair path bounded to codes and paths. Recheck consent before a
 repair provider call. A fourth hazard returns server-owned guidance that the
 current game supports up to three distinct hazard types, creates no resolved
@@ -1739,21 +1753,18 @@ and trust boundaries must remain equivalent to these shapes:
     type ArcadeHazardConfiguration = {
       seed: string;
       poolCapacity: number; // integer 1 through 5
-      defaultMovementVariety: "straight-only" | "mixed" | "varied";
       types: ArcadeHazardType[];
       pool: ArcadeHazardPoolMember[];
       tuning?: {
         maxConcurrent?: number; // integer 1 through 5
         frequencyMultiplier?: number; // 0.5 through 2.0, one decimal place
-        speedMultiplier?: number; // 0.5 through 2.0, one decimal place
+        globalSpeedMultiplier?: number; // 0.5 through 2.0, one decimal place
         movementVariety?: "straight-only" | "mixed" | "varied";
         types?: Record<string, ArcadeHazardTypeTuning>;
       };
     };
 
-    type SemanticHazardRequest = {
-      description: string;
-    };
+    type SemanticHazardRequest = SemanticDescription;
 
     type TunedSemanticHazardRequest = SemanticHazardRequest & {
       speedHint?: "slow" | "normal" | "fast";
@@ -1780,32 +1791,48 @@ and trust boundaries must remain equivalent to these shapes:
           collectible?: never;
         };
 
-    type SupportedSemanticHazardPlan = SemanticHazardFamilySlots & {
-      disposition: "supported";
-      requestedHazardCount: 1 | 2 | 3; // normalized distinct descriptions
-      hazards: SemanticHazardRequest[];
+    type SemanticHazardSharedFields = {
+      schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+      supportDisposition: "supported";
+      suggestedGameName: string;
+      childFacingSummary: string;
+      theme: SemanticDescription;
+      environment: SemanticDescription;
+      player: SemanticDescription;
     };
+
+    type SupportedSemanticHazardPlan = SemanticHazardSharedFields &
+      SemanticHazardFamilySlots & {
+        requestedHazardCount: 1 | 2 | 3; // normalized distinct descriptions
+        hazards: SemanticHazardRequest[];
+      };
 
     // H5C default multi-hazard contract; H5B established the family union.
     type SemanticHazardPlanProviderResult =
       | SupportedSemanticHazardPlan
       | {
-          disposition: "unsupported";
-          reason: "too_many_hazard_types";
+          schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+          supportDisposition: "unsupported";
+          family: null;
+          suggestedGameName: null;
+          childFacingSummary: string;
+          reasonCode: "too_many_hazard_types";
           requestedHazardCount: number; // bounded integer 4 through 12
         };
 
     // H5D final tuned provider contract.
     type SemanticHazardProviderResult =
-      | (SemanticHazardFamilySlots & {
-          disposition: "supported";
-          requestedHazardCount: 1 | 2 | 3; // normalized distinct descriptions
+      | (Omit<SupportedSemanticHazardPlan, "hazards"> & {
           hazards: TunedSemanticHazardRequest[];
           tuning?: SemanticStarterHazardTuning;
         })
       | {
-          disposition: "unsupported";
-          reason: "too_many_hazard_types";
+          schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+          supportDisposition: "unsupported";
+          family: null;
+          suggestedGameName: null;
+          childFacingSummary: string;
+          reasonCode: "too_many_hazard_types";
           requestedHazardCount: number; // bounded integer 4 through 12
         };
 
@@ -1981,3 +2008,8 @@ Revision note (2026-07-25): Latest-head PR #261 review removed unobservable
 future-axis fields from H4A. H4A adds only five-level difficulty; H4B, H4C, H4D,
 and H4E introduce concurrency, frequency, speed, and movement fields only when
 the same slice adds their operation and runtime proof.
+
+Revision note (2026-07-25): Latest-head PR #261 review defined H3C variation as
+`1 - v + 2vu` for deterministic `u` in `[0, 1)`. It also corrected the final
+interfaces to retain full `SemanticDescription` retrieval signals and shared
+supported-intent fields and to name global speed `globalSpeedMultiplier`.
