@@ -206,6 +206,37 @@ describe("fakePixiChattyModelClient", () => {
       throw new Error("Expected arcade starter prompt creation.");
     }
 
+    for (const prompt of [
+      "Make the player faster so they can dodge the rocks.",
+      "Make the player go faster so they can dodge the rocks.",
+      "Make the player run faster so they can dodge the rocks.",
+      "Speed up the player so they can dodge the rocks.",
+      "Increase the player speed so they can dodge the rocks.",
+      "Set the player's speed to 1.2 so they can dodge the rocks.",
+    ]) {
+      await expect(
+        fakePixiChattyModelClient({ prompt, document: outcome.document }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply: "I made the character move faster.",
+        envelope: {
+          schemaVersion: 1,
+          operations: [{ type: "make-player-move-faster" }],
+        },
+      });
+    }
+    for (const prompt of [
+      "Make the player faster and the rocks faster.",
+      "Make the player faster and the rocks much faster.",
+      "Make the player faster and set the rocks speed to 1.2.",
+    ]) {
+      await expect(
+        fakePixiChattyModelClient({ prompt, document: outcome.document }),
+      ).resolves.toEqual({
+        kind: "decline",
+        reply: "Sorry, I can't do that quite yet!",
+      });
+    }
     await expect(
       fakePixiChattyModelClient({
         prompt: "Make the rocks faster.",
@@ -225,6 +256,25 @@ describe("fakePixiChattyModelClient", () => {
         ],
       },
     });
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the rocks faster than the player's speed.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "change-arcade-hazard-type-speed",
+              hazardTypeId: "falling-rock-type",
+              direction: "increase",
+            },
+          ],
+        },
+      }),
+    );
     await expect(
       fakePixiChattyModelClient({
         prompt: "Set the rocks speed to 0.8.",

@@ -928,24 +928,52 @@ const arcadeHazardSpeedFromPrompt = (
   ) {
     return null;
   }
+  const playerTarget = "(?:player|character|hero|avatar)";
+  const playerSpeedPatterns = [
+    new RegExp(
+      `\\b(?:the\\s+)?${playerTarget}\\s+(?:(?:move|go|run)\\s+)?(?:much\\s+)?faster\\b`,
+    ),
+    new RegExp(`\\bspeed\\s+up\\s+(?:the\\s+)?${playerTarget}\\b`),
+    new RegExp(
+      `\\b(?:increase|raise)\\s+(?:the\\s+)?${playerTarget}(?:'s)?\\s+speed\\b`,
+    ),
+    new RegExp(
+      `\\bset\\s+(?:the\\s+)?${playerTarget}(?:'s)?\\s+speed(?:\\s+(?:to|at|=)\\s*[+-]?\\d+(?:\\.\\d+)?)?\\b`,
+    ),
+    new RegExp(
+      `\\b(?:the\\s+)?${playerTarget}(?:'s)?\\s+speed\\s+(?:to|at|=)\\s*[+-]?\\d+(?:\\.\\d+)?\\b`,
+    ),
+  ];
+  const targetsPlayerSpeed = playerSpeedPatterns.some((pattern) =>
+    pattern.test(prompt),
+  );
+  const targetsGlobalHazardSpeed =
+    /\b(?:all\s+|every\s+|the\s+)?hazards?\s+(?:(?:go|move)\s+)?(?:much\s+)?(?:speed|faster|slower)\b/.test(
+      prompt,
+    ) ||
+    /\b(?:speed\s+up|slow\s+down)\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
+      prompt,
+    ) ||
+    /\b(?:speed|pace)\s+of\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
+      prompt,
+    );
   const arcadeSystem = document.systems.find(
     (system) => system.id === "arcade-loop" && system.enabled,
   );
   if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
-    const targetsHazardSpeed =
-      /\b(?:all\s+|every\s+|the\s+)?hazards?\s+(?:(?:go|move)\s+)?(?:much\s+)?(?:speed|faster|slower)\b/.test(
-        prompt,
-      ) ||
-      /\b(?:speed\s+up|slow\s+down)\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
-        prompt,
-      ) ||
-      /\b(?:speed|pace)\s+of\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
-        prompt,
-      );
-    return targetsHazardSpeed ? "invalid" : null;
+    return targetsGlobalHazardSpeed ? "invalid" : null;
   }
 
   const normalizedPrompt = ` ${normalizePromptLabel(prompt)} `;
+  if (targetsPlayerSpeed) {
+    const promptWithoutPlayerSpeed = playerSpeedPatterns.reduce(
+      (remaining, pattern) => remaining.replace(pattern, ""),
+      prompt,
+    );
+    return arcadeHazardSpeedFromPrompt(promptWithoutPlayerSpeed, document)
+      ? "invalid"
+      : null;
+  }
   const typeMatches = arcadeSystem.hazards.types
     .flatMap((type) => {
       const matches = [type.label, type.id]
