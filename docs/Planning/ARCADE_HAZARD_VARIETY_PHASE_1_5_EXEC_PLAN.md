@@ -1,0 +1,2097 @@
+# Arcade Hazard Variety, Phase 1.5: Types, Density, Speed, and Motion
+
+This ExecPlan is a living document. The sections `Progress`, `Surprises &
+Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must remain current
+as work proceeds. Maintain it in accordance with
+`docs/development/PLANS.md`. Every implementation slice still begins with the
+concise Plan -> Red -> Green -> Refactor -> Review fields required by
+`AGENTS.md`.
+
+## Purpose / Big Picture
+
+Children should be able to make an arcade game feel meaningfully different by
+changing more than one global speed or spawn-rate number. After this plan, a
+catch/avoid or dodge/collect game can contain up to three visually distinct
+hazard types, up to five simultaneous hazard instances, different speeds among
+instances of the same type, different base speeds among types, and a bounded
+mix of straight, diagonal, weaving, and horizontal-sweep movement. Hazards
+always begin fully outside the visible playfield and enter only from the top,
+left, or right. They never spawn from below the screen.
+
+A child can request these properties during starter creation or change them
+later with Chatty. General requests such as "make the game harder" move through
+five difficulty levels. Specific requests remain independent: "add more
+hazards" changes simultaneous density, "spawn hazards more often" changes
+frequency, "make the icicles faster" changes one type's speed, "make the
+snowballs zigzag" changes one type's motion, and "add falling branches as
+another hazard" adds a distinct type. These adjustments must compose rather
+than silently overwrite one another.
+
+This plan is Phase 1.5 in the AI-first semantic starter initiative. It runs
+after Tony accepts the Phase 1 S5 dodge/collect manual result and before Phase
+2 S6. Its slice PRs target `feat/ai-first-semantic-starters`. After its final
+slice, update draft PR #255, complete the latest-push GitHub reviewer cycle,
+leave that PR open and unmerged, and stop for Tony's manual acceptance. Do not
+start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
+
+## Progress
+
+- [x] (2026-07-25) Product direction recorded: support multiple types and
+      multiple instances, five difficulty levels, independent density and
+      frequency commands, per-type and per-instance speeds, and bounded
+      multi-direction motion.
+- [x] (2026-07-25) Entry boundary recorded: every hazard begins fully off-screen
+      at the top, left, or right and receives a warning before entry; bottom
+      entry is forbidden.
+- [x] (2026-07-25) Entry gate A: Tony explicitly accepted the Phase 1 S5
+      dodge/collect manual result after the invalid-wrapper and unsafe-output
+      repair fixes passed live testing.
+- [x] (2026-07-25) Entry gate B: Tony explicitly accepted this finalized Phase
+      1.5 ExecPlan and authorized autonomous implementation through its final
+      integration slice.
+- [x] (2026-07-25) Completeness review finalized the 750 ms hit-protection and
+      projected-reaction guarantees, motion/tuning bounds, pool identity,
+      semantic deduplication, unique asset selection, atomic persistence, and
+      exact boundary responses. No implementation has started.
+- [ ] H0: Parameterize the Playwright development-server port.
+- [ ] H1: Add bounded hazard motion profiles and off-screen entry warnings.
+- [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
+      inside one protection window.
+- [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
+- [ ] H3B: Schedule pooled hazards under one global concurrency limit.
+- [ ] H3C: Assign deterministic per-activation hazard speed variation.
+- [ ] H4A: Add five difficulty levels without rewriting other game state.
+- [ ] H4B: Add exact and relative hazard-concurrency operations.
+- [ ] H4C: Add exact and relative hazard-frequency operations.
+- [ ] H4D: Add global and named-type hazard-speed operations.
+- [ ] H4E: Add global and named-type hazard-movement operations.
+- [ ] H4F: Add atomic expected-version document persistence.
+- [ ] H4G: Enforce authoritative age fit at every client-document save boundary.
+- [ ] H5A: Add transactional starter-creation persistence.
+- [ ] H5B: Add single-hazard catch/avoid semantic family routing.
+- [ ] H5C: Ship default age-safe multi-hazard semantic creation.
+- [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
+- [x] H6: Retired; its former combined customization scope is H7-H13.
+- [x] (2026-07-25) Documentation PR #261 review required an interim H3
+      concurrency rule, port-aware Playwright configuration, per-slice working
+      feature updates, and focused Chatty slices. The plan now runs the defined
+      H1-H5D and H7-H14 slices,
+      including independent H3A-H3C, H4A-H4G, and H5A-H5D slices, with
+      unchanged product scope.
+- [x] (2026-07-25) Every PR #261 review finding through commit `8cfadf8` was
+      answered and resolved. The final review round identified exact relative
+      increments, observable one-type abundance, distinct-asset exclusion, and
+      Playwright-port ownership as the remaining contract details; this
+      revision resolves them without changing authorized product scope.
+- [x] (2026-07-25) Latest-head PR #261 review required the combined H4 tuning
+      work to obey the one-behavior slice rule. H4A-H4E now isolate difficulty,
+      concurrency, frequency, speed, and motion behind separate red tests,
+      branches, PRs, working-feature updates, and review gates.
+- [x] (2026-07-25) Latest-head PR #261 review found that concurrency edits
+      could claim success beyond a legacy document's static pool. H4B and H8
+      now use the smaller of five and pool capacity as the effective maximum.
+- [x] (2026-07-25) Latest-head PR #261 review found that Chatty edits could
+      bypass H5D's authoritative 5–7 age-fit profile. H4G now introduces a
+      server-owned edit-policy boundary, and H8-H13 carry focused regressions.
+- [x] (2026-07-25) Latest-head PR #261 review assigned runtime consumption to
+      H4B-H4E and split the former H5 into reviewed semantic creation and tuning
+      slices.
+- [x] (2026-07-25) Latest-head PR #261 review required an explicit catch/avoid
+      discriminant and positive-object slot, plus real local-Supabase tests for
+      consent loss and atomic persistence failure.
+- [x] (2026-07-25) Latest-head PR #261 review authorized a narrow transactional
+      starter-creation RPC and moved exact-repeat normalization before distinct
+      counting and asset resolution.
+- [x] (2026-07-25) Latest-head PR #261 review required H5C to land with its
+      minimum live caller and separately required focused Zone 3 Playwright
+      coverage before pooled scheduling H3B merges.
+- [x] (2026-07-25) Latest-head PR #261 review moved port isolation to H0 before
+      every browser slice and added focused Zone 3 Playwright coverage to H1.
+- [x] (2026-07-25) Latest-head PR #261 review made named speed a true
+      named-or-global override, attached the external gate to H0, and confirmed
+      H5C owns multi-type generation while H5D owns tuning only.
+- [x] (2026-07-25) Latest-head PR #261 review moved the age-fit edit guard into
+      prerequisite H4G and required `straight` in every hazard type profile set.
+- [x] (2026-07-25) Latest-head PR #261 review made the saved Pixi document
+      authoritative in H4G and moved its red to the actual Pixi server action.
+- [x] (2026-07-25) Latest-head PR #261 review moved the saved-document load
+      before the provider call, added atomic expected-version saves, and defined
+      edge-relative straight motion for every entry edge.
+- [x] (2026-07-25) Latest-head PR #261 review assigned H1 the fully composed
+      runtime speed bound, required H3C/H4D to reuse it, and gave H4F/H5A
+      explicit ownership of their migrations and generated database-type files.
+- [x] (2026-07-25) Latest-head PR #261 review added activation-time fairness,
+      effective-baseline concurrency increments, and moved latest-main
+      reconciliation inside H14's local and GitHub review boundary.
+- [x] (2026-07-25) Latest-head PR #261 review expanded H4G's authoritative young
+      profile enforcement to direct document saves and image-preview acceptance,
+      closing every client-document persistence bypass.
+- [x] (2026-07-25) Latest-head PR #261 review split Zone 2 expected-version
+      persistence into H4F and moved the Zone 4 age-policy guard to dependent
+      H4G, giving each behavior an independent red, branch, PR, and review.
+- [x] (2026-07-25) Latest-head PR #261 review moved H4G's final age-policy
+      reapplication beneath every authenticated document save and added
+      noncompliant historical-version restore coverage.
+- [x] (2026-07-25) Latest-head PR #261 review split transactional persistence,
+      single-hazard family routing, default multi-hazard creation, and requested
+      tuning into H5A-H5D, and explicitly retired the nonexistent H6 gate.
+- [x] (2026-07-25) Latest-head PR #261 review expanded H4F ownership to every
+      production save caller and its original expected-version state, forbidding
+      a legacy non-CAS fallback on the independently merged slice.
+- [x] (2026-07-25) Latest-head PR #261 review removed an undefined creation-
+      success event from H5A; the atomic unit is exactly the project and initial
+      document version, with a real null-document rollback probe.
+- [x] (2026-07-25) Latest-head PR #261 review defined absent speed-override
+      baselines: global starts at 1.0 and a new named override starts from the
+      inherited global value when present, otherwise 1.0.
+- [x] (2026-07-25) Latest-head PR #261 review removed future tuning fields from
+      H4A; H4B-H4E now each introduce only their own representation alongside
+      its operation and runtime consumption.
+- [x] (2026-07-25) Latest-head PR #261 review defined symmetric half-open seeded
+      speed variation and aligned final interfaces with the shared semantic
+      description, supported-intent fields, and `globalSpeedMultiplier` name.
+- [x] (2026-07-25) Latest-head PR #261 review expanded H4G's complete young
+      profile to player speed 220 and idempotently protected catch/avoid
+      transform and explicit-collider geometry.
+- [x] (2026-07-25) Latest-head PR #261 review kept H4G fail-closed for unknown
+      protected entity IDs and assigned H13 the only trusted path for admitting
+      a server-built, once-scaled new hazard baseline.
+- [x] (2026-07-25) Latest-head PR #261 review required H5C/H5D to extend the
+      existing declined-intent union rather than narrowing away unsupported and
+      safety-blocked results or their encrypted safety-event path.
+- [ ] Activation condition: PR #261's latest head receives reviewer completion
+      with no unresolved findings and is squash-merged into
+      `feat/ai-first-semantic-starters`. H0 must not start before this external
+      condition is true.
+- [ ] H7: Map Chatty general difficulty commands.
+- [ ] H8: Map Chatty simultaneous-density commands.
+- [ ] H9: Map Chatty spawn-frequency commands.
+- [ ] H10: Map Chatty global and named-type speed commands.
+- [ ] H11: Map Chatty global and named-type motion commands.
+- [ ] H12: Map Chatty same-type abundance commands.
+- [ ] H13: Add distinct hazard types through Chatty atomically.
+- [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
+      test runbook.
+- [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
+      the only authority that unlocks Phase 2 S6.
+
+## Parallelization Plan
+
+Run H0, H1, H2, H3A-H3C, H4A-H4G, H5A-H5D, and H7-H14 serially. H6 is retired
+and authorizes no work. Although some
+tests live in different files, the
+slices share `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
+`lib/game-engine/runtime.ts`, `lib/starter-prompts/`, and Chatty's operation
+contracts. Parallel edits would create competing authorities for motion,
+difficulty, and semantic hazard identity.
+
+Every slice starts from the latest
+`origin/feat/ai-first-semantic-starters`, uses its own branch and worktree, and
+opens one PR back to `feat/ai-first-semantic-starters`. Use Conventional
+Commits, capture a genuine red before production code, invoke the local
+`code-reviewer` before every non-documentation commit, complete GitHub checks
+and review for the latest push, and squash-merge only into the integration
+branch. Never merge the integration branch into `main` without Tony's explicit
+approval.
+
+- H0, Playwright port isolation. Status: serial. Depends on both entry gates
+  and the external PR #261 activation condition.
+  Branch: `chore/playwright-configurable-port`. Owns only
+  `playwright.config.ts`, its focused configuration test, and any package script
+  strictly required to expose the same validated port to the dev command. It
+  does not change product behavior and therefore does not update working
+  features. Locks Playwright configuration while active.
+- H1, bounded motion and entry. Status: serial. Depends on H0.
+  Branch: `feat/arcade-hazard-motion`. Owns the motion and warning portions of
+  `lib/game-engine/types.ts`, `document.ts`, `runtime.ts`, `render.ts`, and
+  their colocated tests, including final composed vector-magnitude enforcement.
+  Avoids semantic intent, asset resolution, Chatty, starter generation, package
+  files, database files, and product docs other than the required
+  working-features entry. Locks the game-document and runtime contracts.
+  Classify the visible path as Zone 3. Run focused
+  document/runtime/render tests, a Playwright preview journey with
+  `PLAYWRIGHT_PORT=3013`, and the full test, lint, and typecheck gates. Update
+  `docs/product/working-features.md` for the post-merge behavior.
+- H2, contact protection. Status: serial. Depends on H1. Branch:
+  `feat/arcade-hazard-hit-protection`. Owns spawned avoid-contact runtime state,
+  collision application, retry/terminal reset behavior, and focused runtime
+  tests. Avoids scheduler, pool, semantic, Chatty, asset, package, database, and
+  unrelated product-document changes. Locks arcade contact semantics. No dev
+  server is required. Run focused runtime tests plus the full gates and update
+  working features for the post-merge behavior.
+- H3A, multi-type pool representation. Status: serial. Depends on H2.
+  Branch: `feat/arcade-hazard-pools`. Owns the hazard-group and pool-member
+  types and normalization portions of the game-engine files plus starter
+  document construction in `lib/starter-prompts/starterGeneration.ts` and
+  focused tests. Avoids runtime scheduling, speed assignment, semantic provider,
+  and Chatty files. Locks the hazard-pool document contract and starter
+  generation. No dev server is required. Run focused document/generation tests
+  and the full gates, then update working features for the post-merge behavior.
+- H3B, global pooled concurrency. Status: serial. Depends on H3A. Branch:
+  `feat/arcade-hazard-concurrency`. Owns only active/warning-reserved global cap
+  enforcement, inactive-member selection, staggering, no-backlog behavior, and
+  focused runtime tests. Avoids changing the pool schema, per-activation speed,
+  semantic, and Chatty files. Locks pooled runtime scheduling. Classify the
+  visible pooled path as Zone 3 and run a focused
+  Playwright game-preview journey in addition to runtime tests and full gates,
+  then update working features.
+- H3C, deterministic speed variation. Status: serial. Depends on H3B. Branch:
+  `feat/arcade-hazard-speed-variation`. Owns only seeded activation-speed
+  selection, reuse of H1's final vector-magnitude enforcement, and its runtime
+  state/tests. Avoids pool allocation, concurrency, semantic, and Chatty
+  changes. Locks per-activation hazard speed semantics. No dev server is
+  required. Run focused runtime tests and full gates, then update working
+  features.
+- H4A, five-level difficulty. Status: serial. Depends on
+  H3C. Branch: `feat/arcade-five-level-difficulty`. Owns only difficulty
+  representation in `lib/game-engine/types.ts`, `document.ts`,
+  `operations.ts`, `domainOperations.ts`, and tests, plus only the exact/relative
+  difficulty domain operations needed for its behavior. Avoids
+  concurrency/frequency/speed/motion operations, natural-language mappings,
+  semantic interpretation, and asset resolution. Locks the difficulty document
+  contract. No dev server is required. Run focused
+  operation/document tests and full gates, then update working features.
+- H4B, concurrency operations. Status: serial. Depends on H4A. Branch:
+  `feat/arcade-hazard-concurrency-operations`. Owns only exact/relative
+  concurrency representation and operation/domain types, application, replies,
+  scheduler consumption in `lib/game-engine/runtime.ts`, and focused tests. Avoids other
+  tuning axes and natural-language mapping. No dev server is required. Run
+  focused operation/document/runtime tests and full gates, then update working
+  features.
+- H4C, frequency operations. Status: serial. Depends on H4B. Branch:
+  `feat/arcade-hazard-frequency-operations`. Owns only exact/relative frequency
+  representation and operation/domain types, one-decimal arithmetic,
+  application, replies, scheduler interval consumption in
+  `lib/game-engine/runtime.ts`, and focused
+  tests. Avoids other axes and natural-language mapping. No dev server is
+  required. Run focused operation/document/runtime tests and full gates, then
+  update working features.
+- H4D, speed operations. Status: serial. Depends on H4C. Branch:
+  `feat/arcade-hazard-speed-operations`. Owns only global and validated
+  named-type speed representation and operation/domain types, one-decimal
+  arithmetic, application, replies, and focused tests. Avoids other axes and
+  natural-language mapping.
+  No dev server is required. Run focused operation/runtime tests and full gates,
+  then update working features.
+- H4E, movement operations. Status: serial. Depends on H4D. Branch:
+  `feat/arcade-hazard-motion-operations`. Owns only global variety and validated
+  named-type motion representation and profile operation/domain types,
+  application, replies, runtime profile selection/motion consumption, and
+  focused tests. It may update
+  bounded Chatty schemas only for compile-time
+  exhaustiveness; H7-H13 own natural-language mapping. No dev server is
+  required. Run focused operation/document/runtime tests and full gates, then
+  update working features.
+- H4F, atomic expected-version persistence. Status: serial. Depends on H4E.
+  Branch: `feat/game-document-expected-version-save`. Owns the narrow
+  compare-and-swap migration under `supabase/migrations/**`, the expected-version
+  save contract in `lib/game-engine/saveDocument.ts`, focused real-Supabase
+  integration tests, every production save caller and its expected-version state,
+  and any database-type regeneration caused only by that migration. Callers
+  include direct game saves, Pixi Chatty saves, key-door repair, image-preview
+  acceptance, version restore, and starter creation. Locks migrations, generated
+  database types, the low-level document save contract, and all save-call state
+  while active. It does not change age policy or product-visible game behavior.
+  Run focused Zone 2 integration tests, caller regressions, and full gates. This
+  persistence-only slice does not update working features.
+- H4G, authoritative age-fit document guard. Status: serial. Depends on H4F.
+  Branch: `feat/young-document-save-guard`. Owns the authenticated server-side
+  age-band lookup, exhaustive operation-policy boundary for existing and future
+  hazard edits, and centralized age-policy enforcement below every authenticated
+  document save path, including direct saves, image-preview acceptance, and
+  historical-version restores. It owns its
+  use of H4F's expected-version save boundary but does not modify its migration.
+  It does not add new language mappings. Run focused action, real-Supabase
+  auth/age, component, and Playwright regressions plus full gates, then update
+  working features.
+- H5A, transactional starter creation. Status: serial. Depends on H4G. Branch:
+  `feat/transactional-starter-creation`. Owns its transactional creation RPC
+  migration under `supabase/migrations/**`, the starter persistence helper,
+  focused real-Supabase tests, and database-type regeneration caused only by
+  that migration. Locks starter persistence, migrations, and generated database
+  types while active. It does not change semantic schemas or product-visible
+  behavior and therefore does not update working features.
+- H5B, semantic arcade family routing. Status: serial. Depends on H5A. Branch:
+  `feat/semantic-arcade-family-routing`. Owns only the single-hazard semantic
+  family discriminant, positive-object roles, family-preserving action/token
+  routing, focused tests, and its default catch/avoid Playwright journey. It
+  avoids hazard arrays, completeness verification, requested tuning, and
+  migrations. Locks the semantic family contract. Update working features.
+- H5C, default semantic multi-hazard creation. Status: serial. Depends on H5B.
+  Branch: `feat/semantic-multi-hazard-planning`. Owns bounded hazard arrays,
+  normalization, completeness verification, multi-hazard asset resolution,
+  default document generation, focused semantic/action tests, and its default
+  multi-hazard Playwright journey. It reuses H5A persistence and H5B family
+  routing without modifying either contract and carries no requested tuning.
+  Locks multi-hazard planning and resolution. Update working features.
+- H5D, requested age-safe starter tuning. Status: serial. Depends on H5C.
+  Branch: `feat/semantic-multi-hazard-creation`. Owns starter-wide and per-type
+  tuning interpretation, age-fit precedence, tuned document generation,
+  signed-token extension, focused tests, and a tuned Playwright journey. Locks
+  the tuning and age-fit extensions to H5C's live route. Run focused semantic,
+  generation, action, and token tests, the tuned browser path, and all full
+  gates; then update working features. H5D must not merge if the journey fails.
+- H6 is retired. Its former combined customization scope was split into H7-H13;
+  there is no H6 branch, PR, or implementation gate.
+- H7, Chatty difficulty. Status: serial. Depends on H5D. Branch:
+  `feat/chatty-hazard-difficulty`. Owns only exact/relative difficulty provider
+  mapping, fake mapping, conversion, logging metadata, focused tests, and the
+  corresponding Playwright journey. It extends H4G's exhaustive operation
+  classification but does not recreate the boundary. Update working features.
+- H8, Chatty density. Status: serial. Depends on H7. Branch:
+  `feat/chatty-hazard-density`. Owns only simultaneous-concurrency language,
+  fake/provider mapping, conversion, boundary replies, logging metadata,
+  focused tests, and its Playwright journey. Update working features.
+- H9, Chatty frequency. Status: serial. Depends on H8. Branch:
+  `feat/chatty-hazard-frequency`. Owns only spawn-frequency language,
+  fake/provider mapping, conversion, boundary replies, logging metadata,
+  focused tests, and its Playwright journey. Update working features.
+- H10, Chatty speed. Status: serial. Depends on H9. Branch:
+  `feat/chatty-hazard-speed`. Owns global and unambiguous named-type speed
+  language, fake/provider mapping, conversion, boundary replies, logging
+  metadata, focused tests, and its Playwright journey. Update working features.
+- H11, Chatty motion. Status: serial. Depends on H10. Branch:
+  `feat/chatty-hazard-motion`. Owns global variety and unambiguous named-type
+  profile language, fake/provider mapping, conversion, boundary replies,
+  logging metadata, focused tests, and its Playwright journey. Update working
+  features.
+- H12, Chatty same-type abundance. Status: serial. Depends on H11. Branch:
+  `feat/chatty-hazard-abundance`. Owns only named existing-type weight changes
+  and the documented conditional concurrency step, plus fake/provider mapping,
+  replies, logging metadata, focused tests, and its Playwright journey. Update
+  working features.
+- H13, Chatty distinct-type addition. Status: serial. Depends on H12. Branch:
+  `feat/chatty-hazard-type-addition`. Owns the external semantic resolver call,
+  consent recheck, manifest/pool/document transaction, fourth-type guidance,
+  safety and logging metadata, a real local-Supabase atomicity integration test,
+  focused action/component tests, and its Playwright journey. Update working
+  features. It must not alter motion math or semantic starter contracts.
+- H14, integration and manual gate. Status: serial. Depends on H13. Branch:
+  `feat/arcade-hazard-variety-integration`. Owns combined E2E fixtures,
+  safe synchronization of latest `origin/main`, balancing corrections proven by
+  tests, both AI-first ExecPlans,
+  `docs/Planning/README.md`, the new manual runbook, and
+  final reconciliation of `docs/product/working-features.md`. It may change
+  shared implementation files only for integration defects reproduced by a
+  failing test. Locks all shared initiative files. Use port 3013. Run the full
+  tests, lint, typecheck, all New Game and Pixi Chatty Playwright coverage, and
+  a production build if required by the repository workflow.
+
+At the start of H14, fetch `origin/main` and incorporate it into the H14 worktree
+using the repository's safe non-destructive workflow: rebase only when the
+published H14 branch can be updated without rewriting history; otherwise merge
+`origin/main`. Never force-push. Resolve any conflicts in H14, then run H14's
+complete local verification and required pre-commit `code-reviewer` against the
+reconciled diff before committing or pushing it. Squash-merge the reviewed H14
+PR into the integration branch. Then update PR #255, complete required checks
+and the latest-head GitHub reviewer cycle, resolve every actionable finding,
+and leave the PR draft/open/unmerged for Tony's manual test and explicit
+approval.
+
+## Surprises & Discoveries
+
+- Observation: The document validator already accepts `spawner.maxActive` from
+  1 through 30, but a generated catch/avoid game contains only one reusable
+  hazard entity with `maxActive: 1`.
+  Evidence: `makeArcadeAvoidObject` in
+  `lib/starter-prompts/starterGeneration.ts` creates one `falling-rock`, while
+  `normalizeSpawner` in `lib/game-engine/document.ts` validates the broader
+  numeric range.
+- Observation: The runtime counts active or warning-reserved objects by arcade
+  role across the whole scene, even though the limit is stored on each
+  spawner.
+  Evidence: `countReservedSpawnedObjects` and `updateArcadeSpawners` in
+  `lib/game-engine/runtime.ts`; the existing test `reserves an avoid spawn slot
+while synchronized warnings are active` proves two avoid spawners currently
+  share a one-object cap.
+- Observation: Falling speed is currently a document-fixed positive Y value,
+  and runtime state has no per-spawn velocity or motion phase.
+  Evidence: `updateFallingMotion` reads
+  `entity.components.fallingMotion.speedY` every frame. Supporting instance
+  variation therefore requires bounded runtime motion state, not only more
+  entity copies.
+- Observation: Current difficulty changes only speed and spawn-rate
+  multipliers. Increasing spawn rate cannot create another active object when
+  only one pooled entity exists.
+  Evidence: `ARCADE_DIFFICULTY_PRESETS` in
+  `lib/game-engine/operations.ts` and the one-entity starter construction.
+- Observation: PR #261 review found that H3 originally referred to a difficulty
+  concurrency baseline that H4A had not introduced yet.
+  Evidence: the current three-level difficulty contract has only speed and
+  spawn-rate multipliers. H3B now owns an interim easy 1, normal 2, hard 3
+  mapping that H4A replaces with the accepted five-level mapping.
+- Observation: `playwright.config.ts` hard-codes port 3000, so merely naming
+  port 3013 in this plan does not isolate a worktree browser run.
+  Evidence: PR #261 review traced both `baseURL` and `webServer.url` to 3000.
+  H0 now owns a tested environment-driven port configuration before any browser slice.
+- Observation: H1 changes visible warning and entry behavior, so focused
+  runtime/render proof alone cannot validate browser wiring.
+  Evidence: PR #261 latest-head review made H1 a Zone 3 path with a focused
+  top/left/right preview journey on the H0-provided isolated port.
+- Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
+  and type addition have independent failure and safety paths.
+  Evidence: PR #261 review found that the former combined H6 could not satisfy
+  the repository's one-behavior slice rule. They are now H7-H13, after the
+  one-time Playwright configuration change was isolated as H0.
+- Observation: The plan is serialized, so its user-visible slices cannot use
+  the parallel-plan exception to defer working-features documentation.
+  Evidence: PR #261 review applied the `AGENTS.md` last-step rule. Every slice
+  now owns its post-merge working-features update.
+- Observation: A mocked action test cannot prove H13 leaves persisted document
+  and manifest state unchanged after a mid-operation failure.
+  Evidence: PR #261 latest-head review classified the guarantee as Zone 2. H13
+  now starts with a real local-Supabase integration test and mocks only external
+  provider/resolver I/O.
+- Observation: Relative tuning is not testable until its arithmetic and bound
+  behavior are exact, and increasing weight alone is invisible in a one-type
+  game.
+  Evidence: PR #261 latest-head review required additive 0.1 multiplier steps,
+  integer weight steps, and a bounded one-type concurrency step.
+- Observation: A new hazard type is not visually distinct if resolution reuses
+  an asset already assigned to an existing type.
+  Evidence: PR #261 latest-head review required existing hazard asset IDs to be
+  excluded before ranking a Chatty type addition.
+- Observation: A maximum output-array length cannot distinguish an honest
+  three-type request from a four-type request silently truncated by a provider.
+  Evidence: PR #261 latest-head review required an explicit requested count and
+  closed `too_many_hazard_types` disposition.
+- Observation: Additive decimal steps cannot be exactly invertible when stored
+  override values retain finer precision than the step grid.
+  Evidence: PR #261 latest-head review identified 1.95 -> 2.0 -> 1.9 as a
+  counterexample, so exact overrides now require one-decimal values.
+- Observation: Replacing the existing easy/hard multipliers would change old
+  games even when their difficulty labels remain the same.
+  Evidence: PR #261 latest-head review compared the shipped 0.85/0.8 easy and
+  1.25/1.25 hard pairs with the proposed values; the five-level table now keeps
+  those shipped pairs exactly.
+- Observation: H5D exposes a complete tuned Zone 3 starter-creation journey as soon as
+  it merges, so action and interpreter tests alone are insufficient.
+  Evidence: PR #261 latest-head review required a prompt-to-preview-to-confirm
+  Playwright golden path in H5D rather than deferring first browser proof to H14.
+- Observation: A provider can make its own requested count consistent with a
+  silently truncated array, so count equality is not independent completeness
+  evidence.
+  Evidence: PR #261 latest-head review required a separate consent-gated
+  prompt-versus-intent completeness result before preview signing.
+- Observation: Per-type speed and motion hints cannot carry prompt-wide
+  difficulty, concurrency, or frequency into a newly created game.
+  Evidence: PR #261 latest-head review traced those promised starter controls
+  to no semantic field; H5D now has one closed global tuning object.
+- Observation: Pool representation, global concurrency scheduling, and
+  per-activation speed variation have independent failure paths and observable
+  contracts.
+  Evidence: PR #261 latest-head review split the former H3 into H3A, H3B, and
+  H3C, each with its own red, branch, PR, working-features update, and review.
+- Observation: Five-level difficulty and the concurrency, frequency, speed,
+  and motion operation families have independent failure paths and observable
+  contracts.
+  Evidence: PR #261 latest-head review split the former H4 into H4A through
+  H4E, each with one first failing test, branch, PR, working-features update,
+  and review.
+- Observation: Existing young-age arcade generation overwrites difficulty after
+  construction, so semantic requested tuning needs explicit age-fit precedence.
+  Evidence: `applyArcadeAgeFitProfile` currently sets the 5–7 profile to easy,
+  0.75 speed, and 0.8 frequency; H5D now also caps concurrency and motion for
+  that age band.
+- Observation: A globally valid concurrency value can still be unobservable
+  when it exceeds a particular document's static hazard pool.
+  Evidence: PR #261 latest-head review compared H3A's one-member legacy adapter
+  with H4B's former unconditional maximum of five. H4B and H8 now stop at the
+  document's effective pool-bound maximum and return no-op guidance there.
+- Observation: Applying age-fit only during starter creation does not make it
+  authoritative during later Chatty edits.
+  Evidence: PR #261 latest-head review traced `sendPixiChattyMessage` to active
+  child and consent lookup without an age-band edit policy. H4G now owns that
+  server-side policy boundary, and every affected later command has a 5–7
+  regression.
+- Observation: Guarding only Chatty operation application still leaves direct
+  saves, image-preview acceptance, and historical-version restore able to
+  persist noncompliant young-age tuning.
+  Evidence: PR #261 latest-head review traced those paths to document
+  persistence outside `sendPixiChattyMessage`. H4G now centralizes final
+  authenticated age-policy enforcement below every user-triggered document save
+  and proves direct, image, and restore behavior against real persisted state.
+- Observation: Delaying that boundary until H7 exposes young H5C/H5D games to
+  existing difficulty and spawn-rate edits, and `straight-only` is unsafe when
+  a type can omit `straight`.
+  Evidence: PR #261 latest-head review moved the guard to prerequisite H4G and
+  made `straight` mandatory in H3A's validated type contract.
+- Observation: Persisted tuning has no observable value until runtime consumes
+  it, and multi-hazard planning can be proven before starter tuning is exposed.
+  Evidence: PR #261 latest-head review assigned scheduler/motion consumption to
+  H4B-H4E and split the former H5 into H5A persistence, H5B family routing, H5C
+  default multi-hazard creation, and H5D requested tuning with age-safe
+  precedence.
+- Observation: The current semantic union and action route only
+  `dodge_collect`, so catch/avoid cannot be inferred safely from an existing
+  template or positive asset.
+  Evidence: PR #261 latest-head review traced the hard-coded family,
+  `collectible` slot, preview objective, and template selection. H5B now defines
+  and preserves a strict `catch_avoid`/`catchObject` alternative through signed
+  confirmation.
+- Observation: Browser success cannot prove confirmation-time consent loss or
+  database atomicity.
+  Evidence: PR #261 latest-head review classified H5C's consent boundary as
+  Zone 4 and H5A persistence as Zone 2; both now require authenticated
+  real-local-Supabase failure tests.
+- Observation: The existing starter flow inserts a project before saving its
+  initial document version, and compensating deletion can also fail.
+  Evidence: PR #261 latest-head review showed that no test can prove atomicity
+  without a single database transaction; H5A now owns a narrow creation RPC.
+- Observation: Resolving assets before exact-repeat normalization wastes work
+  and can falsely require two assets for one semantic hazard type.
+  Evidence: PR #261 latest-head review moved canonical merge and distinct-count
+  validation ahead of every hazard asset query.
+
+## Decision Log
+
+- Decision: Support at most three distinct hazard types and five simultaneous
+  hazard instances in Phase 1.5.
+  Rationale: These limits create visible variety while bounding document size,
+  semantic output, asset resolution calls, collision work, warnings, and
+  manual balancing.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Hazards may enter only from fully off-screen top, left, or right
+  positions. Bottom entry is invalid.
+  Rationale: The player occupies the lower playfield in current arcade
+  templates; bottom entry is difficult to see and undermines fair reaction
+  time.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Phase 1.5 supports straight, diagonal, gentle weave, and horizontal
+  sweep profiles. Bouncing, homing, chasing, arbitrary curves, physics-driven
+  paths, teleporting, and sudden unannounced direction changes are deferred.
+  Rationale: A closed profile set is expressive, testable, deterministic, and
+  compatible with entry warnings.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Use deterministic seeded choices for type, pool instance, entry,
+  speed, and motion phase. Never use `Math.random` in runtime scheduling.
+  Rationale: A game may feel unpredictable to a child while remaining
+  reproducible for tests, retries, and debugging.
+  Date/Author: 2026-07-25, Codex.
+- Decision: Store five difficulty baselines separately from explicit hazard
+  tuning.
+  Rationale: "Make it harder" and "spawn hazards more often" express different
+  intent. A later general difficulty change must not erase an explicit density,
+  frequency, speed, or movement choice.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Reuse the same safe life-loss behavior for every hazard type in
+  this phase.
+  Rationale: Hazard-specific damage, powers, status effects, and movement AI
+  are new mechanics rather than visual/difficulty variety.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Extend the current static `GameEntity` model with a bounded pool of
+  validated hazard entities rather than creating arbitrary runtime-only
+  entities.
+  Rationale: Static pooled entities keep rendering, collision, asset manifest,
+  signed-token, and document-validation boundaries intact. Each pool entity has
+  a unique ID but may safely reference the same server-owned asset as another
+  instance of its type.
+  Date/Author: 2026-07-25, Codex.
+- Decision: No new package is authorized. Database changes are limited to an
+  H4F expected-version compare-and-swap save migration and an H5A transactional
+  project-plus-initial-document-version RPC; hazard configuration remains in
+  the validated game document.
+  Rationale: Deterministic scheduling needs no database change, but concurrent
+  edits need atomic version preconditions and starter creation cannot rely on a
+  compensating delete. Both migrations are narrow guarantees for accepted
+  persistence behavior.
+  Date/Author: 2026-07-25, Codex.
+- Decision: Split Chatty customization into seven serial behavior slices,
+  isolate Playwright port support in one tooling slice, and move final
+  integration to H14.
+  Rationale: Each command family needs its own genuine red, minimal green,
+  review boundary, working-features update, and recoverable PR.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: Split five-level difficulty and the four independent hazard-tuning
+  operation families into H4A-H4E.
+  Rationale: Difficulty, concurrency, frequency, speed, and motion each have a
+  distinct failure path and observable contract, so each needs its own genuine
+  red, minimal green, review boundary, working-features update, and recoverable
+  PR.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: Concurrency operations use `min(5, pool capacity)` as their
+  document-specific effective maximum and do not expand a normalized legacy
+  pool.
+  Rationale: A successful edit must change playable density. New Phase 1.5
+  starters already contain five static members, while preserving the
+  lightweight one-member legacy adapter avoids hiding pool allocation inside a
+  tuning operation.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: Chatty derives the active child's age band on the server and checks
+  a closed age-fit edit policy before applying any hazard operation.
+  Rationale: The provider, client, saved game, and requested operation cannot
+  be trusted to preserve the authoritative 5–7 limits. A central exhaustive
+  boundary prevents later command slices from reopening safety decisions.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: Every tuning operation slice owns its runtime consumption, and
+  semantic starter work is split into H5A transactional persistence, H5B family
+  routing, H5C default multi-hazard creation, and H5D requested age-safe tuning.
+  Rationale: Persisting an operation without play-time proof can create a false
+  success. Separate persistence, family, multi-hazard, and tuning slices give
+  each contract a genuine red and keep the integration branch safe at every
+  merge point.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: Semantic arcade intent uses explicit `dodge_collect` with
+  `collectible` or `catch_avoid` with `catchObject`; H5C verifies consent and
+  H5A verifies atomic persistence against real local Supabase.
+  Rationale: A discriminated positive slot prevents cross-family coercion, and
+  real auth/consent/database tests are required to prove no project is created
+  after permission loss or a partial write failure.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: H5A may add one transactional creation RPC, and H5C canonicalizes
+  exact repeated hazards before count validation or asset resolution.
+  Rationale: Atomicity cannot rely on compensation, and one repeated semantic
+  type should consume one type slot and one resolved asset.
+  Date/Author: 2026-07-25, Codex after PR #261 review.
+- Decision: One avoid-object contact starts 750 ms of player hit protection.
+  Only the colliding hazard deactivates; other hazards continue moving, and
+  contacts during the protection window cannot remove another life.
+  Rationale: The current entity-order collision loop can otherwise consume
+  several lives in one frame when pooled hazards overlap.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: A scheduled hazard must provide at least 750 ms of projected travel
+  time from its first visible frame to possible overlap with the player's
+  current bounds, in addition to the minimum 300 ms warning. If the selected
+  path cannot provide that margin, the deterministic scheduler tries another
+  valid entry/path or defers the spawn without creating backlog.
+  Rationale: An edge warning alone does not make a fast side-entry hazard fair
+  when the player is already close to that edge.
+  Date/Author: 2026-07-25, Tony and Codex.
+- Decision: Preserve only a lightweight additive adapter for existing
+  one-hazard documents; do not build a database migration or a general legacy
+  version framework.
+  Rationale: The app has no production document population, but the adapter
+  keeps current templates, fixtures, and locally saved games useful at low
+  complexity.
+  Date/Author: 2026-07-25, Codex.
+
+## Outcomes & Retrospective
+
+Not started. At H14, compare the shipped behavior with the purpose above. Record
+which prompt variations passed, the measured fairness limits, any profile or
+difficulty values changed during balancing, remaining unsupported motion, and
+the final PR/manual-gate state.
+
+## Context and Orientation
+
+The app stores a Pixi game as a validated `GameDocument` defined in
+`lib/game-engine/types.ts` and normalized in
+`lib/game-engine/document.ts`. A scene contains static `GameEntity` objects.
+The renderer creates ephemeral runtime state in `lib/game-engine/runtime.ts`.
+"Ephemeral" means the positions and timers change while a game is playing but
+are not written back to the saved document.
+
+Catch/avoid and dodge/collect use the `arcade-loop` system. A hazard entity has
+an `arcadeObject` with role `avoid`, a collider, a life-loss hazard component,
+motion, and a spawner. Today `fallingMotion` supplies one positive vertical
+speed and the spawner reuses the same entity after it leaves the screen or
+collides. `updateArcadeSpawners` schedules activation, and
+`updateFallingMotion` moves active objects straight down. A warning marker is
+runtime presentation state shown before an avoid object becomes active.
+
+In this plan, a "hazard type" is one semantic and visual kind, such as snow
+clump, icicle, or falling branch. A "hazard instance" is one simultaneously
+active copy of a type. A "pool" is the bounded set of static hazard entities
+that the runtime reuses. "Concurrency" is the maximum number of active or
+warning-reserved hazard instances. A "motion profile" is one validated movement
+rule from the closed set straight, diagonal, weave, or horizontal sweep. A
+"deterministic scheduler" chooses the next type, pool entity, entry point,
+speed, and profile from a seed and sequence so the same document and inputs
+produce the same choices.
+
+Semantic starter creation is server-owned. A consented safe prompt is parsed by
+`lib/starter-prompts/semanticInterpreter.ts` into a strictly validated union in
+`lib/starter-prompts/semanticIntent.ts`. The model never receives the catalog
+and never selects asset IDs. Server code under
+`lib/game-engine/semantic-assets/` resolves validated text against the
+server-owned catalog. The chosen asset references and intent are carried
+through the existing signed-token and confirmation boundaries in
+`app/(app)/my-games/actions.ts`. Preserve input filtering, consent rechecks,
+COPPA boundaries, pseudonymization, encrypted safety logging, bounded output
+diagnostics, manifest copying, and final document validation.
+
+Chatty uses a closed operation union in `lib/game-engine/types.ts`, validates
+domain operations in `lib/game-engine/domainOperations.ts`, applies them in
+`lib/game-engine/operations.ts`, and maps bounded natural-language requests in
+`lib/chatty/pixiAnthropic.ts`. Chatty may request a type or tuning operation but
+must not emit arbitrary document patches, asset IDs, URLs, code, or runtime
+scripts.
+
+## Plan of Work
+
+### H0: Playwright port isolation
+
+Parameterize `playwright.config.ts` from a bounded `PLAYWRIGHT_PORT`
+environment variable, defaulting to the existing port 3000. Derive `baseURL`,
+`webServer.url`, and the dev-server command from the same validated integer.
+Reject non-integer values and values outside 1024 through 65535 before starting
+a server. This tooling behavior must not alter application runtime behavior.
+
+The first failing test is `playwright.config.test.ts` named `uses one validated
+PLAYWRIGHT_PORT for the server command and URLs`. It fails because the current
+configuration hard-codes port 3000 in two fields and does not pass a port to the
+dev command. Add focused default, override, and invalid-value tests. Run every
+browser journey in H1-H5D and H7-H14 with `PLAYWRIGHT_PORT=3013`; do not
+hard-code 3013 as the repository default.
+
+### H1: Bounded motion profiles and fair entry
+
+Add a closed hazard-motion contract to `lib/game-engine/types.ts`. Use explicit
+profile names such as `straight`, `diagonal`, `weave`, and
+`horizontal-sweep`; an allowed entry edge union of `top`, `left`, and `right`;
+and bounded parameters needed by those profiles. Do not accept `bottom` as an
+entry edge. Extend `lib/game-engine/document.ts` to validate every numeric
+field and reject combinations that cannot enter and leave the current world.
+Keep effective vector magnitude inside 30 through 500 pixels per second rather
+than applying 500 independently to both axes. Enforce this bound on the fully
+composed runtime velocity after applying the existing difficulty multiplier,
+not only on the stored base vector, and expose one enforcement path that H3C and
+H4D must reuse when they add seeded variation and explicit tuning. Bound weave
+amplitude to 16 through 96 pixels and frequency to 0.2 through 1.5 cycles per
+second. A
+top-entry path must have positive vertical progress; a left-entry path must
+have positive horizontal progress; a right-entry path must have negative
+horizontal progress. H14 may narrow product defaults based on play evidence but
+may not widen these validation caps without a new decision.
+
+Define `straight` relative to the selected entry edge: top travels along the
+positive-Y inward normal, left along positive X, and right along negative X.
+It is valid for every allowed edge and always exits through the opposite edge.
+Do not interpret `straight` as vertical-only. Add validation/runtime coverage
+for a type whose only allowed entry is left or right under `straight-only`,
+including the 5–7 policy.
+
+Extend runtime spawner state with the selected entry edge, velocity, weave
+phase/amplitude/frequency where applicable, and exit boundary. A hazard starts
+fully outside the world by at least its complete width or height. Top-entry
+profiles may be straight, diagonal, or weave. Left/right entry supports
+edge-relative straight, horizontal sweep, and a bounded diagonal component. A
+profile must eventually
+leave the world without relying on collision. Deactivate it after its complete
+bounds cross any exit edge; do not bounce, wrap, clamp, or re-enter it.
+
+Generalize the avoid warning so it marks the actual entry edge and predicted
+entry point. Keep a minimum 300 ms warning at every difficulty level. Warning
+state reserves a concurrency slot. From the first visible frame, the selected
+path must provide at least 750 ms before its projected bounds could overlap the
+player's current bounds. Recheck that projection against the player's
+then-current bounds when the warning expires. If the warned path is no longer
+fair, cancel it without activating the hazard, deterministically select another
+eligible path with a fresh minimum 300 ms warning, or defer the spawn if none
+qualifies. Separate simultaneous
+warning/entry bounds by at least the larger hazard dimension plus 16 pixels so
+warnings do not conceal one another or form an immediate wall. Never activate
+a hazard on top of the player, and ensure the first visible frame crosses from
+outside rather than appearing inside the world.
+
+Classify the visible preview path as Zone 3. The first failing test is
+`tests/e2e/pixi-preview.spec.ts` named `shows warned hazards entering from top
+left and right`. It fails because runtime motion is fixed to positive Y and the
+document contract has no entry edge or profile. Add focused document/runtime
+reds for the same contract. Document tests reject bottom entry, unbounded speed,
+zero-exit paths, and unknown profiles. Runtime tests cover deferred unfair paths
+and separated warnings, including a player moving toward the warned edge before
+activation; render tests cover warning positions on all three edges. Run this
+browser journey with `PLAYWRIGHT_PORT=3013` before H1 merges.
+Include focused runtime cases proving a 500 px/s stored vector at hard
+difficulty still has a final magnitude no greater than 500 px/s.
+
+### H2: Multi-contact hit protection
+
+Add 750 ms of runtime hit protection after an avoid-object contact. Deactivate
+only the colliding spawned hazard. Keep every other hazard active, but ignore
+additional avoid life deltas until the protection window expires. Reset this
+state on retry and terminal completion. This protection applies only to the
+catch/avoid and dodge/collect spawned-hazard loops and does not change maze
+patrol, soft-shooter, or platformer contact behavior.
+
+The first failing test is `lib/game-engine/runtime.test.ts` named `removes only
+one life for overlapping hazards inside the protection window`. It fails
+because the collision loop applies every avoid-object life delta in entity
+order and runtime state has no contact-protection timer. Add focused tests for
+simultaneous contacts, contact after expiry, deactivating only the colliding
+hazard, preserving other active hazards, retry reset, terminal reset, and
+non-regression coverage for maze patrol, soft shooter, and platformer contact.
+
+### H3A: Multi-type hazard and pool representation
+
+Introduce one server-owned arcade hazard configuration that contains a bounded
+pool capacity, a deterministic schedule seed, and one to three hazard type
+definitions. Each type has a stable ID, label, asset reference through the
+existing entity visual, integer spawn weight from 1 through 5, base speed,
+per-spawn speed variation from 0 through 0.25 of base speed, and allowed motion
+profiles. Every type's allowed profile set must include `straight`; reject a
+type that omits it so global `straight-only` and the mandatory 5–7 policy can
+never produce an empty eligible set. Keep five static pool entities in a
+fully capable generated document. Allocate at least one entity to every
+configured type; remaining pool slots may be assigned by deterministic weight.
+Every entity ID and spawner seed must be unique, and every pooled entity must
+carry one validated server-owned hazard-type ID.
+
+New Phase 1.5 starter documents use pool capacity 5, equal initial type weights
+of 1, per-spawn variation of 0.15, and default movement variety `mixed`.
+`mixed` still describes a validated closed profile set; H3C later owns seeded
+per-activation selection. The lightweight legacy adapter uses pool capacity 1,
+variation 0, and `straight-only` so an existing one-hazard document keeps its
+played behavior. During normalization, adapt a legacy single-spawner document
+to the new one-type/one-instance representation and reject inconsistent legacy
+multi-spawner limits. Do not mutate stored documents outside the existing
+normalize-on-load behavior.
+
+Update catch/avoid and dodge/collect starter builders to emit the bounded static
+pool without changing their default art, one-active-hazard runtime behavior, or
+life-loss behavior. Initially configure one type; H5C plans and activates
+semantically distinct type generation, while H5D only layers requested tuning
+onto that live path. Existing one-hazard games must continue to load and play.
+
+The first failing test is `lib/game-engine/document.test.ts` named `normalizes a
+bounded multi-type hazard pool with unique reusable members`. It fails because
+the document has no hazard-group/type identity or pool contract. Add focused
+tests for one-to-three types, one-to-five members, unique member/entity IDs,
+type allocation, weights, starter output, invalid references, and lightweight
+legacy normalization. Include a type with only weave/diagonal and prove it is
+rejected for omitting `straight`. Do not add global concurrent activation or
+runtime speed selection in H3A.
+
+### H3B: Global pooled concurrency scheduling
+
+Move the authoritative avoid-object concurrency limit out of contradictory
+per-spawner values. Before H4A exists, map the current three presets to an
+interim server-owned concurrency baseline of easy 1, normal 2, and hard 3,
+always capped by pool capacity. H4A replaces this closed interim mapping with
+the accepted five-level baseline and optional explicit tuning. The scheduler
+must count active and warning-reserved instances globally, choose only an
+inactive pool entity, and stagger first warnings so five entities do not enter
+together at time zero. Use each type's fixed base speed in this slice. When
+concurrency is full or no fair entry is available, consume that scheduling
+opportunity without queueing it; never release missed spawns later as a burst.
+
+The first failing test is `lib/game-engine/runtime.test.ts` named `enforces one
+global active-plus-warning cap across pooled hazard types`. It fails because
+runtime applies `maxActive` independently per spawner. Add focused tests for the
+three interim preset caps, inactive-member selection, warning reservations,
+type weighting, staggered first warnings, collision/exit reuse, skipped-spawn
+behavior, no backlog burst, retry, and deterministic replay. Do not add
+per-activation speed variation in H3B. Classify the existing preview/play path
+as Zone 3 and add a focused Playwright test proving a generated Normal game can
+render two simultaneous pooled hazards, warnings, collision, and retry before
+H3B merges.
+
+### H3C: Deterministic per-activation speed variation
+
+On every activation, calculate effective speed from the type's base speed,
+seeded per-spawn variation, and the existing difficulty speed multiplier. H4D
+adds explicit speed tuning after this behavior is reviewed. Store the result in
+runtime state for that activation. Enforce the final vector magnitude inside
+H1's inclusive 30 through 500 pixels-per-second safety bounds after composing
+the H3C inputs by reusing H1's enforcement path; H4D must reuse it again after
+adding explicit tuning. Two instances of the same type may therefore move at
+different speeds, and types may have different base speeds. The speed remains
+stable until that instance collides or exits; its next activation may receive
+another deterministic value.
+
+Let `v` be the validated `speedVariation` from 0 through 0.25 and let the
+existing deterministic scheduler PRNG produce one activation sample `u` in the
+half-open interval `[0, 1)`. The variation factor is
+`1 - v + (2 * v * u)`, so speed is sampled symmetrically from the inclusive
+lower bound `baseSpeed * (1 - v)` toward the exclusive upper bound
+`baseSpeed * (1 + v)`. When `v` is zero, the factor is exactly 1.0 and the PRNG
+sample must not affect speed. Compose this factor with difficulty and later
+H4D tuning, then apply H1's final vector-magnitude enforcement. Tests may inject
+`u = 0` and the largest representable sample below 1 to prove endpoint behavior;
+no implementation may sample from only the faster or slower half.
+
+The first failing test is `lib/game-engine/runtime.test.ts` named `assigns
+deterministic per-activation speeds to pooled hazards`. It fails because motion
+uses one document-fixed speed for every activation. Add focused tests for the
+0 through 0.25 variation bounds, same-type differences, different type base
+speeds, stable active speed, deterministic replay, retry, and final H1 vector
+speed bounds, including a 500 px/s base at hard difficulty with maximum seeded
+variation. Do not change allocation or global concurrency behavior in H3C.
+
+### H4A: Five difficulty levels
+
+Expand difficulty to `very-easy`, `easy`, `normal`, `hard`, and `very-hard`.
+Use these initial baselines, subject only to H14 play-test corrections recorded
+in the Decision Log: speed multipliers 0.7, 0.85, 1.0, 1.25, and 1.5;
+spawn-rate multipliers 0.65, 0.8, 1.0, 1.25, and 1.5; and default concurrency
+1, 1, 2, 3, and 5. Normal remains the starter default. The `easy`, `normal`,
+and `hard` speed/frequency pairs intentionally retain the current repository
+values so legacy documents preserve their effective behavior without hidden
+compatibility overrides.
+
+Do not introduce the hazard-tuning object or any future-axis field in H4A. H4B,
+H4C, H4D, and H4E add concurrency, frequency, speed, and motion representation
+only when each slice also adds its operation and runtime consumption. Difficulty
+operations update only the difficulty object and otherwise preserve the
+normalized document structurally; every later axis slice adds a regression that
+difficulty changes preserve the field introduced by that slice.
+
+Add only the closed document/domain operations that set an exact difficulty or
+move one level harder or easier. An increment at a boundary is a safe no-op
+with server-owned `already at minimum` or `already at maximum` guidance. An
+exact invalid difficulty fails validation rather than being silently clamped.
+Keep operation log payloads categorical and numeric, without raw prompt text
+beyond existing consent rules.
+
+The first failing test is `lib/game-engine/operations.test.ts` named `moves
+through five difficulty levels without rewriting the game document`. It fails
+because the current contract accepts only three presets. Add table-driven tests
+for all five levels, boundary increments, inverse easier/harder behavior,
+preservation of the existing non-difficulty document, the normal default,
+age-policy baselines, and normalization of older three-level documents. Do not
+add a tuning object or concurrency, frequency, speed, movement, or spawn-weight
+operations in H4A.
+
+### H4B: Independent hazard-concurrency operations
+
+Introduce the bounded hazard-tuning object with only optional integer
+`maxConcurrent` from 1 through 5; do not predeclare any other tuning axis. Add
+closed document/domain operations that set exact maximum concurrency or
+increment it by one. Valid document values are integers from 1 through 5, but
+the operation's effective maximum for a particular game is the smaller of five
+and that document's validated static pool capacity. An increment that would
+cross the effective maximum lands exactly on it; a subsequent increment in the
+same direction is a safe no-op with server-owned `already at maximum for this
+game` guidance. An exact request above the effective maximum also makes no
+document change and returns that guidance rather than clamping or reporting a
+successful invisible edit. Minimum-bound behavior uses `already at minimum`.
+Other invalid exact values fail validation rather than being silently clamped.
+Operations do not expand the static pool, cannot activate a sixth instance,
+and must preserve difficulty, the H3A spawn weights, and every existing
+document field. Difficulty operations from H4A must preserve `maxConcurrent`.
+Keep operation log payloads categorical and numeric, without raw prompt text
+beyond existing consent rules.
+
+When no explicit `tuning.maxConcurrent` exists, a relative operation starts
+from the effective difficulty baseline, capped by validated pool capacity, and
+persists the one-step result as the explicit value. It never assumes an absent
+override means one. Thus `add more hazards` on a Hard five-slot game moves from
+three to four rather than from one to two; the same rule applies in both
+directions and at every difficulty baseline.
+
+Update the H3B scheduler in this slice to consume explicit concurrency before
+falling back to the difficulty baseline, always capped by validated pool
+capacity. The persisted value and runtime reservation cap must therefore agree
+on the same frame and after retry.
+
+The first failing test is `lib/game-engine/operations.test.ts` named `changes
+hazard concurrency without changing other tuning axes`. It fails because no
+concurrency operation exists. Add table-driven tests for exact values,
+increments, both global boundaries, a smaller pool-capacity boundary, exact
+requests above that effective maximum, boundary guidance, inverse steps, every
+difficulty baseline with no explicit override, preservation of existing fields,
+and a difficulty change preserving `maxConcurrent`. Do not add frequency,
+speed, movement, or spawn-weight operations or fields in H4B. Add focused
+runtime tests proving explicit concurrency changes the
+active-plus-warning reservation cap, respects pool capacity, and survives
+retry.
+
+### H4C: Independent hazard-frequency operations
+
+Extend the H4B tuning object with only optional `frequencyMultiplier`. Add
+closed document/domain operations that set or increment the global hazard
+frequency multiplier. Exact values are within 0.5 through 2.0 and must be on a
+one-decimal grid; reject values such as 1.95 rather than storing hidden
+precision or silently quantizing them. Relative changes use a server-owned 0.1
+additive step and round to one decimal place after every operation. A step that
+would cross a bound lands exactly on that bound; a subsequent step in the same
+direction is a safe no-op with the corresponding bound guidance. One inverse
+step restores the prior value unless the preceding step was already a boundary
+no-op. Frequency operations preserve every other difficulty and tuning field.
+Keep operation logs numeric and categorical without raw prompt text beyond
+existing consent rules.
+
+When no explicit frequency exists, a relative operation starts from neutral
+1.0 and persists the one-step result. Difficulty operations from H4A and
+concurrency operations from H4B must preserve `frequencyMultiplier`; frequency
+operations preserve difficulty and `maxConcurrent`. Do not predeclare speed or
+movement fields.
+
+Update the H3B scheduler in this slice to compose the difficulty spawn-rate
+baseline with explicit frequency when calculating every next-spawn interval.
+An accepted change must affect subsequent scheduling without changing an
+already active hazard, creating backlog, or breaking deterministic replay.
+
+The first failing test is `lib/game-engine/operations.test.ts` named `changes
+hazard frequency without changing other tuning axes`. It fails because no
+frequency operation exists. Add table-driven tests for the one-decimal grid,
+exact values, increments, both boundaries, boundary guidance, inverse steps,
+invalid precision, the absent 1.0 baseline, preservation of difficulty and
+`maxConcurrent`, and a difficulty change preserving frequency. Do not add
+speed, movement, or spawn-weight operations or fields in H4C. Add focused
+runtime tests
+proving frequency shortens or lengthens subsequent deterministic spawn
+intervals, creates no backlog burst, and survives retry.
+
+### H4D: Independent global and named hazard-speed operations
+
+Extend the H4C tuning object with optional `globalSpeedMultiplier` and a
+per-type entry containing only optional `speedMultiplier`; do not add motion
+fields. Add closed document/domain operations that set or increment either the global
+hazard speed multiplier or one existing named type's speed multiplier. Exact
+values are within 0.5 through 2.0 and must be on a one-decimal grid. Relative
+changes use a server-owned 0.1 additive step, round to one decimal place after
+every operation, land exactly on a crossed bound, and produce server-owned
+bound guidance only for a subsequent same-direction no-op. One inverse step
+restores the prior value unless the preceding step was a boundary no-op.
+Reject invalid precision and unknown named types rather than silently changing
+another target.
+
+For a relative global edit with no explicit global multiplier, start from the
+neutral value 1.0 and persist the one-step result. For a relative named edit
+with no named override, start from that type's currently effective explicit
+baseline: the global multiplier when present, otherwise neutral 1.0. Persist
+the one-step result as the new named override. Thus global 1.2 followed by
+`make the icicles slower` stores named 1.1, not 0.9. Subsequent named steps use
+the named value, and later global edits do not rewrite it.
+
+Compose the difficulty baseline with exactly one explicit speed multiplier:
+use a type's named multiplier when present, otherwise use the global multiplier,
+then apply H3C seeded variation. Named and global multipliers are alternatives,
+not multiplicative layers. Clamp final effective vector speed to H1's 30 through
+500 pixels-per-second safety bounds. The child-facing response says when that
+hard bound limited the request. A named operation changes only its target; a
+global operation does not rewrite named overrides. Preserve every other
+difficulty and tuning field, and keep operation logs numeric and categorical
+without raw prompt text beyond existing consent rules.
+
+Difficulty, concurrency, and frequency operations from H4A-H4C must preserve
+the speed fields introduced here. Speed operations preserve difficulty,
+`maxConcurrent`, `frequencyMultiplier`, and H3A spawn weights.
+
+The first failing test is `lib/game-engine/operations.test.ts` named `changes
+one named hazard speed without changing other types or axes`. It fails because
+no named speed operation exists. Add table-driven tests for global and named
+targets, target lookup, the one-decimal grid, exact values, increments, both
+boundaries, boundary guidance, inverse steps, effective-speed composition,
+final safety clamping, deterministic replay, named-over-global precedence, and
+preservation of all earlier fields, including a difficulty change preserving
+global and named speed. Include global 1.2 with named 0.8 and
+prove the named type uses 0.8 rather than 0.96. Do not add movement or
+spawn-weight operations in H4D. Include relative transitions from absent global
+and named overrides, especially inherited global 1.2 to named 1.1 and its
+inverse.
+
+### H4E: Independent global and named hazard-movement operations
+
+Extend the H4D tuning object with optional `movementVariety` and optional
+`motionProfiles` inside an existing per-type entry. Adding named motion must
+merge with, not overwrite, that entry's speed multiplier. Add closed
+document/domain operations that set global movement variety to
+`straight-only`, `mixed`, or `varied`, or set one existing named type's motion
+to a validated non-empty subset of its configured profiles. `straight-only`
+selects only `straight`. `mixed` deterministically selects at most two
+configured profiles and includes the H3A-required `straight`. `varied` allows
+the complete configured profile set. A named type's explicit subset takes
+precedence for that type; global variety controls types without a named motion
+override. Reject unknown named types, empty subsets, and profiles the type does
+not configure. Global changes do not rewrite named overrides, and named changes
+do not alter the global choice or other types. Preserve difficulty and every
+non-motion tuning field. Keep operation logs categorical without raw prompt
+text beyond existing consent rules.
+
+Difficulty, concurrency, frequency, and speed operations from H4A-H4D must
+preserve the motion fields introduced here. Movement operations preserve every
+earlier field, including global and same-entry named speed.
+
+Update H1 motion runtime in this slice to derive each activation's eligible
+profile set from named override precedence and then global variety. Profile
+selection remains seeded and deterministic. An accepted change affects future
+activations, never rewrites an active hazard's current path mid-flight, and
+survives retry deterministically.
+
+The first failing test is `lib/game-engine/operations.test.ts` named `changes
+one named hazard motion profile without changing global variety or other
+types`. It fails because no named motion operation exists. Add table-driven
+tests for all three global choices, deterministic mixed selection, named
+precedence, target lookup, subset validation, and preservation of unrelated
+fields, including difficulty changes preserving motion and named motion
+preserving a same-type speed override. Natural-language Chatty mappings are out
+of scope until H11, and
+spawn-weight operations remain out of scope until H12. Add focused runtime
+tests proving each global variety changes eligible future profiles, named
+precedence affects only that type, active paths remain stable, and replay is
+deterministic after retry.
+
+### H4F: Atomic expected-version document persistence
+
+Make document persistence an atomic compare-and-swap. Add a narrowly scoped
+database migration that requires the expected current document-version ID when
+saving a new version and updates current state only when it still matches. The
+load contract must return that opaque server-owned version ID alongside the
+normalized document so authorized callers can submit it back; it must not infer
+the expected ID from client document metadata. A concurrent winner causes the
+stale request to make no write and return bounded retry guidance. Do not silently
+overwrite or automatically replay an edit against changed state. Preserve
+existing ownership/RLS checks and append-only version history.
+
+Migrate every production save caller in H4F; do not leave a legacy no-precondition
+fallback. Direct editor saves and Pixi Chatty requests carry the opaque version
+ID associated with the document state the user edited. Key-door repair carries
+the ID it loaded. Image-preview tokens bind the version ID used to create the
+preview, and acceptance submits that ID. Restore compares against the current
+head being replaced, not the historical target version. Existing-project saves
+must provide an expected ID; only a genuinely absent document root may use the
+explicit initial-save precondition, and the RPC must atomically prove that
+absence. Starter creation uses that initial-save path until H5A replaces the
+whole creation transaction. Any missing, malformed, mismatched, or stale
+precondition makes no write and returns bounded guidance. Update all associated
+action arguments, signed state, client state, fixtures, and tests in this slice
+so the integration branch has no broken or unprotected save path.
+
+Classify this persistence behavior as Zone 2. The first failing test is
+`lib/game-engine/saveDocument.test.ts` named `allows exactly one save from two
+requests with the same expected version`. It fails because
+`save_game_document_version` accepts no expected version and serializes both
+writes as successful new versions. Use the real local Supabase stack and issue
+two concurrent saves for one owned project's same loaded version ID. Prove
+exactly one succeeds, the loser gets bounded stale-version guidance, only one
+new history row exists, and current state points to the winner. Add focused
+initial-save, stale-version, ownership, retry-after-reload, and history
+regressions. Add focused direct-save, Pixi Chatty, key-door repair,
+image-acceptance, restore, and starter-creation tests proving each caller passes
+its original expected version and rejects a stale one without a write. Do not
+add age lookup or modify client-document policy in H4F.
+
+### H4G: Authoritative age-fit document guard
+
+Before applying any hazard operation, load the active child profile through the
+existing authenticated server path and derive a closed age-fit edit policy.
+Never accept age from the provider, client, request payload, or saved game. For
+the 5–7 band, preserve the existing young arcade difficulty object, maximum
+concurrency 1, omitted explicit frequency/global-or-named speed overrides, and
+`straight-only` global movement with no named motion override. Also preserve
+player-control speed exactly 220 and the generator-applied young catch/avoid
+transform and explicit-collider geometry. Existing
+difficulty and spawn-rate commands and all later concurrency, frequency, speed,
+or motion requests are safe no-ops, as is any existing player-speed operation,
+with child-facing adjustment guidance that
+does not expose policy internals. Missing or malformed required child profile
+data fails closed. Older supported bands retain normal bounded operations.
+
+Treat the client-supplied `GameDocument` as an edit proposal, never the
+authoritative pre-edit state. Before invoking the Pixi Chatty provider, load the
+current saved Pixi document for the authenticated project and active child and
+verify its version and ownership. Pass only that normalized server-owned
+document to the provider; never disclose client-injected document fields or let
+them influence operation selection. Apply the accepted operation to that same
+server-owned document, then reapply and validate the complete young profile
+immediately before every save. For 5–7 this final
+check proves the exact young difficulty object, concurrency 1,
+`straight-only`, no named motion override, and no explicit global/named speed
+or frequency override, player speed 220, and protected catch/avoid geometry even
+when the requested operation itself is allowed. A
+stale, tampered, missing, or mismatched client document cannot replace server
+state.
+
+Centralize the final authenticated age-policy reapplication in one shared save
+policy beneath every user-triggered document persistence path, whether the
+candidate document came from the client, a provider-assisted edit, or
+server-loaded version history. This includes `sendPixiChattyMessage`, the public
+direct `saveGameDocument` path, `acceptPixiChattyImagePreview` through its
+persistence helper, and `restoreGameDocumentVersionForUser`. The shared boundary
+must resolve the project owner and active child through server-owned state,
+derive the age band, reapply the complete 5–7 profile, validate the resulting
+document, and only then enter the expected-version save. No action or helper may
+call lower-level persistence with an unenforced document. Image-preview
+acceptance may apply the authorized asset result, and restore may load an
+authorized historical version, but neither can preserve or introduce
+concurrency, difficulty, frequency, speed, motion, player-control speed, or
+catch/avoid geometry that violates the young profile.
+
+Make protected geometry reapplication idempotent. For an existing game, match
+player, catch, and avoid entities by their stable server-owned IDs and copy the
+protected player speed, transform size, and explicit collider size or radius
+from the current normalized server-owned document, rather than multiplying an
+already scaled proposal again. Reject missing or role-mismatched protected
+entities. For an initial starter save, require the server-owned builder output
+to have already applied `YOUNG_ARCADE_AGE_FIT_PROFILE` exactly once; validate
+player speed 220 and transform/collider alignment without scaling again. Later
+server-owned type addition remains rejected by this boundary until H13 extends
+it with the narrowly scoped trusted-baseline protocol defined in that slice. A
+restore may retain authorized
+historical content, but protected geometry always comes from the current
+compliant head, never the historical candidate.
+
+Use H4F's atomic expected-version save for every path in this slice. A
+concurrent winner causes a stale action to make no write and return bounded
+retry guidance; do not silently overwrite or automatically replay a
+model-selected operation against changed state.
+
+Implement one exhaustive server-owned operation-policy boundary. H7-H13 add
+their new operations to that classification and retain focused 5–7 regressions.
+Type identity and multi-type spawn-weight changes may remain available because
+the young runtime allows only one straight, young-speed hazard at a time; a
+one-type abundance request maps to blocked concurrency. Keep logs categorical
+and pseudonymized without age, birth date, profile content, or raw prompt text.
+
+Classify this authenticated guard as Zone 4. The first failing test is
+`app/(app)/games/[id]/actions.test.ts` named `rejects a tampered Pixi document
+and preserves the server-owned young arcade profile`. It fails because
+`sendPixiChattyMessage` applies an operation to the client-provided document
+without loading age or authoritative saved state. Use real local Supabase for
+project/document, parent, active-child, and age-band lookup; mock only Pixi
+provider mapping. Submit concurrency 5 and varied motion with an otherwise
+allowed catch/avoid label edit, then prove the label changes while the saved
+document retains the complete young profile. Add existing player-speed,
+difficulty, and spawn-rate rejection, version mismatch,
+provider-input capture proving no client field is sent, stale-version handling,
+missing-profile fail-closed, older-band pass-through, direct-save tampering,
+image-preview acceptance tampering, a noncompliant historical-version restore,
+pseudonymized logging, component, and Playwright regressions before H4G merges.
+The direct-save, image-acceptance, and restore regressions must query the real
+saved document afterward and prove difficulty/tuning, player speed 220, catch
+and avoid transform sizes, and rectangle/circle collider geometry were restored
+while the otherwise authorized edit or historical content was retained. Include
+an idempotence regression proving repeated guarded saves do not rescale geometry.
+
+### H5A: Transactional starter creation persistence
+
+Add one narrow Supabase migration for a transactional RPC that creates the
+project row and initial validated document version in one transaction. It
+accepts only authenticated server-owned fields, preserves
+existing account, child, pseudonym, ownership, and RLS boundaries, exposes no
+prompt or secret, and rolls back every row on failure. Route the existing
+verified starter-confirmation persistence through this RPC; do not change
+semantic classification, supported families, hazard count, provider behavior,
+or prompt-requested tuning in H5A.
+
+Classify this behavior as Zone 2. The first failing test is
+`app/(app)/my-games/actions.test.ts` named `rolls back starter creation when the
+initial document insert fails`. It fails because no transactional creation RPC
+exists and current starter creation inserts the project before saving its
+document. Against the real local Supabase stack, invoke the new RPC directly
+with an otherwise valid owned project payload and a null `p_document`; the
+version table's non-null constraint must fail after the attempted project step,
+and the transaction must leave no project, document root, or version. The
+application path must validate its document before calling this RPC, so null is
+only a database rollback probe. Add focused application success, ownership,
+consent-loss-before-transaction, and duplicate-confirmation regressions. This
+persistence-only slice does not update working features.
+
+### H5B: Semantic arcade family routing
+
+Replace the single supported semantic intent with a strict discriminated union
+while retaining exactly one hazard description. Shared slots are theme,
+environment, player, and hazard. `family: "dodge_collect"` requires exactly one
+`collectible` positive-object slot and forbids `catchObject`;
+`family: "catch_avoid"` requires exactly one `catchObject` slot and forbids
+`collectible`. Both positive-object slots use the existing bounded
+`SemanticDescription` shape. Unknown, missing, cross-family, or simultaneous
+positive slots fail validation. Classification may not infer a family from a
+chosen asset or template after semantic validation.
+
+Map `collectible` only to the dodge/collect positive role and `catchObject` only
+to the catch/avoid positive role. Route the validated single-hazard intent
+through the existing resolver, preview, signed confirmation, and H5A
+transactional persistence path, preserving the family and positive slot end to
+end. Keep catch/avoid and dodge/collect as the only eligible semantic families;
+soft shooter, maze, runner, unsupported mechanics, unsafe input, and
+non-consented input do not enter this path. Do not add arrays, multiple hazard
+types, a completeness provider pass, or requested tuning in H5B.
+
+Classify the visible family route as Zone 3. The first failing test is
+`tests/e2e/new-game.spec.ts` named `creates a default single-hazard catch avoid
+starter`. It fails because the semantic action supports only dodge/collect.
+Add focused union validation for both discriminants, each required positive
+slot, forbidden cross-family and simultaneous slots, signed-token family
+mismatch, resolver role mapping, and a catch/avoid prompt-to-preview-to-confirm
+Playwright journey plus a dodge/collect non-regression. Update working features.
+
+### H5C: Default semantic multi-hazard creation
+
+Replace H5B's single hazard description in each supported semantic arcade intent
+with a bounded non-empty hazard array of at most three entries. Provider output
+contains only the existing safe semantic description. After strict validation,
+server code assigns a stable local key. The provider may not supply tuning,
+pixel speeds, weights, asset IDs, URLs, entry coordinates, seeds, or arbitrary
+paths. H5C carries no prompt-requested tuning; it activates the resulting plan
+with server-owned Normal defaults for older supported ages and the existing
+authoritative young-age defaults for 5–7.
+
+Preserve H5B's strict family discriminant and positive-object rules while
+changing only its hazard field to the bounded array. Multi-hazard validation
+must not weaken family selection or allow cross-family positive slots.
+
+Extend strict unknown-field, length, count, URL/ID/document, and output-safety
+validation to every hazard entry. Require a bounded integer
+`requestedHazardCount` in provider output. First canonicalize and merge exact
+repeated descriptions, preserving one stable type with multiple requested
+instances. A supported response is valid only when the count equals this
+normalized distinct-type length and is at most three; never compare it to the
+raw pre-normalization array length. Four or more distinct requested hazards
+must use `supportDisposition: "unsupported"` with `reasonCode:
+"too_many_hazard_types"` and no hazard array. Keep the existing schema-valid but
+policy-unsafe repair path bounded to codes and paths. Recheck consent before a
+repair provider call. A fourth hazard returns server-owned guidance that the
+current game supports up to three distinct hazard types, creates no resolved
+plan, and is not silently dropped.
+
+Extend rather than replace the current declined-intent union. Preserve the
+existing `unsupported` results for `ambiguous_request` and
+`unsupported_mechanic` and the existing `blocked_for_safety` result for
+`unsafe_content`, adding only the new discriminated `too_many_hazard_types`
+variant. Safety-blocked output must continue through the existing dedicated
+encrypted safety-event logging path; it must never be flattened into generic
+invalid, unsupported, or repair guidance. H5D inherits this complete declined
+union unchanged.
+
+Do not trust `requestedHazardCount` as independent proof of completeness. After
+a supported result passes schema and output-safety validation, make one bounded
+consent-gated semantic completeness call with only the original prompt and the
+validated semantic intent—never the catalog, assets, IDs, or document. Its
+closed result is `complete` or `incomplete` with reason
+`omitted_hazard_type`, `merged_distinct_hazard_types`, or
+`too_many_hazard_types`. Invalid verifier output, lost consent, any incomplete
+result, or verifier failure returns bounded server-owned guidance and creates
+no resolved plan. The verifier cannot add or rewrite intent; a complete result
+only authorizes the already validated intent to continue.
+
+Batch every validated hazard asset query with the existing environment,
+player, and discriminated collectible or catch-object query. Map `collectible`
+only to the dodge/collect positive role and `catchObject` only to the
+catch/avoid positive role. Canonicalize and merge exact repeated hazard
+descriptions before issuing any asset query; do not resolve or copy an asset for
+an entry that normalization discards. Resolve each remaining hazard through hard
+role, provenance, usage, animation, and style filters before semantic ranking.
+Prefer a coherent pack across the complete set, but never use one asset for a
+semantically unrelated type solely for pack coherence. Distinct normalized
+hazard types must resolve to distinct asset IDs. Do not merge merely similar
+requested concepts such as `snowballs` and `snow clumps`. A low-confidence
+required hazard returns the existing prompt-free categorical failure without
+an internal resolved plan.
+
+Keep semantic eligibility limited to the accepted catch/avoid and
+dodge/collect capability sets; add regressions proving soft shooter, maze,
+runner, unsupported mechanics, unsafe input, and non-consented input do not
+enter this provider path. Return a bounded server-owned plan containing
+validated semantic identities and resolved server-owned asset selections, then
+route it through the existing starter action. Generate the discriminated
+dodge/collect or catch/avoid document with the reviewed pool/runtime defaults,
+retain family and positive-object slot through preview and signed confirmation,
+and reject mismatched tokens. Recheck consent at confirmation and persist only
+after the full manifest and document validate.
+
+Use H5A's reviewed transactional RPC for confirmation persistence without
+modifying its migration or database contract.
+
+Classify H5C's live journey as Zone 3. The first failing test is
+`tests/e2e/new-game.spec.ts` named `creates a default multi-hazard catch avoid
+starter`. It fails because H5B supports both families with only one hazard. Add
+a focused semantic-intent red named `validates bounded multi-hazard
+plans for dodge collect and catch avoid`, then add
+corpus cases for one type/many instances, multiple types, repeated wording,
+reversed clauses, misspellings, a forbidden fourth type, unsafe content, and
+model-invented mechanics across both families. Add exact tests for each
+array-count rule and non-regression tests proving H5B's discriminants and
+positive slots remain unchanged.
+Include a four-item prompt whose malformed provider
+response reports `requestedHazardCount: 4` but returns a supported three-entry
+array; validation must fail closed with no resolved plan. Also test a
+self-consistent but truncated result reporting count three and returning three
+hazards for a four-hazard prompt; the independent completeness pass must return
+`too_many_hazard_types` and prevent a resolved plan. Add resolver tests proving
+all validated types receive distinct safe assets and no catalog ID or internal
+plan leaks catalog IDs. Prove collectible and catch-object queries retain their
+correct server-owned roles. Add a default catch/avoid prompt-to-preview-to-
+confirm Playwright journey plus a dodge/collect routing regression. Add a Zone
+4 consent-loss regression and reuse H5A's Zone 2 transactional tests against
+real local Supabase; mock only external provider/resolver I/O. Query afterward
+to prove no project or version survives a consent or semantic-
+constraint failure. Add non-regressions for both existing unsupported reason
+codes and for `blocked_for_safety`, proving the latter still calls
+`logStarterPromptSafetyEvent` and never produces a plan or generic invalid-output
+result. Do not add prompt-requested tuning in H5C.
+
+### H5D: Requested age-safe multi-hazard starter tuning
+
+Extend the H5C hazard entry with optional bounded speed and motion hints. Speed
+hints are qualitative `slow`, `normal`, or `fast`; motion hints use only H1
+profile names. The provider may interpret "slow snowballs and fast weaving
+icicles" into those enums but may not supply pixel speeds, weights, asset IDs,
+URLs, entry coordinates, seeds, or arbitrary paths. Map speed hints to
+server-owned multipliers 0.8, 1.0, and 1.2 against the family base speed. A
+motion hint sets that type's explicit profile subset; an absent hint uses the
+new document's `mixed` default.
+
+Add an optional closed starter-tuning object for prompt-wide intent. It may
+contain one of the five difficulty labels, integer `maxConcurrent` from one
+through five, frequency `sparse`, `normal`, or `frequent`, global speed `slow`,
+`normal`, or `fast`, and movement variety `straight-only`, `mixed`, or
+`varied`. Map frequency to server-owned explicit multipliers 0.8, 1.0, and 1.2
+and global speed to 0.8, 1.0, and 1.2. A per-type speed or motion hint takes
+precedence for that type; otherwise the global hint applies. Speed precedence
+uses H4D's named-or-global rule, so `fast` globally plus `slow` snowballs stores
+1.2 globally and 0.8 for snowballs, whose effective explicit multiplier is 0.8,
+not 0.96. This lets prompts
+such as "a very hard game with five snowballs spawning often" carry difficulty,
+density, and frequency into the initial document without permitting arbitrary
+numbers or operations.
+
+Age-fit is authoritative over requested tuning. For the existing 5–7 age band,
+apply the young profile after semantic interpretation: write the existing
+arcade difficulty result `{ preset: "easy", speedMultiplier: 0.75,
+spawnRateMultiplier: 0.8 }`, maximum concurrency 1, and movement
+`straight-only`. The 0.75 value is the final age-policy speed in the arcade
+difficulty object; it is not an editable hazard-tuning multiplier, does not
+compose with the new easy baseline, and is not subject to H4C/H4D's one-decimal
+hazard-tuning grid. Omit global and per-type speed/frequency tuning overrides
+for this age band and ignore conflicting faster/more-varied hints while
+retaining the safe semantic hazard identities and existing hitbox/player-speed
+adjustments. The preview may say the game was adjusted to fit the age band but
+must not expose policy internals. Older supported age bands may receive
+validated requested tuning within the normal bounds.
+
+Extend H5C's live discriminated route and signed plan with validated tuning;
+do not create a second planner or persistence path. Prepare the tuned document
+in memory and pass it through H5A's transactional RPC and H5C's same consent
+recheck and token-family validation. Phase 2 S6 consumes this accepted contract
+rather than reimplementing it.
+
+Classify the user-visible journey as Zone 3. The first failing test is
+`tests/e2e/new-game.spec.ts` named `creates a tuned multi-hazard starter while
+preserving authoritative age fit`. It fails because H5C's live plan carries no
+tuning. Add focused schema, interpreter, generation,
+action, signed-token, confirmation, and atomicity tests for global and per-type
+tuning precedence. Add a 5–7 regression where a prompt asks for very-hard
+difficulty, five concurrent snowballs, frequent spawns, and varied fast motion;
+the confirmed document must retain exactly the young difficulty object,
+concurrency 1, and `straight-only` movement with no explicit speed/frequency
+tuning overrides. Add the
+prompt-to-preview-to-confirm Playwright golden path here: enter a safe tuned
+multi-hazard prompt, observe every requested hazard label in preview, confirm,
+and open a saved game with distinct types and bounded tuning. Use catch/avoid as
+the anchor path and add a dodge/collect routing regression; assert each preview
+uses its correct positive-object language and confirmed builder.
+
+Add real-local-Supabase regressions proving tuned confirmation uses the same
+Zone 4 consent boundary established by H5C and Zone 2 transactional boundary
+established by H5A. H5D
+must not merge if those regressions or the tuned browser journey fail.
+
+### H7: Chatty general difficulty
+
+H7 extends H4G's exhaustive age-fit operation-policy boundary with its new
+difficulty requests. It does not reload age independently or reimplement the
+guard. H8-H13 follow the same rule and keep their focused 5–7 regressions.
+
+Extend Chatty's closed provider schema and deterministic fake mapper only for
+general difficulty. Map "make it harder" and "make it easier" to one-level
+changes and exact supported labels to exact difficulty operations. At either
+endpoint, return server-owned no-op guidance rather than claiming a change.
+Preserve every explicit concurrency, frequency, speed, motion, and type-weight
+override.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps relative Chatty difficulty without erasing explicit hazard tuning`. It
+fails because Chatty currently accepts only the old three exact presets. Add
+focused provider, fake-mapper, conversion, reply, logging, component regression,
+and Playwright coverage for this behavior only. Add an authenticated action
+regression proving a 5–7 harder request leaves the complete young profile
+unchanged and returns bounded guidance; a missing child profile must also fail
+closed.
+
+### H8: Chatty simultaneous density
+
+Map "add more hazards" to one higher explicit simultaneous-concurrency value
+without changing difficulty, frequency, speed, movement, type count, or type
+weights. Stop at the smaller of five and the current document's validated pool
+capacity. At that effective maximum, return server-owned `already at maximum
+for this game` guidance with no document change. Do not treat "spawn more
+hazards" as density language and do not expand a legacy pool in this slice.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps add more hazards to concurrency only`. It fails because Chatty has no
+hazard-concurrency domain request. Add focused provider, fake-mapper,
+conversion, five-member and legacy one-member boundary replies, logging,
+component regression, and Playwright coverage for this behavior only. Add a
+5–7 regression proving the five-member pool remains capped at one active hazard
+with no document change.
+
+### H9: Chatty spawn frequency
+
+Map "spawn more hazards" and "spawn hazards more often" to an additive 0.1
+frequency-multiplier step without changing concurrency, difficulty, speed,
+movement, type count, or weights. Map the corresponding less-often/slower-spawn
+language to a negative 0.1 step. Round to one decimal, land exactly on the 0.5
+or 2.0 bound when a step would cross it, and return an explanatory no-op only
+when already at the requested bound.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps spawn more hazards to frequency only`. It fails because the existing
+spawn-rate operation is not distinguished from the new hazard-density intent.
+Add focused provider, fake-mapper, conversion, boundary-reply, logging,
+component regression, and Playwright coverage for this behavior only. Add a
+5–7 regression proving more-often and less-often requests preserve the young
+frequency policy and create no explicit frequency override.
+
+### H10: Chatty global and named-type speed
+
+Map "make hazards faster" or slower to an additive positive or negative 0.1
+step on the global explicit speed multiplier. Map an unambiguous named request
+such as "make the icicles slower" to the same 0.1 step on only that validated
+existing type. Round to one decimal, land exactly on the 0.5 or 2.0 bound when
+a step would cross it, and return an explanatory no-op only when already at the
+requested bound. Ambiguous pronouns or unknown names ask for a type rather than
+guessing. Inherit H4D's absent-override baselines: global starts at 1.0, while a
+new named override starts from the inherited global value when present and 1.0
+otherwise.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps a named hazard speed request to only that type`. It fails because Chatty
+has no validated hazard-type lookup or per-type speed request. Add focused
+global and named provider/fake mapping, lookup, conversion, reply, logging,
+component regression, and Playwright coverage as one speed behavior. Add 5–7
+global and named regressions proving faster/slower requests preserve the final
+0.75 age-policy speed and create no explicit speed override.
+
+### H11: Chatty global and named-type motion
+
+Map "make movement less predictable" to one higher closed global movement
+variety, never unseeded randomness. Map an unambiguous named request such as
+"make the snowballs zigzag" to that type's validated weave profile subset.
+Unknown or ambiguous targets ask for clarification, and bounds return an
+explanatory no-op.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps a named hazard motion request to only that type`. It fails because Chatty
+has no closed movement-variety or named-profile request. Add focused global and
+named provider/fake mapping, lookup, conversion, reply, logging, component
+regression, and Playwright coverage as one motion behavior. Add 5–7 global and
+named regressions proving varied/weave requests preserve `straight-only` with
+no named motion override.
+
+### H12: Chatty same-type abundance
+
+Map "add more snowballs" according to the current type count. In a one-type
+game, increase explicit concurrency by one up to the smaller of pool capacity
+and five, and do not change the meaningless sole-type weight. In a multi-type
+game, increase only the named type's integer spawn weight by one up to five and
+do not change concurrency. Every accepted operation is therefore observable as
+either another possible same-type instance or a higher relative selection
+share. The operation never creates a new type, changes frequency, or changes
+general difficulty. Unknown or ambiguous names ask for clarification; return
+an explanatory no-op when the applicable concurrency or weight is already at
+its maximum.
+
+The first failing test is `lib/game-engine/domainOperations.test.ts` named
+`maps add more of a named hazard to its weight without adding a type`. It fails
+because Chatty has no existing-type abundance request. Add focused provider,
+fake-mapper, lookup, conversion, boundary-reply, logging, component regression,
+and Playwright coverage for this behavior only. Add 5–7 regressions proving a
+one-type request cannot raise concurrency, while a multi-type weight change
+still preserves every young-profile cap.
+
+### H13: Chatty distinct-type addition
+
+Add a closed operation for adding one distinct hazard type from one to three
+short safe descriptive terms. The model supplies no IDs or URLs. Server code
+uses the shared semantic asset resolver, rechecks consent where external
+embedding is required, applies the starter confidence and manifest-copying
+boundaries, assigns server-owned identity, and rebalances the static pool. A
+fourth type receives server-owned guidance and no document change. Hazard-type
+removal stays out of scope.
+
+Exclude every asset ID already used by a configured hazard type before ranking
+the new request. The added type must resolve to a distinct server-owned asset;
+when no confident distinct candidate remains, return bounded guidance and leave
+the document, manifest, and pool unchanged rather than duplicating existing art.
+
+Resolve assets, prepare the rebalanced pool and manifest, validate the complete
+document, and persist it atomically. Any provider, consent, confidence, copying,
+validation, or save failure leaves the saved game unchanged. Child-facing
+replies may name the visible result but never catalogs, packs, IDs, seeds, or
+policy internals.
+
+H13 owns the only extension that may admit a protected entity ID absent from the
+current saved document. After the authenticated H13 action accepts the closed
+add-type operation and server code has resolved and copied the asset, that same
+server code must assign the entity ID and role, build its pool member, apply the
+active young profile's geometry scale exactly once when required, normalize its
+transform and explicit collider, and capture those resulting protected fields
+as an in-process trusted baseline. Neither the provider nor any client payload,
+signed token, or persisted candidate document may supply or alter this baseline.
+Pass it directly from the H13 server builder to the shared H4G save policy; the
+policy may admit a new protected ID only when its role, transform, and collider
+exactly match that baseline and the accepted operation is H13's server-owned
+type addition. All other new IDs remain fail-closed. After the atomic save, the
+new entity is part of the authoritative current head and later guarded saves use
+the ordinary current-document copy rule. Direct save, image acceptance,
+restore, and every non-H13 caller remain unable to authorize a new protected
+ID. Do not add this authorization surface in H4G before H13 has its live caller.
+
+Classify persistence atomicity as Zone 2. The first failing test is
+`lib/chatty/hazardTypeAddition.test.ts` named `leaves the saved document and
+manifest unchanged when hazard type addition fails`. It uses the real local
+Supabase stack, queries the saved game after resolver, consent, copying,
+validation, and persistence failure points, and never mocks the database. Mock
+only external provider/resolver I/O needed to select each failure point. Add
+supplemental provider, safety, action-boundary, logging, component, and
+Playwright tests for the successful behavior and bounded guidance. Add a 5–7
+success regression proving the rebalanced document retains the exact young
+difficulty object, concurrency 1, `straight-only` movement, and no explicit
+frequency or speed override. Start that regression from a persisted legacy
+young game with one hazard type and one pool member, add a distinct second type,
+and prove the new member is admitted with the expected once-scaled transform and
+collider geometry. Repeat a guarded save to prove the new geometry is
+idempotent. Also submit forged client/provider IDs and forged trusted-baseline
+fields and prove each attempt makes no document, manifest, or pool write.
+
+### H14: Integration, balancing, and manual gate
+
+Build deterministic E2E fixtures for a catch/avoid game and a dodge/collect
+game with three types and five pooled instances. Exercise top, left, and right
+entry; straight, diagonal, weave, and horizontal sweep; distinct base speeds;
+same-type per-instance variation; warnings; collision; life loss; scoring;
+timer completion where applicable; retry; and Chatty edits. Assert observable
+behavior and bounded document state, not frame-exact private scheduler
+implementation. Keep exact coordinates, seeded sequences, velocities, and
+timing assertions in focused runtime tests; Playwright proves that multiple
+types, warnings, contacts, and independent edits are visibly observable.
+Include an authenticated 5–7 combined journey that attempts every capped
+Chatty command family and proves the young profile never changes.
+
+Run a balancing matrix across five difficulty levels in the 640 by 480 starter
+world. Verify warnings remain at least 300 ms, hazards begin completely
+off-screen, no bottom entry occurs, no activation overlaps the player's current
+bounds, every accepted entry preserves the 750 ms projected reaction margin,
+one collision window removes at most one life, warning bounds do not overlap,
+no path becomes permanently trapped on-screen, missed spawns do not burst, and
+effective vector speed never exceeds validation bounds. Record any baseline
+changes with evidence in the Decision Log.
+
+Update `docs/product/working-features.md`, the Phase 1 and Phase 2 ExecPlans,
+and `docs/Planning/README.md`. Create
+`docs/Planning/ARCADE_HAZARD_VARIETY_PHASE_1_5_MANUAL_TEST_RUNBOOK.md` with local
+setup, at least twelve creation/customization prompts, expected document and
+visual outcomes, five-level comparisons, and the exact screenshots/diagnostics
+Tony should provide for a mismatch.
+
+Before H14's local verification and review, fetch and safely incorporate latest
+`origin/main` in the H14 worktree. Resolve any integration conflicts there and
+include them in H14's failing-test evidence where behavior changes. Run complete
+integration verification and the required local `code-reviewer` against that
+reconciled state. After local and GitHub review, squash-merge H14 into the
+integration branch, update draft PR #255, and complete its latest-head reviewer
+cycle. Leave the PR open and unmerged. Stop before Phase 2 and wait for Tony's
+explicit manual acceptance.
+
+## Concrete Steps
+
+Do not implement H0 until both entry gates are checked and PR #261's external
+activation condition in `Progress` is true.
+When authorized, work from the repository root and create H0 from the latest
+integration branch:
+
+    git fetch origin
+    git worktree add ../future-maker-h0 -b chore/playwright-configurable-port origin/feat/ai-first-semantic-starters
+
+After H0 is reviewed and merged, create H1 from the updated integration branch.
+
+Before production code in every slice, record the required behavior, TDD zone,
+test level, named first failing test, why it fails, out-of-scope work, and likely
+files. Run the named test and preserve its genuine failure output. If it fails
+for another reason, stop and update this plan before implementation.
+
+After the focused red/green/refactor loop, run from that slice's worktree:
+
+    npm test -- --run --maxWorkers=2
+    npm run lint
+    npx tsc --noEmit
+
+H1-H5D and H7-H14 also run their relevant browser journeys with
+`PLAYWRIGHT_PORT=3013 npm run test:e2e -- <spec and filters>` after H0 makes the
+configuration port-aware. On PowerShell set `PLAYWRIGHT_PORT=3013` for the
+process environment before invoking the same npm command. Before each
+non-documentation commit, invoke the local `code-reviewer`, triage every
+finding, and rerun affected tests. Push the slice, open its PR to
+`feat/ai-first-semantic-starters`, poll checks and every review thread/reaction,
+fix actionable findings, and restart the reviewer window after every follow-up
+push. Squash-merge only after the required review signal. Update this plan with
+branch, commit, PR, test output, decisions, and recovery information before
+starting the next slice.
+
+## Validation and Acceptance
+
+Automated acceptance requires all focused tests and the full repository test,
+lint, and typecheck gates to pass after every slice. H5A requires its real-local-
+Supabase transactional tests; H5B requires the single-hazard family golden path;
+H5C requires the default multi-hazard golden path and consent-loss regression;
+and H5D requires the tuned golden path. H7-H13 each require their focused Chatty
+browser journey on port 3013. H14 requires all New Game and Pixi Chatty browser
+coverage and the complete five-level balancing matrix.
+
+The human-visible acceptance scenarios are:
+
+- A prompt asking for snow clumps, icicles, and falling branches produces three
+  visibly distinct hazard types from coherent compatible assets.
+- At Normal difficulty, two hazards may be visible simultaneously; at Very
+  Hard, up to five may be visible, subject to warning reservations.
+- Two snow clumps active together can travel at different seeded speeds, while
+  icicles retain a different type-level base speed.
+- Hazards enter from fully outside the top, left, or right edge. None enter from
+  below, appear directly inside the playfield, or activate on the player.
+- Straight, diagonal, weave, and horizontal-sweep movement are visible and
+  replay deterministically from the same document and input sequence.
+- "Spawn hazards more often" changes frequency without changing concurrency,
+  type count, or difficulty label.
+- "Add more hazards" changes concurrency without adding a type or changing
+  frequency.
+- "Make the game harder" moves one of five levels without erasing explicit
+  frequency, concurrency, speed, or motion choices.
+- "Make the icicles slower" changes only the named type. "Make movement less
+  predictable" expands the bounded profile mix without enabling random,
+  homing, bouncing, or bottom-entry behavior.
+- A fourth type, sixth concurrent instance, unsafe request, revoked consent,
+  low-confidence asset, invalid provider output, or tampered signed token fails
+  closed with server-owned guidance and no partial project persistence.
+- Simultaneous contacts remove at most one life during each 750 ms protection
+  window, while non-colliding hazards remain active.
+- A side-entry path that cannot provide 750 ms of projected visible travel to
+  the player's current bounds is replaced or deferred, never spawned anyway.
+
+Phase 1.5 is complete only when H0, H1-H5D, and H7-H14, including H3A-H3C and
+H4A-H4G, are reviewed and merged into `feat/ai-first-semantic-starters`, the
+branch contains latest `main`, all gates
+pass, PR #255 is reviewed at its latest head and remains open/unmerged, the
+manual runbook is checked in, and Tony explicitly accepts the observed result.
+
+## Idempotence and Recovery
+
+All seeded scheduling must be idempotent: the same normalized document, runtime
+start state, delta sequence, and player inputs produce the same hazard choices
+and motion. Re-running generated semantic index work without catalog or model
+changes must produce no diff. Provider failures, invalid outputs, consent loss,
+low confidence, and document-validation failures must return without partially
+inserting a project or partially modifying a saved document.
+
+Never recover by resetting hard, force-pushing, discarding another worktree's
+changes, or weakening safety and validation. Preserve a failed slice branch and
+record the exact failing command, last green commit, and changed files in
+`Progress`. A future agent should fetch the recorded branch, inspect `git
+status`, and resume from the failing test. If a shared published integration
+branch cannot be rebased without history rewriting, merge latest `origin/main`
+non-destructively and rerun both sides' focused tests.
+
+Legacy one-hazard documents use one lightweight additive normalization adapter
+to one type, one pool instance, straight top-entry behavior, and their prior
+effective speed/frequency. Do not add a database migration or generalized
+version framework. If the adapter cannot preserve a fixture or local game's
+behavior, record the discovery and update that non-production document or
+fixture explicitly rather than silently guessing.
+
+## Interfaces and Dependencies
+
+The exact TypeScript names may adapt during red/green work, but the information
+and trust boundaries must remain equivalent to these shapes:
+
+    type HazardEntryEdge = "top" | "left" | "right";
+    type HazardMotionProfile =
+      | "straight"
+      | "diagonal"
+      | "weave"
+      | "horizontal-sweep";
+
+    type ArcadeHazardType = {
+      id: string;
+      label: string;
+      baseSpeed: number;
+      speedVariation: number;
+      spawnWeight: number;
+      allowedEntries: HazardEntryEdge[];
+      motionProfiles: HazardMotionProfile[];
+    };
+
+    type ArcadeHazardPoolMember = {
+      entityId: string;
+      hazardTypeId: string;
+    };
+
+    type ArcadeHazardTypeTuning = {
+      speedMultiplier?: number; // 0.5 through 2.0, one decimal place
+      spawnWeight?: number; // integer 1 through 5
+      motionProfiles?: HazardMotionProfile[]; // non-empty validated subset
+    };
+
+    type ArcadeHazardConfiguration = {
+      seed: string;
+      poolCapacity: number; // integer 1 through 5
+      types: ArcadeHazardType[];
+      pool: ArcadeHazardPoolMember[];
+      tuning?: {
+        maxConcurrent?: number; // integer 1 through 5
+        frequencyMultiplier?: number; // 0.5 through 2.0, one decimal place
+        globalSpeedMultiplier?: number; // 0.5 through 2.0, one decimal place
+        movementVariety?: "straight-only" | "mixed" | "varied";
+        types?: Record<string, ArcadeHazardTypeTuning>;
+      };
+    };
+
+    type SemanticHazardRequest = SemanticDescription;
+
+    type TunedSemanticHazardRequest = SemanticHazardRequest & {
+      speedHint?: "slow" | "normal" | "fast";
+      motionHint?: HazardMotionProfile;
+    };
+
+    type SemanticStarterHazardTuning = {
+      difficulty?: "very-easy" | "easy" | "normal" | "hard" | "very-hard";
+      maxConcurrent?: 1 | 2 | 3 | 4 | 5;
+      frequency?: "sparse" | "normal" | "frequent";
+      globalSpeed?: "slow" | "normal" | "fast";
+      movementVariety?: "straight-only" | "mixed" | "varied";
+    };
+
+    type SemanticHazardFamilySlots =
+      | {
+          family: "dodge_collect";
+          collectible: SemanticDescription;
+          catchObject?: never;
+        }
+      | {
+          family: "catch_avoid";
+          catchObject: SemanticDescription;
+          collectible?: never;
+        };
+
+    type SemanticHazardSharedFields = {
+      schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+      supportDisposition: "supported";
+      suggestedGameName: string;
+      childFacingSummary: string;
+      theme: SemanticDescription;
+      environment: SemanticDescription;
+      player: SemanticDescription;
+    };
+
+    type SupportedSemanticHazardPlan = SemanticHazardSharedFields &
+      SemanticHazardFamilySlots & {
+        requestedHazardCount: 1 | 2 | 3; // normalized distinct descriptions
+        hazards: SemanticHazardRequest[];
+      };
+
+    type TooManyHazardTypesSemanticIntent = {
+      schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+      supportDisposition: "unsupported";
+      family: null;
+      suggestedGameName: null;
+      childFacingSummary: string;
+      reasonCode: "too_many_hazard_types";
+      requestedHazardCount: number; // bounded integer 4 through 12
+    };
+
+    // Reuse the current two types unchanged; do not narrow their reason codes.
+    type SemanticHazardDeclinedResult =
+      | UnsupportedSemanticIntent // ambiguous_request | unsupported_mechanic
+      | SafetyBlockedSemanticIntent // unsafe_content
+      | TooManyHazardTypesSemanticIntent;
+
+    // H5C default multi-hazard contract; H5B established the family union.
+    type SemanticHazardPlanProviderResult =
+      | SupportedSemanticHazardPlan
+      | SemanticHazardDeclinedResult;
+
+    // H5D final tuned provider contract.
+    type SemanticHazardProviderResult =
+      | (Omit<SupportedSemanticHazardPlan, "hazards"> & {
+          hazards: TunedSemanticHazardRequest[];
+          tuning?: SemanticStarterHazardTuning;
+        })
+      | SemanticHazardDeclinedResult;
+
+    type SemanticHazardCompletenessResult =
+      | { disposition: "complete" }
+      | {
+          disposition: "incomplete";
+          reason:
+            | "omitted_hazard_type"
+            | "merged_distinct_hazard_types"
+            | "too_many_hazard_types";
+        };
+
+Do not let the model populate `id`, numeric speed, variation, weight, entry
+coordinates, seeds, asset IDs, or document operations. The model returns only
+validated semantic descriptions and closed qualitative hints. Server code
+creates IDs, numeric profiles, scheduling configuration, asset references, and
+the complete game document.
+
+Do not add a database, pgvector, physics, pathfinding, or random-number package.
+Reuse the current server-only embedding client and generated catalog index. The
+model never receives the catalog. Preserve the existing fake providers for
+deterministic tests and extend them only with bounded fixtures.
+
+## Artifacts and Notes
+
+The predecessor is
+`docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md`. Phase 2
+is `docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_EXEC_PLAN.md` and
+must remain gated until this plan's manual acceptance. Historical starter plans
+under `docs/Planning/archive/starter-creation/` are evidence, not executable
+alternatives.
+
+The target integration branch is `feat/ai-first-semantic-starters`, and its
+open final PR is #255 targeting `main`. This plan does not authorize merging
+that PR, deploying production Vercel or Supabase, changing external accounts or
+secrets, or starting Phase 2.
+
+Revision note (2026-07-25): Initial Phase 1.5 plan authored from Tony's product
+decisions. It adds bounded multi-type and multi-instance hazards, five
+difficulty levels, independent tuning, per-instance speed variation, and
+top/left/right off-screen motion while explicitly deferring bottom entry and
+unbounded movement.
+
+Revision note (2026-07-25): Completeness-review recommendations approved by
+Tony. Added 750 ms hit protection and projected entry reaction time, concrete
+motion and tuning bounds, no-backlog scheduling, exact boundary responses,
+server-owned type identity, distinct asset requirements, atomic persistence,
+scoped routing regressions, lightweight legacy adaptation, and
+deterministic-test ownership. Phase 1 S5 is manually accepted; Phase 1.5
+implementation remained pending the separate ExecPlan acceptance gate at this
+checkpoint.
+
+Revision note (2026-07-25): Tony accepted the finalized Phase 1.5 ExecPlan and
+authorized autonomous implementation through its final integration slice. The
+final H14 manual gate remains a hard stop before Phase 2 S6.
+
+Revision note (2026-07-25): PR #261 review defined H3B's interim concurrency,
+required a separate tested Playwright-port slice, assigned working-features
+updates to every serial user-visible slice, and split Chatty customization into
+H7-H13. Final integration is now H14; product scope and Tony's authorization
+are unchanged.
+
+Revision note (2026-07-25): Latest-head PR #261 review split the former H4 into
+H4A five-level difficulty, H4B concurrency, H4C frequency, H4D speed, and H4E
+motion. Each operation family now has one behavior, red test, branch, PR, and
+review boundary; product scope and the H14 manual gate are unchanged.
+
+Revision note (2026-07-25): Latest-head PR #261 review bounded H4B and H8 by
+each document's actual static pool capacity. Concurrency edits can no longer
+report success when runtime cannot display another simultaneous hazard; new
+Phase 1.5 starters retain their five-member pool and full density range.
+
+Revision note (2026-07-25): Latest-head PR #261 review extended authoritative
+5–7 age fit through Chatty. H4G now introduces an authenticated, exhaustive edit
+policy; H8-H13 add focused regressions so no later command can raise density,
+frequency, speed, or motion beyond the young profile.
+
+Revision note (2026-07-25): Latest-head PR #261 review assigned runtime
+consumption and focused runtime tests to H4B-H4E. It also split the former H5
+into separately reviewed persistence, family, default multi-hazard, and tuning
+behavior with age-safe precedence and browser proof.
+
+Revision note (2026-07-25): Latest-head PR #261 review defined catch/avoid as an
+explicit semantic family with a required `catchObject` slot, distinct from
+dodge/collect's `collectible`. H5B owns family routing, H5C requires the Zone 4
+consent regression, and H5A requires Zone 2 atomic-persistence tests against
+real local Supabase.
+
+Revision note (2026-07-25): Latest-head PR #261 review authorized one narrow
+H5A transactional creation RPC so project and initial version cannot diverge.
+H5C now merges exact repeated hazard descriptions before distinct count
+validation and before issuing any asset query.
+
+Revision note (2026-07-25): Latest-head PR #261 review moved the minimum live,
+default, age-safe multi-hazard route into H5C so no unused production planner
+lands; H5D adds only requested tuning. H3B now requires focused Zone 3 Playwright
+proof before pooled scheduling merges.
+
+Revision note (2026-07-25): Latest-head PR #261 review moved Playwright port
+isolation to prerequisite H0 so every browser-tested slice can use port 3013.
+H1 now starts with a Zone 3 warning/entry journey instead of relying only on
+runtime and render tests.
+
+Revision note (2026-07-25): Latest-head PR #261 review defined speed precedence
+as difficulty times named-or-global times seeded variation, attached PR #261's
+external activation condition to H0 consistently, and assigned live multi-type
+generation to H5C rather than H5D.
+
+Revision note (2026-07-25): Latest-head PR #261 review added prerequisite H4G
+so existing and future Chatty edits cannot overwrite a young profile before
+H5C/H5D land. H3A now requires every type to configure `straight`, guaranteeing
+the `straight-only` policy always has a valid motion path.
+
+Revision note (2026-07-25): Latest-head PR #261 review hardened H4G against
+client-document tampering. The Pixi action must load server-owned saved state,
+reapply the complete young profile before every save, and prove the boundary in
+a real-Supabase action test.
+
+Revision note (2026-07-25): Latest-head PR #261 review now requires H4G to pass
+only the ownership-checked saved document to the external provider and to save
+with an atomic expected-version compare-and-swap. H1 defines `straight` as the
+inward normal for top, left, or right so young side-entry types remain playable.
+
+Revision note (2026-07-25): Latest-head PR #261 review moved final 30–500 px/s
+vector-magnitude enforcement into H1 so every independently merged intermediate
+state satisfies the safety contract; H3C and H4D reuse the same enforcement.
+H4F and H5A now explicitly lock their own migration and generated database-type
+files while active; H4G consumes H4F's persistence contract.
+
+Revision note (2026-07-25): Latest-head PR #261 review requires H1 to recheck
+the 750 ms reaction margin when each warning expires, makes relative concurrency
+start from the effective difficulty baseline when no override exists, and moves
+latest-main reconciliation into H14 before its verification and review gates.
+
+Revision note (2026-07-25): Latest-head PR #261 review expanded H4G from the
+Chatty action to every client-document persistence boundary. Direct saves and
+image-preview acceptance must resolve server-owned age, reapply the full young
+profile, validate, and use expected-version persistence.
+
+Revision note (2026-07-25): Latest-head PR #261 review split atomic
+expected-version persistence into Zone 2 slice H4F with a real-Supabase
+concurrency red. The authoritative age-policy behavior is now H4G and consumes
+H4F's reviewed save contract.
+
+Revision note (2026-07-25): Latest-head PR #261 review added historical-version
+restore to H4G's centralized authenticated save policy. A 5–7 restore retains
+authorized historical content but reapplies and validates every current young
+profile constraint before H4F persistence.
+
+Revision note (2026-07-25): Latest-head PR #261 review split the former H5
+bundle into H5A transactional persistence, H5B single-hazard family routing,
+H5C default multi-hazard creation, and H5D requested tuning, each with its own
+zone, red, branch, PR, and review. H6 is explicitly retired; the defined
+customization slices remain H7-H13.
+
+Revision note (2026-07-25): Latest-head PR #261 review requires H4F to migrate
+every save caller and its expected-version state in the same CAS slice. Direct,
+Chatty, repair, image, restore, and starter saves have no unprotected fallback;
+H4G later adds age policy without repairing persistence rollout gaps.
+
+Revision note (2026-07-25): Latest-head PR #261 review removed the undefined
+starter creation-success event from H5A. The RPC atomically creates only the
+project and initial document version, and its Zone 2 rollback test uses a null
+document to trigger the version table's existing non-null constraint.
+
+Revision note (2026-07-25): Latest-head PR #261 review defined relative speed
+baselines for H4D and H10. An absent global override starts at neutral 1.0; an
+absent named override starts from the inherited global value or neutral 1.0 and
+then materializes its one-step named value.
+
+Revision note (2026-07-25): Latest-head PR #261 review removed unobservable
+future-axis fields from H4A. H4A adds only five-level difficulty; H4B, H4C, H4D,
+and H4E introduce concurrency, frequency, speed, and movement fields only when
+the same slice adds their operation and runtime proof.
+
+Revision note (2026-07-25): Latest-head PR #261 review defined H3C variation as
+`1 - v + 2vu` for deterministic `u` in `[0, 1)`. It also corrected the final
+interfaces to retain full `SemanticDescription` retrieval signals and shared
+supported-intent fields and to name global speed `globalSpeedMultiplier`.
+
+Revision note (2026-07-25): Latest-head PR #261 review expanded H4G's complete
+5–7 profile beyond difficulty and tuning. Guarded saves restore player speed
+220 and current server-owned catch/avoid transform and collider geometry
+idempotently, including direct, image-acceptance, and restore paths.
+
+Revision note (2026-07-25): Latest-head PR #261 review identified the boundary
+between H4G's fail-closed protected-ID policy and H13's requirement to add a new
+hazard pool member. H13 now owns a narrow in-process trusted baseline built only
+from the server-resolved entity after one age-profile scaling pass; all other
+callers and all provider/client-supplied new IDs remain rejected, with persisted
+legacy-young-game, idempotence, forgery, and atomic no-write regressions required.
+
+Revision note (2026-07-25): Latest-head PR #261 review caught an unsafe narrowing
+in the illustrative H5C/H5D provider unions. They now reuse the existing
+unsupported and safety-blocked intent variants unchanged and add the hazard-count
+decline as a third variant, with a regression that preserves dedicated encrypted
+safety-event logging for `unsafe_content`.

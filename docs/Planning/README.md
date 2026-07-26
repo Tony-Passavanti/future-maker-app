@@ -8,14 +8,19 @@ that work.
 
 ## Active
 
-- `AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md` — active and
-  authorized for autonomous execution through S5 on
-  `feat/ai-first-semantic-starters`.
+- `ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` — Phase 1 S5 is manually
+  accepted and Tony has authorized autonomous H0, H1-H5D, and H7-H14
+  implementation, including the independent H3A-H3C and H4A-H4G slices, on
+  `feat/ai-first-semantic-starters`. This active listing has one pre-execution
+  guard: H0 must not begin until planning PR #261 has reviewer completion on
+  its latest head and is squash-merged into that integration branch. Stop after
+  H14 for the plan's manual gate.
 
 ## Gated
 
 - `AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_EXEC_PLAN.md` — do not begin S6
-  until Tony explicitly accepts the Phase 1 dodge/collect manual test.
+  until Tony explicitly accepts the completed Phase 1.5 hazard-variety manual
+  test.
 
 ## Deferred and not currently authorized
 
@@ -28,6 +33,9 @@ against current code and obtain explicit prioritization before implementation.
 
 ## Completed or status-reconciliation plans still at the planning root
 
+- `AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md` — S1-S5 and the
+  manual product gate are complete; retained as the direct predecessor to the
+  gated Phase 1.5 plan.
 - `CHAT_ONLY_EDITOR_POLISH_EXEC_PLAN.md` — completed historical initiative.
 - `PIXI_FULL_ASSET_RENDERING_EXEC_PLAN.md` — completed historical initiative.
 - `CLEANUP_V1_EXEC_PLAN.md` — stale final-PR status; reconcile it with current
