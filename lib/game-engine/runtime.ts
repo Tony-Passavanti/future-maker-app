@@ -24,6 +24,11 @@ export const ARCADE_HAZARD_MIN_SPEED = 30;
 export const ARCADE_HAZARD_MAX_SPEED = 500;
 const ARCADE_WARNING_RESERVATION_GAP = 16;
 const RUNTIME_MAX_STEP_MS = 100;
+const INTERIM_ARCADE_HAZARD_CONCURRENCY = {
+  easy: 1,
+  normal: 2,
+  hard: 3,
+} as const;
 
 export const createRuntimeState = (
   document: GameDocument,
@@ -86,6 +91,7 @@ export const createRuntimeState = (
             score: arcadeSystem.score.start,
             lives: arcadeSystem.lives.start,
             retryCount: 0,
+            ...(arcadeSystem.hazards ? { hazardScheduleSequence: 0 } : {}),
             ...(arcadeSystem.timer
               ? { timerMsRemaining: arcadeSystem.timer.durationMs }
               : {}),
@@ -534,6 +540,10 @@ const updateArcadeSpawners = (
   }
 
   const spawnRateMultiplier = arcadeSystem.difficulty?.spawnRateMultiplier ?? 1;
+  const pooledHazardEntityIds = new Set(
+    arcadeSystem.hazards?.pool.map((member) => member.entityId) ?? [],
+  );
+  const processedPooledHazardIds = new Set<string>();
 
   for (const entity of scene.entities) {
     const spawner = entity.components.spawner;
@@ -543,12 +553,26 @@ const updateArcadeSpawners = (
     if (!spawner || !motion || !runtimeEntity || !spawnerState) {
       continue;
     }
+    const maxConcurrentObjects =
+      spawner.objectRole === "avoid" && arcadeSystem.hazards
+        ? Math.min(
+            arcadeSystem.hazards.poolCapacity,
+            INTERIM_ARCADE_HAZARD_CONCURRENCY[
+              arcadeSystem.difficulty?.preset ?? "normal"
+            ],
+          )
+        : spawner.maxActive;
+    const isPooledAvoidSpawner =
+      spawner.objectRole === "avoid" && pooledHazardEntityIds.has(entity.id);
 
     if (runtimeEntity.active) {
       continue;
     }
 
     if (spawnerState.warning) {
+      if (isPooledAvoidSpawner) {
+        processedPooledHazardIds.add(entity.id);
+      }
       spawnerState.warning.elapsedMs += deltaMs;
       if (spawnerState.warning.elapsedMs < spawnerState.warning.durationMs) {
         continue;
@@ -556,7 +580,7 @@ const updateArcadeSpawners = (
 
       if (
         countActiveSpawnedObjects(scene, runtime, spawner.objectRole) >=
-        spawner.maxActive
+        maxConcurrentObjects
       ) {
         spawnerState.warning = undefined;
         continue;
@@ -580,10 +604,9 @@ const updateArcadeSpawners = (
       ) {
         spawnerState.warning = undefined;
         spawnerState.sequence += 1;
-        spawnerState.elapsedMs = intervalForSpawner(
-          spawner.intervalMs,
-          spawnRateMultiplier,
-        );
+        spawnerState.elapsedMs = isPooledAvoidSpawner
+          ? 0
+          : intervalForSpawner(spawner.intervalMs, spawnRateMultiplier);
         continue;
       }
 
@@ -601,10 +624,13 @@ const updateArcadeSpawners = (
       spawner.intervalMs,
       spawnRateMultiplier,
     );
+    if (isPooledAvoidSpawner) {
+      continue;
+    }
     if (
       spawnerState.elapsedMs < intervalMs ||
       countReservedSpawnedObjects(scene, runtime, spawner.objectRole) >=
-        spawner.maxActive
+        maxConcurrentObjects
     ) {
       continue;
     }
@@ -647,7 +673,164 @@ const updateArcadeSpawners = (
     };
   }
 
+  schedulePooledHazardWarning(
+    arcadeSystem,
+    scene,
+    runtime,
+    spawnRateMultiplier,
+    processedPooledHazardIds,
+  );
+
   return activatedSpawnerIds;
+};
+
+type ArcadeLoopSystem = Extract<GameSystem, { id: "arcade-loop" }>;
+
+type DuePooledHazard = {
+  entity: GameEntity;
+  intervalMs: number;
+  hazardTypeId: string;
+};
+
+const schedulePooledHazardWarning = (
+  arcadeSystem: ArcadeLoopSystem,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  spawnRateMultiplier: number,
+  excludedEntityIds: Set<string>,
+): void => {
+  const hazards = arcadeSystem.hazards;
+  if (!hazards || !runtime.arcade?.spawners) {
+    return;
+  }
+
+  const due = hazards.pool.flatMap((member): DuePooledHazard[] => {
+    const entity = scene.entities.find(
+      (candidate) => candidate.id === member.entityId,
+    );
+    const spawner = entity?.components.spawner;
+    const runtimeEntity = runtime.entitiesById[member.entityId];
+    const state = runtime.arcade?.spawners?.[member.entityId];
+    if (
+      !entity ||
+      !spawner ||
+      spawner.objectRole !== "avoid" ||
+      !runtimeEntity ||
+      runtimeEntity.active ||
+      !state ||
+      state.warning ||
+      excludedEntityIds.has(member.entityId)
+    ) {
+      return [];
+    }
+    const intervalMs = intervalForSpawner(
+      spawner.intervalMs,
+      spawnRateMultiplier,
+    );
+    return state.elapsedMs >= intervalMs
+      ? [{ entity, intervalMs, hazardTypeId: member.hazardTypeId }]
+      : [];
+  });
+  if (due.length === 0) {
+    return;
+  }
+
+  const maxConcurrent = Math.min(
+    hazards.poolCapacity,
+    INTERIM_ARCADE_HAZARD_CONCURRENCY[
+      arcadeSystem.difficulty?.preset ?? "normal"
+    ],
+  );
+  if (countReservedSpawnedObjects(scene, runtime, "avoid") >= maxConcurrent) {
+    for (const candidate of due) {
+      consumePooledHazardOpportunity(runtime, candidate);
+    }
+    runtime.arcade.hazardScheduleSequence =
+      (runtime.arcade.hazardScheduleSequence ?? 0) + due.length;
+    return;
+  }
+
+  const scheduleSequence = runtime.arcade.hazardScheduleSequence ?? 0;
+  const selected = chooseWeightedPooledHazard(
+    hazards,
+    due,
+    scheduleSequence,
+  );
+  const state = runtime.arcade.spawners[selected.entity.id];
+  consumePooledHazardOpportunity(runtime, selected, false);
+  runtime.arcade.hazardScheduleSequence = scheduleSequence + 1;
+
+  const hazardType = hazards.types.find(
+    (candidate) => candidate.id === selected.hazardTypeId,
+  );
+  const spawnPlan = chooseHazardSpawnPlan(
+    selected.entity,
+    state.sequence,
+    arcadeSystem.difficulty?.speedMultiplier ?? 1,
+    scene,
+    runtime,
+    hazardType?.baseSpeed,
+  );
+  if (!spawnPlan) {
+    state.sequence += 1;
+    return;
+  }
+
+  const runtimeEntity = runtime.entitiesById[selected.entity.id];
+  const warningAssetId = arcadeSystem.presentation?.hazardWarningAssetId;
+  state.warning = {
+    ...spawnPlan,
+    ...(warningAssetId ? { assetId: warningAssetId } : {}),
+    position: warningPositionForSpawnPlan(
+      spawnPlan,
+      selected.entity,
+      runtimeEntity,
+    ),
+    size: { ...runtimeEntity.size },
+    elapsedMs: 0,
+    durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
+  };
+};
+
+const consumePooledHazardOpportunity = (
+  runtime: GameRuntimeState,
+  candidate: DuePooledHazard,
+  advanceSequence = true,
+): void => {
+  const state = runtime.arcade!.spawners![candidate.entity.id];
+  state.elapsedMs %= candidate.intervalMs;
+  if (advanceSequence) {
+    state.sequence += 1;
+  }
+};
+
+const chooseWeightedPooledHazard = (
+  hazards: NonNullable<ArcadeLoopSystem["hazards"]>,
+  candidates: DuePooledHazard[],
+  sequence: number,
+): DuePooledHazard => {
+  const availableTypes = hazards.types.filter((type) =>
+    candidates.some((candidate) => candidate.hazardTypeId === type.id),
+  );
+  const totalWeight = availableTypes.reduce(
+    (total, type) => total + type.spawnWeight,
+    0,
+  );
+  let ticket = (hashSpawnerSeed(hazards.seed) + sequence) % totalWeight;
+  const selectedType =
+    availableTypes.find((type) => {
+      ticket -= type.spawnWeight;
+      return ticket < 0;
+    }) ?? availableTypes[0];
+  const typeCandidates = candidates.filter(
+    (candidate) => candidate.hazardTypeId === selectedType.id,
+  );
+  return (
+    typeCandidates[
+      (hashSpawnerSeed(`${hazards.seed}:member`) + sequence) %
+        typeCandidates.length
+    ] ?? typeCandidates[0]
+  );
 };
 
 const updateArcadePresentation = (
@@ -1098,6 +1281,7 @@ const chooseHazardSpawnPlan = (
   speedMultiplier: number,
   scene: GameScene,
   runtime: GameRuntimeState,
+  baseSpeed?: number,
 ): HazardSpawnPlan | null => {
   const spawner = entity.components.spawner;
   const fallingMotion = entity.components.fallingMotion;
@@ -1137,7 +1321,7 @@ const chooseHazardSpawnPlan = (
       lane,
       entity,
       runtimeEntity,
-      fallingMotion.speedY * speedMultiplier,
+      (baseSpeed ?? fallingMotion.speedY) * speedMultiplier,
       spawner.weaveAmplitude ?? 32,
       spawner.weaveFrequency ?? 0.5,
       scene.world.size,

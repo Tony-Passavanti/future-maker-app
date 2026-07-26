@@ -419,6 +419,10 @@ export class GameRenderer {
 
   private syncHostRuntimeView() {
     const view = createRuntimeView(this.currentDocument, this.runtime);
+    const hazardCounts = getArcadeHazardRuntimeCounts(
+      this.currentDocument,
+      this.runtime,
+    );
     this.host.dataset.activePrompt = view.activePrompt;
     this.host.dataset.arcadeLives = view.arcadeLives?.toString() ?? "";
     this.host.dataset.arcadeScore = view.arcadeScore?.toString() ?? "";
@@ -427,6 +431,10 @@ export class GameRenderer {
       view.arcadeRetryCount?.toString() ?? "";
     this.host.dataset.arcadeTimerMs =
       view.arcadeTimerMsRemaining?.toString() ?? "";
+    this.host.dataset.arcadeActiveHazards =
+      hazardCounts.active.toString();
+    this.host.dataset.arcadeWarningHazards =
+      hazardCounts.warning.toString();
     this.host.dataset.collectedItems = view.collectedItems.join(",");
     this.host.dataset.collectedItemCount = view.collectedItemCount.toString();
     this.host.dataset.containerStates = view.containerStates.join(",");
@@ -480,6 +488,32 @@ export const createRuntimeView = (
     sceneId: runtime.sceneId,
     playerPosition: { ...runtime.player.position },
     camera,
+  };
+};
+
+const getArcadeHazardRuntimeCounts = (
+  document: GameDocument,
+  runtime: GameRuntimeState,
+) => {
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === runtime.sceneId,
+  );
+  const hazardIds =
+    scene?.entities
+      .filter(
+        (entity) =>
+          entity.components.arcadeObject?.role === "avoid" &&
+          entity.components.spawner?.objectRole === "avoid",
+      )
+      .map((entity) => entity.id) ?? [];
+
+  return {
+    active: hazardIds.filter(
+      (entityId) => runtime.entitiesById[entityId]?.active,
+    ).length,
+    warning: hazardIds.filter(
+      (entityId) => runtime.arcade?.spawners?.[entityId]?.warning,
+    ).length,
   };
 };
 

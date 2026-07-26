@@ -366,6 +366,12 @@ The current Pixi JSON editor surface shows:
   missing type/entity/spawner references; older single-hazard documents receive
   a one-type, one-member, straight-only adapter only in the normalized runtime
   copy
+- pooled avoid hazards use one authoritative active-plus-warning concurrency
+  limit across every type: the interim `easy`, `normal`, and `hard` limits are
+  one, two, and three, capped by available pool members; scheduling chooses only
+  inactive members by deterministic type weight, staggers initial warnings,
+  consumes blocked opportunities without a later burst, and reuses members
+  after collision or exit
 - spawned avoid-object contacts in catch/avoid and dodge/collect loops grant
   750 ms of hit protection: the colliding hazard deactivates, overlapping or
   immediately following hazards remain active without removing another life,
@@ -376,9 +382,10 @@ The current Pixi JSON editor surface shows:
   records a transient play-session restart point, and retry resumes from the
   latest active checkpoint instead of writing progress into saved document
   versions
-- the Pixi canvas wrapper exposes arcade score, lives, timer, and status as
-  data attributes and shows a compact score/lives/time HUD plus a retry prompt
-  when the runtime is in game-over
+- the Pixi canvas wrapper exposes arcade score, lives, timer, status, active
+  hazard count, and warning-reserved hazard count as data attributes and shows
+  a compact score/lives/time HUD plus a retry prompt when the runtime is in
+  game-over
 
 The V1 Chatty path is isolated from the legacy Platformer Chatty implementation.
 It requires active `ai_logging` consent before calling the Pixi model adapter,
@@ -489,8 +496,13 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
   walkability blocks boundary and water movement without terrain blocker
   entities, verifies catch/avoid, dodge/collect, soft-shooter, and maze-dot
-  arcade runtime behavior, and verifies locked goals require collected
-  inventory before completion.
+  arcade runtime behavior, including pooled global concurrency, weighting,
+  staggering, reuse, and deterministic retry, and verifies locked goals require
+  collected inventory before completion.
+- E2E: `PLAYWRIGHT_PORT=3013 npx playwright test tests/e2e/pixi-preview.spec.ts
+  -g "runs two simultaneous pooled hazards"` - verifies a generated Normal
+  catch/avoid game renders warning state, reaches two simultaneous active pooled
+  hazards, applies a collision, enters game-over, and retries.
 - Unit: `npx vitest run lib/game-engine/operations.test.ts` - verifies V1
   document operations can atomically add inventory items, inventory pickups, and
   item-gated goals without mutating the source document.

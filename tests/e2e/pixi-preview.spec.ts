@@ -109,6 +109,46 @@ test("shows warned hazards entering from top left and right", async ({
     .toEqual(["left", "right", "top"]);
 });
 
+test("runs two simultaneous pooled hazards through warning collision and retry", async ({
+  page,
+}) => {
+  test.setTimeout(45_000);
+  const email = `pixi-pooled-hazards-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  const admin = adminClient();
+  const pseudonymId = await pseudonymForEmail(admin, email);
+  const document = createPooledHazardConcurrencyFixture();
+  const projectId = await createPixiProject(admin, pseudonymId, document);
+
+  await page.goto(`/games/${projectId}`);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  const playMode = page.getByTestId("pixi-full-screen-play-mode");
+  await expect(playMode).toBeVisible();
+  const host = playMode.getByTestId("game-engine-canvas-host");
+  await expect(host.locator("canvas")).toBeVisible({ timeout: 15_000 });
+
+  await expect
+    .poll(async () => Number(await host.getAttribute("data-arcade-warning-hazards")), {
+      timeout: 10_000,
+      intervals: [50, 100],
+    })
+    .toBeGreaterThanOrEqual(1);
+  await expect
+    .poll(async () => Number(await host.getAttribute("data-arcade-active-hazards")), {
+      timeout: 10_000,
+      intervals: [50, 100],
+    })
+    .toBe(2);
+  await expect(host).toHaveAttribute("data-arcade-status", "game-over", {
+    timeout: 10_000,
+  });
+
+  await playMode.getByRole("button", { name: "Try again" }).click();
+  await expect(host).toHaveAttribute("data-arcade-retry-count", "1");
+  await expect(host).toHaveAttribute("data-arcade-status", /ready|playing/);
+});
+
 async function pseudonymForEmail(
   admin: ReturnType<typeof adminClient>,
   email: string,
@@ -172,6 +212,61 @@ function createHazardEntryFixture(): GameDocument {
       weaveFrequency: 0.5,
     },
   );
+
+  return document;
+}
+
+function createPooledHazardConcurrencyFixture(): GameDocument {
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName: "Pooled Hazard Bakery",
+    prompt:
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast.",
+    ageBand: "11-13",
+  });
+  expect(outcome.kind).toBe("create");
+  if (outcome.kind !== "create") {
+    throw new Error("Expected the generated catch/avoid fixture to build.");
+  }
+
+  const document = structuredClone(outcome.document);
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  )!;
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    throw new Error("Expected a generated pooled arcade system.");
+  }
+  arcadeSystem.lives.start = 1;
+
+  const player = scene.entities.find((entity) => entity.kind === "player")!;
+  const playerPosition = player.components.transform!.position;
+  player.components.collider = {
+    shape: "rectangle",
+    size: { width: scene.world.size.width, height: 32 },
+    offset: { x: -playerPosition.x, y: 0 },
+    isTrigger: false,
+  };
+
+  const lanes = [48, 120, 192, 264, 336];
+  for (const [index, member] of arcadeSystem.hazards.pool.entries()) {
+    const hazard = scene.entities.find(
+      (entity) => entity.id === member.entityId,
+    )!;
+    Object.assign(hazard.components.spawner!, {
+      intervalMs: 500,
+      lanes: [lanes[index]],
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+    });
+  }
+  const catchEntity = scene.entities.find(
+    (entity) => entity.components.spawner?.objectRole === "catch",
+  );
+  if (catchEntity?.components.spawner) {
+    catchEntity.components.spawner.intervalMs = 5_000;
+  }
 
   return document;
 }

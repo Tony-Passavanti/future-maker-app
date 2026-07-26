@@ -183,20 +183,24 @@ describe("V1 game render frame", () => {
         deltaMs: Math.min(100, spawner.intervalMs - elapsedMs),
       });
     }
-    const warning = runtime.arcade?.spawners?.[avoidSpawner.id].warning;
+    const warnedSpawner = Object.entries(runtime.arcade?.spawners ?? {}).find(
+      ([, state]) => state.warning,
+    );
+    const warnedEntityId = warnedSpawner?.[0];
+    const warning = warnedSpawner?.[1].warning;
     expect(warning).toEqual(
       expect.objectContaining({
         elapsedMs: 0,
         durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
       }),
     );
-    expect(runtime.entitiesById[avoidSpawner.id].active).toBe(false);
+    expect(runtime.entitiesById[warnedEntityId!].active).toBe(false);
 
     const warningItem = createRenderFrame(
       configured.document,
       runtime,
     ).items.find(
-      (item) => item.id === `arcade:presentation:warning:${avoidSpawner.id}`,
+      (item) => item.id === `arcade:presentation:warning:${warnedEntityId}`,
     );
     if (!warningItem || warningItem.type === "text") {
       throw new Error("Expected warning marker render item.");
@@ -227,15 +231,17 @@ describe("V1 game render frame", () => {
         ),
       });
     }
-    expect(runtime.arcade?.spawners?.[avoidSpawner.id].warning).toBeDefined();
-    expect(runtime.entitiesById[avoidSpawner.id].active).toBe(false);
+    expect(runtime.arcade?.spawners?.[warnedEntityId!].warning).toBeDefined();
+    expect(runtime.entitiesById[warnedEntityId!].active).toBe(false);
 
     runtime = stepRuntime(configured.document, runtime, {
       input: { moveX: 0, moveY: 0, interact: false },
       deltaMs: 1,
     });
-    expect(runtime.arcade?.spawners?.[avoidSpawner.id].warning).toBeUndefined();
-    expect(runtime.entitiesById[avoidSpawner.id]).toEqual(
+    expect(
+      runtime.arcade?.spawners?.[warnedEntityId!].warning,
+    ).toBeUndefined();
+    expect(runtime.entitiesById[warnedEntityId!]).toEqual(
       expect.objectContaining({
         active: true,
         position: {
