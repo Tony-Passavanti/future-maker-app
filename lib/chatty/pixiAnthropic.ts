@@ -1080,7 +1080,7 @@ const arcadeHazardSpeedFromPrompt = (
       ? normalizedExplicitTarget.slice(matchedTarget.length).trim()
       : null;
   };
-  if (targetsEveryHazard && normalizedExplicitTarget) {
+  if (targetsEveryHazard) {
     const globalRemainder = remainderAfterAllowedTarget([
       "hazard",
       "hazards",
@@ -1102,7 +1102,7 @@ const arcadeHazardSpeedFromPrompt = (
       return "invalid";
     }
   }
-  if (namedType && !targetsEveryHazard && normalizedExplicitTarget) {
+  if (namedType && !targetsEveryHazard) {
     const allowedTargets = [namedType.label, namedType.id]
       .flatMap((value) => {
         const phrase = normalizePromptLabel(value);

@@ -526,6 +526,8 @@ describe("fakePixiChattyModelClient", () => {
       "Increase the rocks speed and snowballs.",
       "Increase the speed of snowballs.",
       "Increase the speed of hazards and snowballs.",
+      "Increase speed so I can dodge the rocks.",
+      "Increase speed so I can dodge the hazards.",
     ]) {
       await expect(
         fakePixiChattyModelClient({ prompt, document: outcome.document }),
