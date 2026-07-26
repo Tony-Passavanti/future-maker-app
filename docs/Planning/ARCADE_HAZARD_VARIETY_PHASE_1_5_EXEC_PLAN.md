@@ -533,8 +533,17 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       fixed the non-arcade/no-speed fast path before the full gate. Focused
       verification passes 374/374. With the documented local fake-image flag
       scoped off, the full gate passes 1060/1060; lint and typecheck pass. Final
-      local re-review found no remaining issues. Commit, PR, and GitHub review
-      remain.
+      local re-review found no remaining issues. Commit `39a85db` opened PR
+      #271 against the integration branch.
+      GitHub review found that named-type validation eagerly looked up an
+      arcade system after the configuration validator had already rejected a
+      non-arcade document, causing a throw instead of structured issues. The
+      exact and relative non-arcade red reproduced the throw; the type lookup
+      now safely defers to the configuration issue when no enabled configured
+      arcade system exists. Focused verification passes 375/375; the full gate
+      passes 1061/1061 with the fake-image flag scoped off; lint and typecheck
+      pass. Follow-up local review found no issues. Commit, push, thread
+      resolution, and latest-head GitHub review remain.
 - [ ] H4E: Add global and named-type hazard-movement operations.
 - [ ] H4F: Add atomic expected-version document persistence.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.

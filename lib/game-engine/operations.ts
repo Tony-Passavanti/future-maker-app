@@ -1754,8 +1754,15 @@ const validateArcadeHazardSpeedMultiplier = (
 const validateArcadeHazardTypeId = (
   document: GameDocument,
   hazardTypeId: string,
-): GameDocumentIssue[] =>
-  findArcadeLoopSystem(document).hazards?.types.some(
+): GameDocumentIssue[] => {
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    return [];
+  }
+
+  return arcadeSystem.hazards.types.some(
     (type) => type.id === hazardTypeId,
   )
     ? []
@@ -1766,6 +1773,7 @@ const validateArcadeHazardTypeId = (
           message: "Operation must reference an existing hazard type.",
         },
       ];
+};
 
 const validateArcadeTimerEndBehavior = (
   value: string,

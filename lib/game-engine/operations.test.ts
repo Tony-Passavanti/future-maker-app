@@ -1975,6 +1975,36 @@ describe("V1 game document operations", () => {
     );
   });
 
+  it("rejects named hazard speed edits on non-arcade documents without throwing", () => {
+    for (const operation of [
+      {
+        type: "set-arcade-hazard-type-speed",
+        hazardTypeId: "missing-hazard-type",
+        speedMultiplier: 1.2,
+      },
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: "missing-hazard-type",
+        direction: "increase",
+      },
+    ] as const) {
+      const result = applyGameDocumentOperation(
+        createDefaultGameDocument(),
+        operation,
+      );
+      expect(result).toEqual(
+        expect.objectContaining({
+          ok: false,
+          issues: expect.arrayContaining([
+            expect.objectContaining({
+              message: "Operation requires an enabled arcade loop system.",
+            }),
+          ]),
+        }),
+      );
+    }
+  });
+
   it("adds arcade checkpoints and enables checkpoint retry support", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
