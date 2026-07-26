@@ -153,6 +153,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review expanded H4G's complete young
       profile to player speed 220 and idempotently protected catch/avoid
       transform and explicit-collider geometry.
+- [x] (2026-07-25) Latest-head PR #261 review kept H4G fail-closed for unknown
+      protected entity IDs and assigned H13 the only trusted path for admitting
+      a server-built, once-scaled new hazard baseline.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -1202,8 +1205,9 @@ already scaled proposal again. Reject missing or role-mismatched protected
 entities. For an initial starter save, require the server-owned builder output
 to have already applied `YOUNG_ARCADE_AGE_FIT_PROFILE` exactly once; validate
 player speed 220 and transform/collider alignment without scaling again. Later
-server-owned type addition in H13 applies the young scale once to each new
-entity before this guard validates it. A restore may retain authorized
+server-owned type addition remains rejected by this boundary until H13 extends
+it with the narrowly scoped trusted-baseline protocol defined in that slice. A
+restore may retain authorized
 historical content, but protected geometry always comes from the current
 compliant head, never the historical candidate.
 
@@ -1585,6 +1589,23 @@ validation, or save failure leaves the saved game unchanged. Child-facing
 replies may name the visible result but never catalogs, packs, IDs, seeds, or
 policy internals.
 
+H13 owns the only extension that may admit a protected entity ID absent from the
+current saved document. After the authenticated H13 action accepts the closed
+add-type operation and server code has resolved and copied the asset, that same
+server code must assign the entity ID and role, build its pool member, apply the
+active young profile's geometry scale exactly once when required, normalize its
+transform and explicit collider, and capture those resulting protected fields
+as an in-process trusted baseline. Neither the provider nor any client payload,
+signed token, or persisted candidate document may supply or alter this baseline.
+Pass it directly from the H13 server builder to the shared H4G save policy; the
+policy may admit a new protected ID only when its role, transform, and collider
+exactly match that baseline and the accepted operation is H13's server-owned
+type addition. All other new IDs remain fail-closed. After the atomic save, the
+new entity is part of the authoritative current head and later guarded saves use
+the ordinary current-document copy rule. Direct save, image acceptance,
+restore, and every non-H13 caller remain unable to authorize a new protected
+ID. Do not add this authorization surface in H4G before H13 has its live caller.
+
 Classify persistence atomicity as Zone 2. The first failing test is
 `lib/chatty/hazardTypeAddition.test.ts` named `leaves the saved document and
 manifest unchanged when hazard type addition fails`. It uses the real local
@@ -1595,7 +1616,12 @@ supplemental provider, safety, action-boundary, logging, component, and
 Playwright tests for the successful behavior and bounded guidance. Add a 5–7
 success regression proving the rebalanced document retains the exact young
 difficulty object, concurrency 1, `straight-only` movement, and no explicit
-frequency or speed override.
+frequency or speed override. Start that regression from a persisted legacy
+young game with one hazard type and one pool member, add a distinct second type,
+and prove the new member is admitted with the expected once-scaled transform and
+collider geometry. Repeat a guarded save to prove the new geometry is
+idempotent. Also submit forged client/provider IDs and forged trusted-baseline
+fields and prove each attempt makes no document, manifest, or pool write.
 
 ### H14: Integration, balancing, and manual gate
 
@@ -2041,3 +2067,10 @@ Revision note (2026-07-25): Latest-head PR #261 review expanded H4G's complete
 5–7 profile beyond difficulty and tuning. Guarded saves restore player speed
 220 and current server-owned catch/avoid transform and collider geometry
 idempotently, including direct, image-acceptance, and restore paths.
+
+Revision note (2026-07-25): Latest-head PR #261 review identified the boundary
+between H4G's fail-closed protected-ID policy and H13's requirement to add a new
+hazard pool member. H13 now owns a narrow in-process trusted baseline built only
+from the server-resolved entity after one age-profile scaling pass; all other
+callers and all provider/client-supplied new IDs remain rejected, with persisted
+legacy-young-game, idempotence, forgery, and atomic no-write regressions required.
