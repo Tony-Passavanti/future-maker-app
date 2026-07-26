@@ -67,12 +67,16 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [ ] H4E: Add global and named-type hazard-movement operations.
 - [ ] H4F: Add atomic expected-version document persistence.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.
-- [ ] H5A: Ship a default age-safe multi-hazard semantic creation path.
-- [ ] H5B: Add requested starter tuning with authoritative age-fit precedence.
+- [ ] H5A: Add transactional starter-creation persistence.
+- [ ] H5B: Add single-hazard catch/avoid semantic family routing.
+- [ ] H5C: Ship default age-safe multi-hazard semantic creation.
+- [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
+- [x] H6: Retired; its former combined customization scope is H7-H13.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
       concurrency rule, port-aware Playwright configuration, per-slice working
-      feature updates, and focused Chatty slices. The plan now runs H1-H14,
-      including independent H3A-H3C, H4A-H4G, and H5A-H5B slices, with
+      feature updates, and focused Chatty slices. The plan now runs the defined
+      H1-H5D and H7-H14 slices,
+      including independent H3A-H3C, H4A-H4G, and H5A-H5D slices, with
       unchanged product scope.
 - [x] (2026-07-25) Every PR #261 review finding through commit `8cfadf8` was
       answered and resolved. The final review round identified exact relative
@@ -87,25 +91,25 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       could claim success beyond a legacy document's static pool. H4B and H8
       now use the smaller of five and pool capacity as the effective maximum.
 - [x] (2026-07-25) Latest-head PR #261 review found that Chatty edits could
-      bypass H5B's authoritative 5–7 age-fit profile. H4G now introduces a
+      bypass H5D's authoritative 5–7 age-fit profile. H4G now introduces a
       server-owned edit-policy boundary, and H8-H13 carry focused regressions.
 - [x] (2026-07-25) Latest-head PR #261 review assigned runtime consumption to
-      H4B-H4E and split H5 into default live semantic creation H5A plus requested
-      tuned, age-safe creation H5B.
+      H4B-H4E and split the former H5 into reviewed semantic creation and tuning
+      slices.
 - [x] (2026-07-25) Latest-head PR #261 review required an explicit catch/avoid
-      discriminant and positive-object slot, plus real local-Supabase H5A tests
-      for consent loss and atomic persistence failure.
+      discriminant and positive-object slot, plus real local-Supabase tests for
+      consent loss and atomic persistence failure.
 - [x] (2026-07-25) Latest-head PR #261 review authorized a narrow transactional
-      H5A creation RPC and moved exact-repeat normalization before distinct
+      starter-creation RPC and moved exact-repeat normalization before distinct
       counting and asset resolution.
-- [x] (2026-07-25) Latest-head PR #261 review required H5A to land with its
-      minimum live caller and required focused Zone 3 Playwright coverage before
-      pooled scheduling H3B merges.
+- [x] (2026-07-25) Latest-head PR #261 review required H5C to land with its
+      minimum live caller and separately required focused Zone 3 Playwright
+      coverage before pooled scheduling H3B merges.
 - [x] (2026-07-25) Latest-head PR #261 review moved port isolation to H0 before
       every browser slice and added focused Zone 3 Playwright coverage to H1.
 - [x] (2026-07-25) Latest-head PR #261 review made named speed a true
       named-or-global override, attached the external gate to H0, and confirmed
-      H5A owns multi-type generation while H5B owns tuning only.
+      H5C owns multi-type generation while H5D owns tuning only.
 - [x] (2026-07-25) Latest-head PR #261 review moved the age-fit edit guard into
       prerequisite H4G and required `straight` in every hazard type profile set.
 - [x] (2026-07-25) Latest-head PR #261 review made the saved Pixi document
@@ -128,6 +132,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review moved H4G's final age-policy
       reapplication beneath every authenticated document save and added
       noncompliant historical-version restore coverage.
+- [x] (2026-07-25) Latest-head PR #261 review split transactional persistence,
+      single-hazard family routing, default multi-hazard creation, and requested
+      tuning into H5A-H5D, and explicitly retired the nonexistent H6 gate.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -146,7 +153,8 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 
 ## Parallelization Plan
 
-Run H0, H1, H2, H3A-H3C, H4A-H4G, H5A-H5B, and H7-H14 serially. Although some
+Run H0, H1, H2, H3A-H3C, H4A-H4G, H5A-H5D, and H7-H14 serially. H6 is retired
+and authorizes no work. Although some
 tests live in different files, the
 slices share `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
 `lib/game-engine/runtime.ts`, `lib/starter-prompts/`, and Chatty's operation
@@ -267,26 +275,36 @@ approval.
   It does not add new language mappings. Run focused action, real-Supabase
   auth/age, component, and Playwright regressions plus full gates, then update
   working features.
-- H5A, default semantic multi-hazard creation. Status: serial. Depends on H4G. Branch:
-  `feat/semantic-multi-hazard-planning`. Owns
-  `lib/starter-prompts/semanticIntent*`, `semanticInterpreter*`, semantic asset
-  role/query mapping, completeness verification, default safe document
-  generation, action routing, signed confirmation, transactional persistence,
-  its transactional creation RPC migration under `supabase/migrations/**`, any
-  database-type regeneration caused only by that migration, and a default
-  prompt-to-preview-to-confirm Playwright journey. It does not carry
-  prompt-requested tuning. Locks safety, consent, semantic planning, asset
-  resolution, action, persistence, migrations, and generated database-type
-  contracts while active. Run focused semantic, action, real-Supabase, and
-  browser tests plus full gates, then update working features.
-- H5B, requested age-safe starter tuning. Status: serial. Depends on H5A.
+- H5A, transactional starter creation. Status: serial. Depends on H4G. Branch:
+  `feat/transactional-starter-creation`. Owns its transactional creation RPC
+  migration under `supabase/migrations/**`, the starter persistence helper,
+  focused real-Supabase tests, and database-type regeneration caused only by
+  that migration. Locks starter persistence, migrations, and generated database
+  types while active. It does not change semantic schemas or product-visible
+  behavior and therefore does not update working features.
+- H5B, semantic arcade family routing. Status: serial. Depends on H5A. Branch:
+  `feat/semantic-arcade-family-routing`. Owns only the single-hazard semantic
+  family discriminant, positive-object roles, family-preserving action/token
+  routing, focused tests, and its default catch/avoid Playwright journey. It
+  avoids hazard arrays, completeness verification, requested tuning, and
+  migrations. Locks the semantic family contract. Update working features.
+- H5C, default semantic multi-hazard creation. Status: serial. Depends on H5B.
+  Branch: `feat/semantic-multi-hazard-planning`. Owns bounded hazard arrays,
+  normalization, completeness verification, multi-hazard asset resolution,
+  default document generation, focused semantic/action tests, and its default
+  multi-hazard Playwright journey. It reuses H5A persistence and H5B family
+  routing without modifying either contract and carries no requested tuning.
+  Locks multi-hazard planning and resolution. Update working features.
+- H5D, requested age-safe starter tuning. Status: serial. Depends on H5C.
   Branch: `feat/semantic-multi-hazard-creation`. Owns starter-wide and per-type
   tuning interpretation, age-fit precedence, tuned document generation,
   signed-token extension, focused tests, and a tuned Playwright journey. Locks
-  the tuning and age-fit extensions to H5A's live route. Run focused semantic,
+  the tuning and age-fit extensions to H5C's live route. Run focused semantic,
   generation, action, and token tests, the tuned browser path, and all full
-  gates; then update working features. H5B must not merge if the journey fails.
-- H7, Chatty difficulty. Status: serial. Depends on H5B. Branch:
+  gates; then update working features. H5D must not merge if the journey fails.
+- H6 is retired. Its former combined customization scope was split into H7-H13;
+  there is no H6 branch, PR, or implementation gate.
+- H7, Chatty difficulty. Status: serial. Depends on H5D. Branch:
   `feat/chatty-hazard-difficulty`. Owns only exact/relative difficulty provider
   mapping, fake mapping, conversion, logging metadata, focused tests, and the
   corresponding Playwright journey. It extends H4G's exhaustive operation
@@ -417,10 +435,10 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: PR #261 latest-head review compared the shipped 0.85/0.8 easy and
   1.25/1.25 hard pairs with the proposed values; the five-level table now keeps
   those shipped pairs exactly.
-- Observation: H5B exposes a complete Zone 3 starter-creation journey as soon as
+- Observation: H5D exposes a complete tuned Zone 3 starter-creation journey as soon as
   it merges, so action and interpreter tests alone are insufficient.
   Evidence: PR #261 latest-head review required a prompt-to-preview-to-confirm
-  Playwright golden path in H5B rather than deferring first browser proof to H14.
+  Playwright golden path in H5D rather than deferring first browser proof to H14.
 - Observation: A provider can make its own requested count consistent with a
   silently truncated array, so count equality is not independent completeness
   evidence.
@@ -429,7 +447,7 @@ while synchronized warnings are active` proves two avoid spawners currently
 - Observation: Per-type speed and motion hints cannot carry prompt-wide
   difficulty, concurrency, or frequency into a newly created game.
   Evidence: PR #261 latest-head review traced those promised starter controls
-  to no semantic field; H5B now has one closed global tuning object.
+  to no semantic field; H5D now has one closed global tuning object.
 - Observation: Pool representation, global concurrency scheduling, and
   per-activation speed variation have independent failure paths and observable
   contracts.
@@ -444,7 +462,7 @@ while synchronized warnings are active` proves two avoid spawners currently
 - Observation: Existing young-age arcade generation overwrites difficulty after
   construction, so semantic requested tuning needs explicit age-fit precedence.
   Evidence: `applyArcadeAgeFitProfile` currently sets the 5–7 profile to easy,
-  0.75 speed, and 0.8 frequency; H5B now also caps concurrency and motion for
+  0.75 speed, and 0.8 frequency; H5D now also caps concurrency and motion for
   that age band.
 - Observation: A globally valid concurrency value can still be unobservable
   when it exceeds a particular document's static hazard pool.
@@ -464,7 +482,7 @@ while synchronized warnings are active` proves two avoid spawners currently
   persistence outside `sendPixiChattyMessage`. H4G now centralizes final
   authenticated age-policy enforcement below every user-triggered document save
   and proves direct, image, and restore behavior against real persisted state.
-- Observation: Delaying that boundary until H7 exposes young H5A/H5B games to
+- Observation: Delaying that boundary until H7 exposes young H5C/H5D games to
   existing difficulty and spawn-rate edits, and `straight-only` is unsafe when
   a type can omit `straight`.
   Evidence: PR #261 latest-head review moved the guard to prerequisite H4G and
@@ -472,20 +490,21 @@ while synchronized warnings are active` proves two avoid spawners currently
 - Observation: Persisted tuning has no observable value until runtime consumes
   it, and multi-hazard planning can be proven before starter tuning is exposed.
   Evidence: PR #261 latest-head review assigned scheduler/motion consumption to
-  H4B-H4E and split the former H5 into default live H5A creation plus H5B
-  requested tuning with age-safe precedence.
+  H4B-H4E and split the former H5 into H5A persistence, H5B family routing, H5C
+  default multi-hazard creation, and H5D requested tuning with age-safe
+  precedence.
 - Observation: The current semantic union and action route only
   `dodge_collect`, so catch/avoid cannot be inferred safely from an existing
   template or positive asset.
   Evidence: PR #261 latest-head review traced the hard-coded family,
-  `collectible` slot, preview objective, and template selection. H5A now defines
-  a strict `catch_avoid`/`catchObject` alternative and H5B preserves it through
-  signed confirmation.
+  `collectible` slot, preview objective, and template selection. H5B now defines
+  and preserves a strict `catch_avoid`/`catchObject` alternative through signed
+  confirmation.
 - Observation: Browser success cannot prove confirmation-time consent loss or
   database atomicity.
-  Evidence: PR #261 latest-head review classified H5B's consent boundary as
-  Zone 4 and persistence as Zone 2; both now require authenticated real-local-
-  Supabase failure tests.
+  Evidence: PR #261 latest-head review classified H5C's consent boundary as
+  Zone 4 and H5A persistence as Zone 2; both now require authenticated
+  real-local-Supabase failure tests.
 - Observation: The existing starter flow inserts a project before saving its
   initial document version, and compensating deletion can also fail.
   Evidence: PR #261 latest-head review showed that no test can prove atomicity
@@ -576,21 +595,21 @@ while synchronized warnings are active` proves two avoid spawners currently
   boundary prevents later command slices from reopening safety decisions.
   Date/Author: 2026-07-25, Codex after PR #261 review.
 - Decision: Every tuning operation slice owns its runtime consumption, and
-  semantic multi-hazard work is split into default live H5A creation followed
-  by requested, age-safe H5B tuning.
+  semantic starter work is split into H5A transactional persistence, H5B family
+  routing, H5C default multi-hazard creation, and H5D requested age-safe tuning.
   Rationale: Persisting an operation without play-time proof can create a false
-  success, while routing H5A before tuning and age policy are complete would
-  expose an unsafe partial feature. The split gives each contract a genuine red
-  and keeps the integration branch safe at every merge point.
+  success. Separate persistence, family, multi-hazard, and tuning slices give
+  each contract a genuine red and keep the integration branch safe at every
+  merge point.
   Date/Author: 2026-07-25, Codex after PR #261 review.
 - Decision: Semantic arcade intent uses explicit `dodge_collect` with
-  `collectible` or `catch_avoid` with `catchObject`, and H5A verifies consent
-  and atomic persistence against real local Supabase.
+  `collectible` or `catch_avoid` with `catchObject`; H5C verifies consent and
+  H5A verifies atomic persistence against real local Supabase.
   Rationale: A discriminated positive slot prevents cross-family coercion, and
   real auth/consent/database tests are required to prove no project is created
   after permission loss or a partial write failure.
   Date/Author: 2026-07-25, Codex after PR #261 review.
-- Decision: H5A may add one transactional creation RPC and canonicalizes
+- Decision: H5A may add one transactional creation RPC, and H5C canonicalizes
   exact repeated hazards before count validation or asset resolution.
   Rationale: Atomicity cannot rely on compensation, and one repeated semantic
   type should consume one type slot and one resolved asset.
@@ -683,8 +702,8 @@ The first failing test is `playwright.config.test.ts` named `uses one validated
 PLAYWRIGHT_PORT for the server command and URLs`. It fails because the current
 configuration hard-codes port 3000 in two fields and does not pass a port to the
 dev command. Add focused default, override, and invalid-value tests. Run every
-H1-H14 browser journey with `PLAYWRIGHT_PORT=3013`; do not hard-code 3013 as the
-repository default.
+browser journey in H1-H5D and H7-H14 with `PLAYWRIGHT_PORT=3013`; do not
+hard-code 3013 as the repository default.
 
 ### H1: Bounded motion profiles and fair entry
 
@@ -792,8 +811,8 @@ normalize-on-load behavior.
 
 Update catch/avoid and dodge/collect starter builders to emit the bounded static
 pool without changing their default art, one-active-hazard runtime behavior, or
-life-loss behavior. Initially configure one type; H5A plans and activates
-semantically distinct type generation, while H5B only layers requested tuning
+life-loss behavior. Initially configure one type; H5C plans and activates
+semantically distinct type generation, while H5D only layers requested tuning
 onto that live path. Existing one-hazard games must continue to load and play.
 
 The first failing test is `lib/game-engine/document.test.ts` named `normalizes a
@@ -1119,26 +1138,70 @@ The direct-save, image-acceptance, and restore regressions must query the real
 saved document afterward and prove every young-profile field was restored while
 the otherwise authorized edit or historical content was retained.
 
-### H5A: Default semantic multi-hazard creation
+### H5A: Transactional starter creation persistence
 
-Replace the single hazard description in the supported semantic arcade intent
+Add one narrow Supabase migration for a transactional RPC that creates the
+project row, initial validated document version, and initial success event in
+one transaction. It accepts only authenticated server-owned fields, preserves
+existing account, child, pseudonym, ownership, and RLS boundaries, exposes no
+prompt or secret, and rolls back every row on failure. Route the existing
+verified starter-confirmation persistence through this RPC; do not change
+semantic classification, supported families, hazard count, provider behavior,
+or prompt-requested tuning in H5A.
+
+Classify this behavior as Zone 2. The first failing test is
+`app/(app)/my-games/actions.test.ts` named `rolls back starter creation when the
+initial event insert fails`. It fails because current starter creation inserts
+the project and document separately and relies on compensating cleanup. Use the
+real local Supabase stack, mock only the existing external planner I/O needed to
+reach confirmation, force failure at the version and event steps, and query
+afterward to prove no project, version, or success event survives. Add focused
+success, ownership, consent-loss-before-transaction, and duplicate-confirmation
+regressions. This persistence-only slice does not update working features.
+
+### H5B: Semantic arcade family routing
+
+Replace the single supported semantic intent with a strict discriminated union
+while retaining exactly one hazard description. Shared slots are theme,
+environment, player, and hazard. `family: "dodge_collect"` requires exactly one
+`collectible` positive-object slot and forbids `catchObject`;
+`family: "catch_avoid"` requires exactly one `catchObject` slot and forbids
+`collectible`. Both positive-object slots use the existing bounded
+`SemanticDescription` shape. Unknown, missing, cross-family, or simultaneous
+positive slots fail validation. Classification may not infer a family from a
+chosen asset or template after semantic validation.
+
+Map `collectible` only to the dodge/collect positive role and `catchObject` only
+to the catch/avoid positive role. Route the validated single-hazard intent
+through the existing resolver, preview, signed confirmation, and H5A
+transactional persistence path, preserving the family and positive slot end to
+end. Keep catch/avoid and dodge/collect as the only eligible semantic families;
+soft shooter, maze, runner, unsupported mechanics, unsafe input, and
+non-consented input do not enter this path. Do not add arrays, multiple hazard
+types, a completeness provider pass, or requested tuning in H5B.
+
+Classify the visible family route as Zone 3. The first failing test is
+`tests/e2e/new-game.spec.ts` named `creates a default single-hazard catch avoid
+starter`. It fails because the semantic action supports only dodge/collect.
+Add focused union validation for both discriminants, each required positive
+slot, forbidden cross-family and simultaneous slots, signed-token family
+mismatch, resolver role mapping, and a catch/avoid prompt-to-preview-to-confirm
+Playwright journey plus a dodge/collect non-regression. Update working features.
+
+### H5C: Default semantic multi-hazard creation
+
+Replace H5B's single hazard description in each supported semantic arcade intent
 with a bounded non-empty hazard array of at most three entries. Provider output
 contains only the existing safe semantic description. After strict validation,
 server code assigns a stable local key. The provider may not supply tuning,
 pixel speeds, weights, asset IDs, URLs, entry coordinates, seeds, or arbitrary
-paths. H5A carries no prompt-requested tuning; it activates the resulting plan
+paths. H5C carries no prompt-requested tuning; it activates the resulting plan
 with server-owned Normal defaults for older supported ages and the existing
 authoritative young-age defaults for 5–7.
 
-Replace the single supported intent with a strict discriminated union. Shared
-slots are theme, environment, player, and hazards. `family: "dodge_collect"`
-requires exactly one `collectible` positive-object slot and forbids
-`catchObject`; `family: "catch_avoid"` requires exactly one `catchObject` slot
-and forbids `collectible`. Both positive-object slots use the existing bounded
-`SemanticDescription` shape. Unknown, missing, cross-family, or simultaneous
-positive slots fail validation. Keep catch/avoid and dodge/collect as the only
-eligible families; classification may not infer one from the chosen asset or
-template after semantic validation.
+Preserve H5B's strict family discriminant and positive-object rules while
+changing only its hazard field to the bounded array. Multi-hazard validation
+must not weaken family selection or allow cross-family positive slots.
 
 Extend strict unknown-field, length, count, URL/ID/document, and output-safety
 validation to every hazard entry. Require a bounded integer
@@ -1190,22 +1253,19 @@ retain family and positive-object slot through preview and signed confirmation,
 and reject mismatched tokens. Recheck consent at confirmation and persist only
 after the full manifest and document validate.
 
-Add one H5A Supabase migration for a transactional RPC that creates the project
-row, initial validated document version, and initial event in one transaction.
-It accepts only authenticated server-owned fields, preserves existing
-account/child/pseudonym/ownership boundaries, exposes no prompt or secret, and
-rolls back every row on failure. Replace compensating deletion only for verified
-starter creation; do not broaden privileges or alter update/version APIs.
+Use H5A's reviewed transactional RPC for confirmation persistence without
+modifying its migration or database contract.
 
-Classify H5A's live journey as Zone 3. The first failing test is
+Classify H5C's live journey as Zone 3. The first failing test is
 `tests/e2e/new-game.spec.ts` named `creates a default multi-hazard catch avoid
-starter`. It fails because the action supports only dodge/collect with one
-hazard. Add a focused semantic-intent red named `validates bounded multi-hazard
+starter`. It fails because H5B supports both families with only one hazard. Add
+a focused semantic-intent red named `validates bounded multi-hazard
 plans for dodge collect and catch avoid`, then add
 corpus cases for one type/many instances, multiple types, repeated wording,
 reversed clauses, misspellings, a forbidden fourth type, unsafe content, and
 model-invented mechanics across both families. Add exact tests for each
-discriminant, positive slot, forbidden cross-family slot, and missing slot.
+array-count rule and non-regression tests proving H5B's discriminants and
+positive slots remain unchanged.
 Include a four-item prompt whose malformed provider
 response reports `requestedHazardCount: 4` but returns a supported three-entry
 array; validation must fail closed with no resolved plan. Also test a
@@ -1215,16 +1275,15 @@ hazards for a four-hazard prompt; the independent completeness pass must return
 all validated types receive distinct safe assets and no catalog ID or internal
 plan leaks catalog IDs. Prove collectible and catch-object queries retain their
 correct server-owned roles. Add a default catch/avoid prompt-to-preview-to-
-confirm Playwright journey plus a dodge/collect routing regression. Add Zone 4
-consent-loss and Zone 2 atomic-persistence tests in
-`app/(app)/my-games/actions.test.ts` against real local Supabase; mock only
-external provider/resolver I/O. Query afterward to prove no project, version,
-or success event survives any consent, constraint, version, or event failure.
-Do not add prompt-requested tuning in H5A.
+confirm Playwright journey plus a dodge/collect routing regression. Add a Zone
+4 consent-loss regression and reuse H5A's Zone 2 transactional tests against
+real local Supabase; mock only external provider/resolver I/O. Query afterward
+to prove no project, version, or success event survives a consent or semantic-
+constraint failure. Do not add prompt-requested tuning in H5C.
 
-### H5B: Requested age-safe multi-hazard starter tuning
+### H5D: Requested age-safe multi-hazard starter tuning
 
-Extend the H5A hazard entry with optional bounded speed and motion hints. Speed
+Extend the H5C hazard entry with optional bounded speed and motion hints. Speed
 hints are qualitative `slow`, `normal`, or `fast`; motion hints use only H1
 profile names. The provider may interpret "slow snowballs and fast weaving
 icicles" into those enums but may not supply pixel speeds, weights, asset IDs,
@@ -1261,15 +1320,15 @@ adjustments. The preview may say the game was adjusted to fit the age band but
 must not expose policy internals. Older supported age bands may receive
 validated requested tuning within the normal bounds.
 
-Extend H5A's live discriminated route and signed plan with validated tuning;
+Extend H5C's live discriminated route and signed plan with validated tuning;
 do not create a second planner or persistence path. Prepare the tuned document
-in memory and pass it through H5A's same consent recheck, transactional RPC,
-and token-family validation. Phase 2 S6 consumes this accepted contract rather
-than reimplementing it.
+in memory and pass it through H5A's transactional RPC and H5C's same consent
+recheck and token-family validation. Phase 2 S6 consumes this accepted contract
+rather than reimplementing it.
 
 Classify the user-visible journey as Zone 3. The first failing test is
 `tests/e2e/new-game.spec.ts` named `creates a tuned multi-hazard starter while
-preserving authoritative age fit`. It fails because H5A's live plan carries no
+preserving authoritative age fit`. It fails because H5C's live plan carries no
 tuning. Add focused schema, interpreter, generation,
 action, signed-token, confirmation, and atomicity tests for global and per-type
 tuning precedence. Add a 5–7 regression where a prompt asks for very-hard
@@ -1284,7 +1343,8 @@ the anchor path and add a dodge/collect routing regression; assert each preview
 uses its correct positive-object language and confirmed builder.
 
 Add real-local-Supabase regressions proving tuned confirmation uses the same
-Zone 4 consent and Zone 2 transactional boundaries established by H5A. H5B
+Zone 4 consent boundary established by H5C and Zone 2 transactional boundary
+established by H5A. H5D
 must not merge if those regressions or the tuned browser journey fail.
 
 ### H7: Chatty general difficulty
@@ -1493,7 +1553,7 @@ After the focused red/green/refactor loop, run from that slice's worktree:
     npm run lint
     npx tsc --noEmit
 
-H1-H14 also run their relevant browser journeys with
+H1-H5D and H7-H14 also run their relevant browser journeys with
 `PLAYWRIGHT_PORT=3013 npm run test:e2e -- <spec and filters>` after H0 makes the
 configuration port-aware. On PowerShell set `PLAYWRIGHT_PORT=3013` for the
 process environment before invoking the same npm command. Before each
@@ -1508,12 +1568,12 @@ starting the next slice.
 ## Validation and Acceptance
 
 Automated acceptance requires all focused tests and the full repository test,
-lint, and typecheck gates to pass after every slice. H5B requires its semantic
-starter golden path with the current default Playwright configuration plus its
-real-local-Supabase consent-loss and atomic-persistence tests. H7-H13 each
-require their focused Chatty browser journey on port 3013. H14 requires all New
-Game and Pixi Chatty browser coverage and the complete five-level balancing
-matrix.
+lint, and typecheck gates to pass after every slice. H5A requires its real-local-
+Supabase transactional tests; H5B requires the single-hazard family golden path;
+H5C requires the default multi-hazard golden path and consent-loss regression;
+and H5D requires the tuned golden path. H7-H13 each require their focused Chatty
+browser journey on port 3013. H14 requires all New Game and Pixi Chatty browser
+coverage and the complete five-level balancing matrix.
 
 The human-visible acceptance scenarios are:
 
@@ -1544,8 +1604,8 @@ The human-visible acceptance scenarios are:
 - A side-entry path that cannot provide 750 ms of projected visible travel to
   the player's current bounds is replaced or deferred, never spawned anyway.
 
-Phase 1.5 is complete only when H0 and H1-H14, including H3A-H3C, H4A-H4G, and
-H5A-H5B, are reviewed and merged into `feat/ai-first-semantic-starters`, the
+Phase 1.5 is complete only when H0, H1-H5D, and H7-H14, including H3A-H3C and
+H4A-H4G, are reviewed and merged into `feat/ai-first-semantic-starters`, the
 branch contains latest `main`, all gates
 pass, PR #255 is reviewed at its latest head and remains open/unmerged, the
 manual runbook is checked in, and Tony explicitly accepts the observed result.
@@ -1657,7 +1717,7 @@ and trust boundaries must remain equivalent to these shapes:
       hazards: SemanticHazardRequest[];
     };
 
-    // H5A base provider contract; routing occurs only after full validation.
+    // H5C default multi-hazard contract; H5B established the family union.
     type SemanticHazardPlanProviderResult =
       | SupportedSemanticHazardPlan
       | {
@@ -1666,7 +1726,7 @@ and trust boundaries must remain equivalent to these shapes:
           requestedHazardCount: number; // bounded integer 4 through 12
         };
 
-    // H5B final routed provider contract.
+    // H5D final tuned provider contract.
     type SemanticHazardProviderResult =
       | (SemanticHazardFamilySlots & {
           disposition: "supported";
@@ -1757,23 +1817,23 @@ frequency, speed, or motion beyond the young profile.
 
 Revision note (2026-07-25): Latest-head PR #261 review assigned runtime
 consumption and focused runtime tests to H4B-H4E. It also split the former H5
-into default live H5A semantic creation and H5B requested tuning with age-safe
-precedence and browser proof.
+into separately reviewed persistence, family, default multi-hazard, and tuning
+behavior with age-safe precedence and browser proof.
 
 Revision note (2026-07-25): Latest-head PR #261 review defined catch/avoid as an
 explicit semantic family with a required `catchObject` slot, distinct from
-dodge/collect's `collectible`. H5B now requires Zone 4 consent-loss and Zone 2
-atomic-persistence tests against real local Supabase in addition to its Zone 3
-Playwright journey.
+dodge/collect's `collectible`. H5B owns family routing, H5C requires the Zone 4
+consent regression, and H5A requires Zone 2 atomic-persistence tests against
+real local Supabase.
 
 Revision note (2026-07-25): Latest-head PR #261 review authorized one narrow
 H5A transactional creation RPC so project and initial version cannot diverge.
-H5A now merges exact repeated hazard descriptions before distinct count
+H5C now merges exact repeated hazard descriptions before distinct count
 validation and before issuing any asset query.
 
 Revision note (2026-07-25): Latest-head PR #261 review moved the minimum live,
-default, age-safe semantic route into H5A so no unused production planner lands;
-H5B now adds only requested tuning. H3B now requires focused Zone 3 Playwright
+default, age-safe multi-hazard route into H5C so no unused production planner
+lands; H5D adds only requested tuning. H3B now requires focused Zone 3 Playwright
 proof before pooled scheduling merges.
 
 Revision note (2026-07-25): Latest-head PR #261 review moved Playwright port
@@ -1784,11 +1844,11 @@ runtime and render tests.
 Revision note (2026-07-25): Latest-head PR #261 review defined speed precedence
 as difficulty times named-or-global times seeded variation, attached PR #261's
 external activation condition to H0 consistently, and assigned live multi-type
-generation to H5A rather than H5B.
+generation to H5C rather than H5D.
 
 Revision note (2026-07-25): Latest-head PR #261 review added prerequisite H4G
 so existing and future Chatty edits cannot overwrite a young profile before
-H5A/H5B land. H3A now requires every type to configure `straight`, guaranteeing
+H5C/H5D land. H3A now requires every type to configure `straight`, guaranteeing
 the `straight-only` policy always has a valid motion path.
 
 Revision note (2026-07-25): Latest-head PR #261 review hardened H4G against
@@ -1826,3 +1886,9 @@ Revision note (2026-07-25): Latest-head PR #261 review added historical-version
 restore to H4G's centralized authenticated save policy. A 5–7 restore retains
 authorized historical content but reapplies and validates every current young
 profile constraint before H4F persistence.
+
+Revision note (2026-07-25): Latest-head PR #261 review split the former H5
+bundle into H5A transactional persistence, H5B single-hazard family routing,
+H5C default multi-hazard creation, and H5D requested tuning, each with its own
+zone, red, branch, PR, and review. H6 is explicitly retired; the defined
+customization slices remain H7-H13.
