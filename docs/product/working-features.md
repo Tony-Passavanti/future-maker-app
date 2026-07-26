@@ -358,7 +358,13 @@ The current Pixi JSON editor surface shows:
   sweep profiles; warned objects begin completely offscreen, reserve separated
   entry space, retain at least 750 ms of projected reaction time, keep their
   fully composed velocity between 30 and 500 pixels per second, and deactivate
-  only after crossing an exit boundary
+  only after crossing their selected exit boundary
+- spawned avoid-object contacts in catch/avoid and dodge/collect loops grant
+  750 ms of hit protection: the colliding hazard deactivates, overlapping or
+  immediately following hazards remain active without removing another life,
+  and contact resumes when the window expires; terminal states and retry clear
+  the transient protection without changing maze, soft-shooter, or legacy
+  platformer contact behavior
 - authored Pixi V1 arcade loops can enable checkpoints; touching a checkpoint
   records a transient play-session restart point, and retry resumes from the
   latest active checkpoint instead of writing progress into saved document
