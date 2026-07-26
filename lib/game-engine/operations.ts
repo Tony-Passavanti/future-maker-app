@@ -2985,7 +2985,7 @@ const arcadeHazardFinalSpeedClampGuidance = (
   document: GameDocument,
   operations: GameDocumentOperation[],
 ): string => {
-  const targets = new Map<string, string | undefined>();
+  const targets = new Set<string | undefined>();
   for (const operation of operations) {
     if (!isArcadeHazardSpeedOperation(operation)) {
       continue;
@@ -2995,7 +2995,7 @@ const arcadeHazardFinalSpeedClampGuidance = (
       operation.type === "change-arcade-hazard-type-speed"
         ? operation.hazardTypeId
         : undefined;
-    targets.set(hazardTypeId ?? "global", hazardTypeId);
+    targets.add(hazardTypeId);
   }
   if (targets.size === 0) {
     return "";
@@ -3003,7 +3003,7 @@ const arcadeHazardFinalSpeedClampGuidance = (
 
   const arcadeSystem = findArcadeLoopSystem(document);
   const guidance = new Set<string>();
-  for (const hazardTypeId of targets.values()) {
+  for (const hazardTypeId of targets) {
     const multiplier = hazardTypeId
       ? effectiveArcadeHazardTypeSpeed(arcadeSystem, hazardTypeId)
       : effectiveArcadeHazardGlobalSpeed(arcadeSystem);

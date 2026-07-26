@@ -2025,6 +2025,66 @@ describe("V1 game document operations", () => {
     expect(result.summary?.join(" ")).toContain("limited to the safe minimum");
   });
 
+  it("keeps global scope distinct from a hazard type whose id is global", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const source = structuredClone(outcome.document);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const originalTypeId = arcadeSystem.hazards.types[0].id;
+    arcadeSystem.hazards.types[0] = {
+      ...arcadeSystem.hazards.types[0],
+      id: "global",
+      baseSpeed: 30,
+      speedVariation: 0,
+    };
+    for (const member of arcadeSystem.hazards.pool) {
+      if (member.hazardTypeId === originalTypeId) {
+        member.hazardTypeId = "global";
+      }
+    }
+    arcadeSystem.hazards.types.push({
+      ...structuredClone(arcadeSystem.hazards.types[0]),
+      id: "fast-hazard-type",
+      label: "Fast Hazards",
+      baseSpeed: 500,
+    });
+    arcadeSystem.hazards.pool[1].hazardTypeId = "fast-hazard-type";
+
+    const result = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "set-arcade-hazard-type-speed",
+          hazardTypeId: "global",
+          speedMultiplier: 0.8,
+        },
+        {
+          type: "set-arcade-hazard-global-speed",
+          speedMultiplier: 2,
+        },
+      ],
+    });
+
+    expect(result).toEqual(expect.objectContaining({ ok: true }));
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.summary?.join(" ")).toContain("limited to the safe maximum");
+    expect(result.summary?.join(" ")).toContain("limited to the safe minimum");
+  });
+
   it("rejects named hazard speed edits on non-arcade documents without throwing", () => {
     for (const operation of [
       {

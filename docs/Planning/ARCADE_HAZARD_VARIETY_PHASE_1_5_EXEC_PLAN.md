@@ -583,8 +583,18 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       minimum and safe-maximum guidance; the summary collector no longer
       returns after its first applicable bound. Focused verification passes
       378/378; the full gate passes 1064/1064 with the fake-image flag scoped
-      off; lint and typecheck pass. Local review found no issues. Commit, push,
-      thread resolution, and latest-head GitHub review remain.
+      off; lint and typecheck pass. Local review found no issues. Follow-up
+      commit `f78b3bd` was pushed, the third review thread was answered and
+      resolved, and latest-head GitHub review found the internal `global` scope sentinel
+      could collide with a valid type ID of `global`. The mixed named/global
+      red reproduced the missing minimum guidance; final-scope collection now
+      uses distinct `undefined` and string set entries, so both targets are
+      evaluated. Focused verification passes 379/379. The first full rerun hit
+      a documented transient local-Supabase account-insert failure in
+      `sendMessage.test.ts`; its focused retry passed, then the unchanged full
+      gate passed 1065/1065 with the fake-image flag scoped off. Lint and
+      typecheck pass. Local review found no issues. Commit, push, thread
+      resolution, and latest-head GitHub review remain.
 - [ ] H4E: Add global and named-type hazard-movement operations.
 - [ ] H4F: Add atomic expected-version document persistence.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.
