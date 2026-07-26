@@ -19,6 +19,7 @@ import type {
 export const PLAYER_JUMP_DURATION_MS = 400;
 export const ARCADE_SPAWN_WARNING_DURATION_MS = 300;
 export const ARCADE_HAZARD_REACTION_MARGIN_MS = 750;
+export const ARCADE_HAZARD_HIT_PROTECTION_MS = 750;
 export const ARCADE_HAZARD_MIN_SPEED = 30;
 export const ARCADE_HAZARD_MAX_SPEED = 500;
 const ARCADE_WARNING_RESERVATION_GAP = 16;
@@ -211,12 +212,14 @@ export const stepRuntime = (
       return createRetriedRuntimeState(document, runtime);
     }
     updateArcadePresentation(nextRuntime, deltaMs);
+    clearArcadeHitProtection(nextRuntime);
     clearArcadeWarnings(nextRuntime);
     return nextRuntime;
   }
 
   if (runtime.completed || runtime.status === "completed") {
     updateArcadePresentation(nextRuntime, deltaMs);
+    clearArcadeHitProtection(nextRuntime);
     clearArcadeWarnings(nextRuntime);
     return nextRuntime;
   }
@@ -226,9 +229,13 @@ export const stepRuntime = (
     return nextRuntime;
   }
 
+  const hitProtectionMsAtStepStart =
+    runtime.arcade?.hitProtectionMsRemaining ?? 0;
+
   nextRuntime.status = "playing";
 
   updateArcadePresentation(nextRuntime, deltaMs);
+  updateArcadeHitProtection(nextRuntime, deltaMs);
   const deltaSeconds = deltaMs / 1000;
   updateArcadeProjectileCooldowns(nextRuntime, deltaMs);
   const movement = normalizeMovement(options.input.moveX, options.input.moveY);
@@ -318,6 +325,8 @@ export const stepRuntime = (
     playerRuntimeEntity,
     options.input.interact,
     hazardMovementSweeps,
+    deltaMs,
+    hitProtectionMsAtStepStart,
   );
   if (
     nextRuntime.sceneId !== scene.id ||
@@ -656,6 +665,31 @@ const updateArcadePresentation = (
   }
 };
 
+const updateArcadeHitProtection = (
+  runtime: GameRuntimeState,
+  deltaMs: number,
+) => {
+  if (!runtime.arcade?.hitProtectionMsRemaining) {
+    return;
+  }
+
+  const remaining = Math.max(
+    0,
+    runtime.arcade.hitProtectionMsRemaining - deltaMs,
+  );
+  if (remaining === 0) {
+    clearArcadeHitProtection(runtime);
+    return;
+  }
+  runtime.arcade.hitProtectionMsRemaining = remaining;
+};
+
+const clearArcadeHitProtection = (runtime: GameRuntimeState) => {
+  if (runtime.arcade) {
+    delete runtime.arcade.hitProtectionMsRemaining;
+  }
+};
+
 type HazardMovementSegment = {
   start: Bounds;
   end: Bounds;
@@ -665,6 +699,12 @@ type HazardMovementSegment = {
 
 type HazardMovementSweep = {
   segments: HazardMovementSegment[];
+  exactMotion?: {
+    motion: RuntimeArcadeHazardMotion;
+    startElapsedSeconds: number;
+    endElapsedSeconds: number;
+    colliderBoundsAtOrigin: Bounds;
+  };
 };
 
 const positionForActiveHazardMotion = (
@@ -765,6 +805,23 @@ const updateFallingMotion = (
         }
         hazardMovementSweeps.set(entity.id, {
           segments,
+          ...(oscillates
+            ? {
+                exactMotion: {
+                  motion: {
+                    ...activeMotion,
+                    startPosition: { ...activeMotion.startPosition },
+                    velocity: { ...activeMotion.velocity },
+                  },
+                  startElapsedSeconds: previousElapsedSeconds,
+                  endElapsedSeconds: elapsedSeconds,
+                  colliderBoundsAtOrigin: getEntityBounds(
+                    { ...runtimeEntity, position: { x: 0, y: 0 } },
+                    entity,
+                  ),
+                },
+              }
+            : {}),
         });
       }
 
@@ -1309,11 +1366,11 @@ const hasFairProjectedReactionTime = (
   );
 };
 
-const firstSweptBoundsOverlapSeconds = (
+const sweptBoundsOverlapInterval = (
   moving: Bounds,
   stationary: Bounds,
   velocity: Vector2,
-): number => {
+): [number, number] | null => {
   const axisInterval = (
     movingMin: number,
     movingMax: number,
@@ -1346,8 +1403,16 @@ const firstSweptBoundsOverlapSeconds = (
   );
   const entry = Math.max(0, x[0], y[0]);
   const exit = Math.min(x[1], y[1]);
-  return entry <= exit ? entry : Number.POSITIVE_INFINITY;
+  return entry <= exit ? [entry, exit] : null;
 };
+
+const firstSweptBoundsOverlapSeconds = (
+  moving: Bounds,
+  stationary: Bounds,
+  velocity: Vector2,
+): number =>
+  sweptBoundsOverlapInterval(moving, stationary, velocity)?.[0] ??
+  Number.POSITIVE_INFINITY;
 
 const hasSeparatedWarningReservation = (
   plan: HazardSpawnPlan,
@@ -1542,14 +1607,14 @@ const directionFromMovement = (movement: Vector2): Direction | null => {
   return movement.y > 0 ? "down" : "up";
 };
 
-const sweptMovingBoundsOverlap = (
+const sweptMovingBoundsOverlapInterval = (
   start: Bounds,
   end: Bounds,
   stationary: Bounds,
   paddingX = 0,
   paddingY = 0,
-): boolean =>
-  firstSweptBoundsOverlapSeconds(
+): [number, number] | null =>
+  sweptBoundsOverlapInterval(
     {
       left: start.left - paddingX,
       top: start.top - paddingY,
@@ -1561,7 +1626,216 @@ const sweptMovingBoundsOverlap = (
       x: end.left - start.left,
       y: end.top - start.top,
     },
-  ) <= 1;
+  );
+
+const monotonicThresholdTime = (
+  valueAt: (elapsedSeconds: number) => number,
+  startSeconds: number,
+  endSeconds: number,
+  threshold: number,
+): number => {
+  let lower = startSeconds;
+  let upper = endSeconds;
+  const increasing = valueAt(endSeconds) >= valueAt(startSeconds);
+  for (let iteration = 0; iteration < 60; iteration += 1) {
+    const middle = (lower + upper) / 2;
+    const value = valueAt(middle);
+    if (
+      (increasing && value < threshold) ||
+      (!increasing && value > threshold)
+    ) {
+      lower = middle;
+    } else {
+      upper = middle;
+    }
+  }
+  return (lower + upper) / 2;
+};
+
+const monotonicOpenRangeInterval = (
+  valueAt: (elapsedSeconds: number) => number,
+  startSeconds: number,
+  endSeconds: number,
+  minimum: number,
+  maximum: number,
+): [number, number] | null => {
+  const startValue = valueAt(startSeconds);
+  const endValue = valueAt(endSeconds);
+  if (Math.abs(endValue - startValue) < Number.EPSILON) {
+    return startValue > minimum && startValue < maximum
+      ? [startSeconds, endSeconds]
+      : null;
+  }
+  if (endValue > startValue) {
+    if (endValue <= minimum || startValue >= maximum) {
+      return null;
+    }
+    return [
+      startValue > minimum
+        ? startSeconds
+        : monotonicThresholdTime(valueAt, startSeconds, endSeconds, minimum),
+      endValue < maximum
+        ? endSeconds
+        : monotonicThresholdTime(valueAt, startSeconds, endSeconds, maximum),
+    ];
+  }
+  if (startValue <= minimum || endValue >= maximum) {
+    return null;
+  }
+  return [
+    startValue < maximum
+      ? startSeconds
+      : monotonicThresholdTime(valueAt, startSeconds, endSeconds, maximum),
+    endValue > minimum
+      ? endSeconds
+      : monotonicThresholdTime(valueAt, startSeconds, endSeconds, minimum),
+  ];
+};
+
+const oscillationCriticalTimes = (
+  motion: RuntimeArcadeHazardMotion,
+  startSeconds: number,
+  endSeconds: number,
+): number[] => {
+  const oscillatingVelocity =
+    motion.profile === "weave" ? motion.velocity.x : motion.velocity.y;
+  const angularFrequency = motion.weaveFrequency * Math.PI * 2;
+  const peakOscillationSpeed = motion.weaveAmplitude * angularFrequency;
+  if (angularFrequency <= 0 || peakOscillationSpeed <= 0) {
+    return [];
+  }
+  const cosine = -oscillatingVelocity / peakOscillationSpeed;
+  if (cosine < -1 || cosine > 1) {
+    return [];
+  }
+
+  const firstAngle = Math.acos(cosine);
+  const phaseStart = motion.weavePhase + startSeconds * angularFrequency;
+  const phaseEnd = motion.weavePhase + endSeconds * angularFrequency;
+  const criticalTimes: number[] = [];
+  for (const baseAngle of [firstAngle, -firstAngle]) {
+    const firstTurn = Math.floor((phaseStart - baseAngle) / (Math.PI * 2)) - 1;
+    const lastTurn = Math.ceil((phaseEnd - baseAngle) / (Math.PI * 2)) + 1;
+    for (let turn = firstTurn; turn <= lastTurn; turn += 1) {
+      const elapsedSeconds =
+        (baseAngle + turn * Math.PI * 2 - motion.weavePhase) / angularFrequency;
+      if (elapsedSeconds > startSeconds && elapsedSeconds < endSeconds) {
+        criticalTimes.push(elapsedSeconds);
+      }
+    }
+  }
+  return criticalTimes;
+};
+
+const firstExactHazardMotionOverlapFraction = (
+  exactMotion: NonNullable<HazardMovementSweep["exactMotion"]>,
+  stationary: Bounds,
+  minimumFraction: number,
+): number => {
+  const {
+    motion,
+    startElapsedSeconds,
+    endElapsedSeconds,
+    colliderBoundsAtOrigin,
+  } = exactMotion;
+  const durationSeconds = endElapsedSeconds - startElapsedSeconds;
+  if (durationSeconds <= 0 || minimumFraction > 1) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const minimumElapsedSeconds =
+    startElapsedSeconds + Math.max(0, minimumFraction) * durationSeconds;
+  const positionAt = (elapsedSeconds: number) =>
+    positionForActiveHazardMotion(motion, elapsedSeconds);
+  const xAt = (elapsedSeconds: number) => positionAt(elapsedSeconds).x;
+  const yAt = (elapsedSeconds: number) => positionAt(elapsedSeconds).y;
+  const boundaries = [
+    startElapsedSeconds,
+    ...oscillationCriticalTimes(motion, startElapsedSeconds, endElapsedSeconds),
+    endElapsedSeconds,
+  ].sort((first, second) => first - second);
+
+  for (let index = 0; index < boundaries.length - 1; index += 1) {
+    const intervalStart = boundaries[index];
+    const intervalEnd = boundaries[index + 1];
+    if (intervalStart === undefined || intervalEnd === undefined) {
+      continue;
+    }
+    const xInterval = monotonicOpenRangeInterval(
+      xAt,
+      intervalStart,
+      intervalEnd,
+      stationary.left - colliderBoundsAtOrigin.right,
+      stationary.right - colliderBoundsAtOrigin.left,
+    );
+    const yInterval = monotonicOpenRangeInterval(
+      yAt,
+      intervalStart,
+      intervalEnd,
+      stationary.top - colliderBoundsAtOrigin.bottom,
+      stationary.bottom - colliderBoundsAtOrigin.top,
+    );
+    if (!xInterval || !yInterval) {
+      continue;
+    }
+    const overlapStart = Math.max(xInterval[0], yInterval[0]);
+    const overlapEnd = Math.min(xInterval[1], yInterval[1]);
+    const eligibleOverlapStart = Math.max(
+      overlapStart,
+      minimumElapsedSeconds,
+    );
+    if (eligibleOverlapStart < overlapEnd) {
+      return (
+        (eligibleOverlapStart - startElapsedSeconds) / durationSeconds
+      );
+    }
+  }
+  return Number.POSITIVE_INFINITY;
+};
+
+const firstHazardSweepOverlapFraction = (
+  sweep: HazardMovementSweep,
+  stationary: Bounds,
+  minimumFraction = 0,
+): number => {
+  if (sweep.exactMotion) {
+    return firstExactHazardMotionOverlapFraction(
+      sweep.exactMotion,
+      stationary,
+      minimumFraction,
+    );
+  }
+  for (const [segmentIndex, segment] of sweep.segments.entries()) {
+    const segmentInterval = sweptMovingBoundsOverlapInterval(
+      segment.start,
+      segment.end,
+      stationary,
+      segment.paddingX,
+      segment.paddingY,
+    );
+    if (!segmentInterval) {
+      continue;
+    }
+    const segmentStartFraction = segmentIndex / sweep.segments.length;
+    const segmentEndFraction = (segmentIndex + 1) / sweep.segments.length;
+    const overlapStartFraction =
+      segmentStartFraction +
+      Math.max(0, segmentInterval[0]) / sweep.segments.length;
+    const overlapEndFraction =
+      segmentStartFraction +
+      Math.min(1, segmentInterval[1]) / sweep.segments.length;
+    const eligibleOverlapStart = Math.max(
+      overlapStartFraction,
+      minimumFraction,
+    );
+    if (
+      eligibleOverlapStart < overlapEndFraction &&
+      eligibleOverlapStart <= segmentEndFraction
+    ) {
+      return eligibleOverlapStart;
+    }
+  }
+  return Number.POSITIVE_INFINITY;
+};
 
 const processTriggers = (
   document: GameDocument,
@@ -1570,6 +1844,8 @@ const processTriggers = (
   playerRuntimeEntity: RuntimeEntityState,
   interact: boolean,
   hazardMovementSweeps: Map<string, HazardMovementSweep>,
+  deltaMs: number,
+  hitProtectionMsAtStepStart: number,
 ) => {
   const entities = scene.entities;
   const playerDocumentEntity = entities.find(
@@ -1611,9 +1887,10 @@ const processTriggers = (
     }
   }
 
+  const arcadeSystem = getArcadeLoopSystem(document);
+  const contactElapsedMsByEntityId = new Map<string, number>();
   for (const entity of entities) {
     const runtimeEntity = runtime.entitiesById[entity.id];
-
     if (
       !runtimeEntity ||
       entity.id === playerRuntimeEntity.id ||
@@ -1625,18 +1902,61 @@ const processTriggers = (
     const overlapsAtEndpoint =
       runtimeEntity.active &&
       boundsOverlap(playerBounds, getEntityBounds(runtimeEntity, entity));
-    const overlapsDuringSweep =
-      movementSweep !== undefined &&
-      movementSweep.segments.some((segment) =>
-        sweptMovingBoundsOverlap(
-          segment.start,
-          segment.end,
+    const minimumContactFraction = usesSpawnedHazardHitProtection(
+      arcadeSystem,
+      entity,
+    )
+      ? hitProtectionMsAtStepStart / deltaMs
+      : 0;
+    const sweepOverlapFraction = movementSweep
+      ? firstHazardSweepOverlapFraction(
+          movementSweep,
           playerBounds,
-          segment.paddingX,
-          segment.paddingY,
-        ),
-      );
-    if (!overlapsAtEndpoint && !overlapsDuringSweep) {
+          minimumContactFraction,
+        )
+      : Number.POSITIVE_INFINITY;
+    const contactFraction = Math.min(
+      overlapsAtEndpoint ? 1 : Number.POSITIVE_INFINITY,
+      sweepOverlapFraction,
+    );
+    if (Number.isFinite(contactFraction)) {
+      contactElapsedMsByEntityId.set(entity.id, contactFraction * deltaMs);
+    }
+  }
+
+  let acceptedProtectedHazardId: string | undefined;
+  let acceptedProtectedHazardContactMs = Number.POSITIVE_INFINITY;
+  for (const entity of entities) {
+    const contactElapsedMs = contactElapsedMsByEntityId.get(entity.id);
+    if (
+      contactElapsedMs === undefined ||
+      !usesSpawnedHazardHitProtection(arcadeSystem, entity) ||
+      contactElapsedMs >= acceptedProtectedHazardContactMs
+    ) {
+      continue;
+    }
+    acceptedProtectedHazardId = entity.id;
+    acceptedProtectedHazardContactMs = contactElapsedMs;
+  }
+
+  for (const entity of entities) {
+    const runtimeEntity = runtime.entitiesById[entity.id];
+
+    if (
+      !runtimeEntity ||
+      entity.id === playerRuntimeEntity.id ||
+      !entity.components.collider?.isTrigger
+    ) {
+      continue;
+    }
+    const contactElapsedMs = contactElapsedMsByEntityId.get(entity.id);
+    if (contactElapsedMs === undefined) {
+      continue;
+    }
+    if (
+      usesSpawnedHazardHitProtection(arcadeSystem, entity) &&
+      entity.id !== acceptedProtectedHazardId
+    ) {
       continue;
     }
 
@@ -1649,6 +1969,9 @@ const processTriggers = (
           playerRuntimeEntity,
           runtimeEntity,
           entity,
+          contactElapsedMs,
+          hitProtectionMsAtStepStart,
+          deltaMs,
         )
       ) {
         if (runtime.status === "game-over" || runtime.completed) {
@@ -1688,6 +2011,7 @@ const processTriggers = (
 
       runtime.status = "completed";
       runtime.completed = true;
+      clearArcadeHitProtection(runtime);
       clearArcadeWarnings(runtime);
       continue;
     }
@@ -1701,6 +2025,9 @@ const processTriggers = (
         playerRuntimeEntity,
         runtimeEntity,
         entity,
+        contactElapsedMs,
+        hitProtectionMsAtStepStart,
+        deltaMs,
       )
     ) {
       if (runtime.status === "game-over" || runtime.completed) {
@@ -1882,6 +2209,16 @@ const applyCheckpointSpawn = (
   return true;
 };
 
+const usesSpawnedHazardHitProtection = (
+  arcadeSystem: ReturnType<typeof getArcadeLoopSystem>,
+  entity: GameEntity,
+): boolean =>
+  (arcadeSystem?.mode === "catch-avoid" ||
+    arcadeSystem?.mode === "dodge-collect") &&
+  entity.components.arcadeObject?.role === "avoid" &&
+  entity.components.spawner !== undefined &&
+  entity.components.fallingMotion !== undefined;
+
 const applyArcadeContact = (
   document: GameDocument,
   scene: GameScene,
@@ -1889,11 +2226,26 @@ const applyArcadeContact = (
   playerRuntimeEntity: RuntimeEntityState,
   runtimeEntity: RuntimeEntityState,
   entity: GameEntity,
+  contactElapsedMs: number,
+  hitProtectionMsAtStepStart: number,
+  deltaMs: number,
 ): boolean => {
   const arcadeObject = entity.components.arcadeObject;
   const arcadeSystem = getArcadeLoopSystem(document);
   if (!arcadeObject || !arcadeSystem || !runtime.arcade) {
     return false;
+  }
+
+  const isProtectedSpawnedHazardContact = usesSpawnedHazardHitProtection(
+    arcadeSystem,
+    entity,
+  );
+  if (
+    isProtectedSpawnedHazardContact &&
+    ((runtime.arcade.hitProtectionMsRemaining ?? 0) > 0 ||
+      contactElapsedMs < hitProtectionMsAtStepStart)
+  ) {
+    return true;
   }
 
   const scoreDelta = scoreDeltaForPlayerArcadeContact(
@@ -1927,6 +2279,12 @@ const applyArcadeContact = (
       arcadeSystem.lives.max,
     ),
   };
+  if (isProtectedSpawnedHazardContact) {
+    runtime.arcade.hitProtectionMsRemaining = Math.max(
+      0,
+      ARCADE_HAZARD_HIT_PROTECTION_MS - Math.max(0, deltaMs - contactElapsedMs),
+    );
+  }
 
   if (arcadeObject.role === "catch") {
     runtime.collectedEntityIds.add(entity.id);
@@ -1957,12 +2315,14 @@ const applyArcadeContact = (
   ) {
     runtime.status = "completed";
     runtime.completed = true;
+    clearArcadeHitProtection(runtime);
     clearArcadeWarnings(runtime);
     return true;
   }
 
   if (runtime.arcade.lives <= arcadeSystem.lives.min) {
     runtime.status = "game-over";
+    clearArcadeHitProtection(runtime);
     clearArcadeWarnings(runtime);
   }
 
@@ -2055,6 +2415,7 @@ const applyArcadeProjectileHit = (
   ) {
     runtime.status = "completed";
     runtime.completed = true;
+    clearArcadeHitProtection(runtime);
     clearArcadeWarnings(runtime);
   }
 
@@ -2088,12 +2449,14 @@ const applyArcadeTimer = (
   if (arcadeSystem.timer.endBehavior === "complete") {
     runtime.status = "completed";
     runtime.completed = true;
+    clearArcadeHitProtection(runtime);
     clearArcadeWarnings(runtime);
     return;
   }
 
   runtime.status = "game-over";
   runtime.completed = false;
+  clearArcadeHitProtection(runtime);
   clearArcadeWarnings(runtime);
 };
 

@@ -56,7 +56,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) H0 parameterized the Playwright development-server port,
       passed local and latest-head GitHub review, and squash-merged PR #262
       into `feat/ai-first-semantic-starters` as `a7e77a4`.
-- [ ] H1: Bounded motion, document validation, fair edge warnings, focused
+- [x] (2026-07-26) H1: Bounded motion, document validation, fair edge warnings, focused
       unit coverage, and the isolated-port Playwright journey are green on
       `feat/arcade-hazard-motion`. Full Vitest (981 tests), lint, typecheck, and
       the final top/left/right Playwright rerun pass. Three local review rounds
@@ -101,10 +101,58 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       during a temporary cross-axis excursion. The focused lane-zero weave red
       now passes by gating deactivation on the selected exit edge; repeated
       981-test suite, lint, typecheck, and isolated-port Playwright journey pass;
-      local review found no issues. Follow-up push and latest-head GitHub review
-      remain.
+      local review found no issues. PR #263 received a clean latest-head `+1`
+      after every thread was resolved and squash-merged into
+      `feat/ai-first-semantic-starters` as `e524677`.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
-      inside one protection window.
+      inside one protection window. Slice plan recorded before implementation:
+      behavior — spawned avoid contacts remove at most one life per 750 ms
+      protection window; TDD zone — 1 pure logic; test level — unit; first
+      failing test — `lib/game-engine/runtime.test.ts` named `removes only one
+      life for overlapping hazards inside the protection window`; why it fails
+      now — `processTriggers` applies every overlapping avoid life delta in
+      entity order and runtime state has no protection timer; out of scope —
+      scheduling, pools, semantic routing, Chatty, assets, persistence, and
+      non-spawned maze/platformer/soft-shooter contact changes; likely files —
+      `lib/game-engine/types.ts`, `lib/game-engine/runtime.ts`,
+      `lib/game-engine/runtime.test.ts`, `docs/product/working-features.md`, and
+      this ExecPlan. The corrected red reproduced two life losses from two
+      simultaneously active spawned hazards. The focused green proves one life
+      loss, only the accepted collider deactivated, exact 750 ms expiry,
+      terminal and retry reset, plus unchanged maze, soft-shooter, and legacy
+      platformer behavior. Runtime (69 tests) and legacy platformer (7 tests)
+      focused suites pass. Full Vitest (984 tests), lint, and typecheck pass;
+      local review found that a frame could straddle protection expiry before
+      swept contact evaluation and that dodge/collect plus direct soft-shooter
+      contact needed explicit coverage. The first follow-up used recursive step
+      splitting, but review correctly found that it delayed exact-boundary
+      contact and replayed unrelated per-step systems. Near-expiry sweep and
+      exact-expiry reds now pass by comparing each movement sweep's earliest
+      time of impact with the pre-step protection duration; both protected modes
+      and repeated unprotected soft-shooter contact pass in the 72-test runtime
+      suite. Final review then found the conservative curved-path padding could
+      report contact before the real sine arc. Focused weave and horizontal-
+      sweep reds now pass with monotonic exact-path entry solving, alongside the
+      74-test runtime suite. Repeated full Vitest (989 tests), lint, and
+      typecheck pass. Final local review confirmed exact curved and linear TOI,
+      expiry equality, mode boundaries, and cleanup behavior with no findings;
+      commit `05411c5` opened PR #264 against the integration branch. GitHub
+      review found new protection was not aged through the post-impact frame
+      remainder and scene order could win over physical contact order. Focused
+      duration and two-hazard ordering reds now pass by retaining end-of-frame
+      duration and preselecting the earliest eligible TOI. Repeated gates and
+      local review remain. Full Vitest (991 tests), lint, and typecheck pass;
+      local review confirmed impact-time aging, deterministic TOI ordering,
+      equality, and mode boundaries with no findings. Follow-up commit
+      `16099de` was pushed and both findings were answered and resolved.
+      Latest-head GitHub review then found that first-entry-only TOI skipped a
+      hazard whose overlap continued across protection expiry. The focused red
+      now passes by selecting the earliest point in each exact or linear
+      overlap interval at or after expiry; the preservation case for protection
+      outlasting the whole step also passes. Focused runtime is 78/78 and full
+      Vitest (993 tests), lint, and typecheck pass. Local review found no code
+      issue and required this evidence update. Final repeated gates, follow-up
+      commit, and latest-head GitHub review remain.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
 - [ ] H3B: Schedule pooled hazards under one global concurrency limit.
 - [ ] H3C: Assign deterministic per-activation hazard speed variation.
@@ -596,6 +644,35 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: PR #263 review supplied a top-entry lane-zero weave that exits left
   around 500 ms. Deactivation now checks only the active motion's selected
   bottom, left, or right exit; a focused regression preserves that journey.
+- Observation: Decrementing hit protection for an entire runtime frame before
+  evaluating movement can accept a swept collision that occurred during the
+  protected portion of a frame that straddles expiry.
+  Evidence: H2 local review supplied a 50 ms remaining / 100 ms step case, then
+  rejected recursive full-step splitting because it replayed warning, spawner,
+  input, and animation work. Swept hazards now report earliest time of impact
+  inside the unchanged single step; focused coverage proves an early sweep is
+  ignored and exact-boundary contact resumes.
+- Observation: H1's conservative chord-error padding prevents missed curved
+  collisions but is a lower bound on time of impact, so it cannot decide which
+  side of a protection-expiry boundary contains the real contact.
+  Evidence: H2 final review supplied the ambiguity. Oscillating paths now split
+  mathematically at derivative critical points and solve their monotonic AABB
+  entry intervals; focused weave and horizontal-sweep contacts just after expiry
+  are accepted without weakening H1's collision coverage.
+- Observation: A protection window must begin at physical impact, not the frame
+  endpoint, and the hazard accepted for that impact must be selected by TOI
+  rather than document entity order.
+  Evidence: PR #264 review supplied both cases. New protection subtracts the
+  post-impact portion of the current frame, while a contact prepass selects the
+  earliest eligible spawned hazard before applying entity effects. Focused 10 ms
+  impact and reversed scene/physical order regressions preserve both rules.
+- Observation: First time of impact is insufficient when a hazard enters during
+  protection and remains overlapping after the exact expiry boundary.
+  Evidence: Latest-head PR #264 review supplied a 50 ms protection / 100 ms
+  sweep case. Linear and exact curved sweeps now expose their overlap intervals
+  and select the earliest eligible instant at or after expiry, while a focused
+  preservation case proves protection that outlasts the whole step still blocks
+  contact.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy
