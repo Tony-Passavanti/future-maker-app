@@ -580,7 +580,7 @@ export async function acceptPixiChattyImagePreviewForUser(
       error: "Generated image preview could not be verified.",
     };
   }
-  if (typeof verifiedPreview.expectedVersionId !== "string") {
+  if (verifiedPreview.expectedVersionId === undefined) {
     return {
       ok: false,
       error: "This image preview is out of date. Try again.",

@@ -1388,6 +1388,7 @@ describe("PixiChattyPanel", () => {
       <PixiChattyPanel
         projectId="project-1"
         document={outcome.document}
+        expectedVersionId={null}
         onDocumentChange={vi.fn()}
       />,
     );
@@ -1404,6 +1405,7 @@ describe("PixiChattyPanel", () => {
       prompt,
       null,
       "arcade-player-object",
+      null,
     );
   });
 
@@ -1429,6 +1431,7 @@ describe("PixiChattyPanel", () => {
       <PixiChattyPanel
         projectId="project-1"
         document={outcome.document}
+        expectedVersionId={null}
         onDocumentChange={vi.fn()}
       />,
     );
@@ -1444,6 +1447,7 @@ describe("PixiChattyPanel", () => {
         "project-1",
         outcome.document,
         prompt,
+        null,
         null,
       );
     });

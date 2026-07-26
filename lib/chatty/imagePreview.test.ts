@@ -448,6 +448,31 @@ describe("generateChattyImagePreviewForUser", () => {
     });
   });
 
+  test("accepts a generated Pixi image for a project without a document root", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+      expectedVersionId: null,
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: createDefaultGameDocument(),
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      savedVersion: { version: 1 },
+    });
+  });
+
   test("rejects a Pixi preview after another save advances its signed version", async () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);

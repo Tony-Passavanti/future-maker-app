@@ -305,6 +305,32 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     );
     expect(mocks.logV1ChattyOperations).not.toHaveBeenCalled();
   });
+
+  it("forwards an explicit null precondition for a project's first Chatty save", async () => {
+    const document = starterDocument();
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: "I added a life.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "set-arcade-lives", lives: 4 }],
+      },
+    });
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "add a life",
+      "session-1",
+      null,
+    );
+
+    expect(result).toMatchObject({ ok: true, responseDisposition: "accepted" });
+    expect(mocks.saveGameDocumentForUser).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ expectedVersionId: null }),
+    );
+  });
 });
 
 function starterDocument(

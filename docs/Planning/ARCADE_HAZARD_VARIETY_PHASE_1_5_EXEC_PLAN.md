@@ -702,7 +702,20 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       are green. `pixi-preview.spec.ts`'s legacy smoke test still expects the
       New Game button to navigate immediately rather than open the current
       starter modal; that unrelated pre-existing assertion is recorded for
-      recovery and remains out of H4F scope.
+      recovery and remains out of H4F scope. Commit `656191d` opened PR #273
+      against `feat/ai-first-semantic-starters`. GitHub review found that the
+      editor panel omitted an intentional `null` initial-save precondition and
+      the actions rejected it as if it were a missing argument, which stranded
+      legacy projects without a document root. The focused UI red received no
+      fifth argument where `null` was required, and the signed-image red
+      returned `{ ok: false }` instead of creating version 1. The panel and
+      save-capable Chatty/image/repair actions now distinguish `undefined`
+      (missing) from `null` (atomically prove no root), and signed preview
+      acceptance preserves the same distinction. The focused follow-up suites
+      pass 66/66. Full Vitest passes 1079/1079 with the documented local fake-
+      image test flag disabled; lint and typecheck pass. Local re-review of the
+      complete follow-up diff returned no findings. Follow-up commit/push and
+      latest-head GitHub review remain.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.
 - [ ] H5A: Add transactional starter-creation persistence.
 - [ ] H5B: Add single-hazard catch/avoid semantic family routing.

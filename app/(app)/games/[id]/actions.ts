@@ -118,9 +118,9 @@ export async function generatePixiChattyImagePreview(
   prompt: string,
   sessionId: string | null = null,
   assetKind: ImagePreviewAssetKind = "pixi-prop",
-  expectedVersionId?: string,
+  expectedVersionId?: string | null,
 ): Promise<GenerateChattyImagePreviewResult> {
-  if (!expectedVersionId) {
+  if (expectedVersionId === undefined) {
     return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
   }
   const supabase = await createClient();
@@ -302,9 +302,9 @@ export async function sendPixiChattyMessage(
   document: GameDocument,
   prompt: string,
   sessionId: string | null = null,
-  expectedVersionId?: string,
+  expectedVersionId?: string | null,
 ): Promise<SendPixiChattyMessageResult> {
-  if (!expectedVersionId) {
+  if (expectedVersionId === undefined) {
     return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
   }
   const trimmedPrompt = prompt.trim();
@@ -513,9 +513,9 @@ export async function repairPixiKeyDoorQuest(
   document: GameDocument,
   repairProposal: GameDocumentOperationEnvelope | null = null,
   sessionId: string | null = null,
-  expectedVersionId?: string,
+  expectedVersionId?: string | null,
 ): Promise<RepairPixiKeyDoorQuestResult> {
-  if (!expectedVersionId) {
+  if (expectedVersionId === undefined) {
     return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
   }
   const context = await resolveActiveEditorEventContext(projectId, sessionId);

@@ -102,7 +102,7 @@ const ARCADE_SUGGESTED_PROMPT_TEMPLATE: readonly ArcadeSuggestedPromptTemplate[]
 export function PixiChattyPanel({
   projectId,
   document,
-  expectedVersionId = null,
+  expectedVersionId,
   sessionId = null,
   disabledReason = null,
   onDocumentChange,
@@ -242,7 +242,7 @@ export function PixiChattyPanel({
             trimmedPrompt,
             sessionId,
             assetKind,
-            ...(expectedVersionId ? [expectedVersionId] : []),
+            ...(expectedVersionId === undefined ? [] : [expectedVersionId]),
           );
           if (!result.ok) {
             setError(result.error);
@@ -264,7 +264,7 @@ export function PixiChattyPanel({
           document,
           trimmedPrompt,
           sessionId,
-          ...(expectedVersionId ? [expectedVersionId] : []),
+          ...(expectedVersionId === undefined ? [] : [expectedVersionId]),
         );
         if (!result.ok) {
           if (result.validationFeedback) {
@@ -337,7 +337,7 @@ export function PixiChattyPanel({
         document,
         repairProposal,
         sessionId,
-        ...(expectedVersionId ? [expectedVersionId] : []),
+        ...(expectedVersionId === undefined ? [] : [expectedVersionId]),
       );
       if (!result.ok) {
         if (result.validationFeedback) {
@@ -397,7 +397,7 @@ export function PixiChattyPanel({
           current.prompt,
           sessionId,
           current.assetKind,
-          ...(expectedVersionId ? [expectedVersionId] : []),
+          ...(expectedVersionId === undefined ? [] : [expectedVersionId]),
         );
         if (!result.ok) {
           requestFocusRestoreAfterImagePreviewCloses();
