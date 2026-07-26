@@ -1973,6 +1973,147 @@ describe("V1 game document operations", () => {
     expect(removed.summary?.join(" ")).not.toContain(
       "limited to the safe maximum",
     );
+
+    const overriddenSource = structuredClone(source);
+    const overriddenArcade = overriddenSource.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (overriddenArcade?.id !== "arcade-loop" || !overriddenArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const overriddenTypeId = overriddenArcade.hazards.types[0].id;
+    overriddenArcade.hazards.types[0].speedVariation = 0;
+    overriddenArcade.hazards.tuning = {
+      ...overriddenArcade.hazards.tuning,
+      types: {
+        [overriddenTypeId]: { speedMultiplier: 2 },
+      },
+    };
+    const overridden = applyGameDocumentOperations(overriddenSource, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "set-arcade-hazard-global-speed",
+          speedMultiplier: 1.2,
+        },
+        { type: "set-arcade-difficulty", preset: "very-hard" },
+      ],
+    });
+    expect(overridden).toEqual(
+      expect.objectContaining({
+        ok: true,
+        authoritativeSummary: true,
+        summary: expect.arrayContaining([
+          expect.stringContaining("limited to the safe maximum"),
+        ]),
+      }),
+    );
+
+    const relativelyOverriddenSource = structuredClone(source);
+    const relativelyOverriddenArcade = relativelyOverriddenSource.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (
+      relativelyOverriddenArcade?.id !== "arcade-loop" ||
+      !relativelyOverriddenArcade.hazards
+    ) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const relativelyOverriddenTypeId =
+      relativelyOverriddenArcade.hazards.types[0].id;
+    relativelyOverriddenArcade.hazards.types[0].baseSpeed = 220;
+    relativelyOverriddenArcade.hazards.types[0].speedVariation = 0;
+    relativelyOverriddenArcade.hazards.tuning = {
+      ...relativelyOverriddenArcade.hazards.tuning,
+      types: {
+        [relativelyOverriddenTypeId]: { speedMultiplier: 2 },
+      },
+    };
+    const relativelyOverridden = applyGameDocumentOperations(
+      relativelyOverriddenSource,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-hazard-global-speed",
+            speedMultiplier: 1.2,
+          },
+          { type: "change-arcade-difficulty", direction: "harder" },
+        ],
+      },
+    );
+    expect(relativelyOverridden).toEqual(
+      expect.objectContaining({
+        ok: true,
+        authoritativeSummary: true,
+        summary: expect.arrayContaining([
+          expect.stringContaining("limited to the safe maximum"),
+        ]),
+      }),
+    );
+
+    const noOpDifficultySource = structuredClone(relativelyOverriddenSource);
+    const noOpDifficultyArcade = noOpDifficultySource.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (noOpDifficultyArcade?.id !== "arcade-loop") {
+      throw new Error("Expected configured arcade system.");
+    }
+    noOpDifficultyArcade.difficulty = {
+      preset: "very-hard",
+      speedMultiplier: 1.5,
+      spawnRateMultiplier: 1.5,
+    };
+    for (const difficultyOperation of [
+      { type: "change-arcade-difficulty", direction: "harder" },
+      { type: "set-arcade-difficulty", preset: "very-hard" },
+    ] as const) {
+      const noOpDifficulty = applyGameDocumentOperations(noOpDifficultySource, {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-hazard-global-speed",
+            speedMultiplier: 1.2,
+          },
+          difficultyOperation,
+        ],
+      });
+      expect(noOpDifficulty).toEqual(expect.objectContaining({ ok: true }));
+      if (!noOpDifficulty.ok) {
+        throw new Error(
+          noOpDifficulty.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      expect(noOpDifficulty.authoritativeSummary).toBeUndefined();
+      expect(noOpDifficulty.summary?.join(" ")).not.toContain(
+        "limited to the safe maximum",
+      );
+    }
+
+    const roundTripDifficulty = applyGameDocumentOperations(
+      noOpDifficultySource,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-hazard-global-speed",
+            speedMultiplier: 1.2,
+          },
+          { type: "change-arcade-difficulty", direction: "easier" },
+          { type: "change-arcade-difficulty", direction: "harder" },
+        ],
+      },
+    );
+    expect(roundTripDifficulty).toEqual(expect.objectContaining({ ok: true }));
+    if (!roundTripDifficulty.ok) {
+      throw new Error(
+        roundTripDifficulty.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(roundTripDifficulty.authoritativeSummary).toBeUndefined();
+    expect(roundTripDifficulty.summary?.join(" ")).not.toContain(
+      "limited to the safe maximum",
+    );
   });
 
   it("reports both minimum and maximum speed clamps from one global edit", () => {

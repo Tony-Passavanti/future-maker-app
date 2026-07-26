@@ -139,7 +139,10 @@ export const applyGameDocumentOperations = (
     return normalizedSource;
   }
 
-  let document = normalizedSource.ok ? normalizedSource.document : source;
+  const initialDocument = normalizedSource.ok
+    ? normalizedSource.document
+    : source;
+  let document = initialDocument;
   const summary: string[] = [];
   let changed = false;
   const operationChanges: boolean[] = [];
@@ -178,6 +181,7 @@ export const applyGameDocumentOperations = (
   }
 
   const finalClampGuidance = arcadeHazardFinalSpeedClampGuidance(
+    initialDocument,
     document,
     envelope.operations,
   );
@@ -210,6 +214,17 @@ const operationChangesDocument = (
   document: GameDocument,
   operation: GameDocumentOperation,
 ): boolean => {
+  if (operation.type === "set-arcade-difficulty") {
+    const current =
+      findArcadeLoopSystem(document).difficulty ??
+      ARCADE_DIFFICULTY_PRESETS.normal;
+    const requested = ARCADE_DIFFICULTY_PRESETS[operation.preset];
+    return (
+      current.preset !== requested.preset ||
+      current.speedMultiplier !== requested.speedMultiplier ||
+      current.spawnRateMultiplier !== requested.spawnRateMultiplier
+    );
+  }
   if (operation.type === "change-arcade-difficulty") {
     const preset =
       findArcadeLoopSystem(document).difficulty?.preset ?? "normal";
@@ -2982,6 +2997,7 @@ const isArcadeHazardSpeedOperation = (
 > => operation?.type.includes("arcade-hazard") === true && operation.type.includes("speed");
 
 const arcadeHazardFinalSpeedClampGuidance = (
+  sourceDocument: GameDocument,
   document: GameDocument,
   operations: GameDocumentOperation[],
 ): string => {
@@ -3002,6 +3018,21 @@ const arcadeHazardFinalSpeedClampGuidance = (
   }
 
   const arcadeSystem = findArcadeLoopSystem(document);
+  const sourceDifficultySpeed =
+    findArcadeLoopSystem(sourceDocument).difficulty?.speedMultiplier ??
+    ARCADE_DIFFICULTY_PRESETS.normal.speedMultiplier;
+  const finalDifficultySpeed =
+    arcadeSystem.difficulty?.speedMultiplier ??
+    ARCADE_DIFFICULTY_PRESETS.normal.speedMultiplier;
+  if (sourceDifficultySpeed !== finalDifficultySpeed) {
+    for (const [hazardTypeId, tuning] of Object.entries(
+      arcadeSystem.hazards?.tuning?.types ?? {},
+    )) {
+      if (tuning.speedMultiplier !== undefined) {
+        targets.add(hazardTypeId);
+      }
+    }
+  }
   const guidance = new Set<string>();
   for (const hazardTypeId of targets) {
     const multiplier = hazardTypeId

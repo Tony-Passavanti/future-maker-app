@@ -172,6 +172,7 @@ describe("fakePixiChattyModelClient", () => {
       "Make the hazards faster.",
       "Make the hazards go faster.",
       "Speed up the hazards.",
+      "Make the rocks faster.",
     ]) {
       await expect(
         fakePixiChattyModelClient({

@@ -909,6 +909,41 @@ const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
   return null;
 };
 
+const explicitSpeedTargetFromPrompt = (prompt: string): string | null => {
+  const prepositionalDirectionTargetMatch =
+    /\b(?:increase|raise|decrease|reduce)\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?(.{1,60})$/.exec(
+      prompt,
+    );
+  const directionLedTargetMatch =
+    /\b(?:increase|raise|decrease|reduce)\s+(?:the\s+)?(.{1,60}?)\s+speed\b(.*)$/.exec(
+      prompt,
+    );
+  const directionLedTarget = prepositionalDirectionTargetMatch?.[1]
+    ? prepositionalDirectionTargetMatch[1]
+        .split(/\b(?:so|because)\b/, 1)[0]
+        .trim()
+    : directionLedTargetMatch?.[1]
+      ? `${directionLedTargetMatch[1]} ${
+          directionLedTargetMatch[2]?.split(/\b(?:so|because)\b/, 1)[0] ?? ""
+        }`.trim()
+      : null;
+  return (
+    /\bmake\s+(?:the\s+)?(.{1,60}?)\s+(?:(?:go|move|run)\s+)?(?:much\s+)?(?:faster|slower)\b/.exec(
+      prompt,
+    )?.[1] ??
+    directionLedTarget ??
+    /^(?:please\s+)?(?!(?:make|set|speed\s+up|slow\s+down|increase|raise|decrease|reduce)\b)(?:the\s+)?(.{1,60}?)\s+(?:(?:go|move|run)\s+)?(?:much\s+)?(?:faster|slower)\b/.exec(
+      prompt,
+    )?.[1] ??
+    /\b(?:speed\s+up|slow\s+down)\s+(?:the\s+)?(.{1,60}?)(?=\s+(?:so|because)\b|[.!?]|$)/.exec(
+      prompt,
+    )?.[1] ??
+    /\bset\s+(?:the\s+)?(.{1,60}?)\s+speed\s+(?:to|at|=)\b/.exec(prompt)
+      ?.[1] ??
+    null
+  );
+};
+
 const arcadeHazardSpeedFromPrompt = (
   prompt: string,
   document: GameDocument,
@@ -960,14 +995,11 @@ const arcadeHazardSpeedFromPrompt = (
     /\bspeed\s+of\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
       prompt,
     );
-  const arcadeSystem = document.systems.find(
-    (system) => system.id === "arcade-loop" && system.enabled,
-  );
-  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
-    return targetsGlobalHazardSpeed ? "invalid" : null;
-  }
-
-  const normalizedPrompt = ` ${normalizePromptLabel(prompt)} `;
+  const explicitTarget = explicitSpeedTargetFromPrompt(prompt);
+  const normalizedExplicitTarget = explicitTarget
+    ? normalizePromptLabel(explicitTarget).replace(/\s+(?:now|please)$/, "")
+    : null;
+  const genericPlayerTarget = new Set(["it", "me", "him", "her", "them"]);
   if (targetsPlayerSpeed) {
     const promptWithoutPlayerSpeed = playerSpeedPatterns.reduce(
       (remaining, pattern) => remaining.replace(pattern, ""),
@@ -977,6 +1009,18 @@ const arcadeHazardSpeedFromPrompt = (
       ? "invalid"
       : null;
   }
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    return targetsGlobalHazardSpeed ||
+      (normalizedExplicitTarget &&
+        !genericPlayerTarget.has(normalizedExplicitTarget))
+      ? "invalid"
+      : null;
+  }
+
+  const normalizedPrompt = ` ${normalizePromptLabel(prompt)} `;
   const typeMatches = arcadeSystem.hazards.types
     .flatMap((type) => {
       const matches = [type.label, type.id]
@@ -1027,39 +1071,6 @@ const arcadeHazardSpeedFromPrompt = (
     /\b(?:all|every|global)\s+(?:the\s+)?hazards?\b/.test(prompt) ||
     /\bhazards?\s+(?:globally|everywhere)\b/.test(prompt) ||
     (!namedType && /\bhazards?\b/.test(prompt));
-  const prepositionalDirectionTargetMatch =
-    /\b(?:increase|raise|decrease|reduce)\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?(.{1,60})$/.exec(
-      prompt,
-    );
-  const directionLedTargetMatch =
-    /\b(?:increase|raise|decrease|reduce)\s+(?:the\s+)?(.{1,60}?)\s+speed\b(.*)$/.exec(
-      prompt,
-    );
-  const directionLedTarget = prepositionalDirectionTargetMatch?.[1]
-    ? prepositionalDirectionTargetMatch[1]
-        .split(/\b(?:so|because)\b/, 1)[0]
-        .trim()
-    : directionLedTargetMatch?.[1]
-      ? `${directionLedTargetMatch[1]} ${
-          directionLedTargetMatch[2]?.split(/\b(?:so|because)\b/, 1)[0] ?? ""
-        }`.trim()
-      : null;
-  const explicitTarget =
-    /\bmake\s+(?:the\s+)?(.{1,60}?)\s+(?:(?:go|move|run)\s+)?(?:much\s+)?(?:faster|slower)\b/.exec(
-      prompt,
-    )?.[1] ??
-    directionLedTarget ??
-    /^(?:please\s+)?(?!(?:make|set|speed\s+up|slow\s+down|increase|raise|decrease|reduce)\b)(?:the\s+)?(.{1,60}?)\s+(?:(?:go|move|run)\s+)?(?:much\s+)?(?:faster|slower)\b/.exec(
-      prompt,
-    )?.[1] ??
-    /\b(?:speed\s+up|slow\s+down)\s+(?:the\s+)?(.{1,60}?)(?=\s+(?:so|because)\b|[.!?]|$)/.exec(
-      prompt,
-    )?.[1] ??
-    /\bset\s+(?:the\s+)?(.{1,60}?)\s+speed\s+(?:to|at|=)\b/.exec(prompt)
-      ?.[1];
-  const normalizedExplicitTarget = explicitTarget
-    ? normalizePromptLabel(explicitTarget).replace(/\s+(?:now|please)$/, "")
-    : null;
   const hasOnlyBenignTargetModifiers = (remainder: string) =>
     remainder === "" ||
     /^(?:a\s+(?:little|bit|lot)|slightly|some|more|less|please|now|right\s+now|for\s+me|if\s+you\s+can)(?:\s+(?:please|now))?$/.test(
@@ -1125,13 +1136,6 @@ const arcadeHazardSpeedFromPrompt = (
     }
   }
   if (!namedType && !targetsEveryHazard) {
-    const genericPlayerTarget = new Set([
-      "it",
-      "me",
-      "him",
-      "her",
-      "them",
-    ]);
     return normalizedExplicitTarget &&
       !genericPlayerTarget.has(normalizedExplicitTarget)
       ? "invalid"
