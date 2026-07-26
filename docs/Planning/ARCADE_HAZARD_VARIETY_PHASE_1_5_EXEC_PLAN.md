@@ -463,6 +463,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       A genuine follow-up red reproduced that wording; a frequency-specific
       validator now returns the correct server-owned issue, and the named test,
       lint, and typecheck pass. Final local re-review found no remaining issues.
+      Commit `41e06ff` opened PR #270 against
+      `feat/ai-first-semantic-starters`; GitHub checks and latest-head review
+      remain.
 - [ ] H4D: Add global and named-type hazard-speed operations.
 - [ ] H4E: Add global and named-type hazard-movement operations.
 - [ ] H4F: Add atomic expected-version document persistence.
