@@ -53,7 +53,10 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       projected-reaction guarantees, motion/tuning bounds, pool identity,
       semantic deduplication, unique asset selection, atomic persistence, and
       exact boundary responses. No implementation has started.
-- [ ] H0: Parameterize the Playwright development-server port.
+- [ ] H0: Parameterize the Playwright development-server port. Implementation,
+      focused red/green, local full gates, and required local review completed
+      on `chore/playwright-configurable-port`; commit, PR, GitHub review, and
+      squash-merge remain.
 - [ ] H1: Add bounded hazard motion profiles and off-screen entry warnings.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
@@ -159,10 +162,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review required H5C/H5D to extend the
       existing declined-intent union rather than narrowing away unsupported and
       safety-blocked results or their encrypted safety-event path.
-- [ ] Activation condition: PR #261's latest head receives reviewer completion
-      with no unresolved findings and is squash-merged into
-      `feat/ai-first-semantic-starters`. H0 must not start before this external
-      condition is true.
+- [x] (2026-07-25) Activation condition: PR #261 passed latest-head review with
+      no unresolved findings and squash-merged into
+      `feat/ai-first-semantic-starters` as `84f5c48` before H0 started.
 - [ ] H7: Map Chatty general difficulty commands.
 - [ ] H8: Map Chatty simultaneous-density commands.
 - [ ] H9: Map Chatty spawn-frequency commands.
@@ -424,6 +426,12 @@ while synchronized warnings are active` proves two avoid spawners currently
   port 3013 in this plan does not isolate a worktree browser run.
   Evidence: PR #261 review traced both `baseURL` and `webServer.url` to 3000.
   H0 now owns a tested environment-driven port configuration before any browser slice.
+- Observation: The configured local `.env.local` enables fake image generation
+  for manual/browser runs, which bypasses transport mocks in six unrelated
+  image-generation unit tests when the full Vitest suite loads that file.
+  Evidence: the first environment-backed H0 full run produced 934 passes and
+  six failures only in `generateImagePreview.test.ts`; scoping
+  `FMS_FAKE_IMAGE_GENERATION=0` to the test process produced 940 passes.
 - Observation: H1 changes visible warning and entry behavior, so focused
   runtime/render proof alone cannot validate browser wiring.
   Evidence: PR #261 latest-head review made H1 a Zone 3 path with a focused
@@ -595,6 +603,13 @@ while synchronized warnings are active` proves two avoid spawners currently
   edits need atomic version preconditions and starter creation cannot rely on a
   compensating delete. Both migrations are narrow guarantees for accepted
   persistence behavior.
+  Date/Author: 2026-07-25, Codex.
+- Decision: Validate `PLAYWRIGHT_PORT` as decimal digits in the inclusive range
+  1024 through 65535, default to 3000, and derive the Playwright base URL,
+  server probe URL, and Next dev command from that one integer.
+  Rationale: One validated source prevents cross-worktree port drift and fails
+  before starting a server when a value is fractional, nonnumeric, privileged,
+  or outside the TCP port range.
   Date/Author: 2026-07-25, Codex.
 - Decision: Split Chatty customization into seven serial behavior slices,
   isolate Playwright port support in one tooling slice, and move final
@@ -1935,6 +1950,22 @@ open final PR is #255 targeting `main`. This plan does not authorize merging
 that PR, deploying production Vercel or Supabase, changing external accounts or
 secrets, or starting Phase 2.
 
+H0 local evidence on `chore/playwright-configurable-port`:
+
+    Red: playwright.config.test.ts received http://localhost:3000 when
+    http://localhost:3013 was expected.
+    Green: 1 focused file passed; 6 tests passed.
+    Full suite: 82 files passed; 940 tests passed.
+    Lint: exit 0.
+    Typecheck: exit 0.
+    Local code-reviewer: No findings.
+
+The full-suite command scopes `FMS_FAKE_IMAGE_GENERATION=0` to Vitest because
+the local file is configured for manual fake-image runs. The gitignored file
+and its values are never committed or printed. The reviewer noted that H0 tests
+configuration output rather than booting a real server; the accepted plan
+deliberately assigns that integration proof to H1's port-3013 browser journey.
+
 Revision note (2026-07-25): Initial Phase 1.5 plan authored from Tony's product
 decisions. It adds bounded multi-type and multi-instance hazards, five
 difficulty levels, independent tuning, per-instance speed variation, and
@@ -2095,3 +2126,8 @@ in the illustrative H5C/H5D provider unions. They now reuse the existing
 unsupported and safety-blocked intent variants unchanged and add the hazard-count
 decline as a third variant, with a regression that preserves dedicated encrypted
 safety-event logging for `unsafe_content`.
+
+Revision note (2026-07-25): PR #261 passed latest-head review and merged into the
+integration branch, opening H0. H0 now has genuine port-override red/green
+evidence and green local full gates; the living plan records the local fake-image
+test-mode interaction and leaves review, PR, and merge accurately pending.
