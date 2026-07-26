@@ -172,54 +172,6 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
-            required: ["type", "speedMultiplier"],
-            properties: {
-              type: { const: "set-arcade-hazard-global-speed" },
-              speedMultiplier: {
-                type: "number",
-                minimum: 0.5,
-                maximum: 2,
-                multipleOf: 0.1,
-              },
-            },
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            required: ["type", "direction"],
-            properties: {
-              type: { const: "change-arcade-hazard-global-speed" },
-              direction: { enum: ["increase", "decrease"] },
-            },
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            required: ["type", "hazardTypeId", "speedMultiplier"],
-            properties: {
-              type: { const: "set-arcade-hazard-type-speed" },
-              hazardTypeId: { type: "string", minLength: 1, maxLength: 80 },
-              speedMultiplier: {
-                type: "number",
-                minimum: 0.5,
-                maximum: 2,
-                multipleOf: 0.1,
-              },
-            },
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            required: ["type", "hazardTypeId", "direction"],
-            properties: {
-              type: { const: "change-arcade-hazard-type-speed" },
-              hazardTypeId: { type: "string", minLength: 1, maxLength: 80 },
-              direction: { enum: ["increase", "decrease"] },
-            },
-          },
-          {
-            type: "object",
-            additionalProperties: false,
             required: ["type"],
             properties: {
               type: { const: "add-arcade-checkpoint" },
@@ -450,7 +402,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, arcade spawn rate, global hazard speed, or one existing named hazard type's speed for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. For named hazard speed edits, use only a hazardTypeId present in current_document; use global hazard speed operations when the request applies to every hazard. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -562,17 +514,6 @@ const fakeOperationFromPrompt = (
     };
   }
 
-  const arcadeHazardSpeed = arcadeHazardSpeedFromPrompt(prompt, document);
-  if (arcadeHazardSpeed === "invalid") {
-    return null;
-  }
-  if (arcadeHazardSpeed === "player") {
-    return { type: "make-player-move-faster" };
-  }
-  if (arcadeHazardSpeed) {
-    return arcadeHazardSpeed;
-  }
-
   const arcadeDifficulty = arcadeDifficultyFromPrompt(prompt);
   if (arcadeDifficulty !== null) {
     return { type: "set-arcade-difficulty", preset: arcadeDifficulty };
@@ -590,6 +531,10 @@ const fakeOperationFromPrompt = (
   const arcadeObjectLabel = arcadeObjectLabelFromPrompt(prompt, document);
   if (arcadeObjectLabel) {
     return arcadeObjectLabel;
+  }
+
+  if (prompt.includes("faster") || prompt.includes("speed")) {
+    return { type: "make-player-move-faster" };
   }
 
   if (prompt.includes("chest") && prompt.includes("gem")) {
@@ -908,308 +853,6 @@ const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
   return null;
 };
 
-const explicitSpeedTargetFromPrompt = (prompt: string): string | null => {
-  const prepositionalDirectionTargetMatch =
-    /\b(?:increase|raise|decrease|reduce)\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?(.{1,60})$/.exec(
-      prompt,
-    );
-  const directionLedTargetMatch =
-    /\b(?:increase|raise|decrease|reduce)\s+(?:the\s+)?(.{1,60}?)\s+speed\b(.*)$/.exec(
-      prompt,
-    );
-  const directionLedTarget = prepositionalDirectionTargetMatch?.[1]
-    ? prepositionalDirectionTargetMatch[1]
-        .split(/\b(?:so|because)\b/, 1)[0]
-        .trim()
-    : directionLedTargetMatch?.[1]
-      ? `${directionLedTargetMatch[1]} ${
-          directionLedTargetMatch[2]?.split(/\b(?:so|because)\b/, 1)[0] ?? ""
-        }`.trim()
-      : null;
-  return (
-    /\bmake\s+(?:the\s+)?(.{1,60}?)\s+(?:(?:go|move|run)\s+)?(?:much\s+)?(?:faster|slower)\b/.exec(
-      prompt,
-    )?.[1] ??
-    directionLedTarget ??
-    /^(?:please\s+)?(?!(?:make|set|speed\s+up|slow\s+down|increase|raise|decrease|reduce)\b)(?:the\s+)?(.{1,60}?)\s+(?:(?:go|move|run)\s+)?(?:much\s+)?(?:faster|slower)\b/.exec(
-      prompt,
-    )?.[1] ??
-    /\b(?:speed\s+up|slow\s+down)\s+(?:the\s+)?(.{1,60}?)(?=\s+(?:so|because)\b|[.!?]|$)/.exec(
-      prompt,
-    )?.[1] ??
-    /\bset\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?(.{1,60}?)\s+(?:to|at|=)\s*[+-]?\d+(?:\.\d+)?\b/.exec(
-      prompt,
-    )?.[1] ??
-    /\bset\s+(?:the\s+)?(.{1,60}?)\s+speed\s+(?:(?:to|at)\b|=)/.exec(
-      prompt,
-    )
-      ?.[1] ??
-    null
-  );
-};
-
-const arcadeHazardSpeedFromPrompt = (
-  prompt: string,
-  document: GameDocument,
-): Extract<
-  DomainOperation,
-  {
-    type:
-      | "set-arcade-hazard-global-speed"
-      | "change-arcade-hazard-global-speed"
-      | "set-arcade-hazard-type-speed"
-      | "change-arcade-hazard-type-speed";
-  }
-> | "invalid" | "player" | null => {
-  if (
-    !/\b(speed|faster|slower)\b/.test(prompt) &&
-    !/\bslow\s+down\b/.test(prompt)
-  ) {
-    const unsupportedSpeedTarget =
-      /\bmake\s+(?:the\s+)?(.{1,60}?)\s+speed(?:y|ier)\b/.exec(prompt)?.[1];
-    if (unsupportedSpeedTarget) {
-      const normalizedTarget = normalizePromptLabel(unsupportedSpeedTarget);
-      return new Set(["player", "character", "hero", "avatar"]).has(
-        normalizedTarget,
-      )
-        ? "player"
-        : "invalid";
-    }
-    return null;
-  }
-  const playerTarget = "(?:player|character|hero|avatar)";
-  const playerSpeedPatterns = [
-    new RegExp(
-      `\\b(?:the\\s+)?${playerTarget}\\s+(?:(?:move|go|run)\\s+)?(?:much\\s+)?faster\\b`,
-    ),
-    new RegExp(`\\bspeed\\s+up\\s+(?:the\\s+)?${playerTarget}\\b`),
-    new RegExp(
-      `\\b(?:increase|raise)\\s+(?:the\\s+)?${playerTarget}(?:'s)?\\s+speed\\b`,
-    ),
-    new RegExp(
-      `\\b(?:increase|raise)\\s+(?:the\\s+)?speed\\s+of\\s+(?:the\\s+)?${playerTarget}\\b`,
-    ),
-    new RegExp(
-      `\\bset\\s+(?:the\\s+)?${playerTarget}(?:'s)?\\s+speed(?:\\s+(?:to|at|=)\\s*[+-]?\\d+(?:\\.\\d+)?)?\\b`,
-    ),
-    new RegExp(
-      `\\bset\\s+(?:the\\s+)?speed\\s+of\\s+(?:the\\s+)?${playerTarget}\\s+(?:to|at|=)\\s*[+-]?\\d+(?:\\.\\d+)?\\b`,
-    ),
-    new RegExp(
-      `\\b(?:the\\s+)?${playerTarget}(?:'s)?\\s+speed\\s+(?:to|at|=)\\s*[+-]?\\d+(?:\\.\\d+)?\\b`,
-    ),
-  ];
-  const targetsPlayerSpeed = playerSpeedPatterns.some((pattern) =>
-    pattern.test(prompt),
-  );
-  const targetsGlobalHazardSpeed =
-    /\b(?:all\s+|every\s+|the\s+)?hazards?\s+(?:(?:go|move)\s+)?(?:much\s+)?(?:speed|faster|slower)\b/.test(
-      prompt,
-    ) ||
-    /\b(?:speed\s+up|slow\s+down)\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
-      prompt,
-    ) ||
-    /\bspeed\s+of\s+(?:all\s+|every\s+|the\s+)?hazards?\b/.test(
-      prompt,
-    );
-  const explicitTarget = explicitSpeedTargetFromPrompt(prompt);
-  const normalizedExplicitTarget = explicitTarget
-    ? normalizePromptLabel(explicitTarget).replace(/\s+(?:now|please)$/, "")
-    : null;
-  const genericPlayerTarget = new Set(["it", "me", "him", "her", "them"]);
-  if (targetsPlayerSpeed) {
-    const promptWithoutPlayerSpeed = playerSpeedPatterns.reduce(
-      (remaining, pattern) => remaining.replace(pattern, ""),
-      prompt,
-    );
-    return arcadeHazardSpeedFromPrompt(promptWithoutPlayerSpeed, document)
-      ? "invalid"
-      : "player";
-  }
-  const arcadeSystem = document.systems.find(
-    (system) => system.id === "arcade-loop" && system.enabled,
-  );
-  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
-    if (targetsGlobalHazardSpeed) {
-      return "invalid";
-    }
-    if (!normalizedExplicitTarget) {
-      return null;
-    }
-    return genericPlayerTarget.has(normalizedExplicitTarget)
-      ? "player"
-      : "invalid";
-  }
-
-  const normalizedPrompt = ` ${normalizePromptLabel(prompt)} `;
-  const typeMatches = arcadeSystem.hazards.types
-    .flatMap((type) => {
-      const matches = [type.label, type.id]
-        .map(normalizePromptLabel)
-        .filter(Boolean)
-        .flatMap((phrase) => {
-          const matchedPhrase = ` ${phrase} `;
-          const occurrences = [];
-          let start = normalizedPrompt.indexOf(matchedPhrase);
-          while (start >= 0) {
-            occurrences.push({
-              score: phrase.length,
-              start: start + 1,
-              end: start + 1 + phrase.length,
-            });
-            start = normalizedPrompt.indexOf(matchedPhrase, start + 1);
-          }
-          return occurrences;
-        })
-        .sort((left, right) => right.score - left.score);
-      return matches[0]
-        ? [{ type, score: matches[0].score, matches }]
-        : [];
-    })
-    .sort((left, right) => right.score - left.score);
-  const hasSeparatelyNamedTargets = typeMatches.some((left, leftIndex) =>
-    typeMatches.slice(leftIndex + 1).some(
-      (right) =>
-        left.matches.some((leftMatch) =>
-          right.matches.some(
-            (rightMatch) =>
-              leftMatch.end <= rightMatch.start ||
-              rightMatch.end <= leftMatch.start,
-          ),
-        ),
-    ),
-  );
-  if (
-    hasSeparatelyNamedTargets ||
-    typeMatches[0] &&
-    typeMatches[1] &&
-    typeMatches[0].score === typeMatches[1].score
-  ) {
-    return "invalid";
-  }
-  const namedType = typeMatches[0]?.type;
-  const targetsEveryHazard =
-    /\b(?:all|every|global)\s+(?:the\s+)?hazards?\b/.test(prompt) ||
-    /\bhazards?\s+(?:globally|everywhere)\b/.test(prompt) ||
-    (!namedType && /\bhazards?\b/.test(prompt));
-  const hasOnlyBenignTargetModifiers = (remainder: string) =>
-    remainder === "" ||
-    /^(?:a\s+(?:little|bit|lot)|slightly|some|more|less|please|now|right\s+now|for\s+me|if\s+you\s+can)(?:\s+(?:please|now))?$/.test(
-      remainder,
-    );
-  const remainderAfterAllowedTarget = (allowedTargets: string[]) => {
-    if (!normalizedExplicitTarget) {
-      return null;
-    }
-    const matchedTarget = allowedTargets
-      .sort((left, right) => right.length - left.length)
-      .find(
-        (target) =>
-          normalizedExplicitTarget === target ||
-          normalizedExplicitTarget.startsWith(`${target} `),
-      );
-    return matchedTarget
-      ? normalizedExplicitTarget.slice(matchedTarget.length).trim()
-      : null;
-  };
-  if (targetsEveryHazard) {
-    const globalRemainder = remainderAfterAllowedTarget([
-      "hazard",
-      "hazards",
-      "all hazard",
-      "all hazards",
-      "all the hazard",
-      "all the hazards",
-      "every hazard",
-      "every hazards",
-      "every the hazard",
-      "every the hazards",
-      "global hazard",
-      "global hazards",
-    ]);
-    if (
-      globalRemainder === null ||
-      !hasOnlyBenignTargetModifiers(globalRemainder)
-    ) {
-      return "invalid";
-    }
-  }
-  if (namedType && !targetsEveryHazard) {
-    const allowedTargets = [namedType.label, namedType.id]
-      .flatMap((value) => {
-        const phrase = normalizePromptLabel(value);
-        return [
-          phrase,
-          `${phrase} hazard`,
-          `${phrase} hazards`,
-          `all ${phrase}`,
-          `all the ${phrase}`,
-          `every ${phrase}`,
-          `every the ${phrase}`,
-        ];
-      });
-    const targetRemainder = remainderAfterAllowedTarget(allowedTargets);
-    if (
-      targetRemainder === null ||
-      !hasOnlyBenignTargetModifiers(targetRemainder)
-    ) {
-      return "invalid";
-    }
-  }
-  if (!namedType && !targetsEveryHazard) {
-    if (!normalizedExplicitTarget) {
-      return null;
-    }
-    return genericPlayerTarget.has(normalizedExplicitTarget)
-      ? "player"
-      : "invalid";
-  }
-
-  const exactMatch =
-    /\bspeed\s+(?:multiplier\s+)?(?:to|at|=)\s*([+-]?\d+(?:\.\d+)?)\b/.exec(
-      prompt,
-    ) ??
-    /\bset\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?.{1,60}?\s+(?:to|at|=)\s*([+-]?\d+(?:\.\d+)?)\b/.exec(
-      prompt,
-    );
-  const exactMultiplier = exactMatch?.[1] ? Number(exactMatch[1]) : null;
-  if (exactMultiplier !== null) {
-    if (
-      exactMultiplier < 0.5 ||
-      exactMultiplier > 2 ||
-      !Number.isInteger(exactMultiplier * 10)
-    ) {
-      return "invalid";
-    }
-    return namedType && !targetsEveryHazard
-      ? {
-          type: "set-arcade-hazard-type-speed",
-          hazardTypeId: namedType.id,
-          speedMultiplier: exactMultiplier,
-        }
-      : {
-          type: "set-arcade-hazard-global-speed",
-          speedMultiplier: exactMultiplier,
-        };
-  }
-
-  const direction = /\b(slower|decrease|reduce)\b|\bslow\s+down\b/.test(prompt)
-    ? "decrease"
-    : /\b(faster|increase|raise)\b|\bspeed\s+up\b/.test(prompt)
-      ? "increase"
-      : null;
-  if (!direction) {
-    return "invalid";
-  }
-  return namedType && !targetsEveryHazard
-    ? {
-        type: "change-arcade-hazard-type-speed",
-        hazardTypeId: namedType.id,
-        direction,
-      }
-    : { type: "change-arcade-hazard-global-speed", direction };
-};
-
 const catalogDecorationFromPrompt = (
   prompt: string,
 ): Extract<
@@ -1260,15 +903,11 @@ const replyForOperation = (operation: DomainOperation): string => {
     case "set-arcade-hazard-global-speed":
       return `I set the global hazard speed to ${operation.speedMultiplier}.`;
     case "change-arcade-hazard-global-speed":
-      return operation.direction === "increase"
-        ? "I made all hazards faster."
-        : "I made all hazards slower.";
+      return `I changed the global hazard speed to ${operation.direction}.`;
     case "set-arcade-hazard-type-speed":
       return `I set ${operation.hazardTypeId} hazard speed to ${operation.speedMultiplier}.`;
     case "change-arcade-hazard-type-speed":
-      return operation.direction === "increase"
-        ? `I made ${operation.hazardTypeId} hazards faster.`
-        : `I made ${operation.hazardTypeId} hazards slower.`;
+      return `I changed ${operation.hazardTypeId} hazard speed to ${operation.direction}.`;
     case "set-arcade-spawn-rate":
       return `I changed the arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":
@@ -1354,6 +993,12 @@ const isSharedVisualOperation = (
   operation.type === "add-shared-catalog-decoration" ||
   operation.type === "change-player-avatar-from-catalog";
 
+const PIXI_CHATTY_ALLOWED_OPERATION_TYPES = new Set<string>(
+  PIXI_CHATTY_OPERATION_TOOL_SCHEMA.properties.operations.items.oneOf.map(
+    (operationSchema) => operationSchema.properties.type.const,
+  ),
+);
+
 const operationsFromToolInput = (input: unknown): DomainOperation[] => {
   if (
     !isRecord(input) ||
@@ -1366,6 +1011,13 @@ const operationsFromToolInput = (input: unknown): DomainOperation[] => {
   }
 
   const operations = input.operations.map((operation, index) => {
+    if (
+      !isRecord(operation) ||
+      typeof operation.type !== "string" ||
+      !PIXI_CHATTY_ALLOWED_OPERATION_TYPES.has(operation.type)
+    ) {
+      throw new PixiChattyInvalidEditError();
+    }
     if (isRecord(operation) && operation.type === "set-key-door-support-text") {
       const parsedLines = parseSupportTextLines(
         operation.lines,
