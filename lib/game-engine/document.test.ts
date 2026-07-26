@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
+
 import { createDefaultGameDocument } from "./defaultDocument";
 import {
   collectReferencedGameAssetIds,
   normalizeGameDocument,
 } from "./document";
+import type { GameDocument, SpawnerComponent } from "./types";
 
 describe("V1 game document normalization", () => {
   it("collects every persisted game asset reference", () => {
@@ -975,8 +978,117 @@ describe("V1 game document normalization", () => {
       maxActive: 2,
       lanes: [96, 160],
       objectRole: "catch",
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
     });
   });
+
+  it("normalizes bounded top left and right hazard motion profiles", () => {
+    const document = createHazardMotionDocument();
+    const spawner = findAvoidSpawner(document);
+    Object.assign(spawner, {
+      allowedEntries: ["top", "left", "right"],
+      motionProfiles: ["straight", "diagonal", "weave", "horizontal-sweep"],
+      weaveAmplitude: 48,
+      weaveFrequency: 0.75,
+    });
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(findAvoidSpawner(result.document)).toEqual(
+      expect.objectContaining({
+        allowedEntries: ["top", "left", "right"],
+        motionProfiles: ["straight", "diagonal", "weave", "horizontal-sweep"],
+        weaveAmplitude: 48,
+        weaveFrequency: 0.75,
+      }),
+    );
+  });
+
+  it.each([
+    {
+      name: "bottom entry",
+      configuration: { allowedEntries: ["bottom"] },
+      path: "allowedEntries[0]",
+      code: "invalid_value",
+    },
+    {
+      name: "unknown profile",
+      configuration: { motionProfiles: ["teleport"] },
+      path: "motionProfiles[0]",
+      code: "invalid_value",
+    },
+    {
+      name: "top-only horizontal sweep",
+      configuration: {
+        allowedEntries: ["top"],
+        motionProfiles: ["horizontal-sweep"],
+      },
+      path: "motionProfiles",
+      code: "invalid_value",
+    },
+    {
+      name: "mixed list with a profile unsupported by every entry",
+      configuration: {
+        allowedEntries: ["top"],
+        motionProfiles: ["straight", "horizontal-sweep"],
+      },
+      path: "motionProfiles",
+      code: "invalid_value",
+    },
+    {
+      name: "undersized weave amplitude",
+      configuration: { weaveAmplitude: 15 },
+      path: "weaveAmplitude",
+      code: "invalid_range",
+    },
+    {
+      name: "oversized weave frequency",
+      configuration: { weaveFrequency: 1.51 },
+      path: "weaveFrequency",
+      code: "invalid_range",
+    },
+    {
+      name: "weave parameters whose peak motion exceeds the composed cap",
+      configuration: {
+        motionProfiles: ["weave"],
+        weaveAmplitude: 96,
+        weaveFrequency: 1.5,
+      },
+      path: "weaveAmplitude",
+      code: "invalid_range",
+    },
+  ])(
+    "rejects invalid hazard motion configuration: $name",
+    ({ configuration, path, code }) => {
+      const document = createHazardMotionDocument();
+      Object.assign(findAvoidSpawner(document), configuration);
+      const avoidEntityIndex = document.scenes[0].entities.findIndex(
+        (entity) => entity.components.arcadeObject?.role === "avoid",
+      );
+
+      const result = normalizeGameDocument(document);
+
+      expect(result.ok).toBe(false);
+      if (result.ok) {
+        throw new Error("Expected invalid hazard motion to fail.");
+      }
+      expect(result.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            code,
+            path: `scenes[0].entities[${avoidEntityIndex}].components.spawner.${path}`,
+          }),
+        ]),
+      );
+    },
+  );
 
   it("normalizes arcade checkpoints", () => {
     const document = createDefaultGameDocument();
@@ -2124,3 +2236,25 @@ describe("V1 game document normalization", () => {
     );
   });
 });
+
+function createHazardMotionDocument(): GameDocument {
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName: "Motion Test",
+    prompt: "catch falling stars and avoid rocks",
+    ageBand: "11-13",
+  });
+  if (outcome.kind !== "create") {
+    throw new Error("Expected catch/avoid starter document.");
+  }
+  return structuredClone(outcome.document);
+}
+
+function findAvoidSpawner(document: GameDocument): SpawnerComponent {
+  const spawner = document.scenes[0].entities.find(
+    (entity) => entity.components.arcadeObject?.role === "avoid",
+  )?.components.spawner;
+  if (!spawner) {
+    throw new Error("Expected avoid spawner.");
+  }
+  return spawner;
+}

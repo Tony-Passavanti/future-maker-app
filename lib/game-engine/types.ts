@@ -226,12 +226,26 @@ export type FallingMotionComponent = {
   laneX: number;
 };
 
+export type HazardEntryEdge = "top" | "left" | "right";
+
+export type HazardExitEdge = "bottom" | "left" | "right";
+
+export type HazardMotionProfile =
+  | "straight"
+  | "diagonal"
+  | "weave"
+  | "horizontal-sweep";
+
 export type SpawnerComponent = {
   seed: string;
   intervalMs: number;
   maxActive: number;
   lanes: number[];
   objectRole: "catch" | "avoid";
+  allowedEntries?: HazardEntryEdge[];
+  motionProfiles?: HazardMotionProfile[];
+  weaveAmplitude?: number;
+  weaveFrequency?: number;
 };
 
 export type ProjectileMotionComponent = {
@@ -608,7 +622,8 @@ export type GameRuntimeState = {
       {
         elapsedMs: number;
         sequence: number;
-        warning?: RuntimeArcadePresentationEffect;
+        warning?: RuntimeArcadeSpawnWarning;
+        activeMotion?: RuntimeArcadeHazardMotion;
       }
     >;
     projectiles?: Record<
@@ -638,6 +653,30 @@ export type RuntimeArcadePresentationEffect = {
   size: Size2;
   elapsedMs: number;
   durationMs: number;
+};
+
+export type RuntimeArcadeSpawnWarning = RuntimeArcadePresentationEffect & {
+  entryEdge: HazardEntryEdge;
+  profile: HazardMotionProfile;
+  startPosition: Vector2;
+  velocity: Vector2;
+  exitEdge: HazardExitEdge;
+  weavePhase: number;
+  weaveAmplitude: number;
+  weaveFrequency: number;
+};
+
+export type RuntimeArcadeHazardMotion = {
+  entryEdge: HazardEntryEdge;
+  profile: HazardMotionProfile;
+  startPosition: Vector2;
+  velocity: Vector2;
+  exitEdge: HazardExitEdge;
+  elapsedMs: number;
+  hasEnteredWorld: boolean;
+  weavePhase: number;
+  weaveAmplitude: number;
+  weaveFrequency: number;
 };
 
 export type RuntimeInputState = {

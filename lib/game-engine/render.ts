@@ -170,7 +170,13 @@ const createArcadePresentationRenderItems = (
         id,
         layer: 999,
         position: {
-          x: effect.position.x - effect.size.width / 2,
+          x: clampToScene
+            ? clamp(
+                effect.position.x - effect.size.width / 2,
+                0,
+                Math.max(0, scene.world.size.width - effect.size.width),
+              )
+            : effect.position.x - effect.size.width / 2,
           y: clampToScene
             ? clamp(
                 effect.position.y - effect.size.height / 2,

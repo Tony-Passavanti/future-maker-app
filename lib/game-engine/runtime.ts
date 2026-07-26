@@ -5,14 +5,23 @@ import type {
   GameRuntimeState,
   GameScene,
   GameSystem,
+  HazardEntryEdge,
+  HazardMotionProfile,
   Direction,
+  RuntimeArcadeHazardMotion,
+  RuntimeArcadeSpawnWarning,
   RuntimeStepOptions,
   RuntimeEntityState,
+  Size2,
   Vector2,
 } from "./types";
 
 export const PLAYER_JUMP_DURATION_MS = 400;
 export const ARCADE_SPAWN_WARNING_DURATION_MS = 300;
+export const ARCADE_HAZARD_REACTION_MARGIN_MS = 750;
+export const ARCADE_HAZARD_MIN_SPEED = 30;
+export const ARCADE_HAZARD_MAX_SPEED = 500;
+const ARCADE_WARNING_RESERVATION_GAP = 16;
 
 export const createRuntimeState = (
   document: GameDocument,
@@ -261,14 +270,25 @@ export const stepRuntime = (
     }
   }
 
-  updateArcadeSpawners(document, scene, nextRuntime, deltaMs);
+  const activatedSpawnerIds = updateArcadeSpawners(
+    document,
+    scene,
+    nextRuntime,
+    deltaMs,
+  );
   launchArcadeProjectiles(
     scene,
     nextRuntime,
     playerRuntimeEntity,
     options.input.fire === true,
   );
-  updateFallingMotion(document, scene, nextRuntime, deltaSeconds);
+  updateFallingMotion(
+    document,
+    scene,
+    nextRuntime,
+    deltaSeconds,
+    activatedSpawnerIds,
+  );
   updateProjectileMotion(scene, nextRuntime, deltaSeconds);
   updatePatrolMotion(document, scene, nextRuntime, deltaSeconds);
   processArcadeProjectileHits(document, scene, nextRuntime);
@@ -488,10 +508,11 @@ const updateArcadeSpawners = (
   scene: GameScene,
   runtime: GameRuntimeState,
   deltaMs: number,
-) => {
+): Set<string> => {
+  const activatedSpawnerIds = new Set<string>();
   const arcadeSystem = getArcadeLoopSystem(document);
   if (!arcadeSystem || !runtime.arcade?.spawners) {
-    return;
+    return activatedSpawnerIds;
   }
 
   const spawnRateMultiplier = arcadeSystem.difficulty?.spawnRateMultiplier ?? 1;
@@ -523,20 +544,41 @@ const updateArcadeSpawners = (
         continue;
       }
 
+      if (
+        !hasFairProjectedReactionTime(
+          spawnerState.warning,
+          runtime.entitiesById[runtime.playerEntityId],
+        ) ||
+        !hasSeparatedWarningReservation(
+          spawnerState.warning,
+          runtimeEntity.size,
+          scene,
+          runtime,
+          entity.id,
+        )
+      ) {
+        spawnerState.warning = undefined;
+        spawnerState.sequence += 1;
+        spawnerState.elapsedMs = intervalForSpawner(
+          spawner.intervalMs,
+          spawnRateMultiplier,
+        );
+        continue;
+      }
+
       runtimeEntity.active = true;
-      runtimeEntity.position = {
-        x: spawnerState.warning.position.x - runtimeEntity.size.width / 2,
-        y: motion.resetY,
-      };
+      runtimeEntity.position = { ...spawnerState.warning.startPosition };
+      spawnerState.activeMotion = motionFromWarning(spawnerState.warning);
       spawnerState.warning = undefined;
       spawnerState.sequence += 1;
+      activatedSpawnerIds.add(entity.id);
       continue;
     }
 
     spawnerState.elapsedMs += deltaMs;
-    const intervalMs = Math.max(
-      1,
-      Math.round(spawner.intervalMs / spawnRateMultiplier),
+    const intervalMs = intervalForSpawner(
+      spawner.intervalMs,
+      spawnRateMultiplier,
     );
     if (
       spawnerState.elapsedMs < intervalMs ||
@@ -547,22 +589,25 @@ const updateArcadeSpawners = (
     }
 
     spawnerState.elapsedMs %= intervalMs;
-    const laneX = chooseSpawnerLane(
-      spawner.seed,
+    const spawnPlan = chooseHazardSpawnPlan(
+      entity,
       spawnerState.sequence,
-      spawner.lanes,
+      arcadeSystem.difficulty?.speedMultiplier ?? 1,
+      scene,
+      runtime,
     );
+    if (!spawnPlan) {
+      continue;
+    }
     const warningAssetId =
       spawner.objectRole === "avoid"
         ? arcadeSystem.presentation?.hazardWarningAssetId
         : undefined;
     if (warningAssetId) {
       spawnerState.warning = {
+        ...spawnPlan,
         assetId: warningAssetId,
-        position: {
-          x: laneX + runtimeEntity.size.width / 2,
-          y: motion.resetY + runtimeEntity.size.height / 2,
-        },
+        position: warningPositionForSpawnPlan(spawnPlan, runtimeEntity.size),
         size: { ...runtimeEntity.size },
         elapsedMs: 0,
         durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
@@ -571,9 +616,17 @@ const updateArcadeSpawners = (
     }
 
     runtimeEntity.active = true;
-    runtimeEntity.position = { x: laneX, y: motion.resetY };
+    runtimeEntity.position = { ...spawnPlan.startPosition };
+    spawnerState.activeMotion = {
+      ...spawnPlan,
+      elapsedMs: 0,
+      hasEnteredWorld: false,
+    };
     spawnerState.sequence += 1;
+    activatedSpawnerIds.add(entity.id);
   }
+
+  return activatedSpawnerIds;
 };
 
 const updateArcadePresentation = (
@@ -596,6 +649,7 @@ const updateFallingMotion = (
   scene: GameScene,
   runtime: GameRuntimeState,
   deltaSeconds: number,
+  activatedSpawnerIds: Set<string>,
 ) => {
   const speedMultiplier =
     getArcadeLoopSystem(document)?.difficulty?.speedMultiplier ?? 1;
@@ -603,6 +657,61 @@ const updateFallingMotion = (
     const motion = entity.components.fallingMotion;
     const runtimeEntity = runtime.entitiesById[entity.id];
     if (!motion || !runtimeEntity?.active) {
+      continue;
+    }
+
+    const activeMotion = runtime.arcade?.spawners?.[entity.id]?.activeMotion;
+    if (entity.components.spawner && activeMotion) {
+      if (activatedSpawnerIds.has(entity.id)) {
+        continue;
+      }
+
+      const previousPosition = { ...runtimeEntity.position };
+      activeMotion.elapsedMs += deltaSeconds * 1_000;
+      const nextPosition = {
+        x: runtimeEntity.position.x + activeMotion.velocity.x * deltaSeconds,
+        y: runtimeEntity.position.y + activeMotion.velocity.y * deltaSeconds,
+      };
+      if (activeMotion.profile === "weave") {
+        const elapsedSeconds = activeMotion.elapsedMs / 1_000;
+        nextPosition.x =
+          activeMotion.startPosition.x +
+          activeMotion.velocity.x * elapsedSeconds +
+          Math.sin(
+            activeMotion.weavePhase +
+              elapsedSeconds * activeMotion.weaveFrequency * Math.PI * 2,
+          ) *
+            activeMotion.weaveAmplitude;
+      } else if (activeMotion.profile === "horizontal-sweep") {
+        const elapsedSeconds = activeMotion.elapsedMs / 1_000;
+        nextPosition.y =
+          activeMotion.startPosition.y +
+          activeMotion.velocity.y * elapsedSeconds +
+          Math.sin(
+            activeMotion.weavePhase +
+              elapsedSeconds * activeMotion.weaveFrequency * Math.PI * 2,
+          ) *
+            activeMotion.weaveAmplitude;
+      }
+      runtimeEntity.position = nextPosition;
+
+      if (
+        boundsIntersectWorld(runtimeEntity, scene.world.size) ||
+        sweptBoundsCrossWorld(
+          previousPosition,
+          nextPosition,
+          runtimeEntity.size,
+          scene.world.size,
+        )
+      ) {
+        activeMotion.hasEnteredWorld = true;
+      }
+      if (
+        activeMotion.hasEnteredWorld &&
+        boundsAreCompletelyOutsideWorld(runtimeEntity, scene.world.size)
+      ) {
+        deactivateSpawnedEntity(entity, runtimeEntity, runtime);
+      }
       continue;
     }
 
@@ -820,6 +929,380 @@ const hashSpawnerSeed = (seed: string): number => {
   }
 
   return hash;
+};
+
+type HazardSpawnPlan = Omit<
+  RuntimeArcadeSpawnWarning,
+  "assetId" | "position" | "elapsedMs" | "durationMs"
+>;
+
+const intervalForSpawner = (
+  intervalMs: number,
+  spawnRateMultiplier: number,
+): number =>
+  Math.max(1, Math.round(intervalMs / Math.max(0.01, spawnRateMultiplier)));
+
+const supportedProfilesForEdge = (
+  edge: HazardEntryEdge,
+): HazardMotionProfile[] =>
+  edge === "top"
+    ? ["straight", "diagonal", "weave"]
+    : ["straight", "diagonal", "horizontal-sweep"];
+
+const chooseHazardSpawnPlan = (
+  entity: GameEntity,
+  sequence: number,
+  speedMultiplier: number,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+): HazardSpawnPlan | null => {
+  const spawner = entity.components.spawner;
+  const fallingMotion = entity.components.fallingMotion;
+  const runtimeEntity = runtime.entitiesById[entity.id];
+  if (!spawner || !fallingMotion || !runtimeEntity) {
+    return null;
+  }
+
+  const entries = spawner.allowedEntries ?? ["top"];
+  const profiles = spawner.motionProfiles ?? ["straight"];
+  const combinations = entries.flatMap((entryEdge) =>
+    profiles
+      .filter((profile) =>
+        supportedProfilesForEdge(entryEdge).includes(profile),
+      )
+      .map((profile) => ({ entryEdge, profile })),
+  );
+
+  for (
+    let attempt = 0;
+    attempt < combinations.length * spawner.lanes.length;
+    attempt += 1
+  ) {
+    const combination =
+      combinations[(sequence + attempt) % combinations.length];
+    if (!combination) {
+      continue;
+    }
+    const lane = chooseSpawnerLane(
+      spawner.seed,
+      sequence + Math.floor(attempt / combinations.length),
+      spawner.lanes,
+    );
+    const plan = createHazardSpawnPlan(
+      combination.entryEdge,
+      combination.profile,
+      lane,
+      runtimeEntity.size,
+      fallingMotion.speedY * speedMultiplier,
+      sequence,
+      spawner.weaveAmplitude ?? 32,
+      spawner.weaveFrequency ?? 0.5,
+      scene.world.size,
+    );
+    if (
+      spawner.objectRole !== "avoid" ||
+      (hasFairProjectedReactionTime(
+        plan,
+        runtime.entitiesById[runtime.playerEntityId],
+      ) &&
+        hasSeparatedWarningReservation(
+          plan,
+          runtimeEntity.size,
+          scene,
+          runtime,
+          entity.id,
+        ))
+    ) {
+      return plan;
+    }
+  }
+
+  return null;
+};
+
+const createHazardSpawnPlan = (
+  entryEdge: HazardEntryEdge,
+  profile: HazardMotionProfile,
+  lane: number,
+  size: Size2,
+  requestedSpeed: number,
+  sequence: number,
+  weaveAmplitude: number,
+  weaveFrequency: number,
+  worldSize: Size2,
+): HazardSpawnPlan => {
+  const startPosition =
+    entryEdge === "top"
+      ? { x: lane, y: -size.height }
+      : entryEdge === "left"
+        ? { x: -size.width, y: lane }
+        : { x: worldSize.width, y: lane };
+  const inward =
+    entryEdge === "top"
+      ? { x: 0, y: 1 }
+      : entryEdge === "left"
+        ? { x: 1, y: 0 }
+        : { x: -1, y: 0 };
+  const diagonalCross = sequence % 2 === 0 ? 0.35 : -0.35;
+  const direction =
+    profile === "diagonal"
+      ? normalizeMovement(
+          inward.x + (entryEdge === "top" ? diagonalCross : 0),
+          inward.y + (entryEdge === "top" ? 0 : diagonalCross),
+        )
+      : inward;
+  const oscillates = profile === "weave" || profile === "horizontal-sweep";
+  const angularFrequency = weaveFrequency * Math.PI * 2;
+  const maximumOscillationSpeed = Math.sqrt(
+    ARCADE_HAZARD_MAX_SPEED ** 2 - ARCADE_HAZARD_MIN_SPEED ** 2,
+  );
+  const effectiveWeaveAmplitude = oscillates
+    ? Math.min(weaveAmplitude, maximumOscillationSpeed / angularFrequency)
+    : weaveAmplitude;
+  const peakOscillationSpeed = oscillates
+    ? effectiveWeaveAmplitude * angularFrequency
+    : 0;
+  const velocity = enforceArcadeHazardVelocity(
+    {
+      x: direction.x * requestedSpeed,
+      y: direction.y * requestedSpeed,
+    },
+    peakOscillationSpeed,
+  );
+
+  return {
+    entryEdge,
+    profile,
+    startPosition,
+    size: { ...size },
+    velocity,
+    exitEdge:
+      entryEdge === "top" ? "bottom" : entryEdge === "left" ? "right" : "left",
+    weavePhase: 0,
+    weaveAmplitude: effectiveWeaveAmplitude,
+    weaveFrequency,
+  };
+};
+
+export const enforceArcadeHazardVelocity = (
+  velocity: Vector2,
+  perpendicularPeakSpeed = 0,
+): Vector2 => {
+  const magnitude = Math.hypot(velocity.x, velocity.y);
+  if (magnitude === 0) {
+    return { x: 0, y: ARCADE_HAZARD_MIN_SPEED };
+  }
+  const maximumLinearMagnitude = Math.sqrt(
+    ARCADE_HAZARD_MAX_SPEED ** 2 -
+      Math.min(perpendicularPeakSpeed, ARCADE_HAZARD_MAX_SPEED) ** 2,
+  );
+  const boundedMagnitude = clamp(
+    magnitude,
+    ARCADE_HAZARD_MIN_SPEED,
+    Math.max(ARCADE_HAZARD_MIN_SPEED, maximumLinearMagnitude),
+  );
+  const scale = boundedMagnitude / magnitude;
+  return { x: velocity.x * scale, y: velocity.y * scale };
+};
+
+const warningPositionForSpawnPlan = (
+  plan: HazardSpawnPlan,
+  size: Size2,
+): Vector2 =>
+  plan.entryEdge === "top"
+    ? { x: plan.startPosition.x + size.width / 2, y: 0 }
+    : plan.entryEdge === "left"
+      ? { x: 0, y: plan.startPosition.y + size.height / 2 }
+      : {
+          x: plan.startPosition.x,
+          y: plan.startPosition.y + size.height / 2,
+        };
+
+const motionFromWarning = (
+  warning: RuntimeArcadeSpawnWarning,
+): RuntimeArcadeHazardMotion => ({
+  entryEdge: warning.entryEdge,
+  profile: warning.profile,
+  startPosition: { ...warning.startPosition },
+  velocity: { ...warning.velocity },
+  exitEdge: warning.exitEdge,
+  elapsedMs: 0,
+  hasEnteredWorld: false,
+  weavePhase: warning.weavePhase,
+  weaveAmplitude: warning.weaveAmplitude,
+  weaveFrequency: warning.weaveFrequency,
+});
+
+const hasFairProjectedReactionTime = (
+  plan: HazardSpawnPlan,
+  player: RuntimeEntityState | undefined,
+): boolean => {
+  if (!player) {
+    return false;
+  }
+  const hazardBounds: Bounds = {
+    left:
+      plan.startPosition.x -
+      (plan.profile === "weave" ? plan.weaveAmplitude : 0),
+    top: plan.startPosition.y,
+    right:
+      plan.startPosition.x +
+      plan.size.width +
+      (plan.profile === "weave" ? plan.weaveAmplitude : 0),
+    bottom: plan.startPosition.y + plan.size.height,
+  };
+  if (plan.profile === "horizontal-sweep") {
+    hazardBounds.top -= plan.weaveAmplitude;
+    hazardBounds.bottom += plan.weaveAmplitude;
+  }
+  const playerBounds: Bounds = {
+    left: player.position.x,
+    top: player.position.y,
+    right: player.position.x + player.size.width,
+    bottom: player.position.y + player.size.height,
+  };
+  const firstOverlapSeconds = firstSweptBoundsOverlapSeconds(
+    hazardBounds,
+    playerBounds,
+    plan.velocity,
+  );
+  return firstOverlapSeconds * 1_000 >= ARCADE_HAZARD_REACTION_MARGIN_MS;
+};
+
+const firstSweptBoundsOverlapSeconds = (
+  moving: Bounds,
+  stationary: Bounds,
+  velocity: Vector2,
+): number => {
+  const axisInterval = (
+    movingMin: number,
+    movingMax: number,
+    stationaryMin: number,
+    stationaryMax: number,
+    speed: number,
+  ): [number, number] => {
+    if (speed === 0) {
+      return movingMax > stationaryMin && movingMin < stationaryMax
+        ? [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY]
+        : [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    }
+    const first = (stationaryMin - movingMax) / speed;
+    const second = (stationaryMax - movingMin) / speed;
+    return [Math.min(first, second), Math.max(first, second)];
+  };
+  const x = axisInterval(
+    moving.left,
+    moving.right,
+    stationary.left,
+    stationary.right,
+    velocity.x,
+  );
+  const y = axisInterval(
+    moving.top,
+    moving.bottom,
+    stationary.top,
+    stationary.bottom,
+    velocity.y,
+  );
+  const entry = Math.max(0, x[0], y[0]);
+  const exit = Math.min(x[1], y[1]);
+  return entry <= exit ? entry : Number.POSITIVE_INFINITY;
+};
+
+const hasSeparatedWarningReservation = (
+  plan: HazardSpawnPlan,
+  size: Size2,
+  scene: GameScene,
+  runtime: GameRuntimeState,
+  reservedEntityId: string,
+): boolean => {
+  const center = warningPositionForSpawnPlan(plan, size);
+  return scene.entities.every((entity) => {
+    if (entity.id === reservedEntityId) {
+      return true;
+    }
+    const state = runtime.arcade?.spawners?.[entity.id];
+    if (!state) {
+      return true;
+    }
+    const runtimeEntity = runtime.entitiesById[entity.id];
+    const otherCenter =
+      state?.warning?.position ??
+      (runtimeEntity?.active
+        ? {
+            x: runtimeEntity.position.x + runtimeEntity.size.width / 2,
+            y: runtimeEntity.position.y + runtimeEntity.size.height / 2,
+          }
+        : undefined);
+    if (!otherCenter) {
+      return true;
+    }
+    const requiredGap =
+      Math.max(
+        size.width,
+        size.height,
+        runtimeEntity?.size.width ?? 0,
+        runtimeEntity?.size.height ?? 0,
+      ) + ARCADE_WARNING_RESERVATION_GAP;
+    return (
+      Math.hypot(center.x - otherCenter.x, center.y - otherCenter.y) >=
+      requiredGap
+    );
+  });
+};
+
+const boundsIntersectWorld = (
+  entity: RuntimeEntityState,
+  world: Size2,
+): boolean =>
+  entity.position.x < world.width &&
+  entity.position.x + entity.size.width > 0 &&
+  entity.position.y < world.height &&
+  entity.position.y + entity.size.height > 0;
+
+const boundsAreCompletelyOutsideWorld = (
+  entity: RuntimeEntityState,
+  world: Size2,
+): boolean =>
+  entity.position.x >= world.width ||
+  entity.position.x + entity.size.width <= 0 ||
+  entity.position.y >= world.height ||
+  entity.position.y + entity.size.height <= 0;
+
+const sweptBoundsCrossWorld = (
+  startPosition: Vector2,
+  endPosition: Vector2,
+  size: Size2,
+  world: Size2,
+): boolean => {
+  const sweptBounds: Bounds = {
+    left: Math.min(startPosition.x, endPosition.x),
+    top: Math.min(startPosition.y, endPosition.y),
+    right: Math.max(startPosition.x, endPosition.x) + size.width,
+    bottom: Math.max(startPosition.y, endPosition.y) + size.height,
+  };
+  return boundsOverlap(sweptBounds, {
+    left: 0,
+    top: 0,
+    right: world.width,
+    bottom: world.height,
+  });
+};
+
+const deactivateSpawnedEntity = (
+  entity: GameEntity,
+  runtimeEntity: RuntimeEntityState,
+  runtime: GameRuntimeState,
+) => {
+  const motion = entity.components.fallingMotion;
+  if (motion) {
+    runtimeEntity.position = { x: motion.laneX, y: motion.resetY };
+  }
+  runtimeEntity.active = false;
+  const spawnerState = runtime.arcade?.spawners?.[entity.id];
+  if (spawnerState) {
+    spawnerState.activeMotion = undefined;
+  }
 };
 
 const directionFromMovement = (movement: Vector2): Direction | null => {
@@ -1198,11 +1681,7 @@ const applyArcadeContact = (
     entity.components.patrolMotion;
 
   if (entity.components.spawner && entity.components.fallingMotion) {
-    runtimeEntity.position = {
-      x: entity.components.fallingMotion.laneX,
-      y: entity.components.fallingMotion.resetY,
-    };
-    runtimeEntity.active = false;
+    deactivateSpawnedEntity(entity, runtimeEntity, runtime);
   } else if (arcadeObject.resetOnContact && entity.components.fallingMotion) {
     runtimeEntity.position = {
       x: entity.components.fallingMotion.laneX,
@@ -1303,11 +1782,7 @@ const applyArcadeProjectileHit = (
   };
 
   if (entity.components.spawner && entity.components.fallingMotion) {
-    runtimeEntity.position = {
-      x: entity.components.fallingMotion.laneX,
-      y: entity.components.fallingMotion.resetY,
-    };
-    runtimeEntity.active = false;
+    deactivateSpawnedEntity(entity, runtimeEntity, runtime);
   } else if (arcadeObject.resetOnContact && entity.components.fallingMotion) {
     runtimeEntity.position = {
       x: entity.components.fallingMotion.laneX,
@@ -1489,6 +1964,21 @@ const cloneRuntimeState = (runtime: GameRuntimeState): GameRuntimeState => ({
                               ...state.warning,
                               position: { ...state.warning.position },
                               size: { ...state.warning.size },
+                              startPosition: {
+                                ...state.warning.startPosition,
+                              },
+                              velocity: { ...state.warning.velocity },
+                            },
+                          }
+                        : {}),
+                      ...(state.activeMotion
+                        ? {
+                            activeMotion: {
+                              ...state.activeMotion,
+                              startPosition: {
+                                ...state.activeMotion.startPosition,
+                              },
+                              velocity: { ...state.activeMotion.velocity },
                             },
                           }
                         : {}),

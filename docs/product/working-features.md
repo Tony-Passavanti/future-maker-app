@@ -353,6 +353,12 @@ The current Pixi JSON editor surface shows:
   spawned objects start inactive, use document-defined lane sequences, respect
   bounded active-object caps, and apply `easy` / `normal` / `hard` difficulty
   speed and spawn-rate multipliers during runtime
+- authored Pixi V1 arcade spawners can constrain entry to the top, left, or
+  right edge and choose from bounded straight, diagonal, weave, and horizontal-
+  sweep profiles; warned objects begin completely offscreen, reserve separated
+  entry space, retain at least 750 ms of projected reaction time, keep their
+  fully composed velocity between 30 and 500 pixels per second, and deactivate
+  only after crossing an exit boundary
 - authored Pixi V1 arcade loops can enable checkpoints; touching a checkpoint
   records a transient play-session restart point, and retry resumes from the
   latest active checkpoint instead of writing progress into saved document

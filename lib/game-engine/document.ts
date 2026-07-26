@@ -11,6 +11,8 @@ import type {
   GameAssetSource,
   GameScene,
   GameSceneTerrain,
+  HazardEntryEdge,
+  HazardMotionProfile,
   TerrainKind,
   Direction,
   PrimitiveVisualComponent,
@@ -32,6 +34,8 @@ const ARCADE_PROJECTILE_MIN_COOLDOWN_MS = 100;
 const ARCADE_PROJECTILE_MAX_COOLDOWN_MS = 2000;
 const ARCADE_PATROL_MIN_SPEED = 10;
 const ARCADE_PATROL_MAX_SPEED = 300;
+const ARCADE_HAZARD_MIN_SPEED = 30;
+const ARCADE_HAZARD_MAX_SPEED = 500;
 const PRIVATE_IMAGE_PREVIEW_SRC_PATTERNS = [
   "/storage/v1/object/sign/image-previews/",
   "/image-previews/",
@@ -1445,7 +1449,52 @@ const normalizeSpawner = (
       maxActive: 1,
       lanes: [0],
       objectRole: "catch",
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
     };
+  }
+
+  const allowedEntries = normalizeHazardEntryEdges(
+    input.allowedEntries,
+    `${path}.allowedEntries`,
+    issues,
+  );
+  const motionProfiles = normalizeHazardMotionProfiles(
+    input.motionProfiles,
+    `${path}.motionProfiles`,
+    issues,
+  );
+  if (
+    allowedEntries.some(
+      (entry) =>
+        !motionProfiles.some((profile) =>
+          isHazardMotionProfileCompatible(entry, profile),
+        ),
+    )
+  ) {
+    addIssue(
+      issues,
+      `${path}.motionProfiles`,
+      "invalid_value",
+      "Every entry edge must have at least one motion profile that enters and leaves the world.",
+    );
+  }
+  if (
+    motionProfiles.some(
+      (profile) =>
+        !allowedEntries.some((entry) =>
+          isHazardMotionProfileCompatible(entry, profile),
+        ),
+    )
+  ) {
+    addIssue(
+      issues,
+      `${path}.motionProfiles`,
+      "invalid_value",
+      "Every motion profile must support at least one configured entry edge.",
+    );
   }
 
   return {
@@ -1470,8 +1519,122 @@ const normalizeSpawner = (
       `${path}.objectRole`,
       issues,
     ),
+    allowedEntries,
+    motionProfiles,
+    weaveAmplitude:
+      input.weaveAmplitude === undefined
+        ? 32
+        : readNumberInRange(
+            input.weaveAmplitude,
+            `${path}.weaveAmplitude`,
+            16,
+            96,
+            issues,
+          ),
+    weaveFrequency:
+      input.weaveFrequency === undefined
+        ? 0.5
+        : readNumberInRange(
+            input.weaveFrequency,
+            `${path}.weaveFrequency`,
+            0.2,
+            1.5,
+            issues,
+          ),
   };
 };
+
+const normalizeHazardEntryEdges = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): HazardEntryEdge[] => {
+  if (input === undefined) {
+    return ["top"];
+  }
+  if (!Array.isArray(input) || input.length === 0 || input.length > 3) {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Allowed entries must contain one through three supported edges.",
+    );
+    return ["top"];
+  }
+
+  const entries = input.map((value, index): HazardEntryEdge => {
+    if (value === "top" || value === "left" || value === "right") {
+      return value;
+    }
+    addIssue(
+      issues,
+      `${path}[${index}]`,
+      "invalid_value",
+      "Hazard entry edge must be top, left, or right.",
+    );
+    return "top";
+  });
+  if (new Set(entries).size !== entries.length) {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Hazard entry edges must be unique.",
+    );
+  }
+  return entries;
+};
+
+const normalizeHazardMotionProfiles = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): HazardMotionProfile[] => {
+  if (input === undefined) {
+    return ["straight"];
+  }
+  if (!Array.isArray(input) || input.length === 0 || input.length > 4) {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Motion profiles must contain one through four supported values.",
+    );
+    return ["straight"];
+  }
+
+  const profiles = input.map((value, index): HazardMotionProfile => {
+    if (
+      value === "straight" ||
+      value === "diagonal" ||
+      value === "weave" ||
+      value === "horizontal-sweep"
+    ) {
+      return value;
+    }
+    addIssue(
+      issues,
+      `${path}[${index}]`,
+      "invalid_value",
+      "Hazard motion profile is not supported.",
+    );
+    return "straight";
+  });
+  if (new Set(profiles).size !== profiles.length) {
+    addIssue(issues, path, "invalid_value", "Motion profiles must be unique.");
+  }
+  return profiles;
+};
+
+const isHazardMotionProfileCompatible = (
+  entry: HazardEntryEdge,
+  profile: HazardMotionProfile,
+): boolean =>
+  entry === "top"
+    ? profile === "straight" || profile === "diagonal" || profile === "weave"
+    : profile === "straight" ||
+      profile === "diagonal" ||
+      profile === "horizontal-sweep";
 
 const normalizeSpawnerLanes = (
   input: unknown,
@@ -2856,14 +3019,44 @@ const validateEntityReferences = (
     }
   }
   if (spawner && entity.components.transform) {
-    const { width } = entity.components.transform.size;
+    const { width, height } = entity.components.transform.size;
+    const allowedEntries = spawner.allowedEntries ?? ["top"];
+    const motionProfiles = spawner.motionProfiles ?? ["straight"];
+    if (
+      motionProfiles.some(
+        (profile) => profile === "weave" || profile === "horizontal-sweep",
+      )
+    ) {
+      const peakOscillationSpeed =
+        (spawner.weaveAmplitude ?? 32) *
+        (spawner.weaveFrequency ?? 0.5) *
+        Math.PI *
+        2;
+      const maximumOscillationSpeed = Math.sqrt(
+        ARCADE_HAZARD_MAX_SPEED ** 2 - ARCADE_HAZARD_MIN_SPEED ** 2,
+      );
+      if (peakOscillationSpeed > maximumOscillationSpeed) {
+        addIssue(
+          issues,
+          `${path}.components.spawner.weaveAmplitude`,
+          "invalid_range",
+          "Oscillation amplitude and frequency must leave room for bounded inward progress.",
+        );
+      }
+    }
     spawner.lanes.forEach((lane, laneIndex) => {
-      if (lane + width <= 0 || lane >= scene.world.size.width) {
+      const missesTopPath =
+        allowedEntries.includes("top") &&
+        (lane + width <= 0 || lane >= scene.world.size.width);
+      const missesSidePath =
+        (allowedEntries.includes("left") || allowedEntries.includes("right")) &&
+        (lane + height <= 0 || lane >= scene.world.size.height);
+      if (missesTopPath || missesSidePath) {
         addIssue(
           issues,
           `${path}.components.spawner.lanes[${laneIndex}]`,
           "invalid_range",
-          "Spawner lanes must cross the scene width.",
+          "Spawner lanes must cross every configured entry edge.",
         );
       }
     });

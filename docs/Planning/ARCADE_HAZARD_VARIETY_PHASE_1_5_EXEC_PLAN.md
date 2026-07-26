@@ -53,12 +53,15 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       projected-reaction guarantees, motion/tuning bounds, pool identity,
       semantic deduplication, unique asset selection, atomic persistence, and
       exact boundary responses. No implementation has started.
-- [ ] H0: Parameterize the Playwright development-server port. Implementation,
-      focused red/green, local full gates, and required local review completed
-      and committed as `6230b45` on `chore/playwright-configurable-port`; PR,
-      #262 targets `feat/ai-first-semantic-starters`; GitHub review and
-      squash-merge remain.
-- [ ] H1: Add bounded hazard motion profiles and off-screen entry warnings.
+- [x] (2026-07-25) H0 parameterized the Playwright development-server port,
+      passed local and latest-head GitHub review, and squash-merged PR #262
+      into `feat/ai-first-semantic-starters` as `a7e77a4`.
+- [ ] H1: Bounded motion, document validation, fair edge warnings, focused
+      unit coverage, and the isolated-port Playwright journey are green on
+      `feat/arcade-hazard-motion`. Full Vitest (962 tests), lint, typecheck, and
+      the final top/left/right Playwright rerun pass. Three local review rounds
+      resolved six findings and the final review returned no findings; commit,
+      PR, GitHub review, and squash-merge remain.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
@@ -437,6 +440,41 @@ while synchronized warnings are active` proves two avoid spawners currently
   runtime/render proof alone cannot validate browser wiring.
   Evidence: PR #261 latest-head review made H1 a Zone 3 path with a focused
   top/left/right preview journey on the H0-provided isolated port.
+- Observation: `stepRuntime` intentionally caps a single call at 100 ms, so a
+  300 ms warning cannot be advanced by one synthetic 300 ms test step.
+  Evidence: H1's first focused green attempt left warnings at 100 ms; the
+  corrected runtime tests advance the real clock in at most 100 ms increments,
+  matching the live render loop.
+- Observation: Warning reservation checks must compare only other spawner
+  reservations, not every active scene entity.
+  Evidence: H1's starter-based render regression initially deferred a valid
+  warning because static active entities were treated as entry reservations;
+  limiting the separation check to runtime spawner state restored the intended
+  hazard-only contract.
+- Observation: Bounding only a weave's inward vector does not bound its fully
+  composed instantaneous speed because sinusoidal displacement adds lateral
+  velocity.
+  Evidence: H1 local review calculated a possible 905 px/s lateral component
+  at the individual amplitude/frequency maxima. The document now rejects
+  incompatible oscillation pairs, runtime reserves vector magnitude for the
+  oscillation, and a focused regression proves the peak remains at most 500
+  px/s.
+- Observation: End-position intersection alone can miss a hazard that crosses
+  a very small world within one capped runtime step.
+  Evidence: H1 local review supplied the crossing case; focused coverage now
+  proves swept bounds register entry and immediately deactivate the fully
+  exited object instead of stranding it active offscreen.
+- Observation: Entry/profile compatibility must be validated in both
+  directions, and a warning reservation can become crowded before it expires.
+  Evidence: H1's second local review found that a mixed profile list retained
+  an unusable member and that only player fairness was rechecked at activation.
+  Focused regressions now require every profile to support a configured edge
+  and cancel activation when another hazard moves into the reserved gap.
+- Observation: One final full-suite attempt received a transient upstream
+  response while a pre-existing image-preview test inserted a local-Supabase
+  account.
+  Evidence: The isolated test passed immediately afterward, and the complete
+  rerun passed all 962 tests without an H1 change.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy

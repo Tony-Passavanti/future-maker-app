@@ -1,9 +1,28 @@
 import { randomUUID } from "node:crypto";
+import { loadEnvFile } from "node:process";
 import { inflateSync } from "node:zlib";
 
 import { expect, test } from "@playwright/test";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+import type { GameDocument } from "../../lib/game-engine/types";
+import { buildStarterPromptCreationOutcome } from "../../lib/starter-prompts/starterGeneration";
+
+try {
+  loadEnvFile(".env.local");
+} catch {
+  // optional in CI
+}
 
 const password = "correct-horse-battery-staple";
+
+function adminClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+}
 
 async function signUpAndOnboard(
   page: import("@playwright/test").Page,
@@ -46,6 +65,240 @@ test("renders the Pixi starter preview", async ({ page }) => {
 
   expect(hasOpaqueColorVariety(screenshot, 8)).toBe(true);
 });
+
+test("shows warned hazards entering from top left and right", async ({
+  page,
+}) => {
+  test.setTimeout(45_000);
+  const email = `pixi-hazard-entries-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  const admin = adminClient();
+  const pseudonymId = await pseudonymForEmail(admin, email);
+  const document = createHazardEntryFixture();
+  const projectId = await createPixiProject(admin, pseudonymId, document);
+
+  await page.goto(`/games/${projectId}`);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  const playMode = page.getByTestId("pixi-full-screen-play-mode");
+  await expect(playMode).toBeVisible();
+  const canvas = playMode
+    .getByTestId("game-engine-canvas-host")
+    .locator("canvas");
+  await expect(canvas).toBeVisible({ timeout: 15_000 });
+
+  const baseline = decodePng(await canvas.screenshot());
+  const observedEdges = new Set<string>();
+
+  await expect
+    .poll(
+      async () => {
+        const frame = decodePng(await canvas.screenshot());
+        const changes = changedPixelsByEntryEdge(baseline, frame, 80);
+
+        for (const [edge, changedPixels] of Object.entries(changes)) {
+          if (changedPixels >= 24) {
+            observedEdges.add(edge);
+          }
+        }
+
+        return [...observedEdges].sort();
+      },
+      { timeout: 25_000, intervals: [100, 150, 250] },
+    )
+    .toEqual(["left", "right", "top"]);
+});
+
+async function pseudonymForEmail(
+  admin: ReturnType<typeof adminClient>,
+  email: string,
+) {
+  const { data: account, error: accountError } = await admin
+    .from("accounts")
+    .select("id")
+    .eq("email", email)
+    .single();
+  expect(accountError).toBeNull();
+
+  const { data: child, error: childError } = await admin
+    .from("child_profiles")
+    .select("id")
+    .eq("account_id", account!.id)
+    .single();
+  expect(childError).toBeNull();
+
+  const { data: pseudonym, error: pseudonymError } = await admin
+    .from("user_pseudonyms")
+    .select("pseudonym_id")
+    .eq("child_profile_id", child!.id)
+    .single();
+  expect(pseudonymError).toBeNull();
+
+  return pseudonym!.pseudonym_id as string;
+}
+
+function createHazardEntryFixture(): GameDocument {
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName: "Three Edge Bakery",
+    prompt:
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast.",
+    ageBand: "11-13",
+  });
+  expect(outcome.kind).toBe("create");
+  if (outcome.kind !== "create") {
+    throw new Error("Expected the deterministic catch/avoid fixture to build.");
+  }
+
+  const document = structuredClone(outcome.document);
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  )!;
+  const avoidEntity = scene.entities.find(
+    (entity) => entity.components.arcadeObject?.role === "avoid",
+  )!;
+  const catchEntity = scene.entities.find(
+    (entity) => entity.components.arcadeObject?.role === "catch",
+  )!;
+
+  catchEntity.components.spawner!.intervalMs = 5_000;
+  avoidEntity.components.spawner!.intervalMs = 1_000;
+  avoidEntity.components.fallingMotion!.speedY = 200;
+  Object.assign(
+    avoidEntity.components.spawner as unknown as Record<string, unknown>,
+    {
+      allowedEntries: ["top", "left", "right"],
+      motionProfiles: ["straight"],
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    },
+  );
+
+  return document;
+}
+
+async function createPixiProject(
+  admin: SupabaseClient,
+  pseudonymId: string,
+  document: GameDocument,
+) {
+  const { data: project, error: projectError } = await admin
+    .from("projects")
+    .insert({
+      pseudonym_id: pseudonymId,
+      name: document.title,
+      genre: "top_down",
+      template_id: "new-engine-v1",
+    })
+    .select("id")
+    .single();
+  expect(projectError).toBeNull();
+
+  const { error: saveError } = await admin.rpc("save_game_document_version", {
+    p_project_id: project!.id,
+    p_pseudonym_id: pseudonymId,
+    p_schema_version: document.schemaVersion,
+    p_document: JSON.parse(JSON.stringify(document)),
+  });
+  expect(saveError).toBeNull();
+
+  return project!.id as string;
+}
+
+type DecodedPng = {
+  width: number;
+  height: number;
+  bytesPerPixel: number;
+  rows: Buffer<ArrayBufferLike>[];
+};
+
+function changedPixelsByEntryEdge(
+  baseline: DecodedPng,
+  frame: DecodedPng,
+  bandSize: number,
+) {
+  expect({ width: frame.width, height: frame.height }).toEqual({
+    width: baseline.width,
+    height: baseline.height,
+  });
+  const changes = { top: 0, left: 0, right: 0 };
+
+  for (let y = 0; y < frame.height; y++) {
+    for (let x = 0; x < frame.width; x++) {
+      const offset = x * frame.bytesPerPixel;
+      const changed = [0, 1, 2].some(
+        (channel) =>
+          frame.rows[y][offset + channel] !==
+          baseline.rows[y][offset + channel],
+      );
+      if (!changed) {
+        continue;
+      }
+      if (y < bandSize) {
+        changes.top += 1;
+      }
+      if (x < bandSize) {
+        changes.left += 1;
+      }
+      if (x >= frame.width - bandSize) {
+        changes.right += 1;
+      }
+    }
+  }
+
+  return changes;
+}
+
+function decodePng(png: Buffer): DecodedPng {
+  expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let colorType = -1;
+  const idatChunks: Buffer[] = [];
+
+  while (offset < png.length) {
+    const length = png.readUInt32BE(offset);
+    const type = png.subarray(offset + 4, offset + 8).toString("ascii");
+    const data = png.subarray(offset + 8, offset + 8 + length);
+    offset += 12 + length;
+
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      colorType = data[9];
+    }
+    if (type === "IDAT") {
+      idatChunks.push(data);
+    }
+    if (type === "IEND") {
+      break;
+    }
+  }
+
+  const bytesPerPixel = colorType === 6 ? 4 : 3;
+  expect([2, 6]).toContain(colorType);
+  const rgba = inflateSync(Buffer.concat(idatChunks));
+  const rowLength = 1 + width * bytesPerPixel;
+  const rows: Buffer<ArrayBufferLike>[] = [];
+  let previousRow: Buffer<ArrayBufferLike> = Buffer.alloc(
+    width * bytesPerPixel,
+  );
+
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * rowLength;
+    const row = decodePngScanline(
+      rgba[rowStart],
+      rgba.subarray(rowStart + 1, rowStart + rowLength),
+      previousRow,
+      bytesPerPixel,
+    );
+    rows.push(row);
+    previousRow = row;
+  }
+
+  return { width, height, bytesPerPixel, rows };
+}
 
 const hasOpaqueColorVariety = (png: Buffer, minimumColors: number): boolean => {
   expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
