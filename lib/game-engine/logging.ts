@@ -198,6 +198,20 @@ export const summarizeGameDocumentOperation = (
       return {
         direction: operation.direction,
       };
+    case "set-arcade-hazard-global-speed":
+      return { speed_multiplier: operation.speedMultiplier };
+    case "change-arcade-hazard-global-speed":
+      return { direction: operation.direction };
+    case "set-arcade-hazard-type-speed":
+      return {
+        hazard_type_id: operation.hazardTypeId,
+        speed_multiplier: operation.speedMultiplier,
+      };
+    case "change-arcade-hazard-type-speed":
+      return {
+        hazard_type_id: operation.hazardTypeId,
+        direction: operation.direction,
+      };
     case "set-arcade-spawn-rate":
       return {
         spawn_rate_multiplier: operation.spawnRateMultiplier,

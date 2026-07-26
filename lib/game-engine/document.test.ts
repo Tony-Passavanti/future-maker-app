@@ -1241,7 +1241,13 @@ describe("V1 game document normalization", () => {
 
   it("normalizes bounded hazard concurrency tuning", () => {
     const fixture = createBoundedHazardPoolDocument();
-    fixture.hazards.tuning = { maxConcurrent: 4, frequencyMultiplier: 1.4 };
+    const hazardTypeId = fixture.hazards.types[0].id;
+    fixture.hazards.tuning = {
+      maxConcurrent: 4,
+      frequencyMultiplier: 1.4,
+      globalSpeedMultiplier: 1.2,
+      types: { [hazardTypeId]: { speedMultiplier: 0.8 } },
+    };
 
     const result = normalizeGameDocument(fixture.document);
 
@@ -1254,8 +1260,43 @@ describe("V1 game document normalization", () => {
     ).toEqual(
       expect.objectContaining({
         hazards: expect.objectContaining({
-          tuning: { maxConcurrent: 4, frequencyMultiplier: 1.4 },
+          tuning: {
+            maxConcurrent: 4,
+            frequencyMultiplier: 1.4,
+            globalSpeedMultiplier: 1.2,
+            types: { [hazardTypeId]: { speedMultiplier: 0.8 } },
+          },
         }),
+      }),
+    );
+
+    fixture.hazards.tuning = { globalSpeedMultiplier: 1.95 };
+    const invalidGlobalSpeed = normalizeGameDocument(fixture.document);
+    expect(invalidGlobalSpeed).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: "systems[2].hazards.tuning.globalSpeedMultiplier",
+            code: "invalid_precision",
+          }),
+        ]),
+      }),
+    );
+
+    fixture.hazards.tuning = {
+      types: { missing: { speedMultiplier: 1.2 } },
+    };
+    const invalidTypeSpeed = normalizeGameDocument(fixture.document);
+    expect(invalidTypeSpeed).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: "systems[2].hazards.tuning.types.missing",
+            code: "invalid_value",
+          }),
+        ]),
       }),
     );
 

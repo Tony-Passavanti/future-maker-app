@@ -7,6 +7,7 @@ import {
   applyGameDocumentOperation,
   applyGameDocumentOperations,
 } from "./operations";
+import type { GameDocumentOperation } from "./types";
 
 describe("V1 game document operations", () => {
   it("updates player move speed without mutating the original document", () => {
@@ -1521,6 +1522,456 @@ describe("V1 game document operations", () => {
           }),
         ]),
       }),
+    );
+  });
+
+  it("changes one named hazard speed without changing other types or axes", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const configured = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        { type: "set-arcade-hazard-concurrency", maxConcurrent: 3 },
+        { type: "set-arcade-hazard-frequency", frequencyMultiplier: 1.4 },
+      ],
+    });
+    expect(configured.ok).toBe(true);
+    if (!configured.ok) {
+      throw new Error(
+        configured.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const arcadeSystem = configured.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const targetTypeId = arcadeSystem.hazards.types[0].id;
+    const originalTypes = structuredClone(arcadeSystem.hazards.types);
+
+    const result = applyGameDocumentOperation(configured.document, {
+      type: "set-arcade-hazard-type-speed",
+      hazardTypeId: targetTypeId,
+      speedMultiplier: 0.8,
+    } as never);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    const changedArcade = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(changedArcade).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          types: originalTypes,
+          tuning: {
+            maxConcurrent: 3,
+            frequencyMultiplier: 1.4,
+            types: {
+              [targetTypeId]: { speedMultiplier: 0.8 },
+            },
+          },
+        }),
+      }),
+    );
+
+    const withGlobal = applyGameDocumentOperation(configured.document, {
+      type: "set-arcade-hazard-global-speed",
+      speedMultiplier: 1.2,
+    });
+    expect(withGlobal.ok).toBe(true);
+    if (!withGlobal.ok) {
+      throw new Error(
+        withGlobal.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const namedFromGlobal = applyGameDocumentOperation(withGlobal.document, {
+      type: "change-arcade-hazard-type-speed",
+      hazardTypeId: targetTypeId,
+      direction: "decrease",
+    });
+    expect(namedFromGlobal.ok).toBe(true);
+    if (!namedFromGlobal.ok) {
+      throw new Error(
+        namedFromGlobal.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(
+      namedFromGlobal.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: {
+            maxConcurrent: 3,
+            frequencyMultiplier: 1.4,
+            globalSpeedMultiplier: 1.2,
+            types: { [targetTypeId]: { speedMultiplier: 1.1 } },
+          },
+        }),
+      }),
+    );
+    const namedInverse = applyGameDocumentOperation(namedFromGlobal.document, {
+      type: "change-arcade-hazard-type-speed",
+      hazardTypeId: targetTypeId,
+      direction: "increase",
+    });
+    expect(namedInverse.ok).toBe(true);
+    if (!namedInverse.ok) {
+      throw new Error(
+        namedInverse.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(
+      namedInverse.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: expect.objectContaining({
+            globalSpeedMultiplier: 1.2,
+            types: { [targetTypeId]: { speedMultiplier: 1.2 } },
+          }),
+        }),
+      }),
+    );
+
+    const globalRelative = applyGameDocumentOperation(configured.document, {
+      type: "change-arcade-hazard-global-speed",
+      direction: "increase",
+    });
+    expect(globalRelative.ok).toBe(true);
+    if (!globalRelative.ok) {
+      throw new Error(
+        globalRelative.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(
+      globalRelative.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: expect.objectContaining({ globalSpeedMultiplier: 1.1 }),
+        }),
+      }),
+    );
+
+    const exactNamed = applyGameDocumentOperation(withGlobal.document, {
+      type: "set-arcade-hazard-type-speed",
+      hazardTypeId: targetTypeId,
+      speedMultiplier: 0.8,
+    });
+    expect(exactNamed.ok).toBe(true);
+    if (!exactNamed.ok) {
+      throw new Error(
+        exactNamed.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const changedGlobal = applyGameDocumentOperation(exactNamed.document, {
+      type: "set-arcade-hazard-global-speed",
+      speedMultiplier: 1.5,
+    });
+    expect(changedGlobal.ok).toBe(true);
+    if (!changedGlobal.ok) {
+      throw new Error(
+        changedGlobal.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const changedDifficulty = applyGameDocumentOperation(
+      changedGlobal.document,
+      {
+        type: "set-arcade-difficulty",
+        preset: "very-hard",
+      },
+    );
+    expect(changedDifficulty.ok).toBe(true);
+    if (!changedDifficulty.ok) {
+      throw new Error(
+        changedDifficulty.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(
+      changedDifficulty.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        difficulty: expect.objectContaining({ preset: "very-hard" }),
+        hazards: expect.objectContaining({
+          tuning: {
+            maxConcurrent: 3,
+            frequencyMultiplier: 1.4,
+            globalSpeedMultiplier: 1.5,
+            types: { [targetTypeId]: { speedMultiplier: 0.8 } },
+          },
+        }),
+      }),
+    );
+
+    const earlierAxisChanges = applyGameDocumentOperations(
+      changedDifficulty.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-hazard-concurrency", maxConcurrent: 4 },
+          { type: "set-arcade-hazard-frequency", frequencyMultiplier: 1.5 },
+        ],
+      },
+    );
+    expect(earlierAxisChanges.ok).toBe(true);
+    if (!earlierAxisChanges.ok) {
+      throw new Error(
+        earlierAxisChanges.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(
+      earlierAxisChanges.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: {
+            maxConcurrent: 4,
+            frequencyMultiplier: 1.5,
+            globalSpeedMultiplier: 1.5,
+            types: { [targetTypeId]: { speedMultiplier: 0.8 } },
+          },
+        }),
+      }),
+    );
+
+    for (const [operationType, target] of [
+      ["change-arcade-hazard-global-speed", {}],
+      ["change-arcade-hazard-type-speed", { hazardTypeId: targetTypeId }],
+    ] as const) {
+      for (const [adjacent, boundary, direction, guidance] of [
+        [0.6, 0.5, "decrease", "minimum"],
+        [1.9, 2, "increase", "maximum"],
+      ] as const) {
+        const exactType = operationType.includes("type")
+          ? "set-arcade-hazard-type-speed"
+          : "set-arcade-hazard-global-speed";
+        const beforeBoundary = applyGameDocumentOperation(configured.document, {
+          type: exactType,
+          ...target,
+          speedMultiplier: adjacent,
+        } as GameDocumentOperation);
+        expect(beforeBoundary.ok).toBe(true);
+        if (!beforeBoundary.ok) {
+          throw new Error(
+            beforeBoundary.issues.map((issue) => issue.message).join("\n"),
+          );
+        }
+        const atBoundary = applyGameDocumentOperation(beforeBoundary.document, {
+          type: operationType,
+          ...target,
+          direction,
+        } as GameDocumentOperation);
+        expect(atBoundary.ok).toBe(true);
+        if (!atBoundary.ok) {
+          throw new Error(
+            atBoundary.issues.map((issue) => issue.message).join("\n"),
+          );
+        }
+        const noOp = applyGameDocumentOperation(atBoundary.document, {
+          type: operationType,
+          ...target,
+          direction,
+        } as GameDocumentOperation);
+        expect(noOp).toEqual(
+          expect.objectContaining({
+            ok: true,
+            changed: false,
+            document: atBoundary.document,
+            summary: [expect.stringContaining(guidance)],
+          }),
+        );
+        const tuning = (
+          noOp.ok
+            ? noOp.document.systems.find(
+                (system) => system.id === "arcade-loop",
+              )
+            : undefined
+        )?.hazards?.tuning;
+        expect(
+          operationType.includes("type")
+            ? tuning?.types?.[targetTypeId]?.speedMultiplier
+            : tuning?.globalSpeedMultiplier,
+        ).toBe(boundary);
+      }
+    }
+
+    for (const speedMultiplier of [0.4, 2.1, 1.95]) {
+      expect(
+        applyGameDocumentOperation(configured.document, {
+          type: "set-arcade-hazard-global-speed",
+          speedMultiplier,
+        }).ok,
+      ).toBe(false);
+    }
+    expect(
+      applyGameDocumentOperation(configured.document, {
+        type: "set-arcade-hazard-type-speed",
+        hazardTypeId: "missing-hazard-type",
+        speedMultiplier: 1.2,
+      }).ok,
+    ).toBe(false);
+
+    const clampSource = structuredClone(configured.document);
+    const clampArcade = clampSource.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (clampArcade?.id !== "arcade-loop" || !clampArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    clampArcade.difficulty = {
+      preset: "very-hard",
+      speedMultiplier: 1.5,
+      spawnRateMultiplier: 1.5,
+    };
+    clampArcade.hazards.types[0].baseSpeed = 500;
+    clampArcade.hazards.types[0].speedVariation = 0.25;
+    const clamped = applyGameDocumentOperation(clampSource, {
+      type: "set-arcade-hazard-global-speed",
+      speedMultiplier: 2,
+    });
+    expect(clamped).toEqual(
+      expect.objectContaining({
+        ok: true,
+        summary: [expect.stringContaining("limited to the safe maximum")],
+      }),
+    );
+
+    const oscillatingClampSource = structuredClone(configured.document);
+    const oscillatingArcade = oscillatingClampSource.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (oscillatingArcade?.id !== "arcade-loop" || !oscillatingArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    oscillatingArcade.difficulty = {
+      preset: "very-hard",
+      speedMultiplier: 1.5,
+      spawnRateMultiplier: 1.5,
+    };
+    oscillatingArcade.hazards.types[0].baseSpeed = 330;
+    oscillatingArcade.hazards.types[0].speedVariation = 0;
+    const oscillatingTypeId = oscillatingArcade.hazards.types[0].id;
+    const oscillatingMemberIds = new Set(
+      oscillatingArcade.hazards.pool
+        .filter((member) => member.hazardTypeId === oscillatingTypeId)
+        .map((member) => member.entityId),
+    );
+    for (const scene of oscillatingClampSource.scenes) {
+      for (const entity of scene.entities) {
+        if (oscillatingMemberIds.has(entity.id) && entity.components.spawner) {
+          entity.components.spawner.motionProfiles = ["weave"];
+          entity.components.spawner.weaveAmplitude = 32;
+          entity.components.spawner.weaveFrequency = 0.5;
+        }
+      }
+    }
+    const oscillatingClamped = applyGameDocumentOperation(
+      oscillatingClampSource,
+      {
+        type: "set-arcade-hazard-global-speed",
+        speedMultiplier: 1,
+      },
+    );
+    expect(oscillatingClamped).toEqual(
+      expect.objectContaining({
+        ok: true,
+        summary: [expect.stringContaining("limited to the safe maximum")],
+      }),
+    );
+  });
+
+  it("reports speed clamp guidance from the final composed envelope state", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const source = structuredClone(outcome.document);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    arcadeSystem.hazards.types[0].baseSpeed = 200;
+    arcadeSystem.hazards.types[0].speedVariation = 0.25;
+
+    const introduced = applyGameDocumentOperations(source, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "set-arcade-hazard-global-speed",
+          speedMultiplier: 2,
+        },
+        { type: "set-arcade-difficulty", preset: "very-hard" },
+      ],
+    });
+    expect(introduced).toEqual(
+      expect.objectContaining({
+        ok: true,
+        authoritativeSummary: true,
+        summary: expect.arrayContaining([
+          expect.stringContaining("limited to the safe maximum"),
+        ]),
+      }),
+    );
+
+    const initiallyHard = structuredClone(source);
+    const initiallyHardArcade = initiallyHard.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (initiallyHardArcade?.id !== "arcade-loop") {
+      throw new Error("Expected configured arcade system.");
+    }
+    initiallyHardArcade.difficulty = {
+      preset: "very-hard",
+      speedMultiplier: 1.5,
+      spawnRateMultiplier: 1.5,
+    };
+    const removed = applyGameDocumentOperations(initiallyHard, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "set-arcade-hazard-global-speed",
+          speedMultiplier: 2,
+        },
+        { type: "set-arcade-difficulty", preset: "very-easy" },
+      ],
+    });
+    expect(removed).toEqual(
+      expect.objectContaining({ ok: true }),
+    );
+    if (!removed.ok) {
+      throw new Error(removed.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(removed.authoritativeSummary).toBeUndefined();
+    expect(removed.summary?.join(" ")).not.toContain(
+      "limited to the safe maximum",
     );
   });
 

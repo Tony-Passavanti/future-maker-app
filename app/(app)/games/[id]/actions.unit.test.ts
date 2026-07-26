@@ -111,6 +111,15 @@ describe("sendPixiChattyMessage no-op guidance", () => {
       document: () => starterDocumentWithFrequency(2),
       guidance: "Arcade hazard frequency is already at maximum.",
     },
+    {
+      name: "global hazard speed request at the maximum",
+      operation: {
+        type: "change-arcade-hazard-global-speed",
+        direction: "increase",
+      } satisfies DomainOperation,
+      document: () => starterDocumentWithGlobalSpeed(2),
+      guidance: "Global arcade hazard speed is already at maximum.",
+    },
   ])(
     "returns authoritative guidance without saving: $name",
     async (example) => {
@@ -197,6 +206,60 @@ describe("sendPixiChattyMessage no-op guidance", () => {
       }),
     );
   });
+
+  it("returns authoritative safe-speed guidance for an accepted clamped edit", async () => {
+    const document = starterDocument(5, "very-hard");
+    const arcadeSystem = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    arcadeSystem.hazards.types[0].baseSpeed = 500;
+    arcadeSystem.hazards.types[0].speedVariation = 0.25;
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: "I changed the hazard speed.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-hazard-global-speed",
+            speedMultiplier: 2,
+          },
+        ],
+      },
+    });
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "make every hazard much faster",
+      "session-1",
+    );
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        ok: true,
+        reply: expect.stringContaining("limited to the safe maximum"),
+        responseDisposition: "accepted",
+      }),
+    );
+    expect(mocks.saveGameDocumentForUser).toHaveBeenCalledTimes(1);
+    expect(mocks.logV1ChattyOperations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        responseText: expect.stringContaining("limited to the safe maximum"),
+        appliedOperations: [
+          {
+            type: "set-arcade-hazard-global-speed",
+            speedMultiplier: 2,
+          },
+        ],
+        responseDisposition: "accepted",
+      }),
+    );
+  });
 });
 
 function starterDocument(
@@ -256,6 +319,21 @@ function starterDocumentWithFrequency(frequencyMultiplier: number) {
   arcadeSystem.hazards.tuning = {
     ...arcadeSystem.hazards.tuning,
     frequencyMultiplier,
+  };
+  return document;
+}
+
+function starterDocumentWithGlobalSpeed(globalSpeedMultiplier: number) {
+  const document = starterDocument();
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    throw new Error("Expected configured arcade hazards.");
+  }
+  arcadeSystem.hazards.tuning = {
+    ...arcadeSystem.hazards.tuning,
+    globalSpeedMultiplier,
   };
   return document;
 }

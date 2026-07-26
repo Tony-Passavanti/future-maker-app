@@ -10,6 +10,7 @@ import {
   collectReferencedGameAssetIds,
   normalizeGameDocument,
 } from "./document";
+import { calculateArcadeHazardSpeedBounds } from "./runtime";
 import { parseSupportTextLines } from "./supportText";
 import type {
   AssetVisualComponent,
@@ -72,6 +73,9 @@ const ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY = {
 const ARCADE_HAZARD_FREQUENCY_MIN = 0.5;
 const ARCADE_HAZARD_FREQUENCY_MAX = 2;
 const ARCADE_HAZARD_FREQUENCY_STEP = 0.1;
+const ARCADE_HAZARD_SPEED_MIN = 0.5;
+const ARCADE_HAZARD_SPEED_MAX = 2;
+const ARCADE_HAZARD_SPEED_STEP = 0.1;
 
 export const applyGameDocumentOperation = (
   source: GameDocument,
@@ -106,6 +110,9 @@ export const applyGameDocumentOperation = (
     ok: true,
     document: normalized.document,
     summary: [summarizeOperation(operation, sourceDocument)],
+    ...(operationHasAuthoritativeSummary(operation, sourceDocument)
+      ? { authoritativeSummary: true as const }
+      : {}),
     ...(changesDocument ? {} : { changed: false as const }),
   };
 };
@@ -170,12 +177,32 @@ export const applyGameDocumentOperations = (
     document = normalized.document;
   }
 
+  const finalClampGuidance = arcadeHazardFinalSpeedClampGuidance(
+    document,
+    envelope.operations,
+  );
+  const finalSummary = summary.map((item) =>
+    item.replace(
+      / Final hazard speed is limited to the safe (?:maximum|minimum)\./g,
+      "",
+    ),
+  );
+  if (finalClampGuidance) {
+    for (let index = envelope.operations.length - 1; index >= 0; index -= 1) {
+      if (isArcadeHazardSpeedOperation(envelope.operations[index])) {
+        finalSummary[index] += finalClampGuidance;
+        break;
+      }
+    }
+  }
+
   return {
     ok: true,
     document,
-    summary,
+    summary: finalSummary,
     ...(changed ? {} : { changed: false as const }),
     ...(operationChanges.every(Boolean) ? {} : { operationChanges }),
+    ...(finalClampGuidance ? { authoritativeSummary: true as const } : {}),
   };
 };
 
@@ -211,6 +238,23 @@ const operationChangesDocument = (
     return operation.direction === "increase"
       ? current < ARCADE_HAZARD_FREQUENCY_MAX
       : current > ARCADE_HAZARD_FREQUENCY_MIN;
+  }
+  if (operation.type === "change-arcade-hazard-global-speed") {
+    const current = effectiveArcadeHazardGlobalSpeed(
+      findArcadeLoopSystem(document),
+    );
+    return operation.direction === "increase"
+      ? current < ARCADE_HAZARD_SPEED_MAX
+      : current > ARCADE_HAZARD_SPEED_MIN;
+  }
+  if (operation.type === "change-arcade-hazard-type-speed") {
+    const current = effectiveArcadeHazardTypeSpeed(
+      findArcadeLoopSystem(document),
+      operation.hazardTypeId,
+    );
+    return operation.direction === "increase"
+      ? current < ARCADE_HAZARD_SPEED_MAX
+      : current > ARCADE_HAZARD_SPEED_MIN;
   }
   return true;
 };
@@ -340,6 +384,60 @@ const applyValidatedOperation = (
       );
       if (next !== current) {
         hazards.tuning = { ...hazards.tuning, frequencyMultiplier: next };
+      }
+      return;
+    }
+    case "set-arcade-hazard-global-speed": {
+      const hazards = findArcadeLoopSystem(document).hazards!;
+      hazards.tuning = {
+        ...hazards.tuning,
+        globalSpeedMultiplier: operation.speedMultiplier,
+      };
+      return;
+    }
+    case "change-arcade-hazard-global-speed": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      const hazards = arcadeSystem.hazards!;
+      const current = effectiveArcadeHazardGlobalSpeed(arcadeSystem);
+      const next = steppedArcadeHazardSpeed(current, operation.direction);
+      if (next !== current) {
+        hazards.tuning = { ...hazards.tuning, globalSpeedMultiplier: next };
+      }
+      return;
+    }
+    case "set-arcade-hazard-type-speed": {
+      const hazards = findArcadeLoopSystem(document).hazards!;
+      hazards.tuning = {
+        ...hazards.tuning,
+        types: {
+          ...hazards.tuning?.types,
+          [operation.hazardTypeId]: {
+            ...hazards.tuning?.types?.[operation.hazardTypeId],
+            speedMultiplier: operation.speedMultiplier,
+          },
+        },
+      };
+      return;
+    }
+    case "change-arcade-hazard-type-speed": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      const hazards = arcadeSystem.hazards!;
+      const current = effectiveArcadeHazardTypeSpeed(
+        arcadeSystem,
+        operation.hazardTypeId,
+      );
+      const next = steppedArcadeHazardSpeed(current, operation.direction);
+      if (next !== current) {
+        hazards.tuning = {
+          ...hazards.tuning,
+          types: {
+            ...hazards.tuning?.types,
+            [operation.hazardTypeId]: {
+              ...hazards.tuning?.types?.[operation.hazardTypeId],
+              speedMultiplier: next,
+            },
+          },
+        };
       }
       return;
     }
@@ -795,6 +893,34 @@ const validateOperation = (
           operation.direction,
           "direction",
         ),
+      ];
+    case "set-arcade-hazard-global-speed":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateArcadeHazardSpeedMultiplier(
+          operation.speedMultiplier,
+          "speedMultiplier",
+        ),
+      ];
+    case "change-arcade-hazard-global-speed":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateArcadeHazardSpeedDirection(operation.direction, "direction"),
+      ];
+    case "set-arcade-hazard-type-speed":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateArcadeHazardTypeId(document, operation.hazardTypeId),
+        ...validateArcadeHazardSpeedMultiplier(
+          operation.speedMultiplier,
+          "speedMultiplier",
+        ),
+      ];
+    case "change-arcade-hazard-type-speed":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateArcadeHazardTypeId(document, operation.hazardTypeId),
+        ...validateArcadeHazardSpeedDirection(operation.direction, "direction"),
       ];
     case "set-arcade-spawn-rate":
       return [
@@ -1597,6 +1723,50 @@ const validateArcadeHazardFrequencyDirection = (
         },
       ];
 
+const validateArcadeHazardSpeedDirection = (
+  value: string,
+  path: string,
+): GameDocumentIssue[] =>
+  value === "increase" || value === "decrease"
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_value",
+          message:
+            "Operation hazard speed direction must be increase or decrease.",
+        },
+      ];
+
+const validateArcadeHazardSpeedMultiplier = (
+  value: number,
+  path: string,
+): GameDocumentIssue[] => [
+  ...validateNumberInRange(
+    value,
+    path,
+    ARCADE_HAZARD_SPEED_MIN,
+    ARCADE_HAZARD_SPEED_MAX,
+  ),
+  ...validateOneDecimalGrid(value, path),
+];
+
+const validateArcadeHazardTypeId = (
+  document: GameDocument,
+  hazardTypeId: string,
+): GameDocumentIssue[] =>
+  findArcadeLoopSystem(document).hazards?.types.some(
+    (type) => type.id === hazardTypeId,
+  )
+    ? []
+    : [
+        {
+          path: "hazardTypeId",
+          code: "invalid_value",
+          message: "Operation must reference an existing hazard type.",
+        },
+      ];
+
 const validateArcadeTimerEndBehavior = (
   value: string,
   path: string,
@@ -2357,6 +2527,30 @@ const summarizeOperation = (
         ? "Increased arcade hazard frequency."
         : "Decreased arcade hazard frequency.";
     }
+    case "set-arcade-hazard-global-speed":
+      return `Set global arcade hazard speed to ${operation.speedMultiplier}.${arcadeHazardSpeedClampGuidance(
+        source,
+        undefined,
+        operation.speedMultiplier,
+      )}`;
+    case "change-arcade-hazard-global-speed":
+      return summarizeArcadeHazardSpeedChange(
+        source,
+        operation.direction,
+        undefined,
+      );
+    case "set-arcade-hazard-type-speed":
+      return `Set ${operation.hazardTypeId} hazard speed to ${operation.speedMultiplier}.${arcadeHazardSpeedClampGuidance(
+        source,
+        operation.hazardTypeId,
+        operation.speedMultiplier,
+      )}`;
+    case "change-arcade-hazard-type-speed":
+      return summarizeArcadeHazardSpeedChange(
+        source,
+        operation.direction,
+        operation.hazardTypeId,
+      );
     case "set-arcade-spawn-rate":
       return `Set arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":
@@ -2557,7 +2751,20 @@ const cloneGameSystem = (system: GameSystem): GameSystem => {
             })),
             pool: system.hazards.pool.map((member) => ({ ...member })),
             ...(system.hazards.tuning
-              ? { tuning: { ...system.hazards.tuning } }
+              ? {
+                  tuning: {
+                    ...system.hazards.tuning,
+                    ...(system.hazards.tuning.types
+                      ? {
+                          types: Object.fromEntries(
+                            Object.entries(system.hazards.tuning.types).map(
+                              ([id, tuning]) => [id, { ...tuning }],
+                            ),
+                          ),
+                        }
+                      : {}),
+                  },
+                }
               : {}),
           },
         }
@@ -2585,6 +2792,240 @@ const effectiveArcadeHazardConcurrency = (
 const effectiveArcadeHazardFrequency = (
   arcadeSystem: Extract<GameSystem, { id: "arcade-loop" }>,
 ): number => arcadeSystem.hazards?.tuning?.frequencyMultiplier ?? 1;
+
+const effectiveArcadeHazardGlobalSpeed = (
+  arcadeSystem: Extract<GameSystem, { id: "arcade-loop" }>,
+): number => arcadeSystem.hazards?.tuning?.globalSpeedMultiplier ?? 1;
+
+const effectiveArcadeHazardTypeSpeed = (
+  arcadeSystem: Extract<GameSystem, { id: "arcade-loop" }>,
+  hazardTypeId: string,
+): number =>
+  arcadeSystem.hazards?.tuning?.types?.[hazardTypeId]?.speedMultiplier ??
+  effectiveArcadeHazardGlobalSpeed(arcadeSystem);
+
+const summarizeArcadeHazardSpeedChange = (
+  source: GameDocument | undefined,
+  direction: "increase" | "decrease",
+  hazardTypeId: string | undefined,
+): string => {
+  const arcadeSystem = source ? findArcadeLoopSystem(source) : undefined;
+  const current = arcadeSystem
+    ? hazardTypeId
+      ? effectiveArcadeHazardTypeSpeed(arcadeSystem, hazardTypeId)
+      : effectiveArcadeHazardGlobalSpeed(arcadeSystem)
+    : 1;
+  if (direction === "decrease" && current === ARCADE_HAZARD_SPEED_MIN) {
+    return hazardTypeId
+      ? `${hazardTypeId} hazard speed is already at minimum.`
+      : "Global arcade hazard speed is already at minimum.";
+  }
+  if (direction === "increase" && current === ARCADE_HAZARD_SPEED_MAX) {
+    return hazardTypeId
+      ? `${hazardTypeId} hazard speed is already at maximum.`
+      : "Global arcade hazard speed is already at maximum.";
+  }
+  const next = steppedArcadeHazardSpeed(current, direction);
+  const guidance = arcadeHazardSpeedClampGuidance(source, hazardTypeId, next);
+  return hazardTypeId
+    ? `${direction === "increase" ? "Increased" : "Decreased"} ${hazardTypeId} hazard speed.${guidance}`
+    : `${direction === "increase" ? "Increased" : "Decreased"} global arcade hazard speed.${guidance}`;
+};
+
+const arcadeHazardSpeedClampGuidance = (
+  source: GameDocument | undefined,
+  hazardTypeId: string | undefined,
+  explicitMultiplier: number,
+): string => {
+  if (!source) {
+    return "";
+  }
+  const arcadeSystem = findArcadeLoopSystem(source);
+  const hazards = arcadeSystem.hazards;
+  if (!hazards) {
+    return "";
+  }
+  const affectedTypes = hazards.types.filter((type) =>
+    hazardTypeId
+      ? type.id === hazardTypeId
+      : hazards.tuning?.types?.[type.id]?.speedMultiplier === undefined,
+  );
+  const difficultyMultiplier = arcadeSystem.difficulty?.speedMultiplier ?? 1;
+  const hazardTypeIdByEntityId = new Map(
+    hazards.pool.map((member) => [member.entityId, member.hazardTypeId]),
+  );
+  const maximumLinearSpeedByTypeId = new Map<string, number>();
+  for (const scene of source.scenes) {
+    for (const entity of scene.entities) {
+      const typeId = hazardTypeIdByEntityId.get(entity.id);
+      const spawner = entity.components.spawner;
+      if (!typeId || !spawner) {
+        continue;
+      }
+      const maximumLinearSpeed = Math.min(
+        ...(spawner.motionProfiles ?? ["straight"]).map(
+          (profile) =>
+            calculateArcadeHazardSpeedBounds(
+              profile,
+              spawner.weaveAmplitude,
+              spawner.weaveFrequency,
+            ).maximumLinearSpeed,
+        ),
+      );
+      maximumLinearSpeedByTypeId.set(
+        typeId,
+        Math.min(
+          maximumLinearSpeedByTypeId.get(typeId) ?? Number.POSITIVE_INFINITY,
+          maximumLinearSpeed,
+        ),
+      );
+    }
+  }
+  if (
+    affectedTypes.some(
+      (type) =>
+        type.baseSpeed *
+          explicitMultiplier *
+          (1 + type.speedVariation) *
+          difficultyMultiplier >
+        (maximumLinearSpeedByTypeId.get(type.id) ?? 500),
+    )
+  ) {
+    return " Final hazard speed is limited to the safe maximum.";
+  }
+  if (
+    affectedTypes.some(
+      (type) =>
+        type.baseSpeed *
+          explicitMultiplier *
+          (1 - type.speedVariation) *
+          difficultyMultiplier <
+        30,
+    )
+  ) {
+    return " Final hazard speed is limited to the safe minimum.";
+  }
+  return "";
+};
+
+const operationHasAuthoritativeSummary = (
+  operation: GameDocumentOperation,
+  source: GameDocument,
+): boolean => {
+  switch (operation.type) {
+    case "set-arcade-hazard-global-speed":
+      return Boolean(
+        arcadeHazardSpeedClampGuidance(
+          source,
+          undefined,
+          operation.speedMultiplier,
+        ),
+      );
+    case "change-arcade-hazard-global-speed":
+      return Boolean(
+        arcadeHazardSpeedClampGuidance(
+          source,
+          undefined,
+          steppedArcadeHazardSpeed(
+            effectiveArcadeHazardGlobalSpeed(findArcadeLoopSystem(source)),
+            operation.direction,
+          ),
+        ),
+      );
+    case "set-arcade-hazard-type-speed":
+      return Boolean(
+        arcadeHazardSpeedClampGuidance(
+          source,
+          operation.hazardTypeId,
+          operation.speedMultiplier,
+        ),
+      );
+    case "change-arcade-hazard-type-speed":
+      return Boolean(
+        arcadeHazardSpeedClampGuidance(
+          source,
+          operation.hazardTypeId,
+          steppedArcadeHazardSpeed(
+            effectiveArcadeHazardTypeSpeed(
+              findArcadeLoopSystem(source),
+              operation.hazardTypeId,
+            ),
+            operation.direction,
+          ),
+        ),
+      );
+    default:
+      return false;
+  }
+};
+
+const isArcadeHazardSpeedOperation = (
+  operation: GameDocumentOperation | undefined,
+): operation is Extract<
+  GameDocumentOperation,
+  {
+    type:
+      | "set-arcade-hazard-global-speed"
+      | "change-arcade-hazard-global-speed"
+      | "set-arcade-hazard-type-speed"
+      | "change-arcade-hazard-type-speed";
+  }
+> => operation?.type.includes("arcade-hazard") === true && operation.type.includes("speed");
+
+const arcadeHazardFinalSpeedClampGuidance = (
+  document: GameDocument,
+  operations: GameDocumentOperation[],
+): string => {
+  const targets = new Map<string, string | undefined>();
+  for (const operation of operations) {
+    if (!isArcadeHazardSpeedOperation(operation)) {
+      continue;
+    }
+    const hazardTypeId =
+      operation.type === "set-arcade-hazard-type-speed" ||
+      operation.type === "change-arcade-hazard-type-speed"
+        ? operation.hazardTypeId
+        : undefined;
+    targets.set(hazardTypeId ?? "global", hazardTypeId);
+  }
+  if (targets.size === 0) {
+    return "";
+  }
+
+  const arcadeSystem = findArcadeLoopSystem(document);
+  const guidance = new Set<string>();
+  for (const hazardTypeId of targets.values()) {
+    const multiplier = hazardTypeId
+      ? effectiveArcadeHazardTypeSpeed(arcadeSystem, hazardTypeId)
+      : effectiveArcadeHazardGlobalSpeed(arcadeSystem);
+    const item = arcadeHazardSpeedClampGuidance(
+      document,
+      hazardTypeId,
+      multiplier,
+    );
+    if (item) {
+      guidance.add(item);
+    }
+  }
+  return [...guidance].join("");
+};
+
+const steppedArcadeHazardSpeed = (
+  current: number,
+  direction: "increase" | "decrease",
+): number =>
+  roundToOneDecimal(
+    Math.max(
+      ARCADE_HAZARD_SPEED_MIN,
+      Math.min(
+        ARCADE_HAZARD_SPEED_MAX,
+        current +
+          (direction === "increase"
+            ? ARCADE_HAZARD_SPEED_STEP
+            : -ARCADE_HAZARD_SPEED_STEP),
+      ),
+    ),
+  );
 
 const roundToOneDecimal = (value: number): number =>
   Math.round(value * 10) / 10;

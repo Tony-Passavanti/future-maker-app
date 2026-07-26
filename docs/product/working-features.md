@@ -382,6 +382,11 @@ The current Pixi JSON editor surface shows:
   difficulty and concurrency, boundary requests return server-owned no-op
   guidance, and the runtime composes the explicit multiplier with difficulty
   only for subsequent hazard schedules while preserving deterministic retry
+- pooled hazard speed is independently tunable globally or for an existing
+  named type from 0.5 through 2.0 in one-decimal steps; named speed overrides
+  replace rather than multiply the global value, preserve all earlier tuning
+  axes, compose with difficulty and seeded variation for future activations,
+  and reuse the final 30-500 px/s safety clamp with child-facing limit guidance
 - closed document and domain operations can set any valid difficulty exactly or
   move one level harder/easier; boundary moves preserve the document and return
   server-owned minimum/maximum guidance, while invalid exact values fail

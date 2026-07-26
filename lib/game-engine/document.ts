@@ -2232,6 +2232,7 @@ const normalizeArcadeHazardConfiguration = (
           tuning: normalizeArcadeHazardTuning(
             input.tuning,
             `${path}.tuning`,
+            new Set(types.map((type) => type.id)),
             issues,
           ),
         }),
@@ -2241,6 +2242,7 @@ const normalizeArcadeHazardConfiguration = (
 const normalizeArcadeHazardTuning = (
   input: unknown,
   path: string,
+  hazardTypeIds: Set<string>,
   issues: GameDocumentIssue[],
 ): NonNullable<ArcadeHazardConfiguration["tuning"]> => {
   if (!isRecord(input)) {
@@ -2276,6 +2278,25 @@ const normalizeArcadeHazardTuning = (
     );
   }
 
+  const globalSpeedMultiplier =
+    input.globalSpeedMultiplier === undefined
+      ? undefined
+      : readOneDecimalHazardMultiplier(
+          input.globalSpeedMultiplier,
+          `${path}.globalSpeedMultiplier`,
+          "Arcade hazard global speed multiplier",
+          issues,
+        );
+  const typeTuning =
+    input.types === undefined
+      ? undefined
+      : normalizeArcadeHazardTypeTuning(
+          input.types,
+          `${path}.types`,
+          hazardTypeIds,
+          issues,
+        );
+
   return {
     ...(input.maxConcurrent === undefined
       ? {}
@@ -2289,7 +2310,80 @@ const normalizeArcadeHazardTuning = (
           ),
         }),
     ...(frequencyMultiplier === undefined ? {} : { frequencyMultiplier }),
+    ...(globalSpeedMultiplier === undefined ? {} : { globalSpeedMultiplier }),
+    ...(typeTuning === undefined ? {} : { types: typeTuning }),
   };
+};
+
+const normalizeArcadeHazardTypeTuning = (
+  input: unknown,
+  path: string,
+  hazardTypeIds: Set<string>,
+  issues: GameDocumentIssue[],
+): NonNullable<NonNullable<ArcadeHazardConfiguration["tuning"]>["types"]> => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade hazard type tuning must be an object.",
+    );
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(input).map(([hazardTypeId, value]) => {
+      const entryPath = `${path}.${hazardTypeId}`;
+      if (!hazardTypeIds.has(hazardTypeId)) {
+        addIssue(
+          issues,
+          entryPath,
+          "invalid_value",
+          "Arcade hazard tuning must reference an existing hazard type.",
+        );
+      }
+      if (!isRecord(value)) {
+        addIssue(
+          issues,
+          entryPath,
+          "invalid_type",
+          "Arcade hazard type tuning entry must be an object.",
+        );
+        return [hazardTypeId, {}];
+      }
+      return [
+        hazardTypeId,
+        value.speedMultiplier === undefined
+          ? {}
+          : {
+              speedMultiplier: readOneDecimalHazardMultiplier(
+                value.speedMultiplier,
+                `${entryPath}.speedMultiplier`,
+                "Arcade hazard type speed multiplier",
+                issues,
+              ),
+            },
+      ];
+    }),
+  );
+};
+
+const readOneDecimalHazardMultiplier = (
+  input: unknown,
+  path: string,
+  label: string,
+  issues: GameDocumentIssue[],
+): number => {
+  const value = readNumberInRange(input, path, 0.5, 2, issues);
+  if (Math.abs(value * 10 - Math.round(value * 10)) >= Number.EPSILON * 16) {
+    addIssue(
+      issues,
+      path,
+      "invalid_precision",
+      `${label} must use one-decimal increments.`,
+    );
+  }
+  return value;
 };
 
 const normalizeArcadeHazardType = (

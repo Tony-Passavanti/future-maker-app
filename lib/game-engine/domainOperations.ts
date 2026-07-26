@@ -132,6 +132,24 @@ export type DomainOperation =
       direction: "increase" | "decrease";
     }
   | {
+      type: "set-arcade-hazard-global-speed";
+      speedMultiplier: number;
+    }
+  | {
+      type: "change-arcade-hazard-global-speed";
+      direction: "increase" | "decrease";
+    }
+  | {
+      type: "set-arcade-hazard-type-speed";
+      hazardTypeId: string;
+      speedMultiplier: number;
+    }
+  | {
+      type: "change-arcade-hazard-type-speed";
+      hazardTypeId: string;
+      direction: "increase" | "decrease";
+    }
+  | {
       type: "set-arcade-spawn-rate";
       spawnRateMultiplier: number;
     }
@@ -479,6 +497,77 @@ const parseDomainOperation = (
       return {
         ok: true,
         operation: { type: operation.type, direction: operation.direction },
+      };
+    }
+    case "set-arcade-hazard-global-speed":
+    case "set-arcade-hazard-type-speed": {
+      const validation = validateNumberInRange(
+        operation.speedMultiplier,
+        `${path}.speedMultiplier`,
+        "speedMultiplier",
+        0.5,
+        2,
+      );
+      if (!validation.ok) {
+        return validation;
+      }
+      if (!isOneDecimalGrid(operation.speedMultiplier as number)) {
+        return invalidOperation(
+          `${path}.speedMultiplier`,
+          "Domain operation speedMultiplier must use one-decimal increments.",
+        );
+      }
+      if (
+        operation.type === "set-arcade-hazard-type-speed" &&
+        (typeof operation.hazardTypeId !== "string" ||
+          operation.hazardTypeId.length === 0)
+      ) {
+        return invalidOperation(
+          `${path}.hazardTypeId`,
+          "Domain operation hazardTypeId must be a non-empty string.",
+        );
+      }
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          ...(operation.type === "set-arcade-hazard-type-speed"
+            ? { hazardTypeId: operation.hazardTypeId as string }
+            : {}),
+          speedMultiplier: operation.speedMultiplier as number,
+        } as DomainOperation,
+      };
+    }
+    case "change-arcade-hazard-global-speed":
+    case "change-arcade-hazard-type-speed": {
+      if (
+        operation.direction !== "increase" &&
+        operation.direction !== "decrease"
+      ) {
+        return invalidOperation(
+          `${path}.direction`,
+          "Domain operation hazard speed direction must be increase or decrease.",
+        );
+      }
+      if (
+        operation.type === "change-arcade-hazard-type-speed" &&
+        (typeof operation.hazardTypeId !== "string" ||
+          operation.hazardTypeId.length === 0)
+      ) {
+        return invalidOperation(
+          `${path}.hazardTypeId`,
+          "Domain operation hazardTypeId must be a non-empty string.",
+        );
+      }
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          ...(operation.type === "change-arcade-hazard-type-speed"
+            ? { hazardTypeId: operation.hazardTypeId as string }
+            : {}),
+          direction: operation.direction,
+        } as DomainOperation,
       };
     }
     case "set-arcade-spawn-rate": {
@@ -1191,6 +1280,16 @@ const convertDomainOperation = (
       );
     case "change-arcade-hazard-frequency":
       return convertArcadeHazardFrequencyChange(document, operation.direction);
+    case "set-arcade-hazard-global-speed":
+      return convertArcadeHazardSpeed(document, {
+        type: "set-arcade-hazard-global-speed",
+        speedMultiplier: operation.speedMultiplier,
+      });
+    case "change-arcade-hazard-global-speed":
+      return convertArcadeHazardSpeed(document, operation);
+    case "set-arcade-hazard-type-speed":
+    case "change-arcade-hazard-type-speed":
+      return convertArcadeHazardSpeed(document, operation);
     case "set-arcade-spawn-rate":
       return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
     case "add-arcade-checkpoint":
@@ -2008,6 +2107,43 @@ const convertArcadeHazardFrequencyChange = (
     ok: true,
     operations: [{ type: "change-arcade-hazard-frequency", direction }],
   };
+};
+
+const convertArcadeHazardSpeed = (
+  document: GameDocument,
+  operation: Extract<
+    DomainOperation,
+    {
+      type:
+        | "set-arcade-hazard-global-speed"
+        | "change-arcade-hazard-global-speed"
+        | "set-arcade-hazard-type-speed"
+        | "change-arcade-hazard-type-speed";
+    }
+  >,
+): DomainOperationResult => {
+  if (!hasConfiguredArcadeHazards(document)) {
+    return invalidOperation(
+      "arcade-loop.hazards",
+      "Domain operation requires a configured arcade hazard pool.",
+    );
+  }
+  if (
+    "hazardTypeId" in operation &&
+    !document.systems.some(
+      (system) =>
+        system.id === "arcade-loop" &&
+        system.hazards?.types.some(
+          (type) => type.id === operation.hazardTypeId,
+        ),
+    )
+  ) {
+    return invalidOperation(
+      "hazardTypeId",
+      "Domain operation must reference an existing hazard type.",
+    );
+  }
+  return { ok: true, operations: [operation] };
 };
 
 const isOneDecimalGrid = (value: number): boolean =>

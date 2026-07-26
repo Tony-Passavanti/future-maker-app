@@ -172,6 +172,54 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
+            required: ["type", "speedMultiplier"],
+            properties: {
+              type: { const: "set-arcade-hazard-global-speed" },
+              speedMultiplier: {
+                type: "number",
+                minimum: 0.5,
+                maximum: 2,
+                multipleOf: 0.1,
+              },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "direction"],
+            properties: {
+              type: { const: "change-arcade-hazard-global-speed" },
+              direction: { enum: ["increase", "decrease"] },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "hazardTypeId", "speedMultiplier"],
+            properties: {
+              type: { const: "set-arcade-hazard-type-speed" },
+              hazardTypeId: { type: "string", minLength: 1, maxLength: 80 },
+              speedMultiplier: {
+                type: "number",
+                minimum: 0.5,
+                maximum: 2,
+                multipleOf: 0.1,
+              },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "hazardTypeId", "direction"],
+            properties: {
+              type: { const: "change-arcade-hazard-type-speed" },
+              hazardTypeId: { type: "string", minLength: 1, maxLength: 80 },
+              direction: { enum: ["increase", "decrease"] },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
             required: ["type"],
             properties: {
               type: { const: "add-arcade-checkpoint" },
@@ -900,6 +948,18 @@ const replyForOperation = (operation: DomainOperation): string => {
       return operation.direction === "increase"
         ? "I made hazards spawn more often."
         : "I made hazards spawn less often.";
+    case "set-arcade-hazard-global-speed":
+      return `I set the global hazard speed to ${operation.speedMultiplier}.`;
+    case "change-arcade-hazard-global-speed":
+      return operation.direction === "increase"
+        ? "I made all hazards faster."
+        : "I made all hazards slower.";
+    case "set-arcade-hazard-type-speed":
+      return `I set ${operation.hazardTypeId} hazard speed to ${operation.speedMultiplier}.`;
+    case "change-arcade-hazard-type-speed":
+      return operation.direction === "increase"
+        ? `I made ${operation.hazardTypeId} hazards faster.`
+        : `I made ${operation.hazardTypeId} hazards slower.`;
     case "set-arcade-spawn-rate":
       return `I changed the arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":
