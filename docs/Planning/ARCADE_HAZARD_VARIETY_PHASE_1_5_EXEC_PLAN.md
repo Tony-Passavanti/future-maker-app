@@ -135,6 +135,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review split transactional persistence,
       single-hazard family routing, default multi-hazard creation, and requested
       tuning into H5A-H5D, and explicitly retired the nonexistent H6 gate.
+- [x] (2026-07-25) Latest-head PR #261 review expanded H4F ownership to every
+      production save caller and its original expected-version state, forbidding
+      a legacy non-CAS fallback on the independently merged slice.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -259,12 +262,14 @@ approval.
   Branch: `feat/game-document-expected-version-save`. Owns the narrow
   compare-and-swap migration under `supabase/migrations/**`, the expected-version
   save contract in `lib/game-engine/saveDocument.ts`, focused real-Supabase
-  integration tests, and any database-type regeneration caused only by that
-  migration. Locks migrations, generated database types, and the low-level
-  document save contract while active. It does not change age policy, Chatty,
-  image-preview behavior, or product-visible game behavior. Run focused Zone 2
-  integration tests and full gates. This persistence-only slice does not update
-  working features.
+  integration tests, every production save caller and its expected-version state,
+  and any database-type regeneration caused only by that migration. Callers
+  include direct game saves, Pixi Chatty saves, key-door repair, image-preview
+  acceptance, version restore, and starter creation. Locks migrations, generated
+  database types, the low-level document save contract, and all save-call state
+  while active. It does not change age policy or product-visible game behavior.
+  Run focused Zone 2 integration tests, caller regressions, and full gates. This
+  persistence-only slice does not update working features.
 - H4G, authoritative age-fit document guard. Status: serial. Depends on H4F.
   Branch: `feat/young-document-save-guard`. Owns the authenticated server-side
   age-band lookup, exhaustive operation-policy boundary for existing and future
@@ -1056,6 +1061,20 @@ stale request to make no write and return bounded retry guidance. Do not silentl
 overwrite or automatically replay an edit against changed state. Preserve
 existing ownership/RLS checks and append-only version history.
 
+Migrate every production save caller in H4F; do not leave a legacy no-precondition
+fallback. Direct editor saves and Pixi Chatty requests carry the opaque version
+ID associated with the document state the user edited. Key-door repair carries
+the ID it loaded. Image-preview tokens bind the version ID used to create the
+preview, and acceptance submits that ID. Restore compares against the current
+head being replaced, not the historical target version. Existing-project saves
+must provide an expected ID; only a genuinely absent document root may use the
+explicit initial-save precondition, and the RPC must atomically prove that
+absence. Starter creation uses that initial-save path until H5A replaces the
+whole creation transaction. Any missing, malformed, mismatched, or stale
+precondition makes no write and returns bounded guidance. Update all associated
+action arguments, signed state, client state, fixtures, and tests in this slice
+so the integration branch has no broken or unprotected save path.
+
 Classify this persistence behavior as Zone 2. The first failing test is
 `lib/game-engine/saveDocument.test.ts` named `allows exactly one save from two
 requests with the same expected version`. It fails because
@@ -1065,7 +1084,10 @@ two concurrent saves for one owned project's same loaded version ID. Prove
 exactly one succeeds, the loser gets bounded stale-version guidance, only one
 new history row exists, and current state points to the winner. Add focused
 initial-save, stale-version, ownership, retry-after-reload, and history
-regressions. Do not add age lookup or modify client-document policy in H4F.
+regressions. Add focused direct-save, Pixi Chatty, key-door repair,
+image-acceptance, restore, and starter-creation tests proving each caller passes
+its original expected version and rejects a stale one without a write. Do not
+add age lookup or modify client-document policy in H4F.
 
 ### H4G: Authoritative age-fit document guard
 
@@ -1892,3 +1914,8 @@ bundle into H5A transactional persistence, H5B single-hazard family routing,
 H5C default multi-hazard creation, and H5D requested tuning, each with its own
 zone, red, branch, PR, and review. H6 is explicitly retired; the defined
 customization slices remain H7-H13.
+
+Revision note (2026-07-25): Latest-head PR #261 review requires H4F to migrate
+every save caller and its expected-version state in the same CAS slice. Direct,
+Chatty, repair, image, restore, and starter saves have no unprotected fallback;
+H4G later adds age policy without repairing persistence rollout gaps.
