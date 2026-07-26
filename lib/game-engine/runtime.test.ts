@@ -1853,6 +1853,72 @@ describe("V1 game runtime state", () => {
     expect(runtime.entitiesById["rock-one"].position.x).toBeGreaterThan(0);
   });
 
+  it.each([
+    {
+      edge: "top",
+      profile: "weave",
+      lane: 374,
+      size: { width: 10, height: 100 },
+      crossAxis: "x",
+    },
+    {
+      edge: "left",
+      profile: "horizontal-sweep",
+      lane: 374,
+      size: { width: 100, height: 10 },
+      crossAxis: "y",
+    },
+  ] as const)(
+    "points an edge-adjacent $profile oscillation into the world",
+    ({ edge, profile, lane, size, crossAxis }) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureAvoidSpawner(source, "rock-one", `${edge}-${profile}-edge-seed`);
+      const rock = source.scenes[0].entities.find(
+        (entity) => entity.id === "rock-one",
+      )! as unknown as GameEntity;
+      if (!rock.components.transform) {
+        throw new Error("Expected arcade rock transform.");
+      }
+      rock.components.transform.size = size;
+      Object.assign(rock.components.spawner!, {
+        allowedEntries: [edge],
+        motionProfiles: [profile],
+        lanes: [lane],
+        weaveAmplitude: 96,
+        weaveFrequency: 0.8,
+      });
+
+      const normalized = normalizeGameDocument(source);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+
+      let runtime = createRuntimeState(normalized.document);
+      runtime.entitiesById.player.position = { x: 320, y: 320 };
+      runtime.player.position = { x: 320, y: 320 };
+      runtime = advanceUntilHazardWarning(normalized.document, runtime);
+      const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+      expect(warning!.weavePhase).toBe(Math.PI);
+      runtime = advanceWarningToActivation(
+        normalized.document,
+        runtime,
+        warning!.durationMs,
+      );
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+
+      expect(runtime.entitiesById["rock-one"].active).toBe(true);
+      expect(runtime.entitiesById["rock-one"].position[crossAxis]).toBeLessThan(
+        lane,
+      );
+    },
+  );
+
   it("preserves the warning delay when no warning asset is configured", () => {
     const source = createCatchAvoidArcadeDocument();
     const arcadeSystem = source.systems.find(

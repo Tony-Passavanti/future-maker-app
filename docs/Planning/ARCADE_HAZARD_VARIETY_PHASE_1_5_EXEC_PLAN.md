@@ -58,7 +58,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       into `feat/ai-first-semantic-starters` as `a7e77a4`.
 - [ ] H1: Bounded motion, document validation, fair edge warnings, focused
       unit coverage, and the isolated-port Playwright journey are green on
-      `feat/arcade-hazard-motion`. Full Vitest (972 tests), lint, typecheck, and
+      `feat/arcade-hazard-motion`. Full Vitest (974 tests), lint, typecheck, and
       the final top/left/right Playwright rerun pass. Three local review rounds
       resolved six initial findings; three follow-up local review rounds resolved
       three additional geometry findings and ended with no findings. PR #263's
@@ -72,8 +72,12 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       exclusion from hazard reservations. Their three focused reds now pass;
       the full Vitest rerun (972 tests), lint, typecheck, and port-3013
       Playwright journey pass. The additional local review returned no
-      findings. Another follow-up push, latest-head GitHub review, and
-      squash-merge remain.
+      findings. The next latest-head review found that fixed oscillation phase
+      could point out of the scene at right/bottom lanes; the two focused edge-
+      profile reds now pass with midpoint-aware phase, as do full Vitest (974
+      tests), lint, typecheck, and the port-3013 Playwright journey. Local
+      review returned no findings. Another follow-up push, latest-head GitHub
+      review, and squash-merge remain.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
@@ -531,6 +535,12 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: PR #263 review supplied the edge-adjacent case. H1 now selects the
   diagonal cross-axis sign toward the world midpoint, and a focused regression
   proves a left-edge top entry has positive horizontal progress.
+- Observation: Oscillation phase needs the same lane-aware inward bias as
+  diagonal direction.
+  Evidence: PR #263 review demonstrated that phase zero sends a right-edge
+  weave or bottom-edge horizontal sweep fully outward in its first step. H1 now
+  selects phase zero or pi toward the world midpoint, with focused regressions
+  for both profiles.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy

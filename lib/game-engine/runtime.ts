@@ -1072,7 +1072,8 @@ const createHazardSpawnPlan = (
       : (proposedBounds.top + proposedBounds.bottom) / 2;
   const crossAxisMiddle =
     entryEdge === "top" ? worldSize.width / 2 : worldSize.height / 2;
-  const diagonalCross = crossAxisCenter <= crossAxisMiddle ? 0.35 : -0.35;
+  const pointsTowardPositiveCrossAxis = crossAxisCenter <= crossAxisMiddle;
+  const diagonalCross = pointsTowardPositiveCrossAxis ? 0.35 : -0.35;
   const direction =
     profile === "diagonal"
       ? normalizeMovement(
@@ -1107,7 +1108,7 @@ const createHazardSpawnPlan = (
     velocity,
     exitEdge:
       entryEdge === "top" ? "bottom" : entryEdge === "left" ? "right" : "left",
-    weavePhase: 0,
+    weavePhase: pointsTowardPositiveCrossAxis ? 0 : Math.PI,
     weaveAmplitude: effectiveWeaveAmplitude,
     weaveFrequency,
   };
