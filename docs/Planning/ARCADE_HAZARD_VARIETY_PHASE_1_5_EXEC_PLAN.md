@@ -156,6 +156,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review kept H4G fail-closed for unknown
       protected entity IDs and assigned H13 the only trusted path for admitting
       a server-built, once-scaled new hazard baseline.
+- [x] (2026-07-25) Latest-head PR #261 review required H5C/H5D to extend the
+      existing declined-intent union rather than narrowing away unsupported and
+      safety-blocked results or their encrypted safety-event path.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -1325,6 +1328,15 @@ repair provider call. A fourth hazard returns server-owned guidance that the
 current game supports up to three distinct hazard types, creates no resolved
 plan, and is not silently dropped.
 
+Extend rather than replace the current declined-intent union. Preserve the
+existing `unsupported` results for `ambiguous_request` and
+`unsupported_mechanic` and the existing `blocked_for_safety` result for
+`unsafe_content`, adding only the new discriminated `too_many_hazard_types`
+variant. Safety-blocked output must continue through the existing dedicated
+encrypted safety-event logging path; it must never be flattened into generic
+invalid, unsupported, or repair guidance. H5D inherits this complete declined
+union unchanged.
+
 Do not trust `requestedHazardCount` as independent proof of completeness. After
 a supported result passes schema and output-safety validation, make one bounded
 consent-gated semantic completeness call with only the original prompt and the
@@ -1387,7 +1399,10 @@ confirm Playwright journey plus a dodge/collect routing regression. Add a Zone
 4 consent-loss regression and reuse H5A's Zone 2 transactional tests against
 real local Supabase; mock only external provider/resolver I/O. Query afterward
 to prove no project or version survives a consent or semantic-
-constraint failure. Do not add prompt-requested tuning in H5C.
+constraint failure. Add non-regressions for both existing unsupported reason
+codes and for `blocked_for_safety`, proving the latter still calls
+`logStarterPromptSafetyEvent` and never produces a plan or generic invalid-output
+result. Do not add prompt-requested tuning in H5C.
 
 ### H5D: Requested age-safe multi-hazard starter tuning
 
@@ -1856,18 +1871,26 @@ and trust boundaries must remain equivalent to these shapes:
         hazards: SemanticHazardRequest[];
       };
 
+    type TooManyHazardTypesSemanticIntent = {
+      schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+      supportDisposition: "unsupported";
+      family: null;
+      suggestedGameName: null;
+      childFacingSummary: string;
+      reasonCode: "too_many_hazard_types";
+      requestedHazardCount: number; // bounded integer 4 through 12
+    };
+
+    // Reuse the current two types unchanged; do not narrow their reason codes.
+    type SemanticHazardDeclinedResult =
+      | UnsupportedSemanticIntent // ambiguous_request | unsupported_mechanic
+      | SafetyBlockedSemanticIntent // unsafe_content
+      | TooManyHazardTypesSemanticIntent;
+
     // H5C default multi-hazard contract; H5B established the family union.
     type SemanticHazardPlanProviderResult =
       | SupportedSemanticHazardPlan
-      | {
-          schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
-          supportDisposition: "unsupported";
-          family: null;
-          suggestedGameName: null;
-          childFacingSummary: string;
-          reasonCode: "too_many_hazard_types";
-          requestedHazardCount: number; // bounded integer 4 through 12
-        };
+      | SemanticHazardDeclinedResult;
 
     // H5D final tuned provider contract.
     type SemanticHazardProviderResult =
@@ -1875,15 +1898,7 @@ and trust boundaries must remain equivalent to these shapes:
           hazards: TunedSemanticHazardRequest[];
           tuning?: SemanticStarterHazardTuning;
         })
-      | {
-          schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
-          supportDisposition: "unsupported";
-          family: null;
-          suggestedGameName: null;
-          childFacingSummary: string;
-          reasonCode: "too_many_hazard_types";
-          requestedHazardCount: number; // bounded integer 4 through 12
-        };
+      | SemanticHazardDeclinedResult;
 
     type SemanticHazardCompletenessResult =
       | { disposition: "complete" }
@@ -2074,3 +2089,9 @@ hazard pool member. H13 now owns a narrow in-process trusted baseline built only
 from the server-resolved entity after one age-profile scaling pass; all other
 callers and all provider/client-supplied new IDs remain rejected, with persisted
 legacy-young-game, idempotence, forgery, and atomic no-write regressions required.
+
+Revision note (2026-07-25): Latest-head PR #261 review caught an unsafe narrowing
+in the illustrative H5C/H5D provider unions. They now reuse the existing
+unsupported and safety-blocked intent variants unchanged and add the hazard-count
+decline as a third variant, with a regression that preserves dedicated encrypted
+safety-event logging for `unsafe_content`.
