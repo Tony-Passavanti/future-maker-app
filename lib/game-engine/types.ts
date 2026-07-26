@@ -386,7 +386,7 @@ export type GameSystem =
         warningMs?: number;
       };
       difficulty?: {
-        preset: "easy" | "normal" | "hard";
+        preset: ArcadeDifficultyPreset;
         speedMultiplier: number;
         spawnRateMultiplier: number;
       };
@@ -404,6 +404,13 @@ export type ArcadePresentation = {
   livesIconAssetId?: string;
   timerIconAssetId?: string;
 };
+
+export type ArcadeDifficultyPreset =
+  | "very-easy"
+  | "easy"
+  | "normal"
+  | "hard"
+  | "very-hard";
 
 export type GameDocumentIssue = {
   path: string;
@@ -453,7 +460,11 @@ export type GameDocumentOperation =
     }
   | {
       type: "set-arcade-difficulty";
-      preset: "easy" | "normal" | "hard";
+      preset: ArcadeDifficultyPreset;
+    }
+  | {
+      type: "change-arcade-difficulty";
+      direction: "harder" | "easier";
     }
   | {
       type: "set-arcade-spawn-rate";

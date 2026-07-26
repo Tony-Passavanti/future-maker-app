@@ -13,6 +13,7 @@ import {
 import { parseSupportTextLines } from "./supportText";
 import type {
   AssetVisualComponent,
+  ArcadeDifficultyPreset,
   GameDocument,
   GameDocumentIssue,
   GameDocumentOperation,
@@ -28,6 +29,11 @@ const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const ARCADE_TIMER_MIN_SECONDS = 1;
 const ARCADE_TIMER_MAX_SECONDS = 300;
 const ARCADE_DIFFICULTY_PRESETS = {
+  "very-easy": {
+    preset: "very-easy",
+    speedMultiplier: 0.7,
+    spawnRateMultiplier: 0.65,
+  },
   easy: {
     preset: "easy",
     speedMultiplier: 0.85,
@@ -43,7 +49,19 @@ const ARCADE_DIFFICULTY_PRESETS = {
     speedMultiplier: 1.25,
     spawnRateMultiplier: 1.25,
   },
+  "very-hard": {
+    preset: "very-hard",
+    speedMultiplier: 1.5,
+    spawnRateMultiplier: 1.5,
+  },
 } as const;
+const ARCADE_DIFFICULTY_ORDER = [
+  "very-easy",
+  "easy",
+  "normal",
+  "hard",
+  "very-hard",
+] as const satisfies readonly ArcadeDifficultyPreset[];
 
 export const applyGameDocumentOperation = (
   source: GameDocument,
@@ -76,7 +94,7 @@ export const applyGameDocumentOperation = (
   return {
     ok: true,
     document: normalized.document,
-    summary: [summarizeOperation(operation)],
+    summary: [summarizeOperation(operation, sourceDocument)],
   };
 };
 
@@ -131,8 +149,8 @@ export const applyGameDocumentOperations = (
       };
     }
 
+    summary.push(summarizeOperation(operation, document));
     document = normalized.document;
-    summary.push(summarizeOperation(operation));
   }
 
   return {
@@ -205,6 +223,17 @@ const applyValidatedOperation = (
       arcadeSystem.difficulty = {
         ...ARCADE_DIFFICULTY_PRESETS[operation.preset],
       };
+      return;
+    }
+    case "change-arcade-difficulty": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      const currentPreset = arcadeSystem.difficulty?.preset ?? "normal";
+      const currentIndex = ARCADE_DIFFICULTY_ORDER.indexOf(currentPreset);
+      const offset = operation.direction === "harder" ? 1 : -1;
+      const nextPreset = ARCADE_DIFFICULTY_ORDER[currentIndex + offset];
+      if (nextPreset) {
+        arcadeSystem.difficulty = { ...ARCADE_DIFFICULTY_PRESETS[nextPreset] };
+      }
       return;
     }
     case "set-arcade-spawn-rate": {
@@ -614,6 +643,11 @@ const validateOperation = (
       return [
         ...validateArcadeLoopSystem(document),
         ...validateArcadeDifficultyPreset(operation.preset, "preset"),
+      ];
+    case "change-arcade-difficulty":
+      return [
+        ...validateArcadeLoopSystem(document),
+        ...validateArcadeDifficultyDirection(operation.direction, "direction"),
       ];
     case "set-arcade-spawn-rate":
       return [
@@ -1386,13 +1420,32 @@ const validateArcadeDifficultyPreset = (
   value: string,
   path: string,
 ): GameDocumentIssue[] =>
-  value === "easy" || value === "normal" || value === "hard"
+  value === "very-easy" ||
+  value === "easy" ||
+  value === "normal" ||
+  value === "hard" ||
+  value === "very-hard"
     ? []
     : [
         {
           path,
           code: "invalid_value",
-          message: "Operation difficulty preset must be easy, normal, or hard.",
+          message:
+            "Operation difficulty preset must be very-easy, easy, normal, hard, or very-hard.",
+        },
+      ];
+
+const validateArcadeDifficultyDirection = (
+  value: string,
+  path: string,
+): GameDocumentIssue[] =>
+  value === "harder" || value === "easier"
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_value",
+          message: "Operation difficulty direction must be harder or easier.",
         },
       ];
 
@@ -2012,7 +2065,10 @@ const pruneUnreferencedSharedAssets = (document: GameDocument): void => {
   );
 };
 
-const summarizeOperation = (operation: GameDocumentOperation): string => {
+const summarizeOperation = (
+  operation: GameDocumentOperation,
+  source?: GameDocument,
+): string => {
   switch (operation.type) {
     case "set-player-move-speed":
       return `Set player move speed to ${operation.speed}.`;
@@ -2026,6 +2082,19 @@ const summarizeOperation = (operation: GameDocumentOperation): string => {
       return `Set arcade timer to ${operation.durationSeconds} seconds.`;
     case "set-arcade-difficulty":
       return `Set arcade difficulty to ${operation.preset}.`;
+    case "change-arcade-difficulty": {
+      const currentPreset = source
+        ? findArcadeLoopSystem(source).difficulty?.preset ?? "normal"
+        : "normal";
+      const index = ARCADE_DIFFICULTY_ORDER.indexOf(currentPreset);
+      if (operation.direction === "harder" && index === ARCADE_DIFFICULTY_ORDER.length - 1) {
+        return "Arcade difficulty is already at maximum.";
+      }
+      if (operation.direction === "easier" && index === 0) {
+        return "Arcade difficulty is already at minimum.";
+      }
+      return `Made arcade difficulty ${operation.direction}.`;
+    }
     case "set-arcade-spawn-rate":
       return `Set arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":

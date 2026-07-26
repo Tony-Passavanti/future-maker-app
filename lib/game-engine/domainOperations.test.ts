@@ -251,7 +251,11 @@ describe("V1 domain operation helpers", () => {
         operations: [
           {
             type: "set-arcade-difficulty",
-            preset: "hard",
+            preset: "very-hard",
+          },
+          {
+            type: "change-arcade-difficulty",
+            direction: "easier",
           },
           {
             type: "set-arcade-spawn-rate",
@@ -269,7 +273,11 @@ describe("V1 domain operation helpers", () => {
     expect(result.operations).toEqual([
       {
         type: "set-arcade-difficulty",
-        preset: "hard",
+        preset: "very-hard",
+      },
+      {
+        type: "change-arcade-difficulty",
+        direction: "easier",
       },
       {
         type: "set-arcade-spawn-rate",
