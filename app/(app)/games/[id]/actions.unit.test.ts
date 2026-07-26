@@ -39,8 +39,7 @@ vi.mock("@/lib/projects/resolveActivePseudonym", () => ({
   resolveActivePseudonym: mocks.resolveActivePseudonym,
 }));
 vi.mock("@/lib/sessions/validateActiveSession", () => ({
-  validateActiveSessionForPseudonym:
-    mocks.validateActiveSessionForPseudonym,
+  validateActiveSessionForPseudonym: mocks.validateActiveSessionForPseudonym,
 }));
 vi.mock("@/lib/game-engine/saveDocument", () => ({
   saveGameDocumentForUser: mocks.saveGameDocumentForUser,
@@ -103,30 +102,42 @@ describe("sendPixiChattyMessage no-op guidance", () => {
       guidance:
         "Arcade hazard concurrency is already at maximum for this game.",
     },
-  ])("returns authoritative guidance without saving: $name", async (example) => {
-    const document = example.document();
-    mocks.modelClient.mockResolvedValue({
-      kind: "operations",
-      reply: "I changed the hazard concurrency.",
-      envelope: { schemaVersion: 1, operations: [example.operation] },
-    });
+    {
+      name: "hazard frequency request at the maximum",
+      operation: {
+        type: "change-arcade-hazard-frequency",
+        direction: "increase",
+      } satisfies DomainOperation,
+      document: () => starterDocumentWithFrequency(2),
+      guidance: "Arcade hazard frequency is already at maximum.",
+    },
+  ])(
+    "returns authoritative guidance without saving: $name",
+    async (example) => {
+      const document = example.document();
+      mocks.modelClient.mockResolvedValue({
+        kind: "operations",
+        reply: "I changed the hazard concurrency.",
+        envelope: { schemaVersion: 1, operations: [example.operation] },
+      });
 
-    const result = await sendPixiChattyMessage(
-      "project-1",
-      document,
-      "change the hazards",
-      "session-1",
-    );
+      const result = await sendPixiChattyMessage(
+        "project-1",
+        document,
+        "change the hazards",
+        "session-1",
+      );
 
-    expect(result).toEqual({
-      ok: true,
-      reply: example.guidance,
-      document,
-      responseDisposition: "unchanged",
-    });
-    expect(mocks.saveGameDocumentForUser).not.toHaveBeenCalled();
-    expect(mocks.logV1ChattyOperations).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({
+        ok: true,
+        reply: example.guidance,
+        document,
+        responseDisposition: "unchanged",
+      });
+      expect(mocks.saveGameDocumentForUser).not.toHaveBeenCalled();
+      expect(mocks.logV1ChattyOperations).not.toHaveBeenCalled();
+    },
+  );
 
   it("excludes a boundary no-op from a mixed envelope's applied log", async () => {
     const document = starterDocument(2);
@@ -227,7 +238,24 @@ function starterDocument(
   arcadeSystem.hazards.pool = arcadeSystem.hazards.pool.slice(0, poolCapacity);
   arcadeSystem.hazards.poolCapacity = poolCapacity;
   for (const scene of document.scenes) {
-    scene.entities = scene.entities.filter((entity) => !removedIds.has(entity.id));
+    scene.entities = scene.entities.filter(
+      (entity) => !removedIds.has(entity.id),
+    );
   }
+  return document;
+}
+
+function starterDocumentWithFrequency(frequencyMultiplier: number) {
+  const document = starterDocument();
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    throw new Error("Expected configured arcade hazards.");
+  }
+  arcadeSystem.hazards.tuning = {
+    ...arcadeSystem.hazards.tuning,
+    frequencyMultiplier,
+  };
   return document;
 }

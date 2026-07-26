@@ -258,6 +258,7 @@ export type ArcadeHazardConfiguration = {
   pool: ArcadeHazardPoolMember[];
   tuning?: {
     maxConcurrent?: number;
+    frequencyMultiplier?: number;
   };
 };
 
@@ -477,6 +478,14 @@ export type GameDocumentOperation =
     }
   | {
       type: "change-arcade-hazard-concurrency";
+      direction: "increase" | "decrease";
+    }
+  | {
+      type: "set-arcade-hazard-frequency";
+      frequencyMultiplier: number;
+    }
+  | {
+      type: "change-arcade-hazard-frequency";
       direction: "increase" | "decrease";
     }
   | {

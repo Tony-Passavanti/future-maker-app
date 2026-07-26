@@ -542,6 +542,9 @@ const updateArcadeSpawners = (
   }
 
   const spawnRateMultiplier = arcadeSystem.difficulty?.spawnRateMultiplier ?? 1;
+  const hazardSpawnRateMultiplier =
+    spawnRateMultiplier *
+    (arcadeSystem.hazards?.tuning?.frequencyMultiplier ?? 1);
   const pooledHazardEntityIds = new Set(
     arcadeSystem.hazards?.pool.map((member) => member.entityId) ?? [],
   );
@@ -680,7 +683,7 @@ const updateArcadeSpawners = (
     arcadeSystem,
     scene,
     runtime,
-    spawnRateMultiplier,
+    hazardSpawnRateMultiplier,
     processedPooledHazardIds,
   );
 
@@ -755,11 +758,7 @@ const schedulePooledHazardWarning = (
   }
 
   const scheduleSequence = runtime.arcade.hazardScheduleSequence ?? 0;
-  const selected = chooseWeightedPooledHazard(
-    hazards,
-    due,
-    scheduleSequence,
-  );
+  const selected = chooseWeightedPooledHazard(hazards, due, scheduleSequence);
   const state = runtime.arcade.spawners[selected.entity.id];
   consumePooledHazardOpportunity(runtime, selected, false);
   runtime.arcade.hazardScheduleSequence = scheduleSequence + 1;
@@ -1285,9 +1284,7 @@ export const calculateArcadeHazardVariationFactor = (
   speedVariation: number,
   sample: number,
 ): number =>
-  speedVariation === 0
-    ? 1
-    : 1 - speedVariation + 2 * speedVariation * sample;
+  speedVariation === 0 ? 1 : 1 - speedVariation + 2 * speedVariation * sample;
 
 type HazardSpawnPlan = Omit<
   RuntimeArcadeSpawnWarning,
@@ -1995,14 +1992,9 @@ const firstExactHazardMotionOverlapFraction = (
     }
     const overlapStart = Math.max(xInterval[0], yInterval[0]);
     const overlapEnd = Math.min(xInterval[1], yInterval[1]);
-    const eligibleOverlapStart = Math.max(
-      overlapStart,
-      minimumElapsedSeconds,
-    );
+    const eligibleOverlapStart = Math.max(overlapStart, minimumElapsedSeconds);
     if (eligibleOverlapStart < overlapEnd) {
-      return (
-        (eligibleOverlapStart - startElapsedSeconds) / durationSeconds
-      );
+      return (eligibleOverlapStart - startElapsedSeconds) / durationSeconds;
     }
   }
   return Number.POSITIVE_INFINITY;

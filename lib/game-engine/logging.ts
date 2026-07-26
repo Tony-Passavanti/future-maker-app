@@ -167,9 +167,7 @@ export const summarizeGameDocumentOperation = (
       };
     case "set-arcade-presentation":
       return {
-        presentation_asset_count: Object.values(
-          operation.presentation,
-        ).length,
+        presentation_asset_count: Object.values(operation.presentation).length,
       };
     case "set-arcade-timer":
       return {
@@ -189,6 +187,14 @@ export const summarizeGameDocumentOperation = (
         max_concurrent: operation.maxConcurrent,
       };
     case "change-arcade-hazard-concurrency":
+      return {
+        direction: operation.direction,
+      };
+    case "set-arcade-hazard-frequency":
+      return {
+        frequency_multiplier: operation.frequencyMultiplier,
+      };
+    case "change-arcade-hazard-frequency":
       return {
         direction: operation.direction,
       };

@@ -2174,11 +2174,7 @@ const normalizeArcadeHazardConfiguration = (
 
   const types = Array.isArray(input.types)
     ? input.types.map((typeInput, index) =>
-        normalizeArcadeHazardType(
-          typeInput,
-          `${path}.types[${index}]`,
-          issues,
-        ),
+        normalizeArcadeHazardType(typeInput, `${path}.types[${index}]`, issues),
       )
     : (addIssue(
         issues,
@@ -2257,6 +2253,29 @@ const normalizeArcadeHazardTuning = (
     return {};
   }
 
+  const frequencyMultiplier =
+    input.frequencyMultiplier === undefined
+      ? undefined
+      : readNumberInRange(
+          input.frequencyMultiplier,
+          `${path}.frequencyMultiplier`,
+          0.5,
+          2,
+          issues,
+        );
+  if (
+    frequencyMultiplier !== undefined &&
+    Math.abs(frequencyMultiplier * 10 - Math.round(frequencyMultiplier * 10)) >=
+      Number.EPSILON * 16
+  ) {
+    addIssue(
+      issues,
+      `${path}.frequencyMultiplier`,
+      "invalid_precision",
+      "Arcade hazard frequency multiplier must use one-decimal increments.",
+    );
+  }
+
   return {
     ...(input.maxConcurrent === undefined
       ? {}
@@ -2269,6 +2288,7 @@ const normalizeArcadeHazardTuning = (
             issues,
           ),
         }),
+    ...(frequencyMultiplier === undefined ? {} : { frequencyMultiplier }),
   };
 };
 
@@ -2364,11 +2384,7 @@ const normalizeArcadeHazardPoolMember = (
   }
   return {
     entityId: readId(input.entityId, `${path}.entityId`, issues),
-    hazardTypeId: readId(
-      input.hazardTypeId,
-      `${path}.hazardTypeId`,
-      issues,
-    ),
+    hazardTypeId: readId(input.hazardTypeId, `${path}.hazardTypeId`, issues),
   };
 };
 
@@ -2869,10 +2885,10 @@ const validateArcadeHazardReferences = (
 ) => {
   const entitiesById = new Map(
     document.scenes.flatMap((scene, sceneIndex) =>
-      scene.entities.map((entity, entityIndex) => [
-        entity.id,
-        { entity, sceneIndex, entityIndex },
-      ] as const),
+      scene.entities.map(
+        (entity, entityIndex) =>
+          [entity.id, { entity, sceneIndex, entityIndex }] as const,
+      ),
     ),
   );
 
@@ -3006,7 +3022,6 @@ const validateArcadeHazardReferences = (
         );
       }
     });
-
   });
 };
 

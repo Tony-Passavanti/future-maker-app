@@ -69,6 +69,9 @@ const ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY = {
   hard: 3,
   "very-hard": 5,
 } as const;
+const ARCADE_HAZARD_FREQUENCY_MIN = 0.5;
+const ARCADE_HAZARD_FREQUENCY_MAX = 2;
+const ARCADE_HAZARD_FREQUENCY_STEP = 0.1;
 
 export const applyGameDocumentOperation = (
   source: GameDocument,
@@ -181,7 +184,8 @@ const operationChangesDocument = (
   operation: GameDocumentOperation,
 ): boolean => {
   if (operation.type === "change-arcade-difficulty") {
-    const preset = findArcadeLoopSystem(document).difficulty?.preset ?? "normal";
+    const preset =
+      findArcadeLoopSystem(document).difficulty?.preset ?? "normal";
     const index = ARCADE_DIFFICULTY_ORDER.indexOf(preset);
     return operation.direction === "harder"
       ? index < ARCADE_DIFFICULTY_ORDER.length - 1
@@ -199,6 +203,14 @@ const operationChangesDocument = (
     return operation.direction === "increase"
       ? current < arcadeSystem.hazards!.poolCapacity
       : current > 1;
+  }
+  if (operation.type === "change-arcade-hazard-frequency") {
+    const current = effectiveArcadeHazardFrequency(
+      findArcadeLoopSystem(document),
+    );
+    return operation.direction === "increase"
+      ? current < ARCADE_HAZARD_FREQUENCY_MAX
+      : current > ARCADE_HAZARD_FREQUENCY_MIN;
   }
   return true;
 };
@@ -295,9 +307,39 @@ const applyValidatedOperation = (
       const hazards = arcadeSystem.hazards!;
       const current = effectiveArcadeHazardConcurrency(arcadeSystem);
       const offset = operation.direction === "increase" ? 1 : -1;
-      const next = Math.max(1, Math.min(hazards.poolCapacity, current + offset));
+      const next = Math.max(
+        1,
+        Math.min(hazards.poolCapacity, current + offset),
+      );
       if (next !== current) {
         hazards.tuning = { ...hazards.tuning, maxConcurrent: next };
+      }
+      return;
+    }
+    case "set-arcade-hazard-frequency": {
+      const hazards = findArcadeLoopSystem(document).hazards!;
+      hazards.tuning = {
+        ...hazards.tuning,
+        frequencyMultiplier: operation.frequencyMultiplier,
+      };
+      return;
+    }
+    case "change-arcade-hazard-frequency": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      const hazards = arcadeSystem.hazards!;
+      const current = effectiveArcadeHazardFrequency(arcadeSystem);
+      const offset =
+        operation.direction === "increase"
+          ? ARCADE_HAZARD_FREQUENCY_STEP
+          : -ARCADE_HAZARD_FREQUENCY_STEP;
+      const next = roundToOneDecimal(
+        Math.max(
+          ARCADE_HAZARD_FREQUENCY_MIN,
+          Math.min(ARCADE_HAZARD_FREQUENCY_MAX, current + offset),
+        ),
+      );
+      if (next !== current) {
+        hazards.tuning = { ...hazards.tuning, frequencyMultiplier: next };
       }
       return;
     }
@@ -728,6 +770,28 @@ const validateOperation = (
       return [
         ...validateArcadeHazardConfiguration(document),
         ...validateArcadeHazardConcurrencyDirection(
+          operation.direction,
+          "direction",
+        ),
+      ];
+    case "set-arcade-hazard-frequency":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateNumberInRange(
+          operation.frequencyMultiplier,
+          "frequencyMultiplier",
+          ARCADE_HAZARD_FREQUENCY_MIN,
+          ARCADE_HAZARD_FREQUENCY_MAX,
+        ),
+        ...validateOneDecimalGrid(
+          operation.frequencyMultiplier,
+          "frequencyMultiplier",
+        ),
+      ];
+    case "change-arcade-hazard-frequency":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateArcadeHazardFrequencyDirection(
           operation.direction,
           "direction",
         ),
@@ -1518,6 +1582,21 @@ const validateArcadeHazardConcurrencyDirection = (
         },
       ];
 
+const validateArcadeHazardFrequencyDirection = (
+  value: string,
+  path: string,
+): GameDocumentIssue[] =>
+  value === "increase" || value === "decrease"
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_value",
+          message:
+            "Operation hazard frequency direction must be increase or decrease.",
+        },
+      ];
+
 const validateArcadeTimerEndBehavior = (
   value: string,
   path: string,
@@ -1724,6 +1803,22 @@ const validateNumberInRange = (
           path,
           code: "invalid_range",
           message: `Operation value must be between ${min} and ${max}.`,
+        },
+      ];
+
+const validateOneDecimalGrid = (
+  value: number,
+  path: string,
+): GameDocumentIssue[] =>
+  typeof value === "number" &&
+  Number.isFinite(value) &&
+  Math.abs(value * 10 - Math.round(value * 10)) < Number.EPSILON * 16
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_precision",
+          message: "Operation value must use one-decimal increments.",
         },
       ];
 
@@ -2200,10 +2295,13 @@ const summarizeOperation = (
       return `Set arcade difficulty to ${operation.preset}.`;
     case "change-arcade-difficulty": {
       const currentPreset = source
-        ? findArcadeLoopSystem(source).difficulty?.preset ?? "normal"
+        ? (findArcadeLoopSystem(source).difficulty?.preset ?? "normal")
         : "normal";
       const index = ARCADE_DIFFICULTY_ORDER.indexOf(currentPreset);
-      if (operation.direction === "harder" && index === ARCADE_DIFFICULTY_ORDER.length - 1) {
+      if (
+        operation.direction === "harder" &&
+        index === ARCADE_DIFFICULTY_ORDER.length - 1
+      ) {
         return "Arcade difficulty is already at maximum.";
       }
       if (operation.direction === "easier" && index === 0) {
@@ -2236,6 +2334,28 @@ const summarizeOperation = (
       return operation.direction === "increase"
         ? "Increased arcade hazard concurrency."
         : "Decreased arcade hazard concurrency.";
+    }
+    case "set-arcade-hazard-frequency":
+      return `Set arcade hazard frequency to ${operation.frequencyMultiplier}.`;
+    case "change-arcade-hazard-frequency": {
+      const current = source
+        ? effectiveArcadeHazardFrequency(findArcadeLoopSystem(source))
+        : 1;
+      if (
+        operation.direction === "decrease" &&
+        current === ARCADE_HAZARD_FREQUENCY_MIN
+      ) {
+        return "Arcade hazard frequency is already at minimum.";
+      }
+      if (
+        operation.direction === "increase" &&
+        current === ARCADE_HAZARD_FREQUENCY_MAX
+      ) {
+        return "Arcade hazard frequency is already at maximum.";
+      }
+      return operation.direction === "increase"
+        ? "Increased arcade hazard frequency."
+        : "Decreased arcade hazard frequency.";
     }
     case "set-arcade-spawn-rate":
       return `Set arcade spawn rate to ${operation.spawnRateMultiplier}.`;
@@ -2461,6 +2581,13 @@ const effectiveArcadeHazardConcurrency = (
     hazards.tuning?.maxConcurrent ?? baseline,
   );
 };
+
+const effectiveArcadeHazardFrequency = (
+  arcadeSystem: Extract<GameSystem, { id: "arcade-loop" }>,
+): number => arcadeSystem.hazards?.tuning?.frequencyMultiplier ?? 1;
+
+const roundToOneDecimal = (value: number): number =>
+  Math.round(value * 10) / 10;
 
 const cloneTerrain = (
   terrain: NonNullable<GameScene["terrain"]>,

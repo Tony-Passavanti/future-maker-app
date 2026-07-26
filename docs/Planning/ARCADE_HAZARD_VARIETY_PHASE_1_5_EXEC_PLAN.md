@@ -371,7 +371,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       remain. Latest-head GitHub review returned a clean `+1` with no comments
       or threads, and PR #268 squash-merged into the integration branch as
       `100a6ce`.
-- [ ] H4B: Add exact and relative hazard-concurrency operations.
+- [x] H4B: Add exact and relative hazard-concurrency operations.
       Slice plan recorded before implementation: behavior â€” hazard concurrency
       changes independently within the document's static pool capacity; TDD
       zone â€” 1 pure logic; test level â€” unit; first failing test â€”
@@ -422,9 +422,47 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       no-op from `appliedOperations`, and returns the combined server-owned
       summary. Focused action verification passes 3/3; the combined focused gate
       passes 402/402 and the full gate passes 1049/1049; lint and typecheck pass.
-      Post-fix local review found no remaining issues. Follow-up commit, push,
-      and restarted GitHub review remain.
+      Post-fix local review found no remaining issues. Follow-up commit
+      `8c68f4c` was pushed, the review thread was answered and resolved, and
+      latest-head GitHub review returned a clean `+1`. PR #269 squash-merged
+      into the integration branch as `e0b1296`.
 - [ ] H4C: Add exact and relative hazard-frequency operations.
+      Slice plan recorded before implementation: behavior â€” hazard spawn
+      frequency changes independently on a bounded one-decimal grid; TDD zone â€”
+      1 pure logic; test level â€” unit; first failing test â€”
+      `lib/game-engine/operations.test.ts` named `changes hazard frequency
+      without changing other tuning axes`; why it fails now â€” H4B tuning has
+      only concurrency and there is no frequency operation or runtime override;
+      out of scope â€” speed, movement, spawn-weight, natural-language, semantic,
+      persistence, and asset changes; likely files â€” game-engine types,
+      normalization, operations, domain operations, runtime, categorical
+      logging/provider exhaustiveness, their focused tests, working features,
+      and this ExecPlan. Exact values use 0.5â€“2.0 on a one-decimal grid;
+      relative changes start from neutral 1.0, step by 0.1 with decimal rounding,
+      land on crossed bounds, preserve difficulty/maxConcurrent, and return
+      server-owned guidance only on subsequent boundary no-ops. Runtime composes
+      frequency with difficulty for subsequent schedules without active-object
+      changes, backlog, or replay drift. Worktree `phase-1-5-h4c` and branch
+      `feat/arcade-hazard-frequency-controls` start from `e0b1296`.
+      Red evidence: the named test returned `result.ok === false` because
+      `set-arcade-hazard-frequency` was outside the closed operation union.
+      Green introduces only optional `hazards.tuning.frequencyMultiplier`,
+      exact and relative document/domain operations, one-decimal validation,
+      categorical logging and provider-schema exhaustiveness, authoritative
+      boundary no-op handling in the live Chatty action, and pooled-runtime
+      composition with the difficulty spawn-rate baseline. Focused tests cover
+      exact preservation of concurrency, absent-neutral relative steps,
+      inverse restoration, both bound crossings and subsequent no-ops, invalid
+      values/directions, normalization precision, domain conversion, action
+      no-save guidance, deterministic runtime timing, retry, and one-per-frame
+      backlog behavior. Focused verification passes 369/369. After clearing
+      the local fake-image flag for its mocked-network tests and retrying one
+      transient local database upstream response, the required full Vitest
+      gate passes 1052/1052; lint and typecheck pass. Local review found only
+      that invalid frequency direction guidance reused the concurrency label.
+      A genuine follow-up red reproduced that wording; a frequency-specific
+      validator now returns the correct server-owned issue, and the named test,
+      lint, and typecheck pass. Final local re-review found no remaining issues.
 - [ ] H4D: Add global and named-type hazard-speed operations.
 - [ ] H4E: Add global and named-type hazard-movement operations.
 - [ ] H4F: Add atomic expected-version document persistence.

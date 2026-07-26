@@ -1053,9 +1053,7 @@ describe("V1 game document normalization", () => {
 
       expect(result.ok).toBe(true);
       if (!result.ok) {
-        throw new Error(
-          result.issues.map((issue) => issue.message).join("\n"),
-        );
+        throw new Error(result.issues.map((issue) => issue.message).join("\n"));
       }
       const arcadeSystem = result.document.systems.find(
         (system) => system.id === "arcade-loop",
@@ -1243,7 +1241,7 @@ describe("V1 game document normalization", () => {
 
   it("normalizes bounded hazard concurrency tuning", () => {
     const fixture = createBoundedHazardPoolDocument();
-    fixture.hazards.tuning = { maxConcurrent: 4 };
+    fixture.hazards.tuning = { maxConcurrent: 4, frequencyMultiplier: 1.4 };
 
     const result = normalizeGameDocument(fixture.document);
 
@@ -1256,8 +1254,22 @@ describe("V1 game document normalization", () => {
     ).toEqual(
       expect.objectContaining({
         hazards: expect.objectContaining({
-          tuning: { maxConcurrent: 4 },
+          tuning: { maxConcurrent: 4, frequencyMultiplier: 1.4 },
         }),
+      }),
+    );
+
+    fixture.hazards.tuning = { frequencyMultiplier: 1.95 };
+    const invalidFrequency = normalizeGameDocument(fixture.document);
+    expect(invalidFrequency).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: "systems[2].hazards.tuning.frequencyMultiplier",
+            code: "invalid_precision",
+          }),
+        ]),
       }),
     );
 
