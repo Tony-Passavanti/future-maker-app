@@ -150,6 +150,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review defined symmetric half-open seeded
       speed variation and aligned final interfaces with the shared semantic
       description, supported-intent fields, and `globalSpeedMultiplier` name.
+- [x] (2026-07-25) Latest-head PR #261 review expanded H4G's complete young
+      profile to player speed 220 and idempotently protected catch/avoid
+      transform and explicit-collider geometry.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -1152,9 +1155,12 @@ existing authenticated server path and derive a closed age-fit edit policy.
 Never accept age from the provider, client, request payload, or saved game. For
 the 5–7 band, preserve the existing young arcade difficulty object, maximum
 concurrency 1, omitted explicit frequency/global-or-named speed overrides, and
-`straight-only` global movement with no named motion override. Existing
+`straight-only` global movement with no named motion override. Also preserve
+player-control speed exactly 220 and the generator-applied young catch/avoid
+transform and explicit-collider geometry. Existing
 difficulty and spawn-rate commands and all later concurrency, frequency, speed,
-or motion requests are safe no-ops with child-facing adjustment guidance that
+or motion requests are safe no-ops, as is any existing player-speed operation,
+with child-facing adjustment guidance that
 does not expose policy internals. Missing or malformed required child profile
 data fails closed. Older supported bands retain normal bounded operations.
 
@@ -1168,7 +1174,8 @@ server-owned document, then reapply and validate the complete young profile
 immediately before every save. For 5–7 this final
 check proves the exact young difficulty object, concurrency 1,
 `straight-only`, no named motion override, and no explicit global/named speed
-or frequency override even when the requested operation itself is allowed. A
+or frequency override, player speed 220, and protected catch/avoid geometry even
+when the requested operation itself is allowed. A
 stale, tampered, missing, or mismatched client document cannot replace server
 state.
 
@@ -1184,8 +1191,21 @@ document, and only then enter the expected-version save. No action or helper may
 call lower-level persistence with an unenforced document. Image-preview
 acceptance may apply the authorized asset result, and restore may load an
 authorized historical version, but neither can preserve or introduce
-concurrency, difficulty, frequency, speed, or motion values that violate the
-young profile.
+concurrency, difficulty, frequency, speed, motion, player-control speed, or
+catch/avoid geometry that violates the young profile.
+
+Make protected geometry reapplication idempotent. For an existing game, match
+player, catch, and avoid entities by their stable server-owned IDs and copy the
+protected player speed, transform size, and explicit collider size or radius
+from the current normalized server-owned document, rather than multiplying an
+already scaled proposal again. Reject missing or role-mismatched protected
+entities. For an initial starter save, require the server-owned builder output
+to have already applied `YOUNG_ARCADE_AGE_FIT_PROFILE` exactly once; validate
+player speed 220 and transform/collider alignment without scaling again. Later
+server-owned type addition in H13 applies the young scale once to each new
+entity before this guard validates it. A restore may retain authorized
+historical content, but protected geometry always comes from the current
+compliant head, never the historical candidate.
 
 Use H4F's atomic expected-version save for every path in this slice. A
 concurrent winner causes a stale action to make no write and return bounded
@@ -1206,15 +1226,18 @@ and preserves the server-owned young arcade profile`. It fails because
 without loading age or authoritative saved state. Use real local Supabase for
 project/document, parent, active-child, and age-band lookup; mock only Pixi
 provider mapping. Submit concurrency 5 and varied motion with an otherwise
-allowed type-weight edit, then prove the saved document retains the complete
-young profile. Add existing difficulty/spawn-rate rejection, version mismatch,
+allowed catch/avoid label edit, then prove the label changes while the saved
+document retains the complete young profile. Add existing player-speed,
+difficulty, and spawn-rate rejection, version mismatch,
 provider-input capture proving no client field is sent, stale-version handling,
 missing-profile fail-closed, older-band pass-through, direct-save tampering,
 image-preview acceptance tampering, a noncompliant historical-version restore,
 pseudonymized logging, component, and Playwright regressions before H4G merges.
 The direct-save, image-acceptance, and restore regressions must query the real
-saved document afterward and prove every young-profile field was restored while
-the otherwise authorized edit or historical content was retained.
+saved document afterward and prove difficulty/tuning, player speed 220, catch
+and avoid transform sizes, and rectangle/circle collider geometry were restored
+while the otherwise authorized edit or historical content was retained. Include
+an idempotence regression proving repeated guarded saves do not rescale geometry.
 
 ### H5A: Transactional starter creation persistence
 
@@ -2013,3 +2036,8 @@ Revision note (2026-07-25): Latest-head PR #261 review defined H3C variation as
 `1 - v + 2vu` for deterministic `u` in `[0, 1)`. It also corrected the final
 interfaces to retain full `SemanticDescription` retrieval signals and shared
 supported-intent fields and to name global speed `globalSpeedMultiplier`.
+
+Revision note (2026-07-25): Latest-head PR #261 review expanded H4G's complete
+5–7 profile beyond difficulty and tuning. Guarded saves restore player speed
+220 and current server-owned catch/avoid transform and collider geometry
+idempotently, including direct, image-acceptance, and restore paths.
