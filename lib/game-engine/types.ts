@@ -251,6 +251,10 @@ export type ArcadeHazardPoolMember = {
   hazardTypeId: string;
 };
 
+export type ArcadeHazardTypeTuning = {
+  speedMultiplier?: number;
+};
+
 export type ArcadeHazardConfiguration = {
   seed: string;
   poolCapacity: number;
@@ -259,6 +263,8 @@ export type ArcadeHazardConfiguration = {
   tuning?: {
     maxConcurrent?: number;
     frequencyMultiplier?: number;
+    globalSpeedMultiplier?: number;
+    types?: Record<string, ArcadeHazardTypeTuning>;
   };
 };
 
@@ -429,6 +435,7 @@ export type GameDocumentResult =
       summary?: string[];
       changed?: false;
       operationChanges?: boolean[];
+      authoritativeSummary?: true;
     }
   | {
       ok: false;
@@ -486,6 +493,24 @@ export type GameDocumentOperation =
     }
   | {
       type: "change-arcade-hazard-frequency";
+      direction: "increase" | "decrease";
+    }
+  | {
+      type: "set-arcade-hazard-global-speed";
+      speedMultiplier: number;
+    }
+  | {
+      type: "change-arcade-hazard-global-speed";
+      direction: "increase" | "decrease";
+    }
+  | {
+      type: "set-arcade-hazard-type-speed";
+      hazardTypeId: string;
+      speedMultiplier: number;
+    }
+  | {
+      type: "change-arcade-hazard-type-speed";
+      hazardTypeId: string;
       direction: "increase" | "decrease";
     }
   | {

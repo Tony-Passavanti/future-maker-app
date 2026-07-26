@@ -759,6 +759,22 @@ describe("fakePixiChattyModelClient", () => {
     );
   });
 
+  it("does not expose hazard speed operations before Chatty H10", () => {
+    const operationTypes =
+      PIXI_CHATTY_OPERATION_TOOL_SCHEMA.properties.operations.items.oneOf.map(
+        (operationSchema) => operationSchema.properties.type.const,
+      );
+
+    expect(operationTypes).not.toEqual(
+      expect.arrayContaining([
+        "set-arcade-hazard-global-speed",
+        "change-arcade-hazard-global-speed",
+        "set-arcade-hazard-type-speed",
+        "change-arcade-hazard-type-speed",
+      ]),
+    );
+  });
+
   it("requires a tag or alias for shared catalog decoration tool calls", () => {
     const ajv = new Ajv();
     const validate = ajv.compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
@@ -1078,6 +1094,42 @@ describe("pixiAnthropicChattyModelClient", () => {
         ],
       },
     });
+  });
+
+  it("rejects hazard speed tool input before Chatty H10", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [
+                    {
+                      type: "set-arcade-hazard-global-speed",
+                      speedMultiplier: 1.2,
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
   });
 
   it("marks malformed tool payloads as invalid edits", async () => {

@@ -426,7 +426,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       `8c68f4c` was pushed, the review thread was answered and resolved, and
       latest-head GitHub review returned a clean `+1`. PR #269 squash-merged
       into the integration branch as `e0b1296`.
-- [ ] H4C: Add exact and relative hazard-frequency operations.
+- [x] H4C: Add exact and relative hazard-frequency operations.
       Slice plan recorded before implementation: behavior â€” hazard spawn
       frequency changes independently on a bounded one-decimal grid; TDD zone â€”
       1 pure logic; test level â€” unit; first failing test â€”
@@ -481,8 +481,120 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       Final local re-review found no remaining issues. Focused verification
       passes 368/368; after retrying one transient local database upstream
       response, the full gate passes 1054/1054; lint and typecheck pass.
-      Follow-up push, thread resolution, and latest-head GitHub review remain.
+      Follow-up commit `3d844c2` was pushed, the review thread was answered and
+      resolved, and latest-head GitHub review returned a clean `+1`. PR #270
+      squash-merged into the integration branch as `2cd9b82`.
 - [ ] H4D: Add global and named-type hazard-speed operations.
+      Slice plan recorded before implementation: behavior - one named hazard
+      speed changes independently while preserving every other type and tuning
+      axis; TDD zone - 1 pure logic; test level - unit; first failing test -
+      `lib/game-engine/operations.test.ts` named `changes one named hazard speed
+      without changing other types or axes`; why it fails now - H4C tuning has
+      no global/per-type speed representation, operation, or runtime override;
+      out of scope - movement, spawn-weight, natural-language mapping, semantic
+      creation, persistence, and asset changes; likely files - game-engine
+      types, normalization, document/domain operations, runtime, provider and
+      categorical logging exhaustiveness, action no-op tests, focused tests,
+      working features, and this ExecPlan. Exact global and named values use
+      0.5-2.0 on a one-decimal grid. Relative global edits start at 1.0;
+      relative named edits inherit an existing global value or 1.0, then persist
+      their own 0.1-stepped override. Named overrides take precedence rather
+      than multiplying with global speed, all crossings land on the bound, and
+      only subsequent same-direction boundary requests are no-ops. Runtime
+      composes difficulty with exactly one explicit named-or-global multiplier,
+      then seeded variation, then the existing 30-500 px/s final clamp; active
+      motions and deterministic replay remain unchanged. Worktree
+      `phase-1-5-h4d` and branch `feat/arcade-hazard-speed-controls` start from
+      integration commit `2cd9b82`.
+      Red evidence: the named test returned `result.ok === false` because
+      `set-arcade-hazard-type-speed` was outside the closed operation union.
+      Green introduces only optional global and per-type speed tuning, four
+      exact/relative closed document/domain operations, bounded one-decimal
+      normalization, categorical logging/provider exhaustiveness, and runtime
+      named-or-global precedence before seeded variation and the existing final
+      velocity clamp. Focused tests cover neutral/inherited baselines, inverse
+      steps, crossings and subsequent no-ops, invalid precision and type IDs,
+      global edits preserving named overrides, all earlier axes preserving both
+      speed fields, normalization, action no-save guidance, 0.8-over-1.2
+      precedence rather than 0.96 multiplication, safe-maximum guidance,
+      clamping, and deterministic retry. Initial local review found that an
+      accepted but runtime-clamped edit returned and logged the provider's
+      blanket reply, and that safe-maximum guidance ignored the lateral
+      velocity budget consumed by weave and horizontal-sweep motion. Genuine
+      action and operation reds reproduced both gaps. Applied results now mark
+      clamp-limited summaries as authoritative while still saving and logging
+      the accepted operation, and editor guidance shares the runtime's exact
+      oscillation-aware linear-speed bound. Follow-up local review found that a
+      mixed envelope evaluated clamp authority at each intermediate step, so a
+      later difficulty edit could introduce an unreported clamp or leave stale
+      guidance after removing one. The mixed-envelope red proved both orders;
+      summaries now strip intermediate clamp text and derive one authoritative
+      result from the final composed document. A focused rerun also exposed and
+      fixed the non-arcade/no-speed fast path before the full gate. Focused
+      verification passes 374/374. With the documented local fake-image flag
+      scoped off, the full gate passes 1060/1060; lint and typecheck pass. Final
+      local re-review found no remaining issues. Commit `39a85db` opened PR
+      #271 against the integration branch.
+      GitHub review found that named-type validation eagerly looked up an
+      arcade system after the configuration validator had already rejected a
+      non-arcade document, causing a throw instead of structured issues. The
+      exact and relative non-arcade red reproduced the throw; the type lookup
+      now safely defers to the configuration issue when no enabled configured
+      arcade system exists. Focused verification passes 375/375; the full gate
+      passes 1061/1061 with the fake-image flag scoped off; lint and typecheck
+      pass. Follow-up local review found no issues. Follow-up commit `c91f850`
+      was pushed and the first review thread was answered and resolved. Latest-
+      head GitHub review then found that the real provider
+      prompt still described hazard speed as unsupported and the fake local
+      client sent named hazard-speed wording to player speed. Provider
+      instructions now advertise only the closed global and existing named-
+      type operations, including authoritative `hazardTypeId` lookup from the
+      document. Fake routing distinguishes player, global hazard, and named
+      hazard targets and supports exact or relative requests without changing
+      the existing spawn-frequency precedence. The global/named, exact/
+      relative, player-disambiguation, and provider-instruction reds now pass.
+      Local follow-up review found the fake exact-value regex could match a
+      valid prefix of an invalid token (`1.95` as `1` or `2.5` as `2`). The
+      off-grid/out-of-range red reproduced fallback to player speed. Fake
+      routing now parses the complete numeric token, validates the same 0.5-2.0
+      one-decimal grid, and declines a recognized invalid hazard-speed request
+      without falling through to another target. The next local review found
+      an unrelated number in a document-owned label such as `Rock 2` could be
+      mistaken for an exact multiplier and that a negative sign could be
+      dropped. The label-number and signed-value reds now pass by recognizing
+      a signed numeric token only after explicit `speed to`, `speed at`, or
+      `speed =` syntax; relative named requests ignore unrelated digits. Final
+      follow-up review found substring lookup could select `Rock` before the
+      more specific `Red Rock`. The overlapping-label red now passes with
+      whole normalized phrase matching, longest-match precedence, and a safe
+      decline for equally specific ambiguous matches. The final full-gate
+      sequence encountered documented transient local-Supabase upstream
+      failures while seeding restore, project-load, project-RLS, and event-log
+      tests; each focused retry passed, and the unchanged full suite then
+      passed.
+      Focused verification passes 377/377; the full gate passes 1063/1063 with
+      the fake-image flag scoped off; lint and typecheck pass. Follow-up local
+      review found no remaining issues. Commit, push, thread resolution, and
+      latest-head GitHub review remain. Follow-up commit `9c5c0c3` was pushed,
+      the second review thread was answered and resolved, and latest-head
+      GitHub review found that a global edit clamping different types at
+      opposite limits reported only the maximum. The two-type red now proves a
+      slow type below 30 px/s and a fast type above 500 px/s produce both safe-
+      minimum and safe-maximum guidance; the summary collector no longer
+      returns after its first applicable bound. Focused verification passes
+      378/378; the full gate passes 1064/1064 with the fake-image flag scoped
+      off; lint and typecheck pass. Local review found no issues. Follow-up
+      commit `f78b3bd` was pushed, the third review thread was answered and
+      resolved, and latest-head GitHub review found the internal `global` scope sentinel
+      could collide with a valid type ID of `global`. The mixed named/global
+      red reproduced the missing minimum guidance; final-scope collection now
+      uses distinct `undefined` and string set entries, so both targets are
+      evaluated. Focused verification passes 379/379. The first full rerun hit
+      a documented transient local-Supabase account-insert failure in
+      `sendMessage.test.ts`; its focused retry passed, then the unchanged full
+      gate passed 1065/1065 with the fake-image flag scoped off. Lint and
+      typecheck pass. Local review found no issues. Commit, push, thread
+      resolution, and latest-head GitHub review remain.
 - [ ] H4E: Add global and named-type hazard-movement operations.
 - [ ] H4F: Add atomic expected-version document persistence.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.

@@ -32,6 +32,40 @@ const ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY = {
   "very-hard": 5,
 } as const;
 
+export const calculateArcadeHazardSpeedBounds = (
+  profile: HazardMotionProfile,
+  weaveAmplitude = 32,
+  weaveFrequency = 0.5,
+): { effectiveWeaveAmplitude: number; maximumLinearSpeed: number } => {
+  const oscillates = profile === "weave" || profile === "horizontal-sweep";
+  if (!oscillates) {
+    return {
+      effectiveWeaveAmplitude: weaveAmplitude,
+      maximumLinearSpeed: ARCADE_HAZARD_MAX_SPEED,
+    };
+  }
+
+  const angularFrequency = weaveFrequency * Math.PI * 2;
+  const maximumOscillationSpeed = Math.sqrt(
+    ARCADE_HAZARD_MAX_SPEED ** 2 - ARCADE_HAZARD_MIN_SPEED ** 2,
+  );
+  const effectiveWeaveAmplitude = Math.min(
+    weaveAmplitude,
+    maximumOscillationSpeed / angularFrequency,
+  );
+  const peakOscillationSpeed = effectiveWeaveAmplitude * angularFrequency;
+
+  return {
+    effectiveWeaveAmplitude,
+    maximumLinearSpeed: Math.max(
+      ARCADE_HAZARD_MIN_SPEED,
+      Math.sqrt(
+        ARCADE_HAZARD_MAX_SPEED ** 2 - peakOscillationSpeed ** 2,
+      ),
+    ),
+  };
+};
+
 export const createRuntimeState = (
   document: GameDocument,
 ): GameRuntimeState => {
@@ -825,8 +859,14 @@ const schedulePooledHazardWarning = (
     `${hazards.seed}:${selected.entity.id}:speed`,
     state.sequence,
   );
+  const explicitSpeedMultiplier = hazardType
+    ? (hazards.tuning?.types?.[hazardType.id]?.speedMultiplier ??
+      hazards.tuning?.globalSpeedMultiplier ??
+      1)
+    : 1;
   const variedBaseSpeed = hazardType
     ? hazardType.baseSpeed *
+      explicitSpeedMultiplier *
       calculateArcadeHazardVariationFactor(
         hazardType.speedVariation,
         activationSample,
@@ -1487,23 +1527,18 @@ const createHazardSpawnPlan = (
           inward.y + (entryEdge === "top" ? 0 : diagonalCross),
         )
       : inward;
-  const oscillates = profile === "weave" || profile === "horizontal-sweep";
-  const angularFrequency = weaveFrequency * Math.PI * 2;
-  const maximumOscillationSpeed = Math.sqrt(
-    ARCADE_HAZARD_MAX_SPEED ** 2 - ARCADE_HAZARD_MIN_SPEED ** 2,
-  );
-  const effectiveWeaveAmplitude = oscillates
-    ? Math.min(weaveAmplitude, maximumOscillationSpeed / angularFrequency)
-    : weaveAmplitude;
-  const peakOscillationSpeed = oscillates
-    ? effectiveWeaveAmplitude * angularFrequency
-    : 0;
+  const { effectiveWeaveAmplitude, maximumLinearSpeed } =
+    calculateArcadeHazardSpeedBounds(
+      profile,
+      weaveAmplitude,
+      weaveFrequency,
+    );
   const velocity = enforceArcadeHazardVelocity(
     {
       x: direction.x * requestedSpeed,
       y: direction.y * requestedSpeed,
     },
-    peakOscillationSpeed,
+    Math.sqrt(ARCADE_HAZARD_MAX_SPEED ** 2 - maximumLinearSpeed ** 2),
   );
 
   return {

@@ -431,7 +431,7 @@ export async function sendPixiChattyMessage(
   const operationChanges =
     applied.operationChanges ?? conversion.operations.map(() => true);
   const hasBoundaryNoOp = operationChanges.some((changed) => !changed);
-  const responseText = hasBoundaryNoOp
+  const responseText = hasBoundaryNoOp || applied.authoritativeSummary
     ? applied.summary?.join(" ") || modelResult.reply
     : modelResult.reply;
   const appliedOperations = conversion.operations.filter(

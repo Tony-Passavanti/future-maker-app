@@ -2806,6 +2806,106 @@ describe("V1 game runtime state", () => {
     );
   });
 
+  it("uses named hazard speed instead of multiplying it by global speed", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as Extract<GameDocument["systems"][number], { id: "arcade-loop" }>;
+    arcadeSystem.difficulty = {
+      preset: "normal",
+      speedMultiplier: 1,
+      spawnRateMultiplier: 1,
+    };
+    arcadeSystem.hazards = {
+      seed: "speed-precedence-schedule",
+      poolCapacity: 3,
+      types: [
+        {
+          id: "light-type",
+          label: "Light",
+          baseSpeed: 100,
+          speedVariation: 0,
+          spawnWeight: 1,
+          allowedEntries: ["top"],
+          motionProfiles: ["straight"],
+        },
+        {
+          id: "heavy-type",
+          label: "Heavy",
+          baseSpeed: 500,
+          speedVariation: 0,
+          spawnWeight: 1,
+          allowedEntries: ["top"],
+          motionProfiles: ["straight"],
+        },
+      ],
+      pool: [
+        { entityId: "rock-one", hazardTypeId: "light-type" },
+        { entityId: "rock-two", hazardTypeId: "heavy-type" },
+        { entityId: "rock-three", hazardTypeId: "heavy-type" },
+      ],
+      tuning: {
+        maxConcurrent: 1,
+        globalSpeedMultiplier: 1.2,
+        types: { "light-type": { speedMultiplier: 0.8 } },
+      },
+    };
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const namedRuntime = createRuntimeState(normalized.document);
+    namedRuntime.arcade!.spawners!["rock-one"].elapsedMs = 250;
+    const named = stepRuntime(normalized.document, namedRuntime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    const namedVelocity = named.arcade!.spawners!["rock-one"].warning!.velocity;
+    expect(Math.hypot(namedVelocity.x, namedVelocity.y)).toBe(80);
+    expect(Math.hypot(namedVelocity.x, namedVelocity.y)).not.toBe(96);
+
+    arcadeSystem.difficulty = {
+      preset: "very-hard",
+      speedMultiplier: 1.5,
+      spawnRateMultiplier: 1.5,
+    };
+    const clampedDocument = normalizeGameDocument(source);
+    expect(clampedDocument.ok).toBe(true);
+    if (!clampedDocument.ok) {
+      throw new Error(
+        clampedDocument.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const globalRuntime = createRuntimeState(clampedDocument.document);
+    globalRuntime.arcade!.spawners!["rock-two"].elapsedMs = 250;
+    const global = stepRuntime(clampedDocument.document, globalRuntime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    const globalVelocity =
+      global.arcade!.spawners!["rock-two"].warning!.velocity;
+    expect(Math.hypot(globalVelocity.x, globalVelocity.y)).toBe(500);
+
+    global.status = "game-over";
+    const retried = stepRuntime(clampedDocument.document, global, {
+      input: { moveX: 0, moveY: 0, interact: false, retry: true },
+      deltaMs: 1,
+    });
+    retried.arcade!.spawners!["rock-two"].elapsedMs = 250;
+    const replayed = stepRuntime(clampedDocument.document, retried, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(replayed.arcade?.spawners?.["rock-two"].warning?.velocity).toEqual(
+      globalVelocity,
+    );
+  });
+
   it("samples symmetric half-open hazard speed variation endpoints", () => {
     const maximumHalfOpenSample = 0xffff_ffff / 0x1_0000_0000;
 

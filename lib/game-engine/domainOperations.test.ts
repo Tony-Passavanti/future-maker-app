@@ -274,6 +274,15 @@ describe("V1 domain operation helpers", () => {
             direction: "decrease",
           },
           {
+            type: "set-arcade-hazard-global-speed",
+            speedMultiplier: 1.2,
+          },
+          {
+            type: "change-arcade-hazard-type-speed",
+            hazardTypeId: "falling-rock-type",
+            direction: "decrease",
+          },
+          {
             type: "set-arcade-spawn-rate",
             spawnRateMultiplier: 1.25,
           },
@@ -312,10 +321,66 @@ describe("V1 domain operation helpers", () => {
         direction: "decrease",
       },
       {
+        type: "set-arcade-hazard-global-speed",
+        speedMultiplier: 1.2,
+      },
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: "falling-rock-type",
+        direction: "decrease",
+      },
+      {
         type: "set-arcade-spawn-rate",
         spawnRateMultiplier: 1.25,
       },
     ]);
+  });
+
+  it("rejects invalid named and imprecise hazard speed operations", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const unknownType = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-hazard-type-speed",
+            hazardTypeId: "missing-type",
+            speedMultiplier: 1.2,
+          },
+        ],
+      },
+    );
+    expect(unknownType).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({ path: "operations[0].hazardTypeId" }),
+        ]),
+      }),
+    );
+
+    const invalidPrecision = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-hazard-global-speed",
+            speedMultiplier: 1.95,
+          },
+        ],
+      },
+    );
+    expect(invalidPrecision.ok).toBe(false);
   });
 
   it("rejects arcade spawn rate changes when no spawners exist", () => {

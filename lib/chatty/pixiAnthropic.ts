@@ -900,6 +900,14 @@ const replyForOperation = (operation: DomainOperation): string => {
       return operation.direction === "increase"
         ? "I made hazards spawn more often."
         : "I made hazards spawn less often.";
+    case "set-arcade-hazard-global-speed":
+      return `I set the global hazard speed to ${operation.speedMultiplier}.`;
+    case "change-arcade-hazard-global-speed":
+      return `I changed the global hazard speed to ${operation.direction}.`;
+    case "set-arcade-hazard-type-speed":
+      return `I set ${operation.hazardTypeId} hazard speed to ${operation.speedMultiplier}.`;
+    case "change-arcade-hazard-type-speed":
+      return `I changed ${operation.hazardTypeId} hazard speed to ${operation.direction}.`;
     case "set-arcade-spawn-rate":
       return `I changed the arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":
@@ -985,6 +993,12 @@ const isSharedVisualOperation = (
   operation.type === "add-shared-catalog-decoration" ||
   operation.type === "change-player-avatar-from-catalog";
 
+const PIXI_CHATTY_ALLOWED_OPERATION_TYPES = new Set<string>(
+  PIXI_CHATTY_OPERATION_TOOL_SCHEMA.properties.operations.items.oneOf.map(
+    (operationSchema) => operationSchema.properties.type.const,
+  ),
+);
+
 const operationsFromToolInput = (input: unknown): DomainOperation[] => {
   if (
     !isRecord(input) ||
@@ -997,6 +1011,13 @@ const operationsFromToolInput = (input: unknown): DomainOperation[] => {
   }
 
   const operations = input.operations.map((operation, index) => {
+    if (
+      !isRecord(operation) ||
+      typeof operation.type !== "string" ||
+      !PIXI_CHATTY_ALLOWED_OPERATION_TYPES.has(operation.type)
+    ) {
+      throw new PixiChattyInvalidEditError();
+    }
     if (isRecord(operation) && operation.type === "set-key-door-support-text") {
       const parsedLines = parseSupportTextLines(
         operation.lines,
