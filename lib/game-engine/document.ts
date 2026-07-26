@@ -1,4 +1,5 @@
 import type {
+  ArcadeHazardConfiguration,
   AssetVisualComponent,
   ColliderComponent,
   EntityComponents,
@@ -123,6 +124,7 @@ export const normalizeGameDocument = (input: unknown): GameDocumentResult => {
     inventory: normalizeInventory(document.inventory, "inventory", issues),
   };
 
+  adaptLegacyArcadeHazards(normalized, issues);
   validateDocumentReferences(normalized, issues);
 
   if (issues.length > 0) {
@@ -136,6 +138,70 @@ export const normalizeGameDocument = (input: unknown): GameDocumentResult => {
     ok: true,
     document: normalized,
   };
+};
+
+const adaptLegacyArcadeHazards = (
+  document: GameDocument,
+  issues: GameDocumentIssue[],
+) => {
+  document.systems.forEach((system, systemIndex) => {
+    if (
+      system.id !== "arcade-loop" ||
+      system.hazards ||
+      (system.mode !== "catch-avoid" && system.mode !== "dodge-collect")
+    ) {
+      return;
+    }
+    const avoidSpawners = document.scenes.flatMap((scene) =>
+      scene.entities.filter(
+        (entity) =>
+          entity.components.arcadeObject?.role === "avoid" &&
+          entity.components.spawner?.objectRole === "avoid" &&
+          entity.components.fallingMotion !== undefined,
+      ),
+    );
+    if (avoidSpawners.length === 0) {
+      return;
+    }
+    if (avoidSpawners.length !== 1) {
+      addIssue(
+        issues,
+        `systems[${systemIndex}].hazards`,
+        "invalid_value",
+        "Legacy arcade documents must contain exactly one avoid spawner.",
+      );
+      return;
+    }
+    const entity = avoidSpawners[0];
+    const spawner = entity.components.spawner!;
+    const motion = entity.components.fallingMotion!;
+    if (spawner.maxActive !== 1) {
+      addIssue(
+        issues,
+        `systems[${systemIndex}].hazards`,
+        "invalid_value",
+        "Legacy hazard active limit must match its one-member static pool.",
+      );
+      return;
+    }
+    const hazardTypeId = `${entity.id}-type`;
+    system.hazards = {
+      seed: `${spawner.seed}-hazard-schedule`,
+      poolCapacity: 1,
+      types: [
+        {
+          id: hazardTypeId,
+          label: entity.name,
+          baseSpeed: motion.speedY,
+          speedVariation: 0,
+          spawnWeight: 1,
+          allowedEntries: ["top"],
+          motionProfiles: ["straight"],
+        },
+      ],
+      pool: [{ entityId: entity.id, hazardTypeId }],
+    };
+  });
 };
 
 const normalizeMetadata = (
@@ -2065,6 +2131,15 @@ const normalizeArcadeLoopSystem = (
             issues,
           ),
         }),
+    ...(input.hazards === undefined
+      ? {}
+      : {
+          hazards: normalizeArcadeHazardConfiguration(
+            input.hazards,
+            `${path}.hazards`,
+            issues,
+          ),
+        }),
     ...(input.presentation === undefined
       ? {}
       : {
@@ -2074,6 +2149,187 @@ const normalizeArcadeLoopSystem = (
             issues,
           ),
         }),
+  };
+};
+
+const normalizeArcadeHazardConfiguration = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): ArcadeHazardConfiguration => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade hazard configuration must be an object.",
+    );
+    return {
+      seed: "",
+      poolCapacity: 1,
+      types: [],
+      pool: [],
+    };
+  }
+
+  const types = Array.isArray(input.types)
+    ? input.types.map((typeInput, index) =>
+        normalizeArcadeHazardType(
+          typeInput,
+          `${path}.types[${index}]`,
+          issues,
+        ),
+      )
+    : (addIssue(
+        issues,
+        `${path}.types`,
+        "invalid_type",
+        "Arcade hazard types must be an array.",
+      ),
+      []);
+  const pool = Array.isArray(input.pool)
+    ? input.pool.map((memberInput, index) =>
+        normalizeArcadeHazardPoolMember(
+          memberInput,
+          `${path}.pool[${index}]`,
+          issues,
+        ),
+      )
+    : (addIssue(
+        issues,
+        `${path}.pool`,
+        "invalid_type",
+        "Arcade hazard pool must be an array.",
+      ),
+      []);
+  if (types.length < 1 || types.length > 3) {
+    addIssue(
+      issues,
+      `${path}.types`,
+      "invalid_value",
+      "Arcade hazard configuration must contain one through three types.",
+    );
+  }
+  if (pool.length < 1 || pool.length > 5) {
+    addIssue(
+      issues,
+      `${path}.pool`,
+      "invalid_value",
+      "Arcade hazard pool must contain one through five members.",
+    );
+  }
+
+  return {
+    seed: readNonEmptyString(input.seed, `${path}.seed`, issues),
+    poolCapacity: readIntegerInRange(
+      input.poolCapacity,
+      `${path}.poolCapacity`,
+      1,
+      5,
+      issues,
+    ),
+    types,
+    pool,
+  };
+};
+
+const normalizeArcadeHazardType = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): ArcadeHazardConfiguration["types"][number] => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade hazard type must be an object.",
+    );
+    return {
+      id: "",
+      label: "",
+      baseSpeed: ARCADE_HAZARD_MIN_SPEED,
+      speedVariation: 0,
+      spawnWeight: 1,
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+    };
+  }
+  if (input.allowedEntries === undefined) {
+    addIssue(
+      issues,
+      `${path}.allowedEntries`,
+      "invalid_type",
+      "Arcade hazard type allowedEntries is required.",
+    );
+  }
+  if (input.motionProfiles === undefined) {
+    addIssue(
+      issues,
+      `${path}.motionProfiles`,
+      "invalid_type",
+      "Arcade hazard type motionProfiles is required.",
+    );
+  }
+
+  return {
+    id: readId(input.id, `${path}.id`, issues),
+    label: readNonEmptyString(input.label, `${path}.label`, issues),
+    baseSpeed: readNumberInRange(
+      input.baseSpeed,
+      `${path}.baseSpeed`,
+      ARCADE_HAZARD_MIN_SPEED,
+      ARCADE_HAZARD_MAX_SPEED,
+      issues,
+    ),
+    speedVariation: readNumberInRange(
+      input.speedVariation,
+      `${path}.speedVariation`,
+      0,
+      0.25,
+      issues,
+    ),
+    spawnWeight: readIntegerInRange(
+      input.spawnWeight,
+      `${path}.spawnWeight`,
+      1,
+      5,
+      issues,
+    ),
+    allowedEntries: normalizeHazardEntryEdges(
+      input.allowedEntries,
+      `${path}.allowedEntries`,
+      issues,
+    ),
+    motionProfiles: normalizeHazardMotionProfiles(
+      input.motionProfiles,
+      `${path}.motionProfiles`,
+      issues,
+    ),
+  };
+};
+
+const normalizeArcadeHazardPoolMember = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): ArcadeHazardConfiguration["pool"][number] => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade hazard pool member must be an object.",
+    );
+    return { entityId: "", hazardTypeId: "" };
+  }
+  return {
+    entityId: readId(input.entityId, `${path}.entityId`, issues),
+    hazardTypeId: readId(
+      input.hazardTypeId,
+      `${path}.hazardTypeId`,
+      issues,
+    ),
   };
 };
 
@@ -2548,6 +2804,8 @@ const validateDocumentReferences = (
     });
   });
 
+  validateArcadeHazardReferences(document, issues);
+
   document.inventory.items.forEach((item, itemIndex) => {
     if (!assetIds.has(item.assetId)) {
       addIssue(
@@ -2557,6 +2815,153 @@ const validateDocumentReferences = (
         "Inventory item assetId must reference an asset in the manifest.",
       );
     }
+  });
+};
+
+const validateArcadeHazardReferences = (
+  document: GameDocument,
+  issues: GameDocumentIssue[],
+) => {
+  const entitiesById = new Map(
+    document.scenes.flatMap((scene, sceneIndex) =>
+      scene.entities.map((entity, entityIndex) => [
+        entity.id,
+        { entity, sceneIndex, entityIndex },
+      ] as const),
+    ),
+  );
+
+  document.systems.forEach((system, systemIndex) => {
+    if (system.id !== "arcade-loop" || !system.hazards) {
+      return;
+    }
+    const path = `systems[${systemIndex}].hazards`;
+    const { hazards } = system;
+    if (hazards.pool.length !== hazards.poolCapacity) {
+      addIssue(
+        issues,
+        `${path}.pool`,
+        "invalid_value",
+        "Arcade hazard pool length must match pool capacity.",
+      );
+    }
+
+    const seenTypeIds = new Set<string>();
+    hazards.types.forEach((type, typeIndex) => {
+      checkDuplicate(
+        type.id,
+        seenTypeIds,
+        `${path}.types[${typeIndex}].id`,
+        issues,
+      );
+      if (!type.motionProfiles.includes("straight")) {
+        addIssue(
+          issues,
+          `${path}.types[${typeIndex}].motionProfiles`,
+          "invalid_value",
+          "Every arcade hazard type must allow straight motion.",
+        );
+      }
+      if (
+        type.motionProfiles.some(
+          (profile) =>
+            !type.allowedEntries.some((entry) =>
+              isHazardMotionProfileCompatible(entry, profile),
+            ),
+        )
+      ) {
+        addIssue(
+          issues,
+          `${path}.types[${typeIndex}].motionProfiles`,
+          "invalid_value",
+          "Every hazard motion profile must support a configured entry edge.",
+        );
+      }
+    });
+
+    const typeIds = new Set(hazards.types.map((type) => type.id));
+    const allocatedTypeIds = new Set<string>();
+    const seenEntityIds = new Set<string>();
+    const seenSpawnerSeeds = new Set<string>();
+    hazards.pool.forEach((member, memberIndex) => {
+      const memberPath = `${path}.pool[${memberIndex}]`;
+      checkDuplicate(
+        member.entityId,
+        seenEntityIds,
+        `${memberPath}.entityId`,
+        issues,
+      );
+      if (!typeIds.has(member.hazardTypeId)) {
+        addIssue(
+          issues,
+          `${memberPath}.hazardTypeId`,
+          "missing_reference",
+          "Pool member hazardTypeId must reference a configured hazard type.",
+        );
+      } else {
+        allocatedTypeIds.add(member.hazardTypeId);
+      }
+
+      const referenced = entitiesById.get(member.entityId);
+      if (!referenced) {
+        addIssue(
+          issues,
+          `${memberPath}.entityId`,
+          "missing_reference",
+          "Pool member entityId must reference an existing entity.",
+        );
+        return;
+      }
+      const { entity } = referenced;
+      if (
+        entity.components.arcadeObject?.role !== "avoid" ||
+        !entity.components.spawner ||
+        !entity.components.fallingMotion ||
+        !entity.components.visual
+      ) {
+        addIssue(
+          issues,
+          `${memberPath}.entityId`,
+          "invalid_value",
+          "Pool members must reference spawned visual avoid entities.",
+        );
+        return;
+      }
+      checkDuplicate(
+        entity.components.spawner.seed,
+        seenSpawnerSeeds,
+        `${memberPath}.entityId`,
+        issues,
+      );
+    });
+
+    const hasUnpooledAvoidSpawner = [...entitiesById.values()].some(
+      ({ entity }) =>
+        entity.components.arcadeObject?.role === "avoid" &&
+        entity.components.spawner?.objectRole === "avoid" &&
+        entity.components.fallingMotion !== undefined &&
+        !seenEntityIds.has(entity.id),
+    );
+    if (hasUnpooledAvoidSpawner) {
+      addIssue(
+        issues,
+        path,
+        "invalid_value",
+        "Every spawned avoid entity must belong to the arcade hazard pool.",
+      );
+    }
+
+    hazards.types.forEach((type, typeIndex) => {
+      if (!allocatedTypeIds.has(type.id)) {
+        addIssue(
+          issues,
+          `${path}.types[${typeIndex}].id`,
+          "missing_reference",
+          "Every arcade hazard type must have at least one pool member.",
+        );
+      }
+    });
+
   });
 };
 

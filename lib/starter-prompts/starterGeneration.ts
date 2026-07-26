@@ -8,6 +8,7 @@ import {
 import { collectReferencedGameAssetIds } from "@/lib/game-engine/document";
 import { selectSharedAssetSet } from "@/lib/game-engine/sharedAssetSelection";
 import type {
+  ArcadeHazardType,
   ExitTrigger,
   GameDocument,
   GameEntity,
@@ -927,14 +928,16 @@ function buildPixiCatchAvoidArcadeDocument({
     ],
   };
 
-  return applySharedArcadeStarterAssets({
-    document,
-    plan,
-    playerLabel: seed.playerRoleLabel,
-    playerRolePromptDerived: seed.playerRolePromptDerived,
-    positiveLabel: seed.catchLabel,
-    negativeLabel: seed.avoidLabel,
-  });
+  return applyDefaultArcadeHazardPool(
+    applySharedArcadeStarterAssets({
+      document,
+      plan,
+      playerLabel: seed.playerRoleLabel,
+      playerRolePromptDerived: seed.playerRolePromptDerived,
+      positiveLabel: seed.catchLabel,
+      negativeLabel: seed.avoidLabel,
+    }),
+  );
 }
 
 function buildPixiDodgeCollectArcadeDocument({
@@ -1030,15 +1033,95 @@ function buildPixiDodgeCollectArcadeDocument({
     ],
   };
 
-  return applySharedArcadeStarterAssets({
-    document,
-    plan,
-    resolvedAssets,
-    playerLabel: seed.playerRoleLabel,
-    playerRolePromptDerived: seed.playerRolePromptDerived,
-    positiveLabel: seed.collectibleLabel,
-    negativeLabel: seed.hazardLabel,
+  return applyDefaultArcadeHazardPool(
+    applySharedArcadeStarterAssets({
+      document,
+      plan,
+      resolvedAssets,
+      playerLabel: seed.playerRoleLabel,
+      playerRolePromptDerived: seed.playerRolePromptDerived,
+      positiveLabel: seed.collectibleLabel,
+      negativeLabel: seed.hazardLabel,
+    }),
+  );
+}
+
+export function allocateArcadeHazardPoolTypeIds(
+  types: ArcadeHazardType[],
+  poolCapacity: number,
+): string[] {
+  const allocated = types.slice(0, poolCapacity).map((type) => type.id);
+  const counts = new Map(types.map((type) => [type.id, 1]));
+  while (allocated.length < poolCapacity) {
+    const next = types.reduce((best, candidate) => {
+      const candidateScore =
+        candidate.spawnWeight / ((counts.get(candidate.id) ?? 0) + 1);
+      const bestScore = best.spawnWeight / ((counts.get(best.id) ?? 0) + 1);
+      return candidateScore > bestScore ? candidate : best;
+    });
+    allocated.push(next.id);
+    counts.set(next.id, (counts.get(next.id) ?? 0) + 1);
+  }
+  return allocated;
+}
+
+function applyDefaultArcadeHazardPool(document: GameDocument): GameDocument {
+  const arcadeSystem = document.systems.find(
+    (
+      system,
+    ): system is Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    > =>
+      system.id === "arcade-loop" &&
+      (system.mode === "catch-avoid" || system.mode === "dodge-collect"),
+  );
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  );
+  const sourceHazard = scene?.entities.find(
+    (entity) =>
+      entity.components.arcadeObject?.role === "avoid" &&
+      entity.components.spawner?.objectRole === "avoid" &&
+      entity.components.fallingMotion !== undefined,
+  );
+  if (!arcadeSystem || !scene || !sourceHazard) {
+    return document;
+  }
+
+  const sourceSpawner = sourceHazard.components.spawner!;
+  const sourceMotion = sourceHazard.components.fallingMotion!;
+  const hazardType: ArcadeHazardType = {
+    id: `${sourceHazard.id}-type`,
+    label: sourceHazard.name,
+    baseSpeed: sourceMotion.speedY,
+    speedVariation: 0.15,
+    spawnWeight: 1,
+    allowedEntries: ["top", "left", "right"],
+    motionProfiles: ["straight", "diagonal", "weave", "horizontal-sweep"],
+  };
+  const allocatedTypeIds = allocateArcadeHazardPoolTypeIds([hazardType], 5);
+  const pooledEntities = allocatedTypeIds.map((hazardTypeId, index) => {
+    if (index === 0) {
+      return { entity: sourceHazard, hazardTypeId };
+    }
+    const entity = structuredClone(sourceHazard);
+    entity.id = `${sourceHazard.id}-pool-${index + 1}`;
+    entity.name = `${sourceHazard.name} ${index + 1}`;
+    entity.components.spawner!.seed = `${sourceSpawner.seed}-pool-${index + 1}`;
+    return { entity, hazardTypeId };
   });
+  scene.entities.push(...pooledEntities.slice(1).map(({ entity }) => entity));
+  arcadeSystem.hazards = {
+    seed: `${sourceSpawner.seed}-hazard-schedule`,
+    poolCapacity: 5,
+    types: [hazardType],
+    pool: pooledEntities.map(({ entity, hazardTypeId }) => ({
+      entityId: entity.id,
+      hazardTypeId,
+    })),
+  };
+  return document;
 }
 
 function buildPixiSoftShooterArcadeDocument({

@@ -104,7 +104,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       local review found no issues. PR #263 received a clean latest-head `+1`
       after every thread was resolved and squash-merged into
       `feat/ai-first-semantic-starters` as `e524677`.
-- [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
+- [x] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window. Slice plan recorded before implementation:
       behavior — spawned avoid contacts remove at most one life per 750 ms
       protection window; TDD zone — 1 pure logic; test level — unit; first
@@ -151,9 +151,53 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       overlap interval at or after expiry; the preservation case for protection
       outlasting the whole step also passes. Focused runtime is 78/78 and full
       Vitest (993 tests), lint, and typecheck pass. Local review found no code
-      issue and required this evidence update. Final repeated gates, follow-up
-      commit, and latest-head GitHub review remain.
+      issue and required this evidence update. Follow-up commit `7220e7f`
+      answered and resolved the final finding; PR #264 received a clean
+      latest-head `+1` with zero unresolved threads and squash-merged into
+      `feat/ai-first-semantic-starters` as `4995c7e`.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
+      Slice plan recorded before implementation: behavior â€” arcade documents
+      expose a validated bounded hazard-pool contract; TDD zone â€” 1 pure
+      logic; test level â€” unit; first failing test â€”
+      `lib/game-engine/document.test.ts` named `normalizes a bounded multi-type
+      hazard pool with unique reusable members`; why it fails now â€” the arcade
+      system has no hazard configuration, type identity, or pool-member
+      contract; out of scope â€” runtime scheduling, concurrent activation,
+      per-activation speed selection, semantic/provider routing, Chatty,
+      persistence, and asset generation; likely files â€”
+      `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
+      `lib/game-engine/document.test.ts`,
+      `lib/starter-prompts/starterGeneration.ts`, focused starter-generation
+      tests, `docs/product/working-features.md`, and this ExecPlan. Worktree
+      `phase-1-5-h3a` and branch `feat/arcade-hazard-pools` start from
+      integration commit `4995c7e`. The first red returned `undefined` for the
+      normalized hazard contract. The green adds typed normalization,
+      one-to-three types, one-to-five static members, unique type/member/spawner
+      identity, reference and allocation validation, mandatory `straight`,
+      compatible entry/profile sets, and normalized-copy-only legacy adaptation.
+      Focused reds also reject unknown references, unpooled avoid spawners,
+      ambiguous legacy multi-spawners, and a legacy active limit larger than its
+      one-member pool. Catch/avoid and dodge/collect starters now emit five
+      reusable members with one default type, unique seeds, equal weight,
+      variation 0.15, mixed movement metadata, shared type art, and the existing
+      one-reserved-hazard runtime behavior. Full-suite discovery required older
+      multi-hazard runtime fixtures to declare explicit pools and domain label /
+      theme expectations to include every visual member. Initial local review
+      found H3A had prematurely accepted H4B-H4E's optional tuning axes without
+      their slice-specific invariants. The production types, normalizer,
+      starter output, and tests no longer define or accept any tuning object;
+      mixed and straight-only behavior are represented only by each type's
+      closed motion-profile set until the authorized H4 slices land. Document
+      74/74. Final local re-review then found typed hazard definitions could
+      omit their required entry/profile sets and inherit legacy spawner
+      defaults. Two focused omission reds now pass by requiring those arrays on
+      typed definitions while retaining defaults only for old spawner fields.
+      The first repeated full gate had one transient local-Supabase upstream
+      insert failure in `imagePreview.test.ts`; its focused retry passed, then
+      the unchanged full suite passed. Starter 68/68, runtime 78/78, domain
+      operations 77/77, full Vitest 1021/1021, lint, and typecheck pass. Final
+      local re-review confirmed both P1s resolved and returned no remaining
+      findings; commit, PR, and GitHub review remain.
 - [ ] H3B: Schedule pooled hazards under one global concurrency limit.
 - [ ] H3C: Assign deterministic per-activation hazard speed variation.
 - [ ] H4A: Add five difficulty levels without rewriting other game state.
@@ -673,6 +717,13 @@ while synchronized warnings are active` proves two avoid spawners currently
   and select the earliest eligible instant at or after expiry, while a focused
   preservation case proves protection that outlasts the whole step still blocks
   contact.
+- Observation: Once one hazard type has several static visual members, role-
+  based label and theme operations correctly target every member, while legacy
+  tests with several spawned avoids must opt into the authoritative pool rather
+  than relying on the single-spawner adapter.
+  Evidence: H3A's first full suite exposed two domain-operation expectations and
+  eleven runtime fixtures. Updating only those expectations/fixtures produced
+  green 77-test domain and 78-test runtime suites without changing scheduling.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy
@@ -2368,3 +2419,9 @@ Revision note (2026-07-25): PR #261 passed latest-head review and merged into th
 integration branch, opening H0. H0 now has genuine port-override red/green
 evidence and green local full gates; the living plan records the local fake-image
 test-mode interaction and leaves review, PR, and merge accurately pending.
+
+Revision note (2026-07-26): H3A implementation established the bounded type and
+static-pool contract, five-member starter output, weighted allocation, and the
+single-member legacy adapter. Local review enforced the already locked slice
+boundary by removing every future tuning field; H4B-H4E remain the sole owners
+of concurrency, frequency, speed, and movement overrides and their invariants.

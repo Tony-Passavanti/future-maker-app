@@ -3,9 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import { getEntityBounds } from "@/lib/game-engine/collision";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { createRuntimeState, stepRuntime } from "@/lib/game-engine/runtime";
-import type { GameDocument } from "@/lib/game-engine/types";
+import type {
+  ArcadeHazardType,
+  GameDocument,
+} from "@/lib/game-engine/types";
 
 import {
+  allocateArcadeHazardPoolTypeIds,
   buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
   isAiStarterPlannerFallbackEligible,
@@ -14,6 +18,38 @@ import {
 import type { StarterPromptPlan } from "./types";
 
 describe("starter prompt deterministic generation", () => {
+  it("allocates every hazard type before filling remaining pool slots by weight", () => {
+    const makeType = (id: string, spawnWeight: number): ArcadeHazardType => ({
+      id,
+      spawnWeight,
+      label: "hazard",
+      baseSpeed: 150,
+      speedVariation: 0.15,
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+    });
+
+    expect(
+      allocateArcadeHazardPoolTypeIds(
+        [
+          makeType("snow", 1),
+          makeType("wind", 1),
+          makeType("ice", 1),
+        ],
+        5,
+      ),
+    ).toEqual(["snow", "wind", "ice", "snow", "wind"]);
+    expect(
+      allocateArcadeHazardPoolTypeIds(
+        [
+          makeType("snow", 5),
+          makeType("wind", 1),
+        ],
+        5,
+      ),
+    ).toEqual(["snow", "wind", "snow", "snow", "snow"]);
+  });
+
   it("creates a Pixi starter document for a supported story-adventure prompt", () => {
     const prompt = "a fairy adventure where i save a lost teddy";
 
@@ -1441,7 +1477,7 @@ describe("starter prompt deterministic generation", () => {
         entity.components.arcadeObject?.role === "catch" ||
         entity.components.arcadeObject?.role === "avoid",
     );
-    expect(entities).toHaveLength(3);
+    expect(entities).toHaveLength(7);
 
     for (const entity of entities ?? []) {
       expect(entity.components.visual).toEqual(
@@ -1658,6 +1694,120 @@ describe("starter prompt deterministic generation", () => {
       "astroids",
     ]);
   });
+
+  it.each([
+    {
+      name: "catch/avoid",
+      prompt: "catch falling stars and avoid rocks",
+      expectedTemplate: "pixi-catch-avoid-arcade",
+      expectedBaseEntityId: "falling-rock",
+    },
+    {
+      name: "dodge/collect",
+      prompt: "make a game where i dodge rolling rocks and collect crystals",
+      expectedTemplate: "pixi-dodge-collect-arcade",
+      expectedBaseEntityId: "falling-hazard",
+    },
+  ])(
+    "creates a five-member one-type hazard pool for $name starters",
+    ({ prompt, expectedTemplate, expectedBaseEntityId }) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Hazard Pool Starter",
+        prompt,
+        ageBand: "8-10",
+      });
+      expect(outcome.kind).toBe("create");
+      if (outcome.kind !== "create") {
+        throw new Error("Expected supported arcade starter.");
+      }
+      expect(outcome.document.metadata.template).toBe(expectedTemplate);
+
+      const arcadeSystem = outcome.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      const hazards = arcadeSystem?.id === "arcade-loop"
+        ? arcadeSystem.hazards
+        : undefined;
+      expect(hazards).toEqual(
+        expect.objectContaining({
+          poolCapacity: 5,
+          types: [
+            expect.objectContaining({
+              id: `${expectedBaseEntityId}-type`,
+              speedVariation: 0.15,
+              spawnWeight: 1,
+              allowedEntries: ["top", "left", "right"],
+              motionProfiles: [
+                "straight",
+                "diagonal",
+                "weave",
+                "horizontal-sweep",
+              ],
+            }),
+          ],
+        }),
+      );
+      expect(hazards?.pool).toHaveLength(5);
+      expect(new Set(hazards?.pool.map((member) => member.entityId)).size).toBe(
+        5,
+      );
+
+      const pooledEntities = hazards?.pool.map((member) =>
+        outcome.document.scenes[0].entities.find(
+          (entity) => entity.id === member.entityId,
+        ),
+      );
+      expect(pooledEntities).toHaveLength(5);
+      expect(
+        pooledEntities?.every(
+          (entity) =>
+            entity?.components.arcadeObject?.role === "avoid" &&
+            entity.components.spawner !== undefined &&
+            entity.components.fallingMotion !== undefined,
+        ),
+      ).toBe(true);
+      expect(
+        new Set(
+          pooledEntities?.map((entity) => entity!.components.spawner!.seed),
+        ).size,
+      ).toBe(5);
+      expect(
+        new Set(
+          pooledEntities?.map((entity) => {
+            const visual = entity?.components.visual;
+            return visual?.mode === "asset" ? visual.assetId : undefined;
+          }),
+        ),
+      ).toEqual(
+        new Set([
+          pooledEntities?.[0]?.components.visual?.mode === "asset"
+            ? pooledEntities[0].components.visual.assetId
+            : undefined,
+        ]),
+      );
+
+      const normalized = normalizeGameDocument(outcome.document);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      let runtime = createRuntimeState(normalized.document);
+      for (let frame = 0; frame < 60; frame += 1) {
+        runtime = stepRuntime(normalized.document, runtime, {
+          input: { moveX: 0, moveY: 0, interact: false },
+          deltaMs: 100,
+        });
+        const reservedCount = hazards!.pool.filter(
+          (member) =>
+            runtime.entitiesById[member.entityId]?.active ||
+            runtime.arcade?.spawners?.[member.entityId]?.warning,
+        ).length;
+        expect(reservedCount).toBeLessThanOrEqual(1);
+      }
+    },
+  );
 
   it("gives catch/avoid and dodge/collect starters distinct default visuals", () => {
     const catchAvoid = buildStarterPromptCreationOutcome({

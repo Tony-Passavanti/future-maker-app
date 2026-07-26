@@ -438,6 +438,11 @@ describe("V1 domain operation helpers", () => {
         entityId: "falling-rock",
         name: "Storm Clouds",
       },
+      ...[2, 3, 4, 5].map((poolIndex) => ({
+        type: "renameEntity" as const,
+        entityId: `falling-rock-pool-${poolIndex}`,
+        name: "Storm Clouds",
+      })),
     ]);
 
     const applied = applyGameDocumentOperations(outcome.document, {
@@ -1299,7 +1304,7 @@ describe("V1 domain operation helpers", () => {
           entity.components.arcadeObject ||
           entity.id === "generated-arcade-background",
       );
-    expect(changedThemeEntities).toHaveLength(3);
+    expect(changedThemeEntities).toHaveLength(7);
     expect(
       changedThemeEntities.map((entity) => {
         const visual = entity.components.visual;
@@ -1308,11 +1313,7 @@ describe("V1 domain operation helpers", () => {
               ?.source?.packId
           : undefined;
       }),
-    ).toEqual([
-      "bubble-reef-arcade-pack",
-      "bubble-reef-arcade-pack",
-      "bubble-reef-arcade-pack",
-    ]);
+    ).toEqual(Array(7).fill("bubble-reef-arcade-pack"));
   });
 
   it("adds a shared arcade background when the document has no background entity", () => {

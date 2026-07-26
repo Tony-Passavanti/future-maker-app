@@ -236,6 +236,28 @@ export type HazardMotionProfile =
   | "weave"
   | "horizontal-sweep";
 
+export type ArcadeHazardType = {
+  id: string;
+  label: string;
+  baseSpeed: number;
+  speedVariation: number;
+  spawnWeight: number;
+  allowedEntries: HazardEntryEdge[];
+  motionProfiles: HazardMotionProfile[];
+};
+
+export type ArcadeHazardPoolMember = {
+  entityId: string;
+  hazardTypeId: string;
+};
+
+export type ArcadeHazardConfiguration = {
+  seed: string;
+  poolCapacity: number;
+  types: ArcadeHazardType[];
+  pool: ArcadeHazardPoolMember[];
+};
+
 export type SpawnerComponent = {
   seed: string;
   intervalMs: number;
@@ -371,6 +393,7 @@ export type GameSystem =
       checkpoints?: {
         enabled: boolean;
       };
+      hazards?: ArcadeHazardConfiguration;
       presentation?: ArcadePresentation;
     };
 

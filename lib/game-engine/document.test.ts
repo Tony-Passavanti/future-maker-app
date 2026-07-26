@@ -7,7 +7,11 @@ import {
   collectReferencedGameAssetIds,
   normalizeGameDocument,
 } from "./document";
-import type { GameDocument, SpawnerComponent } from "./types";
+import type {
+  ArcadeHazardConfiguration,
+  GameDocument,
+  SpawnerComponent,
+} from "./types";
 
 describe("V1 game document normalization", () => {
   it("collects every persisted game asset reference", () => {
@@ -983,6 +987,345 @@ describe("V1 game document normalization", () => {
       weaveAmplitude: 32,
       weaveFrequency: 0.5,
     });
+  });
+
+  it("normalizes a bounded multi-type hazard pool with unique reusable members", () => {
+    const { document, hazards } = createBoundedHazardPoolDocument();
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    const normalizedArcadeSystem = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as unknown as { hazards?: unknown };
+    expect(normalizedArcadeSystem.hazards).toEqual(hazards);
+    expect(new Set(hazards.pool.map((member) => member.entityId)).size).toBe(5);
+    expect(new Set(hazards.pool.map((member) => member.hazardTypeId))).toEqual(
+      new Set(["snow-clump", "lantern-shadow"]),
+    );
+  });
+
+  it("normalizes three hazard types when every type has a pool member", () => {
+    const { document, hazards } = createBoundedHazardPoolDocument();
+    hazards.types.push({
+      ...structuredClone(hazards.types[0]),
+      id: "ice-shard",
+      label: "ice shard",
+      spawnWeight: 3,
+    });
+    hazards.pool[2].hazardTypeId = "ice-shard";
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    const arcadeSystem = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(arcadeSystem?.hazards?.types).toHaveLength(3);
+  });
+
+  it.each([2, 3, 4])(
+    "normalizes a bounded static pool with %i members",
+    (poolCapacity) => {
+      const { document, hazards } = createBoundedHazardPoolDocument();
+      hazards.types = [hazards.types[0]];
+      hazards.pool = hazards.pool.slice(0, poolCapacity).map((member) => ({
+        ...member,
+        hazardTypeId: hazards.types[0].id,
+      }));
+      hazards.poolCapacity = poolCapacity;
+      const keptEntityIds = new Set(
+        hazards.pool.map((member) => member.entityId),
+      );
+      document.scenes[0].entities = document.scenes[0].entities.filter(
+        (entity) =>
+          entity.components.arcadeObject?.role !== "avoid" ||
+          keptEntityIds.has(entity.id),
+      );
+
+      const result = normalizeGameDocument(document);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        throw new Error(
+          result.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      const arcadeSystem = result.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      expect(arcadeSystem?.hazards?.pool).toHaveLength(poolCapacity);
+    },
+  );
+
+  it.each([
+    {
+      name: "no hazard types",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.types = [];
+      },
+      path: "systems[2].hazards.types",
+      code: "invalid_value",
+    },
+    {
+      name: "too many hazard types",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.types.push(
+          { ...hazards.types[0], id: "ice-shard", label: "ice shard" },
+          { ...hazards.types[0], id: "wind-gust", label: "wind gust" },
+        );
+      },
+      path: "systems[2].hazards.types",
+      code: "invalid_value",
+    },
+    {
+      name: "pool capacity mismatch",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.poolCapacity = 4;
+      },
+      path: "systems[2].hazards.pool",
+      code: "invalid_value",
+    },
+    {
+      name: "duplicate hazard type id",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.types[1].id = hazards.types[0].id;
+      },
+      path: "systems[2].hazards.types[1].id",
+      code: "duplicate_id",
+    },
+    {
+      name: "duplicate pool entity id",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.pool[1].entityId = hazards.pool[0].entityId;
+      },
+      path: "systems[2].hazards.pool[1].entityId",
+      code: "duplicate_id",
+    },
+    {
+      name: "unknown hazard type reference",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.pool[0].hazardTypeId = "unknown-hazard";
+      },
+      path: "systems[2].hazards.pool[0].hazardTypeId",
+      code: "missing_reference",
+    },
+    {
+      name: "unknown pool entity reference",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.pool[0].entityId = "unknown-entity";
+      },
+      path: "systems[2].hazards.pool[0].entityId",
+      code: "missing_reference",
+    },
+    {
+      name: "unallocated hazard type",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        for (const member of hazards.pool) {
+          member.hazardTypeId = hazards.types[0].id;
+        }
+      },
+      path: "systems[2].hazards.types[1].id",
+      code: "missing_reference",
+    },
+    {
+      name: "hazard type without straight motion",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.types[0].motionProfiles = ["weave"];
+      },
+      path: "systems[2].hazards.types[0].motionProfiles",
+      code: "invalid_value",
+    },
+    {
+      name: "hazard type without allowed entries",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        const type = hazards.types[0] as Partial<
+          ArcadeHazardConfiguration["types"][number]
+        >;
+        delete type.allowedEntries;
+      },
+      path: "systems[2].hazards.types[0].allowedEntries",
+      code: "invalid_type",
+    },
+    {
+      name: "hazard type without motion profiles",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        const type = hazards.types[0] as Partial<
+          ArcadeHazardConfiguration["types"][number]
+        >;
+        delete type.motionProfiles;
+      },
+      path: "systems[2].hazards.types[0].motionProfiles",
+      code: "invalid_type",
+    },
+    {
+      name: "hazard type profile incompatible with every entry",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.types[0].allowedEntries = ["top"];
+        hazards.types[0].motionProfiles = ["straight", "horizontal-sweep"];
+      },
+      path: "systems[2].hazards.types[0].motionProfiles",
+      code: "invalid_value",
+    },
+    {
+      name: "out-of-range pool capacity",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.poolCapacity = 6;
+      },
+      path: "systems[2].hazards.poolCapacity",
+      code: "invalid_range",
+    },
+    {
+      name: "out-of-range spawn weight",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.types[0].spawnWeight = 0;
+      },
+      path: "systems[2].hazards.types[0].spawnWeight",
+      code: "invalid_range",
+    },
+    {
+      name: "out-of-range speed variation",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.types[0].speedVariation = 0.26;
+      },
+      path: "systems[2].hazards.types[0].speedVariation",
+      code: "invalid_range",
+    },
+    {
+      name: "duplicate pool spawner seed",
+      mutate: ({ document, hazards }: HazardPoolFixture) => {
+        const entities = document.scenes[0].entities;
+        const first = entities.find(
+          (entity) => entity.id === hazards.pool[0].entityId,
+        );
+        const second = entities.find(
+          (entity) => entity.id === hazards.pool[1].entityId,
+        );
+        second!.components.spawner!.seed = first!.components.spawner!.seed;
+      },
+      path: "systems[2].hazards.pool[1].entityId",
+      code: "duplicate_id",
+    },
+    {
+      name: "spawned avoid entity outside the pool",
+      mutate: ({ document, hazards }: HazardPoolFixture) => {
+        const source = document.scenes[0].entities.find(
+          (entity) => entity.id === hazards.pool[0].entityId,
+        )!;
+        const unpooled = structuredClone(source);
+        unpooled.id = "unpooled-hazard";
+        unpooled.components.spawner!.seed = "unpooled-hazard-seed";
+        document.scenes[0].entities.push(unpooled);
+      },
+      path: "systems[2].hazards",
+      code: "invalid_value",
+    },
+  ])("rejects inconsistent hazard pools: $name", ({ mutate, path, code }) => {
+    const fixture = createBoundedHazardPoolDocument();
+    mutate(fixture);
+
+    const result = normalizeGameDocument(fixture.document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected inconsistent hazard pool to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path, code })]),
+    );
+  });
+
+  it("adapts a legacy single-hazard document to one straight pool member", () => {
+    const document = createLegacySingleHazardDocument();
+    const storedDocument = structuredClone(document);
+    const sourceHazard = document.scenes[0].entities.find(
+      (entity) => entity.components.arcadeObject?.role === "avoid",
+    )!;
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    const arcadeSystem = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(arcadeSystem?.hazards).toEqual({
+      seed: `${sourceHazard.components.spawner!.seed}-hazard-schedule`,
+      poolCapacity: 1,
+      types: [
+        {
+          id: `${sourceHazard.id}-type`,
+          label: sourceHazard.name,
+          baseSpeed: sourceHazard.components.fallingMotion!.speedY,
+          speedVariation: 0,
+          spawnWeight: 1,
+          allowedEntries: ["top"],
+          motionProfiles: ["straight"],
+        },
+      ],
+      pool: [
+        {
+          entityId: sourceHazard.id,
+          hazardTypeId: `${sourceHazard.id}-type`,
+        },
+      ],
+    });
+    expect(document).toEqual(storedDocument);
+  });
+
+  it("rejects legacy arcade documents with multiple avoid spawners", () => {
+    const document = createLegacySingleHazardDocument();
+    const sourceHazard = document.scenes[0].entities.find(
+      (entity) => entity.components.arcadeObject?.role === "avoid",
+    )!;
+    const duplicate = structuredClone(sourceHazard);
+    duplicate.id = "legacy-second-hazard";
+    duplicate.name = "Legacy Second Hazard";
+    duplicate.components.spawner!.seed = "legacy-second-hazard-seed";
+    document.scenes[0].entities.push(duplicate);
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected ambiguous legacy hazard pool to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: "systems[2].hazards",
+          code: "invalid_value",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects a legacy hazard whose active limit exceeds its static pool", () => {
+    const document = createLegacySingleHazardDocument();
+    findAvoidSpawner(document).maxActive = 2;
+
+    const result = normalizeGameDocument(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("Expected inconsistent legacy active limit to fail.");
+    }
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: "systems[2].hazards",
+          code: "invalid_value",
+        }),
+      ]),
+    );
   });
 
   it("normalizes bounded top left and right hazard motion profiles", () => {
@@ -2247,6 +2590,99 @@ function createHazardMotionDocument(): GameDocument {
     throw new Error("Expected catch/avoid starter document.");
   }
   return structuredClone(outcome.document);
+}
+
+type HazardPoolFixture = {
+  document: GameDocument;
+  hazards: ArcadeHazardConfiguration;
+};
+
+function createBoundedHazardPoolDocument(): HazardPoolFixture {
+  const document = createHazardMotionDocument();
+  const scene = document.scenes[0];
+  const sourceHazard = scene.entities.find(
+    (entity) => entity.components.arcadeObject?.role === "avoid",
+  );
+  const arcadeSystem = document.systems.find(
+    (
+      system,
+    ): system is Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    > => system.id === "arcade-loop",
+  );
+  if (!sourceHazard?.components.spawner || !arcadeSystem) {
+    throw new Error("Expected generated hazard and arcade system.");
+  }
+
+  const pool = [
+    { entityId: "hazard-pool-1", hazardTypeId: "snow-clump" },
+    { entityId: "hazard-pool-2", hazardTypeId: "lantern-shadow" },
+    { entityId: "hazard-pool-3", hazardTypeId: "snow-clump" },
+    { entityId: "hazard-pool-4", hazardTypeId: "lantern-shadow" },
+    { entityId: "hazard-pool-5", hazardTypeId: "snow-clump" },
+  ];
+  scene.entities = scene.entities.filter(
+    (entity) => entity.components.arcadeObject?.role !== "avoid",
+  );
+  scene.entities.push(
+    ...pool.map(({ entityId }, index) => {
+      const entity = structuredClone(sourceHazard);
+      entity.id = entityId;
+      entity.name = `Hazard Pool ${index + 1}`;
+      entity.components.spawner!.seed = `hazard-pool-seed-${index + 1}`;
+      return entity;
+    }),
+  );
+  const hazards: ArcadeHazardConfiguration = {
+    seed: "snowy-hazard-schedule",
+    poolCapacity: 5,
+    types: [
+      {
+        id: "snow-clump",
+        label: "snow clump",
+        baseSpeed: 160,
+        speedVariation: 0.15,
+        spawnWeight: 1,
+        allowedEntries: ["top", "left", "right"],
+        motionProfiles: ["straight", "diagonal", "weave"],
+      },
+      {
+        id: "lantern-shadow",
+        label: "lantern shadow",
+        baseSpeed: 140,
+        speedVariation: 0.1,
+        spawnWeight: 2,
+        allowedEntries: ["top", "right"],
+        motionProfiles: ["straight", "diagonal"],
+      },
+    ],
+    pool,
+  };
+  arcadeSystem.hazards = hazards;
+  return { document, hazards };
+}
+
+function createLegacySingleHazardDocument(): GameDocument {
+  const document = createHazardMotionDocument();
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (arcadeSystem?.id === "arcade-loop") {
+    delete arcadeSystem.hazards;
+  }
+  let keptAvoidHazard = false;
+  document.scenes[0].entities = document.scenes[0].entities.filter((entity) => {
+    if (entity.components.arcadeObject?.role !== "avoid") {
+      return true;
+    }
+    if (keptAvoidHazard) {
+      return false;
+    }
+    keptAvoidHazard = true;
+    return true;
+  });
+  return document;
 }
 
 function findAvoidSpawner(document: GameDocument): SpawnerComponent {
