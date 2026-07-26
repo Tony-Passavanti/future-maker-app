@@ -125,6 +125,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review split Zone 2 expected-version
       persistence into H4F and moved the Zone 4 age-policy guard to dependent
       H4G, giving each behavior an independent red, branch, PR, and review.
+- [x] (2026-07-25) Latest-head PR #261 review moved H4G's final age-policy
+      reapplication beneath every authenticated document save and added
+      noncompliant historical-version restore coverage.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -257,8 +260,9 @@ approval.
 - H4G, authoritative age-fit document guard. Status: serial. Depends on H4F.
   Branch: `feat/young-document-save-guard`. Owns the authenticated server-side
   age-band lookup, exhaustive operation-policy boundary for existing and future
-  hazard edits, and centralized age-policy enforcement below every client-document
-  save path, including direct saves and image-preview acceptance. It owns its
+  hazard edits, and centralized age-policy enforcement below every authenticated
+  document save path, including direct saves, image-preview acceptance, and
+  historical-version restores. It owns its
   use of H4F's expected-version save boundary but does not modify its migration.
   It does not add new language mappings. Run focused action, real-Supabase
   auth/age, component, and Playwright regressions plus full gates, then update
@@ -454,12 +458,12 @@ while synchronized warnings are active` proves two avoid spawners currently
   server-side policy boundary, and every affected later command has a 5–7
   regression.
 - Observation: Guarding only Chatty operation application still leaves direct
-  saves and image-preview acceptance able to persist client-provided young-age
-  tuning.
-  Evidence: PR #261 latest-head review traced both actions to document
+  saves, image-preview acceptance, and historical-version restore able to
+  persist noncompliant young-age tuning.
+  Evidence: PR #261 latest-head review traced those paths to document
   persistence outside `sendPixiChattyMessage`. H4G now centralizes final
-  authenticated age-policy enforcement below all three client-document save
-  boundaries and proves direct/image saves against real persisted state.
+  authenticated age-policy enforcement below every user-triggered document save
+  and proves direct, image, and restore behavior against real persisted state.
 - Observation: Delaying that boundary until H7 exposes young H5A/H5B games to
   existing difficulty and spawn-rate edits, and `straight-only` is unsafe when
   a type can omit `straight`.
@@ -1071,17 +1075,20 @@ or frequency override even when the requested operation itself is allowed. A
 stale, tampered, missing, or mismatched client document cannot replace server
 state.
 
-Centralize the final authenticated age-policy reapplication beneath every
-server action that can persist a client-provided Pixi document. This includes
-`sendPixiChattyMessage`, the public direct `saveGameDocument` path, and
-`acceptPixiChattyImagePreview` through its persistence helper. Each boundary
+Centralize the final authenticated age-policy reapplication in one shared save
+policy beneath every user-triggered document persistence path, whether the
+candidate document came from the client, a provider-assisted edit, or
+server-loaded version history. This includes `sendPixiChattyMessage`, the public
+direct `saveGameDocument` path, `acceptPixiChattyImagePreview` through its
+persistence helper, and `restoreGameDocumentVersionForUser`. The shared boundary
 must resolve the project owner and active child through server-owned state,
 derive the age band, reapply the complete 5–7 profile, validate the resulting
 document, and only then enter the expected-version save. No action or helper may
-call lower-level persistence with an unenforced client document. Image-preview
-acceptance may apply the authorized asset result, but it cannot preserve or
-introduce client-supplied concurrency, difficulty, frequency, speed, or motion
-values that violate the young profile.
+call lower-level persistence with an unenforced document. Image-preview
+acceptance may apply the authorized asset result, and restore may load an
+authorized historical version, but neither can preserve or introduce
+concurrency, difficulty, frequency, speed, or motion values that violate the
+young profile.
 
 Use H4F's atomic expected-version save for every path in this slice. A
 concurrent winner causes a stale action to make no write and return bounded
@@ -1106,10 +1113,11 @@ allowed type-weight edit, then prove the saved document retains the complete
 young profile. Add existing difficulty/spawn-rate rejection, version mismatch,
 provider-input capture proving no client field is sent, stale-version handling,
 missing-profile fail-closed, older-band pass-through, direct-save tampering,
-image-preview acceptance tampering, pseudonymized logging, component, and Playwright
-regressions before H4G merges. The direct-save and image-acceptance regressions
-must query the real saved document afterward and prove every young-profile field
-was restored while the otherwise authorized edit was retained.
+image-preview acceptance tampering, a noncompliant historical-version restore,
+pseudonymized logging, component, and Playwright regressions before H4G merges.
+The direct-save, image-acceptance, and restore regressions must query the real
+saved document afterward and prove every young-profile field was restored while
+the otherwise authorized edit or historical content was retained.
 
 ### H5A: Default semantic multi-hazard creation
 
@@ -1813,3 +1821,8 @@ Revision note (2026-07-25): Latest-head PR #261 review split atomic
 expected-version persistence into Zone 2 slice H4F with a real-Supabase
 concurrency red. The authoritative age-policy behavior is now H4G and consumes
 H4F's reviewed save contract.
+
+Revision note (2026-07-25): Latest-head PR #261 review added historical-version
+restore to H4G's centralized authenticated save policy. A 5–7 restore retains
+authorized historical content but reapplies and validates every current young
+profile constraint before H4F persistence.
