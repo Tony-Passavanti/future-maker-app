@@ -10,6 +10,7 @@ import {
   collectReferencedGameAssetIds,
   normalizeGameDocument,
 } from "./document";
+import { effectiveArcadeHazardMotionProfilesForSpawner } from "./hazardMotion";
 import { calculateArcadeHazardSpeedBounds } from "./runtime";
 import { parseSupportTextLines } from "./supportText";
 import type {
@@ -2993,6 +2994,7 @@ const arcadeHazardSpeedClampGuidance = (
   const hazardTypeIdByEntityId = new Map(
     hazards.pool.map((member) => [member.entityId, member.hazardTypeId]),
   );
+  const hazardTypesById = new Map(hazards.types.map((type) => [type.id, type]));
   const maximumLinearSpeedByTypeId = new Map<string, number>();
   for (const scene of source.scenes) {
     for (const entity of scene.entities) {
@@ -3001,8 +3003,19 @@ const arcadeHazardSpeedClampGuidance = (
       if (!typeId || !spawner) {
         continue;
       }
+      const hazardType = hazardTypesById.get(typeId);
+      if (!hazardType) {
+        continue;
+      }
+      const effectiveProfiles = effectiveArcadeHazardMotionProfilesForSpawner(
+        hazardType.motionProfiles,
+        hazards.tuning?.movementVariety,
+        hazards.tuning?.types?.[typeId]?.motionProfiles,
+        spawner.motionProfiles ?? ["straight"],
+        spawner.allowedEntries ?? ["top"],
+      );
       const maximumLinearSpeed = Math.min(
-        ...(spawner.motionProfiles ?? ["straight"]).map(
+        ...effectiveProfiles.map(
           (profile) =>
             calculateArcadeHazardSpeedBounds(
               profile,

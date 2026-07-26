@@ -1934,6 +1934,17 @@ describe("V1 game document operations", () => {
         [otherType.id]: { motionProfiles: ["straight"] },
       },
     };
+    const targetMember = arcadeSystem.hazards.pool.find(
+      (member) => member.hazardTypeId === targetType.id,
+    );
+    const targetSpawner = document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === targetMember?.entityId)
+      ?.components.spawner;
+    if (!targetSpawner) {
+      throw new Error("Expected target hazard spawner.");
+    }
+    targetSpawner.motionProfiles = ["straight", "diagonal", "weave"];
 
     const result = applyGameDocumentOperation(document, {
       type: "set-arcade-hazard-type-motion",
@@ -2004,6 +2015,122 @@ describe("V1 game document operations", () => {
       motionProfiles: ["straight"],
     });
     expect(unknownType.ok).toBe(false);
+
+    const incompatible = structuredClone(document);
+    const incompatibleArcade = incompatible.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (
+      incompatibleArcade?.id !== "arcade-loop" ||
+      !incompatibleArcade.hazards
+    ) {
+      throw new Error("Expected configured hazards.");
+    }
+    for (const member of incompatibleArcade.hazards.pool.filter(
+      (candidate) => candidate.hazardTypeId === targetType.id,
+    )) {
+      const spawner = incompatible.scenes
+        .flatMap((scene) => scene.entities)
+        .find((entity) => entity.id === member.entityId)?.components.spawner;
+      if (spawner) {
+        spawner.motionProfiles = ["diagonal"];
+      }
+    }
+    const unspawnable = applyGameDocumentOperation(incompatible, {
+      type: "set-arcade-hazard-movement-variety",
+      movementVariety: "straight-only",
+    });
+    expect(unspawnable).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: expect.stringContaining("compatible pool member"),
+          }),
+        ]),
+      }),
+    );
+
+    const partiallySpawnable = structuredClone(document);
+    const partialArcade = partiallySpawnable.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (partialArcade?.id !== "arcade-loop" || !partialArcade.hazards) {
+      throw new Error("Expected configured hazards.");
+    }
+    for (const member of partialArcade.hazards.pool.filter(
+      (candidate) => candidate.hazardTypeId === targetType.id,
+    )) {
+      const spawner = partiallySpawnable.scenes
+        .flatMap((scene) => scene.entities)
+        .find((entity) => entity.id === member.entityId)?.components.spawner;
+      if (spawner) {
+        spawner.motionProfiles = ["straight"];
+      }
+    }
+    expect(
+      applyGameDocumentOperation(partiallySpawnable, {
+        type: "set-arcade-hazard-movement-variety",
+        movementVariety: "varied",
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            message: expect.stringContaining("every effective profile"),
+          }),
+        ]),
+      }),
+    );
+  });
+
+  it("uses tuned motion profiles for hazard speed clamp guidance", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const document = structuredClone(outcome.document);
+    const arcadeSystem = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected configured hazards.");
+    }
+    const targetType = arcadeSystem.hazards.types[0];
+    targetType.baseSpeed = 495;
+    targetType.speedVariation = 0;
+    targetType.motionProfiles = ["straight", "weave"];
+    arcadeSystem.hazards.tuning = { movementVariety: "straight-only" };
+    for (const member of arcadeSystem.hazards.pool) {
+      const spawner = document.scenes
+        .flatMap((scene) => scene.entities)
+        .find((entity) => entity.id === member.entityId)?.components.spawner;
+      if (spawner) {
+        spawner.motionProfiles = ["straight", "weave"];
+        spawner.allowedEntries = ["top"];
+        spawner.weaveAmplitude = 32;
+        spawner.weaveFrequency = 0.5;
+      }
+    }
+
+    const result = applyGameDocumentOperation(document, {
+      type: "set-arcade-hazard-global-speed",
+      speedMultiplier: 1,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(result.summary?.join(" ")).not.toContain(
+      "limited to the safe maximum",
+    );
+    expect(result.authoritativeSummary).toBeUndefined();
   });
 
   it("reports speed clamp guidance from the final composed envelope state", () => {

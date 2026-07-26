@@ -1246,7 +1246,7 @@ describe("V1 game document normalization", () => {
       maxConcurrent: 4,
       frequencyMultiplier: 1.4,
       globalSpeedMultiplier: 1.2,
-      movementVariety: "mixed",
+      movementVariety: "straight-only",
       types: {
         [hazardTypeId]: {
           speedMultiplier: 0.8,
@@ -1270,7 +1270,7 @@ describe("V1 game document normalization", () => {
             maxConcurrent: 4,
             frequencyMultiplier: 1.4,
             globalSpeedMultiplier: 1.2,
-            movementVariety: "mixed",
+            movementVariety: "straight-only",
             types: {
               [hazardTypeId]: {
                 speedMultiplier: 0.8,

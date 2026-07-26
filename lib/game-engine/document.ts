@@ -1,3 +1,7 @@
+import {
+  effectiveArcadeHazardMotionProfiles,
+  effectiveArcadeHazardMotionProfilesForSpawner,
+} from "./hazardMotion";
 import type {
   ArcadeHazardConfiguration,
   AssetVisualComponent,
@@ -3169,6 +3173,49 @@ const validateArcadeHazardReferences = (
         `${memberPath}.entityId`,
         issues,
       );
+    });
+
+    hazards.types.forEach((type) => {
+      const namedProfiles = hazards.tuning?.types?.[type.id]?.motionProfiles;
+      const movementVariety = hazards.tuning?.movementVariety;
+      if (namedProfiles === undefined && movementVariety === undefined) {
+        return;
+      }
+      const effectiveProfiles = effectiveArcadeHazardMotionProfiles(
+        type.motionProfiles,
+        movementVariety,
+        namedProfiles,
+      );
+      const supportedProfiles = new Set(
+        hazards.pool.flatMap((member) => {
+          if (member.hazardTypeId !== type.id) {
+            return [];
+          }
+          const spawner = entitiesById.get(member.entityId)?.entity.components
+            .spawner;
+          return spawner
+            ? effectiveArcadeHazardMotionProfilesForSpawner(
+                type.motionProfiles,
+                movementVariety,
+                namedProfiles,
+                spawner.motionProfiles ?? ["straight"],
+                spawner.allowedEntries ?? ["top"],
+              )
+            : [];
+        }),
+      );
+      if (
+        effectiveProfiles.some((profile) => !supportedProfiles.has(profile))
+      ) {
+        addIssue(
+          issues,
+          namedProfiles === undefined
+            ? `${path}.tuning.movementVariety`
+            : `${path}.tuning.types.${type.id}.motionProfiles`,
+          "invalid_value",
+          "Arcade hazard motion tuning must leave every effective profile supported by a compatible pool member.",
+        );
+      }
     });
 
     const hasUnpooledAvoidSpawner = [...entitiesById.values()].some(

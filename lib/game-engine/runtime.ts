@@ -1,4 +1,8 @@
 import { boundsOverlap, getEntityBounds, type Bounds } from "./collision";
+import {
+  effectiveArcadeHazardMotionProfilesForSpawner,
+  supportedHazardMotionProfilesForEdge,
+} from "./hazardMotion";
 import type {
   GameDocument,
   GameEntity,
@@ -15,6 +19,8 @@ import type {
   Size2,
   Vector2,
 } from "./types";
+
+export { effectiveArcadeHazardMotionProfiles } from "./hazardMotion";
 
 export const PLAYER_JUMP_DURATION_MS = 400;
 export const ARCADE_SPAWN_WARNING_DURATION_MS = 300;
@@ -938,16 +944,12 @@ const tunedMotionProfilesForPooledMember = (
   }
   const memberProfiles = spawner.motionProfiles ?? ["straight"];
   const memberEntries = spawner.allowedEntries ?? ["top"];
-  return effectiveArcadeHazardMotionProfiles(
+  return effectiveArcadeHazardMotionProfilesForSpawner(
     hazardType.motionProfiles,
     hazards.tuning?.movementVariety,
     hazards.tuning?.types?.[hazardType.id]?.motionProfiles,
-  ).filter(
-    (profile) =>
-      memberProfiles.includes(profile) &&
-      memberEntries.some((edge) =>
-        supportedProfilesForEdge(edge).includes(profile),
-      ),
+    memberProfiles,
+    memberEntries,
   );
 };
 
@@ -1442,13 +1444,6 @@ const intervalForSpawner = (
 ): number =>
   Math.max(1, Math.round(intervalMs / Math.max(0.01, spawnRateMultiplier)));
 
-const supportedProfilesForEdge = (
-  edge: HazardEntryEdge,
-): HazardMotionProfile[] =>
-  edge === "top"
-    ? ["straight", "diagonal", "weave"]
-    : ["straight", "diagonal", "horizontal-sweep"];
-
 const chooseHazardSpawnPlan = (
   entity: GameEntity,
   sequence: number,
@@ -1471,7 +1466,7 @@ const chooseHazardSpawnPlan = (
   const combinations = entries.flatMap((entryEdge) =>
     profiles
       .filter((profile) =>
-        supportedProfilesForEdge(entryEdge).includes(profile),
+        supportedHazardMotionProfilesForEdge(entryEdge).includes(profile),
       )
       .map((profile) => ({ entryEdge, profile })),
   );
@@ -1519,24 +1514,6 @@ const chooseHazardSpawnPlan = (
   }
 
   return null;
-};
-
-export const effectiveArcadeHazardMotionProfiles = (
-  configuredProfiles: HazardMotionProfile[],
-  movementVariety?: "straight-only" | "mixed" | "varied",
-  typeOverride?: HazardMotionProfile[],
-): HazardMotionProfile[] => {
-  if (typeOverride) {
-    return [...typeOverride];
-  }
-  if (movementVariety === "straight-only") {
-    return ["straight"];
-  }
-  if (movementVariety === "mixed") {
-    const second = configuredProfiles.find((profile) => profile !== "straight");
-    return second ? ["straight", second] : ["straight"];
-  }
-  return [...configuredProfiles];
 };
 
 const createHazardSpawnPlan = (

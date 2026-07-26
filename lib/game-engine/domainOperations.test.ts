@@ -284,7 +284,7 @@ describe("V1 domain operation helpers", () => {
           },
           {
             type: "set-arcade-hazard-movement-variety",
-            movementVariety: "mixed",
+            movementVariety: "straight-only",
           },
           {
             type: "set-arcade-hazard-type-motion",
@@ -340,7 +340,7 @@ describe("V1 domain operation helpers", () => {
       },
       {
         type: "set-arcade-hazard-movement-variety",
-        movementVariety: "mixed",
+        movementVariety: "straight-only",
       },
       {
         type: "set-arcade-hazard-type-motion",

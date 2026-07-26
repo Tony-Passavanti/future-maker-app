@@ -639,7 +639,23 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       due opportunities without a backlog, and selects a compatible member.
       Focused verification passes 386/386; the full gate passes 1069/1069;
       lint and typecheck pass. Follow-up local review returned no remaining
-      findings. Commit, push, and GitHub review remain.
+      findings. Commit `7f8e73b` opened PR #272 against the integration branch.
+      GitHub review found that a valid tuning choice could leave an entire type
+      without a compatible member, and that speed-clamp guidance still used
+      spawner profiles excluded by the new tuning. The two operation reds
+      reproduced both failures. Shared pure motion helpers now drive runtime,
+      normalization, and clamp guidance; normalization requires every promised
+      effective profile to be supported by at least one compatible member, and
+      guidance considers only profiles runtime can select. A follow-up local
+      review tightened the first fix from any compatible intersection to full
+      effective-profile coverage; a `varied`-with-straight-only-members
+      regression now proves the complete set cannot be silently narrowed.
+      Focused verification passes 387/387. The full rerun hit one documented
+      transient local-Supabase account-insert failure in
+      `renameProject.test.ts`; its focused retry passed, then the unchanged full
+      gate passed 1070/1070. Lint and typecheck pass, and final local re-review
+      found no remaining issues. Follow-up commit, push, thread resolution, and
+      latest-head GitHub review remain.
 - [ ] H4F: Add atomic expected-version document persistence.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.
 - [ ] H5A: Add transactional starter-creation persistence.
