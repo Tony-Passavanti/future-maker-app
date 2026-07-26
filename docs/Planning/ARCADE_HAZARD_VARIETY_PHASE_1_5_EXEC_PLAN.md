@@ -213,7 +213,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       GitHub finding; PR #265 received a clean latest-head `+1` with zero
       unresolved threads and squash-merged into
       `feat/ai-first-semantic-starters` as `bbd7f2a`.
-- [ ] H3B: Schedule pooled hazards under one global concurrency limit.
+- [x] H3B: Schedule pooled hazards under one global concurrency limit.
       Slice plan recorded before implementation: behavior — pooled avoid
       hazards share one authoritative active-plus-warning concurrency limit;
       TDD zone — 3 UI/visible preview path; test level — unit runtime coverage
@@ -276,7 +276,49 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       typecheck clean. Final local review found no issues in cap enforcement,
       consumption, deterministic weighting/retry, fixed type speed, renderer
       diagnostics, or visible coverage. Commit, PR, and GitHub review remain.
+      Commit `fad3ca3` opened PR #266 against
+      `feat/ai-first-semantic-starters`; latest-head GitHub review returned a
+      clean `+1` with zero review threads, and PR #266 squash-merged into the
+      integration branch as `3b57d29`.
 - [ ] H3C: Assign deterministic per-activation hazard speed variation.
+      Slice plan recorded before implementation: behavior — each pooled hazard
+      activation receives a deterministic bounded speed that remains stable for
+      that activation; TDD zone — 1 pure runtime logic; test level — unit; first
+      failing test — `lib/game-engine/runtime.test.ts` named `assigns
+      deterministic per-activation speeds to pooled hazards`; why it fails now —
+      pooled motion uses only the type's fixed base speed and difficulty
+      multiplier; out of scope — pool allocation, global concurrency changes,
+      five-level difficulty, explicit speed tuning, semantic/provider routing,
+      Chatty, persistence, and asset generation; likely files —
+      `lib/game-engine/runtime.ts`, `lib/game-engine/runtime.test.ts`,
+      `lib/game-engine/types.ts`, `docs/product/working-features.md`, and this
+      ExecPlan. The factor is exactly `1 - v + (2 * v * u)` for validated
+      variation `v` and deterministic half-open sample `u`; zero variation must
+      ignore the sample. Compose type base speed, variation, and difficulty,
+      then reuse H1's final 30–500 px/s vector bound. Runtime state must retain
+      the selected speed until collision/exit and may choose a new deterministic
+      value on reuse. Cover endpoints, same-type and different-type speeds,
+      active stability, replay, retry, and the 500-base/hard/max-variation bound.
+      Worktree `phase-1-5-h3c` and branch
+      `feat/arcade-hazard-speed-variation` start from integration commit
+      `3b57d29`.
+      The first red found two active same-type hazards both at the fixed 120
+      px/s base. The green derives a half-open seeded sample per member and
+      activation sequence, applies the exact symmetric factor, and passes the
+      varied base through H1's existing final vector enforcement before storing
+      the warning/active velocity. A focused reuse red then showed that merely
+      adding consecutive sequence values changed speed by only about
+      0.000000014 px/s; a deterministic 32-bit avalanche now produces
+      meaningfully distinct reuse samples without sacrificing replay. Focused
+      tests cover lower/exclusive-upper endpoints, zero variation, same-type
+      differences, different type bases, active stability, reuse, retry replay,
+      and a 500-base/hard/max-sample composition clamped to 500. H3C focused
+      tests are 5/5 and combined runtime/render/starter tests are 183/183. The
+      required full Vitest gate passes 1039/1039 with `--maxWorkers=2`; lint and
+      typecheck pass. Final local review found no issues in half-open sampling,
+      formula composition, H1 bound reuse, warning/active stability, sequence
+      advancement, retry replay, tests, or slice scope. Commit, PR, and GitHub
+      review remain.
 - [ ] H4A: Add five difficulty levels without rewriting other game state.
 - [ ] H4B: Add exact and relative hazard-concurrency operations.
 - [ ] H4C: Add exact and relative hazard-frequency operations.

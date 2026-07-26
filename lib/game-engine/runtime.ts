@@ -763,13 +763,24 @@ const schedulePooledHazardWarning = (
   const hazardType = hazards.types.find(
     (candidate) => candidate.id === selected.hazardTypeId,
   );
+  const activationSample = seededUnitFraction(
+    `${hazards.seed}:${selected.entity.id}:speed`,
+    state.sequence,
+  );
+  const variedBaseSpeed = hazardType
+    ? hazardType.baseSpeed *
+      calculateArcadeHazardVariationFactor(
+        hazardType.speedVariation,
+        activationSample,
+      )
+    : undefined;
   const spawnPlan = chooseHazardSpawnPlan(
     selected.entity,
     state.sequence,
     arcadeSystem.difficulty?.speedMultiplier ?? 1,
     scene,
     runtime,
-    hazardType?.baseSpeed,
+    variedBaseSpeed,
   );
   if (!spawnPlan) {
     state.sequence += 1;
@@ -1256,6 +1267,23 @@ const hashSpawnerSeed = (seed: string): number => {
 
   return hash;
 };
+
+const seededUnitFraction = (seed: string, sequence: number): number => {
+  let mixed =
+    (hashSpawnerSeed(seed) ^ Math.imul(sequence + 1, 0x9e37_79b9)) >>> 0;
+  mixed = Math.imul(mixed ^ (mixed >>> 16), 0x21f0_aaad);
+  mixed = Math.imul(mixed ^ (mixed >>> 15), 0x735a_2d97);
+  mixed = (mixed ^ (mixed >>> 15)) >>> 0;
+  return mixed / 0x1_0000_0000;
+};
+
+export const calculateArcadeHazardVariationFactor = (
+  speedVariation: number,
+  sample: number,
+): number =>
+  speedVariation === 0
+    ? 1
+    : 1 - speedVariation + 2 * speedVariation * sample;
 
 type HazardSpawnPlan = Omit<
   RuntimeArcadeSpawnWarning,

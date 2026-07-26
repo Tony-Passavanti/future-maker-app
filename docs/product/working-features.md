@@ -372,6 +372,11 @@ The current Pixi JSON editor surface shows:
   inactive members by deterministic type weight, staggers initial warnings,
   consumes blocked opportunities without a later burst, and reuses members
   after collision or exit
+- each pooled hazard activation deterministically samples its type's bounded
+  zero-to-25-percent speed variation around the type base speed, composes that
+  with difficulty, and then reuses the shared 30–500 px/s final velocity bound;
+  the sampled velocity stays fixed while active, same-type members can differ,
+  reuse may select a new speed, and retry reproduces the same sequence
 - spawned avoid-object contacts in catch/avoid and dodge/collect loops grant
   750 ms of hit protection: the colliding hazard deactivates, overlapping or
   immediately following hazards remain active without removing another life,
