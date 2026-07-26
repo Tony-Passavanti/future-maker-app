@@ -208,6 +208,19 @@ describe("fakePixiChattyModelClient", () => {
     }
 
     for (const prompt of [
+      "Make the rocks speedier.",
+      "Make the hazards speedy.",
+      "Make the rocks and player speedier.",
+    ]) {
+      await expect(
+        fakePixiChattyModelClient({ prompt, document: outcome.document }),
+      ).resolves.toEqual({
+        kind: "decline",
+        reply: "Sorry, I can't do that quite yet!",
+      });
+    }
+
+    for (const prompt of [
       "Make the player faster so they can dodge the rocks.",
       "Make the player go faster so they can dodge the rocks.",
       "Make the player run faster so they can dodge the rocks.",
@@ -388,6 +401,25 @@ describe("fakePixiChattyModelClient", () => {
               type: "set-arcade-hazard-type-speed",
               hazardTypeId: "falling-rock-type",
               speedMultiplier: 0.8,
+            },
+          ],
+        },
+      }),
+    );
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Set the rocks speed = 1.2.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "set-arcade-hazard-type-speed",
+              hazardTypeId: "falling-rock-type",
+              speedMultiplier: 1.2,
             },
           ],
         },
