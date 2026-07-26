@@ -93,7 +93,13 @@ export const createRuntimeState = (
             score: arcadeSystem.score.start,
             lives: arcadeSystem.lives.start,
             retryCount: 0,
-            ...(arcadeSystem.hazards ? { hazardScheduleSequence: 0 } : {}),
+            ...(arcadeSystem.hazards
+              ? {
+                  hazardScheduleSequence: 0,
+                  hazardSpawnRateMultiplier:
+                    effectiveArcadeHazardSpawnRateMultiplier(arcadeSystem),
+                }
+              : {}),
             ...(arcadeSystem.timer
               ? { timerMsRemaining: arcadeSystem.timer.durationMs }
               : {}),
@@ -543,8 +549,13 @@ const updateArcadeSpawners = (
 
   const spawnRateMultiplier = arcadeSystem.difficulty?.spawnRateMultiplier ?? 1;
   const hazardSpawnRateMultiplier =
-    spawnRateMultiplier *
-    (arcadeSystem.hazards?.tuning?.frequencyMultiplier ?? 1);
+    effectiveArcadeHazardSpawnRateMultiplier(arcadeSystem);
+  rebasePooledHazardTimers(
+    document,
+    arcadeSystem,
+    runtime,
+    hazardSpawnRateMultiplier,
+  );
   const pooledHazardEntityIds = new Set(
     arcadeSystem.hazards?.pool.map((member) => member.entityId) ?? [],
   );
@@ -688,6 +699,50 @@ const updateArcadeSpawners = (
   );
 
   return activatedSpawnerIds;
+};
+
+const effectiveArcadeHazardSpawnRateMultiplier = (
+  arcadeSystem: Extract<GameSystem, { id: "arcade-loop" }>,
+): number =>
+  (arcadeSystem.difficulty?.spawnRateMultiplier ?? 1) *
+  (arcadeSystem.hazards?.tuning?.frequencyMultiplier ?? 1);
+
+const rebasePooledHazardTimers = (
+  document: GameDocument,
+  arcadeSystem: Extract<GameSystem, { id: "arcade-loop" }>,
+  runtime: GameRuntimeState,
+  nextMultiplier: number,
+): void => {
+  const arcade = runtime.arcade;
+  const previousMultiplier = arcade?.hazardSpawnRateMultiplier;
+  if (!arcade || previousMultiplier === undefined) {
+    if (arcade) {
+      arcade.hazardSpawnRateMultiplier = nextMultiplier;
+    }
+    return;
+  }
+  if (previousMultiplier === nextMultiplier) {
+    return;
+  }
+
+  for (const member of arcadeSystem.hazards?.pool ?? []) {
+    const state = arcade.spawners?.[member.entityId];
+    const spawner = document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === member.entityId)?.components.spawner;
+    if (state && spawner) {
+      const previousInterval = intervalForSpawner(
+        spawner.intervalMs,
+        previousMultiplier,
+      );
+      const nextInterval = intervalForSpawner(
+        spawner.intervalMs,
+        nextMultiplier,
+      );
+      state.elapsedMs *= nextInterval / previousInterval;
+    }
+  }
+  arcade.hazardSpawnRateMultiplier = nextMultiplier;
 };
 
 type ArcadeLoopSystem = Extract<GameSystem, { id: "arcade-loop" }>;

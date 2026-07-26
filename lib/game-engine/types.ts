@@ -673,6 +673,7 @@ export type GameRuntimeState = {
     lives: number;
     retryCount: number;
     hazardScheduleSequence?: number;
+    hazardSpawnRateMultiplier?: number;
     timerMsRemaining?: number;
     hitProtectionMsRemaining?: number;
     spawners?: Record<

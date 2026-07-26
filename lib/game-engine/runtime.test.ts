@@ -2436,6 +2436,108 @@ describe("V1 game runtime state", () => {
     );
   });
 
+  it("rebases idle hazard timers when frequency changes mid-game", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      2,
+    );
+    expect(runtime.arcade?.spawners?.["rock-two"].elapsedMs).toBe(200);
+    expect(runtime.arcade?.spawners?.["rock-three"].elapsedMs).toBe(200);
+    runtime.entitiesById["rock-one"].active = true;
+
+    const changedDocument = structuredClone(normalized.document);
+    const arcadeSystem = changedDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected pooled arcade hazards.");
+    }
+    arcadeSystem.hazards.tuning = {
+      ...arcadeSystem.hazards.tuning,
+      frequencyMultiplier: 2,
+    };
+
+    runtime = stepRuntime(changedDocument, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(true);
+    expect(runtime.arcade?.spawners?.["rock-one"].elapsedMs).toBe(100);
+    expect(runtime.arcade?.spawners?.["rock-two"].elapsedMs).toBe(101);
+    expect(runtime.arcade?.spawners?.["rock-three"].elapsedMs).toBe(101);
+    expect(runtime.arcade).toEqual(
+      expect.objectContaining({ hazardSpawnRateMultiplier: 2 }),
+    );
+  });
+
+  it("uses rounded spawner intervals when rebasing hazard frequency", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    for (const entityId of ["rock-one", "rock-two", "rock-three"]) {
+      const entity = source.scenes[0].entities.find(
+        (candidate) => candidate.id === entityId,
+      );
+      (
+        entity?.components as unknown as GameEntity["components"]
+      ).spawner!.intervalMs = 850;
+    }
+    const sourceArcade = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as unknown as Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    >;
+    sourceArcade.difficulty = {
+      preset: "very-easy",
+      speedMultiplier: 0.7,
+      spawnRateMultiplier: 0.65,
+    };
+    sourceArcade.hazards!.tuning = {
+      maxConcurrent: 1,
+      frequencyMultiplier: 0.6,
+    };
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    for (const state of Object.values(runtime.arcade?.spawners ?? {})) {
+      state.elapsedMs = 2178;
+    }
+    const changedDocument = structuredClone(normalized.document);
+    const changedArcade = changedDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (changedArcade?.id !== "arcade-loop" || !changedArcade.hazards?.tuning) {
+      throw new Error("Expected pooled arcade hazard tuning.");
+    }
+    changedArcade.hazards.tuning.frequencyMultiplier = 0.7;
+
+    const rebased = stepRuntime(changedDocument, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(firstWarnedTestHazardId(rebased)).toBeDefined();
+    expect(countReservedTestHazards(rebased)).toBe(1);
+  });
+
   it("staggers initial pooled warnings instead of reserving them together", () => {
     const source = createCatchAvoidArcadeDocument();
     configureSeparatedHazardPool(source);

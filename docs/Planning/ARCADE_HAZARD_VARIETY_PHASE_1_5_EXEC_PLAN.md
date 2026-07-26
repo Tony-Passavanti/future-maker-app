@@ -465,7 +465,23 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       lint, and typecheck pass. Final local re-review found no remaining issues.
       Commit `41e06ff` opened PR #270 against
       `feat/ai-first-semantic-starters`; GitHub checks and latest-head review
-      remain.
+      remain. GitHub review found that an increased multiplier immediately
+      compared elapsed idle-pool timers against shorter intervals, which could
+      turn accumulated old-rate time into consecutive overdue warnings. The
+      follow-up runtime red retained 200 ms of old-rate progress and scheduled
+      immediately instead of preserving its fractional interval progress.
+      Runtime state now records the effective hazard spawn-rate multiplier and
+      rebases every pooled member's hidden interval timer when difficulty or
+      explicit frequency changes, without changing active state, warning
+      progress, or motion. Local review required a rounding-sensitive proof for
+      the per-spawner interval calculation. Against the prior multiplier-ratio
+      approximation, an 850 ms spawner at effective rates 0.39 then 0.455 did
+      not schedule after the next 1 ms tick; using each spawner's actual rounded
+      old/new intervals now preserves its exact runtime progress and passes.
+      Final local re-review found no remaining issues. Focused verification
+      passes 368/368; after retrying one transient local database upstream
+      response, the full gate passes 1054/1054; lint and typecheck pass.
+      Follow-up push, thread resolution, and latest-head GitHub review remain.
 - [ ] H4D: Add global and named-type hazard-speed operations.
 - [ ] H4E: Add global and named-type hazard-movement operations.
 - [ ] H4F: Add atomic expected-version document persistence.
