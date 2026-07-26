@@ -2359,6 +2359,67 @@ describe("V1 game runtime state", () => {
     expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
   });
 
+  it("keeps a weave hazard active during a temporary cross-axis exit", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "cross-axis-exit-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    rock.components.transform!.size = { width: 10, height: 10 };
+    rock.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+    rock.components.fallingMotion!.speedY = 30;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["weave"],
+      lanes: [0],
+      weaveAmplitude: 16,
+      weaveFrequency: 1.5,
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 300, y: 300 };
+    runtime.player.position = { x: 300, y: 300 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = {
+      x: Math.sin(1.5 * Math.PI * 2 * 0.4) * 16,
+      y: -10 + 30 * 0.4,
+    };
+    runtime.arcade!.spawners!["rock-one"].activeMotion = {
+      entryEdge: "top",
+      profile: "weave",
+      startPosition: { x: 0, y: -10 },
+      velocity: { x: 0, y: 30 },
+      exitEdge: "bottom",
+      elapsedMs: 400,
+      hasEnteredWorld: true,
+      weavePhase: 0,
+      weaveAmplitude: 16,
+      weaveFrequency: 1.5,
+    };
+
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(runtime.entitiesById["rock-one"].position.x).toBeCloseTo(-16, 8);
+    expect(runtime.entitiesById["rock-one"].active).toBe(true);
+    expect(runtime.arcade?.spawners?.["rock-one"].activeMotion).toBeDefined();
+  });
+
   it("deactivates a hazard that crosses a tiny world within one frame", () => {
     const source = createCatchAvoidArcadeDocument();
     source.scenes[0].world.size.height = 10;

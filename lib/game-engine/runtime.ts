@@ -783,7 +783,12 @@ const updateFallingMotion = (
       }
       if (
         activeMotion.hasEnteredWorld &&
-        boundsAreCompletelyOutsideWorld(runtimeEntity, entity, scene.world.size)
+        boundsHaveCrossedExitEdge(
+          runtimeEntity,
+          entity,
+          scene.world.size,
+          activeMotion.exitEdge,
+        )
       ) {
         deactivateSpawnedEntity(entity, runtimeEntity, runtime);
       }
@@ -1449,18 +1454,20 @@ const boundsIntersectWorld = (
   );
 };
 
-const boundsAreCompletelyOutsideWorld = (
+const boundsHaveCrossedExitEdge = (
   entity: RuntimeEntityState,
   documentEntity: GameEntity,
   world: Size2,
+  exitEdge: RuntimeArcadeHazardMotion["exitEdge"],
 ): boolean => {
   const bounds = getEntityExtentBounds(entity, documentEntity);
-  return (
-    bounds.left >= world.width ||
-    bounds.right <= 0 ||
-    bounds.top >= world.height ||
-    bounds.bottom <= 0
-  );
+  if (exitEdge === "bottom") {
+    return bounds.top >= world.height;
+  }
+  if (exitEdge === "right") {
+    return bounds.left >= world.width;
+  }
+  return bounds.right <= 0;
 };
 
 const getEntityExtentBounds = (

@@ -58,7 +58,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       into `feat/ai-first-semantic-starters` as `a7e77a4`.
 - [ ] H1: Bounded motion, document validation, fair edge warnings, focused
       unit coverage, and the isolated-port Playwright journey are green on
-      `feat/arcade-hazard-motion`. Full Vitest (980 tests), lint, typecheck, and
+      `feat/arcade-hazard-motion`. Full Vitest (981 tests), lint, typecheck, and
       the final top/left/right Playwright rerun pass. Three local review rounds
       resolved six initial findings; three follow-up local review rounds resolved
       three additional geometry findings and ended with no findings. PR #263's
@@ -97,7 +97,12 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       removal. The repeated 980-test suite, lint, typecheck, and isolated-port
       Playwright journey pass. Final local review confirmed the bounded curve
       coverage and projectile ordering with no findings; follow-up push and
-      latest-head GitHub review remain.
+      latest-head GitHub review found that oscillating hazards could despawn
+      during a temporary cross-axis excursion. The focused lane-zero weave red
+      now passes by gating deactivation on the selected exit edge; repeated
+      981-test suite, lint, typecheck, and isolated-port Playwright journey pass;
+      local review found no issues. Follow-up push and latest-head GitHub review
+      remain.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
@@ -585,6 +590,12 @@ while synchronized warnings are active` proves two avoid spawners currently
   conservative chord-error padding cover weave and horizontal-sweep motion,
   while projectile resolution removes intercepted target sweeps before trigger
   processing. Three focused regressions preserve both behaviors.
+- Observation: Treating every fully-outside boundary as terminal conflicts with
+  supported oscillation because a hazard may temporarily leave and re-enter on
+  its cross axis before reaching the authored exit edge.
+  Evidence: PR #263 review supplied a top-entry lane-zero weave that exits left
+  around 500 ms. Deactivation now checks only the active motion's selected
+  bottom, left, or right exit; a focused regression preserves that journey.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy
