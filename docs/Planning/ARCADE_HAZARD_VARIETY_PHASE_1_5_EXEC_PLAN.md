@@ -141,6 +141,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
 - [x] (2026-07-25) Latest-head PR #261 review removed an undefined creation-
       success event from H5A; the atomic unit is exactly the project and initial
       document version, with a real null-document rollback probe.
+- [x] (2026-07-25) Latest-head PR #261 review defined absent speed-override
+      baselines: global starts at 1.0 and a new named override starts from the
+      inherited global value when present, otherwise 1.0.
 - [ ] Activation condition: PR #261's latest head receives reviewer completion
       with no unresolved findings and is squash-merged into
       `feat/ai-first-semantic-starters`. H0 must not start before this external
@@ -1000,6 +1003,14 @@ restores the prior value unless the preceding step was a boundary no-op.
 Reject invalid precision and unknown named types rather than silently changing
 another target.
 
+For a relative global edit with no explicit global multiplier, start from the
+neutral value 1.0 and persist the one-step result. For a relative named edit
+with no named override, start from that type's currently effective explicit
+baseline: the global multiplier when present, otherwise neutral 1.0. Persist
+the one-step result as the new named override. Thus global 1.2 followed by
+`make the icicles slower` stores named 1.1, not 0.9. Subsequent named steps use
+the named value, and later global edits do not rewrite it.
+
 Compose the difficulty baseline with exactly one explicit speed multiplier:
 use a type's named multiplier when present, otherwise use the global multiplier,
 then apply H3C seeded variation. Named and global multipliers are alternatives,
@@ -1018,7 +1029,9 @@ boundaries, boundary guidance, inverse steps, effective-speed composition,
 final safety clamping, deterministic replay, named-over-global precedence, and
 preservation of all unrelated fields. Include global 1.2 with named 0.8 and
 prove the named type uses 0.8 rather than 0.96. Do not add movement or
-spawn-weight operations in H4D.
+spawn-weight operations in H4D. Include relative transitions from absent global
+and named overrides, especially inherited global 1.2 to named 1.1 and its
+inverse.
 
 ### H4E: Independent global and named hazard-movement operations
 
@@ -1439,7 +1452,9 @@ such as "make the icicles slower" to the same 0.1 step on only that validated
 existing type. Round to one decimal, land exactly on the 0.5 or 2.0 bound when
 a step would cross it, and return an explanatory no-op only when already at the
 requested bound. Ambiguous pronouns or unknown names ask for a type rather than
-guessing.
+guessing. Inherit H4D's absent-override baselines: global starts at 1.0, while a
+new named override starts from the inherited global value when present and 1.0
+otherwise.
 
 The first failing test is `lib/game-engine/domainOperations.test.ts` named
 `maps a named hazard speed request to only that type`. It fails because Chatty
@@ -1930,3 +1945,8 @@ Revision note (2026-07-25): Latest-head PR #261 review removed the undefined
 starter creation-success event from H5A. The RPC atomically creates only the
 project and initial document version, and its Zone 2 rollback test uses a null
 document to trigger the version table's existing non-null constraint.
+
+Revision note (2026-07-25): Latest-head PR #261 review defined relative speed
+baselines for H4D and H10. An absent global override starts at neutral 1.0; an
+absent named override starts from the inherited global value or neutral 1.0 and
+then materializes its one-step named value.
