@@ -197,6 +197,19 @@ describe("fakePixiChattyModelClient", () => {
         operations: [{ type: "make-player-move-faster" }],
       },
     });
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make it faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I made the character move faster.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "make-player-move-faster" }],
+      },
+    });
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
       prompt: "catch falling stars and avoid rocks",
@@ -211,6 +224,7 @@ describe("fakePixiChattyModelClient", () => {
       "Make the rocks speedier.",
       "Make the hazards speedy.",
       "Make the rocks and player speedier.",
+      "Rocks should be speedier.",
     ]) {
       await expect(
         fakePixiChattyModelClient({ prompt, document: outcome.document }),

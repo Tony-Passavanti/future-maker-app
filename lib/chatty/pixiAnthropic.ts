@@ -566,6 +566,9 @@ const fakeOperationFromPrompt = (
   if (arcadeHazardSpeed === "invalid") {
     return null;
   }
+  if (arcadeHazardSpeed === "player") {
+    return { type: "make-player-move-faster" };
+  }
   if (arcadeHazardSpeed) {
     return arcadeHazardSpeed;
   }
@@ -587,10 +590,6 @@ const fakeOperationFromPrompt = (
   const arcadeObjectLabel = arcadeObjectLabelFromPrompt(prompt, document);
   if (arcadeObjectLabel) {
     return arcadeObjectLabel;
-  }
-
-  if (prompt.includes("faster") || prompt.includes("speed")) {
-    return { type: "make-player-move-faster" };
   }
 
   if (prompt.includes("chest") && prompt.includes("gem")) {
@@ -961,7 +960,7 @@ const arcadeHazardSpeedFromPrompt = (
       | "set-arcade-hazard-type-speed"
       | "change-arcade-hazard-type-speed";
   }
-> | "invalid" | null => {
+> | "invalid" | "player" | null => {
   if (
     !/\b(speed|faster|slower)\b/.test(prompt) &&
     !/\bslow\s+down\b/.test(prompt)
@@ -973,7 +972,7 @@ const arcadeHazardSpeedFromPrompt = (
       return new Set(["player", "character", "hero", "avatar"]).has(
         normalizedTarget,
       )
-        ? null
+        ? "player"
         : "invalid";
     }
     return null;
@@ -1025,17 +1024,21 @@ const arcadeHazardSpeedFromPrompt = (
     );
     return arcadeHazardSpeedFromPrompt(promptWithoutPlayerSpeed, document)
       ? "invalid"
-      : null;
+      : "player";
   }
   const arcadeSystem = document.systems.find(
     (system) => system.id === "arcade-loop" && system.enabled,
   );
   if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
-    return targetsGlobalHazardSpeed ||
-      (normalizedExplicitTarget &&
-        !genericPlayerTarget.has(normalizedExplicitTarget))
-      ? "invalid"
-      : null;
+    if (targetsGlobalHazardSpeed) {
+      return "invalid";
+    }
+    if (!normalizedExplicitTarget) {
+      return null;
+    }
+    return genericPlayerTarget.has(normalizedExplicitTarget)
+      ? "player"
+      : "invalid";
   }
 
   const normalizedPrompt = ` ${normalizePromptLabel(prompt)} `;
@@ -1154,10 +1157,12 @@ const arcadeHazardSpeedFromPrompt = (
     }
   }
   if (!namedType && !targetsEveryHazard) {
-    return normalizedExplicitTarget &&
-      !genericPlayerTarget.has(normalizedExplicitTarget)
-      ? "invalid"
-      : null;
+    if (!normalizedExplicitTarget) {
+      return null;
+    }
+    return genericPlayerTarget.has(normalizedExplicitTarget)
+      ? "player"
+      : "invalid";
   }
 
   const exactMatch =
