@@ -266,6 +266,14 @@ describe("V1 domain operation helpers", () => {
             direction: "increase",
           },
           {
+            type: "set-arcade-hazard-frequency",
+            frequencyMultiplier: 1.4,
+          },
+          {
+            type: "change-arcade-hazard-frequency",
+            direction: "decrease",
+          },
+          {
             type: "set-arcade-spawn-rate",
             spawnRateMultiplier: 1.25,
           },
@@ -294,6 +302,14 @@ describe("V1 domain operation helpers", () => {
       {
         type: "change-arcade-hazard-concurrency",
         direction: "increase",
+      },
+      {
+        type: "set-arcade-hazard-frequency",
+        frequencyMultiplier: 1.4,
+      },
+      {
+        type: "change-arcade-hazard-frequency",
+        direction: "decrease",
       },
       {
         type: "set-arcade-spawn-rate",
@@ -1230,9 +1246,7 @@ describe("V1 domain operation helpers", () => {
       outcome.document,
       {
         schemaVersion: 1,
-        operations: [
-          { type: "apply-shared-catalog-pack", terms: ["rooftop"] },
-        ],
+        operations: [{ type: "apply-shared-catalog-pack", terms: ["rooftop"] }],
       },
     );
     expect(converted.ok).toBe(true);
@@ -1308,9 +1322,7 @@ describe("V1 domain operation helpers", () => {
             ?.packId,
       ),
     ).toEqual(Array(4).fill("rooftop-sort-arcade-pack"));
-    expect(
-      applied.document.assets.map((asset) => asset.id),
-    ).not.toEqual(
+    expect(applied.document.assets.map((asset) => asset.id)).not.toEqual(
       expect.arrayContaining([
         "sunburst-catch-effect-01",
         "storm-warning-marker-01",

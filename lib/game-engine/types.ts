@@ -258,6 +258,7 @@ export type ArcadeHazardConfiguration = {
   pool: ArcadeHazardPoolMember[];
   tuning?: {
     maxConcurrent?: number;
+    frequencyMultiplier?: number;
   };
 };
 
@@ -480,6 +481,14 @@ export type GameDocumentOperation =
       direction: "increase" | "decrease";
     }
   | {
+      type: "set-arcade-hazard-frequency";
+      frequencyMultiplier: number;
+    }
+  | {
+      type: "change-arcade-hazard-frequency";
+      direction: "increase" | "decrease";
+    }
+  | {
       type: "set-arcade-spawn-rate";
       spawnRateMultiplier: number;
     }
@@ -664,6 +673,7 @@ export type GameRuntimeState = {
     lives: number;
     retryCount: number;
     hazardScheduleSequence?: number;
+    hazardSpawnRateMultiplier?: number;
     timerMsRemaining?: number;
     hitProtectionMsRemaining?: number;
     spawners?: Record<

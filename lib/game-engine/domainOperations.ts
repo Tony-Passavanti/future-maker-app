@@ -37,6 +37,8 @@ const ARCADE_TIMER_MIN_SECONDS = 1;
 const ARCADE_TIMER_MAX_SECONDS = 300;
 const ARCADE_SPAWN_RATE_MIN = 0.5;
 const ARCADE_SPAWN_RATE_MAX = 2;
+const ARCADE_HAZARD_FREQUENCY_MIN = 0.5;
+const ARCADE_HAZARD_FREQUENCY_MAX = 2;
 const ARCADE_OBJECT_LABEL_MAX_LENGTH = 40;
 const DEFAULT_PLAYER_AVATAR_ANIMATION = "idle-down";
 const SHARED_VISUAL_ROLES = [
@@ -119,6 +121,14 @@ export type DomainOperation =
     }
   | {
       type: "change-arcade-hazard-concurrency";
+      direction: "increase" | "decrease";
+    }
+  | {
+      type: "set-arcade-hazard-frequency";
+      frequencyMultiplier: number;
+    }
+  | {
+      type: "change-arcade-hazard-frequency";
       direction: "increase" | "decrease";
     }
   | {
@@ -377,7 +387,10 @@ const parseDomainOperation = (
       };
     }
     case "change-arcade-difficulty": {
-      if (operation.direction !== "harder" && operation.direction !== "easier") {
+      if (
+        operation.direction !== "harder" &&
+        operation.direction !== "easier"
+      ) {
         return invalidOperation(
           `${path}.direction`,
           "Domain operation difficulty direction must be harder or easier.",
@@ -426,6 +439,46 @@ const parseDomainOperation = (
           type: operation.type,
           direction: operation.direction,
         },
+      };
+    }
+    case "set-arcade-hazard-frequency": {
+      const validation = validateNumberInRange(
+        operation.frequencyMultiplier,
+        `${path}.frequencyMultiplier`,
+        "frequencyMultiplier",
+        ARCADE_HAZARD_FREQUENCY_MIN,
+        ARCADE_HAZARD_FREQUENCY_MAX,
+      );
+      if (!validation.ok) {
+        return validation;
+      }
+      if (!isOneDecimalGrid(operation.frequencyMultiplier as number)) {
+        return invalidOperation(
+          `${path}.frequencyMultiplier`,
+          "Domain operation frequencyMultiplier must use one-decimal increments.",
+        );
+      }
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          frequencyMultiplier: operation.frequencyMultiplier as number,
+        },
+      };
+    }
+    case "change-arcade-hazard-frequency": {
+      if (
+        operation.direction !== "increase" &&
+        operation.direction !== "decrease"
+      ) {
+        return invalidOperation(
+          `${path}.direction`,
+          "Domain operation hazard frequency direction must be increase or decrease.",
+        );
+      }
+      return {
+        ok: true,
+        operation: { type: operation.type, direction: operation.direction },
       };
     }
     case "set-arcade-spawn-rate": {
@@ -1125,15 +1178,19 @@ const convertDomainOperation = (
     case "change-arcade-difficulty":
       return convertArcadeDifficultyChange(document, operation.direction);
     case "set-arcade-hazard-concurrency":
-      return convertArcadeHazardConcurrency(
-        document,
-        operation.maxConcurrent,
-      );
+      return convertArcadeHazardConcurrency(document, operation.maxConcurrent);
     case "change-arcade-hazard-concurrency":
       return convertArcadeHazardConcurrencyChange(
         document,
         operation.direction,
       );
+    case "set-arcade-hazard-frequency":
+      return convertArcadeHazardFrequency(
+        document,
+        operation.frequencyMultiplier,
+      );
+    case "change-arcade-hazard-frequency":
+      return convertArcadeHazardFrequencyChange(document, operation.direction);
     case "set-arcade-spawn-rate":
       return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
     case "add-arcade-checkpoint":
@@ -1463,15 +1520,13 @@ const convertSharedVisualPack = (
     ["livesIcon", "livesIconAssetId"],
     ["timerIcon", "timerIconAssetId"],
   ] as const;
-  const presentationEntries = presentationFields.flatMap(
-    ([slotId, field]) => {
-      const entry = selection.selectedBySlot[slotId];
-      const assetId = entry?.assetIds[0];
-      return entry?.packId === selection.preferredPackId && assetId
-        ? [{ entry, field, assetId }]
-        : [];
-    },
-  );
+  const presentationEntries = presentationFields.flatMap(([slotId, field]) => {
+    const entry = selection.selectedBySlot[slotId];
+    const assetId = entry?.assetIds[0];
+    return entry?.packId === selection.preferredPackId && assetId
+      ? [{ entry, field, assetId }]
+      : [];
+  });
   const presentation = Object.fromEntries(
     presentationEntries.map(({ field, assetId }) => [field, assetId]),
   );
@@ -1923,10 +1978,44 @@ const convertArcadeHazardConcurrencyChange = (
   };
 };
 
+const convertArcadeHazardFrequency = (
+  document: GameDocument,
+  frequencyMultiplier: number,
+): DomainOperationResult => {
+  if (!hasConfiguredArcadeHazards(document)) {
+    return invalidOperation(
+      "arcade-loop.hazards",
+      "Domain operation requires a configured arcade hazard pool.",
+    );
+  }
+  return {
+    ok: true,
+    operations: [{ type: "set-arcade-hazard-frequency", frequencyMultiplier }],
+  };
+};
+
+const convertArcadeHazardFrequencyChange = (
+  document: GameDocument,
+  direction: "increase" | "decrease",
+): DomainOperationResult => {
+  if (!hasConfiguredArcadeHazards(document)) {
+    return invalidOperation(
+      "arcade-loop.hazards",
+      "Domain operation requires a configured arcade hazard pool.",
+    );
+  }
+  return {
+    ok: true,
+    operations: [{ type: "change-arcade-hazard-frequency", direction }],
+  };
+};
+
+const isOneDecimalGrid = (value: number): boolean =>
+  Math.abs(value * 10 - Math.round(value * 10)) < Number.EPSILON * 16;
+
 const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
   document.systems.some(
-    (system) =>
-      system.id === "arcade-loop" && system.enabled && system.hazards,
+    (system) => system.id === "arcade-loop" && system.enabled && system.hazards,
   );
 
 const convertArcadeSpawnRate = (

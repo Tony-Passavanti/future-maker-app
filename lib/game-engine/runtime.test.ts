@@ -2276,7 +2276,9 @@ describe("V1 game runtime state", () => {
         const entity = source.scenes[0].entities.find(
           (candidate) => candidate.id === entityId,
         );
-        (entity?.components as unknown as GameEntity["components"]).spawner!.lanes = [lane];
+        (
+          entity?.components as unknown as GameEntity["components"]
+        ).spawner!.lanes = [lane];
       }
       const arcadeSystem = source.systems.find(
         (system) => system.id === "arcade-loop",
@@ -2371,6 +2373,171 @@ describe("V1 game runtime state", () => {
     },
   );
 
+  it("composes hazard frequency with difficulty for subsequent deterministic schedules", () => {
+    const makeNormalized = (frequencyMultiplier: number) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureSeparatedHazardPool(source);
+      const arcadeSystem = source.systems.find(
+        (system) => system.id === "arcade-loop",
+      ) as unknown as Extract<
+        GameDocument["systems"][number],
+        { id: "arcade-loop" }
+      >;
+      arcadeSystem.difficulty = {
+        preset: "hard",
+        speedMultiplier: 1.25,
+        spawnRateMultiplier: 1.25,
+      };
+      arcadeSystem.hazards!.tuning = {
+        maxConcurrent: 1,
+        frequencyMultiplier,
+      };
+      const normalized = normalizeGameDocument(source);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      return normalized.document;
+    };
+
+    const frequentDocument = makeNormalized(2);
+    const infrequentDocument = makeNormalized(0.5);
+    const frequent = advancePooledRuntime(
+      frequentDocument,
+      createRuntimeState(frequentDocument),
+      1,
+    );
+    const infrequentEarly = advancePooledRuntime(
+      infrequentDocument,
+      createRuntimeState(infrequentDocument),
+      1,
+    );
+
+    expect(firstWarnedTestHazardId(frequent)).toBeDefined();
+    expect(firstWarnedTestHazardId(infrequentEarly)).toBeUndefined();
+
+    const infrequent = advancePooledRuntime(
+      infrequentDocument,
+      infrequentEarly,
+      3,
+    );
+    expect(firstWarnedTestHazardId(infrequent)).toBeDefined();
+    expect(countReservedTestHazards(infrequent)).toBe(1);
+
+    frequent.status = "game-over";
+    const retried = stepRuntime(frequentDocument, frequent, {
+      input: { moveX: 0, moveY: 0, interact: false, retry: true },
+      deltaMs: 16,
+    });
+    const replayed = advancePooledRuntime(frequentDocument, retried, 1);
+    expect(firstWarnedTestHazardId(replayed)).toBe(
+      firstWarnedTestHazardId(frequent),
+    );
+  });
+
+  it("rebases idle hazard timers when frequency changes mid-game", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      2,
+    );
+    expect(runtime.arcade?.spawners?.["rock-two"].elapsedMs).toBe(200);
+    expect(runtime.arcade?.spawners?.["rock-three"].elapsedMs).toBe(200);
+    runtime.entitiesById["rock-one"].active = true;
+
+    const changedDocument = structuredClone(normalized.document);
+    const arcadeSystem = changedDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected pooled arcade hazards.");
+    }
+    arcadeSystem.hazards.tuning = {
+      ...arcadeSystem.hazards.tuning,
+      frequencyMultiplier: 2,
+    };
+
+    runtime = stepRuntime(changedDocument, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(true);
+    expect(runtime.arcade?.spawners?.["rock-one"].elapsedMs).toBe(100);
+    expect(runtime.arcade?.spawners?.["rock-two"].elapsedMs).toBe(101);
+    expect(runtime.arcade?.spawners?.["rock-three"].elapsedMs).toBe(101);
+    expect(runtime.arcade).toEqual(
+      expect.objectContaining({ hazardSpawnRateMultiplier: 2 }),
+    );
+  });
+
+  it("uses rounded spawner intervals when rebasing hazard frequency", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    for (const entityId of ["rock-one", "rock-two", "rock-three"]) {
+      const entity = source.scenes[0].entities.find(
+        (candidate) => candidate.id === entityId,
+      );
+      (
+        entity?.components as unknown as GameEntity["components"]
+      ).spawner!.intervalMs = 850;
+    }
+    const sourceArcade = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as unknown as Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    >;
+    sourceArcade.difficulty = {
+      preset: "very-easy",
+      speedMultiplier: 0.7,
+      spawnRateMultiplier: 0.65,
+    };
+    sourceArcade.hazards!.tuning = {
+      maxConcurrent: 1,
+      frequencyMultiplier: 0.6,
+    };
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    for (const state of Object.values(runtime.arcade?.spawners ?? {})) {
+      state.elapsedMs = 2178;
+    }
+    const changedDocument = structuredClone(normalized.document);
+    const changedArcade = changedDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (changedArcade?.id !== "arcade-loop" || !changedArcade.hazards?.tuning) {
+      throw new Error("Expected pooled arcade hazard tuning.");
+    }
+    changedArcade.hazards.tuning.frequencyMultiplier = 0.7;
+
+    const rebased = stepRuntime(changedDocument, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(firstWarnedTestHazardId(rebased)).toBeDefined();
+    expect(countReservedTestHazards(rebased)).toBe(1);
+  });
+
   it("staggers initial pooled warnings instead of reserving them together", () => {
     const source = createCatchAvoidArcadeDocument();
     configureSeparatedHazardPool(source);
@@ -2395,9 +2562,7 @@ describe("V1 game runtime state", () => {
       input: { moveX: 0, moveY: 0, interact: false },
       deltaMs: 100,
     });
-    const warningElapsedTimes = Object.values(
-      runtime.arcade?.spawners ?? {},
-    )
+    const warningElapsedTimes = Object.values(runtime.arcade?.spawners ?? {})
       .flatMap((state) => (state.warning ? [state.warning.elapsedMs] : []))
       .sort((left, right) => left - right);
     expect(warningElapsedTimes).toEqual([0, 100]);
@@ -2532,12 +2697,11 @@ describe("V1 game runtime state", () => {
         ? runtime.arcade?.spawners?.[selectedId].warning
         : undefined;
       expect(
-        Math.hypot(
-          selectedWarning!.velocity.x,
-          selectedWarning!.velocity.y,
-        ),
+        Math.hypot(selectedWarning!.velocity.x, selectedWarning!.velocity.y),
       ).toBe(selectedId === "rock-one" ? 80 : 200);
-      selectedTypes.push(selectedId === "rock-one" ? "light-type" : "heavy-type");
+      selectedTypes.push(
+        selectedId === "rock-one" ? "light-type" : "heavy-type",
+      );
     }
 
     expect(selectedTypes.filter((type) => type === "light-type")).toHaveLength(
@@ -2653,9 +2817,9 @@ describe("V1 game runtime state", () => {
     expect(upperFactor).toBeLessThan(1.25);
     expect(upperFactor).toBeCloseTo(1.25, 8);
     expect(calculateArcadeHazardVariationFactor(0, 0)).toBe(1);
-    expect(
-      calculateArcadeHazardVariationFactor(0, maximumHalfOpenSample),
-    ).toBe(1);
+    expect(calculateArcadeHazardVariationFactor(0, maximumHalfOpenSample)).toBe(
+      1,
+    );
 
     const bounded = enforceArcadeHazardVelocity({
       x: 0,
@@ -4711,8 +4875,8 @@ function configureAvoidSpawner(
       candidateComponents.fallingMotion !== undefined
     );
   });
-  const firstHazardComponents =
-    pooledHazards[0].components as unknown as GameEntity["components"];
+  const firstHazardComponents = pooledHazards[0]
+    .components as unknown as GameEntity["components"];
   const hazardTypeId = "runtime-test-hazard-type";
   arcadeSystem.hazards = {
     seed: "runtime-test-hazard-schedule",
@@ -4725,12 +4889,7 @@ function configureAvoidSpawner(
         speedVariation: 0,
         spawnWeight: 1,
         allowedEntries: ["top", "left", "right"],
-        motionProfiles: [
-          "straight",
-          "diagonal",
-          "weave",
-          "horizontal-sweep",
-        ],
+        motionProfiles: ["straight", "diagonal", "weave", "horizontal-sweep"],
       },
     ],
     pool: pooledHazards.map((hazard) => ({

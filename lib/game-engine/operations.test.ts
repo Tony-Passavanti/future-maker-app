@@ -718,9 +718,7 @@ describe("V1 game document operations", () => {
     expect(copiedContainerAssets.ok).toBe(true);
     if (!copiedContainerAssets.ok) {
       throw new Error(
-        copiedContainerAssets.issues
-          .map((issue) => issue.message)
-          .join("\n"),
+        copiedContainerAssets.issues.map((issue) => issue.message).join("\n"),
       );
     }
     const source = structuredClone(copiedContainerAssets.document);
@@ -794,10 +792,7 @@ describe("V1 game document operations", () => {
     }
     const assetIds = result.document.assets.map((asset) => asset.id);
     expect(assetIds).toEqual(
-      expect.arrayContaining([
-        "tree-large-base-01",
-        "tree-large-canopy-01",
-      ]),
+      expect.arrayContaining(["tree-large-base-01", "tree-large-canopy-01"]),
     );
     expect(assetIds).not.toEqual(
       expect.arrayContaining([
@@ -891,7 +886,9 @@ describe("V1 game document operations", () => {
     });
     expect(normalized.ok).toBe(true);
     if (!normalized.ok) {
-      throw new Error(normalized.issues.map((issue) => issue.message).join("\n"));
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
     }
 
     const result = applyGameDocumentOperation(normalized.document, {
@@ -912,7 +909,10 @@ describe("V1 game document operations", () => {
     const afterArcade = afterWithoutDifficulty.systems.find(
       (system) => system.id === "arcade-loop",
     );
-    if (beforeArcade?.id !== "arcade-loop" || afterArcade?.id !== "arcade-loop") {
+    if (
+      beforeArcade?.id !== "arcade-loop" ||
+      afterArcade?.id !== "arcade-loop"
+    ) {
       throw new Error("Expected arcade systems.");
     }
     delete beforeArcade.difficulty;
@@ -939,7 +939,11 @@ describe("V1 game document operations", () => {
       ["very-hard", 1.5, 1.5],
     ] as const;
     let current = normalized.document;
-    for (const [preset, speedMultiplier, spawnRateMultiplier] of expectedLevels) {
+    for (const [
+      preset,
+      speedMultiplier,
+      spawnRateMultiplier,
+    ] of expectedLevels) {
       const exact = applyGameDocumentOperation(current, {
         type: "set-arcade-difficulty",
         preset,
@@ -984,7 +988,11 @@ describe("V1 game document operations", () => {
       }
       expect(
         easier.document.systems.find((system) => system.id === "arcade-loop"),
-      ).toEqual(expect.objectContaining({ difficulty: expect.objectContaining({ preset }) }));
+      ).toEqual(
+        expect.objectContaining({
+          difficulty: expect.objectContaining({ preset }),
+        }),
+      );
       current = easier.document;
     }
 
@@ -1067,7 +1075,9 @@ describe("V1 game document operations", () => {
     });
     expect(normalized.ok).toBe(true);
     if (!normalized.ok) {
-      throw new Error(normalized.issues.map((issue) => issue.message).join("\n"));
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
     }
 
     const result = applyGameDocumentOperation(normalized.document, {
@@ -1097,7 +1107,10 @@ describe("V1 game document operations", () => {
     const afterHazards = afterWithoutTuning.systems.find(
       (system) => system.id === "arcade-loop",
     );
-    if (beforeHazards?.id !== "arcade-loop" || afterHazards?.id !== "arcade-loop") {
+    if (
+      beforeHazards?.id !== "arcade-loop" ||
+      afterHazards?.id !== "arcade-loop"
+    ) {
       throw new Error("Expected arcade systems.");
     }
     delete beforeHazards.hazards?.tuning;
@@ -1139,7 +1152,9 @@ describe("V1 game document operations", () => {
       });
       expect(difficulty.ok).toBe(true);
       if (!difficulty.ok) {
-        throw new Error(difficulty.issues.map((issue) => issue.message).join("\n"));
+        throw new Error(
+          difficulty.issues.map((issue) => issue.message).join("\n"),
+        );
       }
       const direction = baseline === 5 ? "decrease" : "increase";
       const relative = applyGameDocumentOperation(difficulty.document, {
@@ -1148,7 +1163,9 @@ describe("V1 game document operations", () => {
       });
       expect(relative.ok).toBe(true);
       if (!relative.ok) {
-        throw new Error(relative.issues.map((issue) => issue.message).join("\n"));
+        throw new Error(
+          relative.issues.map((issue) => issue.message).join("\n"),
+        );
       }
       expect(
         relative.document.systems.find((system) => system.id === "arcade-loop"),
@@ -1167,7 +1184,9 @@ describe("V1 game document operations", () => {
       });
       expect(inverse.ok).toBe(true);
       if (!inverse.ok) {
-        throw new Error(inverse.issues.map((issue) => issue.message).join("\n"));
+        throw new Error(
+          inverse.issues.map((issue) => issue.message).join("\n"),
+        );
       }
       expect(
         inverse.document.systems.find((system) => system.id === "arcade-loop"),
@@ -1203,7 +1222,9 @@ describe("V1 game document operations", () => {
     });
     expect(atMinimum.ok).toBe(true);
     if (!atMinimum.ok) {
-      throw new Error(atMinimum.issues.map((issue) => issue.message).join("\n"));
+      throw new Error(
+        atMinimum.issues.map((issue) => issue.message).join("\n"),
+      );
     }
     const minimum = applyGameDocumentOperation(atMinimum.document, {
       type: "change-arcade-hazard-concurrency",
@@ -1259,7 +1280,9 @@ describe("V1 game document operations", () => {
     smallPoolArcade.hazards.pool = smallPoolArcade.hazards.pool.slice(0, 2);
     smallPoolArcade.hazards.poolCapacity = 2;
     for (const scene of smallPool.scenes) {
-      scene.entities = scene.entities.filter((entity) => !removedIds.has(entity.id));
+      scene.entities = scene.entities.filter(
+        (entity) => !removedIds.has(entity.id),
+      );
     }
     const abovePool = applyGameDocumentOperation(smallPool, {
       type: "set-arcade-hazard-concurrency",
@@ -1319,6 +1342,186 @@ describe("V1 game document operations", () => {
       direction: "sideways",
     } as never);
     expect(invalidDirection.ok).toBe(false);
+  });
+
+  it("changes hazard frequency without changing other tuning axes", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const withConcurrency = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [{ type: "set-arcade-hazard-concurrency", maxConcurrent: 3 }],
+    });
+    expect(withConcurrency.ok).toBe(true);
+    if (!withConcurrency.ok) {
+      throw new Error(
+        withConcurrency.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const result = applyGameDocumentOperation(withConcurrency.document, {
+      type: "set-arcade-hazard-frequency",
+      frequencyMultiplier: 1.5,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      result.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: { maxConcurrent: 3, frequencyMultiplier: 1.5 },
+        }),
+      }),
+    );
+
+    const difficultyChange = applyGameDocumentOperation(result.document, {
+      type: "set-arcade-difficulty",
+      preset: "very-hard",
+    });
+    expect(difficultyChange.ok).toBe(true);
+    if (!difficultyChange.ok) {
+      throw new Error(
+        difficultyChange.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(
+      difficultyChange.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        difficulty: expect.objectContaining({ preset: "very-hard" }),
+        hazards: expect.objectContaining({
+          tuning: { maxConcurrent: 3, frequencyMultiplier: 1.5 },
+        }),
+      }),
+    );
+
+    const increased = applyGameDocumentOperation(withConcurrency.document, {
+      type: "change-arcade-hazard-frequency",
+      direction: "increase",
+    });
+    expect(increased.ok).toBe(true);
+    if (!increased.ok) {
+      throw new Error(
+        increased.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(
+      increased.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: { maxConcurrent: 3, frequencyMultiplier: 1.1 },
+        }),
+      }),
+    );
+    const restored = applyGameDocumentOperation(increased.document, {
+      type: "change-arcade-hazard-frequency",
+      direction: "decrease",
+    });
+    expect(restored.ok).toBe(true);
+    if (!restored.ok) {
+      throw new Error(restored.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      restored.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: { maxConcurrent: 3, frequencyMultiplier: 1 },
+        }),
+      }),
+    );
+
+    for (const [adjacent, boundary, direction, guidance] of [
+      [0.6, 0.5, "decrease", "Arcade hazard frequency is already at minimum."],
+      [1.9, 2, "increase", "Arcade hazard frequency is already at maximum."],
+    ] as const) {
+      const beforeBoundary = applyGameDocumentOperation(
+        withConcurrency.document,
+        {
+          type: "set-arcade-hazard-frequency",
+          frequencyMultiplier: adjacent,
+        },
+      );
+      expect(beforeBoundary.ok).toBe(true);
+      if (!beforeBoundary.ok) {
+        throw new Error(
+          beforeBoundary.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      const atBoundary = applyGameDocumentOperation(beforeBoundary.document, {
+        type: "change-arcade-hazard-frequency",
+        direction,
+      });
+      expect(atBoundary.ok).toBe(true);
+      if (!atBoundary.ok) {
+        throw new Error(
+          atBoundary.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      expect(
+        atBoundary.document.systems.find(
+          (system) => system.id === "arcade-loop",
+        ),
+      ).toEqual(
+        expect.objectContaining({
+          hazards: expect.objectContaining({
+            tuning: { maxConcurrent: 3, frequencyMultiplier: boundary },
+          }),
+        }),
+      );
+      const noOp = applyGameDocumentOperation(atBoundary.document, {
+        type: "change-arcade-hazard-frequency",
+        direction,
+      });
+      expect(noOp).toEqual(
+        expect.objectContaining({
+          ok: true,
+          changed: false,
+          document: atBoundary.document,
+          summary: [guidance],
+        }),
+      );
+    }
+
+    for (const frequencyMultiplier of [0.4, 2.1, 1.95]) {
+      const invalid = applyGameDocumentOperation(withConcurrency.document, {
+        type: "set-arcade-hazard-frequency",
+        frequencyMultiplier,
+      });
+      expect(invalid.ok).toBe(false);
+    }
+    const invalidDirection = applyGameDocumentOperation(
+      withConcurrency.document,
+      {
+        type: "change-arcade-hazard-frequency",
+        direction: "sideways",
+      } as never,
+    );
+    expect(invalidDirection).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: "direction",
+            message:
+              "Operation hazard frequency direction must be increase or decrease.",
+          }),
+        ]),
+      }),
+    );
   });
 
   it("adds arcade checkpoints and enables checkpoint retry support", () => {
