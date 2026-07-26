@@ -1246,7 +1246,13 @@ describe("V1 game document normalization", () => {
       maxConcurrent: 4,
       frequencyMultiplier: 1.4,
       globalSpeedMultiplier: 1.2,
-      types: { [hazardTypeId]: { speedMultiplier: 0.8 } },
+      movementVariety: "straight-only",
+      types: {
+        [hazardTypeId]: {
+          speedMultiplier: 0.8,
+          motionProfiles: ["straight"],
+        },
+      },
     };
 
     const result = normalizeGameDocument(fixture.document);
@@ -1264,7 +1270,13 @@ describe("V1 game document normalization", () => {
             maxConcurrent: 4,
             frequencyMultiplier: 1.4,
             globalSpeedMultiplier: 1.2,
-            types: { [hazardTypeId]: { speedMultiplier: 0.8 } },
+            movementVariety: "straight-only",
+            types: {
+              [hazardTypeId]: {
+                speedMultiplier: 0.8,
+                motionProfiles: ["straight"],
+              },
+            },
           },
         }),
       }),
@@ -1309,6 +1321,55 @@ describe("V1 game document normalization", () => {
           expect.objectContaining({
             path: "systems[2].hazards.tuning.frequencyMultiplier",
             code: "invalid_precision",
+          }),
+        ]),
+      }),
+    );
+
+    fixture.hazards.tuning = {
+      types: { [hazardTypeId]: { motionProfiles: [] } },
+    };
+    expect(normalizeGameDocument(fixture.document)).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: `systems[2].hazards.tuning.types.${hazardTypeId}.motionProfiles`,
+            code: "invalid_value",
+          }),
+        ]),
+      }),
+    );
+
+    fixture.hazards.tuning = {
+      types: {
+        [hazardTypeId]: { motionProfiles: ["straight", "straight"] },
+      },
+    };
+    expect(normalizeGameDocument(fixture.document)).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: `systems[2].hazards.tuning.types.${hazardTypeId}.motionProfiles`,
+            code: "invalid_value",
+          }),
+        ]),
+      }),
+    );
+
+    fixture.hazards.tuning = {
+      types: {
+        [hazardTypeId]: { motionProfiles: ["horizontal-sweep"] },
+      },
+    };
+    expect(normalizeGameDocument(fixture.document)).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: `systems[2].hazards.tuning.types.${hazardTypeId}.motionProfiles[0]`,
+            code: "invalid_value",
           }),
         ]),
       }),

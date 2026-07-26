@@ -10,11 +10,13 @@ import {
   collectReferencedGameAssetIds,
   normalizeGameDocument,
 } from "./document";
+import { effectiveArcadeHazardMotionProfilesForSpawner } from "./hazardMotion";
 import { calculateArcadeHazardSpeedBounds } from "./runtime";
 import { parseSupportTextLines } from "./supportText";
 import type {
   AssetVisualComponent,
   ArcadeDifficultyPreset,
+  ArcadeHazardMovementVariety,
   GameDocument,
   GameDocumentIssue,
   GameDocumentOperation,
@@ -23,6 +25,7 @@ import type {
   GameEntity,
   GameScene,
   GameSystem,
+  HazardMotionProfile,
   PrimitiveVisualComponent,
 } from "./types";
 
@@ -465,6 +468,28 @@ const applyValidatedOperation = (
           },
         };
       }
+      return;
+    }
+    case "set-arcade-hazard-movement-variety": {
+      const hazards = findArcadeLoopSystem(document).hazards!;
+      hazards.tuning = {
+        ...hazards.tuning,
+        movementVariety: operation.movementVariety,
+      };
+      return;
+    }
+    case "set-arcade-hazard-type-motion": {
+      const hazards = findArcadeLoopSystem(document).hazards!;
+      hazards.tuning = {
+        ...hazards.tuning,
+        types: {
+          ...hazards.tuning?.types,
+          [operation.hazardTypeId]: {
+            ...hazards.tuning?.types?.[operation.hazardTypeId],
+            motionProfiles: [...operation.motionProfiles],
+          },
+        },
+      };
       return;
     }
     case "set-arcade-spawn-rate": {
@@ -947,6 +972,25 @@ const validateOperation = (
         ...validateArcadeHazardConfiguration(document),
         ...validateArcadeHazardTypeId(document, operation.hazardTypeId),
         ...validateArcadeHazardSpeedDirection(operation.direction, "direction"),
+      ];
+    case "set-arcade-hazard-movement-variety":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateArcadeHazardMovementVariety(
+          operation.movementVariety,
+          "movementVariety",
+        ),
+      ];
+    case "set-arcade-hazard-type-motion":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateArcadeHazardTypeId(document, operation.hazardTypeId),
+        ...validateArcadeHazardMotionProfiles(
+          document,
+          operation.hazardTypeId,
+          operation.motionProfiles,
+          "motionProfiles",
+        ),
       ];
     case "set-arcade-spawn-rate":
       return [
@@ -1788,9 +1832,7 @@ const validateArcadeHazardTypeId = (
     return [];
   }
 
-  return arcadeSystem.hazards.types.some(
-    (type) => type.id === hazardTypeId,
-  )
+  return arcadeSystem.hazards.types.some((type) => type.id === hazardTypeId)
     ? []
     : [
         {
@@ -1799,6 +1841,66 @@ const validateArcadeHazardTypeId = (
           message: "Operation must reference an existing hazard type.",
         },
       ];
+};
+
+const validateArcadeHazardMovementVariety = (
+  value: ArcadeHazardMovementVariety,
+  path: string,
+): GameDocumentIssue[] =>
+  value === "straight-only" || value === "mixed" || value === "varied"
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_value",
+          message:
+            "Operation hazard movement variety must be straight-only, mixed, or varied.",
+        },
+      ];
+
+const validateArcadeHazardMotionProfiles = (
+  document: GameDocument,
+  hazardTypeId: string,
+  profiles: HazardMotionProfile[],
+  path: string,
+): GameDocumentIssue[] => {
+  if (!Array.isArray(profiles) || profiles.length === 0) {
+    return [
+      {
+        path,
+        code: "invalid_value",
+        message: "Operation hazard motion profiles must be a non-empty array.",
+      },
+    ];
+  }
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  const configured =
+    arcadeSystem?.id === "arcade-loop"
+      ? arcadeSystem.hazards?.types.find((type) => type.id === hazardTypeId)
+          ?.motionProfiles
+      : undefined;
+  const issues = profiles.flatMap((profile, index) =>
+    configured?.includes(profile)
+      ? []
+      : [
+          {
+            path: `${path}[${index}]`,
+            code: "invalid_value" as const,
+            message:
+              "Operation hazard motion profile must be configured for its hazard type.",
+          },
+        ],
+  );
+  if (new Set(profiles).size !== profiles.length) {
+    issues.push({
+      path,
+      code: "invalid_value",
+      message: "Operation hazard motion profiles must be unique.",
+    });
+  }
+  return issues;
 };
 
 const validateArcadeTimerEndBehavior = (
@@ -2585,6 +2687,10 @@ const summarizeOperation = (
         operation.direction,
         operation.hazardTypeId,
       );
+    case "set-arcade-hazard-movement-variety":
+      return `Set arcade hazard movement variety to ${operation.movementVariety}.`;
+    case "set-arcade-hazard-type-motion":
+      return `Set ${operation.hazardTypeId} hazard motion profiles.`;
     case "set-arcade-spawn-rate":
       return `Set arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":
@@ -2888,6 +2994,7 @@ const arcadeHazardSpeedClampGuidance = (
   const hazardTypeIdByEntityId = new Map(
     hazards.pool.map((member) => [member.entityId, member.hazardTypeId]),
   );
+  const hazardTypesById = new Map(hazards.types.map((type) => [type.id, type]));
   const maximumLinearSpeedByTypeId = new Map<string, number>();
   for (const scene of source.scenes) {
     for (const entity of scene.entities) {
@@ -2896,8 +3003,19 @@ const arcadeHazardSpeedClampGuidance = (
       if (!typeId || !spawner) {
         continue;
       }
+      const hazardType = hazardTypesById.get(typeId);
+      if (!hazardType) {
+        continue;
+      }
+      const effectiveProfiles = effectiveArcadeHazardMotionProfilesForSpawner(
+        hazardType.motionProfiles,
+        hazards.tuning?.movementVariety,
+        hazards.tuning?.types?.[typeId]?.motionProfiles,
+        spawner.motionProfiles ?? ["straight"],
+        spawner.allowedEntries ?? ["top"],
+      );
       const maximumLinearSpeed = Math.min(
-        ...(spawner.motionProfiles ?? ["straight"]).map(
+        ...effectiveProfiles.map(
           (profile) =>
             calculateArcadeHazardSpeedBounds(
               profile,
@@ -3005,7 +3123,9 @@ const isArcadeHazardSpeedOperation = (
       | "set-arcade-hazard-type-speed"
       | "change-arcade-hazard-type-speed";
   }
-> => operation?.type.includes("arcade-hazard") === true && operation.type.includes("speed");
+> =>
+  operation?.type.includes("arcade-hazard") === true &&
+  operation.type.includes("speed");
 
 const arcadeHazardFinalSpeedClampGuidance = (
   sourceDocument: GameDocument,
@@ -3042,8 +3162,7 @@ const arcadeHazardFinalSpeedClampGuidance = (
   const finalDifficultySpeed =
     arcadeSystem.difficulty?.speedMultiplier ??
     ARCADE_DIFFICULTY_PRESETS.normal.speedMultiplier;
-  const difficultySpeedChanged =
-    sourceDifficultySpeed !== finalDifficultySpeed;
+  const difficultySpeedChanged = sourceDifficultySpeed !== finalDifficultySpeed;
   const targets = new Set<string | undefined>();
   for (const operation of operations) {
     if (!isArcadeHazardSpeedOperation(operation)) {
