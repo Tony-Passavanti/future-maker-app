@@ -58,7 +58,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       into `feat/ai-first-semantic-starters` as `a7e77a4`.
 - [ ] H1: Bounded motion, document validation, fair edge warnings, focused
       unit coverage, and the isolated-port Playwright journey are green on
-      `feat/arcade-hazard-motion`. Full Vitest (976 tests), lint, typecheck, and
+      `feat/arcade-hazard-motion`. Full Vitest (980 tests), lint, typecheck, and
       the final top/left/right Playwright rerun pass. Three local review rounds
       resolved six initial findings; three follow-up local review rounds resolved
       three additional geometry findings and ended with no findings. PR #263's
@@ -85,9 +85,19 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       review, and squash-merge remain. Its review found the maximum runtime step
       consumed part of the promised first-visible-frame reaction margin; the
       focused 800 ms activation-path red now passes by reserving that step, as
-      do full Vitest (976 tests), lint, typecheck, and the port-3013 Playwright
+      do full Vitest (980 tests), lint, typecheck, and the port-3013 Playwright
       journey. Local review returned no findings. The next follow-up push,
-      latest-head GitHub review, and squash-merge remain.
+      latest-head GitHub review, and squash-merge remain. That review found
+      narrow high-speed hazards could tunnel through the player between
+      endpoints; the focused 500 px/s side-entry red now passes with swept
+      spawned-hazard contact detection. Local follow-up review then found the
+      endpoint chord could miss supported oscillating arcs and projectile hits
+      could leave a stale sweep. Focused weave, horizontal-sweep, and projectile
+      ordering reds now pass with bounded curve segments and intercepted-sweep
+      removal. The repeated 980-test suite, lint, typecheck, and isolated-port
+      Playwright journey pass. Final local review confirmed the bounded curve
+      coverage and projectile ordering with no findings; follow-up push and
+      latest-head GitHub review remain.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
@@ -563,6 +573,18 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: PR #263 review traced the shared 100 ms step cap and supplied the
   near-threshold case. H1 now reserves that maximum step in addition to the
   750 ms reaction margin, with a focused 800 ms path regression.
+- Observation: Endpoint-only trigger checks can miss a narrow hazard moving up
+  to 50 pixels during one legal 100 ms runtime step.
+  Evidence: PR #263 review supplied a 500 px/s side-entry tunneling case. H1 now
+  carries each moved avoid hazard's collider sweep into trigger processing, and
+  a focused 10-pixel collider regression proves the life loss is applied.
+- Observation: A straight chord between oscillating-motion endpoints does not
+  cover the actual sine arc, and movement sweeps outlive projectile resolution
+  unless interception explicitly invalidates them.
+  Evidence: Local review supplied both cases. Four bounded curve segments with
+  conservative chord-error padding cover weave and horizontal-sweep motion,
+  while projectile resolution removes intercepted target sweeps before trigger
+  processing. Three focused regressions preserve both behaviors.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy

@@ -283,7 +283,7 @@ export const stepRuntime = (
     playerRuntimeEntity,
     options.input.fire === true,
   );
-  updateFallingMotion(
+  const hazardMovementSweeps = updateFallingMotion(
     document,
     scene,
     nextRuntime,
@@ -292,7 +292,14 @@ export const stepRuntime = (
   );
   updateProjectileMotion(scene, nextRuntime, deltaSeconds);
   updatePatrolMotion(document, scene, nextRuntime, deltaSeconds);
-  processArcadeProjectileHits(document, scene, nextRuntime);
+  const interceptedHazardIds = processArcadeProjectileHits(
+    document,
+    scene,
+    nextRuntime,
+  );
+  for (const entityId of interceptedHazardIds) {
+    hazardMovementSweeps.delete(entityId);
+  }
   if (nextRuntime.completed) {
     nextRuntime.player = {
       ...nextRuntime.player,
@@ -310,6 +317,7 @@ export const stepRuntime = (
     nextRuntime,
     playerRuntimeEntity,
     options.input.interact,
+    hazardMovementSweeps,
   );
   if (
     nextRuntime.sceneId !== scene.id ||
@@ -648,13 +656,46 @@ const updateArcadePresentation = (
   }
 };
 
+type HazardMovementSegment = {
+  start: Bounds;
+  end: Bounds;
+  paddingX: number;
+  paddingY: number;
+};
+
+type HazardMovementSweep = {
+  segments: HazardMovementSegment[];
+};
+
+const positionForActiveHazardMotion = (
+  motion: RuntimeArcadeHazardMotion,
+  elapsedSeconds: number,
+): Vector2 => {
+  const position = {
+    x: motion.startPosition.x + motion.velocity.x * elapsedSeconds,
+    y: motion.startPosition.y + motion.velocity.y * elapsedSeconds,
+  };
+  const oscillation =
+    Math.sin(
+      motion.weavePhase + elapsedSeconds * motion.weaveFrequency * Math.PI * 2,
+    ) * motion.weaveAmplitude;
+  if (motion.profile === "weave") {
+    position.x += oscillation;
+  } else if (motion.profile === "horizontal-sweep") {
+    position.y += oscillation;
+  }
+
+  return position;
+};
+
 const updateFallingMotion = (
   document: GameDocument,
   scene: GameScene,
   runtime: GameRuntimeState,
   deltaSeconds: number,
   activatedSpawnerIds: Set<string>,
-) => {
+): Map<string, HazardMovementSweep> => {
+  const hazardMovementSweeps = new Map<string, HazardMovementSweep>();
   const speedMultiplier =
     getArcadeLoopSystem(document)?.difficulty?.speedMultiplier ?? 1;
   for (const entity of scene.entities) {
@@ -671,33 +712,61 @@ const updateFallingMotion = (
     const activeMotion = runtime.arcade?.spawners?.[entity.id]?.activeMotion;
     if (entity.components.spawner && activeMotion) {
       const previousPosition = { ...runtimeEntity.position };
+      const previousBounds = getEntityBounds(runtimeEntity, entity);
+      const previousElapsedSeconds = activeMotion.elapsedMs / 1_000;
       activeMotion.elapsedMs += deltaSeconds * 1_000;
-      const nextPosition = {
-        x: runtimeEntity.position.x + activeMotion.velocity.x * deltaSeconds,
-        y: runtimeEntity.position.y + activeMotion.velocity.y * deltaSeconds,
-      };
-      if (activeMotion.profile === "weave") {
-        const elapsedSeconds = activeMotion.elapsedMs / 1_000;
-        nextPosition.x =
-          activeMotion.startPosition.x +
-          activeMotion.velocity.x * elapsedSeconds +
-          Math.sin(
-            activeMotion.weavePhase +
-              elapsedSeconds * activeMotion.weaveFrequency * Math.PI * 2,
-          ) *
-            activeMotion.weaveAmplitude;
-      } else if (activeMotion.profile === "horizontal-sweep") {
-        const elapsedSeconds = activeMotion.elapsedMs / 1_000;
-        nextPosition.y =
-          activeMotion.startPosition.y +
-          activeMotion.velocity.y * elapsedSeconds +
-          Math.sin(
-            activeMotion.weavePhase +
-              elapsedSeconds * activeMotion.weaveFrequency * Math.PI * 2,
-          ) *
-            activeMotion.weaveAmplitude;
-      }
+      const elapsedSeconds = activeMotion.elapsedMs / 1_000;
+      const nextPosition = positionForActiveHazardMotion(
+        activeMotion,
+        elapsedSeconds,
+      );
       runtimeEntity.position = nextPosition;
+      if (entity.components.spawner.objectRole === "avoid") {
+        const oscillates =
+          activeMotion.profile === "weave" ||
+          activeMotion.profile === "horizontal-sweep";
+        const segmentCount = oscillates ? 4 : 1;
+        const angularFrequency = activeMotion.weaveFrequency * Math.PI * 2;
+        const segmentDuration = deltaSeconds / segmentCount;
+        const maximumChordError = oscillates
+          ? (activeMotion.weaveAmplitude *
+              angularFrequency ** 2 *
+              segmentDuration ** 2) /
+            8
+          : 0;
+        const segments: HazardMovementSegment[] = [];
+        let segmentStart = previousBounds;
+        for (
+          let segmentIndex = 1;
+          segmentIndex <= segmentCount;
+          segmentIndex += 1
+        ) {
+          const segmentElapsedSeconds =
+            previousElapsedSeconds +
+            (deltaSeconds * segmentIndex) / segmentCount;
+          const segmentPosition = positionForActiveHazardMotion(
+            activeMotion,
+            segmentElapsedSeconds,
+          );
+          const segmentEnd = getEntityBounds(
+            { ...runtimeEntity, position: segmentPosition },
+            entity,
+          );
+          segments.push({
+            start: segmentStart,
+            end: segmentEnd,
+            paddingX: activeMotion.profile === "weave" ? maximumChordError : 0,
+            paddingY:
+              activeMotion.profile === "horizontal-sweep"
+                ? maximumChordError
+                : 0,
+          });
+          segmentStart = segmentEnd;
+        }
+        hazardMovementSweeps.set(entity.id, {
+          segments,
+        });
+      }
 
       if (
         boundsIntersectWorld(runtimeEntity, entity, scene.world.size) ||
@@ -731,6 +800,8 @@ const updateFallingMotion = (
 
     runtimeEntity.position = { ...runtimeEntity.position, y: nextY };
   }
+
+  return hazardMovementSweeps;
 };
 
 const countActiveSpawnedObjects = (
@@ -876,7 +947,8 @@ const processArcadeProjectileHits = (
   document: GameDocument,
   scene: GameScene,
   runtime: GameRuntimeState,
-) => {
+): Set<string> => {
+  const interceptedTargetIds = new Set<string>();
   for (const projectileEntity of scene.entities) {
     const projectileMotion = projectileEntity.components.projectileMotion;
     const projectileRuntime = runtime.entitiesById[projectileEntity.id];
@@ -905,12 +977,15 @@ const processArcadeProjectileHits = (
 
       projectileRuntime.active = false;
       applyArcadeProjectileHit(document, runtime, targetRuntime, targetEntity);
+      interceptedTargetIds.add(targetEntity.id);
       if (runtime.completed) {
-        return;
+        return interceptedTargetIds;
       }
       break;
     }
   }
+
+  return interceptedTargetIds;
 };
 
 const countActiveProjectiles = (
@@ -1460,12 +1535,34 @@ const directionFromMovement = (movement: Vector2): Direction | null => {
   return movement.y > 0 ? "down" : "up";
 };
 
+const sweptMovingBoundsOverlap = (
+  start: Bounds,
+  end: Bounds,
+  stationary: Bounds,
+  paddingX = 0,
+  paddingY = 0,
+): boolean =>
+  firstSweptBoundsOverlapSeconds(
+    {
+      left: start.left - paddingX,
+      top: start.top - paddingY,
+      right: start.right + paddingX,
+      bottom: start.bottom + paddingY,
+    },
+    stationary,
+    {
+      x: end.left - start.left,
+      y: end.top - start.top,
+    },
+  ) <= 1;
+
 const processTriggers = (
   document: GameDocument,
   scene: GameScene,
   runtime: GameRuntimeState,
   playerRuntimeEntity: RuntimeEntityState,
   interact: boolean,
+  hazardMovementSweeps: Map<string, HazardMovementSweep>,
 ) => {
   const entities = scene.entities;
   const playerDocumentEntity = entities.find(
@@ -1512,11 +1609,27 @@ const processTriggers = (
 
     if (
       !runtimeEntity ||
-      !runtimeEntity.active ||
       entity.id === playerRuntimeEntity.id ||
-      !entity.components.collider?.isTrigger ||
-      !boundsOverlap(playerBounds, getEntityBounds(runtimeEntity, entity))
+      !entity.components.collider?.isTrigger
     ) {
+      continue;
+    }
+    const movementSweep = hazardMovementSweeps.get(entity.id);
+    const overlapsAtEndpoint =
+      runtimeEntity.active &&
+      boundsOverlap(playerBounds, getEntityBounds(runtimeEntity, entity));
+    const overlapsDuringSweep =
+      movementSweep !== undefined &&
+      movementSweep.segments.some((segment) =>
+        sweptMovingBoundsOverlap(
+          segment.start,
+          segment.end,
+          playerBounds,
+          segment.paddingX,
+          segment.paddingY,
+        ),
+      );
+    if (!overlapsAtEndpoint && !overlapsDuringSweep) {
       continue;
     }
 

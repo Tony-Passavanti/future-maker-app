@@ -2048,6 +2048,223 @@ describe("V1 game runtime state", () => {
     expect(velocity!.y).not.toBe(0);
   });
 
+  it("detects a narrow hazard sweeping through the player between frames", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "swept-contact-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    if (!rock.components.transform || !rock.components.fallingMotion) {
+      throw new Error("Expected arcade rock motion.");
+    }
+    rock.components.transform.size = { width: 10, height: 10 };
+    rock.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+    rock.components.fallingMotion.speedY = 500;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["left"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+    const player = source.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    )! as unknown as GameEntity;
+    if (!player.components.transform) {
+      throw new Error("Expected arcade player transform.");
+    }
+    player.components.transform.size = { width: 10, height: 10 };
+    player.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: false,
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 125, y: 160 };
+    runtime.player.position = { x: 125, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 100, y: 160 };
+    runtime.arcade!.spawners!["rock-one"].activeMotion = {
+      entryEdge: "left",
+      profile: "straight",
+      startPosition: { x: 100, y: 160 },
+      velocity: { x: 500, y: 0 },
+      exitEdge: "right",
+      elapsedMs: 0,
+      hasEnteredWorld: true,
+      weavePhase: 0,
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    };
+
+    const afterSweep = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(afterSweep.arcade?.lives).toBe(2);
+    expect(afterSweep.entitiesById["rock-one"].active).toBe(false);
+  });
+
+  it.each([
+    { entryEdge: "top", profile: "weave", playerPosition: { x: 140, y: 104 } },
+    {
+      entryEdge: "left",
+      profile: "horizontal-sweep",
+      playerPosition: { x: 104, y: 140 },
+    },
+  ] as const)(
+    "detects a narrow hazard following a $profile arc between frames",
+    ({ entryEdge, profile, playerPosition }) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureAvoidSpawner(source, "rock-one", `${profile}-arc-contact-seed`);
+      const rock = source.scenes[0].entities.find(
+        (entity) => entity.id === "rock-one",
+      )! as unknown as GameEntity;
+      rock.components.transform!.size = { width: 10, height: 10 };
+      rock.components.collider = {
+        shape: "rectangle",
+        size: { width: 10, height: 10 },
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      };
+      Object.assign(rock.components.spawner!, {
+        allowedEntries: [entryEdge],
+        motionProfiles: [profile],
+        weaveAmplitude: 32,
+        weaveFrequency: 1.5,
+      });
+      const player = source.scenes[0].entities.find(
+        (entity) => entity.id === "player",
+      )! as unknown as GameEntity;
+      player.components.transform!.size = { width: 2, height: 2 };
+      player.components.collider = {
+        shape: "rectangle",
+        size: { width: 2, height: 2 },
+        offset: { x: 0, y: 0 },
+        isTrigger: false,
+      };
+
+      const normalized = normalizeGameDocument(source);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+
+      const runtime = createRuntimeState(normalized.document);
+      const angularStep = 1.5 * Math.PI * 2 * 0.1;
+      const weavePhase = Math.PI / 2 - angularStep / 2;
+      const oscillatingStart = 100 + Math.sin(weavePhase) * 32;
+      runtime.entitiesById.player.position = playerPosition;
+      runtime.player.position = playerPosition;
+      runtime.entitiesById["rock-one"].active = true;
+      runtime.entitiesById["rock-one"].position =
+        profile === "weave"
+          ? { x: oscillatingStart, y: 100 }
+          : { x: 100, y: oscillatingStart };
+      runtime.arcade!.spawners!["rock-one"].activeMotion = {
+        entryEdge,
+        profile,
+        startPosition: { x: 100, y: 100 },
+        velocity: profile === "weave" ? { x: 0, y: 100 } : { x: 100, y: 0 },
+        exitEdge: entryEdge === "top" ? "bottom" : "right",
+        elapsedMs: 0,
+        hasEnteredWorld: true,
+        weavePhase,
+        weaveAmplitude: 32,
+        weaveFrequency: 1.5,
+      };
+
+      const afterArc = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+
+      expect(afterArc.arcade?.lives).toBe(2);
+      expect(afterArc.entitiesById["rock-one"].active).toBe(false);
+    },
+  );
+
+  it("does not apply a retained hazard sweep after a projectile intercepts it", () => {
+    const source = createSoftShooterArcadeDocument();
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcadeSystem || !("score" in arcadeSystem) || !arcadeSystem.score) {
+      throw new Error("Expected soft-shooter arcade system.");
+    }
+    arcadeSystem.score.winScore = 100;
+    const asteroid = source.scenes[0].entities.find(
+      (entity) => entity.id === "incoming-asteroid",
+    )! as unknown as GameEntity;
+    asteroid.components.transform!.size = { width: 10, height: 10 };
+    asteroid.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+    asteroid.components.fallingMotion!.speedY = 500;
+    Object.assign(asteroid.components.spawner!, {
+      seed: "intercepted-sweep-seed",
+      allowedEntries: ["left"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 125, y: 160 };
+    runtime.player.position = { x: 125, y: 160 };
+    runtime.entitiesById["incoming-asteroid"].active = true;
+    runtime.entitiesById["incoming-asteroid"].position = { x: 100, y: 160 };
+    runtime.arcade!.spawners!["incoming-asteroid"].activeMotion = {
+      entryEdge: "left",
+      profile: "straight",
+      startPosition: { x: 100, y: 160 },
+      velocity: { x: 500, y: 0 },
+      exitEdge: "right",
+      elapsedMs: 0,
+      hasEnteredWorld: true,
+      weavePhase: 0,
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    };
+    runtime.entitiesById["sparkle-shot"].active = true;
+    runtime.entitiesById["sparkle-shot"].position = { x: 150, y: 194 };
+
+    const afterIntercept = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false, fire: false },
+      deltaMs: 100,
+    });
+
+    expect(afterIntercept.entitiesById["incoming-asteroid"].active).toBe(false);
+    expect(afterIntercept.arcade?.score).toBe(10);
+    expect(afterIntercept.arcade?.lives).toBe(3);
+  });
+
   it("bounds peak weave velocity after composing its oscillation", () => {
     const source = createCatchAvoidArcadeDocument();
     source.systems = source.systems.map((system) =>
