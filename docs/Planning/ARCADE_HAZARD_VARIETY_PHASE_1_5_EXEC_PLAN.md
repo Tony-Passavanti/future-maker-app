@@ -143,8 +143,16 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       duration and preselecting the earliest eligible TOI. Repeated gates and
       local review remain. Full Vitest (991 tests), lint, and typecheck pass;
       local review confirmed impact-time aging, deterministic TOI ordering,
-      equality, and mode boundaries with no findings. Follow-up push and
-      latest-head GitHub review remain.
+      equality, and mode boundaries with no findings. Follow-up commit
+      `16099de` was pushed and both findings were answered and resolved.
+      Latest-head GitHub review then found that first-entry-only TOI skipped a
+      hazard whose overlap continued across protection expiry. The focused red
+      now passes by selecting the earliest point in each exact or linear
+      overlap interval at or after expiry; the preservation case for protection
+      outlasting the whole step also passes. Focused runtime is 78/78 and full
+      Vitest (993 tests), lint, and typecheck pass. Local review found no code
+      issue and required this evidence update. Final repeated gates, follow-up
+      commit, and latest-head GitHub review remain.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
 - [ ] H3B: Schedule pooled hazards under one global concurrency limit.
 - [ ] H3C: Assign deterministic per-activation hazard speed variation.
@@ -658,6 +666,13 @@ while synchronized warnings are active` proves two avoid spawners currently
   post-impact portion of the current frame, while a contact prepass selects the
   earliest eligible spawned hazard before applying entity effects. Focused 10 ms
   impact and reversed scene/physical order regressions preserve both rules.
+- Observation: First time of impact is insufficient when a hazard enters during
+  protection and remains overlapping after the exact expiry boundary.
+  Evidence: Latest-head PR #264 review supplied a 50 ms protection / 100 ms
+  sweep case. Linear and exact curved sweeps now expose their overlap intervals
+  and select the earliest eligible instant at or after expiry, while a focused
+  preservation case proves protection that outlasts the whole step still blocks
+  contact.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy

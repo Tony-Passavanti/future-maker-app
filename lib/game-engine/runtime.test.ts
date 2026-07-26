@@ -1133,6 +1133,101 @@ describe("V1 game runtime state", () => {
     expect(afterSweep.arcade?.hitProtectionMsRemaining).toBeUndefined();
   });
 
+  it("accepts a swept contact that overlaps across protection expiry", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "cross-expiry-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    rock.components.transform!.size = { width: 10, height: 10 };
+    rock.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+    rock.components.fallingMotion!.speedY = 100;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["left"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+    const player = source.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    )! as unknown as GameEntity;
+    player.components.transform!.size = { width: 10, height: 10 };
+    player.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: false,
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.arcade!.hitProtectionMsRemaining = 50;
+    runtime.entitiesById.player.position = { x: 110, y: 160 };
+    runtime.player.position = { x: 110, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 100, y: 160 };
+    runtime.arcade!.spawners!["rock-one"].activeMotion = {
+      entryEdge: "left",
+      profile: "straight",
+      startPosition: { x: 100, y: 160 },
+      velocity: { x: 100, y: 0 },
+      exitEdge: "right",
+      elapsedMs: 0,
+      hasEnteredWorld: true,
+      weavePhase: 0,
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    };
+
+    const afterSweep = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(afterSweep.arcade?.lives).toBe(2);
+    expect(afterSweep.entitiesById["rock-one"].active).toBe(false);
+    expect(afterSweep.arcade?.hitProtectionMsRemaining).toBe(700);
+  });
+
+  it("ignores continuous overlap when protection outlasts the step", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "protected-endpoint-seed");
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.arcade!.hitProtectionMsRemaining = 150;
+    runtime.entitiesById.player.position = { x: 160, y: 160 };
+    runtime.player.position = { x: 160, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 160, y: 160 };
+
+    const afterStep = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(afterStep.arcade?.lives).toBe(3);
+    expect(afterStep.entitiesById["rock-one"].active).toBe(true);
+    expect(afterStep.arcade?.hitProtectionMsRemaining).toBe(50);
+  });
+
   it("ages new protection from the swept contact time to the frame endpoint", () => {
     const source = createCatchAvoidArcadeDocument();
     configureAvoidSpawner(source, "rock-one", "contact-time-seed");

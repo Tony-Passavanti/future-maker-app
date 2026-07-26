@@ -1366,11 +1366,11 @@ const hasFairProjectedReactionTime = (
   );
 };
 
-const firstSweptBoundsOverlapSeconds = (
+const sweptBoundsOverlapInterval = (
   moving: Bounds,
   stationary: Bounds,
   velocity: Vector2,
-): number => {
+): [number, number] | null => {
   const axisInterval = (
     movingMin: number,
     movingMax: number,
@@ -1403,8 +1403,16 @@ const firstSweptBoundsOverlapSeconds = (
   );
   const entry = Math.max(0, x[0], y[0]);
   const exit = Math.min(x[1], y[1]);
-  return entry <= exit ? entry : Number.POSITIVE_INFINITY;
+  return entry <= exit ? [entry, exit] : null;
 };
+
+const firstSweptBoundsOverlapSeconds = (
+  moving: Bounds,
+  stationary: Bounds,
+  velocity: Vector2,
+): number =>
+  sweptBoundsOverlapInterval(moving, stationary, velocity)?.[0] ??
+  Number.POSITIVE_INFINITY;
 
 const hasSeparatedWarningReservation = (
   plan: HazardSpawnPlan,
@@ -1599,14 +1607,14 @@ const directionFromMovement = (movement: Vector2): Direction | null => {
   return movement.y > 0 ? "down" : "up";
 };
 
-const firstSweptMovingBoundsOverlapFraction = (
+const sweptMovingBoundsOverlapInterval = (
   start: Bounds,
   end: Bounds,
   stationary: Bounds,
   paddingX = 0,
   paddingY = 0,
-): number =>
-  firstSweptBoundsOverlapSeconds(
+): [number, number] | null =>
+  sweptBoundsOverlapInterval(
     {
       left: start.left - paddingX,
       top: start.top - paddingY,
@@ -1722,6 +1730,7 @@ const oscillationCriticalTimes = (
 const firstExactHazardMotionOverlapFraction = (
   exactMotion: NonNullable<HazardMovementSweep["exactMotion"]>,
   stationary: Bounds,
+  minimumFraction: number,
 ): number => {
   const {
     motion,
@@ -1730,9 +1739,11 @@ const firstExactHazardMotionOverlapFraction = (
     colliderBoundsAtOrigin,
   } = exactMotion;
   const durationSeconds = endElapsedSeconds - startElapsedSeconds;
-  if (durationSeconds <= 0) {
+  if (durationSeconds <= 0 || minimumFraction > 1) {
     return Number.POSITIVE_INFINITY;
   }
+  const minimumElapsedSeconds =
+    startElapsedSeconds + Math.max(0, minimumFraction) * durationSeconds;
   const positionAt = (elapsedSeconds: number) =>
     positionForActiveHazardMotion(motion, elapsedSeconds);
   const xAt = (elapsedSeconds: number) => positionAt(elapsedSeconds).x;
@@ -1768,8 +1779,14 @@ const firstExactHazardMotionOverlapFraction = (
     }
     const overlapStart = Math.max(xInterval[0], yInterval[0]);
     const overlapEnd = Math.min(xInterval[1], yInterval[1]);
-    if (overlapStart < overlapEnd) {
-      return (overlapStart - startElapsedSeconds) / durationSeconds;
+    const eligibleOverlapStart = Math.max(
+      overlapStart,
+      minimumElapsedSeconds,
+    );
+    if (eligibleOverlapStart < overlapEnd) {
+      return (
+        (eligibleOverlapStart - startElapsedSeconds) / durationSeconds
+      );
     }
   }
   return Number.POSITIVE_INFINITY;
@@ -1778,23 +1795,43 @@ const firstExactHazardMotionOverlapFraction = (
 const firstHazardSweepOverlapFraction = (
   sweep: HazardMovementSweep,
   stationary: Bounds,
+  minimumFraction = 0,
 ): number => {
   if (sweep.exactMotion) {
-    return firstExactHazardMotionOverlapFraction(sweep.exactMotion, stationary);
+    return firstExactHazardMotionOverlapFraction(
+      sweep.exactMotion,
+      stationary,
+      minimumFraction,
+    );
   }
   for (const [segmentIndex, segment] of sweep.segments.entries()) {
-    const segmentFraction = firstSweptMovingBoundsOverlapFraction(
+    const segmentInterval = sweptMovingBoundsOverlapInterval(
       segment.start,
       segment.end,
       stationary,
       segment.paddingX,
       segment.paddingY,
     );
-    if (segmentFraction <= 1) {
-      return (
-        segmentIndex / sweep.segments.length +
-        Math.max(0, segmentFraction) / sweep.segments.length
-      );
+    if (!segmentInterval) {
+      continue;
+    }
+    const segmentStartFraction = segmentIndex / sweep.segments.length;
+    const segmentEndFraction = (segmentIndex + 1) / sweep.segments.length;
+    const overlapStartFraction =
+      segmentStartFraction +
+      Math.max(0, segmentInterval[0]) / sweep.segments.length;
+    const overlapEndFraction =
+      segmentStartFraction +
+      Math.min(1, segmentInterval[1]) / sweep.segments.length;
+    const eligibleOverlapStart = Math.max(
+      overlapStartFraction,
+      minimumFraction,
+    );
+    if (
+      eligibleOverlapStart < overlapEndFraction &&
+      eligibleOverlapStart <= segmentEndFraction
+    ) {
+      return eligibleOverlapStart;
     }
   }
   return Number.POSITIVE_INFINITY;
@@ -1850,6 +1887,7 @@ const processTriggers = (
     }
   }
 
+  const arcadeSystem = getArcadeLoopSystem(document);
   const contactElapsedMsByEntityId = new Map<string, number>();
   for (const entity of entities) {
     const runtimeEntity = runtime.entitiesById[entity.id];
@@ -1864,8 +1902,18 @@ const processTriggers = (
     const overlapsAtEndpoint =
       runtimeEntity.active &&
       boundsOverlap(playerBounds, getEntityBounds(runtimeEntity, entity));
+    const minimumContactFraction = usesSpawnedHazardHitProtection(
+      arcadeSystem,
+      entity,
+    )
+      ? hitProtectionMsAtStepStart / deltaMs
+      : 0;
     const sweepOverlapFraction = movementSweep
-      ? firstHazardSweepOverlapFraction(movementSweep, playerBounds)
+      ? firstHazardSweepOverlapFraction(
+          movementSweep,
+          playerBounds,
+          minimumContactFraction,
+        )
       : Number.POSITIVE_INFINITY;
     const contactFraction = Math.min(
       overlapsAtEndpoint ? 1 : Number.POSITIVE_INFINITY,
@@ -1876,7 +1924,6 @@ const processTriggers = (
     }
   }
 
-  const arcadeSystem = getArcadeLoopSystem(document);
   let acceptedProtectedHazardId: string | undefined;
   let acceptedProtectedHazardContactMs = Number.POSITIVE_INFINITY;
   for (const entity of entities) {
@@ -1884,7 +1931,6 @@ const processTriggers = (
     if (
       contactElapsedMs === undefined ||
       !usesSpawnedHazardHitProtection(arcadeSystem, entity) ||
-      contactElapsedMs < hitProtectionMsAtStepStart ||
       contactElapsedMs >= acceptedProtectedHazardContactMs
     ) {
       continue;
