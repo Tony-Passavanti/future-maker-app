@@ -345,6 +345,50 @@ describe("fakePixiChattyModelClient", () => {
         },
       }),
     );
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make red rock and rock faster.",
+        document: overlappingTypeDocument,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+    const multipleNamedTypeDocument = structuredClone(outcome.document);
+    const multipleNamedArcade = multipleNamedTypeDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (
+      multipleNamedArcade?.id !== "arcade-loop" ||
+      !multipleNamedArcade.hazards
+    ) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    multipleNamedArcade.hazards.types[0].label = "Rocks";
+    multipleNamedArcade.hazards.types.push({
+      ...structuredClone(multipleNamedArcade.hazards.types[0]),
+      id: "falling-branch-type",
+      label: "Falling Branches",
+    });
+    multipleNamedArcade.hazards.pool[1].hazardTypeId = "falling-branch-type";
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make rocks and falling branches faster.",
+        document: multipleNamedTypeDocument,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make rocks, falling branches faster.",
+        document: multipleNamedTypeDocument,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
   });
 
   it("advertises global and named hazard speed edits to Anthropic", async () => {

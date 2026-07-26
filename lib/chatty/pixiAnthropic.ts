@@ -935,18 +935,43 @@ const arcadeHazardSpeedFromPrompt = (
   const normalizedPrompt = ` ${normalizePromptLabel(prompt)} `;
   const typeMatches = arcadeSystem.hazards.types
     .flatMap((type) => {
-      const score = Math.max(
-        ...[type.label, type.id]
-          .map(normalizePromptLabel)
-          .filter(Boolean)
-          .filter((phrase) => normalizedPrompt.includes(` ${phrase} `))
-          .map((phrase) => phrase.length),
-        0,
-      );
-      return score > 0 ? [{ type, score }] : [];
+      const matches = [type.label, type.id]
+        .map(normalizePromptLabel)
+        .filter(Boolean)
+        .flatMap((phrase) => {
+          const matchedPhrase = ` ${phrase} `;
+          const occurrences = [];
+          let start = normalizedPrompt.indexOf(matchedPhrase);
+          while (start >= 0) {
+            occurrences.push({
+              score: phrase.length,
+              start: start + 1,
+              end: start + 1 + phrase.length,
+            });
+            start = normalizedPrompt.indexOf(matchedPhrase, start + 1);
+          }
+          return occurrences;
+        })
+        .sort((left, right) => right.score - left.score);
+      return matches[0]
+        ? [{ type, score: matches[0].score, matches }]
+        : [];
     })
     .sort((left, right) => right.score - left.score);
+  const hasSeparatelyNamedTargets = typeMatches.some((left, leftIndex) =>
+    typeMatches.slice(leftIndex + 1).some(
+      (right) =>
+        left.matches.some((leftMatch) =>
+          right.matches.some(
+            (rightMatch) =>
+              leftMatch.end <= rightMatch.start ||
+              rightMatch.end <= leftMatch.start,
+          ),
+        ),
+    ),
+  );
   if (
+    hasSeparatelyNamedTargets ||
     typeMatches[0] &&
     typeMatches[1] &&
     typeMatches[0].score === typeMatches[1].score
