@@ -58,7 +58,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       into `feat/ai-first-semantic-starters` as `a7e77a4`.
 - [ ] H1: Bounded motion, document validation, fair edge warnings, focused
       unit coverage, and the isolated-port Playwright journey are green on
-      `feat/arcade-hazard-motion`. Full Vitest (974 tests), lint, typecheck, and
+      `feat/arcade-hazard-motion`. Full Vitest (975 tests), lint, typecheck, and
       the final top/left/right Playwright rerun pass. Three local review rounds
       resolved six initial findings; three follow-up local review rounds resolved
       three additional geometry findings and ended with no findings. PR #263's
@@ -77,6 +77,11 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       profile reds now pass with midpoint-aware phase, as do full Vitest (974
       tests), lint, typecheck, and the port-3013 Playwright journey. Local
       review returned no findings. Another follow-up push, latest-head GitHub
+      review, and squash-merge remain. The next review identified cross-edge
+      corner overlap hidden by Euclidean center distance; its 100-by-100 red
+      now passes with padded entry-bound comparison, along with full Vitest
+      (975 tests), lint, typecheck, and the port-3013 Playwright journey. Local
+      review returned no findings. The next follow-up push, latest-head GitHub
       review, and squash-merge remain.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
@@ -492,10 +497,11 @@ while synchronized warnings are active` proves two avoid spawners currently
   Evidence: The isolated test passed immediately afterward, and the complete
   rerun passed all 962 tests without an H1 change.
 - Observation: A later H1 follow-up full-suite attempt received the same class
-  of transient local-Supabase upstream response while creating an account in
-  `saveDocument.test.ts`.
-  Evidence: The exact failing ownership test passed immediately in isolation,
-  and the unchanged complete rerun passed all 972 tests.
+  of transient local-Supabase upstream response while creating test accounts
+  in `saveDocument.test.ts` and, on a subsequent cycle,
+  `deleteProject.test.ts`.
+  Evidence: Each exact failing test passed immediately in isolation, and the
+  unchanged complete reruns passed all 972 and then all 975 tests.
 - Observation: Transform rectangles are not always the collision geometry, and
   the warning presentation asset is optional in otherwise valid documents.
   Evidence: PR #263 review found that collider sizes/offsets could invalidate
@@ -541,6 +547,12 @@ while synchronized warnings are active` proves two avoid spawners currently
   weave or bottom-edge horizontal sweep fully outward in its first step. H1 now
   selects phase zero or pi toward the world midpoint, with focused regressions
   for both profiles.
+- Observation: Euclidean warning-center distance does not guarantee rectangular
+  entry bounds are separated when hazards approach a shared corner from
+  different edges.
+  Evidence: PR #263 review supplied two 100-by-100 bounds whose centers pass the
+  former radius check while the rectangles overlap on both axes. H1 now
+  compares the actual warning/entry AABBs with 16 pixels of required padding.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy

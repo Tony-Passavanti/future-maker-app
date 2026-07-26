@@ -1287,6 +1287,7 @@ const hasSeparatedWarningReservation = (
     { ...reservedRuntimeEntity, position: plan.startPosition },
     reservedEntity,
   );
+  const reservedEntryBounds = boundsCenteredAt(center, reservedBounds);
   return scene.entities.every((entity) => {
     if (entity.id === reservedEntityId) {
       return true;
@@ -1323,19 +1324,37 @@ const hasSeparatedWarningReservation = (
           x: (otherBounds.left + otherBounds.right) / 2,
           y: (otherBounds.top + otherBounds.bottom) / 2,
         };
-    const requiredGap =
-      Math.max(
-        reservedBounds.right - reservedBounds.left,
-        reservedBounds.bottom - reservedBounds.top,
-        otherBounds.right - otherBounds.left,
-        otherBounds.bottom - otherBounds.top,
-      ) + ARCADE_WARNING_RESERVATION_GAP;
-    return (
-      Math.hypot(center.x - otherCenter.x, center.y - otherCenter.y) >=
-      requiredGap
+    const otherEntryBounds = state.warning
+      ? boundsCenteredAt(otherCenter, otherBounds)
+      : otherBounds;
+    return boundsHaveMinimumGap(
+      reservedEntryBounds,
+      otherEntryBounds,
+      ARCADE_WARNING_RESERVATION_GAP,
     );
   });
 };
+
+const boundsCenteredAt = (center: Vector2, bounds: Bounds): Bounds => {
+  const halfWidth = (bounds.right - bounds.left) / 2;
+  const halfHeight = (bounds.bottom - bounds.top) / 2;
+  return {
+    left: center.x - halfWidth,
+    right: center.x + halfWidth,
+    top: center.y - halfHeight,
+    bottom: center.y + halfHeight,
+  };
+};
+
+const boundsHaveMinimumGap = (
+  first: Bounds,
+  second: Bounds,
+  gap: number,
+): boolean =>
+  first.right + gap <= second.left ||
+  second.right + gap <= first.left ||
+  first.bottom + gap <= second.top ||
+  second.bottom + gap <= first.top;
 
 const boundsIntersectWorld = (
   entity: RuntimeEntityState,

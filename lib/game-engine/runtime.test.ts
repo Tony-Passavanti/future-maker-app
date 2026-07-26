@@ -2386,6 +2386,52 @@ describe("V1 game runtime state", () => {
     ).toHaveLength(1);
   });
 
+  it("separates overlapping warning bounds approaching the same corner", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "corner-warning-top-seed");
+    configureAvoidSpawner(source, "rock-two", "corner-warning-left-seed");
+    for (const [entityId, edge] of [
+      ["rock-one", "top"],
+      ["rock-two", "left"],
+    ] as const) {
+      const entity = source.scenes[0].entities.find(
+        (candidate) => candidate.id === entityId,
+      )! as unknown as GameEntity;
+      if (!entity.components.transform) {
+        throw new Error(`Expected ${entityId} transform.`);
+      }
+      entity.components.transform.size = { width: 100, height: 100 };
+      Object.assign(entity.components.spawner!, {
+        allowedEntries: [edge],
+        motionProfiles: ["straight"],
+        lanes: [83],
+        maxActive: 2,
+      });
+    }
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(
+      Object.values(runtime.arcade?.spawners ?? {}).filter(
+        (spawner) => spawner.warning,
+      ),
+    ).toHaveLength(1);
+  });
+
   it("does not treat active catch objects as hazard warning reservations", () => {
     const source = createCatchAvoidArcadeDocument();
     configureAvoidSpawner(source, "rock-one", "catch-neighbor-seed");
