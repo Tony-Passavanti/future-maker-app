@@ -123,8 +123,8 @@ before checking the gate below.
       implementation and Tony's subsequent hazard-variety manual acceptance.
 - [ ] Entry gate: Tony explicitly accepts the completed Phase 1.5
       hazard-variety result.
-- [ ] S6: Complete any catch/avoid semantic roles not already delivered by
-      Phase 1.5 and extend typed interpretation and resolution to soft shooter.
+- [ ] S6: Extend typed interpretation, resolution, and generation to soft
+      shooter without modifying Phase 1.5 catch/avoid.
 - [ ] S7: Extend typed interpretation and resolution to adventure, maze/puzzle,
       key/door, and customization-capable starter families that are supported
       by the current template catalog.
@@ -144,10 +144,10 @@ S9`. Keep it serialized: the slices share the interpreter union, provider
 schema, resolver, starter action, and generation switch. The clarity gained by
 one contract owner outweighs parallel speed.
 
-S6 owns the soft-shooter union variant, its interpreter fixtures, resolution
-role mappings, and generator integration, plus only catch/avoid semantic gaps
-that the accepted Phase 1.5 plan explicitly leaves behind. It must not replace
-the Phase 1.5 hazard array, scheduler, motion, or tuning contracts. S7 owns
+S6 owns only the soft-shooter union variant, its interpreter fixtures,
+resolution role mappings, and generator integration. Phase 1.5 H5B/H5C fully
+own catch/avoid semantic routing, so S6 must not modify that family or replace
+its hazard array, scheduler, motion, or tuning contracts. S7 owns
 variants and mappings for every remaining currently supported family
 discovered in `lib/starter-prompts/templateCatalog.ts`. S8 owns removal/cleanup
 in existing classifier, planner, and generation modules plus the combined
@@ -228,25 +228,23 @@ request.
 
 ## Plan of Work
 
-### S6: Remaining arcade family work
+### S6: Soft-shooter semantic family
 
 Inspect the accepted Phase 1 and Phase 1.5 contracts and current template
 catalog. Phase 1.5 owns multi-hazard catch/avoid semantic creation; do not
-reimplement its hazard array, scheduler, motion, or tuning. Complete only any
-remaining catch/avoid semantic roles or evaluation gaps, then add the typed
-soft-shooter variant. Catch/avoid must retain setting, player or catcher,
-positive object, and the accepted hazard array. Soft shooter must represent
+reimplement or modify its semantic roles, hazard array, scheduler, motion, or
+tuning. Add only the typed soft-shooter variant. Soft shooter must represent
 setting, player, target, projectile, and any template-supported hazard. Do not
 add fields the existing engine cannot express.
 
 Extend the provider schema, strict validator, semantic fixture corpus, asset
 role mapping, and server document builders. Test reversed clauses, synonyms,
-adjectives, misspellings, and ambiguous nouns for both families. Verify an exact
+adjectives, misspellings, and ambiguous nouns for soft shooter. Verify an exact
 alias improves ranking but does not bypass interpretation. The first failing
 test is a new table-driven test in
 `lib/starter-prompts/semanticInterpreter.test.ts` named `extracts required
-semantic slots for the remaining arcade families`; it fails because the union
-accepts only dodge/collect.
+semantic slots for soft shooter`; it fails because the accepted union has no
+`soft_shooter` variant, role set, resolver mapping, or builder route.
 
 ### S7: Adventure, puzzle, and customization-capable families
 
@@ -396,3 +394,8 @@ manual acceptance and remains unchecked.
 Revision note (2026-07-25): Recorded Tony's Phase 1 S5 manual acceptance. This
 does not unlock S6; Phase 1.5 implementation and its separate manual product
 gate remain mandatory predecessors.
+
+Revision note (2026-07-25): Phase 1.5 H5B/H5C now fully own catch/avoid
+semantic routing and multi-hazard creation. S6 is narrowed to soft shooter only;
+its red fails on the missing `soft_shooter` variant rather than a stale
+dodge/collect-only assumption.
