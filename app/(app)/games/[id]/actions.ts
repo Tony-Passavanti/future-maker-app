@@ -45,6 +45,7 @@ import {
   type RestoreGameDocumentVersionResult,
 } from "@/lib/game-engine/restoreDocument";
 import {
+  GAME_DOCUMENT_CHANGED_ERROR,
   saveGameDocumentForUser,
   type SaveGameDocumentResult,
 } from "@/lib/game-engine/saveDocument";
@@ -117,12 +118,17 @@ export async function generatePixiChattyImagePreview(
   prompt: string,
   sessionId: string | null = null,
   assetKind: ImagePreviewAssetKind = "pixi-prop",
+  expectedVersionId?: string,
 ): Promise<GenerateChattyImagePreviewResult> {
+  if (!expectedVersionId) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
   const supabase = await createClient();
   const admin = createAdminClient();
   return generateChattyImagePreviewForUser(supabase, admin, {
     projectId,
     prompt,
+    expectedVersionId,
     assetKind,
     sessionId,
   });
@@ -167,6 +173,7 @@ const V1_PLAY_EVENT_TYPES = new Set(["v1_play_started", "v1_play_ended"]);
 export async function saveGameDocument(
   projectId: string,
   document: GameDocument,
+  expectedVersionId: string | null,
   sessionId: string | null = null,
 ): Promise<SaveGameDocumentResult> {
   const supabase = await createClient();
@@ -205,6 +212,7 @@ export async function saveGameDocument(
     activeChildId,
     projectId,
     document,
+    expectedVersionId,
   });
   if (!result.ok) {
     return result;
@@ -237,7 +245,11 @@ export async function restoreGameDocumentVersion(
   projectId: string,
   versionId: string,
   sessionId: string | null = null,
+  expectedVersionId?: string,
 ): Promise<RestoreGameDocumentVersionResult> {
+  if (!expectedVersionId) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
   const supabase = await createClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) {
@@ -274,6 +286,7 @@ export async function restoreGameDocumentVersion(
     activeChildId,
     projectId,
     versionId,
+    expectedVersionId,
     sessionId: activeSession.sessionId,
   });
   if (result.ok) {
@@ -289,7 +302,11 @@ export async function sendPixiChattyMessage(
   document: GameDocument,
   prompt: string,
   sessionId: string | null = null,
+  expectedVersionId?: string,
 ): Promise<SendPixiChattyMessageResult> {
+  if (!expectedVersionId) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
   const trimmedPrompt = prompt.trim();
   if (!trimmedPrompt) {
     return { ok: false, error: "Ask Chatty for a change first." };
@@ -431,9 +448,10 @@ export async function sendPixiChattyMessage(
   const operationChanges =
     applied.operationChanges ?? conversion.operations.map(() => true);
   const hasBoundaryNoOp = operationChanges.some((changed) => !changed);
-  const responseText = hasBoundaryNoOp || applied.authoritativeSummary
-    ? applied.summary?.join(" ") || modelResult.reply
-    : modelResult.reply;
+  const responseText =
+    hasBoundaryNoOp || applied.authoritativeSummary
+      ? applied.summary?.join(" ") || modelResult.reply
+      : modelResult.reply;
   const appliedOperations = conversion.operations.filter(
     (_, index) => operationChanges[index] !== false,
   );
@@ -452,6 +470,7 @@ export async function sendPixiChattyMessage(
     activeChildId,
     projectId,
     document: applied.document,
+    expectedVersionId,
   });
   if (!saveResult.ok) {
     return saveResult;
@@ -494,7 +513,11 @@ export async function repairPixiKeyDoorQuest(
   document: GameDocument,
   repairProposal: GameDocumentOperationEnvelope | null = null,
   sessionId: string | null = null,
+  expectedVersionId?: string,
 ): Promise<RepairPixiKeyDoorQuestResult> {
+  if (!expectedVersionId) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
   const context = await resolveActiveEditorEventContext(projectId, sessionId);
   if (!context.ok) {
     return context;
@@ -541,6 +564,7 @@ export async function repairPixiKeyDoorQuest(
     activeChildId: context.activeChildId,
     projectId,
     document: applied.document,
+    expectedVersionId,
   });
   if (!saveResult.ok) {
     return saveResult;

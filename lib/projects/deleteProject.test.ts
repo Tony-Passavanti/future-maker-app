@@ -131,6 +131,7 @@ describe("deleteProjectForUser", () => {
         activeChildId: alice.childProfileId,
         projectId: alice.projectId,
         document: createDefaultGameDocument(),
+        expectedVersionId: null,
       });
       if (!saveResult.ok) {
         throw new Error(saveResult.error);

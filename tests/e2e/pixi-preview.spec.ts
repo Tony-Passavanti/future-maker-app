@@ -293,6 +293,7 @@ async function createPixiProject(
     p_pseudonym_id: pseudonymId,
     p_schema_version: document.schemaVersion,
     p_document: JSON.parse(JSON.stringify(document)),
+    p_expected_version_id: null,
   });
   expect(saveError).toBeNull();
 

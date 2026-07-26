@@ -45,9 +45,7 @@ describe("PixiChattyPanel", () => {
       />,
     );
 
-    expect(
-      screen.queryByRole("heading", { name: "Chatty" }),
-    ).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Chatty" })).toBeNull();
     expect(
       screen.queryByText(
         "Describe one change, then check the live game preview.",
@@ -198,7 +196,8 @@ describe("PixiChattyPanel", () => {
   test("hides catch-object examples when an arcade document has no catch target", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Bubble Stars",
-      prompt: "make a space ship game where I shoot bubbles at comets and save moons",
+      prompt:
+        "make a space ship game where I shoot bubbles at comets and save moons",
       ageBand: "8-10",
     });
     expect(outcome.kind).toBe("create");
@@ -516,7 +515,8 @@ describe("PixiChattyPanel", () => {
     }
     actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
       ok: true,
-      reply: "I can rename arcade objects, but I can't change point values yet.",
+      reply:
+        "I can rename arcade objects, but I can't change point values yet.",
       document: outcome.document,
       savedVersion: { versionId: "version-2", version: 2 },
       responseDisposition: "rejected",
@@ -625,7 +625,8 @@ describe("PixiChattyPanel", () => {
     }
     actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
       ok: true,
-      reply: "I can rename arcade objects, but I can't change point values yet.",
+      reply:
+        "I can rename arcade objects, but I can't change point values yet.",
       document: outcome.document,
       savedVersion: { versionId: "version-2", version: 2 },
       responseDisposition: "rejected",
@@ -675,7 +676,8 @@ describe("PixiChattyPanel", () => {
     }
     actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
       ok: true,
-      reply: "I can rename arcade objects, but I can't change point values yet.",
+      reply:
+        "I can rename arcade objects, but I can't change point values yet.",
       document: outcome.document,
       savedVersion: { versionId: "version-2", version: 2 },
       responseDisposition: "rejected",
@@ -1231,7 +1233,8 @@ describe("PixiChattyPanel", () => {
       />,
     );
 
-    const prompt = "Draw a background behind the rocket player with asteroids and coins";
+    const prompt =
+      "Draw a background behind the rocket player with asteroids and coins";
     fireEvent.change(screen.getByLabelText("Message Chatty"), {
       target: { value: prompt },
     });
@@ -1770,6 +1773,7 @@ describe("PixiChattyPanel", () => {
       <PixiChattyPanel
         projectId="project-1"
         document={currentDocument}
+        expectedVersionId="version-1"
         onDocumentChange={onDocumentChange}
       />,
     );
@@ -1797,6 +1801,7 @@ describe("PixiChattyPanel", () => {
           currentDocument,
           null,
           null,
+          "version-1",
         );
       },
       { timeout: 10000 },

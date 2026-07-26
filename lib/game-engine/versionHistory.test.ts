@@ -147,6 +147,7 @@ describe("V1 game document version history", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: firstDocument,
+      expectedVersionId: null,
     });
     if (!firstSave.ok) {
       throw new Error(firstSave.error);
@@ -159,6 +160,7 @@ describe("V1 game document version history", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: secondDocument,
+      expectedVersionId: firstSave.versionId,
     });
     if (!secondSave.ok) {
       throw new Error(secondSave.error);
@@ -214,6 +216,7 @@ describe("V1 game document version history", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithPlayerSpeed(220),
+      expectedVersionId: null,
     });
     if (!firstSave.ok) {
       throw new Error(firstSave.error);
@@ -224,6 +227,7 @@ describe("V1 game document version history", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithPlayerSpeed(260),
+      expectedVersionId: firstSave.versionId,
     });
     if (!secondSave.ok) {
       throw new Error(secondSave.error);
@@ -256,17 +260,22 @@ describe("V1 game document version history", () => {
   });
 
   test("returns an error when the current version is invalid", async () => {
-    await saveGameDocumentForUser(admin, {
+    const firstSave = await saveGameDocumentForUser(admin, {
       authUserId: alice.authUserId,
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithPlayerSpeed(220),
+      expectedVersionId: null,
     });
+    if (!firstSave.ok) {
+      throw new Error(firstSave.error);
+    }
     const currentSave = await saveGameDocumentForUser(admin, {
       authUserId: alice.authUserId,
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: documentWithPlayerSpeed(260),
+      expectedVersionId: firstSave.versionId,
     });
     if (!currentSave.ok) {
       throw new Error(currentSave.error);
@@ -296,6 +305,7 @@ describe("V1 game document version history", () => {
       activeChildId: bob.childProfileId,
       projectId: bob.projectId,
       document: createDefaultGameDocument(),
+      expectedVersionId: null,
     });
     if (!bobSave.ok) {
       throw new Error(bobSave.error);

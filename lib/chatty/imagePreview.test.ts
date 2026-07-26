@@ -385,6 +385,7 @@ describe("generateChattyImagePreviewForUser", () => {
       activeChildId: parent.childProfileId,
       projectId: parent.projectId,
       document: createDefaultGameDocument(),
+      expectedVersionId: null,
     });
     if (!saved.ok) {
       throw new Error(`save document failed: ${saved.error}`);
@@ -393,6 +394,7 @@ describe("generateChattyImagePreviewForUser", () => {
     const preview = await generateChattyImagePreviewForUser(client, admin, {
       projectId: parent.projectId,
       prompt: "draw a glowing mushroom prop",
+      expectedVersionId: saved.versionId,
     });
     if (!preview.ok) {
       throw new Error(preview.error);
@@ -421,9 +423,7 @@ describe("generateChattyImagePreviewForUser", () => {
 
     expect(result.reply).toBe("I added the image to your Pixi game.");
     expect(result.savedVersion.version).toBe(saved.version + 1);
-    expect(result.savedVersion.versionId).toMatch(
-      /^[0-9a-f-]{36}$/i,
-    );
+    expect(result.savedVersion.versionId).toMatch(/^[0-9a-f-]{36}$/i);
     expect(result.document.title).toBe("Unsaved Mushroom Forest");
     expect(generatedAsset).toMatchObject({
       id: "generated-prop-01",
@@ -448,6 +448,60 @@ describe("generateChattyImagePreviewForUser", () => {
     });
   });
 
+  test("rejects a Pixi preview after another save advances its signed version", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+      expectedVersionId: null,
+    });
+    if (!saved.ok) {
+      throw new Error(saved.error);
+    }
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+      expectedVersionId: saved.versionId,
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+    const newerSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: { ...saved.document, title: "Newer Forest" },
+      expectedVersionId: saved.versionId,
+    });
+    if (!newerSave.ok) {
+      throw new Error(newerSave.error);
+    }
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: saved.document,
+    });
+    const { data: versions } = await admin
+      .from("game_document_versions")
+      .select("id")
+      .eq("game_document_id", saved.gameDocumentId)
+      .order("version");
+
+    expect(result).toEqual({
+      ok: false,
+      error: "This game changed while you were editing. Reload it and try again.",
+    });
+    expect(versions).toEqual([
+      { id: saved.versionId },
+      { id: newerSave.versionId },
+    ]);
+    expect(imageStoreMocks.removeGeneratedGameAsset).toHaveBeenCalled();
+  });
+
   test("stores accepted Pixi previews with safe project-local asset metadata", async () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);
@@ -456,6 +510,7 @@ describe("generateChattyImagePreviewForUser", () => {
       activeChildId: parent.childProfileId,
       projectId: parent.projectId,
       document: createDefaultGameDocument(),
+      expectedVersionId: null,
     });
     if (!saved.ok) {
       throw new Error(`save document failed: ${saved.error}`);
@@ -465,6 +520,7 @@ describe("generateChattyImagePreviewForUser", () => {
       projectId: parent.projectId,
       prompt: "draw a glowing mushroom prop",
       assetKind: "pixi-prop",
+      expectedVersionId: saved.versionId,
     });
     if (!preview.ok) {
       throw new Error(preview.error);
@@ -510,6 +566,7 @@ describe("generateChattyImagePreviewForUser", () => {
       activeChildId: parent.childProfileId,
       projectId: parent.projectId,
       document: starter.document,
+      expectedVersionId: null,
     });
     if (!saved.ok) {
       throw new Error(`save document failed: ${saved.error}`);
@@ -518,6 +575,7 @@ describe("generateChattyImagePreviewForUser", () => {
     const preview = await generateChattyImagePreviewForUser(client, admin, {
       projectId: parent.projectId,
       prompt: "draw a glowing mushroom prop",
+      expectedVersionId: saved.versionId,
     });
     if (!preview.ok) {
       throw new Error(preview.error);
@@ -559,6 +617,7 @@ describe("generateChattyImagePreviewForUser", () => {
       activeChildId: parent.childProfileId,
       projectId: parent.projectId,
       document: createDefaultGameDocument(),
+      expectedVersionId: null,
     });
     if (!saved.ok) {
       throw new Error(`save document failed: ${saved.error}`);
@@ -567,6 +626,7 @@ describe("generateChattyImagePreviewForUser", () => {
     const preview = await generateChattyImagePreviewForUser(client, admin, {
       projectId: parent.projectId,
       prompt: "draw a glowing mushroom prop",
+      expectedVersionId: saved.versionId,
     });
     if (!preview.ok) {
       throw new Error(preview.error);
@@ -592,6 +652,7 @@ describe("generateChattyImagePreviewForUser", () => {
       activeChildId: parent.childProfileId,
       projectId: parent.projectId,
       document: createDefaultGameDocument(),
+      expectedVersionId: null,
     });
     if (!saved.ok) {
       throw new Error(`save document failed: ${saved.error}`);
@@ -600,6 +661,7 @@ describe("generateChattyImagePreviewForUser", () => {
     const preview = await generateChattyImagePreviewForUser(client, admin, {
       projectId: parent.projectId,
       prompt: "draw a glowing mushroom prop",
+      expectedVersionId: saved.versionId,
     });
     if (!preview.ok) {
       throw new Error(preview.error);
@@ -636,6 +698,7 @@ describe("generateChattyImagePreviewForUser", () => {
       activeChildId: parent.childProfileId,
       projectId: parent.projectId,
       document: createDefaultGameDocument(),
+      expectedVersionId: null,
     });
     if (!saved.ok) {
       throw new Error(`save document failed: ${saved.error}`);
@@ -656,6 +719,7 @@ describe("generateChattyImagePreviewForUser", () => {
       projectId: parent.projectId,
       prompt: "draw a glowing mushroom prop",
       assetKind: "pixi-prop",
+      expectedVersionId: saved.versionId,
       sessionId: session.id,
     });
     if (!preview.ok) {

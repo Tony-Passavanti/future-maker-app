@@ -183,6 +183,7 @@ export async function createV1ProjectForUser(
     activeChildId,
     projectId: created.id,
     document: createDefaultGameDocument(),
+    expectedVersionId: null,
   });
   if (!saveResult.ok) {
     await admin.from("projects").delete().eq("id", created.id);
@@ -271,6 +272,7 @@ export async function createV1ProjectFromStarterForUser(
     activeChildId,
     projectId: created.id,
     document: outcome.document,
+    expectedVersionId: null,
   });
   if (!saveResult.ok) {
     await admin.from("projects").delete().eq("id", created.id);
@@ -372,6 +374,7 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
     activeChildId,
     projectId: created.id,
     document: normalizedDocument.document,
+    expectedVersionId: null,
   });
   if (!saveResult.ok) {
     await admin.from("projects").delete().eq("id", created.id);

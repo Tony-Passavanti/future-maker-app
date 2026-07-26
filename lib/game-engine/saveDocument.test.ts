@@ -141,6 +141,7 @@ describe("V1 game document persistence", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document,
+      expectedVersionId: null,
     });
 
     expect(saveResult).toEqual(
@@ -159,6 +160,7 @@ describe("V1 game document persistence", () => {
     expect(loadResult).toEqual(
       expect.objectContaining({
         ok: true,
+        versionId: saveResult.ok ? saveResult.versionId : null,
         document: expect.objectContaining({
           title: "Saved Crystal Garden",
         }),
@@ -188,6 +190,7 @@ describe("V1 game document persistence", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: firstDocument,
+      expectedVersionId: null,
     });
     if (!firstSave.ok) {
       throw new Error(firstSave.error);
@@ -202,6 +205,7 @@ describe("V1 game document persistence", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: secondDocument,
+      expectedVersionId: firstSave.versionId,
     });
     if (!secondSave.ok) {
       throw new Error(secondSave.error);
@@ -223,6 +227,7 @@ describe("V1 game document persistence", () => {
     expect(secondSave.version).toBe(2);
     expect(secondSave.document.metadata.documentVersion).toBe(2);
     expect(loadResult.version).toBe(2);
+    expect(loadResult.versionId).toBe(secondSave.versionId);
     expect(loadResult.document.metadata.documentVersion).toBe(2);
 
     const { data: versions } = await admin
@@ -241,12 +246,116 @@ describe("V1 game document persistence", () => {
     ).toEqual([1, 2]);
   });
 
+  test("allows exactly one save from two requests with the same expected version", async () => {
+    const initial = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: createDefaultGameDocument(),
+      expectedVersionId: null,
+    });
+    if (!initial.ok) {
+      throw new Error(initial.error);
+    }
+    const firstCandidate = {
+      ...initial.document,
+      title: "Concurrent Crystal Garden",
+    };
+    const secondCandidate = {
+      ...initial.document,
+      title: "Concurrent Moon Garden",
+    };
+
+    const results = await Promise.all([
+      saveGameDocumentForUser(admin, {
+        authUserId: alice.authUserId,
+        activeChildId: alice.childProfileId,
+        projectId: alice.projectId,
+        document: firstCandidate,
+        expectedVersionId: initial.versionId,
+      }),
+      saveGameDocumentForUser(admin, {
+        authUserId: alice.authUserId,
+        activeChildId: alice.childProfileId,
+        projectId: alice.projectId,
+        document: secondCandidate,
+        expectedVersionId: initial.versionId,
+      }),
+    ]);
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.filter((result) => !result.ok)).toEqual([
+      expect.objectContaining({
+        ok: false,
+        error: expect.stringContaining("changed"),
+      }),
+    ]);
+    const winner = results.find((result) => result.ok);
+    if (!winner?.ok) {
+      throw new Error("Expected one concurrent save winner.");
+    }
+    const { data: root } = await admin
+      .from("game_documents")
+      .select("current_version_id")
+      .eq("project_id", alice.projectId)
+      .single();
+    const { data: versions } = await admin
+      .from("game_document_versions")
+      .select("id, version")
+      .eq("game_document_id", winner.gameDocumentId)
+      .order("version", { ascending: true });
+
+    expect(root?.current_version_id).toBe(winner.versionId);
+    expect(versions).toHaveLength(2);
+    expect(versions?.map((version) => version.version)).toEqual([1, 2]);
+  });
+
+  test.each([
+    ["an initial-save precondition", null],
+    ["a mismatched version", randomUUID()],
+    ["a malformed version", "not-a-version-id"],
+  ])(
+    "rejects %s after a document exists without appending history",
+    async (_, expectedVersionId) => {
+      const initial = await saveGameDocumentForUser(admin, {
+        authUserId: alice.authUserId,
+        activeChildId: alice.childProfileId,
+        projectId: alice.projectId,
+        document: createDefaultGameDocument(),
+        expectedVersionId: null,
+      });
+      if (!initial.ok) {
+        throw new Error(initial.error);
+      }
+
+      const staleSave = await saveGameDocumentForUser(admin, {
+        authUserId: alice.authUserId,
+        activeChildId: alice.childProfileId,
+        projectId: alice.projectId,
+        document: { ...initial.document, title: "Stale Garden" },
+        expectedVersionId,
+      });
+      const { data: versions } = await admin
+        .from("game_document_versions")
+        .select("id")
+        .eq("game_document_id", initial.gameDocumentId);
+
+      expect(staleSave).toEqual({
+        ok: false,
+        error:
+          "This game changed while you were editing. Reload it and try again.",
+      });
+      expect(versions).toEqual([{ id: initial.versionId }]);
+    },
+  );
+
   test("deletes saved V1 document versions when the project is deleted", async () => {
     const saveResult = await saveGameDocumentForUser(admin, {
       authUserId: alice.authUserId,
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: createDefaultGameDocument(),
+      expectedVersionId: null,
     });
     if (!saveResult.ok) {
       throw new Error(saveResult.error);
@@ -278,6 +387,7 @@ describe("V1 game document persistence", () => {
       activeChildId: alice.childProfileId,
       projectId: alice.projectId,
       document: createDefaultGameDocument(),
+      expectedVersionId: null,
     });
     if (!saveResult.ok) {
       throw new Error(saveResult.error);
@@ -310,6 +420,7 @@ describe("V1 game document persistence", () => {
       activeChildId: alice.childProfileId,
       projectId: bob.projectId,
       document: createDefaultGameDocument(),
+      expectedVersionId: null,
     });
 
     expect(result).toEqual({ ok: false, error: "Project not found." });
