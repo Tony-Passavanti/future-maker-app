@@ -655,7 +655,11 @@ export type RuntimeArcadePresentationEffect = {
   durationMs: number;
 };
 
-export type RuntimeArcadeSpawnWarning = RuntimeArcadePresentationEffect & {
+export type RuntimeArcadeSpawnWarning = Omit<
+  RuntimeArcadePresentationEffect,
+  "assetId"
+> & {
+  assetId?: string;
   entryEdge: HazardEntryEdge;
   profile: HazardMotionProfile;
   startPosition: Vector2;

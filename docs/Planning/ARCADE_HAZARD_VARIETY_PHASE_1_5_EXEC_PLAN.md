@@ -58,10 +58,11 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       into `feat/ai-first-semantic-starters` as `a7e77a4`.
 - [ ] H1: Bounded motion, document validation, fair edge warnings, focused
       unit coverage, and the isolated-port Playwright journey are green on
-      `feat/arcade-hazard-motion`. Full Vitest (962 tests), lint, typecheck, and
+      `feat/arcade-hazard-motion`. Full Vitest (969 tests), lint, typecheck, and
       the final top/left/right Playwright rerun pass. Three local review rounds
-      resolved six findings and the final review returned no findings; commit,
-      PR, GitHub review, and squash-merge remain.
+      resolved six initial findings; three follow-up local review rounds resolved
+      three additional geometry findings and ended with no findings. PR #263
+      follow-up commit, latest-head GitHub review, and squash-merge remain.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
@@ -475,6 +476,27 @@ while synchronized warnings are active` proves two avoid spawners currently
   account.
   Evidence: The isolated test passed immediately afterward, and the complete
   rerun passed all 962 tests without an H1 change.
+- Observation: Transform rectangles are not always the collision geometry, and
+  the warning presentation asset is optional in otherwise valid documents.
+  Evidence: PR #263 review found that collider sizes/offsets could invalidate
+  transform-based entry safety and that assetless avoid spawners skipped the
+  delay. H1 now aligns and projects `getEntityBounds` collider geometry, keeps
+  the 300 ms reservation independently of presentation, and renders a bounded
+  built-in warning when no asset is configured.
+- Observation: Collider-only entry alignment is also insufficient when an
+  offset collider extends away from its visual, and spacing must measure both
+  hazards' collider bounds.
+  Evidence: Follow-up local review demonstrated negative-offset top/side
+  visuals entering early and an oversized neighboring collider passing the
+  transform-sized gap. Placement/world crossing now uses the union of visual
+  and collider extents, while collision fairness and separation use actual
+  collider bounds on both sides.
+- Observation: Warning separation needs the stored edge prediction for both
+  centers, not an offscreen collider center for one side.
+  Evidence: A focused 42 px same-edge case passed a 44 px required gap because
+  half-height displacement inflated the diagonal distance. H1 now uses each
+  warning's predicted edge point for center distance and collider bounds only
+  for required dimensions.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy

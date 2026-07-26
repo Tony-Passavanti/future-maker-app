@@ -548,10 +548,13 @@ const updateArcadeSpawners = (
         !hasFairProjectedReactionTime(
           spawnerState.warning,
           runtime.entitiesById[runtime.playerEntityId],
+          entity,
+          scene.entities.find(
+            (candidate) => candidate.id === runtime.playerEntityId,
+          ),
         ) ||
         !hasSeparatedWarningReservation(
           spawnerState.warning,
-          runtimeEntity.size,
           scene,
           runtime,
           entity.id,
@@ -599,15 +602,12 @@ const updateArcadeSpawners = (
     if (!spawnPlan) {
       continue;
     }
-    const warningAssetId =
-      spawner.objectRole === "avoid"
-        ? arcadeSystem.presentation?.hazardWarningAssetId
-        : undefined;
-    if (warningAssetId) {
+    const warningAssetId = arcadeSystem.presentation?.hazardWarningAssetId;
+    if (spawner.objectRole === "avoid") {
       spawnerState.warning = {
         ...spawnPlan,
-        assetId: warningAssetId,
-        position: warningPositionForSpawnPlan(spawnPlan, runtimeEntity.size),
+        ...(warningAssetId ? { assetId: warningAssetId } : {}),
+        position: warningPositionForSpawnPlan(spawnPlan, entity, runtimeEntity),
         size: { ...runtimeEntity.size },
         elapsedMs: 0,
         durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
@@ -696,11 +696,13 @@ const updateFallingMotion = (
       runtimeEntity.position = nextPosition;
 
       if (
-        boundsIntersectWorld(runtimeEntity, scene.world.size) ||
+        boundsIntersectWorld(runtimeEntity, entity, scene.world.size) ||
         sweptBoundsCrossWorld(
-          previousPosition,
-          nextPosition,
-          runtimeEntity.size,
+          getEntityExtentBounds(
+            { ...runtimeEntity, position: previousPosition },
+            entity,
+          ),
+          getEntityExtentBounds(runtimeEntity, entity),
           scene.world.size,
         )
       ) {
@@ -708,7 +710,7 @@ const updateFallingMotion = (
       }
       if (
         activeMotion.hasEnteredWorld &&
-        boundsAreCompletelyOutsideWorld(runtimeEntity, scene.world.size)
+        boundsAreCompletelyOutsideWorld(runtimeEntity, entity, scene.world.size)
       ) {
         deactivateSpawnedEntity(entity, runtimeEntity, runtime);
       }
@@ -992,7 +994,8 @@ const chooseHazardSpawnPlan = (
       combination.entryEdge,
       combination.profile,
       lane,
-      runtimeEntity.size,
+      entity,
+      runtimeEntity,
       fallingMotion.speedY * speedMultiplier,
       sequence,
       spawner.weaveAmplitude ?? 32,
@@ -1004,14 +1007,12 @@ const chooseHazardSpawnPlan = (
       (hasFairProjectedReactionTime(
         plan,
         runtime.entitiesById[runtime.playerEntityId],
+        entity,
+        scene.entities.find(
+          (candidate) => candidate.id === runtime.playerEntityId,
+        ),
       ) &&
-        hasSeparatedWarningReservation(
-          plan,
-          runtimeEntity.size,
-          scene,
-          runtime,
-          entity.id,
-        ))
+        hasSeparatedWarningReservation(plan, scene, runtime, entity.id))
     ) {
       return plan;
     }
@@ -1024,19 +1025,40 @@ const createHazardSpawnPlan = (
   entryEdge: HazardEntryEdge,
   profile: HazardMotionProfile,
   lane: number,
-  size: Size2,
+  entity: GameEntity,
+  runtimeEntity: RuntimeEntityState,
   requestedSpeed: number,
   sequence: number,
   weaveAmplitude: number,
   weaveFrequency: number,
   worldSize: Size2,
 ): HazardSpawnPlan => {
+  const proposedStartPosition =
+    entryEdge === "top"
+      ? { x: lane, y: -runtimeEntity.size.height }
+      : entryEdge === "left"
+        ? { x: -runtimeEntity.size.width, y: lane }
+        : { x: worldSize.width, y: lane };
+  const proposedBounds = getEntityExtentBounds(
+    { ...runtimeEntity, position: proposedStartPosition },
+    entity,
+  );
   const startPosition =
     entryEdge === "top"
-      ? { x: lane, y: -size.height }
+      ? {
+          x: proposedStartPosition.x,
+          y: proposedStartPosition.y - proposedBounds.bottom,
+        }
       : entryEdge === "left"
-        ? { x: -size.width, y: lane }
-        : { x: worldSize.width, y: lane };
+        ? {
+            x: proposedStartPosition.x - proposedBounds.right,
+            y: proposedStartPosition.y,
+          }
+        : {
+            x:
+              proposedStartPosition.x + (worldSize.width - proposedBounds.left),
+            y: proposedStartPosition.y,
+          };
   const inward =
     entryEdge === "top"
       ? { x: 0, y: 1 }
@@ -1074,7 +1096,7 @@ const createHazardSpawnPlan = (
     entryEdge,
     profile,
     startPosition,
-    size: { ...size },
+    size: { ...runtimeEntity.size },
     velocity,
     exitEdge:
       entryEdge === "top" ? "bottom" : entryEdge === "left" ? "right" : "left",
@@ -1107,16 +1129,19 @@ export const enforceArcadeHazardVelocity = (
 
 const warningPositionForSpawnPlan = (
   plan: HazardSpawnPlan,
-  size: Size2,
-): Vector2 =>
-  plan.entryEdge === "top"
-    ? { x: plan.startPosition.x + size.width / 2, y: 0 }
+  entity: GameEntity,
+  runtimeEntity: RuntimeEntityState,
+): Vector2 => {
+  const bounds = getEntityBounds(
+    { ...runtimeEntity, position: plan.startPosition },
+    entity,
+  );
+  return plan.entryEdge === "top"
+    ? { x: (bounds.left + bounds.right) / 2, y: 0 }
     : plan.entryEdge === "left"
-      ? { x: 0, y: plan.startPosition.y + size.height / 2 }
-      : {
-          x: plan.startPosition.x,
-          y: plan.startPosition.y + size.height / 2,
-        };
+      ? { x: 0, y: (bounds.top + bounds.bottom) / 2 }
+      : { x: bounds.left, y: (bounds.top + bounds.bottom) / 2 };
+};
 
 const motionFromWarning = (
   warning: RuntimeArcadeSpawnWarning,
@@ -1136,31 +1161,31 @@ const motionFromWarning = (
 const hasFairProjectedReactionTime = (
   plan: HazardSpawnPlan,
   player: RuntimeEntityState | undefined,
+  hazardEntity: GameEntity,
+  playerEntity: GameEntity | undefined,
 ): boolean => {
-  if (!player) {
+  if (!player || !playerEntity) {
     return false;
   }
-  const hazardBounds: Bounds = {
-    left:
-      plan.startPosition.x -
-      (plan.profile === "weave" ? plan.weaveAmplitude : 0),
-    top: plan.startPosition.y,
-    right:
-      plan.startPosition.x +
-      plan.size.width +
-      (plan.profile === "weave" ? plan.weaveAmplitude : 0),
-    bottom: plan.startPosition.y + plan.size.height,
-  };
+  const hazardBounds = getEntityBounds(
+    {
+      ...player,
+      id: hazardEntity.id,
+      kind: hazardEntity.kind,
+      position: plan.startPosition,
+      size: plan.size,
+    },
+    hazardEntity,
+  );
+  if (plan.profile === "weave") {
+    hazardBounds.left -= plan.weaveAmplitude;
+    hazardBounds.right += plan.weaveAmplitude;
+  }
   if (plan.profile === "horizontal-sweep") {
     hazardBounds.top -= plan.weaveAmplitude;
     hazardBounds.bottom += plan.weaveAmplitude;
   }
-  const playerBounds: Bounds = {
-    left: player.position.x,
-    top: player.position.y,
-    right: player.position.x + player.size.width,
-    bottom: player.position.y + player.size.height,
-  };
+  const playerBounds = getEntityBounds(player, playerEntity);
   const firstOverlapSeconds = firstSweptBoundsOverlapSeconds(
     hazardBounds,
     playerBounds,
@@ -1211,12 +1236,26 @@ const firstSweptBoundsOverlapSeconds = (
 
 const hasSeparatedWarningReservation = (
   plan: HazardSpawnPlan,
-  size: Size2,
   scene: GameScene,
   runtime: GameRuntimeState,
   reservedEntityId: string,
 ): boolean => {
-  const center = warningPositionForSpawnPlan(plan, size);
+  const reservedEntity = scene.entities.find(
+    (entity) => entity.id === reservedEntityId,
+  );
+  const reservedRuntimeEntity = runtime.entitiesById[reservedEntityId];
+  if (!reservedEntity || !reservedRuntimeEntity) {
+    return false;
+  }
+  const center = warningPositionForSpawnPlan(
+    plan,
+    reservedEntity,
+    reservedRuntimeEntity,
+  );
+  const reservedBounds = getEntityBounds(
+    { ...reservedRuntimeEntity, position: plan.startPosition },
+    reservedEntity,
+  );
   return scene.entities.every((entity) => {
     if (entity.id === reservedEntityId) {
       return true;
@@ -1226,23 +1265,30 @@ const hasSeparatedWarningReservation = (
       return true;
     }
     const runtimeEntity = runtime.entitiesById[entity.id];
-    const otherCenter =
-      state?.warning?.position ??
-      (runtimeEntity?.active
-        ? {
-            x: runtimeEntity.position.x + runtimeEntity.size.width / 2,
-            y: runtimeEntity.position.y + runtimeEntity.size.height / 2,
-          }
-        : undefined);
-    if (!otherCenter) {
+    if (!runtimeEntity) {
       return true;
     }
+    const otherBounds = state.warning
+      ? getEntityBounds(
+          { ...runtimeEntity, position: state.warning.startPosition },
+          entity,
+        )
+      : runtimeEntity.active
+        ? getEntityBounds(runtimeEntity, entity)
+        : undefined;
+    if (!otherBounds) {
+      return true;
+    }
+    const otherCenter = state.warning?.position ?? {
+      x: (otherBounds.left + otherBounds.right) / 2,
+      y: (otherBounds.top + otherBounds.bottom) / 2,
+    };
     const requiredGap =
       Math.max(
-        size.width,
-        size.height,
-        runtimeEntity?.size.width ?? 0,
-        runtimeEntity?.size.height ?? 0,
+        reservedBounds.right - reservedBounds.left,
+        reservedBounds.bottom - reservedBounds.top,
+        otherBounds.right - otherBounds.left,
+        otherBounds.bottom - otherBounds.top,
       ) + ARCADE_WARNING_RESERVATION_GAP;
     return (
       Math.hypot(center.x - otherCenter.x, center.y - otherCenter.y) >=
@@ -1253,33 +1299,61 @@ const hasSeparatedWarningReservation = (
 
 const boundsIntersectWorld = (
   entity: RuntimeEntityState,
+  documentEntity: GameEntity,
   world: Size2,
-): boolean =>
-  entity.position.x < world.width &&
-  entity.position.x + entity.size.width > 0 &&
-  entity.position.y < world.height &&
-  entity.position.y + entity.size.height > 0;
+): boolean => {
+  const bounds = getEntityExtentBounds(entity, documentEntity);
+  return (
+    bounds.left < world.width &&
+    bounds.right > 0 &&
+    bounds.top < world.height &&
+    bounds.bottom > 0
+  );
+};
 
 const boundsAreCompletelyOutsideWorld = (
   entity: RuntimeEntityState,
+  documentEntity: GameEntity,
   world: Size2,
-): boolean =>
-  entity.position.x >= world.width ||
-  entity.position.x + entity.size.width <= 0 ||
-  entity.position.y >= world.height ||
-  entity.position.y + entity.size.height <= 0;
+): boolean => {
+  const bounds = getEntityExtentBounds(entity, documentEntity);
+  return (
+    bounds.left >= world.width ||
+    bounds.right <= 0 ||
+    bounds.top >= world.height ||
+    bounds.bottom <= 0
+  );
+};
+
+const getEntityExtentBounds = (
+  runtimeEntity: RuntimeEntityState,
+  entity: GameEntity,
+): Bounds => {
+  const colliderBounds = getEntityBounds(runtimeEntity, entity);
+  const visualBounds: Bounds = {
+    left: runtimeEntity.position.x,
+    top: runtimeEntity.position.y,
+    right: runtimeEntity.position.x + runtimeEntity.size.width,
+    bottom: runtimeEntity.position.y + runtimeEntity.size.height,
+  };
+  return {
+    left: Math.min(colliderBounds.left, visualBounds.left),
+    top: Math.min(colliderBounds.top, visualBounds.top),
+    right: Math.max(colliderBounds.right, visualBounds.right),
+    bottom: Math.max(colliderBounds.bottom, visualBounds.bottom),
+  };
+};
 
 const sweptBoundsCrossWorld = (
-  startPosition: Vector2,
-  endPosition: Vector2,
-  size: Size2,
+  startBounds: Bounds,
+  endBounds: Bounds,
   world: Size2,
 ): boolean => {
   const sweptBounds: Bounds = {
-    left: Math.min(startPosition.x, endPosition.x),
-    top: Math.min(startPosition.y, endPosition.y),
-    right: Math.max(startPosition.x, endPosition.x) + size.width,
-    bottom: Math.max(startPosition.y, endPosition.y) + size.height,
+    left: Math.min(startBounds.left, endBounds.left),
+    top: Math.min(startBounds.top, endBounds.top),
+    right: Math.max(startBounds.right, endBounds.right),
+    bottom: Math.max(startBounds.bottom, endBounds.bottom),
   };
   return boundsOverlap(sweptBounds, {
     left: 0,

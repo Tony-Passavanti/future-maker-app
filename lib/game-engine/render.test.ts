@@ -322,6 +322,51 @@ describe("V1 game render frame", () => {
     }
   });
 
+  it("renders a built-in warning when no presentation asset is configured", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Built-in Warning",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcadeDocument = outcome.document;
+    const avoidSpawner = arcadeDocument.scenes[0].entities.find(
+      (entity) => entity.components.spawner?.objectRole === "avoid",
+    );
+    if (!avoidSpawner) {
+      throw new Error("Expected avoid spawner.");
+    }
+    const runtime = createRuntimeState(arcadeDocument);
+    runtime.arcade!.spawners![avoidSpawner.id].warning = {
+      position: { x: 120, y: 0 },
+      size: { width: 48, height: 48 },
+      elapsedMs: 0,
+      durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
+      entryEdge: "top",
+      profile: "straight",
+      startPosition: { x: 96, y: -48 },
+      velocity: { x: 0, y: 120 },
+      exitEdge: "bottom",
+      weavePhase: 0,
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    } as never;
+
+    const warningItem = createRenderFrame(arcadeDocument, runtime).items.find(
+      (item) => item.id === `arcade:presentation:warning:${avoidSpawner.id}`,
+    );
+
+    expect(warningItem).toEqual(
+      expect.objectContaining({
+        type: "primitive",
+        position: { x: 96, y: 0 },
+        size: { width: 48, height: 48 },
+      }),
+    );
+  });
+
   it("preserves valid primitive render items", () => {
     const document = createDefaultGameDocument();
     const player = document.scenes[0].entities.find(

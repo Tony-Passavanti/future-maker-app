@@ -149,7 +149,37 @@ const createArcadePresentationRenderItems = (
     ),
   ];
 
-  return effects.flatMap(({ id, effect, clampToScene }) => {
+  return effects.flatMap<RenderItem>(({ id, effect, clampToScene }) => {
+    const position = {
+      x: clampToScene
+        ? clamp(
+            effect.position.x - effect.size.width / 2,
+            0,
+            Math.max(0, scene.world.size.width - effect.size.width),
+          )
+        : effect.position.x - effect.size.width / 2,
+      y: clampToScene
+        ? clamp(
+            effect.position.y - effect.size.height / 2,
+            0,
+            Math.max(0, scene.world.size.height - effect.size.height),
+          )
+        : effect.position.y - effect.size.height / 2,
+    };
+    if (!effect.assetId) {
+      return [
+        {
+          type: "primitive" as const,
+          id,
+          layer: 999,
+          position,
+          size: { ...effect.size },
+          shape: "circle" as const,
+          color: "#fbbf24",
+          opacity: 0.8,
+        },
+      ];
+    }
     const asset = document.assets.find(
       (candidate) => candidate.id === effect.assetId,
     );
@@ -169,22 +199,7 @@ const createArcadePresentationRenderItems = (
         type: "asset" as const,
         id,
         layer: 999,
-        position: {
-          x: clampToScene
-            ? clamp(
-                effect.position.x - effect.size.width / 2,
-                0,
-                Math.max(0, scene.world.size.width - effect.size.width),
-              )
-            : effect.position.x - effect.size.width / 2,
-          y: clampToScene
-            ? clamp(
-                effect.position.y - effect.size.height / 2,
-                0,
-                Math.max(0, scene.world.size.height - effect.size.height),
-              )
-            : effect.position.y - effect.size.height / 2,
-        },
+        position,
         size: { ...effect.size },
         assetId: asset.id,
         src,
