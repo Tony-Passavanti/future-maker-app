@@ -6,7 +6,9 @@ import { applyGameDocumentOperations } from "./operations";
 import {
   ARCADE_HAZARD_HIT_PROTECTION_MS,
   ARCADE_SPAWN_WARNING_DURATION_MS,
+  calculateArcadeHazardVariationFactor,
   createRuntimeState,
+  enforceArcadeHazardVelocity,
   stepRuntime,
 } from "./runtime";
 import type { GameDocument, GameEntity, GameRuntimeState } from "./types";
@@ -2482,6 +2484,167 @@ describe("V1 game runtime state", () => {
     expect(first.entitiesById).toEqual(second.entitiesById);
   });
 
+  it("assigns deterministic per-activation speeds to pooled hazards", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as unknown as Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    >;
+    arcadeSystem.hazards!.types[0].speedVariation = 0.25;
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 32, y: 350 };
+    runtime.player.position = { ...runtime.entitiesById.player.position };
+    runtime = advancePooledRuntime(normalized.document, runtime, 7);
+
+    const activeSpeeds = ["rock-one", "rock-two", "rock-three"].flatMap(
+      (entityId) => {
+        const velocity =
+          runtime.arcade?.spawners?.[entityId].activeMotion?.velocity;
+        return velocity ? [Math.hypot(velocity.x, velocity.y)] : [];
+      },
+    );
+    expect(activeSpeeds).toHaveLength(2);
+    expect(new Set(activeSpeeds).size).toBe(2);
+    expect(activeSpeeds.every((speed) => speed >= 90 && speed < 150)).toBe(
+      true,
+    );
+  });
+
+  it("samples symmetric half-open hazard speed variation endpoints", () => {
+    const maximumHalfOpenSample = 0xffff_ffff / 0x1_0000_0000;
+
+    expect(calculateArcadeHazardVariationFactor(0.25, 0)).toBe(0.75);
+    const upperFactor = calculateArcadeHazardVariationFactor(
+      0.25,
+      maximumHalfOpenSample,
+    );
+    expect(upperFactor).toBeLessThan(1.25);
+    expect(upperFactor).toBeCloseTo(1.25, 8);
+    expect(calculateArcadeHazardVariationFactor(0, 0)).toBe(1);
+    expect(
+      calculateArcadeHazardVariationFactor(0, maximumHalfOpenSample),
+    ).toBe(1);
+
+    const bounded = enforceArcadeHazardVelocity({
+      x: 0,
+      y: 500 * upperFactor * 1.25,
+    });
+    expect(Math.hypot(bounded.x, bounded.y)).toBe(500);
+  });
+
+  it("keeps a sampled pooled hazard speed stable while active", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    setPooledHazardSpeedVariation(source, 0.25);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      7,
+    );
+    const activeId = ["rock-one", "rock-two", "rock-three"].find(
+      (entityId) => runtime.entitiesById[entityId].active,
+    )!;
+    const initialVelocity = {
+      ...runtime.arcade!.spawners![activeId].activeMotion!.velocity,
+    };
+    runtime = advancePooledRuntime(normalized.document, runtime, 2);
+
+    expect(runtime.entitiesById[activeId].active).toBe(true);
+    expect(runtime.arcade?.spawners?.[activeId].activeMotion?.velocity).toEqual(
+      initialVelocity,
+    );
+  });
+
+  it("selects a meaningfully different deterministic speed when a member is reused", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "speed-reuse-seed");
+    setPooledHazardSpeedVariation(source, 0.25);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      6,
+    );
+    const firstVelocity =
+      runtime.arcade!.spawners!["rock-one"].activeMotion!.velocity;
+    const firstSpeed = Math.hypot(firstVelocity.x, firstVelocity.y);
+    runtime.entitiesById["rock-one"].active = false;
+    runtime.arcade!.spawners!["rock-one"].activeMotion = undefined;
+    runtime = advancePooledRuntime(normalized.document, runtime, 6);
+    const secondVelocity =
+      runtime.arcade!.spawners!["rock-one"].activeMotion!.velocity;
+    const secondSpeed = Math.hypot(secondVelocity.x, secondVelocity.y);
+
+    expect(Math.abs(firstSpeed - secondSpeed)).toBeGreaterThan(1);
+  });
+
+  it("replays sampled pooled speeds deterministically after retry", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    setPooledHazardSpeedVariation(source, 0.25);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const first = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      7,
+    );
+    const expectedMotions = Object.fromEntries(
+      Object.entries(first.arcade?.spawners ?? {}).map(([id, state]) => [
+        id,
+        state.activeMotion,
+      ]),
+    );
+    first.status = "game-over";
+    const retried = stepRuntime(normalized.document, first, {
+      input: { moveX: 0, moveY: 0, interact: false, retry: true },
+      deltaMs: 1,
+    });
+    const replayed = advancePooledRuntime(normalized.document, retried, 7);
+
+    expect(replayed.arcade?.retryCount).toBe(1);
+    expect(
+      Object.fromEntries(
+        Object.entries(replayed.arcade?.spawners ?? {}).map(([id, state]) => [
+          id,
+          state.activeMotion,
+        ]),
+      ),
+    ).toEqual(expectedMotions);
+  });
+
   it("caps pooled concurrency at the available member capacity", () => {
     const source = createCatchAvoidArcadeDocument();
     configureSeparatedHazardPool(source);
@@ -4506,6 +4669,21 @@ function setPooledHazardBaseSpeed(
   >;
   for (const hazardType of arcadeSystem.hazards?.types ?? []) {
     hazardType.baseSpeed = baseSpeed;
+  }
+}
+
+function setPooledHazardSpeedVariation(
+  source: ReturnType<typeof createCatchAvoidArcadeDocument>,
+  speedVariation: number,
+) {
+  const arcadeSystem = source.systems.find(
+    (system) => system.id === "arcade-loop",
+  ) as unknown as Extract<
+    GameDocument["systems"][number],
+    { id: "arcade-loop" }
+  >;
+  for (const hazardType of arcadeSystem.hazards?.types ?? []) {
+    hazardType.speedVariation = speedVariation;
   }
 }
 
