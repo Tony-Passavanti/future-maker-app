@@ -369,7 +369,11 @@ The current Pixi JSON editor surface shows:
   copy
 - pooled avoid hazards use one authoritative active-plus-warning concurrency
   limit across every type: the five difficulty baselines are one, one, two,
-  three, and five, capped by available pool members; scheduling chooses only
+  three, and five, capped by available pool members; a closed document/domain
+  tuning operation can set or move an explicit one-to-five limit without
+  expanding the static pool, and the runtime consumes that override before the
+  capped difficulty baseline; boundary no-ops return server-owned guidance
+  without saving or logging a redundant version; scheduling chooses only
   inactive members by deterministic type weight, staggers initial warnings,
   consumes blocked opportunities without a later burst, and reuses members
   after collision or exit

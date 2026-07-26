@@ -1050,6 +1050,277 @@ describe("V1 game document operations", () => {
     );
   });
 
+  it("changes hazard concurrency without changing other tuning axes", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const normalized = applyGameDocumentOperation(outcome.document, {
+      type: "set-arcade-difficulty",
+      preset: "normal",
+    });
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(normalized.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const result = applyGameDocumentOperation(normalized.document, {
+      type: "set-arcade-hazard-concurrency",
+      maxConcurrent: 4,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      result.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: { maxConcurrent: 4 },
+        }),
+      }),
+    );
+
+    const beforeWithoutTuning = structuredClone(normalized.document);
+    const afterWithoutTuning = structuredClone(result.document);
+    const beforeHazards = beforeWithoutTuning.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const afterHazards = afterWithoutTuning.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (beforeHazards?.id !== "arcade-loop" || afterHazards?.id !== "arcade-loop") {
+      throw new Error("Expected arcade systems.");
+    }
+    delete beforeHazards.hazards?.tuning;
+    delete afterHazards.hazards?.tuning;
+    expect(afterWithoutTuning).toEqual(beforeWithoutTuning);
+
+    const difficultyChange = applyGameDocumentOperation(result.document, {
+      type: "set-arcade-difficulty",
+      preset: "very-hard",
+    });
+    expect(difficultyChange.ok).toBe(true);
+    if (!difficultyChange.ok) {
+      throw new Error(
+        difficultyChange.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(
+      difficultyChange.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        difficulty: expect.objectContaining({ preset: "very-hard" }),
+        hazards: expect.objectContaining({ tuning: { maxConcurrent: 4 } }),
+      }),
+    );
+
+    const baselines = [
+      ["very-easy", 1],
+      ["easy", 1],
+      ["normal", 2],
+      ["hard", 3],
+      ["very-hard", 5],
+    ] as const;
+    for (const [preset, baseline] of baselines) {
+      const difficulty = applyGameDocumentOperation(normalized.document, {
+        type: "set-arcade-difficulty",
+        preset,
+      });
+      expect(difficulty.ok).toBe(true);
+      if (!difficulty.ok) {
+        throw new Error(difficulty.issues.map((issue) => issue.message).join("\n"));
+      }
+      const direction = baseline === 5 ? "decrease" : "increase";
+      const relative = applyGameDocumentOperation(difficulty.document, {
+        type: "change-arcade-hazard-concurrency",
+        direction,
+      });
+      expect(relative.ok).toBe(true);
+      if (!relative.ok) {
+        throw new Error(relative.issues.map((issue) => issue.message).join("\n"));
+      }
+      expect(
+        relative.document.systems.find((system) => system.id === "arcade-loop"),
+      ).toEqual(
+        expect.objectContaining({
+          hazards: expect.objectContaining({
+            tuning: {
+              maxConcurrent: baseline === 5 ? 4 : baseline + 1,
+            },
+          }),
+        }),
+      );
+      const inverse = applyGameDocumentOperation(relative.document, {
+        type: "change-arcade-hazard-concurrency",
+        direction: direction === "increase" ? "decrease" : "increase",
+      });
+      expect(inverse.ok).toBe(true);
+      if (!inverse.ok) {
+        throw new Error(inverse.issues.map((issue) => issue.message).join("\n"));
+      }
+      expect(
+        inverse.document.systems.find((system) => system.id === "arcade-loop"),
+      ).toEqual(
+        expect.objectContaining({
+          hazards: expect.objectContaining({
+            tuning: { maxConcurrent: baseline },
+          }),
+        }),
+      );
+      if (baseline === 1 || baseline === 5) {
+        const boundary = applyGameDocumentOperation(difficulty.document, {
+          type: "change-arcade-hazard-concurrency",
+          direction: baseline === 1 ? "decrease" : "increase",
+        });
+        expect(boundary).toEqual(
+          expect.objectContaining({
+            ok: true,
+            document: difficulty.document,
+            summary: [
+              baseline === 1
+                ? "Arcade hazard concurrency is already at minimum."
+                : "Arcade hazard concurrency is already at maximum for this game.",
+            ],
+          }),
+        );
+      }
+    }
+
+    const atMinimum = applyGameDocumentOperation(normalized.document, {
+      type: "change-arcade-hazard-concurrency",
+      direction: "decrease",
+    });
+    expect(atMinimum.ok).toBe(true);
+    if (!atMinimum.ok) {
+      throw new Error(atMinimum.issues.map((issue) => issue.message).join("\n"));
+    }
+    const minimum = applyGameDocumentOperation(atMinimum.document, {
+      type: "change-arcade-hazard-concurrency",
+      direction: "decrease",
+    });
+    expect(minimum).toEqual(
+      expect.objectContaining({
+        ok: true,
+        document: atMinimum.document,
+        summary: ["Arcade hazard concurrency is already at minimum."],
+      }),
+    );
+
+    const maximum = applyGameDocumentOperation(difficultyChange.document, {
+      type: "change-arcade-hazard-concurrency",
+      direction: "increase",
+    });
+    expect(maximum.ok).toBe(true);
+    if (!maximum.ok) {
+      throw new Error(maximum.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      maximum.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({ tuning: { maxConcurrent: 5 } }),
+      }),
+    );
+    const maximumAgain = applyGameDocumentOperation(maximum.document, {
+      type: "change-arcade-hazard-concurrency",
+      direction: "increase",
+    });
+    expect(maximumAgain).toEqual(
+      expect.objectContaining({
+        ok: true,
+        document: maximum.document,
+        summary: [
+          "Arcade hazard concurrency is already at maximum for this game.",
+        ],
+      }),
+    );
+
+    const smallPool = structuredClone(normalized.document);
+    const smallPoolArcade = smallPool.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (smallPoolArcade?.id !== "arcade-loop" || !smallPoolArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const removedIds = new Set(
+      smallPoolArcade.hazards.pool.slice(2).map((member) => member.entityId),
+    );
+    smallPoolArcade.hazards.pool = smallPoolArcade.hazards.pool.slice(0, 2);
+    smallPoolArcade.hazards.poolCapacity = 2;
+    for (const scene of smallPool.scenes) {
+      scene.entities = scene.entities.filter((entity) => !removedIds.has(entity.id));
+    }
+    const abovePool = applyGameDocumentOperation(smallPool, {
+      type: "set-arcade-hazard-concurrency",
+      maxConcurrent: 3,
+    });
+    expect(abovePool).toEqual(
+      expect.objectContaining({
+        ok: true,
+        document: smallPool,
+        summary: [
+          "Arcade hazard concurrency is already at maximum for this game.",
+        ],
+      }),
+    );
+    const poolBoundary = applyGameDocumentOperation(smallPool, {
+      type: "change-arcade-hazard-concurrency",
+      direction: "increase",
+    });
+    expect(poolBoundary).toEqual(
+      expect.objectContaining({
+        ok: true,
+        document: smallPool,
+        summary: [
+          "Arcade hazard concurrency is already at maximum for this game.",
+        ],
+      }),
+    );
+    const belowPoolBoundary = applyGameDocumentOperation(smallPool, {
+      type: "change-arcade-hazard-concurrency",
+      direction: "decrease",
+    });
+    expect(belowPoolBoundary.ok).toBe(true);
+    if (!belowPoolBoundary.ok) {
+      throw new Error(
+        belowPoolBoundary.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(
+      belowPoolBoundary.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({ tuning: { maxConcurrent: 1 } }),
+      }),
+    );
+
+    for (const maxConcurrent of [0, 6, 1.5]) {
+      const invalid = applyGameDocumentOperation(normalized.document, {
+        type: "set-arcade-hazard-concurrency",
+        maxConcurrent,
+      });
+      expect(invalid.ok).toBe(false);
+    }
+    const invalidDirection = applyGameDocumentOperation(normalized.document, {
+      type: "change-arcade-hazard-concurrency",
+      direction: "sideways",
+    } as never);
+    expect(invalidDirection.ok).toBe(false);
+  });
+
   it("adds arcade checkpoints and enables checkpoint retry support", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",

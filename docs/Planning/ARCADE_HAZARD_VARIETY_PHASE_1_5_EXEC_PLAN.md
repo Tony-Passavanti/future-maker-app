@@ -323,7 +323,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       `feat/ai-first-semantic-starters`; latest-head GitHub review returned a
       clean `+1` with zero threads, and PR #267 squash-merged into the
       integration branch as `fe405a6`.
-- [ ] H4A: Add five difficulty levels without rewriting other game state.
+- [x] H4A: Add five difficulty levels without rewriting other game state.
       Slice plan recorded before implementation: behavior — difficulty changes
       move through five closed levels while preserving every non-difficulty
       document field; TDD zone — 1 pure logic; test level — unit; first failing
@@ -368,8 +368,62 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       Final local re-review found no remaining issues. Commit, PR, and GitHub
       review remain. Commit `306e8f6` opened PR #268 against
       `feat/ai-first-semantic-starters`; GitHub checks and latest-head review
-      remain.
+      remain. Latest-head GitHub review returned a clean `+1` with no comments
+      or threads, and PR #268 squash-merged into the integration branch as
+      `100a6ce`.
 - [ ] H4B: Add exact and relative hazard-concurrency operations.
+      Slice plan recorded before implementation: behavior â€” hazard concurrency
+      changes independently within the document's static pool capacity; TDD
+      zone â€” 1 pure logic; test level â€” unit; first failing test â€”
+      `lib/game-engine/operations.test.ts` named `changes hazard concurrency
+      without changing other tuning axes`; why it fails now â€” hazard
+      configuration has no tuning representation or concurrency operations;
+      out of scope â€” frequency, speed, movement, spawn-weight, natural-language,
+      semantic, persistence, and asset changes; likely files â€”
+      `lib/game-engine/types.ts`, `lib/game-engine/document.ts`,
+      `lib/game-engine/operations.ts`, `lib/game-engine/domainOperations.ts`,
+      `lib/game-engine/runtime.ts`, categorical logging/provider exhaustiveness,
+      their focused tests, `docs/product/working-features.md`, and this ExecPlan.
+      Exact and relative changes use 1â€“5 bounds and the smaller static pool
+      capacity; an absent override starts from the capped difficulty baseline;
+      boundary and above-cap requests preserve the document with server-owned
+      guidance; runtime consumes the override before the same capped baseline
+      and preserves it across retry. Worktree `phase-1-5-h4b` and branch
+      `feat/arcade-hazard-concurrency-controls` start from integration commit
+      `100a6ce`. Red evidence: the named test returned `result.ok === false`
+      because `set-arcade-hazard-concurrency` did not exist. Green introduces
+      only optional `hazards.tuning.maxConcurrent`, closed exact/relative
+      document and domain operations, numeric/categorical logging, provider
+      schema exhaustiveness, and runtime override consumption. Focused tests
+      cover 1â€“5 validation, every absent-override difficulty baseline, inverse
+      steps, explicit and implicit global boundaries, smaller-pool boundaries,
+      above-cap exact no-ops, structural/difficulty preservation, normalization,
+      runtime pool capping, and retry. Focused operation/domain/document/runtime/
+      Chatty/logging verification passes 363/363. The required full Vitest gate
+      passes 1046/1046 with `--maxWorkers=2`; lint and typecheck pass. Local
+      review, commit, PR, and GitHub review remain. First local review found
+      that the live Chatty action ignored authoritative no-op summaries, saved
+      an unchanged version, logged the operation as applied, and returned the
+      provider's false success reply. The follow-up server-action red failed
+      both exact-above-small-pool and relative-at-maximum cases with an accepted
+      saved version. Operation results now explicitly mark authoritative
+      boundary no-ops; the authenticated action returns an `unchanged`
+      disposition with only the server-owned guidance and performs no save,
+      operation log, or revalidation. The focused action regression passes 2/2.
+      Post-fix focused verification passes 401/401 and the full gate passes
+      1048/1048; lint and typecheck pass. Final local re-review found no
+      remaining issues. Commit `ab4cf41` opened PR #269 against
+      `feat/ai-first-semantic-starters`; GitHub checks and latest-head review
+      remain. GitHub review found that a mixed envelope with one real change and
+      one boundary no-op still logged both as applied and returned blanket
+      provider success. The follow-up red reproduced that with a lives change
+      plus an above-pool concurrency request. Envelope results now retain
+      per-operation change status; the action saves the real edit, excludes the
+      no-op from `appliedOperations`, and returns the combined server-owned
+      summary. Focused action verification passes 3/3; the combined focused gate
+      passes 402/402 and the full gate passes 1049/1049; lint and typecheck pass.
+      Post-fix local review found no remaining issues. Follow-up commit, push,
+      and restarted GitHub review remain.
 - [ ] H4C: Add exact and relative hazard-frequency operations.
 - [ ] H4D: Add global and named-type hazard-speed operations.
 - [ ] H4E: Add global and named-type hazard-movement operations.

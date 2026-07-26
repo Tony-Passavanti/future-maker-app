@@ -1241,6 +1241,41 @@ describe("V1 game document normalization", () => {
     );
   });
 
+  it("normalizes bounded hazard concurrency tuning", () => {
+    const fixture = createBoundedHazardPoolDocument();
+    fixture.hazards.tuning = { maxConcurrent: 4 };
+
+    const result = normalizeGameDocument(fixture.document);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      result.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        hazards: expect.objectContaining({
+          tuning: { maxConcurrent: 4 },
+        }),
+      }),
+    );
+
+    fixture.hazards.tuning = { maxConcurrent: 6 };
+    const invalid = normalizeGameDocument(fixture.document);
+    expect(invalid).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: "systems[2].hazards.tuning.maxConcurrent",
+            code: "invalid_range",
+          }),
+        ]),
+      }),
+    );
+  });
+
   it("adapts a legacy single-hazard document to one straight pool member", () => {
     const document = createLegacySingleHazardDocument();
     const storedDocument = structuredClone(document);

@@ -89,6 +89,12 @@ export type SendPixiChattyMessageResult =
       responseDisposition: "unsupported";
     }
   | {
+      ok: true;
+      reply: string;
+      document: GameDocument;
+      responseDisposition: "unchanged";
+    }
+  | {
       ok: false;
       error: string;
       validationFeedback?: PixiChattyValidationFeedback;
@@ -422,6 +428,25 @@ export async function sendPixiChattyMessage(
     };
   }
 
+  const operationChanges =
+    applied.operationChanges ?? conversion.operations.map(() => true);
+  const hasBoundaryNoOp = operationChanges.some((changed) => !changed);
+  const responseText = hasBoundaryNoOp
+    ? applied.summary?.join(" ") || modelResult.reply
+    : modelResult.reply;
+  const appliedOperations = conversion.operations.filter(
+    (_, index) => operationChanges[index] !== false,
+  );
+
+  if (applied.changed === false) {
+    return {
+      ok: true,
+      reply: responseText,
+      document: applied.document,
+      responseDisposition: "unchanged",
+    };
+  }
+
   const saveResult = await saveGameDocumentForUser(admin, {
     authUserId: userData.user.id,
     activeChildId,
@@ -439,9 +464,9 @@ export async function sendPixiChattyMessage(
       projectId,
       sessionId: activeSession.sessionId,
       promptText: trimmedPrompt,
-      responseText: modelResult.reply,
+      responseText,
       proposedOperations: conversion.operations,
-      appliedOperations: conversion.operations,
+      appliedOperations,
       responseDisposition: "accepted",
     });
     if (!logResult.ok) {
@@ -454,7 +479,7 @@ export async function sendPixiChattyMessage(
   revalidatePath("/my-games");
   return {
     ok: true,
-    reply: modelResult.reply,
+    reply: responseText,
     document: saveResult.document,
     responseDisposition: "accepted",
     savedVersion: {

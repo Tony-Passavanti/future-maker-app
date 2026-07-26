@@ -62,6 +62,13 @@ const ARCADE_DIFFICULTY_ORDER = [
   "hard",
   "very-hard",
 ] as const satisfies readonly ArcadeDifficultyPreset[];
+const ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY = {
+  "very-easy": 1,
+  easy: 1,
+  normal: 2,
+  hard: 3,
+  "very-hard": 5,
+} as const;
 
 export const applyGameDocumentOperation = (
   source: GameDocument,
@@ -84,6 +91,7 @@ export const applyGameDocumentOperation = (
   }
 
   const document = cloneGameDocument(sourceDocument);
+  const changesDocument = operationChangesDocument(sourceDocument, operation);
   applyValidatedOperation(document, operation);
   const normalized = normalizeGameDocument(document);
 
@@ -95,6 +103,7 @@ export const applyGameDocumentOperation = (
     ok: true,
     document: normalized.document,
     summary: [summarizeOperation(operation, sourceDocument)],
+    ...(changesDocument ? {} : { changed: false as const }),
   };
 };
 
@@ -122,6 +131,8 @@ export const applyGameDocumentOperations = (
 
   let document = normalizedSource.ok ? normalizedSource.document : source;
   const summary: string[] = [];
+  let changed = false;
+  const operationChanges: boolean[] = [];
 
   for (const [index, operation] of envelope.operations.entries()) {
     const issues = validateOperation(document, operation).map((issue) => ({
@@ -137,6 +148,7 @@ export const applyGameDocumentOperations = (
     }
 
     const nextDocument = cloneGameDocument(document);
+    const changesDocument = operationChangesDocument(document, operation);
     applyValidatedOperation(nextDocument, operation);
     const normalized = normalizeGameDocument(nextDocument);
     if (!normalized.ok) {
@@ -150,6 +162,8 @@ export const applyGameDocumentOperations = (
     }
 
     summary.push(summarizeOperation(operation, document));
+    changed ||= changesDocument;
+    operationChanges.push(changesDocument);
     document = normalized.document;
   }
 
@@ -157,7 +171,36 @@ export const applyGameDocumentOperations = (
     ok: true,
     document,
     summary,
+    ...(changed ? {} : { changed: false as const }),
+    ...(operationChanges.every(Boolean) ? {} : { operationChanges }),
   };
+};
+
+const operationChangesDocument = (
+  document: GameDocument,
+  operation: GameDocumentOperation,
+): boolean => {
+  if (operation.type === "change-arcade-difficulty") {
+    const preset = findArcadeLoopSystem(document).difficulty?.preset ?? "normal";
+    const index = ARCADE_DIFFICULTY_ORDER.indexOf(preset);
+    return operation.direction === "harder"
+      ? index < ARCADE_DIFFICULTY_ORDER.length - 1
+      : index > 0;
+  }
+  if (operation.type === "set-arcade-hazard-concurrency") {
+    return (
+      operation.maxConcurrent <=
+      findArcadeLoopSystem(document).hazards!.poolCapacity
+    );
+  }
+  if (operation.type === "change-arcade-hazard-concurrency") {
+    const arcadeSystem = findArcadeLoopSystem(document);
+    const current = effectiveArcadeHazardConcurrency(arcadeSystem);
+    return operation.direction === "increase"
+      ? current < arcadeSystem.hazards!.poolCapacity
+      : current > 1;
+  }
+  return true;
 };
 
 const isSingleRepairEnvelope = (
@@ -233,6 +276,28 @@ const applyValidatedOperation = (
       const nextPreset = ARCADE_DIFFICULTY_ORDER[currentIndex + offset];
       if (nextPreset) {
         arcadeSystem.difficulty = { ...ARCADE_DIFFICULTY_PRESETS[nextPreset] };
+      }
+      return;
+    }
+    case "set-arcade-hazard-concurrency": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      const hazards = arcadeSystem.hazards!;
+      if (operation.maxConcurrent <= hazards.poolCapacity) {
+        hazards.tuning = {
+          ...hazards.tuning,
+          maxConcurrent: operation.maxConcurrent,
+        };
+      }
+      return;
+    }
+    case "change-arcade-hazard-concurrency": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      const hazards = arcadeSystem.hazards!;
+      const current = effectiveArcadeHazardConcurrency(arcadeSystem);
+      const offset = operation.direction === "increase" ? 1 : -1;
+      const next = Math.max(1, Math.min(hazards.poolCapacity, current + offset));
+      if (next !== current) {
+        hazards.tuning = { ...hazards.tuning, maxConcurrent: next };
       }
       return;
     }
@@ -648,6 +713,24 @@ const validateOperation = (
       return [
         ...validateArcadeLoopSystem(document),
         ...validateArcadeDifficultyDirection(operation.direction, "direction"),
+      ];
+    case "set-arcade-hazard-concurrency":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateIntegerInRange(
+          operation.maxConcurrent,
+          "maxConcurrent",
+          1,
+          5,
+        ),
+      ];
+    case "change-arcade-hazard-concurrency":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateArcadeHazardConcurrencyDirection(
+          operation.direction,
+          "direction",
+        ),
       ];
     case "set-arcade-spawn-rate":
       return [
@@ -1402,6 +1485,39 @@ const validateArcadeLoopSystem = (
         },
       ];
 
+const validateArcadeHazardConfiguration = (
+  document: GameDocument,
+): GameDocumentIssue[] => {
+  const loopIssues = validateArcadeLoopSystem(document);
+  if (loopIssues.length > 0) {
+    return loopIssues;
+  }
+  return findArcadeLoopSystem(document).hazards
+    ? []
+    : [
+        {
+          path: "type",
+          code: "missing_reference",
+          message: "Operation requires a configured arcade hazard pool.",
+        },
+      ];
+};
+
+const validateArcadeHazardConcurrencyDirection = (
+  value: string,
+  path: string,
+): GameDocumentIssue[] =>
+  value === "increase" || value === "decrease"
+    ? []
+    : [
+        {
+          path,
+          code: "invalid_value",
+          message:
+            "Operation hazard concurrency direction must be increase or decrease.",
+        },
+      ];
+
 const validateArcadeTimerEndBehavior = (
   value: string,
   path: string,
@@ -2095,6 +2211,32 @@ const summarizeOperation = (
       }
       return `Made arcade difficulty ${operation.direction}.`;
     }
+    case "set-arcade-hazard-concurrency": {
+      const hazards = source ? findArcadeLoopSystem(source).hazards : undefined;
+      if (hazards && operation.maxConcurrent > hazards.poolCapacity) {
+        return "Arcade hazard concurrency is already at maximum for this game.";
+      }
+      return `Set arcade hazard concurrency to ${operation.maxConcurrent}.`;
+    }
+    case "change-arcade-hazard-concurrency": {
+      const arcadeSystem = source ? findArcadeLoopSystem(source) : undefined;
+      const current = arcadeSystem
+        ? effectiveArcadeHazardConcurrency(arcadeSystem)
+        : 2;
+      if (operation.direction === "decrease" && current === 1) {
+        return "Arcade hazard concurrency is already at minimum.";
+      }
+      if (
+        operation.direction === "increase" &&
+        arcadeSystem?.hazards &&
+        current === arcadeSystem.hazards.poolCapacity
+      ) {
+        return "Arcade hazard concurrency is already at maximum for this game.";
+      }
+      return operation.direction === "increase"
+        ? "Increased arcade hazard concurrency."
+        : "Decreased arcade hazard concurrency.";
+    }
     case "set-arcade-spawn-rate":
       return `Set arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":
@@ -2284,7 +2426,40 @@ const cloneGameSystem = (system: GameSystem): GameSystem => {
     ...(system.timer ? { timer: { ...system.timer } } : {}),
     ...(system.difficulty ? { difficulty: { ...system.difficulty } } : {}),
     ...(system.checkpoints ? { checkpoints: { ...system.checkpoints } } : {}),
+    ...(system.hazards
+      ? {
+          hazards: {
+            ...system.hazards,
+            types: system.hazards.types.map((type) => ({
+              ...type,
+              allowedEntries: [...type.allowedEntries],
+              motionProfiles: [...type.motionProfiles],
+            })),
+            pool: system.hazards.pool.map((member) => ({ ...member })),
+            ...(system.hazards.tuning
+              ? { tuning: { ...system.hazards.tuning } }
+              : {}),
+          },
+        }
+      : {}),
   };
+};
+
+const effectiveArcadeHazardConcurrency = (
+  arcadeSystem: Extract<GameSystem, { id: "arcade-loop" }>,
+): number => {
+  const hazards = arcadeSystem.hazards;
+  if (!hazards) {
+    return 1;
+  }
+  const baseline =
+    ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY[
+      arcadeSystem.difficulty?.preset ?? "normal"
+    ];
+  return Math.min(
+    hazards.poolCapacity,
+    hazards.tuning?.maxConcurrent ?? baseline,
+  );
 };
 
 const cloneTerrain = (

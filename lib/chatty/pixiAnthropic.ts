@@ -122,6 +122,24 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
+            required: ["type", "maxConcurrent"],
+            properties: {
+              type: { const: "set-arcade-hazard-concurrency" },
+              maxConcurrent: { type: "integer", minimum: 1, maximum: 5 },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "direction"],
+            properties: {
+              type: { const: "change-arcade-hazard-concurrency" },
+              direction: { enum: ["increase", "decrease"] },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
             required: ["type", "spawnRateMultiplier"],
             properties: {
               type: { const: "set-arcade-spawn-rate" },
@@ -849,6 +867,10 @@ const replyForOperation = (operation: DomainOperation): string => {
       return `I changed the arcade difficulty to ${operation.preset}.`;
     case "change-arcade-difficulty":
       return `I made the arcade difficulty ${operation.direction}.`;
+    case "set-arcade-hazard-concurrency":
+      return `I set the arcade hazard concurrency to ${operation.maxConcurrent}.`;
+    case "change-arcade-hazard-concurrency":
+      return `I changed the arcade hazard concurrency to ${operation.direction}.`;
     case "set-arcade-spawn-rate":
       return `I changed the arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":

@@ -256,6 +256,9 @@ export type ArcadeHazardConfiguration = {
   poolCapacity: number;
   types: ArcadeHazardType[];
   pool: ArcadeHazardPoolMember[];
+  tuning?: {
+    maxConcurrent?: number;
+  };
 };
 
 export type SpawnerComponent = {
@@ -423,6 +426,8 @@ export type GameDocumentResult =
       ok: true;
       document: GameDocument;
       summary?: string[];
+      changed?: false;
+      operationChanges?: boolean[];
     }
   | {
       ok: false;
@@ -465,6 +470,14 @@ export type GameDocumentOperation =
   | {
       type: "change-arcade-difficulty";
       direction: "harder" | "easier";
+    }
+  | {
+      type: "set-arcade-hazard-concurrency";
+      maxConcurrent: number;
+    }
+  | {
+      type: "change-arcade-hazard-concurrency";
+      direction: "increase" | "decrease";
     }
   | {
       type: "set-arcade-spawn-rate";

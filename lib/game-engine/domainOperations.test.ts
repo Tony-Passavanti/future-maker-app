@@ -258,6 +258,14 @@ describe("V1 domain operation helpers", () => {
             direction: "easier",
           },
           {
+            type: "set-arcade-hazard-concurrency",
+            maxConcurrent: 3,
+          },
+          {
+            type: "change-arcade-hazard-concurrency",
+            direction: "increase",
+          },
+          {
             type: "set-arcade-spawn-rate",
             spawnRateMultiplier: 1.25,
           },
@@ -278,6 +286,14 @@ describe("V1 domain operation helpers", () => {
       {
         type: "change-arcade-difficulty",
         direction: "easier",
+      },
+      {
+        type: "set-arcade-hazard-concurrency",
+        maxConcurrent: 3,
+      },
+      {
+        type: "change-arcade-hazard-concurrency",
+        direction: "increase",
       },
       {
         type: "set-arcade-spawn-rate",
