@@ -1416,7 +1416,11 @@ describe("V1 game runtime state", () => {
     );
     const starComponents = star?.components as
       | {
-          fallingMotion?: { speedY: number };
+          fallingMotion?: {
+            speedY: number;
+            resetY: number;
+            bottomY: number;
+          };
           spawner?: {
             seed: string;
             intervalMs: number;
@@ -1430,6 +1434,8 @@ describe("V1 game runtime state", () => {
       throw new Error("Expected arcade star with falling motion.");
     }
     starComponents.fallingMotion.speedY = 100;
+    starComponents.fallingMotion.resetY = -48;
+    starComponents.fallingMotion.bottomY = 410;
     starComponents.spawner = {
       seed: "a",
       intervalMs: 250,
@@ -1472,7 +1478,7 @@ describe("V1 game runtime state", () => {
     expect(runtime.entitiesById["falling-star"]).toEqual(
       expect.objectContaining({
         active: true,
-        position: expect.objectContaining({ x: 160 }),
+        position: { x: 160, y: -48 },
       }),
     );
     const firstSpawnY = runtime.entitiesById["falling-star"].position.y;
@@ -1799,6 +1805,53 @@ describe("V1 game runtime state", () => {
       expect(isFullyOutside(warning!.startPosition)).toBe(true);
     },
   );
+
+  it("points an edge-adjacent diagonal hazard into the world", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "edge-diagonal-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    if (!rock.components.transform) {
+      throw new Error("Expected arcade rock transform.");
+    }
+    rock.components.transform.size = { width: 10, height: 100 };
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["diagonal"],
+      lanes: [0],
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 320, y: 320 };
+    runtime.player.position = { x: 320, y: 320 };
+    runtime.arcade!.spawners!["rock-one"].sequence = 1;
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+    const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+    expect(warning!.velocity.x).toBeGreaterThan(0);
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      warning!.durationMs,
+    );
+    for (let index = 0; index < 10; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(true);
+    expect(runtime.entitiesById["rock-one"].position.x).toBeGreaterThan(0);
+  });
 
   it("preserves the warning delay when no warning asset is configured", () => {
     const source = createCatchAvoidArcadeDocument();
@@ -2265,6 +2318,49 @@ describe("V1 game runtime state", () => {
         (spawner) => spawner.warning,
       ),
     ).toHaveLength(1);
+  });
+
+  it("does not treat active catch objects as hazard warning reservations", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "catch-neighbor-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+    const star = source.scenes[0].entities.find(
+      (entity) => entity.id === "falling-star",
+    )! as unknown as GameEntity;
+    star.components.spawner = {
+      seed: "inactive-catch-seed",
+      intervalMs: 5_000,
+      maxActive: 1,
+      lanes: [160],
+      objectRole: "catch",
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById["falling-star"].active = true;
+    runtime.entitiesById["falling-star"].position = { x: 160, y: -28 };
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeDefined();
   });
 
   it("cancels activation when another hazard crowds the warned entry", () => {

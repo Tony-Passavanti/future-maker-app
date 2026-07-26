@@ -592,6 +592,22 @@ const updateArcadeSpawners = (
     }
 
     spawnerState.elapsedMs %= intervalMs;
+    if (spawner.objectRole === "catch") {
+      runtimeEntity.active = true;
+      runtimeEntity.position = {
+        x: chooseSpawnerLane(
+          spawner.seed,
+          spawnerState.sequence,
+          spawner.lanes,
+        ),
+        y: motion.resetY,
+      };
+      spawnerState.activeMotion = undefined;
+      spawnerState.sequence += 1;
+      activatedSpawnerIds.add(entity.id);
+      continue;
+    }
+
     const spawnPlan = chooseHazardSpawnPlan(
       entity,
       spawnerState.sequence,
@@ -603,27 +619,14 @@ const updateArcadeSpawners = (
       continue;
     }
     const warningAssetId = arcadeSystem.presentation?.hazardWarningAssetId;
-    if (spawner.objectRole === "avoid") {
-      spawnerState.warning = {
-        ...spawnPlan,
-        ...(warningAssetId ? { assetId: warningAssetId } : {}),
-        position: warningPositionForSpawnPlan(spawnPlan, entity, runtimeEntity),
-        size: { ...runtimeEntity.size },
-        elapsedMs: 0,
-        durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
-      };
-      continue;
-    }
-
-    runtimeEntity.active = true;
-    runtimeEntity.position = { ...spawnPlan.startPosition };
-    spawnerState.activeMotion = {
+    spawnerState.warning = {
       ...spawnPlan,
+      ...(warningAssetId ? { assetId: warningAssetId } : {}),
+      position: warningPositionForSpawnPlan(spawnPlan, entity, runtimeEntity),
+      size: { ...runtimeEntity.size },
       elapsedMs: 0,
-      hasEnteredWorld: false,
+      durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
     };
-    spawnerState.sequence += 1;
-    activatedSpawnerIds.add(entity.id);
   }
 
   return activatedSpawnerIds;
@@ -660,12 +663,12 @@ const updateFallingMotion = (
       continue;
     }
 
+    if (activatedSpawnerIds.has(entity.id)) {
+      continue;
+    }
+
     const activeMotion = runtime.arcade?.spawners?.[entity.id]?.activeMotion;
     if (entity.components.spawner && activeMotion) {
-      if (activatedSpawnerIds.has(entity.id)) {
-        continue;
-      }
-
       const previousPosition = { ...runtimeEntity.position };
       activeMotion.elapsedMs += deltaSeconds * 1_000;
       const nextPosition = {
@@ -997,7 +1000,6 @@ const chooseHazardSpawnPlan = (
       entity,
       runtimeEntity,
       fallingMotion.speedY * speedMultiplier,
-      sequence,
       spawner.weaveAmplitude ?? 32,
       spawner.weaveFrequency ?? 0.5,
       scene.world.size,
@@ -1028,7 +1030,6 @@ const createHazardSpawnPlan = (
   entity: GameEntity,
   runtimeEntity: RuntimeEntityState,
   requestedSpeed: number,
-  sequence: number,
   weaveAmplitude: number,
   weaveFrequency: number,
   worldSize: Size2,
@@ -1065,7 +1066,13 @@ const createHazardSpawnPlan = (
       : entryEdge === "left"
         ? { x: 1, y: 0 }
         : { x: -1, y: 0 };
-  const diagonalCross = sequence % 2 === 0 ? 0.35 : -0.35;
+  const crossAxisCenter =
+    entryEdge === "top"
+      ? (proposedBounds.left + proposedBounds.right) / 2
+      : (proposedBounds.top + proposedBounds.bottom) / 2;
+  const crossAxisMiddle =
+    entryEdge === "top" ? worldSize.width / 2 : worldSize.height / 2;
+  const diagonalCross = crossAxisCenter <= crossAxisMiddle ? 0.35 : -0.35;
   const direction =
     profile === "diagonal"
       ? normalizeMovement(
@@ -1281,6 +1288,9 @@ const hasSeparatedWarningReservation = (
   );
   return scene.entities.every((entity) => {
     if (entity.id === reservedEntityId) {
+      return true;
+    }
+    if (entity.components.spawner?.objectRole !== "avoid") {
       return true;
     }
     const state = runtime.arcade?.spawners?.[entity.id];

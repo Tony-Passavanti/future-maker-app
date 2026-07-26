@@ -58,7 +58,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       into `feat/ai-first-semantic-starters` as `a7e77a4`.
 - [ ] H1: Bounded motion, document validation, fair edge warnings, focused
       unit coverage, and the isolated-port Playwright journey are green on
-      `feat/arcade-hazard-motion`. Full Vitest (970 tests), lint, typecheck, and
+      `feat/arcade-hazard-motion`. Full Vitest (972 tests), lint, typecheck, and
       the final top/left/right Playwright rerun pass. Three local review rounds
       resolved six initial findings; three follow-up local review rounds resolved
       three additional geometry findings and ended with no findings. PR #263's
@@ -67,7 +67,13 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       shared clamped-center comparison. The follow-up full Vitest (970 tests),
       lint, typecheck, and port-3013 Playwright journey pass. Local review,
       including the clamp follow-up round, ended with no findings. The
-      follow-up push, latest-head GitHub review, and squash-merge remain.
+      follow-up push triggered three more actionable GitHub findings covering
+      catch-path preservation, edge-adjacent diagonal direction, and catch
+      exclusion from hazard reservations. Their three focused reds now pass;
+      the full Vitest rerun (972 tests), lint, typecheck, and port-3013
+      Playwright journey pass. The additional local review returned no
+      findings. Another follow-up push, latest-head GitHub review, and
+      squash-merge remain.
 - [ ] H2: Prevent overlapping hazard contacts from removing multiple lives
       inside one protection window.
 - [ ] H3A: Add the bounded multi-type hazard and static-pool representation.
@@ -481,6 +487,11 @@ while synchronized warnings are active` proves two avoid spawners currently
   account.
   Evidence: The isolated test passed immediately afterward, and the complete
   rerun passed all 962 tests without an H1 change.
+- Observation: A later H1 follow-up full-suite attempt received the same class
+  of transient local-Supabase upstream response while creating an account in
+  `saveDocument.test.ts`.
+  Evidence: The exact failing ownership test passed immediately in isolation,
+  and the unchanged complete rerun passed all 972 tests.
 - Observation: Transform rectangles are not always the collision geometry, and
   the warning presentation asset is optional in otherwise valid documents.
   Evidence: PR #263 review found that collider sizes/offsets could invalidate
@@ -508,6 +519,18 @@ while synchronized warnings are active` proves two avoid spawners currently
   two raw centers passed the gap while their rendered markers overlapped at the
   edge. H1 now applies the renderer-equivalent clamp before comparing warning
   reservations, with a focused two-spawner regression.
+- Observation: Hazard entry planning must remain isolated from catch spawners,
+  both when activating an object and when checking warning reservations.
+  Evidence: PR #263 review found catch objects no longer honored authored
+  `resetY`/`bottomY` paths and could delay nearby hazards. H1 now keeps catch
+  activation on its original falling path and excludes catch spawners from
+  avoid-only warning gaps, with focused regressions for both boundaries.
+- Observation: Alternating diagonal signs are unsafe for a lane near a cross-
+  axis edge because the outward sign can carry a narrow/tall object away before
+  it becomes visible.
+  Evidence: PR #263 review supplied the edge-adjacent case. H1 now selects the
+  diagonal cross-axis sign toward the world midpoint, and a focused regression
+  proves a left-edge top entry has positive horizontal progress.
 - Observation: Chatty difficulty, density, frequency, speed, motion, abundance,
   and type addition have independent failure and safety paths.
   Evidence: PR #261 review found that the former combined H6 could not satisfy
