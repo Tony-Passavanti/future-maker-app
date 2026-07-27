@@ -845,7 +845,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
           clause,
         )) &&
       hazardSpeedMagnitudeFromPrompt(clause) &&
-      (/\bhazards?\b/.test(clause) ||
+      (/\bhazards?\b/i.test(clause) ||
         configuredHazardTypes.some((hazardType) =>
           doesPromptReferenceHazardLabel(clause, hazardType.label),
         )),
