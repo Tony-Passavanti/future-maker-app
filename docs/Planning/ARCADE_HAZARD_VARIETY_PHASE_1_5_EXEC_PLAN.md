@@ -1132,7 +1132,15 @@ from two requests with the same expected version`; why it fails now -
       existing legacy Chatty unsupported-request test; that test passed
       immediately in isolation and the complete rerun passes 1184/1184 with
       fake image generation disabled. Lint, typecheck, and diff-check pass.
-      Required local review returned no findings.
+      Required local review returned no findings. GitHub review on PR #279
+      found that exact-preset no-op copy compared only the preset label, even
+      though a prior spawn-rate edit can leave that label with noncanonical
+      multipliers. A genuine follow-up Red observed a changed hard reset being
+      summarized as `already hard`; Green reuses the complete operation-change
+      comparison before returning no-op guidance. The focused operation/action
+      regressions pass 62/62 and the complete follow-up suite passes 1185/1185.
+      Lint, typecheck, and diff-check pass; required local re-review returned no
+      findings.
 - [ ] H8: Map Chatty simultaneous-density commands.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.

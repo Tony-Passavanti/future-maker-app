@@ -2601,7 +2601,10 @@ const summarizeOperation = (
       const currentPreset = source
         ? (findArcadeLoopSystem(source).difficulty?.preset ?? "normal")
         : "normal";
-      if (currentPreset === operation.preset) {
+      if (
+        currentPreset === operation.preset &&
+        (!source || !operationChangesDocument(source, operation))
+      ) {
         if (currentPreset === "very-hard") {
           return "Arcade difficulty is already at maximum.";
         }
