@@ -913,8 +913,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       existing transient local-Supabase restore timeout; the test passed alone
       and the complete rerun passes 1148/1148. The four required Playwright
       journeys pass 4/4, and lint, typecheck, and diff-check pass after all
-      fixes. Required local re-review returned no findings. Commit, PR, and
-      GitHub review remain pending.
+      fixes. Required local re-review returned no findings. Implementation
+      commit `27ca241` is pushed in PR #277 targeting the integration branch;
+      GitHub checks and latest-head review remain pending.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
 - [x] H6: Retired; its former combined customization scope is H7-H13.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
