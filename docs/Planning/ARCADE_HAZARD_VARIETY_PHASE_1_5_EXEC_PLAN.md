@@ -1539,7 +1539,20 @@ from two requests with the same expected version`; why it fails now -
       passes 168/168. The first complete-suite attempt encountered the existing
       local-Supabase upstream-response flake while inserting a test account;
       that file passed 7/7 immediately in isolation and the complete rerun
-      passes 1273/1273. Lint, typecheck, and diff-check pass.
+      passes 1273/1273. Lint, typecheck, and diff-check pass. Required local
+      re-review returned no findings. Latest-head GitHub review then found that
+      general multiplicative cadence (`four times a second`) still escaped the
+      bounded once/twice/thrice rule. A genuine Red observed an arbitrary
+      concurrency increase. Green reserves count-owned `times per interval`
+      forms for H9; the focused provider suite passes 169/169. Tony then
+      clarified that the deterministic fake must not grow into a substitute
+      natural-language parser. From this point forward, fake-only vocabulary
+      variants are non-production scope unless they expose a safety boundary or
+      block the canonical deterministic test harness; production flexibility
+      belongs in the constrained AI schema/parser path. Two complete-suite
+      attempts encountered unrelated local-Supabase upstream/time-out flakes;
+      the remaining affected file passed 5/5 immediately in isolation and the
+      complete rerun passes 1274/1274. Lint, typecheck, and diff-check pass.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
