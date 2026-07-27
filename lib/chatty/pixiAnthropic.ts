@@ -41,23 +41,93 @@ export const isPixiChattyInvalidEditError = (
 const MODEL = "claude-sonnet-4-6";
 const MAX_OPERATIONS_PER_RESPONSE = 6;
 const TOOL_NAME = "apply_pixi_domain_operations";
+const HAZARD_MOVEMENT_VERBS = [
+  "drift",
+  "fall",
+  "fly",
+  "go",
+  "move",
+  "run",
+  "travel",
+] as const;
+const HAZARD_SPEED_TARGET_FILLERS = new Set([
+  "a",
+  "at",
+  "be",
+  "can",
+  "must",
+  "movement",
+  "need",
+  "needs",
+  "should",
+  "then",
+  "to",
+  ...HAZARD_MOVEMENT_VERBS,
+]);
+const HAZARD_SPEED_DIRECTION_SUFFIXES = new Set([
+  "",
+  "not the player",
+  "rate",
+  "without changing frequency",
+]);
+const HAZARD_MOVEMENT_VERB_PATTERN = `(?:${HAZARD_MOVEMENT_VERBS.join("|")})`;
+const NEGATED_HAZARD_SPEED_PATTERN = new RegExp(
+  String.raw`\bhazards?\s+(?:(?:can|could|must|should|would)\s+)?not\s+(?:${HAZARD_MOVEMENT_VERB_PATTERN}\s+)?(?:any\s+)?(?:faster|slower)\b`,
+);
+const HAZARD_RATE_SPEED_PATTERN = new RegExp(
+  String.raw`\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?${HAZARD_MOVEMENT_VERB_PATTERN}\s+at\s+(?:a\s+)?(?:faster|slower)\s+rate\b`,
+);
+const HAZARD_RELATIVE_SPEED_PATTERN = new RegExp(
+  String.raw`\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?(?:${HAZARD_MOVEMENT_VERB_PATTERN}\s+)?(?:faster|slower|quickly|rapidly)\b`,
+);
 const HAZARD_FREQUENCY_SYSTEM_CONSTRAINT =
   "Routing precondition (overrides later general examples): Only when current_document has an arcade-loop with configured hazards, map spawn more hazards or spawn hazards more often to one change-arcade-hazard-frequency increase operation. Map the corresponding less-often or slower request to one decrease operation. For an arcade-loop without configured hazards, keep supported legacy spawn-rate requests on set-arcade-spawn-rate. Never emit a hazard-frequency operation without a configured hazard pool. ";
+const HAZARD_SPEED_SYSTEM_CONSTRAINT =
+  "Hazard-speed routing: Only handle hazard speed when current_document has an enabled arcade-loop with configured hazards. Map make hazards faster or slower to one change-arcade-hazard-global-speed operation. For one unambiguous existing hazard label, map a named faster or slower request to one change-arcade-hazard-type-speed operation using that type's exact id from current_document. Otherwise decline. Decline exact hazard-speed multipliers and ambiguous or unknown named targets. Never emit more than one hazard-speed operation in one response. ";
 const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
   document.systems.some(
     (system) =>
       system.id === "arcade-loop" &&
       system.enabled &&
-      Boolean(system.hazards),
+      Boolean(system.hazards?.types.length),
   );
-const ARCADE_COUNT_TOKEN =
-  String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
-const ARCADE_TIME_UNIT =
-  String.raw`(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
-const ARCADE_SINGULAR_TIME_UNIT =
-  String.raw`(?:millisecond|frame|second|minute|hour|day|week|month|year)`;
-const ARCADE_CADENCE_PHRASE =
-  String.raw`(?:(?:every|per|each)\s+(?:${ARCADE_COUNT_TOKEN}\s+)?${ARCADE_TIME_UNIT}|(?:once|twice|thrice)\s+(?:a|an|every)\s+${ARCADE_SINGULAR_TIME_UNIT}|${ARCADE_COUNT_TOKEN}\s+times?\s+(?:a|an|every|per|each)\s+${ARCADE_SINGULAR_TIME_UNIT})`;
+const ARCADE_COUNT_TOKEN = String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
+const ARCADE_SPEED_FRACTION_TOKEN = String.raw`(?:half|quarter|third|fourth)`;
+const ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN = new RegExp(
+  String.raw`\b(?:${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)|(?:${ARCADE_COUNT_TOKEN}\s+(?:percent|times?)|${ARCADE_COUNT_TOKEN}\s*(?:%|x)|(?:a\s+)?${ARCADE_SPEED_FRACTION_TOKEN}|twice)\s+as\s+(?:fast|slow))\b`,
+  "i",
+);
+const ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN = new RegExp(
+  String.raw`\b(?:faster|slower)\s+by\s+${ARCADE_COUNT_TOKEN}(?:\s*(?:x|percent|times?))?\b`,
+  "i",
+);
+const ARCADE_SPEED_WORDED_DIRECT_MAGNITUDE_PATTERN = new RegExp(
+  String.raw`\bspeed(?:\s+of\s+[^.!?;,\r\n]{1,40})?\s*(?:to|at|=)\s*(?:${ARCADE_COUNT_TOKEN}(?:\s*(?:%|x)|\s+(?:percent|times?))?|(?:a\s+)?${ARCADE_SPEED_FRACTION_TOKEN}|twice)\b`,
+  "i",
+);
+const ARCADE_TIME_UNIT = String.raw`(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
+const ARCADE_SINGULAR_TIME_UNIT = String.raw`(?:millisecond|frame|second|minute|hour|day|week|month|year)`;
+const canonicalizeHazardLabelToken = (token: string): string => {
+  let singular = token;
+  if (token.length > 3 && token.endsWith("ies")) {
+    singular = token.slice(0, -3);
+  } else if (
+    token.length > 3 &&
+    token.endsWith("s") &&
+    !token.endsWith("ss") &&
+    !token.endsWith("us") &&
+    !token.endsWith("is")
+  ) {
+    singular = token.slice(0, -1);
+  }
+  if (singular.length > 2 && singular.endsWith("ie")) {
+    return singular.slice(0, -2);
+  }
+  return singular.length > 3 && singular.endsWith("y")
+    ? singular.slice(0, -1)
+    : singular;
+};
+const ARCADE_CADENCE_PHRASE = String.raw`(?:(?:every|per|each)\s+(?:${ARCADE_COUNT_TOKEN}\s+)?${ARCADE_TIME_UNIT}|(?:once|twice|thrice)\s+(?:a|an|every)\s+${ARCADE_SINGULAR_TIME_UNIT}|${ARCADE_COUNT_TOKEN}\s+times?\s+(?:a|an|every|per|each)\s+${ARCADE_SINGULAR_TIME_UNIT})`;
 const ARCADE_HAZARD_CADENCE_AFTER_PATTERN = new RegExp(
   String.raw`\bhazards?\b[^.!?]{0,40}\b${ARCADE_CADENCE_PHRASE}\b`,
 );
@@ -187,6 +257,25 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
             required: ["type", "direction"],
             properties: {
               type: { const: "change-arcade-hazard-frequency" },
+              direction: { enum: ["increase", "decrease"] },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "direction"],
+            properties: {
+              type: { const: "change-arcade-hazard-global-speed" },
+              direction: { enum: ["increase", "decrease"] },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "hazardTypeId", "direction"],
+            properties: {
+              type: { const: "change-arcade-hazard-type-speed" },
+              hazardTypeId: { type: "string", minLength: 1, maxLength: 80 },
               direction: { enum: ["increase", "decrease"] },
             },
           },
@@ -371,7 +460,7 @@ export const fakePixiChattyModelClient: PixiChattyModelClient = async ({
     return {
       kind: "operations",
       reply: sanitizeChildFacingReply(
-        replyForOperation(operation),
+        replyForOperation(operation, document),
         "I updated your game.",
       ),
       envelope,
@@ -392,7 +481,7 @@ export const fakePixiChattyModelClient: PixiChattyModelClient = async ({
   return {
     kind: "operations",
     reply: sanitizeChildFacingReply(
-      replyForOperation(operation),
+      replyForOperation(operation, document),
       "I updated your game.",
     ),
     envelope,
@@ -424,7 +513,8 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       max_tokens: 800,
       system:
         HAZARD_FREQUENCY_SYSTEM_CONSTRAINT +
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, simultaneous arcade hazard concurrency, relative arcade hazard spawn frequency, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Map relative difficulty wording such as make it harder or make it easier to one change-arcade-difficulty operation. Map an exact supported difficulty label to set-arcade-difficulty; the only labels are very-easy, easy, normal, hard, and very-hard. Map add more hazards to one change-arcade-hazard-concurrency increase operation. For hazard concurrency, emit only change-arcade-hazard-concurrency with direction increase. Decline exact concurrency and fewer-hazard requests. Map spawn more hazards or spawn hazards more often to one change-arcade-hazard-frequency increase operation. Map spawn hazards less often or make hazards spawn slower to one change-arcade-hazard-frequency decrease operation. Decline exact hazard-frequency requests. Do not map spawn more hazards to concurrency; it refers to spawn frequency. Do not map hazard rate, frequency, or more-often requests to concurrency. Do not map hazard interval requests such as every second or per second to concurrency. Do not map hazard-relative speed wording such as faster, slower, speed, quickly, or rapidly to concurrency. Do not map requests for a new, different, type, or kind of hazard to concurrency. Do not map named or qualified hazard requests such as add more rock hazards to concurrency. Qualified requests include both more rock hazards and more hazards of the rock type. Do not map add falling branches as another hazard to concurrency. Do not increase concurrency for one-at-a-time, singly, or individually wording. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
+        HAZARD_SPEED_SYSTEM_CONSTRAINT +
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, simultaneous arcade hazard concurrency, relative arcade hazard spawn frequency, relative global or named arcade hazard speed, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Map relative difficulty wording such as make it harder or make it easier to one change-arcade-difficulty operation. Map an exact supported difficulty label to set-arcade-difficulty; the only labels are very-easy, easy, normal, hard, and very-hard. Map add more hazards to one change-arcade-hazard-concurrency increase operation. For hazard concurrency, emit only change-arcade-hazard-concurrency with direction increase. Decline exact concurrency and fewer-hazard requests. Map spawn more hazards or spawn hazards more often to one change-arcade-hazard-frequency increase operation. Map spawn hazards less often or make hazards spawn slower to one change-arcade-hazard-frequency decrease operation. Decline exact hazard-frequency requests. Do not map spawn more hazards to concurrency; it refers to spawn frequency. Do not map hazard rate, frequency, or more-often requests to concurrency. Do not map hazard interval requests such as every second or per second to concurrency. Do not map hazard-relative speed wording such as faster, slower, speed, quickly, or rapidly to concurrency. Do not map requests for a new, different, type, or kind of hazard to concurrency. Do not map named or qualified hazard requests such as add more rock hazards to concurrency. Qualified requests include both more rock hazards and more hazards of the rock type. Do not map add falling branches as another hazard to concurrency. Do not increase concurrency for one-at-a-time, singly, or individually wording. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -492,6 +582,471 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   ) {
     throw new PixiChattyInvalidEditError();
   }
+  const hazardSpeedOperations = operations.filter(
+    (
+      operation,
+    ): operation is Extract<
+      DomainOperation,
+      | { type: "change-arcade-hazard-global-speed" }
+      | { type: "change-arcade-hazard-type-speed" }
+    > =>
+      operation.type === "change-arcade-hazard-global-speed" ||
+      operation.type === "change-arcade-hazard-type-speed",
+  );
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  const configuredHazardTypes =
+    arcadeSystem?.id === "arcade-loop" && arcadeSystem.enabled
+      ? (arcadeSystem.hazards?.types ?? [])
+      : [];
+  const configuredHazardTypeIds = new Set(
+    configuredHazardTypes.map((hazardType) => hazardType.id),
+  );
+  const configuredHazardLabelCounts = new Map<string, number>();
+  if (arcadeSystem?.id === "arcade-loop" && arcadeSystem.enabled) {
+    for (const hazardType of arcadeSystem.hazards?.types ?? []) {
+      const label = hazardLabelIdentity(hazardType.label);
+      configuredHazardLabelCounts.set(
+        label,
+        (configuredHazardLabelCounts.get(label) ?? 0) + 1,
+      );
+    }
+  }
+  const selectedNamedSpeedOperation = hazardSpeedOperations.find(
+    (operation) => operation.type === "change-arcade-hazard-type-speed",
+  );
+  const hasInvalidSpeedDirection = hazardSpeedOperations.some(
+    (operation) =>
+      operation.direction !== "increase" && operation.direction !== "decrease",
+  );
+  const hasGlobalSpeedOperation = hazardSpeedOperations.some(
+    (operation) => operation.type === "change-arcade-hazard-global-speed",
+  );
+  const normalizedPrompt = normalizePromptLabel(prompt);
+  const hasOnlyMatchingRelativeSpeedOperations =
+    operations.length > 0 &&
+    operations.every(
+      (operation) =>
+        operation.type === "change-arcade-hazard-global-speed" ||
+        operation.type === "change-arcade-hazard-type-speed" ||
+        (operation.type === "make-player-move-faster" &&
+          isExplicitPlayerSpeedRequest(normalizedPrompt)) ||
+        (operation.type === "make-player-jump-higher" &&
+          isExplicitPlayerJumpRequest(normalizedPrompt)) ||
+        (operation.type === "change-arcade-hazard-frequency" &&
+          isExplicitHazardSpawnSpeedRequest(normalizedPrompt)),
+    );
+  const configuredCanonicalLabelTokens = new Set(
+    configuredHazardTypes.flatMap((hazardType) =>
+      normalizePromptLabel(hazardType.label)
+        .split(" ")
+        .map(canonicalizeHazardLabelToken),
+    ),
+  );
+  const canonicalPrompt = normalizedPrompt
+    .split(" ")
+    .map((token) => {
+      const canonicalToken = canonicalizeHazardLabelToken(token);
+      return configuredCanonicalLabelTokens.has(canonicalToken)
+        ? canonicalToken
+        : token;
+    })
+    .join(" ");
+  const normalizedConfiguredHazardLabels = configuredHazardTypes
+    .map((hazardType) =>
+      normalizePromptLabel(hazardType.label)
+        .split(" ")
+        .map(canonicalizeHazardLabelToken)
+        .join(" "),
+    )
+    .filter(Boolean)
+    .sort((left, right) => right.length - left.length);
+  const withoutConfiguredHazardLabels = (clause: string): string =>
+    normalizedConfiguredHazardLabels.reduce((remainingClause, label) => {
+      const labelPattern = label
+        .split(" ")
+        .map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join("\\s+");
+      return remainingClause.replace(
+        new RegExp(`\\b${labelPattern}\\b`, "g"),
+        "",
+      );
+    }, clause);
+  const canonicalPromptWithCommas = prompt
+    .toLowerCase()
+    .replace(/[^a-z0-9,]+/g, " ")
+    .trim()
+    .replace(/\b[a-z0-9]+\b/g, (token) => {
+      const canonicalToken = canonicalizeHazardLabelToken(token);
+      return configuredCanonicalLabelTokens.has(canonicalToken)
+        ? canonicalToken
+        : token;
+    });
+  const configuredLabelAlternation = normalizedConfiguredHazardLabels
+    .map((label) => label.split(" ").join("\\s+"))
+    .join("|");
+  const protectedConfiguredLabelCommaIndices = new Set<number>();
+  for (const label of normalizedConfiguredHazardLabels) {
+    const labelAcrossPunctuation = label.split(" ").join("(?:\\s*,\\s*|\\s+)");
+    for (const match of canonicalPromptWithCommas.matchAll(
+      new RegExp(`\\b${labelAcrossPunctuation}\\b`, "g"),
+    )) {
+      const matchStart = match.index;
+      const matchEnd = matchStart + match[0].length;
+      for (let index = matchStart; index < matchEnd; index += 1) {
+        if (canonicalPromptWithCommas[index] === ",") {
+          protectedConfiguredLabelCommaIndices.add(index);
+        }
+      }
+    }
+  }
+  const hasCommaSeparatedHazardTargets =
+    configuredLabelAlternation.length > 0 &&
+    new RegExp(
+      `\\b(?:${configuredLabelAlternation})\\s*,\\s*(?:${configuredLabelAlternation})\\b`,
+    ).test(canonicalPromptWithCommas);
+  const protectedLabelSpans: Array<{ start: number; end: number }> = [];
+  for (const label of normalizedConfiguredHazardLabels) {
+    let searchFrom = 0;
+    while (searchFrom < canonicalPrompt.length) {
+      const start = canonicalPrompt.indexOf(label, searchFrom);
+      if (start === -1) {
+        break;
+      }
+      const end = start + label.length;
+      const startsAtBoundary =
+        start === 0 || canonicalPrompt[start - 1] === " ";
+      const endsAtBoundary =
+        end === canonicalPrompt.length || canonicalPrompt[end] === " ";
+      if (startsAtBoundary && endsAtBoundary) {
+        protectedLabelSpans.push({ start, end });
+      }
+      searchFrom = end;
+    }
+  }
+  const promptClauses: string[] = [];
+  let clauseStart = 0;
+  for (const connector of canonicalPrompt.matchAll(
+    /\b(?:(?:also|and|but|plus|whereas|while)|then(?=\s+(?:boost|can|change|could|decrease|have|increase|let|lower|make|must|need|raise|reduce|set|should|speed|want|would)\b))\b/g,
+  )) {
+    const connectorStart = connector.index;
+    const connectorEnd = connectorStart + connector[0].length;
+    const belongsToConfiguredLabel = protectedLabelSpans.some(
+      ({ start, end }) => start <= connectorStart && connectorEnd <= end,
+    );
+    if (belongsToConfiguredLabel) {
+      continue;
+    }
+    promptClauses.push(canonicalPrompt.slice(clauseStart, connectorStart));
+    clauseStart = connectorEnd;
+  }
+  promptClauses.push(canonicalPrompt.slice(clauseStart));
+  const normalizedPromptClauses = promptClauses
+    .map((clause) => clause.trim())
+    .filter(Boolean);
+  const boundedRelativeSpeedSpans = [
+    prompt,
+    ...prompt.split(
+      /(?:[.!?;,\r\n]+|\b(?:and|also|but|plus|whereas|while)\b)/i,
+    ),
+  ]
+    .map((span) => span.trim())
+    .filter(Boolean);
+  const hasUnmatchedRelativeSpeedOutput =
+    boundedRelativeSpeedSpans.some(isRelativeSpeedEditRequest) &&
+    !hasOnlyMatchingRelativeSpeedOperations;
+  const hazardTargetValidationSpans = isSpeedWordLabelAssignment(prompt)
+    ? [prompt]
+    : [prompt, ...normalizedPromptClauses];
+  const hasUnknownHazardSpeedTarget = hazardTargetValidationSpans.some(
+    (span) => {
+      const normalizedSpan = normalizePromptLabel(span);
+      return (
+        (isRelativeSpeedEditRequest(span) ||
+          hazardSpeedDirectionFromPrompt(span) !== null ||
+          hazardSpeedMagnitudeFromPrompt(span)) &&
+        !isSpeedWordLabelAssignment(span) &&
+        !doesPromptRequestGlobalHazardSpeed(span) &&
+        !configuredHazardTypes.some((hazardType) =>
+          doesPromptReferenceHazardLabel(span, hazardType.label),
+        ) &&
+        !isExplicitPlayerSpeedRequest(normalizedSpan) &&
+        !isExplicitPlayerJumpRequest(normalizedSpan) &&
+        !isExplicitHazardSpawnSpeedRequest(normalizedSpan)
+      );
+    },
+  );
+  const speedIntentClauses = normalizedPromptClauses.filter((clause) => {
+    if (
+      isSpeedWordLabelAssignment(clause) ||
+      !isRelativeSpeedEditRequest(withoutConfiguredHazardLabels(clause))
+    ) {
+      return false;
+    }
+    return (
+      doesPromptRequestGlobalHazardSpeed(clause) ||
+      configuredHazardTypes.some((hazardType) =>
+        doesPromptReferenceHazardLabel(clause, hazardType.label),
+      )
+    );
+  });
+  const speedIntentClause =
+    speedIntentClauses.length === 1 ? speedIntentClauses[0]! : null;
+  const requestedSpeedDirection = speedIntentClause
+    ? hazardSpeedDirectionFromPrompt(
+        withoutConfiguredHazardLabels(speedIntentClause),
+      )
+    : null;
+  const hasValidGlobalSpeedTarget =
+    speedIntentClause !== null &&
+    doesPromptRequestGlobalHazardSpeed(speedIntentClause);
+  const hasContradictorySpeedDirection =
+    requestedSpeedDirection !== null &&
+    hazardSpeedOperations.some(
+      (operation) => operation.direction !== requestedSpeedDirection,
+    );
+  const hasInvalidGlobalSpeedTarget =
+    hasGlobalSpeedOperation && !hasValidGlobalSpeedTarget;
+  const hasInvalidBothGlobalSpeedTarget =
+    hasGlobalSpeedOperation &&
+    /\bboth(?:\s+of)?(?:\s+(?:my|our|the|your))?\s+hazards?\b/.test(
+      speedIntentClause ?? "",
+    ) &&
+    configuredHazardTypes.length !== 2;
+  const promptNamesConfiguredHazardType =
+    speedIntentClause !== null &&
+    configuredHazardTypes.some((hazardType) =>
+      doesPromptReferenceHazardLabel(speedIntentClause, hazardType.label),
+    );
+  const contiguousSpeedLabelMatches =
+    speedIntentClause === null
+      ? []
+      : configuredHazardTypes
+          .map((hazardType) => ({
+            hazardType,
+            canonicalLabel: normalizePromptLabel(hazardType.label)
+              .split(" ")
+              .map(canonicalizeHazardLabelToken)
+              .join(" "),
+          }))
+          .map(({ hazardType, canonicalLabel }) => {
+            const clause = ` ${speedIntentClause} `;
+            const needle = ` ${canonicalLabel} `;
+            const spans: Array<{ start: number; end: number }> = [];
+            let searchFrom = 0;
+            while (searchFrom < clause.length) {
+              const start = clause.indexOf(needle, searchFrom);
+              if (start < 0) {
+                break;
+              }
+              spans.push({ start, end: start + needle.length });
+              searchFrom = start + needle.length;
+            }
+            return { hazardType, canonicalLabel, spans };
+          })
+          .filter(({ spans }) => spans.length > 0);
+  const speedClauseMatchingHazardTypes = contiguousSpeedLabelMatches
+    .filter(({ canonicalLabel, spans }) =>
+      spans.some(
+        (span) =>
+          !contiguousSpeedLabelMatches.some(
+            (other) =>
+              other.canonicalLabel.length > canonicalLabel.length &&
+              other.spans.some(
+                (otherSpan) =>
+                  otherSpan.start <= span.start && otherSpan.end >= span.end,
+              ),
+          ),
+      ),
+    )
+    .map(({ hazardType }) => hazardType);
+  const speedIntentClauseIndex =
+    speedIntentClause === null
+      ? -1
+      : normalizedPromptClauses.indexOf(speedIntentClause);
+  const precedingClause =
+    speedIntentClauseIndex > 0
+      ? normalizedPromptClauses[speedIntentClauseIndex - 1]!
+      : null;
+  const configuredTargetTokenSequences = configuredHazardTypes.map(
+    (hazardType) => hazardReferenceTokens(hazardType.label),
+  );
+  const configuredTargetTokens = new Set(configuredTargetTokenSequences.flat());
+  const precedingTargetTokens =
+    precedingClause === null
+      ? []
+      : hazardReferenceTokens(precedingClause).filter(
+          (token) =>
+            token !== "all" &&
+            token !== "both" &&
+            token !== "each" &&
+            token !== "every" &&
+            token !== "make" &&
+            token !== "please",
+        );
+  const precedingClauseContainsOnlyHazardTargets =
+    precedingTargetTokens.length > 0 &&
+    (configuredTargetTokenSequences.some(
+      (tokens) => tokens.join(" ") === precedingTargetTokens.join(" "),
+    ) ||
+      (hasCommaSeparatedHazardTargets &&
+        precedingTargetTokens.every((token) =>
+          configuredTargetTokens.has(token),
+        )));
+  const hasCoordinatedNamedSpeedTarget =
+    precedingClause !== null &&
+    hazardSpeedDirectionFromPrompt(precedingClause) === null &&
+    precedingClauseContainsOnlyHazardTargets;
+  const hasSpeedOperationWithoutDirection =
+    hazardSpeedOperations.length > 0 && requestedSpeedDirection === null;
+  const hasExplicitSpeedMagnitude = boundedRelativeSpeedSpans.some(
+    (clause) =>
+      (!isLabelAssignmentStructure(clause) ||
+        /\b(?:set|change)\b[^.!?;,\r\n]{0,80}\bspeed\b[^.!?;,\r\n]{0,80}(?:\bto\b|\bat\b|=)/i.test(
+          clause,
+        )) &&
+      hazardSpeedMagnitudeFromPrompt(clause) &&
+      (/\bhazards?\b/i.test(clause) ||
+        configuredHazardTypes.some((hazardType) =>
+          doesPromptReferenceHazardLabel(clause, hazardType.label),
+        )),
+  );
+  const promptRequestsValidatedHazardSpeed =
+    requestedSpeedDirection !== null &&
+    (hasValidGlobalSpeedTarget || promptNamesConfiguredHazardType);
+  const hasMissingSpeedOperation =
+    promptRequestsValidatedHazardSpeed && hazardSpeedOperations.length === 0;
+  const hasAdditionalOperations =
+    operations.length > hazardSpeedOperations.length;
+  const promptWithoutConfiguredLabels = configuredHazardTypes.reduce(
+    (remainingPrompt, hazardType) => {
+      const escapedLabel = hazardType.label.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&",
+      );
+      return remainingPrompt.replace(new RegExp(escapedLabel, "gi"), "");
+    },
+    prompt,
+  );
+  const hasAdditionalStatement = /(?:[.;!?]+\s*|\r?\n+\s*)[a-z0-9]/i.test(
+    promptWithoutConfiguredLabels.trim(),
+  );
+  const unpunctuatedThenIndex =
+    promptWithoutConfiguredLabels.search(/\bthen\b/i);
+  const commandCuePattern =
+    /\b(?:add|boost|change|create|decrease|increase|lower|make|put|raise|reduce|remove|rename|set|spawn|speed\s+up|turn)\b/i;
+  const hasUnpunctuatedSequencedCommand =
+    unpunctuatedThenIndex > 0 &&
+    isRelativeSpeedEditRequest(
+      promptWithoutConfiguredLabels.slice(unpunctuatedThenIndex + 4),
+    ) &&
+    commandCuePattern.test(
+      promptWithoutConfiguredLabels.slice(0, unpunctuatedThenIndex),
+    );
+  const hasIntroductorySequencedCommand =
+    /^(?:after|before)\b/.test(normalizedPrompt) &&
+    (normalizedPrompt.match(new RegExp(commandCuePattern.source, "g"))
+      ?.length ?? 0) > 1;
+  const commaIndices = [...canonicalPromptWithCommas.matchAll(/,/g)].map(
+    (match) => match.index,
+  );
+  const hasUnsupportedSpeedCommaBoundary = commaIndices.some(
+    (commaIndex, index) => {
+      if (protectedConfiguredLabelCommaIndices.has(commaIndex)) {
+        return false;
+      }
+      const leftStart = index === 0 ? 0 : commaIndices[index - 1]! + 1;
+      const rightEnd =
+        index === commaIndices.length - 1
+          ? canonicalPromptWithCommas.length
+          : commaIndices[index + 1]!;
+      const leftSegment = canonicalPromptWithCommas.slice(
+        leftStart,
+        commaIndex,
+      );
+      const rightSegment = canonicalPromptWithCommas.slice(
+        commaIndex + 1,
+        rightEnd,
+      );
+      const normalizedLeft = normalizePromptLabel(leftSegment);
+      const normalizedRight = normalizePromptLabel(rightSegment);
+      const commaJoinsConfiguredTargets =
+        configuredLabelAlternation.length > 0 &&
+        new RegExp(`(?:${configuredLabelAlternation})\\s*$`).test(
+          normalizedLeft,
+        ) &&
+        new RegExp(`^(?:${configuredLabelAlternation})\\b`).test(
+          normalizedRight,
+        );
+      const isPolitePrefix = normalizedLeft === "please";
+      const isSupportedTrailingConstraint = [
+        "please",
+        "not the player",
+        "without changing frequency",
+      ].includes(normalizedRight);
+      return (
+        !commaJoinsConfiguredTargets &&
+        !isPolitePrefix &&
+        !isSupportedTrailingConstraint
+      );
+    },
+  );
+  const hasCombinedSpeedRequest =
+    promptRequestsValidatedHazardSpeed &&
+    (normalizedPromptClauses.length > 1 ||
+      hasAdditionalStatement ||
+      hasUnsupportedSpeedCommaBoundary ||
+      hasUnpunctuatedSequencedCommand ||
+      hasIntroductorySequencedCommand);
+  const hasUnrequestedAdditionalOperation =
+    promptRequestsValidatedHazardSpeed && hasAdditionalOperations;
+  const selectedNamedSpeedType =
+    arcadeSystem?.id === "arcade-loop"
+      ? arcadeSystem.hazards?.types.find(
+          (hazardType) =>
+            hazardType.id === selectedNamedSpeedOperation?.hazardTypeId,
+        )
+      : undefined;
+  const hasInvalidNamedSpeedTarget =
+    selectedNamedSpeedOperation !== undefined &&
+    (selectedNamedSpeedType === undefined ||
+      speedClauseMatchingHazardTypes.length !== 1 ||
+      speedClauseMatchingHazardTypes[0]?.id !==
+        selectedNamedSpeedOperation.hazardTypeId ||
+      hasUnsupportedNamedHazardSpeedTargetShape(
+        speedIntentClause ?? prompt,
+        selectedNamedSpeedType?.label ?? "",
+      ) ||
+      hasUnsupportedHazardSpeedDirectionSuffix(
+        withoutConfiguredHazardLabels(speedIntentClause ?? prompt),
+      ) ||
+      hasCoordinatedNamedSpeedTarget ||
+      configuredHazardLabelCounts.get(
+        hazardLabelIdentity(selectedNamedSpeedType.label),
+      ) !== 1);
+  if (
+    hazardSpeedOperations.length > 1 ||
+    hasUnmatchedRelativeSpeedOutput ||
+    hasUnknownHazardSpeedTarget ||
+    hasInvalidSpeedDirection ||
+    hasSpeedOperationWithoutDirection ||
+    hasExplicitSpeedMagnitude ||
+    hasMissingSpeedOperation ||
+    hasCombinedSpeedRequest ||
+    hasUnrequestedAdditionalOperation ||
+    hasContradictorySpeedDirection ||
+    hasInvalidGlobalSpeedTarget ||
+    hasInvalidBothGlobalSpeedTarget ||
+    (hasGlobalSpeedOperation && promptNamesConfiguredHazardType) ||
+    (hazardSpeedOperations.length === 1 &&
+      !hasConfiguredArcadeHazards(document)) ||
+    hasInvalidNamedSpeedTarget ||
+    (selectedNamedSpeedOperation !== undefined &&
+      !configuredHazardTypeIds.has(selectedNamedSpeedOperation.hazardTypeId))
+  ) {
+    throw new PixiChattyInvalidEditError();
+  }
 
   const envelope: DomainOperationEnvelope = {
     schemaVersion: 1,
@@ -525,6 +1080,13 @@ const fakeOperationFromPrompt = (
     )
   ) {
     return null;
+  }
+
+  const arcadeHazardSpeed = hasConfiguredArcadeHazards(document)
+    ? arcadeHazardSpeedFromPrompt(prompt, document)
+    : null;
+  if (arcadeHazardSpeed !== null) {
+    return arcadeHazardSpeed;
   }
 
   if (
@@ -938,9 +1500,7 @@ const arcadeHazardConcurrencyFromPrompt = (
     ARCADE_HAZARD_CADENCE_AFTER_PATTERN.test(prompt) ||
     ARCADE_HAZARD_CADENCE_BEFORE_PATTERN.test(prompt) ||
     /\bhazards?\b[^.!?]{0,40}\b(?:intervals?|cadence)\b/.test(prompt) ||
-    /\b(?:intervals?|cadence)\b[^.!?]{0,40}\bhazards?\b/.test(
-      prompt,
-    );
+    /\b(?:intervals?|cadence)\b[^.!?]{0,40}\bhazards?\b/.test(prompt);
   const requestsDistinctType =
     /\b(?:new|different)\s+hazards?\b/.test(prompt) ||
     /\b(?:types?|kinds?)\s+of\s+hazards?\b/.test(prompt) ||
@@ -972,20 +1532,18 @@ const arcadeHazardConcurrencyFromPrompt = (
     return null;
   }
 
-  return /\b(?:add|show|put)\s+(?:more|another|extra)\s+hazards?\b/.test(
-    prompt,
-  )
+  return /\b(?:add|show|put)\s+(?:more|another|extra)\s+hazards?\b/.test(prompt)
     ? { type: "change-arcade-hazard-concurrency", direction: "increase" }
     : null;
 };
 
+const isNegatedHazardSpeedRequest = (prompt: string): boolean =>
+  NEGATED_HAZARD_SPEED_PATTERN.test(prompt);
+
 const isHazardSpeedRequest = (prompt: string): boolean =>
-  /\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?(?:move|travel|fall|fly|drift|go|run)\s+at\s+(?:a\s+)?(?:faster|slower)\s+rate\b/.test(
-    prompt,
-  ) ||
-  /\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?(?:(?:move|travel|fall|fly|drift|go|run)\s+)?(?:faster|slower|quickly|rapidly)\b/.test(
-    prompt,
-  ) ||
+  HAZARD_RATE_SPEED_PATTERN.test(prompt) ||
+  HAZARD_RELATIVE_SPEED_PATTERN.test(prompt) ||
+  isNegatedHazardSpeedRequest(prompt) ||
   /\b(?:hazard's|hazards'|hazards?)\s+(?:movement\s+)?speed\b/.test(prompt) ||
   /\b(?:movement\s+)?speed\s+of\s+(?:the\s+)?hazards?\b/.test(prompt) ||
   /\bspeed\s+up\s+(?:the\s+)?hazards?\b/.test(prompt) ||
@@ -1000,13 +1558,72 @@ const isHazardSpeedRequest = (prompt: string): boolean =>
     prompt,
   );
 
+const isSpeedWordLabelAssignment = (prompt: string): boolean => {
+  const replacementLabel = replacementLabelFromPrompt(prompt.toLowerCase());
+  return (
+    replacementLabel !== null &&
+    replacementLabel !== "Faster" &&
+    replacementLabel !== "Slower"
+  );
+};
+
+const isLabelAssignmentStructure = (prompt: string): boolean =>
+  replacementLabelFromPrompt(prompt.toLowerCase()) !== null;
+
+const isRelativeSpeedEditRequest = (prompt: string): boolean => {
+  const normalizedPrompt = normalizePromptLabel(prompt);
+  if (isSpeedWordLabelAssignment(prompt)) {
+    return false;
+  }
+  const containsLabelAssignmentLanguage =
+    /\b(?:rename|renamed|call|called|name|named|label|labeled)\b/i.test(prompt);
+  if (
+    isNegatedHazardSpeedRequest(normalizedPrompt) &&
+    !containsLabelAssignmentLanguage
+  ) {
+    return true;
+  }
+  const hasPlayerOrJumpSpeedIntent =
+    isExplicitPlayerSpeedRequest(normalizedPrompt) ||
+    isUnsupportedPlayerSpeedRequest(normalizedPrompt) ||
+    isExplicitPlayerJumpRequest(normalizedPrompt);
+  if (hasPlayerOrJumpSpeedIntent && !isLabelAssignmentStructure(prompt)) {
+    return true;
+  }
+  if (
+    isExplicitHazardSpawnSpeedRequest(normalizedPrompt) &&
+    !isSpeedWordLabelAssignment(prompt) &&
+    !containsLabelAssignmentLanguage
+  ) {
+    return true;
+  }
+  for (const cue of prompt.matchAll(
+    /\b(?:make|let|have|want|need|should|must|can|could|would|increase|raise|boost|change|set|reduce|lower|decrease|speed)\b/gi,
+  )) {
+    const boundedStatement = prompt
+      .slice(cue.index, cue.index + 120)
+      .split(/[.!?;,\r\n]/, 1)[0]!;
+    const boundedStatementContainsLabelAssignmentLanguage =
+      /\b(?:rename|renamed|call|called|name|named|label|labeled)\b/i.test(
+        boundedStatement,
+      );
+    if (
+      (hazardSpeedDirectionFromPrompt(boundedStatement) !== null ||
+        isHazardSpeedRequest(normalizePromptLabel(boundedStatement))) &&
+      !isSpeedWordLabelAssignment(boundedStatement) &&
+      !boundedStatementContainsLabelAssignmentLanguage
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const isExplicitPlayerSpeedRequest = (prompt: string): boolean =>
   /\bmake\s+(?:the\s+)?(?:player|character|hero|avatar)\s+(?:move\s+)?faster\b/.test(
     prompt,
   ) ||
-  /\bspeed\s+up\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
-    prompt,
-  ) ||
+  /\bspeed\s+up\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(prompt) ||
   /\b(?:increase|raise|boost|change|set)\s+(?:the\s+)?(?:player|character|hero|avatar)(?:'s)?\s+(?:movement\s+)?speed\b/.test(
     prompt,
   ) ||
@@ -1032,7 +1649,9 @@ const PLAYER_JUMP_HAZARD_SPEED_CONTEXT_PATTERN =
   /\bmake\s+(?:the\s+)?(?:player|character|hero|avatar)\s+jump\s+higher\b[^.!?]{0,20}\b(?:so\s+(?:(?:i|we|they|he|she)\s+can|(?:the\s+)?(?:player|character|hero|avatar)\s+can)|to)\s+(?:dodge|avoid)\s+(?:the\s+)?hazards?\s+(?:faster|quickly|rapidly|more\s+quickly)\b/;
 
 const isExplicitPlayerJumpRequest = (prompt: string): boolean => {
-  const contextualSpeed = prompt.match(PLAYER_JUMP_HAZARD_SPEED_CONTEXT_PATTERN);
+  const contextualSpeed = prompt.match(
+    PLAYER_JUMP_HAZARD_SPEED_CONTEXT_PATTERN,
+  );
   if (!contextualSpeed || contextualSpeed.index === undefined) {
     return false;
   }
@@ -1079,6 +1698,346 @@ const arcadeHazardFrequencyFromPrompt = (
   return null;
 };
 
+const arcadeHazardSpeedFromPrompt = (
+  prompt: string,
+  document: GameDocument,
+): Extract<
+  DomainOperation,
+  | { type: "change-arcade-hazard-global-speed" }
+  | { type: "change-arcade-hazard-type-speed" }
+> | null => {
+  const arcade = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (arcade?.id !== "arcade-loop" || !arcade.hazards) {
+    return null;
+  }
+  const normalizedPrompt = normalizePromptLabel(prompt);
+
+  for (const direction of ["increase", "decrease"] as const) {
+    const adjective = direction === "increase" ? "faster" : "slower";
+    if (
+      normalizedPrompt === `make hazards ${adjective}` ||
+      normalizedPrompt === `make the hazards ${adjective}`
+    ) {
+      return { type: "change-arcade-hazard-global-speed", direction };
+    }
+
+    const matches = arcade.hazards.types.filter(
+      (hazardType) =>
+        normalizedPrompt ===
+        `make the ${normalizePromptLabel(hazardType.label)} ${adjective}`,
+    );
+    if (matches.length === 1) {
+      return {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: matches[0]!.id,
+        direction,
+      };
+    }
+  }
+
+  return null;
+};
+
+const canonicalHazardLabelTokens = (value: string): string[] =>
+  normalizePromptLabel(value)
+    .split(" ")
+    .filter(Boolean)
+    .map(canonicalizeHazardLabelToken);
+
+const hazardLabelIdentity = (value: string): string =>
+  canonicalHazardLabelTokens(value).join(" ");
+
+const hazardReferenceTokens = (value: string): string[] =>
+  canonicalHazardLabelTokens(value).filter(
+    (token) =>
+      token.length >= 3 &&
+      token !== "the" &&
+      token !== "type" &&
+      token !== "hazard" &&
+      token !== "hazards",
+  );
+
+const hazardSpeedDirectionFromPrompt = (
+  prompt: string,
+): "increase" | "decrease" | null => {
+  const normalizedPrompt = normalizePromptLabel(prompt);
+  const directionStart = normalizedPrompt.search(
+    /\b(?:faster|slower|speed up|(?:boost|decrease|increase|lower|raise|reduce)(?=[^.!?;,\r\n]{0,80}\bspeed\b))\b/,
+  );
+  const speedPredicatePrefix =
+    directionStart < 0
+      ? normalizedPrompt
+      : normalizedPrompt.slice(0, directionStart);
+  const hasPostPredicateProhibition =
+    /\b(?:faster|slower)\s+(?:(?:are|can|is|must|should|will)\s+not|(?:aren|can|couldn|didn|doesn|hadn|hasn|haven|isn|mustn|shouldn|wasn|weren|won|wouldn)\s+t)\b/.test(
+      normalizedPrompt,
+    );
+  if (
+    /\b(?:do not|don t|never|not|without|(?:aren|can|couldn|didn|doesn|hadn|hasn|haven|isn|mustn|shouldn|wasn|weren|won|wouldn)\s+t)\b/.test(
+      speedPredicatePrefix,
+    ) ||
+    hasPostPredicateProhibition
+  ) {
+    return null;
+  }
+  const tokens = new Set(normalizedPrompt.split(" "));
+  const requestsFaster =
+    tokens.has("faster") ||
+    /\bspeed up\b/.test(normalizedPrompt) ||
+    (tokens.has("speed") &&
+      ["boost", "increase", "raise"].some((token) => tokens.has(token)));
+  const requestsSlower =
+    tokens.has("slower") ||
+    (tokens.has("speed") &&
+      ["decrease", "lower", "reduce"].some((token) => tokens.has(token)));
+  if (requestsFaster === requestsSlower) {
+    return null;
+  }
+  return requestsFaster ? "increase" : "decrease";
+};
+
+const hazardSpeedMagnitudeFromPrompt = (prompt: string): boolean =>
+  /\b\d+(?:\.\d+)?\s*(?:x|%|percent|times?)?\s+(?:faster|slower)\b/i.test(
+    prompt,
+  ) ||
+  ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN.test(prompt) ||
+  ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN.test(prompt) ||
+  ARCADE_SPEED_WORDED_DIRECT_MAGNITUDE_PATTERN.test(prompt) ||
+  /\b(?:double|halve)\b[^.!?;,\r\n]{0,40}\b(?:hazards?|speed)\b/i.test(
+    prompt,
+  ) ||
+  /\b(?:faster|slower)\s+by\s+\d+(?:\.\d+)?(?:\s*(?:x|%|percent|times?))?\b/i.test(
+    prompt,
+  ) ||
+  /\bspeed(?:\s+of\s+[^.!?;,\r\n]{1,40})?\s*(?:to|at|=)\s*\d+(?:\.\d+)?\b/i.test(
+    prompt,
+  );
+
+const hazardFrequencyDirectionFromPrompt = (
+  prompt: string,
+): "increase" | "decrease" | null => {
+  let hasHazardSubject = false;
+  const directions = normalizePromptLabel(prompt)
+    .split(/\b(?:also|and|plus)\b/)
+    .map((clause) => {
+      const trimmedClause = clause.trim();
+      if (/\bhazards?\b/.test(trimmedClause)) {
+        hasHazardSubject = true;
+      }
+      const subjectExpandedClause =
+        hasHazardSubject && /^spawn (more|less) often$/.test(trimmedClause)
+          ? trimmedClause.replace(/^spawn /, "spawn hazards ")
+          : trimmedClause;
+      return arcadeHazardFrequencyFromPrompt(subjectExpandedClause)?.direction;
+    })
+    .filter(
+      (direction): direction is "increase" | "decrease" =>
+        direction !== undefined,
+    );
+  return directions.length === 1 ? directions[0]! : null;
+};
+
+const hasUnsupportedHazardSpeedDirectionSuffix = (prompt: string): boolean => {
+  if (
+    /\b(?:boost|decrease|increase|lower|raise|reduce)\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?hazards?\b/.test(
+      normalizePromptLabel(prompt),
+    )
+  ) {
+    return false;
+  }
+  const tokens = normalizePromptLabel(prompt).split(" ");
+  const adjectiveDirectionIndex = tokens.findIndex(
+    (token) => token === "faster" || token === "slower",
+  );
+  const nounSpeedIndex = tokens.findLastIndex(
+    (token, index) => token === "speed" && tokens[index + 1] !== "up",
+  );
+  const directionIndex =
+    adjectiveDirectionIndex >= 0 ? adjectiveDirectionIndex : nounSpeedIndex;
+  if (directionIndex < 0) {
+    return false;
+  }
+  const directionSuffix = tokens
+    .slice(directionIndex + 1)
+    .filter((token) => token !== "please");
+  return !HAZARD_SPEED_DIRECTION_SUFFIXES.has(directionSuffix.join(" "));
+};
+
+const hasUnsupportedNamedHazardSpeedTargetShape = (
+  prompt: string,
+  hazardLabel: string,
+): boolean => {
+  const promptTokens = normalizePromptLabel(prompt)
+    .split(" ")
+    .map(canonicalizeHazardLabelToken);
+  const labelTokens = normalizePromptLabel(hazardLabel)
+    .split(" ")
+    .map(canonicalizeHazardLabelToken);
+  const labelStart = promptTokens.findIndex((_, start) =>
+    labelTokens.every(
+      (token, offset) => promptTokens[start + offset] === token,
+    ),
+  );
+  const adjectiveDirectionIndex = promptTokens.findIndex(
+    (token, index) =>
+      index >= labelStart + labelTokens.length &&
+      (token === "faster" || token === "slower"),
+  );
+  const nounSpeedIndex = promptTokens.findIndex(
+    (token, index) =>
+      index >= labelStart + labelTokens.length && token === "speed",
+  );
+  const verbSpeedUpIndex = promptTokens.findIndex(
+    (token, index) => token === "speed" && promptTokens[index + 1] === "up",
+  );
+  const directionIndex =
+    adjectiveDirectionIndex >= 0 ? adjectiveDirectionIndex : nounSpeedIndex;
+  const directionPrecedesLabel =
+    verbSpeedUpIndex >= 0 && verbSpeedUpIndex < labelStart;
+  if (labelStart < 0 || (directionIndex < 0 && !directionPrecedesLabel)) {
+    return true;
+  }
+  const labelPreceder = promptTokens[labelStart - 1];
+  const hasUnsupportedPrefixQualifier =
+    labelPreceder !== undefined &&
+    !new Set([
+      "all",
+      "can",
+      "could",
+      "decrease",
+      "each",
+      "every",
+      "have",
+      "increase",
+      "let",
+      "lower",
+      "make",
+      "must",
+      "my",
+      "need",
+      "our",
+      "please",
+      "raise",
+      "reduce",
+      "should",
+      "the",
+      "want",
+      "would",
+      "your",
+    ]).has(labelPreceder);
+  if (hasUnsupportedPrefixQualifier) {
+    return true;
+  }
+  const targetSuffixEnd =
+    directionIndex > labelStart ? directionIndex : promptTokens.length;
+  return promptTokens
+    .slice(labelStart + labelTokens.length, targetSuffixEnd)
+    .filter((token) => token !== "please")
+    .some((token) => !HAZARD_SPEED_TARGET_FILLERS.has(token));
+};
+
+const doesPromptRequestGlobalHazardSpeed = (prompt: string): boolean => {
+  const tokens = normalizePromptLabel(prompt).split(" ");
+  if (hazardFrequencyDirectionFromPrompt(prompt) !== null) {
+    return false;
+  }
+  const genericPreceders = new Set([
+    "all",
+    "both",
+    "boost",
+    "can",
+    "could",
+    "each",
+    "decrease",
+    "every",
+    "have",
+    "hazard",
+    "hazards",
+    "increase",
+    "let",
+    "lower",
+    "make",
+    "my",
+    "need",
+    "of",
+    "our",
+    "please",
+    "raise",
+    "reduce",
+    "should",
+    "the",
+    "up",
+    "want",
+    "would",
+    "your",
+  ]);
+  const genericHazardIndex = tokens.findIndex(
+    (token, index) =>
+      (token === "hazard" || token === "hazards") &&
+      (index === 0 || genericPreceders.has(tokens[index - 1]!)),
+  );
+  const adjectiveDirectionIndex = tokens.findIndex(
+    (token) => token === "faster" || token === "slower",
+  );
+  const nounSpeedIndex = tokens.findLastIndex(
+    (token, index) => token === "speed" && tokens[index + 1] !== "up",
+  );
+  const verbSpeedUpIndex = tokens.findIndex(
+    (token, index) => token === "speed" && tokens[index + 1] === "up",
+  );
+  const directionIndex =
+    adjectiveDirectionIndex >= 0 ? adjectiveDirectionIndex : nounSpeedIndex;
+  const directionPrecedesTarget =
+    (directionIndex >= 0 && directionIndex < genericHazardIndex) ||
+    (verbSpeedUpIndex >= 0 && verbSpeedUpIndex < genericHazardIndex);
+  const targetSuffixEnd =
+    directionIndex > genericHazardIndex ? directionIndex : tokens.length;
+  const targetSuffix = tokens
+    .slice(genericHazardIndex + 1, targetSuffixEnd)
+    .filter((token) => token !== "please");
+  const hasUnsupportedPostTargetDirectionSuffix =
+    directionPrecedesTarget &&
+    !HAZARD_SPEED_DIRECTION_SUFFIXES.has(targetSuffix.join(" "));
+  const allKindsQualifierPrefix =
+    targetSuffix.length >= 3 &&
+    targetSuffix[0] === "of" &&
+    ["all", "each", "every"].includes(targetSuffix[1]!) &&
+    ["kind", "kinds", "type", "types"].includes(targetSuffix[2]!);
+  const isAllKindsQualifier =
+    allKindsQualifierPrefix &&
+    targetSuffix
+      .slice(3)
+      .every((token) => HAZARD_SPEED_TARGET_FILLERS.has(token));
+  const hasUnsupportedTargetSuffix =
+    hasUnsupportedPostTargetDirectionSuffix ||
+    (!directionPrecedesTarget &&
+      !isAllKindsQualifier &&
+      targetSuffix.some((token) => !HAZARD_SPEED_TARGET_FILLERS.has(token)));
+  return (
+    genericHazardIndex >= 0 &&
+    !hasUnsupportedTargetSuffix &&
+    !hasUnsupportedHazardSpeedDirectionSuffix(prompt) &&
+    hazardSpeedDirectionFromPrompt(prompt) !== null
+  );
+};
+
+const doesPromptReferenceHazardLabel = (
+  prompt: string,
+  hazardLabel: string,
+): boolean => {
+  const promptTokens = canonicalHazardLabelTokens(prompt);
+  const labelTokens = canonicalHazardLabelTokens(hazardLabel);
+  return labelTokens.length > 0
+    ? promptTokens.some((_, start) =>
+        labelTokens.every(
+          (token, offset) => promptTokens[start + offset] === token,
+        ),
+      )
+    : false;
+};
+
 const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
   if (!/\b(spawn|spawns|rate)\b/.test(prompt)) {
     return null;
@@ -1118,7 +2077,10 @@ const catalogDecorationFromPrompt = (
   return null;
 };
 
-const replyForOperation = (operation: DomainOperation): string => {
+const replyForOperation = (
+  operation: DomainOperation,
+  document?: GameDocument,
+): string => {
   switch (operation.type) {
     case "make-player-jump-higher":
       return "I made the character jump higher.";
@@ -1147,11 +2109,20 @@ const replyForOperation = (operation: DomainOperation): string => {
     case "set-arcade-hazard-global-speed":
       return `I set the global hazard speed to ${operation.speedMultiplier}.`;
     case "change-arcade-hazard-global-speed":
-      return `I changed the global hazard speed to ${operation.direction}.`;
+      return operation.direction === "increase"
+        ? "I made hazards faster."
+        : "I made hazards slower.";
     case "set-arcade-hazard-type-speed":
       return `I set ${operation.hazardTypeId} hazard speed to ${operation.speedMultiplier}.`;
     case "change-arcade-hazard-type-speed":
-      return `I changed ${operation.hazardTypeId} hazard speed to ${operation.direction}.`;
+      const hazardLabel = document?.systems
+        .find((system) => system.id === "arcade-loop")
+        ?.hazards?.types.find(
+          (hazardType) => hazardType.id === operation.hazardTypeId,
+        )?.label;
+      return hazardLabel
+        ? `I made ${hazardLabel} move ${operation.direction === "increase" ? "faster" : "slower"}.`
+        : `I changed ${operation.hazardTypeId} hazard speed to ${operation.direction}.`;
     case "set-arcade-hazard-movement-variety":
       return `I set hazard movement variety to ${operation.movementVariety}.`;
     case "set-arcade-hazard-type-motion":

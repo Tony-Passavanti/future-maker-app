@@ -281,8 +281,14 @@ The current Pixi JSON editor surface shows:
   spawn slower" decrease it by one step; requests stop at 0.5 or 2.0 with
   server-owned unchanged guidance and preserve difficulty, simultaneous
   density, speed, motion, hazard types, and spawn weights. The protected 5-7
-  profile keeps its server-owned frequency with no explicit override. Chatty
-  can also tune legacy spawn rate for other spawner-backed arcade games with
+  profile keeps its server-owned frequency with no explicit override. "Make
+  hazards faster" and "Make hazards slower" adjust global pooled-hazard speed
+  by one bounded 0.1 step. A request naming one unambiguous configured hazard
+  label, such as "Make the rocks slower", adjusts only that type; unknown or
+  ambiguous names and exact multipliers are declined. Both paths preserve
+  difficulty, frequency, concurrency, motion, types, and spawn weights, and the
+  protected 5-7 profile keeps its server-owned speed without an explicit
+  override. Chatty can also tune legacy spawn rate for other spawner-backed arcade games with
   requests such as "Make rocks spawn faster" and add a bounded arcade
   checkpoint with requests such as "Add a checkpoint"; accepted edits save a
   new append-only document version, update the live arcade runtime, and persist
@@ -541,7 +547,7 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   staggering, reuse, and deterministic retry, and verifies locked goals require
   collected inventory before completion.
 - E2E: `PLAYWRIGHT_PORT=3013 npx playwright test tests/e2e/pixi-preview.spec.ts
-  -g "runs two simultaneous pooled hazards"` - verifies a generated Normal
+-g "runs two simultaneous pooled hazards"` - verifies a generated Normal
   catch/avoid game renders warning state, reaches two simultaneous active pooled
   hazards, applies a collision, enters game-over, and retries.
 - Unit/integration: `npx vitest run lib/starter-prompts/ageBand.test.ts

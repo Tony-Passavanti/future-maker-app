@@ -475,6 +475,94 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     );
   });
 
+  it("changes only one named hazard speed and logs the accepted operation", async () => {
+    const document = starterDocumentWithAllHazardTuning();
+    const sourceArcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (sourceArcade?.id !== "arcade-loop" || !sourceArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const hazardType = sourceArcade.hazards.types[0]!;
+    const difficultyBefore = structuredClone(sourceArcade.difficulty);
+    const tuningBefore = structuredClone(sourceArcade.hazards.tuning);
+    if (!tuningBefore) {
+      throw new Error("Expected explicit arcade hazard tuning.");
+    }
+    const weightsBefore = sourceArcade.hazards.types.map(
+      (type) => type.spawnWeight,
+    );
+    const operation = {
+      type: "change-arcade-hazard-type-speed",
+      hazardTypeId: hazardType.id,
+      direction: "decrease",
+    } satisfies DomainOperation;
+    setLoadedDocument(document);
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: `I made ${hazardType.label} move slower.`,
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+    mocks.saveGameDocumentForUser.mockImplementationOnce(
+      async (_admin, input) => ({
+        ok: true,
+        document: input.document,
+        gameDocumentId: "document-1",
+        versionId: "version-2",
+        version: 2,
+      }),
+    );
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      `make the ${hazardType.label.toLowerCase()} slower`,
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      reply: `I made ${hazardType.label} move slower.`,
+      responseDisposition: "accepted",
+    });
+    const savedInput = mocks.saveGameDocumentForUser.mock.calls[0]?.[1] as
+      | { document: ReturnType<typeof starterDocument> }
+      | undefined;
+    const savedArcade = savedInput?.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(savedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: difficultyBefore,
+        hazards: expect.objectContaining({
+          tuning: {
+            ...tuningBefore,
+            types: {
+              ...tuningBefore.types,
+              [hazardType.id]: {
+                ...tuningBefore.types?.[hazardType.id],
+                speedMultiplier: 0.7,
+              },
+            },
+          },
+        }),
+      }),
+    );
+    expect(savedArcade?.hazards?.types.map((type) => type.spawnWeight)).toEqual(
+      weightsBefore,
+    );
+    expect(mocks.logV1ChattyOperations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        responseText: `I made ${hazardType.label} move slower.`,
+        proposedOperations: [operation],
+        appliedOperations: [operation],
+        responseDisposition: "accepted",
+      }),
+    );
+  });
+
   it("excludes a boundary no-op from a mixed envelope's applied log", async () => {
     const document = starterDocument(2);
     setLoadedDocument(document);
@@ -685,6 +773,18 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     [
       "spawn hazards less often",
       { type: "change-arcade-hazard-frequency", direction: "decrease" },
+    ],
+    [
+      "make hazards faster",
+      { type: "change-arcade-hazard-global-speed", direction: "increase" },
+    ],
+    [
+      "make the rocks slower",
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: "falling-rock-type",
+        direction: "decrease",
+      },
     ],
   ] satisfies Array<[string, DomainOperation]>)(
     "returns friendly unchanged guidance for a protected young arcade edit: %s",

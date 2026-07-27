@@ -17,6 +17,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const stubAnthropicToolOperations = (
+  operations: Array<Record<string, unknown>>,
+) => {
+  vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: { schemaVersion: 1, operations },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+    ),
+  );
+};
+
 describe("fakePixiChattyModelClient", () => {
   it("maps a jump-height request to a Pixi domain operation", async () => {
     const result = await fakePixiChattyModelClient({
@@ -120,21 +144,24 @@ describe("fakePixiChattyModelClient", () => {
     "Increase the player speed so hazards are easier to dodge.",
     "Increase the speed of the player so hazards are easier to dodge.",
     "Increase movement speed so the player can avoid hazards.",
-  ])("preserves an explicit player-speed request that mentions hazards as context: %s", async (prompt) => {
-    await expect(
-      fakePixiChattyModelClient({
-        prompt,
-        document: createDefaultGameDocument(),
-      }),
-    ).resolves.toEqual({
-      kind: "operations",
-      reply: "I made the character move faster.",
-      envelope: {
-        schemaVersion: 1,
-        operations: [{ type: "make-player-move-faster" }],
-      },
-    });
-  });
+  ])(
+    "preserves an explicit player-speed request that mentions hazards as context: %s",
+    async (prompt) => {
+      await expect(
+        fakePixiChattyModelClient({
+          prompt,
+          document: createDefaultGameDocument(),
+        }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply: "I made the character move faster.",
+        envelope: {
+          schemaVersion: 1,
+          operations: [{ type: "make-player-move-faster" }],
+        },
+      });
+    },
+  );
 
   it.each([
     "Set movement speed so the player can avoid hazards.",
@@ -437,9 +464,7 @@ describe("fakePixiChattyModelClient", () => {
             : "I made hazards spawn less often.",
         envelope: {
           schemaVersion: 1,
-          operations: [
-            { type: "change-arcade-hazard-frequency", direction },
-          ],
+          operations: [{ type: "change-arcade-hazard-frequency", direction }],
         },
       });
     },
@@ -507,6 +532,96 @@ describe("fakePixiChattyModelClient", () => {
           { type: "set-arcade-spawn-rate", spawnRateMultiplier: 0.8 },
         ],
       },
+    });
+  });
+
+  it("maps a named hazard speed request to only that type", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: `Make the ${hazardType.label.toLowerCase()} slower.`,
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: `I made ${hazardType.label} move slower.`,
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-arcade-hazard-type-speed",
+            hazardTypeId: hazardType.id,
+            direction: "decrease",
+          },
+        ],
+      },
+    });
+  });
+
+  it.each([
+    ["Make hazards faster.", "increase", "I made hazards faster."],
+    ["Make hazards slower.", "decrease", "I made hazards slower."],
+  ] as const)(
+    "maps canonical global speed request %s to one relative operation",
+    async (prompt, direction, reply) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+
+      await expect(
+        fakePixiChattyModelClient({ prompt, document: outcome.document }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply,
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            { type: "change-arcade-hazard-global-speed", direction },
+          ],
+        },
+      });
+    },
+  );
+
+  it("declines an unknown named hazard speed target", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the icicles slower.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
     });
   });
 
@@ -580,34 +695,31 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards of the rock type.",
     "Add falling branches as another hazard.",
     "Add more hazards one at a time.",
-  ])(
-    "does not map %s to simultaneous concurrency",
-    async (prompt) => {
-      const outcome = buildStarterPromptCreationOutcome({
-        gameName: "Star Catcher",
-        prompt: "catch falling stars and avoid rocks",
-        ageBand: "8-10",
-      });
-      if (outcome.kind !== "create") {
-        throw new Error("Expected arcade starter prompt creation.");
-      }
+  ])("does not map %s to simultaneous concurrency", async (prompt) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
 
-      const result = await fakePixiChattyModelClient({
-        prompt,
-        document: outcome.document,
-      });
+    const result = await fakePixiChattyModelClient({
+      prompt,
+      document: outcome.document,
+    });
 
-      if (result.kind === "operations") {
-        expect(result.envelope.operations).not.toContainEqual(
-          expect.objectContaining({
-            type: "change-arcade-hazard-concurrency",
-          }),
-        );
-      } else {
-        expect(result.kind).toBe("decline");
-      }
-    },
-  );
+    if (result.kind === "operations") {
+      expect(result.envelope.operations).not.toContainEqual(
+        expect.objectContaining({
+          type: "change-arcade-hazard-concurrency",
+        }),
+      );
+    } else {
+      expect(result.kind).toBe("decline");
+    }
+  });
 
   it("declines speed-qualified density before unrelated fallback operations", async () => {
     const outcome = buildStarterPromptCreationOutcome({
@@ -711,9 +823,7 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards so there are exactly four on screen.",
     "Add more hazards so we see exactly four at once.",
     "Add more hazards, two at a time.",
-  ])(
-    "declines an exact hazard count: %s",
-    async (prompt) => {
+  ])("declines an exact hazard count: %s", async (prompt) => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
       prompt: "catch falling stars and avoid rocks",
@@ -732,30 +842,29 @@ describe("fakePixiChattyModelClient", () => {
       kind: "decline",
       reply: "Sorry, I can't do that quite yet!",
     });
-    },
-  );
+  });
 
   it.each(["four", "eleven"])(
     "declines an exact on-screen hazard target: %s",
     async (count) => {
-    const outcome = buildStarterPromptCreationOutcome({
-      gameName: "Star Catcher",
-      prompt: "catch falling stars and avoid rocks",
-      ageBand: "8-10",
-    });
-    if (outcome.kind !== "create") {
-      throw new Error("Expected arcade starter prompt creation.");
-    }
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
 
-    await expect(
-      fakePixiChattyModelClient({
-        prompt: `Add more hazards until ${count} are on screen.`,
-        document: outcome.document,
-      }),
-    ).resolves.toEqual({
-      kind: "decline",
-      reply: "Sorry, I can't do that quite yet!",
-    });
+      await expect(
+        fakePixiChattyModelClient({
+          prompt: `Add more hazards until ${count} are on screen.`,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "decline",
+        reply: "Sorry, I can't do that quite yet!",
+      });
     },
   );
 
@@ -1436,20 +1545,46 @@ describe("fakePixiChattyModelClient", () => {
     );
   });
 
-  it("does not expose hazard speed operations before Chatty H10", () => {
-    const operationTypes =
-      PIXI_CHATTY_OPERATION_TOOL_SCHEMA.properties.operations.items.oneOf.map(
-        (operationSchema) => operationSchema.properties.type.const,
-      );
+  it("exposes only H10-authorized relative hazard-speed operations", () => {
+    const validate = new Ajv().compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
+    const envelope = (operation: Record<string, unknown>) => ({
+      schemaVersion: 1,
+      operations: [operation],
+    });
 
-    expect(operationTypes).not.toEqual(
-      expect.arrayContaining([
-        "set-arcade-hazard-global-speed",
-        "change-arcade-hazard-global-speed",
-        "set-arcade-hazard-type-speed",
-        "change-arcade-hazard-type-speed",
-      ]),
-    );
+    expect(
+      validate(
+        envelope({
+          type: "set-arcade-hazard-global-speed",
+          speedMultiplier: 1.5,
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      validate(
+        envelope({
+          type: "change-arcade-hazard-global-speed",
+          direction: "increase",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      validate(
+        envelope({
+          type: "change-arcade-hazard-type-speed",
+          direction: "decrease",
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      validate(
+        envelope({
+          type: "change-arcade-hazard-type-speed",
+          hazardTypeId: "falling-rock-type",
+          direction: "decrease",
+        }),
+      ),
+    ).toBe(true);
   });
 
   it("exposes only the H8-authorized concurrency increase", () => {
@@ -1651,6 +1786,36 @@ describe("fakePixiChattyModelClient", () => {
 });
 
 describe("pixiAnthropicChattyModelClient", () => {
+  it("instructs the provider to map global and named hazard-speed requests", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      void args;
+      return new Response(
+        JSON.stringify({
+          content: [{ type: "text", text: "Sorry, I can't do that yet." }],
+        }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await pixiAnthropicChattyModelClient({
+      prompt: "Make the rocks slower.",
+      document: createDefaultGameDocument(),
+    });
+
+    const request = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+    expect(request.system).toContain(
+      "Map make hazards faster or slower to one change-arcade-hazard-global-speed operation",
+    );
+    expect(request.system).toContain(
+      "For one unambiguous existing hazard label, map a named faster or slower request to one change-arcade-hazard-type-speed operation using that type's exact id from current_document",
+    );
+    expect(request.system).toContain(
+      "Decline exact hazard-speed multipliers and ambiguous or unknown named targets",
+    );
+  });
+
   it("instructs the provider to map relative spawn-frequency requests", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {
@@ -1676,9 +1841,7 @@ describe("pixiAnthropicChattyModelClient", () => {
     expect(request.system).toContain(
       "Map spawn hazards less often or make hazards spawn slower to one change-arcade-hazard-frequency decrease operation",
     );
-    expect(request.system).toContain(
-      "Decline exact hazard-frequency requests",
-    );
+    expect(request.system).toContain("Decline exact hazard-frequency requests");
     expect(request.system).toContain(
       "For an arcade-loop without configured hazards, keep supported legacy spawn-rate requests on set-arcade-spawn-rate",
     );
@@ -2037,9 +2200,7 @@ describe("pixiAnthropicChattyModelClient", () => {
         reply: "I updated your game.",
         envelope: {
           schemaVersion: 1,
-          operations: [
-            { type: "change-arcade-hazard-frequency", direction },
-          ],
+          operations: [{ type: "change-arcade-hazard-frequency", direction }],
         },
       });
     },
@@ -2271,6 +2432,2068 @@ describe("pixiAnthropicChattyModelClient", () => {
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
   });
 
+  it.each(["global", "named"] as const)(
+    "accepts a relative %s hazard-speed tool output",
+    async (target) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const arcade = outcome.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      const hazardType =
+        arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+      if (!hazardType) {
+        throw new Error("Expected configured arcade hazard type.");
+      }
+      if (target === "named") {
+        hazardType.label = "Mr. Freeze";
+      }
+      const operation =
+        target === "global"
+          ? {
+              type: "change-arcade-hazard-global-speed",
+              direction: "increase",
+            }
+          : {
+              type: "change-arcade-hazard-type-speed",
+              hazardTypeId: hazardType.id,
+              direction: "decrease",
+            };
+      stubAnthropicToolOperations([operation]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt:
+            target === "global"
+              ? "Hazards should then move faster!!"
+              : `Make the ${hazardType.label.toLowerCase()} slower.`,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply: "I updated your game.",
+        envelope: { schemaVersion: 1, operations: [operation] },
+      });
+    },
+  );
+
+  it("accepts both as a global hazard-speed quantifier", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    arcade.hazards.types.push({
+      ...structuredClone(hazardType),
+      id: "second-hazard-type",
+      label: "Icicles",
+    });
+    const operation = {
+      type: "change-arcade-hazard-global-speed",
+      direction: "increase",
+    } as const;
+    stubAnthropicToolOperations([operation]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make both hazards faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+  });
+
+  it.each([
+    "After that increase hazards speed please.",
+    "Increase the hazards' movement speed.",
+    "Increase the speed of hazards.",
+    "Increase hazards speed without changing frequency.",
+    "Speed up the hazards please.",
+    "Speed up the hazards without changing frequency.",
+  ])("accepts one global speed command: %s", async (prompt) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const operation = {
+      type: "change-arcade-hazard-global-speed",
+      direction: "increase",
+    } as const;
+    stubAnthropicToolOperations([operation]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt,
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+  });
+
+  it.each(["Make both hazards faster.", "Make both of the hazards faster."])(
+    "rejects both as a global quantifier when three hazard types exist: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const arcade = outcome.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      const hazardType =
+        arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+      if (!hazardType || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+        throw new Error("Expected configured arcade hazard type.");
+      }
+      arcade.hazards.types.push(
+        {
+          ...structuredClone(hazardType),
+          id: "second-hazard-type",
+          label: "Icicles",
+        },
+        {
+          ...structuredClone(hazardType),
+          id: "third-hazard-type",
+          label: "Snowballs",
+        },
+      );
+      stubAnthropicToolOperations([
+        {
+          type: "change-arcade-hazard-global-speed",
+          direction: "increase",
+        },
+      ]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it("rejects a named speed operation for an exact multiplier request", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "increase",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: `Set ${hazardType.label.toLowerCase()} speed to 1.5.`,
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    "Make falling rocks slower near the player.",
+    "Make falling rocks near the player slower.",
+    "Make falling hazards with rocks slower.",
+  ])(
+    "rejects a bounded qualifier on a named speed target: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const arcade = outcome.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      const hazardType =
+        arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+      if (!hazardType) {
+        throw new Error("Expected configured arcade hazard type.");
+      }
+      hazardType.label = "Falling Rocks";
+      stubAnthropicToolOperations([
+        {
+          type: "change-arcade-hazard-type-speed",
+          hazardTypeId: hazardType.id,
+          direction: "decrease",
+        },
+      ]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it("rejects a qualifier before a configured hazard label", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "increase",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make icy rocks faster.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each(["frequency-only", "speed-plus-frequency"] as const)(
+    "rejects %s operations for a pure global speed request",
+    async (operationCase) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([
+        ...(operationCase === "speed-plus-frequency"
+          ? [
+              {
+                type: "change-arcade-hazard-global-speed",
+                direction: "increase",
+              },
+            ]
+          : []),
+        {
+          type: "change-arcade-hazard-frequency",
+          direction: "increase",
+        },
+      ]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt: "Make hazards faster.",
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it("rejects combined speed and frequency output", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const operations = [
+      {
+        type: "change-arcade-hazard-global-speed",
+        direction: "increase",
+      },
+      {
+        type: "change-arcade-hazard-frequency",
+        direction: "increase",
+      },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make hazards faster and spawn more often.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects an extra lives operation when a connector has no supported intent", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-global-speed",
+        direction: "increase",
+      },
+      {
+        type: "set-arcade-lives",
+        lives: 9,
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make hazards faster and make it fun.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    "Make hazards faster. Add a checkpoint.",
+    "Add a checkpoint\nMake hazards faster.",
+    "Add a checkpoint, then make hazards faster.",
+    "Add a checkpoint, make hazards faster.",
+    "Add a checkpoint then make hazards faster.",
+    "Make hazards faster then add a checkpoint.",
+    "Before you add a checkpoint make hazards faster.",
+    "Before you increase lives make hazards faster.",
+  ])("rejects a combined speed and checkpoint request: %s", async (prompt) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const operations = [
+      {
+        type: "change-arcade-hazard-global-speed",
+        direction: "increase",
+      },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt,
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects combined hazard and player speed output", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const operations = [
+      {
+        type: "change-arcade-hazard-global-speed",
+        direction: "decrease",
+      },
+      { type: "make-player-move-faster" },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make hazards slower and make the player faster.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    "Make the player faster and make the icicles slower.",
+    "Make the player faster while the icicles move slower.",
+    "Make the player faster then make the icicles slower.",
+  ])(
+    "rejects partial player output when a hazard speed target is unknown: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([{ type: "make-player-move-faster" }]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it("rejects combined speed and labeled checkpoint output", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const operations = [
+      {
+        type: "change-arcade-hazard-global-speed",
+        direction: "increase",
+      },
+      { type: "add-arcade-checkpoint" },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make hazards faster and add a checkpoint near the rocks.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects combined named speed and visual output", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const rocks =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!rocks || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    const icicles = {
+      ...structuredClone(rocks),
+      id: "icicle-type",
+      label: "Icicles",
+    };
+    arcade.hazards.types.push(icicles);
+    const operations: Array<Record<string, unknown>> = [
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: icicles.id,
+        direction: "decrease",
+      },
+      {
+        type: "set-arcade-object-label",
+        role: "avoid",
+        label: "Bats",
+      },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Change the rocks to bats and make icicles slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects coordinated named hazard targets sharing one direction", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const rocks =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!rocks || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    const icicles = {
+      ...structuredClone(rocks),
+      id: "icicle-type",
+      label: "Icicles",
+    };
+    arcade.hazards.types.push(icicles);
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: icicles.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the rock and icicles slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects a coordinated pair introduced by a target quantifier", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const rocks =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!rocks || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    const icicles = {
+      ...structuredClone(rocks),
+      id: "icicle-type",
+      label: "Icicles",
+    };
+    arcade.hazards.types.push(icicles);
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: icicles.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make all rocks and icicles slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("preserves connectors inside one configured hazard label", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    hazardType.label = "Glass and Shards";
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the glass and shards slower.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-arcade-hazard-type-speed",
+            hazardTypeId: hazardType.id,
+            direction: "decrease",
+          },
+        ],
+      },
+    });
+  });
+
+  it("does not treat a user-written clause placeholder as a configured label", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    hazardType.label = "Fire and Ice";
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make hazardlabel0token slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("keeps clause placeholders distinct from configured hazard labels", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const fireAndIce =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!fireAndIce || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    fireAndIce.label = "Glowing Fire and Freezing Ice";
+    const sentinelNamedType = {
+      ...structuredClone(fireAndIce),
+      id: "sentinel-named-type",
+      label: "Hazardlabel0token",
+    };
+    arcade.hazards.types.push(sentinelNamedType);
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: sentinelNamedType.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make glowing fire and freezing ice slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects a combined visual and speed request", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const rocks =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!rocks || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    const blue = {
+      ...structuredClone(rocks),
+      id: "blue-type",
+      label: "Blue",
+    };
+    const icicles = {
+      ...structuredClone(rocks),
+      id: "icicle-type",
+      label: "Icicles",
+    };
+    arcade.hazards.types.push(blue, icicles);
+    const operations: Array<Record<string, unknown>> = [
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: icicles.id,
+        direction: "decrease",
+      },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Please, make rocks blue, and make icicles slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects an exact speed request hidden beside a relative speed request", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const rocks =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!rocks || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    const icicles = {
+      ...structuredClone(rocks),
+      id: "icicle-type",
+      label: "Icicles",
+    };
+    arcade.hazards.types.push(icicles);
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: icicles.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Set rocks speed to 1.5 and make icicles slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    "Do not make hazards faster.",
+    "Don't make hazards faster.",
+    "You mustn't make the hazards faster.",
+    "You couldn't make the hazards faster.",
+    "Making rocks faster is not allowed.",
+    "Making rocks faster isn't allowed.",
+    "Make hazards two times faster.",
+    "Make hazards twenty times faster.",
+    "Make hazards twenty percent faster.",
+    "Make hazards faster by fifty percent.",
+  ])("rejects unsupported relative speed wording: %s", async (prompt) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    stubAnthropicToolOperations([
+      prompt.includes("rocks")
+        ? {
+            type: "change-arcade-hazard-type-speed",
+            hazardTypeId: hazardType.id,
+            direction: "increase",
+          }
+        : {
+            type: "change-arcade-hazard-global-speed",
+            direction: "increase",
+          },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt,
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    "Make hazards two times faster.",
+    "Make hazards two times as fast.",
+    "Make hazards twice as fast.",
+    "Make hazards fifty percent as fast.",
+    "Make hazards 150% as fast.",
+    "Make hazards 2x as fast.",
+    "Make hazards half as fast.",
+    "Hazards should be 2x as fast.",
+    "Double the hazards speed.",
+    "Halve the hazards speed.",
+    "Set rocks speed to two times as fast.",
+    "Set the speed of rocks to twice as fast.",
+    "Set hazards speed to fifty percent.",
+    "Set hazards speed to half.",
+    "Set icicles speed to 2.",
+    "Set the speed of rocks to 2.",
+    "Make hazards a quarter as fast.",
+    "Set hazards speed to a quarter.",
+  ])(
+    "rejects unrelated output for an unsupported exact speed request: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([
+        {
+          type: "set-arcade-lives",
+          lives: 9,
+        },
+      ]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it("rejects unrelated output for a polite global speed request", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([{ type: "set-arcade-lives", lives: 9 }]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make hazards be faster please.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    "The hazards should not move faster.",
+    "The hazards should not go any faster.",
+  ])(
+    "rejects unrelated output for a negated global speed request: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([{ type: "set-arcade-lives", lives: 9 }]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it("rejects global speed output when the direction verb belongs to lives", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([
+      { type: "change-arcade-hazard-global-speed", direction: "increase" },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Increase lives because of the speed of hazards.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("accepts a polite global speed request with matching output", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const operation = {
+      type: "change-arcade-hazard-global-speed",
+      direction: "increase",
+    } as const;
+    stubAnthropicToolOperations([operation]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make hazards be faster please.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+  });
+
+  it("rejects unrelated output for an exact named speed request using equals", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "set-arcade-lives",
+        lives: 9,
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Set rocks speed = 1.5.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects unrelated output for an unknown relative speed target", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "set-arcade-lives",
+        lives: 9,
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the icicles slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    "Increase the hazards' speed.",
+    "Change the hazards' speed.",
+    "Speed up the hazards.",
+    "Increase the rocks' speed.",
+    "Speed up the rocks.",
+  ])(
+    "rejects unrelated output for a noun-form hazard speed request: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([
+        {
+          type: "set-arcade-lives",
+          lives: 9,
+        },
+      ]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it.each(["Speed up the player.", "Speed up the player named Alex."])(
+    "rejects unrelated output for an explicit player speed request: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([
+        {
+          type: "set-arcade-lives",
+          lives: 9,
+        },
+      ]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it.each([
+    {
+      prompt: "Rename the rocks to Slower Rocks.",
+      label: "Slower Rocks",
+    },
+    {
+      prompt: "Make the rocks be Slower Rocks.",
+      label: "Slower Rocks",
+    },
+    {
+      prompt: "Make the rocks be Faster Than Light.",
+      label: "Faster Than Light",
+    },
+    {
+      prompt: "Rename the hazards to Slower Hazards.",
+      label: "Slower Hazards",
+    },
+    {
+      prompt: "Rename the hazards to Twice as Fast Rocks.",
+      label: "Twice As Fast Rocks",
+    },
+    {
+      prompt: "Rename the rocks to Fast and Slower Hazards.",
+      label: "Fast and Slower Hazards",
+    },
+    {
+      prompt: "Rename the hazards to Spawn Faster.",
+      label: "Spawn Faster",
+    },
+    {
+      prompt: "Rename the hazards to Speed Up the Player.",
+      label: "Speed Up the Player",
+    },
+    {
+      prompt: "Change the hazards to Speed Up the Player.",
+      label: "Speed Up the Player",
+    },
+  ])(
+    "accepts a supported rename whose new label contains relative-speed wording: $prompt",
+    async ({ prompt, label }) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const operations: Array<Record<string, unknown>> = [
+        {
+          type: "set-arcade-object-label",
+          role: "avoid",
+          label,
+        },
+      ];
+      stubAnthropicToolOperations(operations);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply: "I updated your game.",
+        envelope: { schemaVersion: 1, operations },
+      });
+    },
+  );
+
+  it.each([
+    "Rename the stars to moons and make the icicles slower.",
+    "Rename the stars to moons. Make the icicles slower.",
+    "Rename the stars to moons, make the icicles slower.",
+    "Rename the stars to moons. Increase the hazards' speed.",
+  ])(
+    "rejects a rename output that omits a separate unknown speed target: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([
+        {
+          type: "set-arcade-object-label",
+          role: "catch",
+          label: "Moons",
+        },
+      ]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it.each([
+    "Make hazards faster without changing frequency.",
+    "Make hazards faster, not the player.",
+  ])(
+    "keeps negation after the speed request scoped separately: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const operations: Array<Record<string, unknown>> = [
+        {
+          type: "change-arcade-hazard-global-speed",
+          direction: "increase",
+        },
+      ];
+      stubAnthropicToolOperations(operations);
+
+      await expect(
+        pixiAnthropicChattyModelClient({ prompt, document: outcome.document }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply: "I updated your game.",
+        envelope: { schemaVersion: 1, operations },
+      });
+    },
+  );
+
+  it("rejects a coordinated list of more than two named hazard targets", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const rocks =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!rocks || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    const icicles = {
+      ...structuredClone(rocks),
+      id: "icicle-type",
+      label: "Icicles",
+    };
+    const spikes = {
+      ...structuredClone(rocks),
+      id: "spike-type",
+      label: "Spikes",
+    };
+    arcade.hazards.types.push(icicles, spikes);
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: spikes.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make rocks, icicles, and spikes slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects frequency output when spawn belongs to another object", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-global-speed",
+        direction: "increase",
+      },
+      {
+        type: "change-arcade-hazard-frequency",
+        direction: "increase",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make hazards faster and spawn a treasure chest.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each(["wrong-direction", "missing-frequency"] as const)(
+    "rejects %s for an explicit speed and frequency request",
+    async (outputCase) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([
+        {
+          type: "change-arcade-hazard-global-speed",
+          direction: "increase",
+        },
+        ...(outputCase === "wrong-direction"
+          ? [
+              {
+                type: "change-arcade-hazard-frequency",
+                direction: "increase",
+              },
+            ]
+          : []),
+      ]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt: "Make hazards faster and spawn hazards less often.",
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it.each(["move", "fall"])(
+    "accepts explicit %s-rate wording for global hazard speed",
+    async (movementVerb) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const operation = {
+        type: "change-arcade-hazard-global-speed",
+        direction: "increase",
+      };
+      stubAnthropicToolOperations([operation]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt: `Make hazards ${movementVerb} at a faster rate, please.`,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply: "I updated your game.",
+        envelope: { schemaVersion: 1, operations: [operation] },
+      });
+    },
+  );
+
+  it("accepts an explicit all-kinds global hazard target", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const operation = {
+      type: "change-arcade-hazard-global-speed",
+      direction: "decrease",
+    };
+    stubAnthropicToolOperations([operation]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make hazards of every kind move slower.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+  });
+
+  it.each(["global", "named"] as const)(
+    "rejects a reversed direction for a %s hazard-speed prompt",
+    async (target) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const arcade = outcome.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      const hazardType =
+        arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+      if (!hazardType) {
+        throw new Error("Expected configured arcade hazard type.");
+      }
+      const operation =
+        target === "global"
+          ? {
+              type: "change-arcade-hazard-global-speed",
+              direction: "increase",
+            }
+          : {
+              type: "change-arcade-hazard-type-speed",
+              hazardTypeId: hazardType.id,
+              direction: "increase",
+            };
+      stubAnthropicToolOperations([operation]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt:
+            target === "global"
+              ? "Make hazards slower."
+              : `Make the ${hazardType.label.toLowerCase()} slower.`,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it.each([
+    {
+      name: "unknown named target",
+      operations: [
+        {
+          type: "change-arcade-hazard-type-speed",
+          hazardTypeId: "unknown-hazard-type",
+          direction: "decrease",
+        },
+      ],
+    },
+    {
+      name: "multiple speed changes",
+      operations: [
+        {
+          type: "change-arcade-hazard-global-speed",
+          direction: "increase",
+        },
+        {
+          type: "change-arcade-hazard-global-speed",
+          direction: "increase",
+        },
+      ],
+    },
+    {
+      name: "invalid global speed direction",
+      operations: [
+        {
+          type: "change-arcade-hazard-global-speed",
+          direction: "sideways",
+        },
+      ],
+    },
+    {
+      name: "invalid named speed direction",
+      operations: [
+        {
+          type: "change-arcade-hazard-type-speed",
+          hazardTypeId: "falling-rock-type",
+          direction: "sideways",
+        },
+      ],
+    },
+  ])("rejects $name from live hazard-speed output", async ({ operations }) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Change hazard speed.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects a named speed output when configured hazard labels are ambiguous", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    arcade.hazards.types.push({
+      ...structuredClone(hazardType),
+      id: `${hazardType.id}-duplicate-label`,
+    });
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: `Make the ${hazardType.label.toLowerCase()} slower.`,
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("prefers the longest contiguous configured hazard label", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const rocks =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!rocks || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    rocks.label = "Rocks";
+    const fallingRocks = {
+      ...structuredClone(rocks),
+      id: "falling-rocks-type",
+      label: "Falling Rocks",
+    };
+    arcade.hazards.types.push(fallingRocks);
+    const operations: Array<Record<string, unknown>> = [
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: fallingRocks.id,
+        direction: "decrease",
+      },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make falling rocks slower.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations },
+    });
+  });
+
+  it("excludes a configured label from the requested speed direction", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    hazardType.label = "Slower Rocks";
+    const operations: Array<Record<string, unknown>> = [
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "increase",
+      },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the slower rocks faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations },
+    });
+  });
+
+  it("accepts a named speed request for a short configured label", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    hazardType.label = "Ox";
+    const operations: Array<Record<string, unknown>> = [
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "increase",
+      },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the ox faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations },
+    });
+  });
+
+  it.each(["Speed up the rocks.", "Increase the rocks' speed."])(
+    "accepts a named noun-form speed request: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const arcade = outcome.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      const hazardType =
+        arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+      if (!hazardType) {
+        throw new Error("Expected configured arcade hazard type.");
+      }
+      const operation = {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "increase",
+      } as const;
+      stubAnthropicToolOperations([operation]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({ prompt, document: outcome.document }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply: "I updated your game.",
+        envelope: { schemaVersion: 1, operations: [operation] },
+      });
+    },
+  );
+
+  it.each([
+    ["Berries", "berry"],
+    ["Cookies", "cookie"],
+    ["Shoes", "shoe"],
+    ["Toys", "toy"],
+  ])(
+    "accepts singular %s reference %s",
+    async (configuredLabel, singularReference) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid berries",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const arcade = outcome.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      const hazardType =
+        arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+      if (!hazardType) {
+        throw new Error("Expected configured arcade hazard type.");
+      }
+      hazardType.label = configuredLabel;
+      const operation = {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "increase",
+      } as const;
+      stubAnthropicToolOperations([operation]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt: `Make the ${singularReference} faster.`,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply: "I updated your game.",
+        envelope: { schemaVersion: 1, operations: [operation] },
+      });
+    },
+  );
+
+  it("does not turn a short hazard stem into a grammar-word target", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid toys",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    hazardType.label = "Toys";
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "increase",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "I want to go faster.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("accepts a comma inside one configured hazard label", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    hazardType.label = "Rocks, Paper";
+    const operations: Array<Record<string, unknown>> = [
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "decrease",
+      },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make rock, paper slower.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations },
+    });
+  });
+
+  it("rejects non-overlapping configured hazard labels in one speed request", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    hazardType.label = "Icicles";
+    const fallingRocks = {
+      ...structuredClone(hazardType),
+      id: "falling-rocks-type",
+      label: "Falling Rocks",
+    };
+    arcade.hazards.types.push(fallingRocks);
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: fallingRocks.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make icicles, falling rocks slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects a named speed output when configured labels differ only by plural form", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType || arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    hazardType.label = "Rocks";
+    arcade.hazards.types.push({
+      ...structuredClone(hazardType),
+      id: `${hazardType.id}-singular-label`,
+      label: "Rock",
+    });
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the rocks slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects a named speed output whose valid type ID does not match the prompt", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the icicles slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects a global speed output for a prompt naming one configured type", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-global-speed",
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: `Make the ${hazardType.label.toLowerCase()} slower.`,
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects a global speed output for an unknown named target", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-global-speed",
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the icicles slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    "Make hazards spawn slower.",
+    "Make the icicle hazards slower.",
+    "Make those hazards slower.",
+    "Make hazards of the icicle type slower.",
+    "Make hazards near the player slower.",
+    "Make hazards with spikes slower.",
+    "Make hazards slower near the player.",
+  ])(
+    "rejects global speed output for non-global intent: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([
+        {
+          type: "change-arcade-hazard-global-speed",
+          direction: "decrease",
+        },
+      ]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
+  it("rejects a named speed output that matches only part of a configured label", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    hazardType.label = "Falling Rocks";
+    stubAnthropicToolOperations([
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "decrease",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the falling icicles slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
   it.each([
     [
       "Set four simultaneous hazards.",
@@ -2280,33 +4503,36 @@ describe("pixiAnthropicChattyModelClient", () => {
       "Show fewer hazards.",
       { type: "change-arcade-hazard-concurrency", direction: "decrease" },
     ],
-  ])("rejects unsupported live concurrency output for %s", async (prompt, operation) => {
-    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        return new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "tool_use",
-                name: "apply_pixi_domain_operations",
-                input: { schemaVersion: 1, operations: [operation] },
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }),
-    );
+  ])(
+    "rejects unsupported live concurrency output for %s",
+    async (prompt, operation) => {
+      vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => {
+          return new Response(
+            JSON.stringify({
+              content: [
+                {
+                  type: "tool_use",
+                  name: "apply_pixi_domain_operations",
+                  input: { schemaVersion: 1, operations: [operation] },
+                },
+              ],
+            }),
+            { status: 200 },
+          );
+        }),
+      );
 
-    await expect(
-      pixiAnthropicChattyModelClient({
-        prompt,
-        document: createDefaultGameDocument(),
-      }),
-    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
-  });
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: createDefaultGameDocument(),
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
 
   it("marks malformed tool payloads as invalid edits", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");

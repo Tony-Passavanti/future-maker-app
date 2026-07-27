@@ -724,7 +724,7 @@ from two requests with the same expected version`; why it fails now -
       profile; TDD zone - 4 auth; test level - integration with focused component
       and E2E coverage; first failing test -
       `app/(app)/games/[id]/actions.test.ts` named `rejects a tampered Pixi
-      document and preserves the server-owned young arcade profile`; why it
+document and preserves the server-owned young arcade profile`; why it
       fails now - Chatty applies provider operations to the client-supplied
       document and every authenticated save helper persists candidates without
       a centralized server-owned age policy; out of scope - new Chatty language
@@ -796,7 +796,7 @@ from two requests with the same expected version`; why it fails now -
       one atomic project-document aggregate; TDD zone - 2 database; test level -
       integration against local Supabase; first failing test -
       `app/(app)/my-games/actions.test.ts` named `rolls back starter creation
-      when the initial document insert fails`; why it fails now - starter
+when the initial document insert fails`; why it fails now - starter
       creation inserts `projects` before a separate document-save RPC, and no
       single database transaction owns both rows; out of scope - semantic
       classification, supported families, hazard count, provider behavior,
@@ -836,7 +836,7 @@ from two requests with the same expected version`; why it fails now -
       preview, confirmation, and persistence; TDD zone - 3 UI; test level - E2E
       with focused unit/integration support; first failing test -
       `tests/e2e/new-game.spec.ts` named `creates a default single-hazard catch
-      avoid starter`; why it fails now - the semantic intent, interpreter,
+avoid starter`; why it fails now - the semantic intent, interpreter,
       resolver, signed token, and semantic builder accept only `dodge_collect`
       with a `collectible` slot; out of scope - hazard arrays, more than one
       hazard type, completeness verification, requested tuning, unsupported new
@@ -848,7 +848,7 @@ from two requests with the same expected version`; why it fails now -
       `phase-1-5-h5b` and branch `feat/semantic-arcade-family-routing` start from
       reviewed integration commit `6079046`. Genuine Red first showed the
       bakery journey returning the deterministic plan without an `AI
-      interpretation`; the focused action regression then confirmed that the
+interpretation`; the focused action regression then confirmed that the
       existing deterministic catch/avoid match bypassed the semantic route.
       Green adds the strict family union, family-specific positive-role
       resolution, family/template signed-token consistency, and catch/avoid
@@ -956,7 +956,7 @@ from two requests with the same expected version`; why it fails now -
       H5A Zone 2 transaction regressions; test level - E2E with focused unit and
       integration coverage; first failing test - `tests/e2e/new-game.spec.ts`
       named `creates a tuned multi-hazard starter while preserving authoritative
-      age fit`; why it fails now - H5C's live semantic contract, signed plan,
+age fit`; why it fails now - H5C's live semantic contract, signed plan,
       and document generator carry no prompt-wide or per-type tuning; out of
       scope - Chatty H7-H13 commands, more than three distinct hazard types, new
       semantic families, arbitrary numeric/provider operations, age-policy
@@ -1100,7 +1100,7 @@ from two requests with the same expected version`; why it fails now -
       operation-policy boundary; test level - E2E with focused unit,
       conversion, provider, action, reply, and logging coverage; first failing
       test - `lib/game-engine/domainOperations.test.ts` named `maps relative
-      Chatty difficulty without erasing explicit hazard tuning`; why it fails
+Chatty difficulty without erasing explicit hazard tuning`; why it fails
       now - the accepted plan says Chatty's mapper still emits only the legacy
       three exact presets even though H4A/H4G established the lower-level
       five-level and age-policy operations; out of scope - concurrency,
@@ -1230,7 +1230,7 @@ from two requests with the same expected version`; why it fails now -
       guidance gap. Green requires the density verb and quantity phrase to be
       adjacent and explicitly reserves the H13 anchor; the focused provider
       suite passes 98/98. Latest-head GitHub review then identified `add more
-      hazards per second` as an equivalent H9 interval form not covered by the
+hazards per second` as an equivalent H9 interval form not covered by the
       existing `every second` guard. Genuine mapper and provider-prompt Reds
       captured the wrong density operation and incomplete live guidance. Green
       reserves interval/time-unit wording on either side of `hazard`, including
@@ -1238,12 +1238,12 @@ from two requests with the same expected version`; why it fails now -
       provider suite passes 99/99. Required local review found that bare
       `once` and `each` were too broad because they may introduce a condition
       or describe each simultaneous hazard. Genuine positive Reds showed `add
-      more hazards once the player reaches level 2` and `add more hazards, each
-      with a warning` being declined. Refactor narrows the H9 reservation to
+more hazards once the player reaches level 2` and `add more hazards, each
+with a warning` being declined. Refactor narrows the H9 reservation to
       actual time units, intervals, or cadence wording while retaining the
       explicit `per second` regression; the focused provider suite passes
       101/101. Latest-head GitHub review then found that `add more hazards one
-      at a time` contradicted a concurrency increase without matching any
+at a time` contradicted a concurrency increase without matching any
       reserved axis. Genuine mapper and provider-prompt Reds captured the wrong
       operation and missing live guidance. Green declines one-at-a-time,
       singly, and individually wording rather than increasing simultaneous
@@ -1275,11 +1275,11 @@ from two requests with the same expected version`; why it fails now -
       106/106. Required local review then found the symmetric proximity guard
       also declined an explicit player request that mentioned hazards only as
       context. A genuine positive Red observed `make the player faster so they
-      can dodge hazards` being declined. Green preserves explicit player-
+can dodge hazards` being declined. Green preserves explicit player-
       directed speed syntax while retaining the hazard-directed short-circuit;
       the focused provider suite passes 107/107. Latest-head GitHub review then
       found another previously supported explicit form, `increase the player
-      speed so hazards are easier to dodge`. Its genuine Red declined because
+speed so hazards are easier to dodge`. Its genuine Red declined because
       `easier` reached arcade difficulty before the generic speed fallback.
       Green broadens direct player-speed ownership across increase, raise,
       boost, change, and set phrasing and resolves it before unrelated arcade
@@ -1298,7 +1298,7 @@ from two requests with the same expected version`; why it fails now -
       speed-of-player ownership, and reserves numeric or spelled-out at-a-time
       counts from relative density; the focused provider suite passes 110/110.
       Latest-head GitHub review then found an exact target expressed as `until
-      four are on screen`, outside the at-a-time construction. A genuine full-
+four are on screen`, outside the at-a-time construction. A genuine full-
       decline Red observed the arbitrary one-step increase. Green reserves
       numeric or spelled-out counts when paired with concurrency cues such as
       hazards, on screen, at once, active, simultaneous, together, there-are,
@@ -1318,7 +1318,7 @@ from two requests with the same expected version`; why it fails now -
       leaves broader directional verbs for H9; the focused provider suite
       passes 113/113. Latest-head GitHub review then found a target-later
       player request, `increase movement speed so the player can avoid
-      hazards`, still reached the hazard-speed reservation before the legacy
+hazards`, still reached the hazard-speed reservation before the legacy
       player-speed fallback. A genuine positive Red observed a decline. Green
       recognizes action + movement-speed + player-purpose syntax as explicit
       player ownership while retaining the hazard-directed reservation; the
@@ -1334,7 +1334,7 @@ from two requests with the same expected version`; why it fails now -
       hazard-speed context was declined and that exact spelled-out counts above
       ten escaped the relative-only concurrency guard. Two genuine Reds
       observed the supported jump request declining and `until eleven are on
-      screen` receiving an arbitrary one-step increase. Green exempts only
+screen` receiving an arbitrary one-step increase. Green exempts only
       direct player-jump syntax from the hazard-speed reservation and recognizes
       digit or common spelled-number tokens across serialized and exact
       concurrency cues; the focused provider suite passes 117/117. Required
@@ -1389,7 +1389,7 @@ from two requests with the same expected version`; why it fails now -
       affected tests passed immediately in isolation. The unchanged complete
       gate then passes 1229/1229; lint, typecheck, and diff-check pass. Required
       local review then found singular modal agreement in `the hazard needs to
-      move faster` could still fall through to player speed. A genuine full-
+move faster` could still fall through to player speed. A genuine full-
       decline Red observed the wrong-axis operation. Green recognizes both
       `need to` and `needs to`; the focused provider suite passes 125/125. The
       complete suite passes 1230/1230; lint, typecheck, and diff-check pass.
@@ -1467,7 +1467,7 @@ from two requests with the same expected version`; why it fails now -
       the existing young-policy fixture; that test passed immediately in
       isolation and the complete rerun passes 1250/1250. Lint, typecheck, and
       diff-check pass. Required local review then found unambiguous `until there
-      are four hazards` and `until four hazards are active` targets escaped.
+are four hazards` and `until four hazards are active` targets escaped.
       Two genuine full-decline Reds observed arbitrary one-step increases.
       Green lets target-owned `until` accept count-plus-hazard or count-plus-
       concurrency-cue forms; the focused provider suite passes 147/147. The
@@ -1486,7 +1486,7 @@ from two requests with the same expected version`; why it fails now -
       The complete suite passes 1254/1254; lint, typecheck, and diff-check pass.
       Required local re-review returned no findings. Latest-head GitHub review
       then found equivalent target purpose without literal `there are`: `so
-      four appear at once`, `so four stay active`, and `so we see four at once`.
+four appear at once`, `so four stay active`, and `so we see four at once`.
       Three genuine full-decline Reds observed arbitrary one-step increases.
       Green generalizes the already request-anchored `so` grammar to count plus
       hazard/concurrency cue; the focused provider suite passes 152/152. The
@@ -1564,7 +1564,7 @@ from two requests with the same expected version`; why it fails now -
       unit coverage at the provider/schema and conversion boundaries plus one
       Playwright journey. First failing test:
       `lib/chatty/pixiAnthropic.test.ts` named `maps spawn more hazards to
-      frequency only`. Why it fails now: H4C already supplies the closed
+frequency only`. Why it fails now: H4C already supplies the closed
       relative frequency operation and conversion, but the deterministic
       provider either declines the canonical request or routes legacy spawn
       wording through `set-arcade-spawn-rate`, while the live instruction does
@@ -1582,7 +1582,7 @@ from two requests with the same expected version`; why it fails now -
       `docs/product/working-features.md`, and this ExecPlan.
       Red evidence: the focused test failed because `Spawn more hazards`
       produced legacy `{ type: "set-arcade-spawn-rate",
-      spawnRateMultiplier: 1.25 }` and its old reply instead of the expected
+spawnRateMultiplier: 1.25 }` and its old reply instead of the expected
       relative hazard-frequency operation. Follow-up genuine Reds showed the
       other three canonical fixtures still taking that legacy path, the live
       prompt missing positive relative-frequency instructions, and the live
@@ -1626,7 +1626,118 @@ from two requests with the same expected version`; why it fails now -
       envelope. Green rejects only that conflicting combination while retaining
       independent multi-operation responses; the provider suite passes 183/183.
       The complete rerun passes 1294/1294; lint, typecheck, and diff-check pass.
+- [x] H9 completion: PR #281 passed local validation and required local review,
+      received a clean latest-head GitHub `+1` on `2a8d93e`, and squash-merged
+      into `feat/ai-first-semantic-starters` as `6d137bd` with zero unresolved
+      review threads.
 - [ ] H10: Map Chatty global and named-type speed commands.
+      Slice plan — behavior: a supported global or unambiguous named hazard
+      speed request adjusts only its selected speed multiplier by one bounded
+      step. Zone: 3 UI with the existing Zone 4 young-user boundary. Test level:
+      integration, with focused provider/schema, target-lookup, conversion,
+      server-boundary/logging, component, and Playwright coverage. First failing
+      test: `lib/chatty/pixiAnthropic.test.ts` named `maps a named hazard speed
+request to only that type`. Why it fails now: H4D already supplies closed
+      global/named relative speed conversion, but Chatty's live schema excludes
+      every speed operation and the deterministic provider declines hazard-speed
+      requests before resolving a configured type. The ExecPlan's originally
+      named lower-layer test is already green, so the first genuine missing path
+      is provider mapping and validated document-aware lookup. Out of scope:
+      exact multipliers, ambiguous or unknown target guessing, frequency,
+      concurrency, difficulty, motion, type/weight creation, broader fake NLP,
+      and H11-H14 behavior. Files likely to change:
+      `lib/chatty/pixiAnthropic.ts`, `lib/chatty/pixiAnthropic.test.ts`,
+      `lib/game-engine/domainOperations.test.ts`,
+      `app/(app)/games/[id]/actions.unit.test.ts`,
+      `components/game-engine/PixiChattyPanel.test.tsx`,
+      `tests/e2e/pixi-chatty-structured-edit.spec.ts`,
+      `docs/product/working-features.md`, and this ExecPlan.
+      Red evidence: the named canonical provider test returned a decline because
+      H8/H9 reserved hazard-speed language; AJV rejected both relative speed
+      operations because the live tool schema did not advertise them; the live
+      request lacked speed-selection guidance; and simulated unknown-type and
+      duplicate-speed model outputs were accepted. Green exposes only relative
+      global and named-type speed operations to the live model, instructs it to
+      use one exact configured type ID, and rejects missing pools, unknown IDs,
+      or more than one speed operation before conversion. Required local review
+      found that simulated tool output could still bypass the advertised enum,
+      select an existing ID for an unknown prompt target, choose the global
+      operation for a named prompt, or choose between labels that are ambiguous
+      after singular/plural normalization. Genuine Reds reproduced each
+      acceptance. Green validates direction, operation target shape, full
+      significant label-token correlation, and canonical label uniqueness
+      before conversion. The fake provider is
+      intentionally limited to canonical global fixtures and exact configured
+      labels; broader language flexibility remains the production model's
+      responsibility. Server-boundary coverage proves a named edit changes and
+      logs only its selected override, component coverage keeps it on the text
+      path, and the protected-young table covers both global and named requests.
+      Focused unit/integration verification passes 268/268. Focused Playwright
+      verification passes the protected-young profile and named-speed
+      persistence journeys (2/2). The complete gate passes 1314/1314; lint,
+      typecheck, and diff-check pass. Final local review returned no findings.
+      Commit `373006a` opened PR #282 against the integration branch. GitHub
+      review found that a model could reverse an explicit faster/slower request
+      or map an unknown named target to the global operation. Genuine Reds
+      reproduced both direction reversals and the unknown-name/global case.
+      Green rejects explicit direction contradictions and authorizes global
+      output only when the prompt structurally targets generic hazards. Focused
+      re-review then prevented the live validator from becoming a narrow second
+      language router and covered varied sentence structure, cadence conflicts,
+      pre- and post-nominal unknown qualifiers, demonstratives, shared movement
+      verbs, movement-rate phrasing, and explicit all-kinds quantifiers. Each
+      actionable finding received a genuine Red before Green; fake routing was
+      not expanded. Final provider verification passes 209/209, the two
+      Playwright journeys pass, the full gate passes 1324/1324, and lint,
+      typecheck, and diff-check pass. Final follow-up local review returned no
+      findings. Follow-up commit `7b9d212` was pushed to PR #282. Latest-head
+      GitHub review then found that a named speed operation could be accepted
+      without a relative direction in the prompt, and that a recognized speed
+      request could be mapped only to cadence. Genuine live-provider Reds
+      reproduced both cases. Green requires exactly one direction-bound speed
+      operation for a validated speed intent and binds independent cadence
+      clauses separately. Subsequent local review exercised structural
+      boundaries around independent edits, coordinated target lists, exact
+      values, configured labels containing connectors, singular/plural label
+      references, punctuation, quantifiers, and internal clause handling. The
+      implementation now splits only on connector spans outside document-owned
+      labels and validates target-only list fragments with canonical configured
+      label tokens. No fake-provider vocabulary was added; the fake path remains
+      limited to canonical fixtures while the constrained live model owns broad
+      language interpretation. Every actionable finding received a genuine Red
+      before Green. Final provider verification passes 229/229, focused
+      provider/server/component verification passes 298/298, typecheck and
+      diff-check pass, and final local review returned no findings. Final full
+      gate passed 1344/1344 and commit `88239b7` was pushed. Latest-head GitHub
+      review then found two remaining fail-closed gaps: negated speed requests
+      and worded exact multipliers. Genuine Reds covered direct and contracted
+      pre/post-predicate negation, valid independent trailing constraints, and
+      the repository's existing bounded word-number units for times and percent.
+      Green rejects only the negated or exact speed proposition and reuses
+      `ARCADE_COUNT_TOKEN`; no positive fake-language mapping was added. Final
+      provider verification passes 238/238 and final local review returned no
+      findings. Full verification passed 1353/1353 and follow-up `a1f47a0` was
+      pushed. Latest-head GitHub review exposed that treating any connector as
+      permission for arbitrary extra operations would require a second natural-
+      language router. H10 now deliberately fails closed for combined speed
+      requests and accepts exactly one direction-bound speed operation; users
+      can send independent edits separately. Sentence/newline boundaries are
+      structural combination markers, while punctuation inside exact configured
+      labels and terminal emphasis are preserved. Global and named target-shape
+      validation shares bounded movement fillers and fails closed for contextual,
+      qualified, or noncontiguous label spans. Worded post-direction magnitudes
+      reuse the existing count grammar. Genuine Reds covered every GitHub and
+      local-review finding; no fake mapping was expanded. Final provider
+      verification passes 246/246, typecheck and diff-check pass, and final local
+      review returned no findings. Full verification passed 1361/1361 and
+      follow-up `2986b26` was pushed. Latest-head GitHub review then tightened
+      two structural boundaries without adding language routing: comma-delimited
+      `then` marks sequencing while a single `then` remains a movement filler,
+      and configured named targets resolve by actual canonical spans so a nested
+      shorter label is suppressed but separate label spans remain ambiguous.
+      Genuine Reds cover both cases; provider verification passes 249/249 and
+      final local review returned no findings. Final full gate, follow-up commit,
+      push, GitHub thread resolution, and latest-head review remain.
 - [ ] H11: Map Chatty global and named-type motion commands.
 - [ ] H12: Map Chatty same-type abundance commands.
 - [ ] H13: Add distinct hazard types through Chatty atomically.
