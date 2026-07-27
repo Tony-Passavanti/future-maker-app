@@ -940,6 +940,9 @@ const isExplicitPlayerSpeedRequest = (prompt: string): boolean =>
   ) ||
   /\b(?:increase|raise|boost|change|set)\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
     prompt,
+  ) ||
+  /\b(?:increase|raise|boost)\s+(?:the\s+)?movement\s+speed\s+(?:so|to)\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
   );
 
 const isExplicitHazardSpawnSpeedRequest = (prompt: string): boolean =>

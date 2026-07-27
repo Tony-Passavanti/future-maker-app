@@ -1316,7 +1316,20 @@ from two requests with the same expected version`; why it fails now -
       full-decline Red observed `make-player-move-faster`. Green limits the H8
       exemption to `increase`, which the current spawn mapper consumes, and
       leaves broader directional verbs for H9; the focused provider suite
-      passes 113/113.
+      passes 113/113. Latest-head GitHub review then found a target-later
+      player request, `increase movement speed so the player can avoid
+      hazards`, still reached the hazard-speed reservation before the legacy
+      player-speed fallback. A genuine positive Red observed a decline. Green
+      recognizes action + movement-speed + player-purpose syntax as explicit
+      player ownership while retaining the hazard-directed reservation; the
+      focused provider suite passes 114/114. Required local review then found
+      that the new ownership form also admitted directionless `set`/`change`
+      wording even though its only operation means faster. A genuine full-
+      decline Red observed `set movement speed so the player can avoid hazards`
+      producing `make-player-move-faster`. Green limits that target-later form
+      to increase, raise, or boost; the focused provider suite passes 115/115.
+      The complete follow-up suite passes 1220/1220; lint, typecheck, and diff-
+      check pass. Required local re-review returned no findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

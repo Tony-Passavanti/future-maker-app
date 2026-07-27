@@ -38,6 +38,7 @@ describe("fakePixiChattyModelClient", () => {
     "Make the player faster so they can dodge hazards.",
     "Increase the player speed so hazards are easier to dodge.",
     "Increase the speed of the player so hazards are easier to dodge.",
+    "Increase movement speed so the player can avoid hazards.",
   ])("preserves an explicit player-speed request that mentions hazards as context: %s", async (prompt) => {
     await expect(
       fakePixiChattyModelClient({
@@ -51,6 +52,18 @@ describe("fakePixiChattyModelClient", () => {
         schemaVersion: 1,
         operations: [{ type: "make-player-move-faster" }],
       },
+    });
+  });
+
+  it("declines a directionless target-later player-speed request", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Set movement speed so the player can avoid hazards.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
     });
   });
 
