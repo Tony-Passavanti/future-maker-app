@@ -167,6 +167,66 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps add more hazards to one simultaneous-concurrency increase", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Add more hazards.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I made one more hazard appear at the same time.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-arcade-hazard-concurrency",
+            direction: "increase",
+          },
+        ],
+      },
+    });
+  });
+
+  it.each(["Spawn more hazards.", "Add another hazard type."])(
+    "does not map %s to simultaneous concurrency",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+
+      const result = await fakePixiChattyModelClient({
+        prompt,
+        document: outcome.document,
+      });
+
+      if (result.kind === "operations") {
+        expect(result.envelope.operations).not.toContainEqual(
+          expect.objectContaining({
+            type: "change-arcade-hazard-concurrency",
+          }),
+        );
+      } else {
+        expect(result.kind).toBe("decline");
+      }
+    },
+  );
+
   it.each([
     [
       "Make the arcade easier.",
@@ -996,6 +1056,36 @@ describe("fakePixiChattyModelClient", () => {
 });
 
 describe("pixiAnthropicChattyModelClient", () => {
+  it("instructs the provider to separate simultaneous density from spawn frequency", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      void args;
+      return new Response(
+        JSON.stringify({
+          content: [{ type: "text", text: "Sorry, I can't do that yet." }],
+        }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await pixiAnthropicChattyModelClient({
+      prompt: "Add more hazards.",
+      document: createDefaultGameDocument(),
+    });
+
+    const request = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+    expect(request.system).toContain(
+      "Map add more hazards to one change-arcade-hazard-concurrency increase operation",
+    );
+    expect(request.system).toContain(
+      "Do not map spawn more hazards to concurrency; it refers to spawn frequency",
+    );
+    expect(request.system).toContain(
+      "Do not map requests for a new, different, type, or kind of hazard to concurrency",
+    );
+  });
+
   it("instructs the provider to distinguish relative and exact difficulty requests", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {

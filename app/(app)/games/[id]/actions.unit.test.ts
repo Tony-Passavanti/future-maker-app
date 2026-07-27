@@ -124,6 +124,16 @@ describe("sendPixiChattyMessage no-op guidance", () => {
         "Arcade hazard concurrency is already at maximum for this game.",
     },
     {
+      name: "relative request at a legacy one-member pool maximum",
+      operation: {
+        type: "change-arcade-hazard-concurrency",
+        direction: "increase",
+      } satisfies DomainOperation,
+      document: () => starterDocument(1),
+      guidance:
+        "Arcade hazard concurrency is already at maximum for this game.",
+    },
+    {
       name: "hazard frequency request at the maximum",
       operation: {
         type: "change-arcade-hazard-frequency",
@@ -279,6 +289,98 @@ describe("sendPixiChattyMessage no-op guidance", () => {
         ],
         appliedOperations: [
           { type: "change-arcade-difficulty", direction: "harder" },
+        ],
+        responseDisposition: "accepted",
+      }),
+    );
+  });
+
+  it("increases only simultaneous density and logs the accepted relative operation", async () => {
+    const document = starterDocumentWithAllHazardTuning();
+    const sourceArcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (sourceArcade?.id !== "arcade-loop" || !sourceArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    sourceArcade.hazards.tuning = {
+      ...sourceArcade.hazards.tuning,
+      maxConcurrent: 1,
+    };
+    const difficultyBefore = structuredClone(sourceArcade.difficulty);
+    const tuningBefore = structuredClone(sourceArcade.hazards.tuning);
+    const weightsBefore = sourceArcade.hazards.types.map(
+      (type) => type.spawnWeight,
+    );
+    setLoadedDocument(document);
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: "I made one more hazard appear at the same time.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-arcade-hazard-concurrency",
+            direction: "increase",
+          },
+        ],
+      },
+    });
+    mocks.saveGameDocumentForUser.mockImplementationOnce(
+      async (_admin, input) => ({
+        ok: true,
+        document: input.document,
+        gameDocumentId: "document-1",
+        versionId: "version-2",
+        version: 2,
+      }),
+    );
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "add more hazards",
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      reply: "I made one more hazard appear at the same time.",
+      responseDisposition: "accepted",
+    });
+    const savedInput = mocks.saveGameDocumentForUser.mock.calls[0]?.[1] as
+      | { document: ReturnType<typeof starterDocument> }
+      | undefined;
+    const savedArcade = savedInput?.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(savedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: difficultyBefore,
+        hazards: expect.objectContaining({
+          tuning: { ...tuningBefore, maxConcurrent: 2 },
+        }),
+      }),
+    );
+    expect(savedArcade?.hazards?.types.map((type) => type.spawnWeight)).toEqual(
+      weightsBefore,
+    );
+    expect(mocks.logV1ChattyOperations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        responseText: "I made one more hazard appear at the same time.",
+        proposedOperations: [
+          {
+            type: "change-arcade-hazard-concurrency",
+            direction: "increase",
+          },
+        ],
+        appliedOperations: [
+          {
+            type: "change-arcade-hazard-concurrency",
+            direction: "increase",
+          },
         ],
         responseDisposition: "accepted",
       }),

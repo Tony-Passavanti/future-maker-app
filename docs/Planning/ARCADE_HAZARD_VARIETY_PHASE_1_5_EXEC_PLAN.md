@@ -1093,7 +1093,7 @@ from two requests with the same expected version`; why it fails now -
 - [x] (2026-07-25) Activation condition: PR #261 passed latest-head review with
       no unresolved findings and squash-merged into
       `feat/ai-first-semantic-starters` as `84f5c48` before H0 started.
-- [ ] H7: Map Chatty general difficulty commands. Slice plan recorded before
+- [x] H7: Map Chatty general difficulty commands. Slice plan recorded before
       implementation: behavior - a supported Chatty general-difficulty request
       changes only the arcade difficulty by one relative level or to one exact
       supported level; TDD zone - 3 UI with the existing Zone 4 young-age
@@ -1140,8 +1140,46 @@ from two requests with the same expected version`; why it fails now -
       comparison before returning no-op guidance. The focused operation/action
       regressions pass 62/62 and the complete follow-up suite passes 1185/1185.
       Lint, typecheck, and diff-check pass; required local re-review returned no
-      findings.
-- [ ] H8: Map Chatty simultaneous-density commands.
+      findings. Exact latest head `cd35a61` received a clean GitHub reviewer
+      `+1` after the actionable thread was answered and resolved. PR #279
+      squash-merged into the integration branch as `e879309`.
+- [ ] H8: Map Chatty simultaneous-density commands. Slice plan recorded before
+      implementation: behavior - a supported Chatty `add more hazards` request
+      increases simultaneous hazard concurrency by one within the current
+      game's effective pool maximum; TDD zone - 3 UI with the existing Zone 4
+      young-age operation-policy boundary; test level - E2E with focused unit,
+      conversion, provider, action, reply, logging, and component coverage;
+      first failing test - `lib/game-engine/domainOperations.test.ts` named
+      `maps add more hazards to concurrency only`; why it fails now - Chatty has
+      no hazard-concurrency domain request even though H4B/H4G established the
+      lower-level bounded operation and age policy; out of scope - spawn-
+      frequency language including `spawn more hazards`, difficulty, speed,
+      motion, type weights/types, pool expansion, starter creation, database
+      changes, and Phase 2; likely files - Chatty Pixi provider/fake mapper/tests,
+      domain operation tests, authenticated game action tests, structured-edit
+      E2E, logging/component regressions, working features, and this ExecPlan.
+      Worktree `phase-1-5-h8` and branch `feat/chatty-hazard-density` start from
+      reviewed integration commit `e879309`. The named domain-operation test
+      passed unchanged, confirming H4B/H4G already provide the bounded relative
+      operation and preserve difficulty, frequency, speed, motion, and type
+      weights below Chatty. The genuine mapper Red observed `Add more hazards`
+      being declined, while a provider Red captured the missing density-versus-
+      frequency instruction. Green maps that request to one relative concurrency
+      increase, keeps `spawn more hazards` and new-type requests out of density,
+      and returns child-facing simultaneous-hazard copy. Focused conversion,
+      provider, authenticated action, logging, age-policy, legacy-pool, and
+      component regressions pass 229/229. The accepted older-child Playwright
+      journey proves concurrency increases from two to three and persists; the
+      protected-young Playwright journey remains green. The complete suite
+      passes 1193/1193; lint, typecheck, and diff-check pass. Required local
+      review found that the deterministic fake excluded new-type language but
+      the live-provider instruction did not. A genuine follow-up Red captured
+      the missing provider boundary; Green explicitly reserves new, different,
+      type, and kind language from concurrency. The first follow-up full-suite
+      attempt hit an unrelated transient local-Supabase upstream response while
+      inserting a session-test pseudonym; the test passed immediately in
+      isolation and the complete rerun passes 1193/1193. Lint and typecheck
+      pass. Required local re-review returned no findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

@@ -402,7 +402,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Map relative difficulty wording such as make it harder or make it easier to one change-arcade-difficulty operation. Map an exact supported difficulty label to set-arcade-difficulty; the only labels are very-easy, easy, normal, hard, and very-hard. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, simultaneous arcade hazard concurrency, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Map relative difficulty wording such as make it harder or make it easier to one change-arcade-difficulty operation. Map an exact supported difficulty label to set-arcade-difficulty; the only labels are very-easy, easy, normal, hard, and very-hard. Map add more hazards to one change-arcade-hazard-concurrency increase operation. Do not map spawn more hazards to concurrency; it refers to spawn frequency. Do not map requests for a new, different, type, or kind of hazard to concurrency. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -504,6 +504,11 @@ const fakeOperationFromPrompt = (
   const arcadeTimer = arcadeTimerFromPrompt(prompt);
   if (arcadeTimer !== null) {
     return { type: "set-arcade-timer", durationSeconds: arcadeTimer };
+  }
+
+  const arcadeHazardConcurrency = arcadeHazardConcurrencyFromPrompt(prompt);
+  if (arcadeHazardConcurrency !== null) {
+    return arcadeHazardConcurrency;
   }
 
   const arcadeSpawnRate = arcadeSpawnRateFromPrompt(prompt);
@@ -852,6 +857,26 @@ const arcadeDifficultyFromPrompt = (
   return null;
 };
 
+const arcadeHazardConcurrencyFromPrompt = (
+  prompt: string,
+): Extract<
+  DomainOperation,
+  { type: "change-arcade-hazard-concurrency" }
+> | null => {
+  if (
+    /\bspawn(?:s|ed|ing)?\b/.test(prompt) ||
+    /\b(types?|kinds?|different|new)\b/.test(prompt)
+  ) {
+    return null;
+  }
+
+  return /\b(add|show|put)\b/.test(prompt) &&
+    /\b(more|another|extra)\b/.test(prompt) &&
+    /\bhazards?\b/.test(prompt)
+    ? { type: "change-arcade-hazard-concurrency", direction: "increase" }
+    : null;
+};
+
 const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
   if (!/\b(spawn|spawns|rate)\b/.test(prompt)) {
     return null;
@@ -908,7 +933,9 @@ const replyForOperation = (operation: DomainOperation): string => {
     case "set-arcade-hazard-concurrency":
       return `I set the arcade hazard concurrency to ${operation.maxConcurrent}.`;
     case "change-arcade-hazard-concurrency":
-      return `I changed the arcade hazard concurrency to ${operation.direction}.`;
+      return operation.direction === "increase"
+        ? "I made one more hazard appear at the same time."
+        : "I made one fewer hazard appear at the same time.";
     case "set-arcade-hazard-frequency":
       return `I set the arcade hazard frequency to ${operation.frequencyMultiplier}.`;
     case "change-arcade-hazard-frequency":
