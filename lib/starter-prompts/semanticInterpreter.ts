@@ -134,6 +134,11 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
     ) {
       const includesFlourPuff = normalizedPrompt.includes("flour puff");
       const includesIcyGust = normalizedPrompt.includes("icy gust");
+      const includesRequestedTuning =
+        normalizedPrompt.includes("very hard") &&
+        normalizedPrompt.includes("three hazards at once") &&
+        normalizedPrompt.includes("frequent spawn") &&
+        normalizedPrompt.includes("varied fast movement");
       const requestedHazardCount =
         1 + Number(includesFlourPuff) + Number(includesIcyGust);
       return JSON.stringify({
@@ -153,14 +158,35 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
         catchObject: semanticDescription("berry tart"),
         requestedHazardCount,
         hazards: [
-          semanticDescription("burnt toast"),
-          ...(includesFlourPuff
-            ? [semanticDescription("flour puff")]
-            : []),
+          {
+            ...semanticDescription("burnt toast"),
+            ...(normalizedPrompt.includes("slow burnt toast")
+              ? { speedHint: "slow" }
+              : {}),
+          },
+          ...(includesFlourPuff ? [semanticDescription("flour puff")] : []),
           ...(includesIcyGust
-            ? [semanticDescription("icy gust")]
+            ? [
+                {
+                  ...semanticDescription("icy gust"),
+                  ...(normalizedPrompt.includes("fast weaving icy gust")
+                    ? { speedHint: "fast", motionHint: "weave" }
+                    : {}),
+                },
+              ]
             : []),
         ],
+        ...(includesRequestedTuning
+          ? {
+              tuning: {
+                difficulty: "very-hard",
+                maxConcurrent: 3,
+                frequency: "frequent",
+                globalSpeed: "fast",
+                movementVariety: "varied",
+              },
+            }
+          : {}),
       });
     }
     throw new Error("No fake semantic interpretation for this prompt.");
@@ -194,7 +220,7 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
       max_tokens: 1_200,
       temperature: 0,
       system:
-        "You are the kid-safe semantic interpreter for Future Maker Studio. Return exactly one JSON object and no Markdown. The only currently supported families are dodge_collect and catch_avoid. For a supported dodge/collect idea, return schemaVersion 1, supportDisposition supported, family dodge_collect, suggestedGameName, childFacingSummary, theme/environment/player/collectible objects, requestedHazardCount, and a hazards array. For a supported catch/avoid idea, return the same shared fields with family catch_avoid and catchObject instead of collectible. Never return both positive-object slots. hazards must contain every distinct requested hazard as a description object, with one through three entries; requestedHazardCount must equal the distinct hazard count. Every semantic object must contain description, synonyms, and visualQualifiers. Do not return keys, tuning, speeds, weights, asset IDs, catalog or pack names, URLs, file paths, code, game documents, custom mechanics, or external services. Use short literal visual concepts from the child's meaning. Describe only bounded collect-and-avoid or catch-and-avoid behavior; do not invent movement, competition, combat, social, commerce, size, progression, multiplayer, or other gameplay mechanics. The childFacingSummary must use only one matching pattern: Guide [player], collect [collectible], and avoid [hazards], or Guide [player], catch [catchObject], and avoid [hazards]. Keep semantic descriptions, synonyms, and visualQualifiers to short prompt-grounded noun or adjective phrases without gameplay verbs; optional arrays may be empty. When repair_guidance is present, completely replace every listed field without repeating or paraphrasing its rejected wording. For a listed synonym or visualQualifier, remove that entry or replace it with a literal prompt-grounded noun/adjective phrase. For four through twelve distinct hazards, return supportDisposition unsupported with family and suggestedGameName null, no hazards array, reasonCode too_many_hazard_types, and requestedHazardCount set to the distinct count. Return unsupported with reasonCode ambiguous_request or unsupported_mechanic when the mechanic is not one of the two bounded supported families. Return blocked_for_safety with no creation slots and reasonCode unsafe_content for unsafe requests.",
+        "You are the kid-safe semantic interpreter for Future Maker Studio. Return exactly one JSON object and no Markdown. The only currently supported families are dodge_collect and catch_avoid. For a supported dodge/collect idea, return schemaVersion 1, supportDisposition supported, family dodge_collect, suggestedGameName, childFacingSummary, theme/environment/player/collectible objects, requestedHazardCount, and a hazards array. For a supported catch/avoid idea, return the same shared fields with family catch_avoid and catchObject instead of collectible. Never return both positive-object slots. hazards must contain every distinct requested hazard as a description object, with one through three entries; requestedHazardCount must equal the distinct hazard count. Every semantic object must contain description, synonyms, and visualQualifiers. A hazard may additionally use speedHint slow, normal, or fast and motionHint straight, diagonal, weave, or horizontal-sweep. A supported result may additionally use one tuning object containing only difficulty very-easy, easy, normal, hard, or very-hard; maxConcurrent integer one through five; frequency sparse, normal, or frequent; globalSpeed slow, normal, or fast; and movementVariety straight-only, mixed, or varied. Include these optional hints only when grounded in the prompt. A per-hazard hint describes that named hazard and takes precedence over a global hint. Do not return keys, numeric speeds, multipliers, weights, asset IDs, catalog or pack names, URLs, entry coordinates, seeds, arbitrary paths, file paths, code, game documents, document operations, custom mechanics, or external services. Use short literal visual concepts from the child's meaning. Describe only bounded collect-and-avoid or catch-and-avoid behavior; do not invent movement, competition, combat, social, commerce, size, progression, multiplayer, or other gameplay mechanics. The childFacingSummary must use only one matching pattern: Guide [player], collect [collectible], and avoid [hazards], or Guide [player], catch [catchObject], and avoid [hazards]. Keep semantic descriptions, synonyms, and visualQualifiers to short prompt-grounded noun or adjective phrases without gameplay verbs; optional arrays may be empty. When repair_guidance is present, completely replace every listed field without repeating or paraphrasing its rejected wording. For a listed synonym or visualQualifier, remove that entry or replace it with a literal prompt-grounded noun/adjective phrase. For four through twelve distinct hazards, return supportDisposition unsupported with family and suggestedGameName null, no hazards array, reasonCode too_many_hazard_types, and requestedHazardCount set to the distinct count. Return unsupported with reasonCode ambiguous_request or unsupported_mechanic when the mechanic is not one of the two bounded supported families. Return blocked_for_safety with no creation slots and reasonCode unsafe_content for unsafe requests.",
       messages: [
         {
           role: "user",

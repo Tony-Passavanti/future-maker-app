@@ -299,6 +299,70 @@ describe("create V1 projects", () => {
     );
   });
 
+  test("persists verified hazard tuning in the same initial aggregate", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Tuned Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "11-13",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected an arcade starter document.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcade || arcade.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected arcade hazard configuration.");
+    }
+    arcade.difficulty = {
+      preset: "hard",
+      speedMultiplier: 1.25,
+      spawnRateMultiplier: 1.25,
+    };
+    arcade.hazards.tuning = {
+      maxConcurrent: 3,
+      frequencyMultiplier: 1.2,
+      globalSpeedMultiplier: 1.2,
+    };
+
+    const result = await createStarterProjectWithInitialDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      name: outcome.document.title,
+      templateId: "new-engine-v1",
+      document: outcome.document,
+    });
+    if (!result.ok) throw new Error(result.error);
+    projectIds.push(result.projectId);
+
+    const { data: version } = await admin
+      .from("game_document_versions")
+      .select("version, document")
+      .eq("id", result.versionId)
+      .single();
+    const persisted = version?.document as GameDocument | undefined;
+    const persistedArcade = persisted?.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(version?.version).toBe(1);
+    expect(persistedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "hard",
+          speedMultiplier: 1.25,
+          spawnRateMultiplier: 1.25,
+        },
+        hazards: expect.objectContaining({
+          tuning: {
+            maxConcurrent: 3,
+            frequencyMultiplier: 1.2,
+            globalSpeedMultiplier: 1.2,
+          },
+        }),
+      }),
+    );
+  });
+
   test("rejects starter creation for a child outside the authenticated account", async () => {
     const otherParent = await createParentWithChild();
     try {
