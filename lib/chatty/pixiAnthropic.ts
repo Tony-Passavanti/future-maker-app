@@ -58,6 +58,7 @@ const HAZARD_SPEED_TARGET_FILLERS = new Set([
   "need",
   "needs",
   "should",
+  "then",
   "to",
   ...HAZARD_MOVEMENT_VERBS,
 ]);
@@ -702,12 +703,48 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     configuredHazardTypes.some((hazardType) =>
       doesPromptReferenceHazardLabel(speedIntentClause, hazardType.label),
     );
-  const speedClauseMatchingHazardTypes =
+  const contiguousSpeedLabelMatches =
     speedIntentClause === null
       ? []
-      : configuredHazardTypes.filter((hazardType) =>
-          doesPromptReferenceHazardLabel(speedIntentClause, hazardType.label),
-        );
+      : configuredHazardTypes
+          .map((hazardType) => ({
+            hazardType,
+            canonicalLabel: normalizePromptLabel(hazardType.label)
+              .split(" ")
+              .map(canonicalizeHazardLabelToken)
+              .join(" "),
+          }))
+          .map(({ hazardType, canonicalLabel }) => {
+            const clause = ` ${speedIntentClause} `;
+            const needle = ` ${canonicalLabel} `;
+            const spans: Array<{ start: number; end: number }> = [];
+            let searchFrom = 0;
+            while (searchFrom < clause.length) {
+              const start = clause.indexOf(needle, searchFrom);
+              if (start < 0) {
+                break;
+              }
+              spans.push({ start, end: start + needle.length });
+              searchFrom = start + needle.length;
+            }
+            return { hazardType, canonicalLabel, spans };
+          })
+          .filter(({ spans }) => spans.length > 0);
+  const speedClauseMatchingHazardTypes = contiguousSpeedLabelMatches
+    .filter(({ canonicalLabel, spans }) =>
+      spans.some(
+        (span) =>
+          !contiguousSpeedLabelMatches.some(
+            (other) =>
+              other.canonicalLabel.length > canonicalLabel.length &&
+              other.spans.some(
+                (otherSpan) =>
+                  otherSpan.start <= span.start && otherSpan.end >= span.end,
+              ),
+          ),
+      ),
+    )
+    .map(({ hazardType }) => hazardType);
   const speedIntentClauseIndex =
     speedIntentClause === null
       ? -1
@@ -775,9 +812,12 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const hasAdditionalStatement = /(?:[.;!?]+\s*|\r?\n+\s*)[a-z0-9]/i.test(
     promptWithoutConfiguredLabels.trim(),
   );
+  const hasSequencedCommand = /,\s*then\b/i.test(promptWithoutConfiguredLabels);
   const hasCombinedSpeedRequest =
     promptRequestsValidatedHazardSpeed &&
-    (normalizedPromptClauses.length > 1 || hasAdditionalStatement);
+    (normalizedPromptClauses.length > 1 ||
+      hasAdditionalStatement ||
+      hasSequencedCommand);
   const hasUnrequestedAdditionalOperation =
     promptRequestsValidatedHazardSpeed && hasAdditionalOperations;
   const selectedNamedSpeedType =

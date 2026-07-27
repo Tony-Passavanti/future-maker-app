@@ -1729,8 +1729,15 @@ request to only that type`. Why it fails now: H4D already supplies closed
       reuse the existing count grammar. Genuine Reds covered every GitHub and
       local-review finding; no fake mapping was expanded. Final provider
       verification passes 246/246, typecheck and diff-check pass, and final local
-      review returned no findings. Final full gate, follow-up commit, push,
-      GitHub thread resolution, and latest-head review remain.
+      review returned no findings. Full verification passed 1361/1361 and
+      follow-up `2986b26` was pushed. Latest-head GitHub review then tightened
+      two structural boundaries without adding language routing: comma-delimited
+      `then` marks sequencing while a single `then` remains a movement filler,
+      and configured named targets resolve by actual canonical spans so a nested
+      shorter label is suppressed but separate label spans remain ambiguous.
+      Genuine Reds cover both cases; provider verification passes 249/249 and
+      final local review returned no findings. Final full gate, follow-up commit,
+      push, GitHub thread resolution, and latest-head review remain.
 - [ ] H11: Map Chatty global and named-type motion commands.
 - [ ] H12: Map Chatty same-type abundance commands.
 - [ ] H13: Add distinct hazard types through Chatty atomically.
