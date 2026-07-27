@@ -238,6 +238,7 @@ describe("fakePixiChattyModelClient", () => {
     "Add another hazard type.",
     "Add more types of hazards.",
     "Add an extra kind of hazard.",
+    "Add more rock hazards.",
   ])(
     "does not map %s to simultaneous concurrency",
     async (prompt) => {

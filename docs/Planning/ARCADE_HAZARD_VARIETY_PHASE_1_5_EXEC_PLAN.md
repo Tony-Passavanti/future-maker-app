@@ -1192,7 +1192,14 @@ from two requests with the same expected version`; why it fails now -
       excludes any `type/kind of hazard` phrase regardless of modifier while
       preserving ordinary density wording. Focused regressions pass 234/234,
       the complete suite passes 1198/1198, and lint and typecheck pass. Required
-      local re-review returned no findings.
+      local re-review returned no findings. Latest-head GitHub review then found
+      that a qualified named-abundance request such as `Add more rock hazards`
+      still matched the three independent density tokens. A genuine Red
+      observed the wrong global-concurrency operation; Green requires the
+      quantity word to modify `hazard` directly, reserving qualified abundance
+      for H12. Focused regressions pass 235/235, the complete suite passes
+      1199/1199, and lint, typecheck, and diff-check pass. Required local re-
+      review returned no findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

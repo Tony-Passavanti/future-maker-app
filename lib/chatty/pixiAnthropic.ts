@@ -878,8 +878,7 @@ const arcadeHazardConcurrencyFromPrompt = (
   }
 
   return /\b(add|show|put)\b/.test(prompt) &&
-    /\b(more|another|extra)\b/.test(prompt) &&
-    /\bhazards?\b/.test(prompt)
+    /\b(more|another|extra)\s+hazards?\b/.test(prompt)
     ? { type: "change-arcade-hazard-concurrency", direction: "increase" }
     : null;
 };
