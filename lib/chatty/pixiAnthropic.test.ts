@@ -374,6 +374,13 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards, each with a warning.",
     "At level 2, add more hazards.",
     "Add more hazards so the player must react quickly.",
+    "Add more hazards because I only see one hazard.",
+    "I have one hazard. Add more hazards.",
+    "There are two hazards. Add more hazards.",
+    "Add more hazards because there are only two hazards.",
+    "There are two hazards total. Add more hazards.",
+    "Add more hazards because there are only two hazards total.",
+    "There are two hazards on screen. Add more hazards.",
   ])("keeps contextual wording on the density path: %s", async (prompt) => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -532,7 +539,17 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
-  it("declines an exact at-a-time hazard count", async () => {
+  it.each([
+    "Add two hazards.",
+    "Have two hazards on screen.",
+    "Make sure there are two hazards.",
+    "Make it two hazards total.",
+    "Add more hazards until there are four hazards.",
+    "Add more hazards until four hazards are active.",
+    "Add more hazards, two at a time.",
+  ])(
+    "declines an exact hazard count: %s",
+    async (prompt) => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
       prompt: "catch falling stars and avoid rocks",
@@ -544,14 +561,15 @@ describe("fakePixiChattyModelClient", () => {
 
     await expect(
       fakePixiChattyModelClient({
-        prompt: "Add more hazards, two at a time.",
+        prompt,
         document: outcome.document,
       }),
     ).resolves.toEqual({
       kind: "decline",
       reply: "Sorry, I can't do that quite yet!",
     });
-  });
+    },
+  );
 
   it.each(["four", "eleven"])(
     "declines an exact on-screen hazard target: %s",

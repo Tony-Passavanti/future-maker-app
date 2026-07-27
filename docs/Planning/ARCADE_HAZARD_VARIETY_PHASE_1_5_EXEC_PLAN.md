@@ -1432,7 +1432,47 @@ from two requests with the same expected version`; why it fails now -
       before spawn mapping while retaining `hazards spawn at a faster rate`;
       the focused provider suite passes 134/134. The complete suite passes
       1239/1239; lint, typecheck, and diff-check pass. Required local re-review
-      returned no findings.
+      returned no findings. Latest-head GitHub review then found explanatory
+      current-count context (`I only see one hazard`) was mistaken for an exact
+      target. A genuine positive Red observed the density request declining,
+      while `add two hazards` remained pinned as an unsupported exact target.
+      Green requires a target verb or an explicit concurrency cue instead of
+      treating every number before `hazard` as a target; the focused provider
+      suite passes 136/136. The complete suite passes 1241/1241; lint,
+      typecheck, and diff-check pass. Required local review then found bare
+      `have` could express current possession rather than a target. A genuine
+      positive Red observed `I have one hazard. Add more hazards` declining,
+      while `Have two hazards on screen` remained pinned as an exact decline
+      through its concurrency cue. Green removes ambiguous `have` from target
+      verbs; the focused provider suite passes 138/138. The complete suite
+      passes 1243/1243; lint, typecheck, and diff-check pass. Required local
+      review then found bare present-tense `there are` also describes current
+      state. Two genuine positive Reds observed both word orders declining,
+      while `make sure there are two hazards` remained pinned as a target.
+      Green reserves future/directive existence wording but allows bare present
+      existence as context; the focused provider suite passes 141/141. The
+      complete suite passes 1246/1246; lint, typecheck, and diff-check pass.
+      Required local review then found current `two hazards total` context was
+      still classified as exact. Two genuine positive Reds observed both word
+      orders declining, while `make it two hazards total` remained pinned as a
+      target through its verb. Green removes context-free `total` from exact
+      cues; the focused provider suite passes 144/144. The complete suite
+      passes 1249/1249; lint, typecheck, and diff-check pass. Required local
+      review then found present-state `two hazards on screen` remained context-
+      free exact syntax. A genuine positive Red observed the density request
+      declining. Green requires `until`, a clause-start imperative `have`, an
+      existing target verb, or serialized syntax for concurrency cues; the
+      focused provider suite passes 145/145. The first complete-suite attempt
+      hit another unrelated local-Supabase upstream response while inserting
+      the existing young-policy fixture; that test passed immediately in
+      isolation and the complete rerun passes 1250/1250. Lint, typecheck, and
+      diff-check pass. Required local review then found unambiguous `until there
+      are four hazards` and `until four hazards are active` targets escaped.
+      Two genuine full-decline Reds observed arbitrary one-step increases.
+      Green lets target-owned `until` accept count-plus-hazard or count-plus-
+      concurrency-cue forms; the focused provider suite passes 147/147. The
+      complete suite passes 1252/1252; lint, typecheck, and diff-check pass.
+      Required local re-review returned no findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
