@@ -1261,6 +1261,12 @@ from two requests with the same expected version`; why it fails now -
       valid tool inputs. Green removes exact concurrency from the live schema,
       constrains relative concurrency to `increase`, and retains the parser
       guard as defense in depth; the focused provider suite passes 105/105.
+      Latest-head GitHub review then found that `add more hazards faster`
+      combined density wording with an H9/H10 qualifier that H8 silently
+      ignored. Genuine mapper and provider-prompt Reds captured the wrong
+      concurrency operation and guidance gap. Green reserves hazard-relative
+      faster, slower, speed, quickly, and rapidly wording from concurrency; the
+      focused provider suite passes 106/106.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
