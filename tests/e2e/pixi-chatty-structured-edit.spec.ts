@@ -77,7 +77,7 @@ async function loadCurrentGameDocument(projectId: string) {
       };
       hazards?: {
         poolCapacity?: number;
-        types?: Array<{ id?: string; spawnWeight?: number }>;
+        types?: Array<{ id?: string; label?: string; spawnWeight?: number }>;
         tuning?: {
           maxConcurrent?: number;
           frequencyMultiplier?: number;
@@ -239,7 +239,7 @@ test("Chatty changes arcade lives for a Pixi catch/avoid game", async ({
 test("Chatty keeps the complete young arcade profile for protected tuning requests", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const email = `pixi-chatty-young-policy-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email, String(new Date().getUTCFullYear() - 6));
 
@@ -271,6 +271,8 @@ test("Chatty keeps the complete young arcade profile for protected tuning reques
   for (const [index, prompt] of [
     "Spawn hazards more often",
     "Spawn hazards less often",
+    "Make hazards faster",
+    "Make the rocks slower",
   ].entries()) {
     await chatty.getByLabel("Message Chatty").fill(prompt);
     await chatty.getByRole("button", { name: "Send" }).click();
@@ -596,6 +598,78 @@ test("Chatty changes only hazard spawn frequency for a Pixi catch/avoid game", a
     persisted.systems?.find((system) => system.id === "arcade-loop")?.hazards
       ?.tuning?.frequencyMultiplier,
   ).toBe(1.1);
+});
+
+test("Chatty changes only one named hazard speed for a Pixi catch/avoid game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-arcade-named-speed-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Slow Rock Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  const hazardType = beforeArcade?.hazards?.types?.[0];
+  if (!hazardType?.id || !hazardType.label) {
+    throw new Error("Expected a configured named hazard type.");
+  }
+  const prompt = `Make the ${hazardType.label.toLowerCase()} slower`;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill(prompt);
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText(`I made ${hazardType.label} move slower.`, {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", prompt)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  const arcade = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcade?.difficulty).toEqual(beforeArcade?.difficulty);
+  expect(arcade?.hazards?.types).toEqual(beforeArcade?.hazards?.types);
+  expect(arcade?.hazards?.tuning).toEqual({
+    ...beforeArcade?.hazards?.tuning,
+    types: { [hazardType.id]: { speedMultiplier: 0.9 } },
+  });
+
+  await page.reload();
+  const persisted = await loadCurrentGameDocument(projectId);
+  expect(
+    persisted.systems?.find((system) => system.id === "arcade-loop")?.hazards
+      ?.tuning?.types,
+  ).toEqual({ [hazardType.id]: { speedMultiplier: 0.9 } });
 });
 
 test("Chatty adds an arcade checkpoint for a Pixi catch/avoid game", async ({
