@@ -1,15 +1,22 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { loadGeneratedSemanticAssetIndex } from "@/lib/game-engine/semantic-assets/generatedIndex.server";
 import type { EmbeddingClient } from "@/lib/game-engine/semantic-assets/types";
 
-import { buildSemanticArcadeDocument } from "./semanticDodgeCollectGeneration.server";
+import {
+  buildRuntimeSemanticArcadeDocument,
+  buildSemanticArcadeDocument,
+} from "./semanticDodgeCollectGeneration.server";
 import type {
   CatchAvoidSemanticIntent,
   DodgeCollectSemanticIntent,
 } from "./semanticIntent";
 import { interpretSemanticStarterPrompt } from "./semanticInterpreter";
 import type { StarterPromptPlan } from "./types";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const intent: DodgeCollectSemanticIntent = {
   schemaVersion: 1,
@@ -296,6 +303,28 @@ describe("buildSemanticArcadeDocument", () => {
         }),
       }),
     );
+  });
+
+  it("resolves every hazard emitted by the three-hazard fake route", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_ASSET_EMBEDDINGS", "snowy-anchor");
+    const threeHazardIntent: CatchAvoidSemanticIntent = {
+      ...catchIntent,
+      childFacingSummary:
+        "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast, flour puffs, and rolling pins.",
+      requestedHazardCount: 3,
+      hazards: [
+        ...catchIntent.hazards,
+        { ...description("rolling pin"), key: "rolling-pin" },
+      ],
+    };
+
+    await expect(
+      buildRuntimeSemanticArcadeDocument({
+        gameName: threeHazardIntent.suggestedGameName,
+        plan: catchPlan,
+        intent: threeHazardIntent,
+      }),
+    ).resolves.toMatchObject({ kind: "created" });
   });
 });
 
