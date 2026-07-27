@@ -92,8 +92,9 @@ const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
       Boolean(system.hazards?.types.length),
   );
 const ARCADE_COUNT_TOKEN = String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
+const ARCADE_SPEED_FRACTION_TOKEN = String.raw`(?:half|quarter|third|fourth)`;
 const ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN = new RegExp(
-  String.raw`\b(?:${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)|(?:${ARCADE_COUNT_TOKEN}\s+(?:percent|times?)|${ARCADE_COUNT_TOKEN}\s*(?:%|x)|half|twice)\s+as\s+(?:fast|slow))\b`,
+  String.raw`\b(?:${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)|(?:${ARCADE_COUNT_TOKEN}\s+(?:percent|times?)|${ARCADE_COUNT_TOKEN}\s*(?:%|x)|(?:a\s+)?${ARCADE_SPEED_FRACTION_TOKEN}|twice)\s+as\s+(?:fast|slow))\b`,
   "i",
 );
 const ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN = new RegExp(
@@ -101,11 +102,31 @@ const ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN = new RegExp(
   "i",
 );
 const ARCADE_SPEED_WORDED_DIRECT_MAGNITUDE_PATTERN = new RegExp(
-  String.raw`\bspeed(?:\s+of\s+[^.!?;,\r\n]{1,40})?\s*(?:to|at|=)\s*(?:${ARCADE_COUNT_TOKEN}(?:\s*(?:%|x)|\s+(?:percent|times?))?|half|twice)\b`,
+  String.raw`\bspeed(?:\s+of\s+[^.!?;,\r\n]{1,40})?\s*(?:to|at|=)\s*(?:${ARCADE_COUNT_TOKEN}(?:\s*(?:%|x)|\s+(?:percent|times?))?|(?:a\s+)?${ARCADE_SPEED_FRACTION_TOKEN}|twice)\b`,
   "i",
 );
 const ARCADE_TIME_UNIT = String.raw`(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
 const ARCADE_SINGULAR_TIME_UNIT = String.raw`(?:millisecond|frame|second|minute|hour|day|week|month|year)`;
+const canonicalizeHazardLabelToken = (token: string): string => {
+  let singular = token;
+  if (token.length > 3 && token.endsWith("ies")) {
+    singular = token.slice(0, -3);
+  } else if (
+    token.length > 3 &&
+    token.endsWith("s") &&
+    !token.endsWith("ss") &&
+    !token.endsWith("us") &&
+    !token.endsWith("is")
+  ) {
+    singular = token.slice(0, -1);
+  }
+  if (singular.length > 2 && singular.endsWith("ie")) {
+    return singular.slice(0, -2);
+  }
+  return singular.length > 3 && singular.endsWith("y")
+    ? singular.slice(0, -1)
+    : singular;
+};
 const ARCADE_CADENCE_PHRASE = String.raw`(?:(?:every|per|each)\s+(?:${ARCADE_COUNT_TOKEN}\s+)?${ARCADE_TIME_UNIT}|(?:once|twice|thrice)\s+(?:a|an|every)\s+${ARCADE_SINGULAR_TIME_UNIT}|${ARCADE_COUNT_TOKEN}\s+times?\s+(?:a|an|every|per|each)\s+${ARCADE_SINGULAR_TIME_UNIT})`;
 const ARCADE_HAZARD_CADENCE_AFTER_PATTERN = new RegExp(
   String.raw`\bhazards?\b[^.!?]{0,40}\b${ARCADE_CADENCE_PHRASE}\b`,
@@ -616,10 +637,6 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
         (operation.type === "change-arcade-hazard-frequency" &&
           isExplicitHazardSpawnSpeedRequest(normalizedPrompt)),
     );
-  const canonicalizeHazardLabelToken = (token: string): string =>
-    token.endsWith("s") && !token.endsWith("ss") && token.length > 3
-      ? token.slice(0, -1)
-      : token;
   const configuredCanonicalLabelTokens = new Set(
     configuredHazardTypes.flatMap((hazardType) =>
       normalizePromptLabel(hazardType.label)
@@ -1727,9 +1744,7 @@ const canonicalHazardLabelTokens = (value: string): string[] =>
   normalizePromptLabel(value)
     .split(" ")
     .filter(Boolean)
-    .map((token) =>
-      token.endsWith("s") && token.length > 3 ? token.slice(0, -1) : token,
-    );
+    .map(canonicalizeHazardLabelToken);
 
 const hazardLabelIdentity = (value: string): string =>
   canonicalHazardLabelTokens(value).join(" ");
@@ -1854,16 +1869,12 @@ const hasUnsupportedNamedHazardSpeedTargetShape = (
   prompt: string,
   hazardLabel: string,
 ): boolean => {
-  const canonicalizeToken = (token: string): string =>
-    token.endsWith("s") && !token.endsWith("ss") && token.length > 3
-      ? token.slice(0, -1)
-      : token;
   const promptTokens = normalizePromptLabel(prompt)
     .split(" ")
-    .map(canonicalizeToken);
+    .map(canonicalizeHazardLabelToken);
   const labelTokens = normalizePromptLabel(hazardLabel)
     .split(" ")
-    .map(canonicalizeToken);
+    .map(canonicalizeHazardLabelToken);
   const labelStart = promptTokens.findIndex((_, start) =>
     labelTokens.every(
       (token, offset) => promptTokens[start + offset] === token,
