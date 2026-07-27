@@ -245,11 +245,50 @@ describe("semantic starter intent contract", () => {
         suggestedGameName: null,
         childFacingSummary: "Choose up to three different hazards.",
         reasonCode: "too_many_hazard_types",
+        requestedHazardCount: 4,
       }),
     ).toMatchObject({
       ok: true,
-      intent: { reasonCode: "too_many_hazard_types" },
+      intent: {
+        reasonCode: "too_many_hazard_types",
+        requestedHazardCount: 4,
+      },
     });
+  });
+
+  it.each([3, 13, 4.5])(
+    "rejects an out-of-range too-many hazard count %s",
+    (requestedHazardCount) => {
+      expectIssue(
+        {
+          schemaVersion: 1,
+          supportDisposition: "unsupported",
+          family: null,
+          suggestedGameName: null,
+          childFacingSummary: "Choose up to three different hazards.",
+          reasonCode: "too_many_hazard_types",
+          requestedHazardCount,
+        },
+        "invalid-intent-shape",
+        "requestedHazardCount",
+      );
+    },
+  );
+
+  it("keeps hazard counts forbidden on existing unsupported variants", () => {
+    expectIssue(
+      {
+        schemaVersion: 1,
+        supportDisposition: "unsupported",
+        family: null,
+        suggestedGameName: null,
+        childFacingSummary: "Try a supported arcade idea.",
+        reasonCode: "unsupported_mechanic",
+        requestedHazardCount: 4,
+      },
+      "unknown-field",
+      "requestedHazardCount",
+    );
   });
 
   it("rejects provider-owned hazard keys and tuning fields", () => {

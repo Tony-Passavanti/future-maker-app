@@ -1327,6 +1327,7 @@ describe("createV1ProjectFromStarter action", () => {
                   suggestedGameName: null,
                   childFacingSummary: "Choose up to three hazards.",
                   reasonCode: "too_many_hazard_types",
+                  requestedHazardCount: 4,
                 }),
               },
             ],

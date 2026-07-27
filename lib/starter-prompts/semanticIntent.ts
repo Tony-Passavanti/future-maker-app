@@ -69,7 +69,20 @@ export type UnsupportedSemanticIntent = {
   family: null;
   suggestedGameName: null;
   childFacingSummary: string;
-  reasonCode: SemanticStarterUnsupportedReasonCode;
+  reasonCode: Exclude<
+    SemanticStarterUnsupportedReasonCode,
+    "too_many_hazard_types"
+  >;
+};
+
+export type TooManyHazardTypesSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "unsupported";
+  family: null;
+  suggestedGameName: null;
+  childFacingSummary: string;
+  reasonCode: "too_many_hazard_types";
+  requestedHazardCount: number;
 };
 
 export const SEMANTIC_STARTER_BLOCKED_REASON_CODES = [
@@ -91,6 +104,7 @@ export type SafetyBlockedSemanticIntent = {
 export type SemanticStarterIntent =
   | SupportedSemanticArcadeIntent
   | UnsupportedSemanticIntent
+  | TooManyHazardTypesSemanticIntent
   | SafetyBlockedSemanticIntent;
 
 export type SemanticStarterIntentIssueCode =
@@ -143,6 +157,10 @@ const SUPPORTED_KEYS = new Set([
 ]);
 
 const DECLINED_KEYS = new Set([...BASE_KEYS, "reasonCode"]);
+const TOO_MANY_HAZARDS_DECLINED_KEYS = new Set([
+  ...DECLINED_KEYS,
+  "requestedHazardCount",
+]);
 const SLOT_KEYS = new Set(["description", "synonyms", "visualQualifiers"]);
 const SHARED_SLOT_NAMES = ["theme", "environment", "player"] as const;
 const HAZARD_TYPE_LIMIT = 3;
@@ -184,8 +202,11 @@ export function validateSemanticStarterIntent(
   const allowedKeys =
     disposition === "supported"
       ? SUPPORTED_KEYS
-      : disposition === "unsupported" || disposition === "blocked_for_safety"
-        ? DECLINED_KEYS
+      : disposition === "unsupported" &&
+          value.reasonCode === "too_many_hazard_types"
+        ? TOO_MANY_HAZARDS_DECLINED_KEYS
+        : disposition === "unsupported" || disposition === "blocked_for_safety"
+          ? DECLINED_KEYS
         : new Set([...SUPPORTED_KEYS, ...DECLINED_KEYS]);
 
   validateUnknownKeys(value, allowedKeys, "", issues);
@@ -221,6 +242,9 @@ export function validateSemanticStarterIntent(
       SEMANTIC_STARTER_UNSUPPORTED_REASON_CODES,
       issues,
     );
+    if (value.reasonCode === "too_many_hazard_types") {
+      validateTooManyHazardCount(value.requestedHazardCount, issues);
+    }
   } else if (disposition === "blocked_for_safety") {
     validateDeclinedIntent(
       value,
@@ -238,6 +262,20 @@ export function validateSemanticStarterIntent(
     intent: normalizeIntent(value as SemanticStarterIntent),
     issues: [],
   };
+}
+
+function validateTooManyHazardCount(
+  value: unknown,
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  if (!Number.isInteger(value) || Number(value) < 4 || Number(value) > 12) {
+    addIssue(issues, {
+      code: "invalid-intent-shape",
+      path: "requestedHazardCount",
+      message:
+        "A too-many-hazard intent must report an integer count from four through twelve.",
+    });
+  }
 }
 
 function validateSupportedIntent(

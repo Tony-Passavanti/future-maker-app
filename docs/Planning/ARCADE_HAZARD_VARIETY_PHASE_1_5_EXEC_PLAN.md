@@ -926,10 +926,15 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       Genuine Red produced `a-overlap` followed by no selection instead of the
       valid distinct assignment `b-alternative`, `a-overlap`; the fallback now
       runs the same bounded joint distinct-candidate search across all confident
-      candidates. Focused tests pass 168/168, full Vitest passes 1150/1150, the
-      four required Playwright journeys pass 4/4, and lint, typecheck, and
-      diff-check pass. Required local re-review returned no findings; the latest
-      GitHub review cycle remains pending.
+      candidates. The following GitHub review found that a contract-valid
+      `too_many_hazard_types` decline carrying `requestedHazardCount: 4` was
+      rejected as an unknown field. Genuine Red captured the dedicated decline
+      failing validation; it now has its own 4-through-12 count-bearing variant,
+      while the existing unsupported variants still reject a count. Focused
+      tests pass 172/172, full Vitest passes 1154/1154, the four required
+      Playwright journeys pass 4/4, and lint, typecheck, and diff-check pass.
+      Required local re-review returned no findings; the latest GitHub review
+      cycle remains pending.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
 - [x] H6: Retired; its former combined customization scope is H7-H13.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
