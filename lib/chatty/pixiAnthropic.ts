@@ -776,6 +776,12 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     );
   const hasInvalidGlobalSpeedTarget =
     hasGlobalSpeedOperation && !hasValidGlobalSpeedTarget;
+  const hasInvalidBothGlobalSpeedTarget =
+    hasGlobalSpeedOperation &&
+    /\bboth(?:\s+of)?(?:\s+(?:my|our|the|your))?\s+hazards?\b/.test(
+      speedIntentClause ?? "",
+    ) &&
+    configuredHazardTypes.length !== 2;
   const promptNamesConfiguredHazardType =
     speedIntentClause !== null &&
     configuredHazardTypes.some((hazardType) =>
@@ -992,6 +998,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     hasUnrequestedAdditionalOperation ||
     hasContradictorySpeedDirection ||
     hasInvalidGlobalSpeedTarget ||
+    hasInvalidBothGlobalSpeedTarget ||
     (hasGlobalSpeedOperation && promptNamesConfiguredHazardType) ||
     (hazardSpeedOperations.length === 1 &&
       !hasConfiguredArcadeHazards(document)) ||
@@ -1862,6 +1869,7 @@ const doesPromptRequestGlobalHazardSpeed = (prompt: string): boolean => {
   }
   const genericPreceders = new Set([
     "all",
+    "both",
     "can",
     "could",
     "each",
