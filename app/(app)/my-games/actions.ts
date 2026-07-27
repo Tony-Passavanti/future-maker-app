@@ -36,10 +36,10 @@ import {
   validateStarterPlannerProposal,
 } from "@/lib/starter-prompts/plannerAnthropic";
 import { validateStarterPromptPlan } from "@/lib/starter-prompts/plannerContract";
-import { buildRuntimeSemanticDodgeCollectDocument } from "@/lib/starter-prompts/semanticDodgeCollectGeneration.server";
+import { buildRuntimeSemanticArcadeDocument } from "@/lib/starter-prompts/semanticDodgeCollectGeneration.server";
 import {
   validateSemanticStarterIntent,
-  type DodgeCollectSemanticIntent,
+  type SupportedSemanticArcadeIntent,
 } from "@/lib/starter-prompts/semanticIntent";
 import {
   interpretSemanticStarterPrompt,
@@ -86,9 +86,9 @@ const SEMANTIC_STARTER_SAFETY_BLOCK_MESSAGE =
 const SEMANTIC_STARTER_UNSAFE_OUTPUT_MESSAGE =
   "I couldn't safely use that game description. Try describing it another way.";
 const SEMANTIC_STARTER_UNSUPPORTED_MESSAGE =
-  "I can currently interpret dodge-and-collect games. Try describing what the player collects and avoids.";
+  "I can currently interpret dodge-and-collect or catch-and-avoid games. Try describing the player, setting, goal object, and hazard.";
 const SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE =
-  "I couldn't find a close enough set of art for that idea. Try describing the player, setting, collectible, and hazard another way.";
+  "I couldn't find a close enough set of art for that idea. Try describing the player, setting, goal object, and hazard another way.";
 const STARTER_ROUTING_PROTECTED_IP_TERMS =
   /\b(?:among[-\s]?us|flappy|fortnite|galaga|mario|minecraft|pac[-\s]?man|pokemon|roblox|sonic|stardew|zelda)\b/;
 const STARTER_ROUTING_EXPLICIT_PRODUCT_SCOPE_TERMS =
@@ -281,8 +281,9 @@ export async function createV1ProjectFromStarterForUser(
     projectId: created.id,
     document: outcome.document,
     expectedVersionId: null,
-    trustedYoungArcadeInitialBaseline:
-      createTrustedYoungArcadeInitialBaseline(outcome.document),
+    trustedYoungArcadeInitialBaseline: createTrustedYoungArcadeInitialBaseline(
+      outcome.document,
+    ),
   });
   if (!saveResult.ok) {
     await admin.from("projects").delete().eq("id", created.id);
@@ -311,11 +312,11 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
     gameName: string;
     plan: StarterPromptPlan;
     proposal?: StarterPlannerProposal;
-    semanticIntent?: DodgeCollectSemanticIntent;
+    semanticIntent?: SupportedSemanticArcadeIntent;
   },
 ): Promise<CreateV1ProjectFromStarterResult> {
   const semanticGeneration = semanticIntent
-    ? await buildRuntimeSemanticDodgeCollectDocument({
+    ? await buildRuntimeSemanticArcadeDocument({
         gameName,
         plan,
         intent: semanticIntent,
@@ -464,7 +465,8 @@ export async function prepareV1StarterPlanForUser(
   if (
     promptSafety.allowed &&
     (outcome.kind === "needs_new_prompt" ||
-      outcome.plan.templateId === "pixi-dodge-collect-arcade") &&
+      outcome.plan.templateId === "pixi-dodge-collect-arcade" ||
+      outcome.plan.templateId === "pixi-catch-avoid-arcade") &&
     isSemanticStarterInterpreterInputEligible(trimmedPrompt) &&
     semanticStarterInterpreterIsEnabledFor(trimmedPrompt)
   ) {
@@ -500,7 +502,7 @@ export async function prepareV1StarterPlanForUser(
         semanticResult.intent.supportDisposition === "supported"
       ) {
         const semanticIntent = semanticResult.intent;
-        const semanticPreview = semanticDodgeCollectPreview({
+        const semanticPreview = semanticArcadePreview({
           prompt: trimmedPrompt,
           ageBand,
           intent: semanticIntent,
@@ -514,9 +516,8 @@ export async function prepareV1StarterPlanForUser(
           ...semanticPreview.proposal,
           recommendedGameName,
         };
-        const semanticSafety = evaluateSemanticStarterIntentSafety(
-          semanticIntent,
-        );
+        const semanticSafety =
+          evaluateSemanticStarterIntentSafety(semanticIntent);
         const planSafety = evaluateAiStarterPlannerOutputSafety({
           childFacingSummary: semanticIntent.childFacingSummary,
           plan,
@@ -1017,8 +1018,10 @@ function semanticStarterInterpreterIsEnabledFor(prompt: string): boolean {
 
   const normalizedPrompt = prompt.toLowerCase();
   return (
-    normalizedPrompt.includes("snowy mountain") &&
-    normalizedPrompt.includes("sled courier")
+    (normalizedPrompt.includes("snowy mountain") &&
+      normalizedPrompt.includes("sled courier")) ||
+    (normalizedPrompt.includes("bakery") &&
+      normalizedPrompt.includes("mixing bowl"))
   );
 }
 
@@ -1187,7 +1190,7 @@ type StarterPlanTokenPayload = {
   recommendedGameName: string;
   plan: StarterPromptPlan;
   proposal?: StarterPlannerProposal;
-  semanticIntent?: DodgeCollectSemanticIntent;
+  semanticIntent?: SupportedSemanticArcadeIntent;
   expiresAt: number;
 };
 
@@ -1207,26 +1210,31 @@ async function loadStarterChildProfile(
   return data;
 }
 
-function semanticDodgeCollectPreview({
+function semanticArcadePreview({
   prompt,
   ageBand,
   intent,
 }: {
   prompt: string;
   ageBand: StarterPromptAgeBand;
-  intent: DodgeCollectSemanticIntent;
+  intent: SupportedSemanticArcadeIntent;
 }): { plan: StarterPromptPlan; proposal: StarterPlannerProposal } {
+  const templateId =
+    intent.family === "dodge_collect"
+      ? "pixi-dodge-collect-arcade"
+      : "pixi-catch-avoid-arcade";
   const template = STARTER_TEMPLATE_CATALOG.find(
     (candidate) =>
-      candidate.availability === "available" &&
-      candidate.id === "pixi-dodge-collect-arcade",
+      candidate.availability === "available" && candidate.id === templateId,
   );
   if (!template) {
-    throw new Error("The dodge/collect starter template is unavailable.");
+    throw new Error("The semantic arcade starter template is unavailable.");
   }
+  const positive =
+    intent.family === "dodge_collect" ? intent.collectible : intent.catchObject;
 
   const plan: StarterPromptPlan = {
-    promptId: "semantic-ai-dodge-collect",
+    promptId: `semantic-ai-${intent.family.replace("_", "-")}`,
     sourcePrompt: prompt,
     ageBand,
     supportLevel: "supported_now",
@@ -1239,11 +1247,14 @@ function semanticDodgeCollectPreview({
       playerRole: intent.player.description,
       environment: intent.environment.description,
       mechanics: [...template.capabilityIds],
-      objective: `Collect ${intent.collectible.description} while avoiding ${intent.hazard.description}.`,
+      objective:
+        intent.family === "dodge_collect"
+          ? `Collect ${positive.description} while avoiding ${intent.hazard.description}.`
+          : `Catch ${positive.description} while avoiding ${intent.hazard.description}.`,
       requestedAssets: [
         intent.environment.description,
         intent.player.description,
-        intent.collectible.description,
+        positive.description,
         intent.hazard.description,
       ],
       socialOrPersistenceRequests: [],
@@ -1259,7 +1270,7 @@ function semanticDodgeCollectPreview({
   };
   const validation = validateStarterPromptPlan(plan);
   if (!validation.ok) {
-    throw new Error("Semantic dodge/collect preview produced an invalid plan.");
+    throw new Error("Semantic arcade preview produced an invalid plan.");
   }
 
   return {
@@ -1269,7 +1280,9 @@ function semanticDodgeCollectPreview({
       customizations: {
         entityLabels: {
           player: semanticEntityLabel(intent.player.description),
-          collectible: semanticEntityLabel(intent.collectible.description),
+          ...(intent.family === "dodge_collect"
+            ? { collectible: semanticEntityLabel(positive.description) }
+            : { catchObject: semanticEntityLabel(positive.description) }),
           hazard: semanticEntityLabel(intent.hazard.description),
           scene: semanticEntityLabel(intent.environment.description),
         },
@@ -1308,28 +1321,42 @@ function semanticDiagnosticForPlannerLog(
 }
 
 function evaluateSemanticStarterIntentSafety(
-  intent: DodgeCollectSemanticIntent,
+  intent: SupportedSemanticArcadeIntent,
 ):
   | { safe: true; diagnostic: null }
   | { safe: false; diagnostic: StarterPlannerSafetyDiagnostic } {
+  const descriptions = [
+    { slot: "theme", description: intent.theme },
+    { slot: "environment", description: intent.environment },
+    { slot: "player", description: intent.player },
+    intent.family === "dodge_collect"
+      ? { slot: "collectible", description: intent.collectible }
+      : { slot: "catchObject", description: intent.catchObject },
+    { slot: "hazard", description: intent.hazard },
+  ];
   const fields = [
-    { path: "semanticIntent.suggestedGameName", value: intent.suggestedGameName },
-    { path: "semanticIntent.childFacingSummary", value: intent.childFacingSummary },
-    ...(["theme", "environment", "player", "collectible", "hazard"] as const)
-      .flatMap((slot) => [
-        {
-          path: `semanticIntent.${slot}.description`,
-          value: intent[slot].description,
-        },
-        ...intent[slot].synonyms.map((value, index) => ({
-          path: `semanticIntent.${slot}.synonyms.${index}`,
-          value,
-        })),
-        ...intent[slot].visualQualifiers.map((value, index) => ({
-          path: `semanticIntent.${slot}.visualQualifiers.${index}`,
-          value,
-        })),
-      ]),
+    {
+      path: "semanticIntent.suggestedGameName",
+      value: intent.suggestedGameName,
+    },
+    {
+      path: "semanticIntent.childFacingSummary",
+      value: intent.childFacingSummary,
+    },
+    ...descriptions.flatMap(({ slot, description }) => [
+      {
+        path: `semanticIntent.${slot}.description`,
+        value: description.description,
+      },
+      ...description.synonyms.map((value, index) => ({
+        path: `semanticIntent.${slot}.synonyms.${index}`,
+        value,
+      })),
+      ...description.visualQualifiers.map((value, index) => ({
+        path: `semanticIntent.${slot}.visualQualifiers.${index}`,
+        value,
+      })),
+    ]),
   ];
   const codes = new Set<StarterPlannerSafetyDiagnosticCode>();
   const paths = new Set<string>();
@@ -1340,7 +1367,10 @@ function evaluateSemanticStarterIntentSafety(
     }
     if (
       !isStarterPlannerOutputPolicySafeText(field.value, {
-        templateId: "pixi-dodge-collect-arcade",
+        templateId:
+          intent.family === "dodge_collect"
+            ? "pixi-dodge-collect-arcade"
+            : "pixi-catch-avoid-arcade",
       })
     ) {
       codes.add("output_policy");
@@ -2102,7 +2132,9 @@ function verifyStarterPlanToken({
         (proposalValidation === null || !proposalValidation.ok)) ||
       (payload.origin === "deterministic" &&
         (proposalValidation !== null || semanticValidation !== null)) ||
-      (semanticValidation !== null && validatedSemanticIntent === null)
+      (semanticValidation !== null && validatedSemanticIntent === null) ||
+      (validatedSemanticIntent !== null &&
+        !semanticIntentMatchesPlan(validatedSemanticIntent, validation.plan))
     ) {
       return null;
     }
@@ -2145,6 +2177,18 @@ function verifyStarterPlanToken({
   } catch {
     return null;
   }
+}
+
+function semanticIntentMatchesPlan(
+  intent: SupportedSemanticArcadeIntent,
+  plan: StarterPromptPlan,
+): boolean {
+  return (
+    (intent.family === "dodge_collect" &&
+      plan.templateId === "pixi-dodge-collect-arcade") ||
+    (intent.family === "catch_avoid" &&
+      plan.templateId === "pixi-catch-avoid-arcade")
+  );
 }
 
 function toJson(value: unknown): Json {

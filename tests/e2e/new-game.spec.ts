@@ -404,6 +404,59 @@ test("New Game preview and confirm render the semantic snowy dodge/collect set",
   });
 });
 
+test("creates a default single-hazard catch avoid starter", async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = `semantic-bakery-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+
+  await expect(dialog.getByText("AI interpretation")).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast.",
+    ),
+  ).toBeVisible();
+  await expect(dialog.getByLabel(/game name/i)).toHaveValue(
+    "Berry Tart Catch",
+  );
+
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: 45_000,
+  });
+  const projectId = page.url().split("/").at(-1)!;
+  const document = await loadCurrentGameDocument(projectId);
+  const catalogIdForEntity = (entityId: string) => {
+    const assetId = document.scenes
+      ?.flatMap((scene) => scene.entities ?? [])
+      .find((entity) => entity.id === entityId)?.components?.visual?.assetId;
+    return document.assets?.find((asset) => asset.id === assetId)?.source
+      ?.catalogAssetId;
+  };
+
+  expect(document.metadata?.template).toBe("pixi-catch-avoid-arcade");
+  expect({
+    environment: catalogIdForEntity("arcade-background"),
+    player: catalogIdForEntity("player"),
+    catchObject: catalogIdForEntity("falling-star"),
+    hazard: catalogIdForEntity("falling-rock"),
+  }).toEqual({
+    environment: "bakery-parade-warm-bakery-lane-01",
+    player: "bakery-parade-mixing-bowl-catcher-01",
+    catchObject: "bakery-parade-berry-tart-01",
+    hazard: "bakery-parade-burnt-toast-01",
+  });
+});
+
 test("New Game modal creates named V1 projects", async ({ page }) => {
   const email = `e4-multi-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);

@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   createAdminClient: vi.fn(),
   getUser: vi.fn(),
   resolveActivePseudonym: vi.fn(),
-  buildRuntimeSemanticDodgeCollectDocument: vi.fn(),
+  buildRuntimeSemanticArcadeDocument: vi.fn(),
 }));
 
 type MutableStarterPlanTokenPayload = {
@@ -48,8 +48,7 @@ vi.mock("@/lib/projects/resolveActivePseudonym", () => ({
 }));
 
 vi.mock("@/lib/starter-prompts/semanticDodgeCollectGeneration.server", () => ({
-  buildRuntimeSemanticDodgeCollectDocument:
-    mocks.buildRuntimeSemanticDodgeCollectDocument,
+  buildRuntimeSemanticArcadeDocument: mocks.buildRuntimeSemanticArcadeDocument,
 }));
 
 vi.mock("next/cache", () => ({
@@ -79,7 +78,7 @@ describe("createV1ProjectFromStarter action", () => {
     vi.resetAllMocks();
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "unsupported");
     mocks.activeScopesForChild.mockResolvedValue(new Set<string>());
-    mocks.buildRuntimeSemanticDodgeCollectDocument.mockResolvedValue({
+    mocks.buildRuntimeSemanticArcadeDocument.mockResolvedValue({
       kind: "low_confidence",
     });
     mocks.createClient.mockResolvedValue({
@@ -514,6 +513,40 @@ describe("createV1ProjectFromStarter action", () => {
     );
     expect(payload.semanticIntent).toEqual(semanticIntent);
 
+    const mismatchedPayload = structuredClone(payload);
+    mismatchedPayload.semanticIntent.family = "catch_avoid";
+    mismatchedPayload.semanticIntent.catchObject =
+      mismatchedPayload.semanticIntent.collectible;
+    delete mismatchedPayload.semanticIntent.collectible;
+    const encodedMismatch = Buffer.from(
+      JSON.stringify(mismatchedPayload),
+      "utf8",
+    ).toString("base64url");
+    const { createHmac, hkdfSync } = await import("node:crypto");
+    const tokenKey = Buffer.from(
+      hkdfSync(
+        "sha256",
+        "test-starter-plan-token-secret",
+        Buffer.alloc(0),
+        "fms-starter-plan-token-v1",
+        32,
+      ),
+    );
+    const mismatchedToken = `${encodedMismatch}.${createHmac("sha256", tokenKey)
+      .update(encodedMismatch)
+      .digest("base64url")}`;
+    const mismatchedFormData = new FormData();
+    mismatchedFormData.set("starterAction", "confirm");
+    mismatchedFormData.set("starterPlanToken", mismatchedToken);
+    mismatchedFormData.set("gameName", "Lantern Sled Run");
+    await expect(
+      createV1ProjectFromStarter(result, mismatchedFormData),
+    ).resolves.toMatchObject({
+      status: "error",
+      message: "That starter plan expired. Try your idea again.",
+    });
+    expect(mocks.buildRuntimeSemanticArcadeDocument).not.toHaveBeenCalled();
+
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     const lowConfidenceFormData = new FormData();
     lowConfidenceFormData.set("starterAction", "confirm");
@@ -524,7 +557,7 @@ describe("createV1ProjectFromStarter action", () => {
     ).resolves.toMatchObject({
       status: "needs_new_prompt",
       message:
-        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, collectible, and hazard another way.",
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, goal object, and hazard another way.",
     });
     expect(infoSpy).toHaveBeenCalledWith(
       "Semantic starter asset resolution status",
@@ -533,7 +566,7 @@ describe("createV1ProjectFromStarter action", () => {
     expect(JSON.stringify(infoSpy.mock.calls)).not.toContain("sled courier");
     infoSpy.mockRestore();
 
-    mocks.buildRuntimeSemanticDodgeCollectDocument.mockResolvedValueOnce({
+    mocks.buildRuntimeSemanticArcadeDocument.mockResolvedValueOnce({
       kind: "created",
       document: {},
     });
@@ -547,7 +580,7 @@ describe("createV1ProjectFromStarter action", () => {
       status: "error",
       message: "Game creation is temporarily unavailable. Please try again.",
     });
-    expect(mocks.buildRuntimeSemanticDodgeCollectDocument).toHaveBeenCalledWith(
+    expect(mocks.buildRuntimeSemanticArcadeDocument).toHaveBeenCalledWith(
       expect.objectContaining({
         gameName: "Lantern Sled Run",
         intent: semanticIntent,
@@ -557,6 +590,55 @@ describe("createV1ProjectFromStarter action", () => {
       }),
     );
     expect(admin.from).not.toHaveBeenCalledWith("projects");
+  });
+
+  test("routes a deterministic catch/avoid match through the semantic interpreter", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValue(starterPlannerAdminClient());
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast.",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+    expect(result).toEqual({
+      status: "plan_ready",
+      message: null,
+      classification: null,
+      plan: expect.objectContaining({
+        childFacingSummary:
+          "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast.",
+        classification: expect.objectContaining({
+          supportLevel: "supported_now",
+          templateId: "pixi-catch-avoid-arcade",
+        }),
+        origin: "ai",
+        recommendedGameName: "Berry Tart Catch",
+        token: expect.any(String),
+      }),
+      submissionId: 1,
+    });
+    if (result.status !== "plan_ready" || !result.plan) {
+      throw new Error("Expected a semantic catch/avoid plan token.");
+    }
+    const confirmFormData = new FormData();
+    confirmFormData.set("starterAction", "confirm");
+    confirmFormData.set("starterPlanToken", result.plan.token);
+    confirmFormData.set("gameName", "Berry Tart Catch");
+    await expect(
+      createV1ProjectFromStarter(result, confirmFormData),
+    ).resolves.toMatchObject({
+      status: "needs_new_prompt",
+      message:
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, goal object, and hazard another way.",
+    });
   });
 
   test("repairs policy-unsafe semantic wording before returning a dodge/collect plan", async () => {
@@ -1073,7 +1155,7 @@ describe("createV1ProjectFromStarter action", () => {
     ).resolves.toEqual({
       status: "needs_new_prompt",
       message:
-        "I can currently interpret dodge-and-collect games. Try describing what the player collects and avoids.",
+        "I can currently interpret dodge-and-collect or catch-and-avoid games. Try describing the player, setting, goal object, and hazard.",
       classification: null,
       plan: null,
       submissionId: 1,

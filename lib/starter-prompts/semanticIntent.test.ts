@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   validateSemanticStarterIntent,
+  type CatchAvoidSemanticIntent,
   type DodgeCollectSemanticIntent,
 } from "./semanticIntent";
 import { SEMANTIC_INTENT_EVALUATION_FIXTURES } from "./semanticIntent.fixtures";
@@ -40,6 +41,40 @@ const VALID_DODGE_COLLECT_INTENT = {
   },
 } as const satisfies DodgeCollectSemanticIntent;
 
+const VALID_CATCH_AVOID_INTENT = {
+  schemaVersion: 1,
+  supportDisposition: "supported",
+  family: "catch_avoid",
+  suggestedGameName: "Berry Tart Catch",
+  childFacingSummary:
+    "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast.",
+  theme: {
+    description: "cheerful bakery parade",
+    synonyms: ["bakery game"],
+    visualQualifiers: ["warm pastry colors"],
+  },
+  environment: {
+    description: "warm bakery lane",
+    synonyms: ["bakery counter"],
+    visualQualifiers: ["tidy counters"],
+  },
+  player: {
+    description: "mixing bowl catcher",
+    synonyms: ["bakery bowl"],
+    visualQualifiers: ["shiny bowl"],
+  },
+  catchObject: {
+    description: "berry tart",
+    synonyms: ["fruit pastry"],
+    visualQualifiers: ["bright berries"],
+  },
+  hazard: {
+    description: "burnt toast",
+    synonyms: ["scorched bread"],
+    visualQualifiers: ["dark toast"],
+  },
+} as const satisfies CatchAvoidSemanticIntent;
+
 function expectIssue(value: unknown, code: string, path?: string): void {
   const result = validateSemanticStarterIntent(value);
 
@@ -65,6 +100,49 @@ describe("semantic starter intent contract", () => {
       intent: VALID_DODGE_COLLECT_INTENT,
       issues: [],
     });
+  });
+
+  it("accepts a typed catch/avoid intent with only its catch-object slot", () => {
+    expect(validateSemanticStarterIntent(VALID_CATCH_AVOID_INTENT)).toEqual({
+      ok: true,
+      intent: VALID_CATCH_AVOID_INTENT,
+      issues: [],
+    });
+  });
+
+  it("requires the positive slot selected by each family", () => {
+    const withoutCollectible = { ...VALID_DODGE_COLLECT_INTENT } as Record<
+      string,
+      unknown
+    >;
+    delete withoutCollectible.collectible;
+    const withoutCatchObject = { ...VALID_CATCH_AVOID_INTENT } as Record<
+      string,
+      unknown
+    >;
+    delete withoutCatchObject.catchObject;
+
+    expectIssue(withoutCollectible, "invalid-intent-shape", "collectible");
+    expectIssue(withoutCatchObject, "invalid-intent-shape", "catchObject");
+  });
+
+  it("rejects cross-family and simultaneous positive slots", () => {
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        catchObject: VALID_CATCH_AVOID_INTENT.catchObject,
+      },
+      "invalid-intent-shape",
+      "catchObject",
+    );
+    expectIssue(
+      {
+        ...VALID_CATCH_AVOID_INTENT,
+        collectible: VALID_DODGE_COLLECT_INTENT.collectible,
+      },
+      "invalid-intent-shape",
+      "collectible",
+    );
   });
 
   it("requires every dodge/collect semantic slot", () => {

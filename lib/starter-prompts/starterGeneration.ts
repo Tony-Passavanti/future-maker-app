@@ -47,6 +47,13 @@ export type ResolvedDodgeCollectAssets = {
   hazard: SharedAssetCatalogEntry;
 };
 
+export type ResolvedCatchAvoidAssets = {
+  environment: SharedAssetCatalogEntry;
+  player: SharedAssetCatalogEntry;
+  catchObject: SharedAssetCatalogEntry;
+  hazard: SharedAssetCatalogEntry;
+};
+
 export type StarterPromptCreationOutcome =
   | {
       kind: "create";
@@ -418,10 +425,12 @@ export function buildStarterPromptCreationOutcome(input: {
 export function buildStarterDocumentFromPlan({
   gameName,
   plan,
+  resolvedCatchAvoidAssets,
   resolvedDodgeCollectAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedCatchAvoidAssets?: ResolvedCatchAvoidAssets;
   resolvedDodgeCollectAssets?: ResolvedDodgeCollectAssets;
 }): GameDocument | null {
   const validation = validateStarterPromptPlan(plan);
@@ -432,6 +441,7 @@ export function buildStarterDocumentFromPlan({
   return buildPixiStarterDocument({
     gameName,
     plan: validation.plan,
+    resolvedCatchAvoidAssets,
     resolvedDodgeCollectAssets,
   });
 }
@@ -610,15 +620,21 @@ export function isStarterPlannerOutputAggregatePolicySafeText(
 function buildPixiStarterDocument({
   gameName,
   plan,
+  resolvedCatchAvoidAssets,
   resolvedDodgeCollectAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedCatchAvoidAssets?: ResolvedCatchAvoidAssets;
   resolvedDodgeCollectAssets?: ResolvedDodgeCollectAssets;
 }): GameDocument {
   if (plan.templateId === "pixi-catch-avoid-arcade") {
     return applyArcadeAgeFitProfile(
-      buildPixiCatchAvoidArcadeDocument({ gameName, plan }),
+      buildPixiCatchAvoidArcadeDocument({
+        gameName,
+        plan,
+        resolvedAssets: resolvedCatchAvoidAssets,
+      }),
       plan.ageBand,
     );
   }
@@ -854,9 +870,11 @@ function scaleSize(
 function buildPixiCatchAvoidArcadeDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedCatchAvoidAssets;
 }): GameDocument {
   const seed =
     buildArcadeCatchAvoidSeed(plan.sourcePrompt) ??
@@ -941,6 +959,7 @@ function buildPixiCatchAvoidArcadeDocument({
     applySharedArcadeStarterAssets({
       document,
       plan,
+      resolvedAssets,
       playerLabel: seed.playerRoleLabel,
       playerRolePromptDerived: seed.playerRolePromptDerived,
       positiveLabel: seed.catchLabel,
@@ -3904,7 +3923,7 @@ function applySharedArcadeStarterAssets({
 }: {
   document: GameDocument;
   plan: StarterPromptPlan;
-  resolvedAssets?: ResolvedDodgeCollectAssets;
+  resolvedAssets?: ResolvedDodgeCollectAssets | ResolvedCatchAvoidAssets;
   playerLabel: string;
   playerRolePromptDerived: boolean;
   positiveLabel: string;
@@ -3928,7 +3947,10 @@ function applySharedArcadeStarterAssets({
     ? {
         selectedBySlot: {
           player: resolvedAssets.player,
-          positive: resolvedAssets.collectible,
+          positive:
+            "collectible" in resolvedAssets
+              ? resolvedAssets.collectible
+              : resolvedAssets.catchObject,
           negative: resolvedAssets.hazard,
           background: resolvedAssets.environment,
         },

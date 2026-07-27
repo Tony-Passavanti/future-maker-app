@@ -108,9 +108,10 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
   input,
 ) => {
   if (process.env.FMS_FAKE_SEMANTIC_INTERPRETER === "snowy-anchor") {
+    const normalizedPrompt = input.prompt.toLowerCase();
     if (
-      input.prompt.toLowerCase().includes("snowy mountain") &&
-      input.prompt.toLowerCase().includes("sled courier")
+      normalizedPrompt.includes("snowy mountain") &&
+      normalizedPrompt.includes("sled courier")
     ) {
       return JSON.stringify({
         schemaVersion: 1,
@@ -124,6 +125,24 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
         player: semanticDescription("sled courier"),
         collectible: semanticDescription("lantern token"),
         hazard: semanticDescription("snow clump"),
+      });
+    }
+    if (
+      normalizedPrompt.includes("bakery") &&
+      normalizedPrompt.includes("mixing bowl")
+    ) {
+      return JSON.stringify({
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "catch_avoid",
+        suggestedGameName: "Berry Tart Catch",
+        childFacingSummary:
+          "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast.",
+        theme: semanticDescription("cheerful bakery parade"),
+        environment: semanticDescription("warm bakery lane"),
+        player: semanticDescription("mixing bowl catcher"),
+        catchObject: semanticDescription("berry tart"),
+        hazard: semanticDescription("burnt toast"),
       });
     }
     throw new Error("No fake semantic interpretation for this prompt.");
@@ -157,7 +176,7 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
       max_tokens: 1_200,
       temperature: 0,
       system:
-        "You are the kid-safe semantic interpreter for Future Maker Studio. Return exactly one JSON object and no Markdown. The only currently supported family is dodge_collect. For a supported dodge/collect idea, return schemaVersion 1, supportDisposition supported, family dodge_collect, suggestedGameName, childFacingSummary, and theme/environment/player/collectible/hazard objects. Every semantic object must contain description, synonyms, and visualQualifiers. Use short literal visual concepts from the child's meaning, including reasonable synonyms and qualifiers. Do not output asset IDs, catalog or pack names, URLs, file paths, code, game documents, custom mechanics, or external services. Describe only the bounded collect-and-avoid behavior; do not invent movement, competition, combat, social, commerce, size, progression, multiplayer, or other gameplay mechanics. The childFacingSummary must use only this pattern: Guide [player], collect [collectible], and avoid [hazard]. Keep semantic descriptions, synonyms, and visualQualifiers to short prompt-grounded noun or adjective phrases without gameplay verbs; optional arrays may be empty. When repair_guidance is present, completely replace every listed field without repeating or paraphrasing its rejected wording. For a listed synonym or visualQualifier, remove that entry or replace it with a literal prompt-grounded noun/adjective phrase. Return supportDisposition unsupported with family and suggestedGameName null plus reasonCode ambiguous_request or unsupported_mechanic when the mechanic is not a bounded dodge/collect game. Return blocked_for_safety with no creation slots and reasonCode unsafe_content for unsafe requests.",
+        "You are the kid-safe semantic interpreter for Future Maker Studio. Return exactly one JSON object and no Markdown. The only currently supported families are dodge_collect and catch_avoid. For a supported dodge/collect idea, return schemaVersion 1, supportDisposition supported, family dodge_collect, suggestedGameName, childFacingSummary, and theme/environment/player/collectible/hazard objects. For a supported catch/avoid idea, return the same shared fields with family catch_avoid and catchObject instead of collectible. Never return both positive-object slots. Every semantic object must contain description, synonyms, and visualQualifiers. Use short literal visual concepts from the child's meaning, including reasonable synonyms and qualifiers. Do not output asset IDs, catalog or pack names, URLs, file paths, code, game documents, custom mechanics, or external services. Describe only bounded collect-and-avoid or catch-and-avoid behavior; do not invent movement, competition, combat, social, commerce, size, progression, multiplayer, or other gameplay mechanics. The childFacingSummary must use only one matching pattern: Guide [player], collect [collectible], and avoid [hazard], or Guide [player], catch [catchObject], and avoid [hazard]. Keep semantic descriptions, synonyms, and visualQualifiers to short prompt-grounded noun or adjective phrases without gameplay verbs; optional arrays may be empty. When repair_guidance is present, completely replace every listed field without repeating or paraphrasing its rejected wording. For a listed synonym or visualQualifier, remove that entry or replace it with a literal prompt-grounded noun/adjective phrase. Return supportDisposition unsupported with family and suggestedGameName null plus reasonCode ambiguous_request or unsupported_mechanic when the mechanic is not one of the two bounded supported families. Return blocked_for_safety with no creation slots and reasonCode unsafe_content for unsafe requests.",
       messages: [
         {
           role: "user",
@@ -184,9 +203,14 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
 
   const textBlocks = body.content.filter(
     (block): block is { type: "text"; text: string } =>
-      isRecord(block) && block.type === "text" && typeof block.text === "string",
+      isRecord(block) &&
+      block.type === "text" &&
+      typeof block.text === "string",
   );
-  return textBlocks.map(({ text }) => text).join("").trim();
+  return textBlocks
+    .map(({ text }) => text)
+    .join("")
+    .trim();
 };
 
 function semanticDescription(description: string) {
@@ -230,10 +254,9 @@ function parseProviderIntent(
 }
 
 function wholeResponseJsonText(providerText: string): string {
-  const fencedJson =
-    /^\s*```json[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*\s*$/i.exec(
-      providerText,
-    );
+  const fencedJson = /^\s*```json[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*\s*$/i.exec(
+    providerText,
+  );
   return fencedJson?.[1] ?? providerText;
 }
 

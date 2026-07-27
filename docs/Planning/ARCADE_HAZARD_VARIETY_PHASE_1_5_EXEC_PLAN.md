@@ -791,7 +791,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       commit `ac7d945` was pushed, the P1 was answered and resolved, and the
       exact latest head received a clean `+1`. PR #274 squash-merged into
       `feat/ai-first-semantic-starters` as `022ed15`.
-- [ ] H5A: Add transactional starter-creation persistence. Slice plan recorded
+- [x] H5A: Add transactional starter-creation persistence. Slice plan recorded
       before implementation: behavior - verified starter confirmation persists
       one atomic project-document aggregate; TDD zone - 2 database; test level -
       integration against local Supabase; first failing test -
@@ -827,9 +827,48 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       now derives a six-year-old birth year from the current year, its focused
       regression passes, and final local re-review returned no findings. Commit
       `f13e5ba` records the reviewed implementation. PR #275 targets
-      `feat/ai-first-semantic-starters`; GitHub review and integration merge
-      remain.
-- [ ] H5B: Add single-hazard catch/avoid semantic family routing.
+      `feat/ai-first-semantic-starters`; exact latest head `3969f9e` received a
+      clean GitHub reviewer `+1` with no comments or configured checks. PR #275
+      squash-merged into the integration branch as `6079046`.
+- [ ] H5B: Add single-hazard catch/avoid semantic family routing. Slice plan
+      recorded before implementation: behavior - a supported semantic
+      catch/avoid prompt preserves its family and positive object through
+      preview, confirmation, and persistence; TDD zone - 3 UI; test level - E2E
+      with focused unit/integration support; first failing test -
+      `tests/e2e/new-game.spec.ts` named `creates a default single-hazard catch
+      avoid starter`; why it fails now - the semantic intent, interpreter,
+      resolver, signed token, and semantic builder accept only `dodge_collect`
+      with a `collectible` slot; out of scope - hazard arrays, more than one
+      hazard type, completeness verification, requested tuning, unsupported new
+      families, and Phase 2; likely files - `lib/starter-prompts/semanticIntent*`,
+      `lib/starter-prompts/semanticInterpreter*`, the semantic asset resolver
+      and generation server with focused tests, `app/(app)/my-games/actions*`,
+      `tests/e2e/new-game.spec.ts`, `playwright.config.ts`,
+      `docs/product/working-features.md`, and this ExecPlan. Worktree
+      `phase-1-5-h5b` and branch `feat/semantic-arcade-family-routing` start from
+      reviewed integration commit `6079046`. Genuine Red first showed the
+      bakery journey returning the deterministic plan without an `AI
+      interpretation`; the focused action regression then confirmed that the
+      existing deterministic catch/avoid match bypassed the semantic route.
+      Green adds the strict family union, family-specific positive-role
+      resolution, family/template signed-token consistency, and catch/avoid
+      preview/confirmation/document generation through H5A persistence. The
+      focused semantic/action suite passes 144/144; the bakery catch/avoid and
+      snowy dodge/collect Playwright journeys each pass; full Vitest passes
+      1126/1126 with fake image generation disabled for the test process; lint,
+      typecheck, and diff-check pass. Required local review returned no
+      findings; live-provider variability remains bounded by the strict
+      contract and fail-closed path. PR #276 targets the integration branch.
+      GitHub review on head `9939a09` found that unsupported and low-confidence
+      retry copy still named only dodge/collect concepts. Genuine follow-up Red
+      captured both stale messages, including catch/avoid confirmation; the
+      messages are now family-neutral and the catch/avoid low-confidence branch
+      is covered. Focused semantic/action tests pass 144/144. One full-suite
+      attempt hit an unrelated transient local-Supabase upstream response in
+      the existing stale-restore test; that test passed independently and the
+      complete rerun passes 1126/1126. Lint, typecheck, and diff-check pass, and
+      required local re-review returned no findings. Latest-head GitHub review
+      remains before merge.
 - [ ] H5C: Ship default age-safe multi-hazard semantic creation.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
 - [x] H6: Retired; its former combined customization scope is H7-H13.

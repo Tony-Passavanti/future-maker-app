@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import type { DodgeCollectSemanticIntent } from "../../starter-prompts/semanticIntent";
+import type {
+  CatchAvoidSemanticIntent,
+  DodgeCollectSemanticIntent,
+} from "../../starter-prompts/semanticIntent";
 import type { SharedAssetCatalogEntry } from "../assetCatalog";
 import { findSharedAssetCatalogEntries } from "../assets";
 import { loadGeneratedSemanticAssetIndex } from "./generatedIndex.server";
-import { resolveSemanticAssetSet } from "./resolveAssetSet";
+import {
+  resolveSemanticAssetSet,
+  resolveSemanticCatchAvoidAssetSet,
+} from "./resolveAssetSet";
 
 const intent: DodgeCollectSemanticIntent = {
   schemaVersion: 1,
@@ -20,6 +26,47 @@ const intent: DodgeCollectSemanticIntent = {
 };
 
 describe("resolveSemanticAssetSet", () => {
+  it("maps catchObject only to the catch/avoid positive asset role", () => {
+    const catchIntent: CatchAvoidSemanticIntent = {
+      schemaVersion: 1,
+      supportDisposition: "supported",
+      family: "catch_avoid",
+      suggestedGameName: "Berry Tart Catch",
+      childFacingSummary: "Catch berry tarts and avoid burnt toast.",
+      theme: description("bakery"),
+      environment: description("bakery lane"),
+      player: description("mixing bowl"),
+      catchObject: description("berry tart"),
+      hazard: description("burnt toast"),
+    };
+    const catalog = [
+      entry("bakery-background", "bakery", "background", ["bakery lane"]),
+      entry("bakery-player", "bakery", "arcade-player-object", [
+        "mixing bowl",
+      ]),
+      entry("berry-tart", "bakery", "collectible", ["berry tart"]),
+      entry("burnt-toast", "bakery", "hazard", ["burnt toast"]),
+    ];
+
+    const result = resolveSemanticCatchAvoidAssetSet({
+      intent: catchIntent,
+      catalog,
+      vectorsByCatalogEntryId: new Map(
+        catalog.map((candidate) => [candidate.id, [1, 0]]),
+      ),
+      queryVectors: {
+        environment: [1, 0],
+        player: [1, 0],
+        catchObject: [1, 0],
+        hazard: [1, 0],
+      },
+    });
+
+    expect(result.slots.catchObject.selected?.id).toBe("berry-tart");
+    expect(result.slots.hazard.selected?.id).toBe("burnt-toast");
+    expect(result.slots).not.toHaveProperty("collectible");
+  });
+
   it("resolves the snowy sled-courier anchor to the accepted catalog pack", () => {
     const catalog = findSharedAssetCatalogEntries({});
     const index = loadGeneratedSemanticAssetIndex();

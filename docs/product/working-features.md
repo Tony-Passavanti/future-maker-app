@@ -673,10 +673,13 @@ text while preserving raw model interpretation solely for the unchanged
 fail-closed safety checks. Raw text is not shown, tokenized, or success-logged;
 validated proposal labels still provide prompt-specific theming.
 
-Phase 1 now routes consented free-form starter ideas through a validated
-semantic interpreter before game-family construction. The supported family is
-currently `dodge_collect`: the trusted intent requires theme, environment,
-player, collectible, and hazard descriptions. A provider response may be either
+Phase 1 now routes consented free-form arcade starter ideas through a validated
+semantic interpreter before game-family construction. The supported families
+are `dodge_collect` and `catch_avoid`. Both trusted intents require theme,
+environment, player, and hazard descriptions; dodge/collect requires exactly
+one collectible description, while catch/avoid requires exactly one catch-object
+description. Cross-family or simultaneous positive-object slots fail closed. A
+provider response may be either
 the raw JSON object or one whole-response `json` code fence; surrounding prose,
 multiple blocks, malformed JSON, and contract-invalid fields still fail closed.
 If a contract-valid intent invents wording outside the bounded collect/avoid
@@ -686,10 +689,11 @@ rejected wording to the provider; a second unsafe response remains a terminal
 fail-closed result. Every repaired intent passes the same safety checks again
 before the server signs a plan.
 On **Make it!**, the server
-rechecks consent, verifies the signed plan token, embeds the four asset roles,
+rechecks consent, verifies the signed plan token, verifies that its family still
+matches the server-owned template, embeds the four family-specific asset roles,
 and jointly resolves a compatible coherent set from the server-owned catalog
-and generated index. The resolved background, player, collectible, and hazard
-are copied through the existing manifest-safe path and the document is
+and generated index. The resolved background, player, positive object, and
+hazard are copied through the existing manifest-safe path and the document is
 validated before any project is inserted. Provider failure, stale index, or a
 low-confidence required role returns bounded retry guidance without partial
 persistence. Catalog IDs, rankings, and resolver diagnostics remain
@@ -702,6 +706,12 @@ lantern tokens and dodges snow clumps” now resolves to a snowy mountain
 background, winter courier-like player, lantern/light collectible, and
 snow/ice hazard from one coherent arcade pack. Free-form dodge/collect asset
 choice no longer depends on exact regex vocabulary.
+
+The catch/avoid anchor prompt “Make a bakery game where a mixing bowl catches
+berry tarts and avoids burnt toast” now follows the same semantic preview and
+signed-confirmation path, selecting the bakery background, mixing-bowl player,
+berry-tart catch object, and burnt-toast hazard while preserving the
+`catch_avoid` family end to end.
 
 Each project card includes a **Delete** button. Clicking it opens a confirmation dialog named for the game, moves keyboard focus to **Cancel**, traps Tab/Shift+Tab inside the dialog until it closes, and **Delete game** permanently removes the project from the active child's library. Project-owned game data is removed, but prior editor/play `sessions` rows and their linked event timelines are preserved for the admin dashboard with an unknown-project label. Another child's project returns `Project not found.` and is not deleted.
 
@@ -827,6 +837,7 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 - Unit: `npx vitest run lib/projects/deleteProject.unit.test.ts` - covers database deletion before best-effort storage cleanup so asset cleanup failures cannot corrupt a still-visible game.
 - Focused arcade E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "soft-shooter"` and `npx playwright test tests/e2e/new-game.spec.ts -g "maze-dot"` - cover the newer arcade starter creation paths.
 - Focused semantic dodge/collect E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "semantic snowy dodge/collect set"` - covers consented semantic preview, signed confirmation, coherent snowy asset persistence, and Pixi rendering with deterministic test providers.
+- Focused semantic catch/avoid E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "default single-hazard catch avoid starter"` - covers consented semantic preview, signed confirmation, family-specific positive-role mapping, and coherent bakery asset persistence with deterministic test providers.
 - Focused customization: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "creates a bounded customization starter game from a decorate prompt"` and `npx playwright test tests/e2e/new-game.spec.ts -g "bounded Pixi customization starter"` - cover the new customization starter prompt shape.
 - Focused customization guard: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "keeps broad customization requests out of the bounded starter path"` - covers deferred customization scope staying retryable.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.
