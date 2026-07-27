@@ -41,6 +41,22 @@ export const isPixiChattyInvalidEditError = (
 const MODEL = "claude-sonnet-4-6";
 const MAX_OPERATIONS_PER_RESPONSE = 6;
 const TOOL_NAME = "apply_pixi_domain_operations";
+const HAZARD_MOVEMENT_VERBS = [
+  "drift",
+  "fall",
+  "fly",
+  "go",
+  "move",
+  "run",
+  "travel",
+] as const;
+const HAZARD_MOVEMENT_VERB_PATTERN = `(?:${HAZARD_MOVEMENT_VERBS.join("|")})`;
+const HAZARD_RATE_SPEED_PATTERN = new RegExp(
+  String.raw`\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?${HAZARD_MOVEMENT_VERB_PATTERN}\s+at\s+(?:a\s+)?(?:faster|slower)\s+rate\b`,
+);
+const HAZARD_RELATIVE_SPEED_PATTERN = new RegExp(
+  String.raw`\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?(?:${HAZARD_MOVEMENT_VERB_PATTERN}\s+)?(?:faster|slower|quickly|rapidly)\b`,
+);
 const HAZARD_FREQUENCY_SYSTEM_CONSTRAINT =
   "Routing precondition (overrides later general examples): Only when current_document has an arcade-loop with configured hazards, map spawn more hazards or spawn hazards more often to one change-arcade-hazard-frequency increase operation. Map the corresponding less-often or slower request to one decrease operation. For an arcade-loop without configured hazards, keep supported legacy spawn-rate requests on set-arcade-spawn-rate. Never emit a hazard-frequency operation without a configured hazard pool. ";
 const HAZARD_SPEED_SYSTEM_CONSTRAINT =
@@ -549,6 +565,14 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const hasGlobalSpeedOperation = hazardSpeedOperations.some(
     (operation) => operation.type === "change-arcade-hazard-global-speed",
   );
+  const requestedSpeedDirection = hazardSpeedDirectionFromPrompt(prompt);
+  const hasContradictorySpeedDirection =
+    requestedSpeedDirection !== null &&
+    hazardSpeedOperations.some(
+      (operation) => operation.direction !== requestedSpeedDirection,
+    );
+  const hasInvalidGlobalSpeedTarget =
+    hasGlobalSpeedOperation && !doesPromptRequestGlobalHazardSpeed(prompt);
   const promptNamesConfiguredHazardType =
     arcadeSystem?.id === "arcade-loop" &&
     (arcadeSystem.hazards?.types ?? []).some((hazardType) =>
@@ -571,6 +595,8 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   if (
     hazardSpeedOperations.length > 1 ||
     hasInvalidSpeedDirection ||
+    hasContradictorySpeedDirection ||
+    hasInvalidGlobalSpeedTarget ||
     (hasGlobalSpeedOperation && promptNamesConfiguredHazardType) ||
     (hazardSpeedOperations.length === 1 &&
       !hasConfiguredArcadeHazards(document)) ||
@@ -1071,12 +1097,8 @@ const arcadeHazardConcurrencyFromPrompt = (
 };
 
 const isHazardSpeedRequest = (prompt: string): boolean =>
-  /\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?(?:move|travel|fall|fly|drift|go|run)\s+at\s+(?:a\s+)?(?:faster|slower)\s+rate\b/.test(
-    prompt,
-  ) ||
-  /\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?(?:(?:move|travel|fall|fly|drift|go|run)\s+)?(?:faster|slower|quickly|rapidly)\b/.test(
-    prompt,
-  ) ||
+  HAZARD_RATE_SPEED_PATTERN.test(prompt) ||
+  HAZARD_RELATIVE_SPEED_PATTERN.test(prompt) ||
   /\b(?:hazard's|hazards'|hazards?)\s+(?:movement\s+)?speed\b/.test(prompt) ||
   /\b(?:movement\s+)?speed\s+of\s+(?:the\s+)?hazards?\b/.test(prompt) ||
   /\bspeed\s+up\s+(?:the\s+)?hazards?\b/.test(prompt) ||
@@ -1226,6 +1248,104 @@ const hazardReferenceTokens = (value: string): string[] =>
     .map((token) =>
       token.endsWith("s") && token.length > 3 ? token.slice(0, -1) : token,
     );
+
+const hazardSpeedDirectionFromPrompt = (
+  prompt: string,
+): "increase" | "decrease" | null => {
+  const tokens = new Set(normalizePromptLabel(prompt).split(" "));
+  const requestsFaster = tokens.has("faster");
+  const requestsSlower = tokens.has("slower");
+  if (requestsFaster === requestsSlower) {
+    return null;
+  }
+  return requestsFaster ? "increase" : "decrease";
+};
+
+const doesPromptRequestGlobalHazardSpeed = (prompt: string): boolean => {
+  const tokens = normalizePromptLabel(prompt).split(" ");
+  const tokenSet = new Set(tokens);
+  const cadenceTokens = new Set([
+    "cadence",
+    "frequency",
+    "frequently",
+    "interval",
+    "intervals",
+    "often",
+    "spawn",
+    "spawning",
+    "spawns",
+  ]);
+  if (tokens.some((token) => cadenceTokens.has(token))) {
+    return false;
+  }
+  const hasRateWithoutMovement =
+    tokenSet.has("rate") &&
+    !HAZARD_MOVEMENT_VERBS.some((token) => tokenSet.has(token)) &&
+    !tokenSet.has("motion") &&
+    !tokenSet.has("movement");
+  if (hasRateWithoutMovement) {
+    return false;
+  }
+  const genericPreceders = new Set([
+    "all",
+    "can",
+    "could",
+    "each",
+    "every",
+    "have",
+    "hazard",
+    "hazards",
+    "let",
+    "make",
+    "my",
+    "need",
+    "our",
+    "please",
+    "should",
+    "the",
+    "want",
+    "would",
+    "your",
+  ]);
+  const genericHazardIndex = tokens.findIndex(
+    (token, index) =>
+      (token === "hazard" || token === "hazards") &&
+      (index === 0 || genericPreceders.has(tokens[index - 1]!)),
+  );
+  const directionIndex = tokens.findIndex(
+    (token) => token === "faster" || token === "slower",
+  );
+  const targetSuffix = tokens.slice(genericHazardIndex + 1, directionIndex);
+  const allKindsQualifierPrefix =
+    targetSuffix.length >= 3 &&
+    targetSuffix[0] === "of" &&
+    ["all", "each", "every"].includes(targetSuffix[1]!) &&
+    ["kind", "kinds", "type", "types"].includes(targetSuffix[2]!);
+  const allowedMovementFillers = new Set([
+    "a",
+    "at",
+    "can",
+    "must",
+    "need",
+    "needs",
+    "should",
+    "to",
+    ...HAZARD_MOVEMENT_VERBS,
+  ]);
+  const isAllKindsQualifier =
+    allKindsQualifierPrefix &&
+    targetSuffix.slice(3).every((token) => allowedMovementFillers.has(token));
+  const postNominalQualifierTokens = new Set(["called", "like", "named", "of"]);
+  const hasPostNominalQualifier =
+    !isAllKindsQualifier &&
+    targetSuffix.some((token) => postNominalQualifierTokens.has(token));
+  return (
+    genericHazardIndex >= 0 &&
+    !hasPostNominalQualifier &&
+    (tokenSet.has("faster") || tokenSet.has("slower")) &&
+    hazardSpeedDirectionFromPrompt(prompt) !== null
+  );
+};
 
 const doesPromptReferenceHazardLabel = (
   prompt: string,

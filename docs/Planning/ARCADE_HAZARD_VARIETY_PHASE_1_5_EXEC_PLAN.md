@@ -1676,7 +1676,22 @@ request to only that type`. Why it fails now: H4D already supplies closed
       verification passes the protected-young profile and named-speed
       persistence journeys (2/2). The complete gate passes 1314/1314; lint,
       typecheck, and diff-check pass. Final local review returned no findings.
-      Commit, PR, and GitHub review remain.
+      Commit `373006a` opened PR #282 against the integration branch. GitHub
+      review found that a model could reverse an explicit faster/slower request
+      or map an unknown named target to the global operation. Genuine Reds
+      reproduced both direction reversals and the unknown-name/global case.
+      Green rejects explicit direction contradictions and authorizes global
+      output only when the prompt structurally targets generic hazards. Focused
+      re-review then prevented the live validator from becoming a narrow second
+      language router and covered varied sentence structure, cadence conflicts,
+      pre- and post-nominal unknown qualifiers, demonstratives, shared movement
+      verbs, movement-rate phrasing, and explicit all-kinds quantifiers. Each
+      actionable finding received a genuine Red before Green; fake routing was
+      not expanded. Final provider verification passes 209/209, the two
+      Playwright journeys pass, the full gate passes 1324/1324, and lint,
+      typecheck, and diff-check pass. Final follow-up local review returned no
+      findings. Commit, push, thread resolution, and latest-head GitHub review
+      remain.
 - [ ] H11: Map Chatty global and named-type motion commands.
 - [ ] H12: Map Chatty same-type abundance commands.
 - [ ] H13: Add distinct hazard types through Chatty atomically.
