@@ -1212,7 +1212,17 @@ from two requests with the same expected version`; why it fails now -
       often, and frequently phrasing from concurrency so H9 owns it. Focused
       tests pass 236/236, the complete suite passes 1200/1200, and lint,
       typecheck, and diff-check pass. Required local re-review returned no
-      findings.
+      findings. Latest-head GitHub review then identified two remaining
+      density ambiguities in the deterministic development provider: interval
+      wording (`add more hazards every second`) and a postpositive named-type
+      qualifier (`add more hazards of the rock type`). Genuine mapper Reds
+      observed both incorrectly producing the concurrency operation, while a
+      provider-prompt Red captured the missing live-model guidance. Green
+      reserves interval expressions for H9 and both prepositive and
+      postpositive named-type abundance for H12; the focused provider suite
+      passes 97/97. With local fake image generation explicitly disabled for
+      unit-test validation, the complete suite passes 1202/1202; lint,
+      typecheck, and diff-check pass.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
