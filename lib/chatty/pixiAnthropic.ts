@@ -896,10 +896,18 @@ const arcadeHazardConcurrencyFromPrompt = (
       prompt,
     ) ||
     /\b(?:singly|individually)\b/.test(prompt);
+  const requestsExactConcurrency =
+    /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b[^.!?]{0,24}\b(?:hazards?|on\s+screen|at\s+once|active|simultaneous(?:ly)?|together|total)\b/.test(
+      prompt,
+    ) ||
+    /\b(?:total|there\s+(?:are|will\s+be|should\s+be))\b[^.!?]{0,16}\b(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b/.test(
+      prompt,
+    );
   if (
     requestsFrequency ||
     requestsDistinctType ||
     requestsSerialized ||
+    requestsExactConcurrency ||
     isHazardSpeedRequest(prompt)
   ) {
     return null;

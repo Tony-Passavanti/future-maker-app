@@ -1297,6 +1297,13 @@ from two requests with the same expected version`; why it fails now -
       rapidly as explicit spawn cadence, accepts both player-before-speed and
       speed-of-player ownership, and reserves numeric or spelled-out at-a-time
       counts from relative density; the focused provider suite passes 110/110.
+      Latest-head GitHub review then found an exact target expressed as `until
+      four are on screen`, outside the at-a-time construction. A genuine full-
+      decline Red observed the arbitrary one-step increase. Green reserves
+      numeric or spelled-out counts when paired with concurrency cues such as
+      hazards, on screen, at once, active, simultaneous, together, there-are,
+      or total while preserving the existing level-number context regression;
+      the focused provider suite passes 111/111.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
