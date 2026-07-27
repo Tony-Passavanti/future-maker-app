@@ -588,6 +588,19 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     (operation) => operation.type === "change-arcade-hazard-global-speed",
   );
   const normalizedPrompt = normalizePromptLabel(prompt);
+  const hasOnlyMatchingRelativeSpeedOperations =
+    operations.length > 0 &&
+    operations.every(
+      (operation) =>
+        operation.type === "change-arcade-hazard-global-speed" ||
+        operation.type === "change-arcade-hazard-type-speed" ||
+        (operation.type === "make-player-move-faster" &&
+          isExplicitPlayerSpeedRequest(normalizedPrompt)) ||
+        (operation.type === "make-player-jump-higher" &&
+          isExplicitPlayerJumpRequest(normalizedPrompt)) ||
+        (operation.type === "change-arcade-hazard-frequency" &&
+          isExplicitHazardSpawnSpeedRequest(normalizedPrompt)),
+    );
   const canonicalizeHazardLabelToken = (token: string): string =>
     token.endsWith("s") && !token.endsWith("ss") && token.length > 3
       ? token.slice(0, -1)
@@ -632,9 +645,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     .join("|");
   const protectedConfiguredLabelCommaIndices = new Set<number>();
   for (const label of normalizedConfiguredHazardLabels) {
-    const labelAcrossPunctuation = label
-      .split(" ")
-      .join("(?:\\s*,\\s*|\\s+)");
+    const labelAcrossPunctuation = label.split(" ").join("(?:\\s*,\\s*|\\s+)");
     for (const match of canonicalPromptWithCommas.matchAll(
       new RegExp(`\\b${labelAcrossPunctuation}\\b`, "g"),
     )) {
@@ -689,8 +700,11 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const normalizedPromptClauses = promptClauses
     .map((clause) => clause.trim())
     .filter(Boolean);
+  const hasUnmatchedRelativeSpeedOutput =
+    normalizedPromptClauses.some(isRelativeSpeedEditRequest) &&
+    !hasOnlyMatchingRelativeSpeedOperations;
   const speedIntentClauses = normalizedPromptClauses.filter((clause) => {
-    if (hazardSpeedDirectionFromPrompt(clause) === null) {
+    if (!isRelativeSpeedEditRequest(clause)) {
       return false;
     }
     return (
@@ -854,9 +868,9 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       const normalizedRight = normalizePromptLabel(rightSegment);
       const commaJoinsConfiguredTargets =
         configuredLabelAlternation.length > 0 &&
-        new RegExp(
-          `(?:${configuredLabelAlternation})\\s*$`,
-        ).test(normalizedLeft) &&
+        new RegExp(`(?:${configuredLabelAlternation})\\s*$`).test(
+          normalizedLeft,
+        ) &&
         new RegExp(`^(?:${configuredLabelAlternation})\\b`).test(
           normalizedRight,
         );
@@ -904,6 +918,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       ) !== 1);
   if (
     hazardSpeedOperations.length > 1 ||
+    hasUnmatchedRelativeSpeedOutput ||
     hasInvalidSpeedDirection ||
     hasSpeedOperationWithoutDirection ||
     hasExplicitSpeedMagnitude ||
@@ -1427,6 +1442,28 @@ const isHazardSpeedRequest = (prompt: string): boolean =>
   /\b(?:increase|raise|boost|change|set|reduce|lower)\s+(?:the\s+)?hazards?\s+spawn\s+(?:rate|speed|frequency)\b/.test(
     prompt,
   );
+
+const isRelativeSpeedEditRequest = (prompt: string): boolean => {
+  for (const cue of prompt.matchAll(
+    /\b(?:make|let|have|want|need|should|must|can|could|would|increase|raise|boost|reduce|lower|decrease)\b/gi,
+  )) {
+    const boundedStatement = prompt
+      .slice(cue.index, cue.index + 120)
+      .split(/[.!?;,\r\n]/, 1)[0]!;
+    const isMakeBeLabelAssignment =
+      /\bmake\b.{1,80}\bbe\s+(?:faster|slower)\s+\S+/i.test(boundedStatement);
+    if (
+      hazardSpeedDirectionFromPrompt(boundedStatement) !== null &&
+      !isMakeBeLabelAssignment &&
+      !/\b(?:rename|renamed|call|called|name|named|label|labeled)\b/i.test(
+        boundedStatement,
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
 
 const isExplicitPlayerSpeedRequest = (prompt: string): boolean =>
   /\bmake\s+(?:the\s+)?(?:player|character|hero|avatar)\s+(?:move\s+)?faster\b/.test(

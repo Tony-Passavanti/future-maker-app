@@ -3130,6 +3130,108 @@ describe("pixiAnthropicChattyModelClient", () => {
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
   });
 
+  it("rejects unrelated output for an unknown relative speed target", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "set-arcade-lives",
+        lives: 9,
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the icicles slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    {
+      prompt: "Rename the rocks to Slower Rocks.",
+      label: "Slower Rocks",
+    },
+    {
+      prompt: "Make the rocks be Slower Rocks.",
+      label: "Slower Rocks",
+    },
+    {
+      prompt: "Make the rocks be Faster Than Light.",
+      label: "Faster Than Light",
+    },
+  ])(
+    "accepts a supported rename whose new label contains relative-speed wording: $prompt",
+    async ({ prompt, label }) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      const operations: Array<Record<string, unknown>> = [
+        {
+          type: "set-arcade-object-label",
+          role: "avoid",
+          label,
+        },
+      ];
+      stubAnthropicToolOperations(operations);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply: "I updated your game.",
+        envelope: { schemaVersion: 1, operations },
+      });
+    },
+  );
+
+  it.each([
+    "Rename the stars to moons and make the icicles slower.",
+    "Rename the stars to moons. Make the icicles slower.",
+    "Rename the stars to moons, make the icicles slower.",
+  ])(
+    "rejects a rename output that omits a separate unknown speed target: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([
+        {
+          type: "set-arcade-object-label",
+          role: "catch",
+          label: "Moons",
+        },
+      ]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
   it.each([
     "Make hazards faster without changing frequency.",
     "Make hazards faster, not the player.",
