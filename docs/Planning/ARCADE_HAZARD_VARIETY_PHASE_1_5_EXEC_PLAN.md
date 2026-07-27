@@ -1199,7 +1199,13 @@ from two requests with the same expected version`; why it fails now -
       quantity word to modify `hazard` directly, reserving qualified abundance
       for H12. Focused regressions pass 235/235, the complete suite passes
       1199/1199, and lint, typecheck, and diff-check pass. Required local re-
-      review returned no findings.
+      review returned no findings. Latest-head GitHub review then found that the
+      live-provider prompt lacked the same named-abundance exclusion. A genuine
+      provider-prompt Red captured the mismatch; Green explicitly reserves
+      named or qualified hazard requests such as `add more rock hazards` from
+      concurrency. Focused tests remain 235/235, the complete suite remains
+      1199/1199, and lint and typecheck pass. Required local re-review returned
+      no findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

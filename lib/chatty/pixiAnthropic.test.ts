@@ -1125,6 +1125,9 @@ describe("pixiAnthropicChattyModelClient", () => {
     expect(request.system).toContain(
       "Do not map requests for a new, different, type, or kind of hazard to concurrency",
     );
+    expect(request.system).toContain(
+      "Do not map named or qualified hazard requests such as add more rock hazards to concurrency",
+    );
   });
 
   it("instructs the provider to distinguish relative and exact difficulty requests", async () => {
