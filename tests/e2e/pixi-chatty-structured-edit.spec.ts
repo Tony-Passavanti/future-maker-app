@@ -24,6 +24,7 @@ function adminClient() {
 async function signUpAndOnboard(
   page: import("@playwright/test").Page,
   email: string,
+  birthYear = "2014",
 ) {
   await page.goto("/signup");
   await page.getByLabel("Email").fill(email);
@@ -31,7 +32,7 @@ async function signUpAndOnboard(
   await page.getByRole("button", { name: /sign up/i }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.getByLabel(/child.s display name/i).fill("Ada");
-  await page.getByLabel(/birth year/i).selectOption("2014");
+  await page.getByLabel(/birth year/i).selectOption(birthYear);
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(page).toHaveURL(/\/my-account$/);
 }
@@ -74,6 +75,15 @@ async function loadCurrentGameDocument(projectId: string) {
         speedMultiplier?: number;
         spawnRateMultiplier?: number;
       };
+      hazards?: {
+        tuning?: {
+          maxConcurrent?: number;
+          frequencyMultiplier?: number;
+          globalSpeedMultiplier?: number;
+          movementVariety?: string;
+          types?: Record<string, unknown>;
+        };
+      };
       checkpoints?: { enabled?: boolean };
     }>;
     scenes?: Array<{
@@ -89,6 +99,13 @@ async function loadCurrentGameDocument(projectId: string) {
           transform?: {
             position?: { x?: number; y?: number };
             size?: { width?: number; height?: number };
+          };
+          playerControl?: { speed?: number };
+          arcadeObject?: { role?: string };
+          collider?: {
+            shape?: string;
+            size?: { width?: number; height?: number };
+            radius?: number;
           };
           checkpoint?: {
             checkpointId?: string;
@@ -215,6 +232,85 @@ test("Chatty changes arcade lives for a Pixi catch/avoid game", async ({
 
   await page.reload();
   await expect(previewHost).toHaveAttribute("data-arcade-lives", "5");
+});
+
+test("Chatty keeps the complete young arcade profile when asked for a harder game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-young-policy-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email, String(new Date().getUTCFullYear() - 6));
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Young Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Make the arcade harder");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I kept this game comfortable and easy to follow.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const document = await loadCurrentGameDocument(projectId);
+  const arcade = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcade).toMatchObject({
+    difficulty: {
+      preset: "easy",
+      speedMultiplier: 0.75,
+      spawnRateMultiplier: 0.8,
+    },
+    hazards: {
+      tuning: { maxConcurrent: 1, movementVariety: "straight-only" },
+    },
+  });
+  expect(arcade?.hazards?.tuning?.frequencyMultiplier).toBeUndefined();
+  expect(arcade?.hazards?.tuning?.globalSpeedMultiplier).toBeUndefined();
+  expect(arcade?.hazards?.tuning?.types).toBeUndefined();
+  const protectedEntities =
+    document.scenes
+      ?.flatMap((scene) => scene.entities ?? [])
+      .filter(
+        (entity) =>
+          entity.components?.playerControl ||
+          entity.components?.arcadeObject?.role === "catch" ||
+          entity.components?.arcadeObject?.role === "avoid",
+      ) ?? [];
+  expect(
+    protectedEntities.find((entity) => entity.components?.playerControl)
+      ?.components?.playerControl?.speed,
+  ).toBe(220);
+  for (const entity of protectedEntities.filter(
+    (candidate) => candidate.components?.arcadeObject,
+  )) {
+    const transform = entity.components?.transform?.size;
+    const collider = entity.components?.collider;
+    expect(transform).toBeDefined();
+    if (collider?.shape === "rectangle") {
+      expect(collider.size).toEqual(transform);
+    } else {
+      expect(collider?.radius).toBe(
+        Math.min(transform!.width!, transform!.height!) / 2,
+      );
+    }
+  }
+
+  await page.reload();
+  await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
+    "data-player-speed",
+    "220",
+  );
 });
 
 test("Chatty changes arcade timer for a Pixi catch/avoid game", async ({

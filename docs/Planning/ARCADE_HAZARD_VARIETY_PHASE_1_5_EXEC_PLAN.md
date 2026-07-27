@@ -657,7 +657,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       GitHub threads were answered and resolved, latest-head review returned a
       clean `+1`, and PR #272 squash-merged into the integration branch as
       `f349308`.
-- [ ] H4F: Add atomic expected-version document persistence.
+- [x] H4F: Add atomic expected-version document persistence.
       Slice plan recorded before implementation: behavior - two saves from the
       same expected current version allow exactly one winner; TDD zone - 2 DB;
       test level - integration; first failing test -
@@ -714,9 +714,65 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       acceptance preserves the same distinction. The focused follow-up suites
       pass 66/66. Full Vitest passes 1079/1079 with the documented local fake-
       image test flag disabled; lint and typecheck pass. Local re-review of the
-      complete follow-up diff returned no findings. Follow-up commit/push and
-      latest-head GitHub review remain.
+      complete follow-up diff returned no findings. Follow-up commit `1ae2027`
+      was pushed, the finding was answered and resolved, and PR #273 received a
+      clean latest-head `+1`. It squash-merged into
+      `feat/ai-first-semantic-starters` as `7ef66aa`.
 - [ ] H4G: Enforce authoritative age fit at every client-document save boundary.
+      Slice plan recorded before implementation: behavior - every authenticated
+      save of a 5-7 arcade document preserves the complete server-owned young
+      profile; TDD zone - 4 auth; test level - integration with focused component
+      and E2E coverage; first failing test -
+      `app/(app)/games/[id]/actions.test.ts` named `rejects a tampered Pixi
+      document and preserves the server-owned young arcade profile`; why it
+      fails now - Chatty applies provider operations to the client-supplied
+      document and every authenticated save helper persists candidates without
+      a centralized server-owned age policy; out of scope - new Chatty language
+      mappings, transactional starter creation, semantic multi-hazard routing,
+      adding hazard types, and Phase 2; likely files - a new pure age-policy
+      helper under `lib/game-engine/**`, authenticated save/load/restore and
+      image-preview helpers, `app/(app)/games/[id]/actions.ts`, focused Zone 4
+      and component/E2E tests, `docs/product/working-features.md`, and this
+      ExecPlan. Worktree `phase-1-5-h4g` and branch
+      `feat/young-document-save-guard` start from reviewed integration commit
+      `7ef66aa`.
+      Red evidence: the authenticated action test captured the model receiving
+      client-injected concurrency 5, global/frequency speed 2, and varied motion
+      instead of the saved document. Follow-up genuine reds proved legacy
+      implicit colliders failed closed, unsupported ages 4 and 18 were accepted,
+      removing the arcade system and protected entities could turn an existing
+      young arcade into an unrestricted non-arcade save, structured validation
+      issues were dropped, and a forged first-save player collider was accepted.
+      Green centralizes the server-owned age lookup and policy beneath every
+      authenticated document save, makes Chatty load and version-check the
+      authoritative document before the provider, blocks protected operations
+      with friendly unchanged guidance, restores stable-ID geometry
+      idempotently, materializes legacy effective colliders, and preserves
+      structured validation feedback. Direct saves, image acceptance, and
+      historical restore query the real saved document and retain authorized
+      content while reapplying the complete young profile. The first local
+      review found that valid execution-level type, spawner, motion, and effect
+      fields could bypass the restored tuning object, and that an untrusted
+      first save could establish forged but internally aligned geometry. The
+      focused reds now pass by restoring every execution field from the stable-
+      ID server head and requiring an opaque in-process trusted baseline that
+      only server starter creation supplies; direct, image-acceptance, and
+      restore integration regressions cover those paths. Re-review then found
+      the pooled-hazard assumption rejected supported young soft-shooter and
+      maze-dot starters. Mode-aware unit and real-Supabase regressions now prove
+      both trusted initial saves and subsequent projectile, spawner, falling,
+      and patrol execution restoration, while every young arcade builder emits
+      explicit aligned player geometry. Final local review returned no
+      findings; its residual risk is that these two modes have unit and real-
+      Supabase coverage rather than separate browser journeys. The complete
+      affected focused suite passes 114/114. The first two full-suite attempts
+      each hit a known transient local-Supabase upstream insert failure in an
+      unrelated test setup; both isolated retries passed, and the unchanged
+      final full Vitest rerun passes 1112/1112 with local fake image generation
+      disabled. Lint, typecheck, and `git diff --check` pass. The focused
+      Chromium journey creates an age-6 arcade, requests a harder game, verifies
+      unchanged guidance and the exact persisted profile, reloads, and passes
+      1/1. Commit, PR, and GitHub review remain.
 - [ ] H5A: Add transactional starter-creation persistence.
 - [ ] H5B: Add single-hazard catch/avoid semantic family routing.
 - [ ] H5C: Ship default age-safe multi-hazard semantic creation.

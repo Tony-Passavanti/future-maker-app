@@ -2,9 +2,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Json } from "@/types/database.types";
 
+import { prepareDocumentForAgePolicy } from "./agePolicy";
 import { normalizeGameDocument } from "./document";
 import type { GameDocument, GameDocumentIssue } from "./types";
 import { resolveActivePseudonym } from "../projects/resolveActivePseudonym";
+import {
+  type StarterChildProfile,
+  validatedStarterAgeBandFromChild,
+} from "../starter-prompts/ageBand";
 
 export const GAME_DOCUMENT_CHANGED_ERROR =
   "This game changed while you were editing. Reload it and try again.";
@@ -49,6 +54,22 @@ type SaveGameDocumentVersionRow = {
   version: number;
 };
 
+declare const trustedYoungArcadeBaselineBrand: unique symbol;
+
+export type TrustedYoungArcadeInitialBaseline = {
+  readonly [trustedYoungArcadeBaselineBrand]: true;
+};
+
+const trustedYoungArcadeBaselines = new WeakMap<object, GameDocument>();
+
+export function createTrustedYoungArcadeInitialBaseline(
+  document: GameDocument,
+): TrustedYoungArcadeInitialBaseline {
+  const token = Object.freeze({}) as TrustedYoungArcadeInitialBaseline;
+  trustedYoungArcadeBaselines.set(token, structuredClone(document));
+  return token;
+}
+
 export async function saveGameDocumentForUser(
   admin: SupabaseClient,
   {
@@ -57,26 +78,19 @@ export async function saveGameDocumentForUser(
     projectId,
     document,
     expectedVersionId,
+    trustedYoungArcadeInitialBaseline,
   }: {
     authUserId: string;
     activeChildId: string;
     projectId: string;
     document: GameDocument;
     expectedVersionId: string | null;
+    trustedYoungArcadeInitialBaseline?: TrustedYoungArcadeInitialBaseline;
   },
 ): Promise<SaveGameDocumentResult> {
   if (expectedVersionId !== null && !UUID_RE.test(expectedVersionId)) {
     return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
   }
-  const normalized = normalizeGameDocument(document);
-  if (!normalized.ok) {
-    return {
-      ok: false,
-      error: "Invalid game document.",
-      issues: normalized.issues,
-    };
-  }
-
   const pseudonymId = await resolveActivePseudonym(admin, {
     authUserId,
     activeChildId,
@@ -96,6 +110,46 @@ export async function saveGameDocumentForUser(
   }
   if (!project) {
     return { ok: false, error: "Project not found." };
+  }
+
+  const { data: childProfile, error: childError } = await admin
+    .from("child_profiles")
+    .select("age_bracket, birth_year")
+    .eq("id", activeChildId)
+    .maybeSingle();
+  if (childError || !childProfile) {
+    return { ok: false, error: "Could not verify this game's age settings." };
+  }
+  const current = await loadOwnedGameDocument(admin, projectId);
+  if (!current.ok) {
+    return current;
+  }
+  const ageBand = validatedStarterAgeBandFromChild(
+    childProfile as StarterChildProfile,
+  );
+  if (!ageBand) {
+    return { ok: false, error: "Could not verify this game's age settings." };
+  }
+  const prepared = prepareDocumentForAgePolicy({
+    candidate: document,
+    currentDocument: current.document,
+    ageBand,
+    trustedInitialDocument: trustedYoungArcadeInitialBaseline
+      ? (trustedYoungArcadeBaselines.get(
+          trustedYoungArcadeInitialBaseline,
+        ) ?? null)
+      : null,
+  });
+  if (!prepared.ok) {
+    return prepared;
+  }
+  const normalized = normalizeGameDocument(prepared.document);
+  if (!normalized.ok) {
+    return {
+      ok: false,
+      error: "Invalid game document.",
+      issues: normalized.issues,
+    };
   }
 
   const { data, error } = await admin
@@ -170,6 +224,13 @@ export async function loadGameDocumentForUser(
     return { ok: false, error: "Project not found." };
   }
 
+  return loadOwnedGameDocument(admin, projectId);
+}
+
+async function loadOwnedGameDocument(
+  admin: SupabaseClient,
+  projectId: string,
+): Promise<LoadGameDocumentResult> {
   const { data: documentRoot, error: documentError } = await admin
     .from("game_documents")
     .select("current_version_id")

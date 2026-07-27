@@ -18,6 +18,10 @@ import {
 import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import {
+  filterDomainOperationsForAgePolicy,
+  YOUNG_ARCADE_POLICY_GUIDANCE,
+} from "@/lib/game-engine/agePolicy";
+import {
   logV1BlockedPrompt,
   logV1ChattyOperations,
 } from "@/lib/game-engine/chattyLogging";
@@ -26,6 +30,7 @@ import {
   pixiChattyValidationFeedbackForIssues,
   type PixiChattyValidationFeedback,
 } from "@/lib/game-engine/chattyValidationFeedback";
+import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import {
   convertDomainOperationsToDocumentOperations,
@@ -46,6 +51,7 @@ import {
 } from "@/lib/game-engine/restoreDocument";
 import {
   GAME_DOCUMENT_CHANGED_ERROR,
+  loadGameDocumentForUser,
   saveGameDocumentForUser,
   type SaveGameDocumentResult,
 } from "@/lib/game-engine/saveDocument";
@@ -69,6 +75,10 @@ import {
   type OpenSessionResult,
 } from "@/lib/sessions/openSession";
 import { validateActiveSessionForPseudonym } from "@/lib/sessions/validateActiveSession";
+import {
+  type StarterChildProfile,
+  validatedStarterAgeBandFromChild,
+} from "@/lib/starter-prompts/ageBand";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -299,7 +309,7 @@ export async function restoreGameDocumentVersion(
 
 export async function sendPixiChattyMessage(
   projectId: string,
-  document: GameDocument,
+  _document: GameDocument,
   prompt: string,
   sessionId: string | null = null,
   expectedVersionId?: string | null,
@@ -368,11 +378,39 @@ export async function sendPixiChattyMessage(
     return { ok: false, error: promptSafety.systemResponse };
   }
 
+  const loadedDocument = await loadGameDocumentForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId,
+  });
+  if (!loadedDocument.ok) {
+    return loadedDocument;
+  }
+  if (loadedDocument.versionId !== expectedVersionId) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
+  const authoritativeDocument =
+    loadedDocument.document ?? createDefaultGameDocument();
+  const { data: childProfile, error: childProfileError } = await admin
+    .from("child_profiles")
+    .select("age_bracket, birth_year")
+    .eq("id", activeChildId)
+    .maybeSingle();
+  if (childProfileError || !childProfile) {
+    return { ok: false, error: "Could not verify this game's age settings." };
+  }
+  const ageBand = validatedStarterAgeBandFromChild(
+    childProfile as StarterChildProfile,
+  );
+  if (!ageBand) {
+    return { ok: false, error: "Could not verify this game's age settings." };
+  }
+
   let modelResult;
   try {
     modelResult = await pixiAnthropicChattyModelClient({
       prompt: trimmedPrompt,
-      document,
+      document: authoritativeDocument,
     });
   } catch (error) {
     if (isPixiChattyInvalidEditError(error)) {
@@ -408,14 +446,27 @@ export async function sendPixiChattyMessage(
     return {
       ok: true,
       reply: modelResult.reply,
-      document,
+      document: authoritativeDocument,
       responseDisposition: "unsupported",
     };
   }
 
-  const conversion = convertDomainOperationsToDocumentOperations(
-    document,
+  const agePolicy = filterDomainOperationsForAgePolicy(
     modelResult.envelope,
+    ageBand,
+  );
+  if (!agePolicy.envelope) {
+    return {
+      ok: true,
+      reply: agePolicy.guidance ?? YOUNG_ARCADE_POLICY_GUIDANCE,
+      document: authoritativeDocument,
+      responseDisposition: "unchanged",
+    };
+  }
+
+  const conversion = convertDomainOperationsToDocumentOperations(
+    authoritativeDocument,
+    agePolicy.envelope,
   );
   if (!conversion.ok) {
     const validationFeedback = pixiChattyValidationFeedbackWithRepairProposal(
@@ -429,7 +480,7 @@ export async function sendPixiChattyMessage(
     };
   }
 
-  const applied = applyGameDocumentOperations(document, {
+  const applied = applyGameDocumentOperations(authoritativeDocument, {
     schemaVersion: 1,
     operations: conversion.operations,
   });
@@ -448,8 +499,9 @@ export async function sendPixiChattyMessage(
   const operationChanges =
     applied.operationChanges ?? conversion.operations.map(() => true);
   const hasBoundaryNoOp = operationChanges.some((changed) => !changed);
-  const responseText =
-    hasBoundaryNoOp || applied.authoritativeSummary
+  const responseText = agePolicy.blocked
+    ? [applied.summary?.join(" "), agePolicy.guidance].filter(Boolean).join(" ")
+    : hasBoundaryNoOp || applied.authoritativeSummary
       ? applied.summary?.join(" ") || modelResult.reply
       : modelResult.reply;
   const appliedOperations = conversion.operations.filter(

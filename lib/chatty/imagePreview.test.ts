@@ -18,7 +18,11 @@ import {
   rejectChattyImagePreviewForUser,
 } from "./imagePreview";
 import { createDefaultGameDocument } from "../game-engine/defaultDocument";
-import { saveGameDocumentForUser } from "../game-engine/saveDocument";
+import {
+  createTrustedYoungArcadeInitialBaseline,
+  loadGameDocumentForUser,
+  saveGameDocumentForUser,
+} from "../game-engine/saveDocument";
 import { buildStarterPromptCreationOutcome } from "../starter-prompts/starterGeneration";
 
 const admin = createAdminClient();
@@ -448,6 +452,156 @@ describe("generateChattyImagePreviewForUser", () => {
     });
   });
 
+  test("accepts a Pixi image without allowing a young arcade profile bypass", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    await admin
+      .from("child_profiles")
+      .update({ birth_year: new Date().getUTCFullYear() - 6 })
+      .eq("id", parent.childProfileId);
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Young Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "5-7",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected a young arcade fixture.");
+    }
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: outcome.document,
+      expectedVersionId: null,
+      trustedYoungArcadeInitialBaseline:
+        createTrustedYoungArcadeInitialBaseline(outcome.document),
+    });
+    if (!saved.ok) {
+      throw new Error(saved.error);
+    }
+    const preview = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+      expectedVersionId: saved.versionId,
+    });
+    if (!preview.ok) {
+      throw new Error(preview.error);
+    }
+    const candidate = structuredClone(saved.document);
+    const arcade = candidate.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcade?.hazards) {
+      throw new Error("Expected young arcade hazards.");
+    }
+    arcade.difficulty = {
+      preset: "very-hard",
+      speedMultiplier: 2,
+      spawnRateMultiplier: 2,
+    };
+    arcade.hazards.tuning = {
+      maxConcurrent: 5,
+      frequencyMultiplier: 2,
+      globalSpeedMultiplier: 2,
+      movementVariety: "straight-only",
+    };
+    arcade.hazards.types[0].baseSpeed = 500;
+    arcade.hazards.types[0].speedVariation = 0.25;
+    const candidateHazard = candidate.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.components.arcadeObject?.role === "avoid");
+    if (
+      !candidateHazard?.components.spawner ||
+      !candidateHazard.components.arcadeObject
+    ) {
+      throw new Error("Expected a young arcade hazard fixture.");
+    }
+    candidateHazard.components.spawner.intervalMs = 300;
+    candidateHazard.components.arcadeObject.lifeDelta = -5;
+
+    const result = await acceptPixiChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      previewToken: preview.previewToken,
+      document: candidate,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+    const loaded = await loadGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+    });
+    if (!loaded.ok || !loaded.document) {
+      throw new Error(loaded.ok ? "Missing saved document." : loaded.error);
+    }
+    expect(
+      loaded.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toMatchObject({
+      difficulty: {
+        preset: "easy",
+        speedMultiplier: 0.75,
+        spawnRateMultiplier: 0.8,
+      },
+      hazards: {
+        tuning: { maxConcurrent: 1, movementVariety: "straight-only" },
+      },
+    });
+    const savedArcade = saved.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const loadedArcade = loaded.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const savedHazard = saved.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === candidateHazard.id);
+    const loadedHazard = loaded.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === candidateHazard.id);
+    expect(loadedArcade?.hazards?.types).toEqual(savedArcade?.hazards?.types);
+    expect(loadedHazard?.components.spawner).toEqual(
+      savedHazard?.components.spawner,
+    );
+    expect(loadedHazard?.components.arcadeObject).toEqual(
+      savedHazard?.components.arcadeObject,
+    );
+    expect(JSON.stringify(loaded.document)).not.toContain(
+      "frequencyMultiplier",
+    );
+    expect(JSON.stringify(loaded.document)).not.toContain(
+      "globalSpeedMultiplier",
+    );
+    const protectedBefore = saved.document.scenes
+      .flatMap((scene) => scene.entities)
+      .filter(
+        (entity) =>
+          entity.kind === "player" || Boolean(entity.components.arcadeObject),
+      );
+    for (const before of protectedBefore) {
+      const after = loaded.document.scenes
+        .flatMap((scene) => scene.entities)
+        .find((entity) => entity.id === before.id);
+      expect(after?.components.transform?.size).toEqual(
+        before.components.transform?.size,
+      );
+      expect(after?.components.collider).toEqual(before.components.collider);
+    }
+    expect(
+      loaded.document.scenes
+        .flatMap((scene) => scene.entities)
+        .find((entity) => entity.kind === "player")?.components.playerControl
+        ?.speed,
+    ).toBe(220);
+    expect(
+      loaded.document.assets.some((asset) =>
+        asset.id.startsWith("generated-prop-"),
+      ),
+    ).toBe(true);
+  });
+
   test("accepts a generated Pixi image for a project without a document root", async () => {
     const client = await authedClient(parent.email);
     await grantConsent(parent, ["ai_logging"]);
@@ -518,7 +672,8 @@ describe("generateChattyImagePreviewForUser", () => {
 
     expect(result).toEqual({
       ok: false,
-      error: "This game changed while you were editing. Reload it and try again.",
+      error:
+        "This game changed while you were editing. Reload it and try again.",
     });
     expect(versions).toEqual([
       { id: saved.versionId },

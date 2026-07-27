@@ -1745,6 +1745,43 @@ describe("PixiChattyPanel", () => {
     expect(onDocumentChange).not.toHaveBeenCalled();
   });
 
+  test("shows young-profile guidance without changing the document", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Young Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "5-7",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected young arcade starter prompt creation.");
+    }
+    const onDocumentChange = vi.fn();
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I kept this game comfortable and easy to follow.",
+      document: outcome.document,
+      responseDisposition: "unchanged",
+    } satisfies SendPixiChattyMessageResult);
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: "Make the arcade harder" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(
+      await screen.findByText(
+        "I kept this game comfortable and easy to follow.",
+      ),
+    ).toBeTruthy();
+    expect(onDocumentChange).not.toHaveBeenCalled();
+  });
+
   test("requires an explicit click before repairing a key-door validation issue", async () => {
     const currentDocument = createDefaultGameDocument();
     const repairedDocument = {

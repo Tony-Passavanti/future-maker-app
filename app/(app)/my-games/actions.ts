@@ -11,10 +11,17 @@ import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
-import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
+import {
+  createTrustedYoungArcadeInitialBaseline,
+  saveGameDocumentForUser,
+} from "@/lib/game-engine/saveDocument";
 import { logEvent } from "@/lib/logEvent";
 import { deleteProjectForUser } from "@/lib/projects/deleteProject";
 import { resolveActivePseudonym } from "@/lib/projects/resolveActivePseudonym";
+import {
+  starterAgeBandFromChild,
+  type StarterChildProfile,
+} from "@/lib/starter-prompts/ageBand";
 import { applyPlanCustomizations } from "@/lib/starter-prompts/applyPlanCustomizations";
 import {
   STARTER_PLANNER_MODEL,
@@ -273,6 +280,8 @@ export async function createV1ProjectFromStarterForUser(
     projectId: created.id,
     document: outcome.document,
     expectedVersionId: null,
+    trustedYoungArcadeInitialBaseline:
+      createTrustedYoungArcadeInitialBaseline(outcome.document),
   });
   if (!saveResult.ok) {
     await admin.from("projects").delete().eq("id", created.id);
@@ -375,6 +384,8 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
     projectId: created.id,
     document: normalizedDocument.document,
     expectedVersionId: null,
+    trustedYoungArcadeInitialBaseline:
+      createTrustedYoungArcadeInitialBaseline(normalizedDocument.document),
   });
   if (!saveResult.ok) {
     await admin.from("projects").delete().eq("id", created.id);
@@ -1187,11 +1198,6 @@ export async function createV1ProjectFromStarter(
   redirect(`/games/${createdProjectId}`);
 }
 
-type StarterChildProfile = {
-  age_bracket: "7-9" | "10-12" | "13+";
-  birth_year: number | null;
-};
-
 type StarterPlanTokenPayload = {
   version: typeof STARTER_PLAN_TOKEN_VERSION;
   authUserId: string;
@@ -1219,23 +1225,6 @@ async function loadStarterChildProfile(
   }
 
   return data;
-}
-
-function starterAgeBandFromChild(
-  child: StarterChildProfile,
-  referenceYear = new Date().getFullYear(),
-): StarterPromptAgeBand {
-  if (typeof child.birth_year === "number") {
-    const age = referenceYear - child.birth_year;
-    if (age <= 7) return "5-7";
-    if (age <= 10) return "8-10";
-    if (age <= 13) return "11-13";
-    return "14-17";
-  }
-
-  if (child.age_bracket === "7-9") return "8-10";
-  if (child.age_bracket === "10-12") return "11-13";
-  return "14-17";
 }
 
 function semanticDodgeCollectPreview({
