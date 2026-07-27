@@ -542,9 +542,11 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   );
   const configuredHazardTypes =
     arcadeSystem?.id === "arcade-loop" && arcadeSystem.enabled
-      ? (arcadeSystem.hazards?.types.map((hazardType) => hazardType.id) ?? [])
+      ? (arcadeSystem.hazards?.types ?? [])
       : [];
-  const configuredHazardTypeIds = new Set(configuredHazardTypes);
+  const configuredHazardTypeIds = new Set(
+    configuredHazardTypes.map((hazardType) => hazardType.id),
+  );
   const configuredHazardLabelCounts = new Map<string, number>();
   if (arcadeSystem?.id === "arcade-loop" && arcadeSystem.enabled) {
     for (const hazardType of arcadeSystem.hazards?.types ?? []) {
@@ -565,19 +567,200 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const hasGlobalSpeedOperation = hazardSpeedOperations.some(
     (operation) => operation.type === "change-arcade-hazard-global-speed",
   );
-  const requestedSpeedDirection = hazardSpeedDirectionFromPrompt(prompt);
+  const normalizedPrompt = normalizePromptLabel(prompt);
+  const canonicalizeHazardLabelToken = (token: string): string =>
+    token.endsWith("s") && !token.endsWith("ss") && token.length > 3
+      ? token.slice(0, -1)
+      : token;
+  const configuredCanonicalLabelTokens = new Set(
+    configuredHazardTypes.flatMap((hazardType) =>
+      normalizePromptLabel(hazardType.label)
+        .split(" ")
+        .map(canonicalizeHazardLabelToken),
+    ),
+  );
+  const canonicalPrompt = normalizedPrompt
+    .split(" ")
+    .map((token) => {
+      const canonicalToken = canonicalizeHazardLabelToken(token);
+      return configuredCanonicalLabelTokens.has(canonicalToken)
+        ? canonicalToken
+        : token;
+    })
+    .join(" ");
+  const normalizedConfiguredHazardLabels = configuredHazardTypes
+    .map((hazardType) =>
+      normalizePromptLabel(hazardType.label)
+        .split(" ")
+        .map(canonicalizeHazardLabelToken)
+        .join(" "),
+    )
+    .filter(Boolean)
+    .sort((left, right) => right.length - left.length);
+  const canonicalPromptWithCommas = prompt
+    .toLowerCase()
+    .replace(/[^a-z0-9,]+/g, " ")
+    .trim()
+    .replace(/\b[a-z0-9]+\b/g, (token) => {
+      const canonicalToken = canonicalizeHazardLabelToken(token);
+      return configuredCanonicalLabelTokens.has(canonicalToken)
+        ? canonicalToken
+        : token;
+    });
+  const configuredLabelAlternation = normalizedConfiguredHazardLabels
+    .map((label) => label.split(" ").join("\\s+"))
+    .join("|");
+  const hasCommaSeparatedHazardTargets =
+    configuredLabelAlternation.length > 0 &&
+    new RegExp(
+      `\\b(?:${configuredLabelAlternation})\\s*,\\s*(?:${configuredLabelAlternation})\\b`,
+    ).test(canonicalPromptWithCommas);
+  const protectedLabelSpans: Array<{ start: number; end: number }> = [];
+  for (const label of normalizedConfiguredHazardLabels) {
+    let searchFrom = 0;
+    while (searchFrom < canonicalPrompt.length) {
+      const start = canonicalPrompt.indexOf(label, searchFrom);
+      if (start === -1) {
+        break;
+      }
+      const end = start + label.length;
+      const startsAtBoundary =
+        start === 0 || canonicalPrompt[start - 1] === " ";
+      const endsAtBoundary =
+        end === canonicalPrompt.length || canonicalPrompt[end] === " ";
+      if (startsAtBoundary && endsAtBoundary) {
+        protectedLabelSpans.push({ start, end });
+      }
+      searchFrom = end;
+    }
+  }
+  const promptClauses: string[] = [];
+  let clauseStart = 0;
+  for (const connector of canonicalPrompt.matchAll(/\b(?:also|and|plus)\b/g)) {
+    const connectorStart = connector.index;
+    const connectorEnd = connectorStart + connector[0].length;
+    const belongsToConfiguredLabel = protectedLabelSpans.some(
+      ({ start, end }) => start <= connectorStart && connectorEnd <= end,
+    );
+    if (belongsToConfiguredLabel) {
+      continue;
+    }
+    promptClauses.push(canonicalPrompt.slice(clauseStart, connectorStart));
+    clauseStart = connectorEnd;
+  }
+  promptClauses.push(canonicalPrompt.slice(clauseStart));
+  const normalizedPromptClauses = promptClauses
+    .map((clause) => clause.trim())
+    .filter(Boolean);
+  const speedIntentClauses = normalizedPromptClauses.filter((clause) => {
+    if (hazardSpeedDirectionFromPrompt(clause) === null) {
+      return false;
+    }
+    return (
+      doesPromptRequestGlobalHazardSpeed(clause) ||
+      configuredHazardTypes.some((hazardType) =>
+        doesPromptReferenceHazardLabel(clause, hazardType.label),
+      )
+    );
+  });
+  const speedIntentClause =
+    speedIntentClauses.length === 1 ? speedIntentClauses[0]! : null;
+  const requestedSpeedDirection = speedIntentClause
+    ? hazardSpeedDirectionFromPrompt(speedIntentClause)
+    : null;
+  const hasExplicitMultiIntentConnector = normalizedPromptClauses.length > 1;
+  const requestedFrequencyDirection =
+    hazardFrequencyDirectionFromPrompt(prompt);
+  const hasExplicitFrequencyMultiIntent =
+    hasExplicitMultiIntentConnector && requestedFrequencyDirection !== null;
+  const hasValidGlobalSpeedTarget =
+    speedIntentClause !== null &&
+    doesPromptRequestGlobalHazardSpeed(speedIntentClause);
   const hasContradictorySpeedDirection =
     requestedSpeedDirection !== null &&
     hazardSpeedOperations.some(
       (operation) => operation.direction !== requestedSpeedDirection,
     );
   const hasInvalidGlobalSpeedTarget =
-    hasGlobalSpeedOperation && !doesPromptRequestGlobalHazardSpeed(prompt);
+    hasGlobalSpeedOperation && !hasValidGlobalSpeedTarget;
   const promptNamesConfiguredHazardType =
-    arcadeSystem?.id === "arcade-loop" &&
-    (arcadeSystem.hazards?.types ?? []).some((hazardType) =>
-      doesPromptReferenceHazardLabel(prompt, hazardType.label),
+    speedIntentClause !== null &&
+    configuredHazardTypes.some((hazardType) =>
+      doesPromptReferenceHazardLabel(speedIntentClause, hazardType.label),
     );
+  const speedClauseMatchingHazardTypes =
+    speedIntentClause === null
+      ? []
+      : configuredHazardTypes.filter((hazardType) =>
+          doesPromptReferenceHazardLabel(speedIntentClause, hazardType.label),
+        );
+  const speedIntentClauseIndex =
+    speedIntentClause === null
+      ? -1
+      : normalizedPromptClauses.indexOf(speedIntentClause);
+  const precedingClause =
+    speedIntentClauseIndex > 0
+      ? normalizedPromptClauses[speedIntentClauseIndex - 1]!
+      : null;
+  const configuredTargetTokenSequences = configuredHazardTypes.map(
+    (hazardType) => hazardReferenceTokens(hazardType.label),
+  );
+  const configuredTargetTokens = new Set(configuredTargetTokenSequences.flat());
+  const precedingTargetTokens =
+    precedingClause === null
+      ? []
+      : hazardReferenceTokens(precedingClause).filter(
+          (token) =>
+            token !== "all" &&
+            token !== "both" &&
+            token !== "each" &&
+            token !== "every" &&
+            token !== "make" &&
+            token !== "please",
+        );
+  const precedingClauseContainsOnlyHazardTargets =
+    precedingTargetTokens.length > 0 &&
+    (configuredTargetTokenSequences.some(
+      (tokens) => tokens.join(" ") === precedingTargetTokens.join(" "),
+    ) ||
+      (hasCommaSeparatedHazardTargets &&
+        precedingTargetTokens.every((token) =>
+          configuredTargetTokens.has(token),
+        )));
+  const hasCoordinatedNamedSpeedTarget =
+    precedingClause !== null &&
+    hazardSpeedDirectionFromPrompt(precedingClause) === null &&
+    precedingClauseContainsOnlyHazardTargets;
+  const hasSpeedOperationWithoutDirection =
+    hazardSpeedOperations.length > 0 && requestedSpeedDirection === null;
+  const hasExplicitSpeedMagnitude = normalizedPromptClauses.some(
+    (clause) =>
+      hazardSpeedMagnitudeFromPrompt(clause) &&
+      (/\bhazards?\b/.test(clause) ||
+        configuredHazardTypes.some((hazardType) =>
+          doesPromptReferenceHazardLabel(clause, hazardType.label),
+        )),
+  );
+  const promptRequestsValidatedHazardSpeed =
+    requestedSpeedDirection !== null &&
+    (hasValidGlobalSpeedTarget || promptNamesConfiguredHazardType);
+  const hasMissingSpeedOperation =
+    promptRequestsValidatedHazardSpeed && hazardSpeedOperations.length === 0;
+  const hasAdditionalOperations =
+    operations.length > hazardSpeedOperations.length;
+  const frequencyOperations = operations.filter(
+    (operation) => operation.type === "change-arcade-hazard-frequency",
+  );
+  const hasInvalidExplicitFrequencyOutput =
+    promptRequestsValidatedHazardSpeed &&
+    ((hasExplicitFrequencyMultiIntent &&
+      (frequencyOperations.length !== 1 ||
+        frequencyOperations[0]!.direction !== requestedFrequencyDirection)) ||
+      (frequencyOperations.length > 0 && !hasExplicitFrequencyMultiIntent));
+  const hasUnrequestedAdditionalOperation =
+    promptRequestsValidatedHazardSpeed &&
+    hasAdditionalOperations &&
+    !hasExplicitMultiIntentConnector;
   const selectedNamedSpeedType =
     arcadeSystem?.id === "arcade-loop"
       ? arcadeSystem.hazards?.types.find(
@@ -588,13 +771,21 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const hasInvalidNamedSpeedTarget =
     selectedNamedSpeedOperation !== undefined &&
     (selectedNamedSpeedType === undefined ||
+      speedClauseMatchingHazardTypes.length !== 1 ||
+      speedClauseMatchingHazardTypes[0]?.id !==
+        selectedNamedSpeedOperation.hazardTypeId ||
+      hasCoordinatedNamedSpeedTarget ||
       configuredHazardLabelCounts.get(
         hazardReferenceTokens(selectedNamedSpeedType.label).join(" "),
-      ) !== 1 ||
-      !doesPromptReferenceHazardLabel(prompt, selectedNamedSpeedType.label));
+      ) !== 1);
   if (
     hazardSpeedOperations.length > 1 ||
     hasInvalidSpeedDirection ||
+    hasSpeedOperationWithoutDirection ||
+    (hazardSpeedOperations.length > 0 && hasExplicitSpeedMagnitude) ||
+    hasMissingSpeedOperation ||
+    hasInvalidExplicitFrequencyOutput ||
+    hasUnrequestedAdditionalOperation ||
     hasContradictorySpeedDirection ||
     hasInvalidGlobalSpeedTarget ||
     (hasGlobalSpeedOperation && promptNamesConfiguredHazardType) ||
@@ -1261,29 +1452,43 @@ const hazardSpeedDirectionFromPrompt = (
   return requestsFaster ? "increase" : "decrease";
 };
 
+const hazardSpeedMagnitudeFromPrompt = (prompt: string): boolean =>
+  /\b\d+(?:\.\d+)?\s*(?:x|%|percent|times?)?\s+(?:faster|slower)\b/i.test(
+    prompt,
+  ) ||
+  /\b(?:faster|slower)\s+by\s+\d+(?:\.\d+)?(?:\s*(?:x|%|percent|times?))?\b/i.test(
+    prompt,
+  ) ||
+  /\bspeed\s*(?:to|at|=)\s*\d+(?:\.\d+)?\b/i.test(prompt);
+
+const hazardFrequencyDirectionFromPrompt = (
+  prompt: string,
+): "increase" | "decrease" | null => {
+  let hasHazardSubject = false;
+  const directions = normalizePromptLabel(prompt)
+    .split(/\b(?:also|and|plus)\b/)
+    .map((clause) => {
+      const trimmedClause = clause.trim();
+      if (/\bhazards?\b/.test(trimmedClause)) {
+        hasHazardSubject = true;
+      }
+      const subjectExpandedClause =
+        hasHazardSubject && /^spawn (more|less) often$/.test(trimmedClause)
+          ? trimmedClause.replace(/^spawn /, "spawn hazards ")
+          : trimmedClause;
+      return arcadeHazardFrequencyFromPrompt(subjectExpandedClause)?.direction;
+    })
+    .filter(
+      (direction): direction is "increase" | "decrease" =>
+        direction !== undefined,
+    );
+  return directions.length === 1 ? directions[0]! : null;
+};
+
 const doesPromptRequestGlobalHazardSpeed = (prompt: string): boolean => {
   const tokens = normalizePromptLabel(prompt).split(" ");
   const tokenSet = new Set(tokens);
-  const cadenceTokens = new Set([
-    "cadence",
-    "frequency",
-    "frequently",
-    "interval",
-    "intervals",
-    "often",
-    "spawn",
-    "spawning",
-    "spawns",
-  ]);
-  if (tokens.some((token) => cadenceTokens.has(token))) {
-    return false;
-  }
-  const hasRateWithoutMovement =
-    tokenSet.has("rate") &&
-    !HAZARD_MOVEMENT_VERBS.some((token) => tokenSet.has(token)) &&
-    !tokenSet.has("motion") &&
-    !tokenSet.has("movement");
-  if (hasRateWithoutMovement) {
+  if (hazardFrequencyDirectionFromPrompt(prompt) !== null) {
     return false;
   }
   const genericPreceders = new Set([

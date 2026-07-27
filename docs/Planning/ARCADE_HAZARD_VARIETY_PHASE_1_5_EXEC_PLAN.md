@@ -1690,7 +1690,25 @@ request to only that type`. Why it fails now: H4D already supplies closed
       not expanded. Final provider verification passes 209/209, the two
       Playwright journeys pass, the full gate passes 1324/1324, and lint,
       typecheck, and diff-check pass. Final follow-up local review returned no
-      findings. Commit, push, thread resolution, and latest-head GitHub review
+      findings. Follow-up commit `7b9d212` was pushed to PR #282. Latest-head
+      GitHub review then found that a named speed operation could be accepted
+      without a relative direction in the prompt, and that a recognized speed
+      request could be mapped only to cadence. Genuine live-provider Reds
+      reproduced both cases. Green requires exactly one direction-bound speed
+      operation for a validated speed intent and binds independent cadence
+      clauses separately. Subsequent local review exercised structural
+      boundaries around independent edits, coordinated target lists, exact
+      values, configured labels containing connectors, singular/plural label
+      references, punctuation, quantifiers, and internal clause handling. The
+      implementation now splits only on connector spans outside document-owned
+      labels and validates target-only list fragments with canonical configured
+      label tokens. No fake-provider vocabulary was added; the fake path remains
+      limited to canonical fixtures while the constrained live model owns broad
+      language interpretation. Every actionable finding received a genuine Red
+      before Green. Final provider verification passes 229/229, focused
+      provider/server/component verification passes 298/298, typecheck and
+      diff-check pass, and final local review returned no findings. Final full
+      gate, commit, push, GitHub thread resolution, and latest-head review
       remain.
 - [ ] H11: Map Chatty global and named-type motion commands.
 - [ ] H12: Map Chatty same-type abundance commands.
