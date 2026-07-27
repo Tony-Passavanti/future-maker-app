@@ -630,6 +630,23 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const configuredLabelAlternation = normalizedConfiguredHazardLabels
     .map((label) => label.split(" ").join("\\s+"))
     .join("|");
+  const protectedConfiguredLabelCommaIndices = new Set<number>();
+  for (const label of normalizedConfiguredHazardLabels) {
+    const labelAcrossPunctuation = label
+      .split(" ")
+      .join("(?:\\s*,\\s*|\\s+)");
+    for (const match of canonicalPromptWithCommas.matchAll(
+      new RegExp(`\\b${labelAcrossPunctuation}\\b`, "g"),
+    )) {
+      const matchStart = match.index;
+      const matchEnd = matchStart + match[0].length;
+      for (let index = matchStart; index < matchEnd; index += 1) {
+        if (canonicalPromptWithCommas[index] === ",") {
+          protectedConfiguredLabelCommaIndices.add(index);
+        }
+      }
+    }
+  }
   const hasCommaSeparatedHazardTargets =
     configuredLabelAlternation.length > 0 &&
     new RegExp(
@@ -812,12 +829,55 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const hasAdditionalStatement = /(?:[.;!?]+\s*|\r?\n+\s*)[a-z0-9]/i.test(
     promptWithoutConfiguredLabels.trim(),
   );
-  const hasSequencedCommand = /,\s*then\b/i.test(promptWithoutConfiguredLabels);
+  const commaIndices = [...canonicalPromptWithCommas.matchAll(/,/g)].map(
+    (match) => match.index,
+  );
+  const hasUnsupportedSpeedCommaBoundary = commaIndices.some(
+    (commaIndex, index) => {
+      if (protectedConfiguredLabelCommaIndices.has(commaIndex)) {
+        return false;
+      }
+      const leftStart = index === 0 ? 0 : commaIndices[index - 1]! + 1;
+      const rightEnd =
+        index === commaIndices.length - 1
+          ? canonicalPromptWithCommas.length
+          : commaIndices[index + 1]!;
+      const leftSegment = canonicalPromptWithCommas.slice(
+        leftStart,
+        commaIndex,
+      );
+      const rightSegment = canonicalPromptWithCommas.slice(
+        commaIndex + 1,
+        rightEnd,
+      );
+      const normalizedLeft = normalizePromptLabel(leftSegment);
+      const normalizedRight = normalizePromptLabel(rightSegment);
+      const commaJoinsConfiguredTargets =
+        configuredLabelAlternation.length > 0 &&
+        new RegExp(
+          `(?:${configuredLabelAlternation})\\s*$`,
+        ).test(normalizedLeft) &&
+        new RegExp(`^(?:${configuredLabelAlternation})\\b`).test(
+          normalizedRight,
+        );
+      const isPolitePrefix = normalizedLeft === "please";
+      const isSupportedTrailingConstraint = [
+        "please",
+        "not the player",
+        "without changing frequency",
+      ].includes(normalizedRight);
+      return (
+        !commaJoinsConfiguredTargets &&
+        !isPolitePrefix &&
+        !isSupportedTrailingConstraint
+      );
+    },
+  );
   const hasCombinedSpeedRequest =
     promptRequestsValidatedHazardSpeed &&
     (normalizedPromptClauses.length > 1 ||
       hasAdditionalStatement ||
-      hasSequencedCommand);
+      hasUnsupportedSpeedCommaBoundary);
   const hasUnrequestedAdditionalOperation =
     promptRequestsValidatedHazardSpeed && hasAdditionalOperations;
   const selectedNamedSpeedType =
@@ -846,7 +906,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     hazardSpeedOperations.length > 1 ||
     hasInvalidSpeedDirection ||
     hasSpeedOperationWithoutDirection ||
-    (hazardSpeedOperations.length > 0 && hasExplicitSpeedMagnitude) ||
+    hasExplicitSpeedMagnitude ||
     hasMissingSpeedOperation ||
     hasCombinedSpeedRequest ||
     hasUnrequestedAdditionalOperation ||
