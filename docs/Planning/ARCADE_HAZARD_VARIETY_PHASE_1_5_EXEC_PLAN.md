@@ -1179,7 +1179,20 @@ from two requests with the same expected version`; why it fails now -
       attempt hit an unrelated transient local-Supabase upstream response while
       inserting a session-test pseudonym; the test passed immediately in
       isolation and the complete rerun passes 1193/1193. Lint and typecheck
-      pass. Required local re-review returned no findings.
+      pass. Required local re-review returned no findings. GitHub review on PR
+      #280 then found that the deterministic fake's prompt-wide `spawn` and
+      `new` guards misrouted valid density requests containing harmless context.
+      Genuine follow-up Reds reproduced both examples; Green scopes exclusions
+      to spawn-frequency and distinct-type phrases adjacent to hazard language.
+      Focused regressions pass 232/232, the density Playwright journey passes
+      again, the complete suite passes 1196/1196, and lint, typecheck, and diff-
+      check pass. Required local re-review then found two uncovered type-
+      expansion variants: `more types of hazards` and `an extra kind of hazard`.
+      Both genuine Reds observed an incorrect concurrency operation; Green now
+      excludes any `type/kind of hazard` phrase regardless of modifier while
+      preserving ordinary density wording. Focused regressions pass 234/234,
+      the complete suite passes 1198/1198, and lint and typecheck pass. Required
+      local re-review returned no findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

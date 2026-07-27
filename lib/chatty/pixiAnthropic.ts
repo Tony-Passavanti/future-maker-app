@@ -863,10 +863,17 @@ const arcadeHazardConcurrencyFromPrompt = (
   DomainOperation,
   { type: "change-arcade-hazard-concurrency" }
 > | null => {
-  if (
-    /\bspawn(?:s|ed|ing)?\b/.test(prompt) ||
-    /\b(types?|kinds?|different|new)\b/.test(prompt)
-  ) {
+  const requestsFrequency =
+    /\bspawn(?:s|ed|ing)?\s+(?:more|extra)\s+hazards?\b/.test(prompt) ||
+    /\b(?:more|extra)\s+hazards?\s+(?:to\s+)?spawn\b/.test(prompt);
+  const requestsDistinctType =
+    /\b(?:new|different)\s+hazards?\b/.test(prompt) ||
+    /\b(?:types?|kinds?)\s+of\s+hazards?\b/.test(prompt) ||
+    /\b(?:new|different|another)\s+hazards?\s+(?:types?|kinds?)\b/.test(
+      prompt,
+    ) ||
+    /\bhazards?\s+(?:types?|kinds?)\b/.test(prompt);
+  if (requestsFrequency || requestsDistinctType) {
     return null;
   }
 

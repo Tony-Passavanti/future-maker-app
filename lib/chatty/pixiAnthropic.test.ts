@@ -198,7 +198,47 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
-  it.each(["Spawn more hazards.", "Add another hazard type."])(
+  it.each([
+    "Add more hazards on screen after they spawn.",
+    "Add more hazards to my new game.",
+  ])("keeps contextual wording on the density path: %s", async (prompt) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt,
+      document: outcome.document,
+    });
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        kind: "operations",
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "change-arcade-hazard-concurrency",
+              direction: "increase",
+            },
+          ],
+        },
+      }),
+    );
+  });
+
+  it.each([
+    "Spawn more hazards.",
+    "Make more hazards spawn.",
+    "Add another hazard type.",
+    "Add more types of hazards.",
+    "Add an extra kind of hazard.",
+  ])(
     "does not map %s to simultaneous concurrency",
     async (prompt) => {
       const outcome = buildStarterPromptCreationOutcome({
