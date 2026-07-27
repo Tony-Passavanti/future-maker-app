@@ -18,8 +18,31 @@ export type SemanticDescription = {
   visualQualifiers: readonly string[];
 };
 
+export const SEMANTIC_HAZARD_SPEED_HINTS = ["slow", "normal", "fast"] as const;
+export type SemanticHazardSpeedHint =
+  (typeof SEMANTIC_HAZARD_SPEED_HINTS)[number];
+
+export const SEMANTIC_HAZARD_MOTION_HINTS = [
+  "straight",
+  "diagonal",
+  "weave",
+  "horizontal-sweep",
+] as const;
+export type SemanticHazardMotionHint =
+  (typeof SEMANTIC_HAZARD_MOTION_HINTS)[number];
+
 export type SemanticHazardDescription = SemanticDescription & {
   key: string;
+  speedHint?: SemanticHazardSpeedHint;
+  motionHint?: SemanticHazardMotionHint;
+};
+
+export type SemanticStarterHazardTuning = {
+  difficulty?: "very-easy" | "easy" | "normal" | "hard" | "very-hard";
+  maxConcurrent?: 1 | 2 | 3 | 4 | 5;
+  frequency?: "sparse" | "normal" | "frequent";
+  globalSpeed?: SemanticHazardSpeedHint;
+  movementVariety?: "straight-only" | "mixed" | "varied";
 };
 
 export type DodgeCollectSemanticIntent = {
@@ -34,6 +57,7 @@ export type DodgeCollectSemanticIntent = {
   collectible: SemanticDescription;
   requestedHazardCount: number;
   hazards: readonly SemanticHazardDescription[];
+  tuning?: SemanticStarterHazardTuning;
 };
 
 export type CatchAvoidSemanticIntent = {
@@ -48,6 +72,7 @@ export type CatchAvoidSemanticIntent = {
   catchObject: SemanticDescription;
   requestedHazardCount: number;
   hazards: readonly SemanticHazardDescription[];
+  tuning?: SemanticStarterHazardTuning;
 };
 
 export type SupportedSemanticArcadeIntent =
@@ -154,6 +179,7 @@ const SUPPORTED_KEYS = new Set([
   "player",
   "requestedHazardCount",
   "theme",
+  "tuning",
 ]);
 
 const DECLINED_KEYS = new Set([...BASE_KEYS, "reasonCode"]);
@@ -162,6 +188,23 @@ const TOO_MANY_HAZARDS_DECLINED_KEYS = new Set([
   "requestedHazardCount",
 ]);
 const SLOT_KEYS = new Set(["description", "synonyms", "visualQualifiers"]);
+const HAZARD_HINT_KEYS = new Set(["motionHint", "speedHint"]);
+const TUNING_KEYS = new Set([
+  "difficulty",
+  "frequency",
+  "globalSpeed",
+  "maxConcurrent",
+  "movementVariety",
+]);
+const DIFFICULTY_HINTS = [
+  "very-easy",
+  "easy",
+  "normal",
+  "hard",
+  "very-hard",
+] as const;
+const FREQUENCY_HINTS = ["sparse", "normal", "frequent"] as const;
+const MOVEMENT_VARIETY_HINTS = ["straight-only", "mixed", "varied"] as const;
 const SHARED_SLOT_NAMES = ["theme", "environment", "player"] as const;
 const HAZARD_TYPE_LIMIT = 3;
 const SLOT_LIST_LIMIT = 8;
@@ -207,7 +250,7 @@ export function validateSemanticStarterIntent(
         ? TOO_MANY_HAZARDS_DECLINED_KEYS
         : disposition === "unsupported" || disposition === "blocked_for_safety"
           ? DECLINED_KEYS
-        : new Set([...SUPPORTED_KEYS, ...DECLINED_KEYS]);
+          : new Set([...SUPPORTED_KEYS, ...DECLINED_KEYS]);
 
   validateUnknownKeys(value, allowedKeys, "", issues);
 
@@ -235,7 +278,11 @@ export function validateSemanticStarterIntent(
   );
 
   if (disposition === "supported") {
-    validateSupportedIntent(value, issues, options.allowServerHazardKeys === true);
+    validateSupportedIntent(
+      value,
+      issues,
+      options.allowServerHazardKeys === true,
+    );
   } else if (disposition === "unsupported") {
     validateDeclinedIntent(
       value,
@@ -302,6 +349,7 @@ function validateSupportedIntent(
     validateSlot(value[slotName], slotName, issues);
   }
   validateHazards(value, issues, allowServerHazardKeys);
+  validateStarterTuning(value.tuning, issues);
 
   if (value.family === "dodge_collect") {
     validateSlot(value.collectible, "collectible", issues);
@@ -334,12 +382,24 @@ function validateHazards(
   }
   const boundedHazards = value.hazards.slice(0, HAZARD_TYPE_LIMIT);
   boundedHazards.forEach((hazard, index) => {
-    validateSlot(
-      hazard,
-      `hazards.${index}`,
-      issues,
-      allowServerHazardKeys,
-    );
+    validateSlot(hazard, `hazards.${index}`, issues, {
+      allowServerHazardKey: allowServerHazardKeys,
+      allowHazardHints: true,
+    });
+    if (isRecord(hazard)) {
+      validateOptionalEnum(
+        hazard.speedHint,
+        SEMANTIC_HAZARD_SPEED_HINTS,
+        `hazards.${index}.speedHint`,
+        issues,
+      );
+      validateOptionalEnum(
+        hazard.motionHint,
+        SEMANTIC_HAZARD_MOTION_HINTS,
+        `hazards.${index}.motionHint`,
+        issues,
+      );
+    }
     if (
       allowServerHazardKeys &&
       isRecord(hazard) &&
@@ -367,6 +427,72 @@ function validateHazards(
         "requestedHazardCount must equal the normalized distinct hazard count from one through three.",
     });
   }
+}
+
+function validateStarterTuning(
+  value: unknown,
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  if (value === undefined) return;
+  if (!isRecord(value)) {
+    addIssue(issues, {
+      code: "invalid-intent-shape",
+      path: "tuning",
+      message: "tuning must be a bounded starter-tuning object.",
+    });
+    return;
+  }
+  validateUnknownKeys(value, TUNING_KEYS, "tuning.", issues);
+  validateOptionalEnum(
+    value.difficulty,
+    DIFFICULTY_HINTS,
+    "tuning.difficulty",
+    issues,
+  );
+  validateOptionalEnum(
+    value.frequency,
+    FREQUENCY_HINTS,
+    "tuning.frequency",
+    issues,
+  );
+  validateOptionalEnum(
+    value.globalSpeed,
+    SEMANTIC_HAZARD_SPEED_HINTS,
+    "tuning.globalSpeed",
+    issues,
+  );
+  validateOptionalEnum(
+    value.movementVariety,
+    MOVEMENT_VARIETY_HINTS,
+    "tuning.movementVariety",
+    issues,
+  );
+  if (
+    value.maxConcurrent !== undefined &&
+    (!Number.isInteger(value.maxConcurrent) ||
+      Number(value.maxConcurrent) < 1 ||
+      Number(value.maxConcurrent) > 5)
+  ) {
+    addIssue(issues, {
+      code: "invalid-intent-shape",
+      path: "tuning.maxConcurrent",
+      message: "tuning.maxConcurrent must be an integer from one through five.",
+    });
+  }
+}
+
+function validateOptionalEnum<TValue extends string>(
+  value: unknown,
+  allowed: readonly TValue[],
+  path: string,
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  if (value === undefined || includesString(allowed, value)) return;
+  addIssue(issues, {
+    code: "invalid-intent-shape",
+    path,
+    message: `${path} is outside the supported starter-tuning values.`,
+  });
 }
 
 function rejectForbiddenPositiveSlot(
@@ -419,7 +545,10 @@ function validateSlot(
   value: unknown,
   path: string,
   issues: SemanticStarterIntentValidationIssue[],
-  allowServerHazardKey = false,
+  options: {
+    allowServerHazardKey?: boolean;
+    allowHazardHints?: boolean;
+  } = {},
 ): void {
   if (!isRecord(value)) {
     addIssue(issues, {
@@ -432,7 +561,11 @@ function validateSlot(
 
   validateUnknownKeys(
     value,
-    allowServerHazardKey ? new Set([...SLOT_KEYS, "key"]) : SLOT_KEYS,
+    new Set([
+      ...SLOT_KEYS,
+      ...(options.allowServerHazardKey ? ["key"] : []),
+      ...(options.allowHazardHints ? HAZARD_HINT_KEYS : []),
+    ]),
     `${path}.`,
     issues,
   );
@@ -530,6 +663,7 @@ function normalizeIntent(intent: SemanticStarterIntent): SemanticStarterIntent {
     player: normalizeDescription(intent.player),
     requestedHazardCount: intent.requestedHazardCount,
     hazards: canonicalizeHazards(intent.hazards),
+    ...(intent.tuning === undefined ? {} : { tuning: { ...intent.tuning } }),
   };
   return intent.family === "dodge_collect"
     ? {
@@ -547,7 +681,12 @@ function normalizeIntent(intent: SemanticStarterIntent): SemanticStarterIntent {
 function canonicalizeHazards(
   hazards: readonly unknown[],
 ): SemanticHazardDescription[] {
-  const normalized: SemanticDescription[] = [];
+  const normalized: Array<
+    SemanticDescription & {
+      speedHint?: SemanticHazardSpeedHint;
+      motionHint?: SemanticHazardMotionHint;
+    }
+  > = [];
   const seen = new Set<string>();
   for (const hazard of hazards) {
     if (
@@ -560,7 +699,15 @@ function canonicalizeHazards(
     ) {
       continue;
     }
-    const description = normalizeDescription(hazard as SemanticDescription);
+    const description = {
+      ...normalizeDescription(hazard as SemanticDescription),
+      ...(includesString(SEMANTIC_HAZARD_SPEED_HINTS, hazard.speedHint)
+        ? { speedHint: hazard.speedHint }
+        : {}),
+      ...(includesString(SEMANTIC_HAZARD_MOTION_HINTS, hazard.motionHint)
+        ? { motionHint: hazard.motionHint }
+        : {}),
+    };
     const identity = description.description;
     if (seen.has(identity)) continue;
     seen.add(identity);

@@ -109,7 +109,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       behavior — spawned avoid contacts remove at most one life per 750 ms
       protection window; TDD zone — 1 pure logic; test level — unit; first
       failing test — `lib/game-engine/runtime.test.ts` named `removes only one
-  life for overlapping hazards inside the protection window`; why it fails
+life for overlapping hazards inside the protection window`; why it fails
       now — `processTriggers` applies every overlapping avoid life delta in
       entity order and runtime state has no protection timer; out of scope —
       scheduling, pools, semantic routing, Chatty, assets, persistence, and
@@ -160,7 +160,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       expose a validated bounded hazard-pool contract; TDD zone â€” 1 pure
       logic; test level â€” unit; first failing test â€”
       `lib/game-engine/document.test.ts` named `normalizes a bounded multi-type
-  hazard pool with unique reusable members`; why it fails now â€” the arcade
+hazard pool with unique reusable members`; why it fails now â€” the arcade
       system has no hazard configuration, type identity, or pool-member
       contract; out of scope â€” runtime scheduling, concurrent activation,
       per-activation speed selection, semantic/provider routing, Chatty,
@@ -219,7 +219,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       TDD zone — 3 UI/visible preview path; test level — unit runtime coverage
       plus a focused Playwright E2E journey; first failing test —
       `lib/game-engine/runtime.test.ts` named `enforces one global
-  active-plus-warning cap across pooled hazard types`; why it fails now —
+active-plus-warning cap across pooled hazard types`; why it fails now —
       runtime has no server-owned pooled concurrency baseline and instead
       compares a global role reservation count with each legacy spawner's
       `maxActive`; out of scope —
@@ -285,7 +285,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       activation receives a deterministic bounded speed that remains stable for
       that activation; TDD zone — 1 pure runtime logic; test level — unit; first
       failing test — `lib/game-engine/runtime.test.ts` named `assigns
-  deterministic per-activation speeds to pooled hazards`; why it fails now —
+deterministic per-activation speeds to pooled hazards`; why it fails now —
       pooled motion uses only the type's fixed base speed and difficulty
       multiplier; out of scope — pool allocation, global concurrency changes,
       five-level difficulty, explicit speed tuning, semantic/provider routing,
@@ -328,7 +328,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       move through five closed levels while preserving every non-difficulty
       document field; TDD zone — 1 pure logic; test level — unit; first failing
       test — `lib/game-engine/operations.test.ts` named `moves through five
-  difficulty levels without rewriting the game document`; why it fails now —
+difficulty levels without rewriting the game document`; why it fails now —
       document and operation contracts accept only easy, normal, and hard;
       out of scope — any hazard tuning object, concurrency/frequency/speed/
       movement/weight operations, natural-language mappings, semantic routing,
@@ -376,7 +376,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       changes independently within the document's static pool capacity; TDD
       zone â€” 1 pure logic; test level â€” unit; first failing test â€”
       `lib/game-engine/operations.test.ts` named `changes hazard concurrency
-  without changing other tuning axes`; why it fails now â€” hazard
+without changing other tuning axes`; why it fails now â€” hazard
       configuration has no tuning representation or concurrency operations;
       out of scope â€” frequency, speed, movement, spawn-weight, natural-language,
       semantic, persistence, and asset changes; likely files â€”
@@ -431,7 +431,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       frequency changes independently on a bounded one-decimal grid; TDD zone â€”
       1 pure logic; test level â€” unit; first failing test â€”
       `lib/game-engine/operations.test.ts` named `changes hazard frequency
-  without changing other tuning axes`; why it fails now â€” H4B tuning has
+without changing other tuning axes`; why it fails now â€” H4B tuning has
       only concurrency and there is no frequency operation or runtime override;
       out of scope â€” speed, movement, spawn-weight, natural-language, semantic,
       persistence, and asset changes; likely files â€” game-engine types,
@@ -489,7 +489,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       speed changes independently while preserving every other type and tuning
       axis; TDD zone - 1 pure logic; test level - unit; first failing test -
       `lib/game-engine/operations.test.ts` named `changes one named hazard speed
-  without changing other types or axes`; why it fails now - H4C tuning has
+without changing other types or axes`; why it fails now - H4C tuning has
       no global/per-type speed representation, operation, or runtime override;
       out of scope - movement, spawn-weight, natural-language mapping, semantic
       creation, persistence, and asset changes; likely files - game-engine
@@ -613,7 +613,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       motion profile changes independently; TDD zone - 1 pure logic; test
       level - unit; first failing test - `lib/game-engine/operations.test.ts`
       named `changes one named hazard motion profile without changing global
-  variety or other types`; why it fails now - H4D tuning has no global or
+variety or other types`; why it fails now - H4D tuning has no global or
       per-type motion selection and no closed movement operation; out of scope - natural-language Chatty mapping, spawn-weight operations, semantic
       creation, persistence, assets, and active-path rewrites; likely files -
       game-engine types, normalization, document/domain operations, runtime,
@@ -662,7 +662,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       same expected current version allow exactly one winner; TDD zone - 2 DB;
       test level - integration; first failing test -
       `lib/game-engine/saveDocument.test.ts` named `allows exactly one save
-  from two requests with the same expected version`; why it fails now -
+from two requests with the same expected version`; why it fails now -
       `save_game_document_version` accepts no expected version and serializes
       both writes as successful versions; out of scope - age-policy lookup,
       client-document policy, semantic routing, hazard operations, and Phase 2;
@@ -724,7 +724,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       profile; TDD zone - 4 auth; test level - integration with focused component
       and E2E coverage; first failing test -
       `app/(app)/games/[id]/actions.test.ts` named `rejects a tampered Pixi
-      document and preserves the server-owned young arcade profile`; why it
+    document and preserves the server-owned young arcade profile`; why it
       fails now - Chatty applies provider operations to the client-supplied
       document and every authenticated save helper persists candidates without
       a centralized server-owned age policy; out of scope - new Chatty language
@@ -796,7 +796,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       one atomic project-document aggregate; TDD zone - 2 database; test level -
       integration against local Supabase; first failing test -
       `app/(app)/my-games/actions.test.ts` named `rolls back starter creation
-      when the initial document insert fails`; why it fails now - starter
+    when the initial document insert fails`; why it fails now - starter
       creation inserts `projects` before a separate document-save RPC, and no
       single database transaction owns both rows; out of scope - semantic
       classification, supported families, hazard count, provider behavior,
@@ -836,7 +836,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       preview, confirmation, and persistence; TDD zone - 3 UI; test level - E2E
       with focused unit/integration support; first failing test -
       `tests/e2e/new-game.spec.ts` named `creates a default single-hazard catch
-      avoid starter`; why it fails now - the semantic intent, interpreter,
+    avoid starter`; why it fails now - the semantic intent, interpreter,
       resolver, signed token, and semantic builder accept only `dodge_collect`
       with a `collectible` slot; out of scope - hazard arrays, more than one
       hazard type, completeness verification, requested tuning, unsupported new
@@ -848,7 +848,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       `phase-1-5-h5b` and branch `feat/semantic-arcade-family-routing` start from
       reviewed integration commit `6079046`. Genuine Red first showed the
       bakery journey returning the deterministic plan without an `AI
-      interpretation`; the focused action regression then confirmed that the
+    interpretation`; the focused action regression then confirmed that the
       existing deterministic catch/avoid match bypassed the semantic route.
       Green adds the strict family union, family-specific positive-role
       resolution, family/template signed-token consistency, and catch/avoid
@@ -871,7 +871,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       `ec7bbe2` received a clean GitHub reviewer `+1` after the actionable thread
       was answered and resolved. PR #276 squash-merged into the integration
       branch as `a2eeda9`.
-- [ ] H5C: Ship default age-safe multi-hazard semantic creation. Slice plan
+- [x] H5C: Ship default age-safe multi-hazard semantic creation. Slice plan
       recorded before implementation: behavior - a supported semantic arcade
       prompt creates an age-safe document containing every validated distinct
       hazard type up to three; TDD zone - 3 UI with Zone 4 consent-loss and H5A
@@ -945,9 +945,46 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       expanded focused suite passes 205/205, full Vitest passes 1155/1155 with
       local fake-image mode disabled for the test process, the four required
       Playwright journeys pass 4/4, and lint, typecheck, and diff-check pass.
-      Both required local re-reviews returned no findings; the latest GitHub
-      review cycle remains pending.
+      Both required local re-reviews returned no findings. Exact latest head
+      `2d80972` received a clean GitHub reviewer `+1` after every actionable
+      thread was answered and resolved. PR #277 squash-merged into the
+      integration branch as `555414e`.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
+      Slice plan recorded before implementation: behavior - a supported tuned
+      semantic arcade prompt creates a bounded requested-tuning document after
+      authoritative age-fit precedence; TDD zone - 3 UI with Zone 4 consent and
+      H5A Zone 2 transaction regressions; test level - E2E with focused unit and
+      integration coverage; first failing test - `tests/e2e/new-game.spec.ts`
+      named `creates a tuned multi-hazard starter while preserving authoritative
+      age fit`; why it fails now - H5C's live semantic contract, signed plan,
+      and document generator carry no prompt-wide or per-type tuning; out of
+      scope - Chatty H7-H13 commands, more than three distinct hazard types, new
+      semantic families, arbitrary numeric/provider operations, age-policy
+      changes, migrations, and Phase 2; likely files - semantic intent and
+      interpreter, live semantic plan/action/token route, document generation,
+      focused schema/generation/action/token tests, `tests/e2e/new-game.spec.ts`,
+      working features, and this ExecPlan. Worktree `phase-1-5-h5d` and branch
+      `feat/semantic-multi-hazard-creation` start from reviewed integration
+      commit `555414e`. Genuine E2E Red completed preview and confirmation but
+      persisted `normal` difficulty with 1.0 speed/spawn multipliers instead of
+      requested `very-hard` with 1.5 multipliers, confirming that H5C's live
+      route carries no tuning. Focused schema Reds then rejected eight new
+      closed tuning cases, and a generation normalization Red proved that
+      requested motion profiles must remain compatible with each server-owned
+      pool member. Green extends the strict semantic union and signed token with
+      qualitative global and per-hazard hints, maps them to server-owned
+      difficulty/speed/frequency values, and applies the authoritative 5-7
+      profile last. A follow-up non-regression Red caught the first
+      implementation adding entry/motion fields to every untuned semantic
+      spawner; only documents with requested motion tuning now receive those
+      compatibility fields. Re-signed out-of-range tuning fails before
+      generation, revoked consent fails before confirmation generation, and a
+      real-local-Supabase regression persists tuned controls in the same
+      version-1 aggregate. Focused tests pass 137/137; full Vitest passes
+      1170/1170 with fake image generation disabled; the snowy, default
+      multi-hazard bakery, and tuned bakery Playwright journeys pass 3/3 on
+      port 3013; lint, typecheck, and diff-check pass. Required local review is
+      complete with no findings.
 - [x] H6: Retired; its former combined customization scope is H7-H13.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
       concurrency rule, port-aware Playwright configuration, per-slice working

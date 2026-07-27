@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  validateSemanticStarterIntent,
-} from "./semanticIntent";
+import { validateSemanticStarterIntent } from "./semanticIntent";
 import { SEMANTIC_INTENT_EVALUATION_FIXTURES } from "./semanticIntent.fixtures";
 
 const VALID_DODGE_COLLECT_INTENT = {
@@ -143,6 +141,72 @@ describe("semantic starter intent contract", () => {
     });
   });
 
+  it("accepts closed global and per-hazard starter tuning", () => {
+    const result = validateSemanticStarterIntent({
+      ...VALID_CATCH_AVOID_INTENT,
+      requestedHazardCount: 2,
+      hazards: [
+        {
+          ...VALID_CATCH_AVOID_INTENT.hazards[0],
+          speedHint: "slow",
+        },
+        {
+          description: "icy gust",
+          synonyms: [],
+          visualQualifiers: [],
+          speedHint: "fast",
+          motionHint: "weave",
+        },
+      ],
+      tuning: {
+        difficulty: "very-hard",
+        maxConcurrent: 3,
+        frequency: "frequent",
+        globalSpeed: "fast",
+        movementVariety: "varied",
+      },
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      intent: {
+        hazards: [
+          { key: "burnt-toast", speedHint: "slow" },
+          { key: "icy-gust", speedHint: "fast", motionHint: "weave" },
+        ],
+        tuning: {
+          difficulty: "very-hard",
+          maxConcurrent: 3,
+          frequency: "frequent",
+          globalSpeed: "fast",
+          movementVariety: "varied",
+        },
+      },
+    });
+  });
+
+  it.each([
+    ["hazards.0.speedHint", { speedHint: "turbo" }],
+    ["hazards.0.motionHint", { motionHint: "homing" }],
+    ["tuning.difficulty", { tuning: { difficulty: "extreme" } }],
+    ["tuning.maxConcurrent", { tuning: { maxConcurrent: 6 } }],
+    ["tuning.frequency", { tuning: { frequency: "constant" } }],
+    ["tuning.globalSpeed", { tuning: { globalSpeed: 1.2 } }],
+    ["tuning.movementVariety", { tuning: { movementVariety: "random" } }],
+  ])("rejects tuning outside the closed contract at %s", (path, change) => {
+    const hazardChange = path.startsWith("hazards.") ? change : {};
+    const topLevelChange = path.startsWith("hazards.") ? {} : change;
+    expectIssue(
+      {
+        ...VALID_CATCH_AVOID_INTENT,
+        ...topLevelChange,
+        hazards: [{ ...VALID_CATCH_AVOID_INTENT.hazards[0], ...hazardChange }],
+      },
+      "invalid-intent-shape",
+      path,
+    );
+  });
+
   it("merges exact repeated hazard descriptions before checking the requested count", () => {
     const repeated = {
       ...VALID_CATCH_AVOID_INTENT,
@@ -231,7 +295,10 @@ describe("semantic starter intent contract", () => {
           VALID_DODGE_COLLECT_INTENT.hazards[0],
           { ...VALID_DODGE_COLLECT_INTENT.hazards[0], description: "icicle" },
           { ...VALID_DODGE_COLLECT_INTENT.hazards[0], description: "ice rock" },
-          { ...VALID_DODGE_COLLECT_INTENT.hazards[0], description: "snow drift" },
+          {
+            ...VALID_DODGE_COLLECT_INTENT.hazards[0],
+            description: "snow drift",
+          },
         ],
       },
       "array-too-long",
@@ -305,9 +372,7 @@ describe("semantic starter intent contract", () => {
     expectIssue(
       {
         ...VALID_CATCH_AVOID_INTENT,
-        hazards: [
-          { ...VALID_CATCH_AVOID_INTENT.hazards[0], speed: 999 },
-        ],
+        hazards: [{ ...VALID_CATCH_AVOID_INTENT.hazards[0], speed: 999 }],
       },
       "unknown-field",
       "hazards.0.speed",
@@ -644,10 +709,7 @@ describe("semantic starter intent contract", () => {
     const intent = {
       ...VALID_DODGE_COLLECT_INTENT,
       ...Object.fromEntries(
-        Array.from({ length: 100 }, (_, index) => [
-          `unexpected${index}`,
-          true,
-        ]),
+        Array.from({ length: 100 }, (_, index) => [`unexpected${index}`, true]),
       ),
     };
     const untrustedIntent = new Proxy(intent, {
@@ -669,10 +731,7 @@ describe("semantic starter intent contract", () => {
   it("bounds inspection of inherited enumerable provider fields", () => {
     let inheritedDescriptorReads = 0;
     const prototypeTarget = Object.fromEntries(
-      Array.from({ length: 100 }, (_, index) => [
-        `inherited${index}`,
-        true,
-      ]),
+      Array.from({ length: 100 }, (_, index) => [`inherited${index}`, true]),
     );
     const untrustedPrototype = new Proxy(prototypeTarget, {
       getOwnPropertyDescriptor(target, property) {
@@ -873,7 +932,10 @@ describe("semantic starter intent contract", () => {
       expectedFamily: "catch_avoid",
       expectedHazardTypeCount: 2,
       expectedConcepts: {
-        hazards: [["burnt", "toast"], ["flour", "puff"]],
+        hazards: [
+          ["burnt", "toast"],
+          ["flour", "puff"],
+        ],
       },
     });
   });

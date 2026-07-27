@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { loadGeneratedSemanticAssetIndex } from "@/lib/game-engine/semantic-assets/generatedIndex.server";
 import type { EmbeddingClient } from "@/lib/game-engine/semantic-assets/types";
 
@@ -80,6 +81,30 @@ const catchIntent: CatchAvoidSemanticIntent = {
   ],
 };
 
+const tunedCatchIntent: CatchAvoidSemanticIntent = {
+  ...catchIntent,
+  childFacingSummary:
+    "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast, flour puffs, and icy gusts.",
+  requestedHazardCount: 3,
+  hazards: [
+    { ...catchIntent.hazards[0]!, speedHint: "slow" },
+    catchIntent.hazards[1]!,
+    {
+      ...description("icy gust"),
+      key: "icy-gust",
+      speedHint: "fast",
+      motionHint: "weave",
+    },
+  ],
+  tuning: {
+    difficulty: "very-hard",
+    maxConcurrent: 3,
+    frequency: "frequent",
+    globalSpeed: "fast",
+    movementVariety: "varied",
+  },
+};
+
 const catchPlan: StarterPromptPlan = {
   ...plan,
   promptId: "ai-semantic-catch-avoid",
@@ -158,7 +183,9 @@ describe("buildSemanticArcadeDocument", () => {
 
     expect(result.kind).toBe("created");
     expect(fakeEmbedder.embedMany).toHaveBeenCalledOnce();
-    expect(vi.mocked(fakeEmbedder.embedMany).mock.calls[0]?.[0]).toHaveLength(4);
+    expect(vi.mocked(fakeEmbedder.embedMany).mock.calls[0]?.[0]).toHaveLength(
+      4,
+    );
     if (result.kind !== "created") return;
     const assetsById = new Map(
       result.document.assets.map((asset) => [asset.id, asset]),
@@ -198,7 +225,9 @@ describe("buildSemanticArcadeDocument", () => {
 
     expect(result.kind).toBe("created");
     expect(fakeEmbedder.embedMany).toHaveBeenCalledOnce();
-    expect(vi.mocked(fakeEmbedder.embedMany).mock.calls[0]?.[0]).toHaveLength(5);
+    expect(vi.mocked(fakeEmbedder.embedMany).mock.calls[0]?.[0]).toHaveLength(
+      5,
+    );
     if (result.kind !== "created") return;
     expect(result.document.metadata.template).toBe("pixi-catch-avoid-arcade");
     const assetsById = new Map(
@@ -229,10 +258,9 @@ describe("buildSemanticArcadeDocument", () => {
       throw new Error("Expected an arcade-loop system.");
     }
     const entitiesById = new Map(
-      result.document.scenes.flatMap((scene) => scene.entities).map((entity) => [
-        entity.id,
-        entity,
-      ]),
+      result.document.scenes
+        .flatMap((scene) => scene.entities)
+        .map((entity) => [entity.id, entity]),
     );
     const hazardCatalogIds = new Set(
       (arcadeLoop.hazards?.pool ?? []).flatMap(({ entityId }) => {
@@ -253,11 +281,13 @@ describe("buildSemanticArcadeDocument", () => {
       speedMultiplier: 1,
       spawnRateMultiplier: 1,
     });
+    for (const member of arcadeLoop.hazards?.pool ?? []) {
+      const spawner = entitiesById.get(member.entityId)?.components.spawner;
+      expect(spawner?.allowedEntries).toBeUndefined();
+      expect(spawner?.motionProfiles).toBeUndefined();
+    }
     expect(hazardCatalogIds).toEqual(
-      new Set([
-        "bakery-parade-burnt-toast-01",
-        "bakery-parade-flour-puff-01",
-      ]),
+      new Set(["bakery-parade-burnt-toast-01", "bakery-parade-flour-puff-01"]),
     );
     for (const type of arcadeLoop.hazards?.types ?? []) {
       const memberNames = (arcadeLoop.hazards?.pool ?? [])
@@ -300,6 +330,129 @@ describe("buildSemanticArcadeDocument", () => {
             expect.objectContaining({ label: "Burnt Toast" }),
             expect.objectContaining({ label: "Flour Puff" }),
           ]),
+        }),
+      }),
+    );
+  });
+
+  it("maps requested global and per-hazard tuning into the initial document", async () => {
+    const index = loadGeneratedSemanticAssetIndex();
+    const result = await buildSemanticArcadeDocument({
+      gameName: tunedCatchIntent.suggestedGameName,
+      plan: catchPlan,
+      intent: tunedCatchIntent,
+      embeddingClient: catchEmbeddingClient(index),
+    });
+
+    expect(result.kind).toBe("created");
+    if (result.kind !== "created") return;
+    const arcadeLoop = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcadeLoop || arcadeLoop.id !== "arcade-loop") {
+      throw new Error("Expected an arcade-loop system.");
+    }
+    expect(arcadeLoop.difficulty).toEqual({
+      preset: "very-hard",
+      speedMultiplier: 1.5,
+      spawnRateMultiplier: 1.5,
+    });
+    expect(arcadeLoop.hazards?.tuning).toMatchObject({
+      maxConcurrent: 3,
+      frequencyMultiplier: 1.2,
+      globalSpeedMultiplier: 1.2,
+      movementVariety: "varied",
+    });
+    const typeIdsByLabel = new Map(
+      (arcadeLoop.hazards?.types ?? []).map((type) => [type.label, type.id]),
+    );
+    expect(
+      arcadeLoop.hazards?.tuning?.types?.[typeIdsByLabel.get("Burnt Toast")!],
+    ).toEqual({ speedMultiplier: 0.8 });
+    expect(
+      arcadeLoop.hazards?.tuning?.types?.[typeIdsByLabel.get("Icy Gust")!],
+    ).toEqual({ speedMultiplier: 1.2, motionProfiles: ["weave"] });
+    const normalized = normalizeGameDocument(result.document);
+    expect(
+      normalized.ok,
+      normalized.ok
+        ? undefined
+        : normalized.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
+  });
+
+  it("keeps tuned dodge/collect intents on the dodge/collect template", async () => {
+    const index = loadGeneratedSemanticAssetIndex();
+    const result = await buildSemanticArcadeDocument({
+      gameName: intent.suggestedGameName,
+      plan,
+      intent: {
+        ...intent,
+        hazards: [
+          { ...intent.hazards[0]!, speedHint: "fast", motionHint: "diagonal" },
+        ],
+        tuning: {
+          difficulty: "hard",
+          maxConcurrent: 2,
+          frequency: "frequent",
+          movementVariety: "mixed",
+        },
+      },
+      embeddingClient: snowyEmbeddingClient(index),
+    });
+
+    expect(result.kind).toBe("created");
+    if (result.kind !== "created") return;
+    expect(result.document.metadata.template).toBe("pixi-dodge-collect-arcade");
+    const arcadeLoop = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(arcadeLoop).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "hard",
+          speedMultiplier: 1.25,
+          spawnRateMultiplier: 1.25,
+        },
+        hazards: expect.objectContaining({
+          tuning: expect.objectContaining({
+            maxConcurrent: 2,
+            frequencyMultiplier: 1.2,
+            movementVariety: "mixed",
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("applies the authoritative young profile after requested tuning", async () => {
+    const index = loadGeneratedSemanticAssetIndex();
+    const youngPlan: StarterPromptPlan = {
+      ...catchPlan,
+      ageBand: "5-7",
+      intentFrame: { ...catchPlan.intentFrame, ageBand: "5-7" },
+    };
+    const result = await buildSemanticArcadeDocument({
+      gameName: tunedCatchIntent.suggestedGameName,
+      plan: youngPlan,
+      intent: tunedCatchIntent,
+      embeddingClient: catchEmbeddingClient(index),
+    });
+
+    expect(result.kind).toBe("created");
+    if (result.kind !== "created") return;
+    const arcadeLoop = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(arcadeLoop).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "easy",
+          speedMultiplier: 0.75,
+          spawnRateMultiplier: 0.8,
+        },
+        hazards: expect.objectContaining({
+          tuning: { maxConcurrent: 1, movementVariety: "straight-only" },
         }),
       }),
     );
@@ -348,10 +501,9 @@ describe("buildSemanticArcadeDocument", () => {
       result.document.assets.map((asset) => [asset.id, asset]),
     );
     const entitiesById = new Map(
-      result.document.scenes.flatMap((scene) => scene.entities).map((entity) => [
-        entity.id,
-        entity,
-      ]),
+      result.document.scenes
+        .flatMap((scene) => scene.entities)
+        .map((entity) => [entity.id, entity]),
     );
     const catalogIdsByLabel = new Map(
       (arcadeLoop.hazards?.types ?? []).map((type) => {
@@ -390,6 +542,7 @@ function catchEmbeddingClient(
     [catchIntent.catchObject.description, "bakery-parade-berry-tart-01"],
     [catchIntent.hazards[0]!.description, "bakery-parade-burnt-toast-01"],
     [catchIntent.hazards[1]!.description, "bakery-parade-flour-puff-01"],
+    ["icy gust", "snowy-summit-courier-icy-gust-01"],
   ]);
   return {
     model: index.model,
@@ -405,5 +558,34 @@ function catchEmbeddingClient(
         return vector;
       });
     }),
+  };
+}
+
+function snowyEmbeddingClient(
+  index: ReturnType<typeof loadGeneratedSemanticAssetIndex>,
+): EmbeddingClient {
+  const vectors = new Map(
+    index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
+  );
+  const idsByDescription = new Map([
+    [intent.environment.description, "snowy-summit-courier-summit-trail-01"],
+    [intent.player.description, "snowy-summit-courier-sled-courier-01"],
+    [intent.collectible.description, "snowy-summit-courier-lantern-token-01"],
+    [intent.hazards[0]!.description, "snowy-summit-courier-snow-clump-01"],
+  ]);
+  return {
+    model: index.model,
+    dimensions: index.dimensions,
+    async embed() {
+      throw new Error("Runtime semantic queries must be batched.");
+    },
+    embedMany: vi.fn(async (inputs: readonly string[]) =>
+      inputs.map((input) => {
+        const id = idsByDescription.get(input.split(" | ")[0] ?? "");
+        const vector = id ? vectors.get(id) : undefined;
+        if (!vector) throw new Error(`Unexpected semantic query: ${input}`);
+        return vector;
+      }),
+    ),
   };
 }

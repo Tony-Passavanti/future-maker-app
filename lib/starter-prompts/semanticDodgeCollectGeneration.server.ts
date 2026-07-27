@@ -9,9 +9,7 @@ import {
 import { embedSemanticSlotDescriptions } from "@/lib/game-engine/semantic-assets/embeddings";
 import { createOpenAiEmbeddingClient } from "@/lib/game-engine/semantic-assets/embeddings.server";
 import { loadGeneratedSemanticAssetIndex } from "@/lib/game-engine/semantic-assets/generatedIndex.server";
-import {
-  resolveSemanticArcadeAssetSet,
-} from "@/lib/game-engine/semantic-assets/resolveAssetSet";
+import { resolveSemanticArcadeAssetSet } from "@/lib/game-engine/semantic-assets/resolveAssetSet";
 import type {
   EmbeddingClient,
   SemanticAssetIndex,
@@ -127,7 +125,10 @@ export async function buildSemanticArcadeDocument({
   if (!environment || !player || !resolvedHazards) {
     return { kind: "low_confidence" };
   }
-  const resolvedAssets: ResolvedDodgeCollectAssets | ResolvedCatchAvoidAssets | null =
+  const resolvedAssets:
+    | ResolvedDodgeCollectAssets
+    | ResolvedCatchAvoidAssets
+    | null =
     resolution.family === "dodge_collect"
       ? resolution.collectible.selected
         ? {
@@ -150,10 +151,153 @@ export async function buildSemanticArcadeDocument({
     gameName,
     plan,
     ...(resolution.family === "dodge_collect"
-      ? { resolvedDodgeCollectAssets: resolvedAssets as ResolvedDodgeCollectAssets }
-      : { resolvedCatchAvoidAssets: resolvedAssets as ResolvedCatchAvoidAssets }),
+      ? {
+          resolvedDodgeCollectAssets:
+            resolvedAssets as ResolvedDodgeCollectAssets,
+        }
+      : {
+          resolvedCatchAvoidAssets: resolvedAssets as ResolvedCatchAvoidAssets,
+        }),
   });
-  return document ? { kind: "created", document } : { kind: "invalid_request" };
+  return document
+    ? {
+        kind: "created",
+        document: applySemanticStarterTuning(
+          document,
+          supportedIntent,
+          plan.ageBand,
+        ),
+      }
+    : { kind: "invalid_request" };
+}
+
+const SEMANTIC_DIFFICULTY = {
+  "very-easy": {
+    preset: "very-easy",
+    speedMultiplier: 0.7,
+    spawnRateMultiplier: 0.65,
+  },
+  easy: { preset: "easy", speedMultiplier: 0.85, spawnRateMultiplier: 0.8 },
+  normal: { preset: "normal", speedMultiplier: 1, spawnRateMultiplier: 1 },
+  hard: { preset: "hard", speedMultiplier: 1.25, spawnRateMultiplier: 1.25 },
+  "very-hard": {
+    preset: "very-hard",
+    speedMultiplier: 1.5,
+    spawnRateMultiplier: 1.5,
+  },
+} as const;
+
+const SEMANTIC_SPEED_MULTIPLIER = {
+  slow: 0.8,
+  normal: 1,
+  fast: 1.2,
+} as const;
+
+const SEMANTIC_FREQUENCY_MULTIPLIER = {
+  sparse: 0.8,
+  normal: 1,
+  frequent: 1.2,
+} as const;
+
+function applySemanticStarterTuning(
+  document: NonNullable<ReturnType<typeof buildStarterDocumentFromPlan>>,
+  intent: SupportedSemanticArcadeIntent,
+  ageBand: StarterPromptPlan["ageBand"],
+): NonNullable<ReturnType<typeof buildStarterDocumentFromPlan>> {
+  if (ageBand === "5-7") return document;
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (!arcadeSystem || arcadeSystem.id !== "arcade-loop") return document;
+
+  if (intent.tuning?.difficulty !== undefined) {
+    arcadeSystem.difficulty = {
+      ...SEMANTIC_DIFFICULTY[intent.tuning.difficulty],
+    };
+  }
+  if (!arcadeSystem.hazards) return document;
+
+  const typeById = new Map(
+    arcadeSystem.hazards.types.map((type) => [type.id, type]),
+  );
+  const typeIdByEntityId = new Map(
+    arcadeSystem.hazards.pool.map((member) => [
+      member.entityId,
+      member.hazardTypeId,
+    ]),
+  );
+  const typeTuning = Object.fromEntries(
+    intent.hazards.flatMap((hazard, index) => {
+      const type = arcadeSystem.hazards?.types[index];
+      if (
+        !type ||
+        (hazard.speedHint === undefined && hazard.motionHint === undefined)
+      ) {
+        return [];
+      }
+      return [
+        [
+          type.id,
+          {
+            ...(hazard.speedHint === undefined
+              ? {}
+              : {
+                  speedMultiplier: SEMANTIC_SPEED_MULTIPLIER[hazard.speedHint],
+                }),
+            ...(hazard.motionHint === undefined
+              ? {}
+              : { motionProfiles: [hazard.motionHint] }),
+          },
+        ],
+      ];
+    }),
+  );
+  const tuning = intent.tuning;
+  if (tuning === undefined && Object.keys(typeTuning).length === 0) {
+    return document;
+  }
+  const motionTunedTypeIds = new Set(
+    intent.hazards.flatMap((hazard, index) => {
+      const type = arcadeSystem.hazards?.types[index];
+      return type && hazard.motionHint !== undefined ? [type.id] : [];
+    }),
+  );
+  if (tuning?.movementVariety !== undefined || motionTunedTypeIds.size > 0) {
+    for (const entity of document.scenes.flatMap((scene) => scene.entities)) {
+      const typeId = typeIdByEntityId.get(entity.id);
+      const type = typeId ? typeById.get(typeId) : undefined;
+      if (
+        !type ||
+        !entity.components.spawner ||
+        (tuning?.movementVariety === undefined &&
+          !motionTunedTypeIds.has(type.id))
+      ) {
+        continue;
+      }
+      entity.components.spawner.allowedEntries = [...type.allowedEntries];
+      entity.components.spawner.motionProfiles = [...type.motionProfiles];
+    }
+  }
+  arcadeSystem.hazards.tuning = {
+    ...(tuning?.maxConcurrent === undefined
+      ? {}
+      : { maxConcurrent: tuning.maxConcurrent }),
+    ...(tuning?.frequency === undefined
+      ? {}
+      : {
+          frequencyMultiplier: SEMANTIC_FREQUENCY_MULTIPLIER[tuning.frequency],
+        }),
+    ...(tuning?.globalSpeed === undefined
+      ? {}
+      : {
+          globalSpeedMultiplier: SEMANTIC_SPEED_MULTIPLIER[tuning.globalSpeed],
+        }),
+    ...(tuning?.movementVariety === undefined
+      ? {}
+      : { movementVariety: tuning.movementVariety }),
+    ...(Object.keys(typeTuning).length === 0 ? {} : { types: typeTuning }),
+  };
+  return document;
 }
 
 export async function buildRuntimeSemanticArcadeDocument(input: {

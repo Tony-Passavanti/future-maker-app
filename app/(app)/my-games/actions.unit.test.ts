@@ -698,6 +698,132 @@ describe("createV1ProjectFromStarter action", () => {
     expect(payloadText).not.toContain("catalogAssetId");
   });
 
+  test("signs closed semantic tuning and rejects a re-signed out-of-range value", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a very hard bakery game where a mixing bowl catches berry tarts and avoids slow burnt toast, flour puffs, and fast weaving icy gusts, with three hazards at once, frequent spawns, and varied fast movement.",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+    if (result.status !== "plan_ready" || !result.plan) {
+      throw new Error("Expected a signed tuned semantic plan.");
+    }
+    const [encodedPayload] = result.plan.token.split(".");
+    const payload = JSON.parse(
+      Buffer.from(encodedPayload ?? "", "base64url").toString("utf8"),
+    );
+    expect(payload.semanticIntent).toMatchObject({
+      hazards: [
+        expect.objectContaining({
+          description: "burnt toast",
+          speedHint: "slow",
+        }),
+        expect.objectContaining({ description: "flour puff" }),
+        expect.objectContaining({
+          description: "icy gust",
+          speedHint: "fast",
+          motionHint: "weave",
+        }),
+      ],
+      tuning: {
+        difficulty: "very-hard",
+        maxConcurrent: 3,
+        frequency: "frequent",
+        globalSpeed: "fast",
+        movementVariety: "varied",
+      },
+    });
+
+    const tamperedPayload = structuredClone(payload);
+    tamperedPayload.semanticIntent.tuning.maxConcurrent = 6;
+    const encodedTamperedPayload = Buffer.from(
+      JSON.stringify(tamperedPayload),
+      "utf8",
+    ).toString("base64url");
+    const { createHmac, hkdfSync } = await import("node:crypto");
+    const tokenKey = Buffer.from(
+      hkdfSync(
+        "sha256",
+        "test-starter-plan-token-secret",
+        Buffer.alloc(0),
+        "fms-starter-plan-token-v1",
+        32,
+      ),
+    );
+    const tamperedToken = `${encodedTamperedPayload}.${createHmac(
+      "sha256",
+      tokenKey,
+    )
+      .update(encodedTamperedPayload)
+      .digest("base64url")}`;
+    const confirmFormData = new FormData();
+    confirmFormData.set("starterAction", "confirm");
+    confirmFormData.set("starterPlanToken", tamperedToken);
+    confirmFormData.set("gameName", "Berry Tart Catch");
+
+    await expect(
+      createV1ProjectFromStarter(result, confirmFormData),
+    ).resolves.toMatchObject({
+      status: "error",
+      message: "That starter plan expired. Try your idea again.",
+    });
+    expect(mocks.buildRuntimeSemanticArcadeDocument).not.toHaveBeenCalled();
+  });
+
+  test("rejects tuned semantic confirmation when ai_logging consent is revoked", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const admin = starterPlannerAdminClient();
+    mocks.createAdminClient.mockReturnValue(admin);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const classifyFormData = new FormData();
+    classifyFormData.set("starterAction", "classify");
+    classifyFormData.set(
+      "starterPrompt",
+      "Make a very hard bakery game where a mixing bowl catches berry tarts and avoids slow burnt toast, flour puffs, and fast weaving icy gusts, with three hazards at once, frequent spawns, and varied fast movement.",
+    );
+    const planState = await createV1ProjectFromStarter(
+      initialState,
+      classifyFormData,
+    );
+    if (planState.status !== "plan_ready" || !planState.plan) {
+      throw new Error("Expected a tuned semantic plan token.");
+    }
+
+    mocks.activeScopesForChild.mockResolvedValue(new Set<string>());
+    const confirmFormData = new FormData();
+    confirmFormData.set("starterAction", "confirm");
+    confirmFormData.set("starterPlanToken", planState.plan.token);
+    confirmFormData.set("gameName", "Berry Tart Catch");
+
+    await expect(
+      createV1ProjectFromStarter(planState, confirmFormData),
+    ).resolves.toEqual({
+      status: "error",
+      message: "AI planning consent changed. Try your idea again.",
+      classification: null,
+      plan: null,
+      submissionId: 2,
+    });
+    expect(mocks.buildRuntimeSemanticArcadeDocument).not.toHaveBeenCalled();
+    expect(admin.rpc).not.toHaveBeenCalledWith(
+      "create_starter_project_with_document",
+      expect.anything(),
+    );
+  });
+
   test("repairs policy-unsafe semantic wording before returning a dodge/collect plan", async () => {
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");

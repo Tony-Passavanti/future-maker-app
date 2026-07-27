@@ -70,6 +70,24 @@ async function loadCurrentGameDocument(projectId: string) {
       id?: string;
       mode?: string;
       presentation?: Record<string, string>;
+      difficulty?: {
+        preset?: string;
+        speedMultiplier?: number;
+        spawnRateMultiplier?: number;
+      };
+      hazards?: {
+        types?: Array<{ id?: string; label?: string }>;
+        tuning?: {
+          maxConcurrent?: number;
+          frequencyMultiplier?: number;
+          globalSpeedMultiplier?: number;
+          movementVariety?: string;
+          types?: Record<
+            string,
+            { speedMultiplier?: number; motionProfiles?: string[] }
+          >;
+        };
+      };
     }>;
     inventory?: {
       items?: Array<{ id?: string; name?: string; assetId?: string }>;
@@ -385,8 +403,8 @@ test("New Game preview and confirm render the semantic snowy dodge/collect set",
   );
   const entities = document.scenes?.[0]?.entities ?? [];
   const catalogIdForEntity = (entityId: string) => {
-    const assetId = entities.find((entity) => entity.id === entityId)?.components
-      ?.visual?.assetId;
+    const assetId = entities.find((entity) => entity.id === entityId)
+      ?.components?.visual?.assetId;
     return assetId
       ? assetsById.get(assetId)?.source?.catalogAssetId
       : undefined;
@@ -404,7 +422,9 @@ test("New Game preview and confirm render the semantic snowy dodge/collect set",
   });
 });
 
-test("creates a default single-hazard catch avoid starter", async ({ page }) => {
+test("creates a default single-hazard catch avoid starter", async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   const email = `semantic-bakery-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);
@@ -425,9 +445,7 @@ test("creates a default single-hazard catch avoid starter", async ({ page }) => 
       "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast.",
     ),
   ).toBeVisible();
-  await expect(dialog.getByLabel(/game name/i)).toHaveValue(
-    "Berry Tart Catch",
-  );
+  await expect(dialog.getByLabel(/game name/i)).toHaveValue("Berry Tart Catch");
 
   await dialog.getByRole("button", { name: /make it/i }).click();
   await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
@@ -490,9 +508,7 @@ test("creates a default multi-hazard catch avoid starter", async ({ page }) => {
   const entities = (document.scenes ?? [])
     .flatMap((scene) => scene?.entities ?? [])
     .filter((entity) => entity !== undefined);
-  const entitiesById = new Map(
-    entities.map((entity) => [entity.id, entity]),
-  );
+  const entitiesById = new Map(entities.map((entity) => [entity.id, entity]));
   const hazards = (
     arcadeLoop as {
       hazards?: {
@@ -503,7 +519,8 @@ test("creates a default multi-hazard catch avoid starter", async ({ page }) => {
   ).hazards;
   const hazardCatalogIds = new Set(
     (hazards?.pool ?? []).flatMap((member) => {
-      const assetId = entitiesById.get(member.entityId)?.components?.visual?.assetId;
+      const assetId = entitiesById.get(member.entityId)?.components?.visual
+        ?.assetId;
       const catalogId = assetId
         ? assetsById.get(assetId)?.source?.catalogAssetId
         : undefined;
@@ -517,10 +534,7 @@ test("creates a default multi-hazard catch avoid starter", async ({ page }) => {
     "Flour Puff",
   ]);
   expect(hazardCatalogIds).toEqual(
-    new Set([
-      "bakery-parade-burnt-toast-01",
-      "bakery-parade-flour-puff-01",
-    ]),
+    new Set(["bakery-parade-burnt-toast-01", "bakery-parade-flour-puff-01"]),
   );
   for (const type of hazards?.types ?? []) {
     const memberNames = (hazards?.pool ?? [])
@@ -528,6 +542,64 @@ test("creates a default multi-hazard catch avoid starter", async ({ page }) => {
       .map((member) => entitiesById.get(member.entityId)?.name);
     expect(new Set(memberNames)).toEqual(new Set([type.label]));
   }
+});
+
+test("creates a tuned multi-hazard starter while preserving authoritative age fit", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `semantic-bakery-tuned-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a very hard bakery game where a mixing bowl catches berry tarts and avoids slow burnt toast, flour puffs, and fast weaving icy gusts, with three hazards at once, frequent spawns, and varied fast movement.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+
+  await expect(dialog.getByText("AI interpretation")).toBeVisible();
+  await expect(dialog.getByText(/burnt toast/i)).toBeVisible();
+  await expect(dialog.getByText(/flour puffs/i)).toBeVisible();
+  await expect(dialog.getByText(/icy gusts/i)).toBeVisible();
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
+
+  const projectId = page.url().split("/").at(-1)!;
+  const document = await loadCurrentGameDocument(projectId);
+  const arcadeLoop = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcadeLoop?.difficulty).toEqual({
+    preset: "very-hard",
+    speedMultiplier: 1.5,
+    spawnRateMultiplier: 1.5,
+  });
+  expect(arcadeLoop?.hazards?.tuning).toMatchObject({
+    maxConcurrent: 3,
+    frequencyMultiplier: 1.2,
+    globalSpeedMultiplier: 1.2,
+    movementVariety: "varied",
+  });
+  const typeIdsByLabel = new Map(
+    (arcadeLoop?.hazards?.types ?? []).map((type) => [type.label, type.id]),
+  );
+  const burntToastTypeId = typeIdsByLabel.get("Burnt Toast");
+  const icyGustTypeId = typeIdsByLabel.get("Icy Gust");
+  expect(burntToastTypeId).toBeTruthy();
+  expect(icyGustTypeId).toBeTruthy();
+  expect(arcadeLoop?.hazards?.tuning?.types?.[burntToastTypeId!]).toEqual({
+    speedMultiplier: 0.8,
+  });
+  expect(arcadeLoop?.hazards?.tuning?.types?.[icyGustTypeId!]).toEqual({
+    speedMultiplier: 1.2,
+    motionProfiles: ["weave"],
+  });
 });
 
 test("rejects a truncated four-hazard semantic plan without persistence", async ({

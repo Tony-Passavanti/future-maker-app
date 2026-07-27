@@ -723,8 +723,15 @@ berry-tart catch object, and burnt-toast hazard while preserving the
 Multi-hazard variants such as adding flour puffs to that bakery prompt create
 one validated hazard type per distinct request, assign each type different
 catalog art, and distribute the five reusable pool members across those types.
-Starter difficulty and young-age fit remain server-owned; prompt-requested
-tuning is not yet part of this path.
+Prompt-grounded tuning can choose one of five difficulty labels, one through
+five simultaneous hazards, sparse/normal/frequent spawning,
+slow/normal/fast global speed, and straight-only/mixed/varied movement. A
+named hazard can also request a closed speed or motion hint, which overrides
+the corresponding global hint for that type. The provider cannot supply raw
+speeds, multipliers, weights, asset IDs, coordinates, seeds, paths, or document
+operations. For ages 5-7, the server-owned young profile remains authoritative:
+easy difficulty, one simultaneous hazard, straight-only movement, and no
+prompt-requested speed or frequency override.
 
 Each project card includes a **Delete** button. Clicking it opens a confirmation dialog named for the game, moves keyboard focus to **Cancel**, traps Tab/Shift+Tab inside the dialog until it closes, and **Delete game** permanently removes the project from the active child's library. Project-owned game data is removed, but prior editor/play `sessions` rows and their linked event timelines are preserved for the admin dashboard with an unknown-project label. Another child's project returns `Project not found.` and is not deleted.
 
@@ -852,6 +859,7 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 - Focused semantic dodge/collect E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "semantic snowy dodge/collect set"` - covers consented semantic preview, signed confirmation, coherent snowy asset persistence, and Pixi rendering with deterministic test providers.
 - Focused semantic catch/avoid E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "default single-hazard catch avoid starter"` - covers consented semantic preview, signed confirmation, family-specific positive-role mapping, and coherent bakery asset persistence with deterministic test providers.
 - Focused semantic multi-hazard E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "default multi-hazard catch avoid starter|truncated four-hazard"` - covers distinct bakery hazard types and catalog assets, plus fail-closed completeness rejection with no project persistence when a four-type request is truncated.
+- Focused tuned semantic E2E: `PLAYWRIGHT_PORT=3013 npx playwright test tests/e2e/new-game.spec.ts -g "tuned multi-hazard starter"` - covers prompt-grounded global and named hazard tuning through preview, signed confirmation, atomic persistence, and the saved catch/avoid document.
 - Focused customization: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "creates a bounded customization starter game from a decorate prompt"` and `npx playwright test tests/e2e/new-game.spec.ts -g "bounded Pixi customization starter"` - cover the new customization starter prompt shape.
 - Focused customization guard: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "keeps broad customization requests out of the bounded starter path"` - covers deferred customization scope staying retryable.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.

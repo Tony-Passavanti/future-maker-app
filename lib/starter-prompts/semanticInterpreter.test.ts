@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SemanticStarterIntent } from "./semanticIntent";
 import {
@@ -55,6 +55,10 @@ const INPUT = {
 };
 
 describe("semantic starter interpreter", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("parses and validates a supported dodge/collect intent", async () => {
     const provider: SemanticStarterProvider = vi.fn(async () =>
       JSON.stringify(VALID_INTENT),
@@ -80,6 +84,40 @@ describe("semantic starter interpreter", () => {
       kind: "intent",
       intent: VALIDATED_INTENT,
       attemptCount: 1,
+    });
+  });
+
+  it("preserves prompt-grounded global and named hazard tuning", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
+    const prompt =
+      "Make a very hard bakery game where a mixing bowl catches berry tarts and avoids slow burnt toast, flour puffs, and fast weaving icy gusts, with three hazards at once, frequent spawns, and varied fast movement.";
+
+    await expect(
+      interpretSemanticStarterPrompt({ prompt, ageBand: "11-13" }),
+    ).resolves.toMatchObject({
+      kind: "intent",
+      intent: {
+        family: "catch_avoid",
+        hazards: [
+          expect.objectContaining({
+            description: "burnt toast",
+            speedHint: "slow",
+          }),
+          expect.objectContaining({ description: "flour puff" }),
+          expect.objectContaining({
+            description: "icy gust",
+            speedHint: "fast",
+            motionHint: "weave",
+          }),
+        ],
+        tuning: {
+          difficulty: "very-hard",
+          maxConcurrent: 3,
+          frequency: "frequent",
+          globalSpeed: "fast",
+          movementVariety: "varied",
+        },
+      },
     });
   });
 
