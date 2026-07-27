@@ -90,6 +90,10 @@ const ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN = new RegExp(
   String.raw`\b(?:faster|slower)\s+by\s+${ARCADE_COUNT_TOKEN}(?:\s*(?:x|percent|times?))?\b`,
   "i",
 );
+const ARCADE_SPEED_WORDED_DIRECT_MAGNITUDE_PATTERN = new RegExp(
+  String.raw`\bspeed\s*(?:to|at|=)\s*(?:${ARCADE_COUNT_TOKEN}(?:\s*(?:%|x)|\s+(?:percent|times?))?|half|twice)\b`,
+  "i",
+);
 const ARCADE_TIME_UNIT = String.raw`(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
 const ARCADE_SINGULAR_TIME_UNIT = String.raw`(?:millisecond|frame|second|minute|hour|day|week|month|year)`;
 const ARCADE_CADENCE_PHRASE = String.raw`(?:(?:every|per|each)\s+(?:${ARCADE_COUNT_TOKEN}\s+)?${ARCADE_TIME_UNIT}|(?:once|twice|thrice)\s+(?:a|an|every)\s+${ARCADE_SINGULAR_TIME_UNIT}|${ARCADE_COUNT_TOKEN}\s+times?\s+(?:a|an|every|per|each)\s+${ARCADE_SINGULAR_TIME_UNIT})`;
@@ -1755,6 +1759,7 @@ const hazardSpeedMagnitudeFromPrompt = (prompt: string): boolean =>
   ) ||
   ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN.test(prompt) ||
   ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN.test(prompt) ||
+  ARCADE_SPEED_WORDED_DIRECT_MAGNITUDE_PATTERN.test(prompt) ||
   /\b(?:double|halve)\b[^.!?;,\r\n]{0,40}\b(?:hazards?|speed)\b/i.test(
     prompt,
   ) ||

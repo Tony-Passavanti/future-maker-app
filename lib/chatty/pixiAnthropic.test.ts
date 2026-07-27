@@ -3269,6 +3269,8 @@ describe("pixiAnthropicChattyModelClient", () => {
     "Halve the hazards speed.",
     "Set rocks speed to two times as fast.",
     "Set the speed of rocks to twice as fast.",
+    "Set hazards speed to fifty percent.",
+    "Set hazards speed to half.",
   ])(
     "rejects unrelated output for an unsupported exact speed request: %s",
     async (prompt) => {
