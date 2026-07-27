@@ -1516,9 +1516,15 @@ const arcadeHazardConcurrencyFromPrompt = (
     : null;
 };
 
+const isNegatedHazardSpeedRequest = (prompt: string): boolean =>
+  /\bhazards?\s+(?:(?:can|could|must|should|would)\s+)?not\s+(?:move\s+)?(?:faster|slower)\b/.test(
+    prompt,
+  );
+
 const isHazardSpeedRequest = (prompt: string): boolean =>
   HAZARD_RATE_SPEED_PATTERN.test(prompt) ||
   HAZARD_RELATIVE_SPEED_PATTERN.test(prompt) ||
+  isNegatedHazardSpeedRequest(prompt) ||
   /\b(?:hazard's|hazards'|hazards?)\s+(?:movement\s+)?speed\b/.test(prompt) ||
   /\b(?:movement\s+)?speed\s+of\s+(?:the\s+)?hazards?\b/.test(prompt) ||
   /\bspeed\s+up\s+(?:the\s+)?hazards?\b/.test(prompt) ||
@@ -1552,6 +1558,12 @@ const isRelativeSpeedEditRequest = (prompt: string): boolean => {
   }
   const containsLabelAssignmentLanguage =
     /\b(?:rename|renamed|call|called|name|named|label|labeled)\b/i.test(prompt);
+  if (
+    isNegatedHazardSpeedRequest(normalizedPrompt) &&
+    !containsLabelAssignmentLanguage
+  ) {
+    return true;
+  }
   const hasPlayerOrJumpSpeedIntent =
     isExplicitPlayerSpeedRequest(normalizedPrompt) ||
     isUnsupportedPlayerSpeedRequest(normalizedPrompt) ||
@@ -1811,6 +1823,13 @@ const hazardFrequencyDirectionFromPrompt = (
 };
 
 const hasUnsupportedHazardSpeedDirectionSuffix = (prompt: string): boolean => {
+  if (
+    /\b(?:boost|decrease|increase|lower|raise|reduce)\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?hazards?\b/.test(
+      normalizePromptLabel(prompt),
+    )
+  ) {
+    return false;
+  }
   const tokens = normalizePromptLabel(prompt).split(" ");
   const adjectiveDirectionIndex = tokens.findIndex(
     (token) => token === "faster" || token === "slower",
@@ -1910,6 +1929,7 @@ const doesPromptRequestGlobalHazardSpeed = (prompt: string): boolean => {
     "make",
     "my",
     "need",
+    "of",
     "our",
     "please",
     "raise",

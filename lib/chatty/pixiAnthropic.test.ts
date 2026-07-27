@@ -2525,6 +2525,7 @@ describe("pixiAnthropicChattyModelClient", () => {
 
   it.each([
     "After that increase hazards speed please.",
+    "Increase the speed of hazards.",
     "Increase hazards speed without changing frequency.",
     "Speed up the hazards please.",
     "Speed up the hazards without changing frequency.",
@@ -3348,6 +3349,46 @@ describe("pixiAnthropicChattyModelClient", () => {
     await expect(
       pixiAnthropicChattyModelClient({
         prompt: "Make hazards be faster please.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects unrelated output for a negated global speed request", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([{ type: "set-arcade-lives", lives: 9 }]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "The hazards should not move faster.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects global speed output when the direction verb belongs to lives", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([
+      { type: "change-arcade-hazard-global-speed", direction: "increase" },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Increase lives because of the speed of hazards.",
         document: outcome.document,
       }),
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
