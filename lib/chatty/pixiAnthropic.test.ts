@@ -34,6 +34,127 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("preserves an explicit player-jump request with hazard-speed context", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the player jump higher so they can dodge hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I made the character jump higher.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "make-player-jump-higher" }],
+      },
+    });
+  });
+
+  it("preserves a first-person player-jump purpose clause", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the player jump higher so I can dodge hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I made the character jump higher.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "make-player-jump-higher" }],
+      },
+    });
+  });
+
+  it("declines hazard speed when player jump is only contextual", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "I saw the player jump. Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("declines a separate hazard-speed command after a player-jump command", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the player jump higher. Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("declines a hazard-speed effect in a player-jump purpose clause", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the player jump higher so hazards move faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("declines an extra hazard-speed command after a valid jump-purpose clause", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt:
+          "Make the player jump higher so they can dodge hazards faster. Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it.each([
+    "Make the player faster so they can dodge hazards.",
+    "Increase the player speed so hazards are easier to dodge.",
+    "Increase the speed of the player so hazards are easier to dodge.",
+    "Increase movement speed so the player can avoid hazards.",
+  ])("preserves an explicit player-speed request that mentions hazards as context: %s", async (prompt) => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt,
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I made the character move faster.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "make-player-move-faster" }],
+      },
+    });
+  });
+
+  it.each([
+    "Set movement speed so the player can avoid hazards.",
+    "Reduce movement speed so the player can avoid hazards.",
+    "Lower movement speed so the player can avoid hazards.",
+    "Decrease movement speed so the player can avoid hazards.",
+    "Decrease the player speed to avoid hazards.",
+    "Lower the character movement speed to dodge hazards.",
+  ])("declines an unsupported player-speed request: %s", async (prompt) => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt,
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
   it.each([
     ["Make the character move faster.", "make-player-move-faster"],
     [
@@ -165,7 +286,351 @@ describe("fakePixiChattyModelClient", () => {
         ],
       },
     });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make hazards spawn faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I changed the arcade spawn rate to 1.25.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.25 },
+        ],
+      },
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make hazards spawn more quickly.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I changed the arcade spawn rate to 1.25.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.25 },
+        ],
+      },
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make hazards spawn at a faster rate.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I changed the arcade spawn rate to 1.25.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.25 },
+        ],
+      },
+    });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Increase hazard spawn speed.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I changed the arcade spawn rate to 1.25.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.25 },
+        ],
+      },
+    });
   });
+
+  it("maps add more hazards to one simultaneous-concurrency increase", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt: "Add more hazards.",
+      document: outcome.document,
+    });
+
+    expect(result).toEqual({
+      kind: "operations",
+      reply: "I made one more hazard appear at the same time.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-arcade-hazard-concurrency",
+            direction: "increase",
+          },
+        ],
+      },
+    });
+  });
+
+  it.each([
+    "Add more hazards on screen after they spawn.",
+    "Add more hazards to my new game.",
+    "Add more hazards once the player reaches level 2.",
+    "Add more hazards, each with a warning.",
+    "At level 2, add more hazards.",
+    "Add more hazards so the player must react quickly.",
+    "Add more hazards because I only see one hazard.",
+    "I have one hazard. Add more hazards.",
+    "There are two hazards. Add more hazards.",
+    "Add more hazards because there are only two hazards.",
+    "There are two hazards total. Add more hazards.",
+    "Add more hazards because there are only two hazards total.",
+    "There are two hazards on screen. Add more hazards.",
+    "So there are two hazards on screen. Add more hazards.",
+    "Add more hazards so level 2 has them active.",
+    "Add more hazards so level 2 shows them together.",
+    "Add more hazards for 8-year-olds.",
+    "Add more hazards to this game for kids who are eight years old.",
+  ])("keeps contextual wording on the density path: %s", async (prompt) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const result = await fakePixiChattyModelClient({
+      prompt,
+      document: outcome.document,
+    });
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        kind: "operations",
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            {
+              type: "change-arcade-hazard-concurrency",
+              direction: "increase",
+            },
+          ],
+        },
+      }),
+    );
+  });
+
+  it.each([
+    "Spawn more hazards.",
+    "Make more hazards spawn.",
+    "Add another hazard type.",
+    "Add more types of hazards.",
+    "Add an extra kind of hazard.",
+    "Add more rock hazards.",
+    "Add more hazards at a faster rate.",
+    "Add more hazards every second.",
+    "Add more hazards per second.",
+    "Add more hazards every hour.",
+    "Add more hazards every year.",
+    "Add more hazards every two seconds.",
+    "Add more hazards twice a second.",
+    "Add more hazards four times a second.",
+    "Add more hazards once an hour.",
+    "Add more hazards once a second.",
+    "Add more hazards of the rock type.",
+    "Add falling branches as another hazard.",
+    "Add more hazards one at a time.",
+  ])(
+    "does not map %s to simultaneous concurrency",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+
+      const result = await fakePixiChattyModelClient({
+        prompt,
+        document: outcome.document,
+      });
+
+      if (result.kind === "operations") {
+        expect(result.envelope.operations).not.toContainEqual(
+          expect.objectContaining({
+            type: "change-arcade-hazard-concurrency",
+          }),
+        );
+      } else {
+        expect(result.kind).toBe("decline");
+      }
+    },
+  );
+
+  it("declines speed-qualified density before unrelated fallback operations", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Add more hazards faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it.each([
+    "Make the hazards go faster.",
+    "Hazards should move faster.",
+    "The hazard needs to move faster.",
+    "Increase the hazards' speed.",
+    "I want the hazards to move faster.",
+    "Make the hazards accelerate faster.",
+  ])(
+    "declines a hazard-subject speed request before player fallback: %s",
+    async (prompt) => {
+      await expect(
+        fakePixiChattyModelClient({
+          prompt,
+          document: createDefaultGameDocument(),
+        }),
+      ).resolves.toEqual({
+        kind: "decline",
+        reply: "Sorry, I can't do that quite yet!",
+      });
+    },
+  );
+
+  it("declines a hazard movement-rate request before arcade spawn mapping", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make hazards move at a faster rate.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("declines unsupported spawn-speed verbs before player-speed fallback", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Reduce hazard spawn speed.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it.each([
+    "Add two hazards.",
+    "Have two hazards on screen.",
+    "Make sure there are two hazards.",
+    "Make it two hazards total.",
+    "Add more hazards until there are four hazards.",
+    "Add more hazards until four hazards are active.",
+    "Add more hazards until a dozen are on screen.",
+    "Add more hazards so there are four on screen.",
+    "Add more hazards so that four are on screen.",
+    "Add more hazards so four appear at once.",
+    "Add more hazards so four stay active.",
+    "Add more hazards so we see four at once.",
+    "Add more hazards so only four are active.",
+    "Add more hazards so there are exactly four on screen.",
+    "Add more hazards so we see exactly four at once.",
+    "Add more hazards, two at a time.",
+  ])(
+    "declines an exact hazard count: %s",
+    async (prompt) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt,
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+    },
+  );
+
+  it.each(["four", "eleven"])(
+    "declines an exact on-screen hazard target: %s",
+    async (count) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: `Add more hazards until ${count} are on screen.`,
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+    },
+  );
 
   it.each([
     [
@@ -860,6 +1325,36 @@ describe("fakePixiChattyModelClient", () => {
     );
   });
 
+  it("exposes only the H8-authorized concurrency increase", () => {
+    const validate = new Ajv().compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
+    const envelope = (operation: Record<string, unknown>) => ({
+      schemaVersion: 1,
+      operations: [operation],
+    });
+
+    expect(
+      validate(
+        envelope({ type: "set-arcade-hazard-concurrency", maxConcurrent: 4 }),
+      ),
+    ).toBe(false);
+    expect(
+      validate(
+        envelope({
+          type: "change-arcade-hazard-concurrency",
+          direction: "decrease",
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      validate(
+        envelope({
+          type: "change-arcade-hazard-concurrency",
+          direction: "increase",
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it("requires a tag or alias for shared catalog decoration tool calls", () => {
     const ajv = new Ajv();
     const validate = ajv.compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
@@ -996,6 +1491,63 @@ describe("fakePixiChattyModelClient", () => {
 });
 
 describe("pixiAnthropicChattyModelClient", () => {
+  it("instructs the provider to separate simultaneous density from spawn frequency", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      void args;
+      return new Response(
+        JSON.stringify({
+          content: [{ type: "text", text: "Sorry, I can't do that yet." }],
+        }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await pixiAnthropicChattyModelClient({
+      prompt: "Add more hazards.",
+      document: createDefaultGameDocument(),
+    });
+
+    const request = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+    expect(request.system).toContain(
+      "Map add more hazards to one change-arcade-hazard-concurrency increase operation",
+    );
+    expect(request.system).toContain(
+      "Do not map spawn more hazards to concurrency; it refers to spawn frequency",
+    );
+    expect(request.system).toContain(
+      "Do not map requests for a new, different, type, or kind of hazard to concurrency",
+    );
+    expect(request.system).toContain(
+      "Do not map named or qualified hazard requests such as add more rock hazards to concurrency",
+    );
+    expect(request.system).toContain(
+      "Do not map hazard rate, frequency, or more-often requests to concurrency",
+    );
+    expect(request.system).toContain(
+      "Do not map hazard interval requests such as every second or per second to concurrency",
+    );
+    expect(request.system).toContain(
+      "Qualified requests include both more rock hazards and more hazards of the rock type",
+    );
+    expect(request.system).toContain(
+      "Do not map add falling branches as another hazard to concurrency",
+    );
+    expect(request.system).toContain(
+      "Do not increase concurrency for one-at-a-time, singly, or individually wording",
+    );
+    expect(request.system).toContain(
+      "For hazard concurrency, emit only change-arcade-hazard-concurrency with direction increase",
+    );
+    expect(request.system).toContain(
+      "Decline exact concurrency and fewer-hazard requests",
+    );
+    expect(request.system).toContain(
+      "Do not map hazard-relative speed wording such as faster, slower, speed, quickly, or rapidly to concurrency",
+    );
+  });
+
   it("instructs the provider to distinguish relative and exact difficulty requests", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {
@@ -1239,6 +1791,43 @@ describe("pixiAnthropicChattyModelClient", () => {
     await expect(
       pixiAnthropicChattyModelClient({
         prompt: "Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    [
+      "Set four simultaneous hazards.",
+      { type: "set-arcade-hazard-concurrency", maxConcurrent: 4 },
+    ],
+    [
+      "Show fewer hazards.",
+      { type: "change-arcade-hazard-concurrency", direction: "decrease" },
+    ],
+  ])("rejects unsupported live concurrency output for %s", async (prompt, operation) => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: { schemaVersion: 1, operations: [operation] },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt,
         document: createDefaultGameDocument(),
       }),
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });

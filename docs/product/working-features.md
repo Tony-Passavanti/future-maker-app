@@ -272,11 +272,14 @@ The current Pixi JSON editor surface shows:
   level at a time and maps exact very-easy/easy/normal/hard/very-hard requests
   to that level without changing hazard concurrency, frequency, global or named
   speed, motion, or type weights. Requests already at the minimum or maximum
-  return server-owned unchanged guidance. Chatty can also tune spawn rate for
-  spawner-backed arcade games with requests such as "Make rocks spawn faster"
-  and add a bounded arcade checkpoint with requests such as "Add a checkpoint";
-  accepted edits save a new append-only document version, update the live
-  arcade runtime, and persist after reload
+  return server-owned unchanged guidance. "Add more hazards" increases only
+  simultaneous hazard density by one, stopping at the smaller of five and the
+  current game's pool capacity with server-owned unchanged guidance at that
+  limit; it does not change spawn frequency or expand a legacy pool. Chatty can
+  also tune spawn rate for spawner-backed arcade games with requests such as
+  "Make rocks spawn faster" and add a bounded arcade checkpoint with requests
+  such as "Add a checkpoint"; accepted edits save a new append-only document
+  version, update the live arcade runtime, and persist after reload
 - whole-theme Chatty requests such as "Make it a rooftop recycling game" use
   one compatible factory pack for active catch/avoid objects, background,
   effects, and available HUD icons; the edit uses no image-generation rate

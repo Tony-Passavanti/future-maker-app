@@ -1093,7 +1093,7 @@ from two requests with the same expected version`; why it fails now -
 - [x] (2026-07-25) Activation condition: PR #261 passed latest-head review with
       no unresolved findings and squash-merged into
       `feat/ai-first-semantic-starters` as `84f5c48` before H0 started.
-- [ ] H7: Map Chatty general difficulty commands. Slice plan recorded before
+- [x] H7: Map Chatty general difficulty commands. Slice plan recorded before
       implementation: behavior - a supported Chatty general-difficulty request
       changes only the arcade difficulty by one relative level or to one exact
       supported level; TDD zone - 3 UI with the existing Zone 4 young-age
@@ -1140,8 +1140,419 @@ from two requests with the same expected version`; why it fails now -
       comparison before returning no-op guidance. The focused operation/action
       regressions pass 62/62 and the complete follow-up suite passes 1185/1185.
       Lint, typecheck, and diff-check pass; required local re-review returned no
-      findings.
-- [ ] H8: Map Chatty simultaneous-density commands.
+      findings. Exact latest head `cd35a61` received a clean GitHub reviewer
+      `+1` after the actionable thread was answered and resolved. PR #279
+      squash-merged into the integration branch as `e879309`.
+- [ ] H8: Map Chatty simultaneous-density commands. Slice plan recorded before
+      implementation: behavior - a supported Chatty `add more hazards` request
+      increases simultaneous hazard concurrency by one within the current
+      game's effective pool maximum; TDD zone - 3 UI with the existing Zone 4
+      young-age operation-policy boundary; test level - E2E with focused unit,
+      conversion, provider, action, reply, logging, and component coverage;
+      first failing test - `lib/game-engine/domainOperations.test.ts` named
+      `maps add more hazards to concurrency only`; why it fails now - Chatty has
+      no hazard-concurrency domain request even though H4B/H4G established the
+      lower-level bounded operation and age policy; out of scope - spawn-
+      frequency language including `spawn more hazards`, difficulty, speed,
+      motion, type weights/types, pool expansion, starter creation, database
+      changes, and Phase 2; likely files - Chatty Pixi provider/fake mapper/tests,
+      domain operation tests, authenticated game action tests, structured-edit
+      E2E, logging/component regressions, working features, and this ExecPlan.
+      Worktree `phase-1-5-h8` and branch `feat/chatty-hazard-density` start from
+      reviewed integration commit `e879309`. The named domain-operation test
+      passed unchanged, confirming H4B/H4G already provide the bounded relative
+      operation and preserve difficulty, frequency, speed, motion, and type
+      weights below Chatty. The genuine mapper Red observed `Add more hazards`
+      being declined, while a provider Red captured the missing density-versus-
+      frequency instruction. Green maps that request to one relative concurrency
+      increase, keeps `spawn more hazards` and new-type requests out of density,
+      and returns child-facing simultaneous-hazard copy. Focused conversion,
+      provider, authenticated action, logging, age-policy, legacy-pool, and
+      component regressions pass 229/229. The accepted older-child Playwright
+      journey proves concurrency increases from two to three and persists; the
+      protected-young Playwright journey remains green. The complete suite
+      passes 1193/1193; lint, typecheck, and diff-check pass. Required local
+      review found that the deterministic fake excluded new-type language but
+      the live-provider instruction did not. A genuine follow-up Red captured
+      the missing provider boundary; Green explicitly reserves new, different,
+      type, and kind language from concurrency. The first follow-up full-suite
+      attempt hit an unrelated transient local-Supabase upstream response while
+      inserting a session-test pseudonym; the test passed immediately in
+      isolation and the complete rerun passes 1193/1193. Lint and typecheck
+      pass. Required local re-review returned no findings. GitHub review on PR
+      #280 then found that the deterministic fake's prompt-wide `spawn` and
+      `new` guards misrouted valid density requests containing harmless context.
+      Genuine follow-up Reds reproduced both examples; Green scopes exclusions
+      to spawn-frequency and distinct-type phrases adjacent to hazard language.
+      Focused regressions pass 232/232, the density Playwright journey passes
+      again, the complete suite passes 1196/1196, and lint, typecheck, and diff-
+      check pass. Required local re-review then found two uncovered type-
+      expansion variants: `more types of hazards` and `an extra kind of hazard`.
+      Both genuine Reds observed an incorrect concurrency operation; Green now
+      excludes any `type/kind of hazard` phrase regardless of modifier while
+      preserving ordinary density wording. Focused regressions pass 234/234,
+      the complete suite passes 1198/1198, and lint and typecheck pass. Required
+      local re-review returned no findings. Latest-head GitHub review then found
+      that a qualified named-abundance request such as `Add more rock hazards`
+      still matched the three independent density tokens. A genuine Red
+      observed the wrong global-concurrency operation; Green requires the
+      quantity word to modify `hazard` directly, reserving qualified abundance
+      for H12. Focused regressions pass 235/235, the complete suite passes
+      1199/1199, and lint, typecheck, and diff-check pass. Required local re-
+      review returned no findings. Latest-head GitHub review then found that the
+      live-provider prompt lacked the same named-abundance exclusion. A genuine
+      provider-prompt Red captured the mismatch; Green explicitly reserves
+      named or qualified hazard requests such as `add more rock hazards` from
+      concurrency. Focused tests remain 235/235, the complete suite remains
+      1199/1199, and lint and typecheck pass. Required local re-review returned
+      no findings. Latest-head GitHub review then found that an explicit rate
+      request such as `Add more hazards at a faster rate` still reached density
+      first. Genuine fake and provider-prompt Reds captured the wrong axis and
+      missing live instruction; Green excludes hazard-related rate, frequency,
+      often, and frequently phrasing from concurrency so H9 owns it. Focused
+      tests pass 236/236, the complete suite passes 1200/1200, and lint,
+      typecheck, and diff-check pass. Required local re-review returned no
+      findings. Latest-head GitHub review then identified two remaining
+      density ambiguities in the deterministic development provider: interval
+      wording (`add more hazards every second`) and a postpositive named-type
+      qualifier (`add more hazards of the rock type`). Genuine mapper Reds
+      observed both incorrectly producing the concurrency operation, while a
+      provider-prompt Red captured the missing live-model guidance. Green
+      reserves interval expressions for H9 and both prepositive and
+      postpositive named-type abundance for H12; the focused provider suite
+      passes 97/97. With local fake image generation explicitly disabled for
+      unit-test validation, the complete suite passes 1202/1202; lint,
+      typecheck, and diff-check pass. Latest-head GitHub review then found that
+      the plan's H13 anchor phrase `add falling branches as another hazard`
+      could still reach density because the development matcher combined a
+      distant `add` with `another hazard`. A genuine mapper Red observed the
+      wrong concurrency operation and a provider-prompt Red captured the live
+      guidance gap. Green requires the density verb and quantity phrase to be
+      adjacent and explicitly reserves the H13 anchor; the focused provider
+      suite passes 98/98. Latest-head GitHub review then identified `add more
+      hazards per second` as an equivalent H9 interval form not covered by the
+      existing `every second` guard. Genuine mapper and provider-prompt Reds
+      captured the wrong density operation and incomplete live guidance. Green
+      reserves interval/time-unit wording on either side of `hazard`, including
+      `every`, `per`, `each`, seconds, minutes, and intervals; the focused
+      provider suite passes 99/99. Required local review found that bare
+      `once` and `each` were too broad because they may introduce a condition
+      or describe each simultaneous hazard. Genuine positive Reds showed `add
+      more hazards once the player reaches level 2` and `add more hazards, each
+      with a warning` being declined. Refactor narrows the H9 reservation to
+      actual time units, intervals, or cadence wording while retaining the
+      explicit `per second` regression; the focused provider suite passes
+      101/101. Latest-head GitHub review then found that `add more hazards one
+      at a time` contradicted a concurrency increase without matching any
+      reserved axis. Genuine mapper and provider-prompt Reds captured the wrong
+      operation and missing live guidance. Green declines one-at-a-time,
+      singly, and individually wording rather than increasing simultaneous
+      density; the focused provider suite passes 102/102. Latest-head GitHub
+      review then found that the live tool schema still allowed an exact
+      concurrency value or a decrease even though H8 authorizes only a one-step
+      increase. Genuine provider Reds showed both unsupported outputs being
+      accepted. Green adds explicit live-model guidance and structurally
+      rejects exact/decreasing concurrency output before it can reach the
+      server action; the focused provider suite passes 104/104. Required local
+      review then found that post-response rejection alone still advertised
+      unsupported choices to the constrained model and would turn those
+      selections into invalid-output feedback instead of a friendly decline.
+      A genuine AJV Red proved that exact and decreasing concurrency remained
+      valid tool inputs. Green removes exact concurrency from the live schema,
+      constrains relative concurrency to `increase`, and retains the parser
+      guard as defense in depth; the focused provider suite passes 105/105.
+      Latest-head GitHub review then found that `add more hazards faster`
+      combined density wording with an H9/H10 qualifier that H8 silently
+      ignored. Genuine mapper and provider-prompt Reds captured the wrong
+      concurrency operation and guidance gap. Green reserves hazard-relative
+      faster, slower, speed, quickly, and rapidly wording from concurrency; the
+      focused provider suite passes 106/106. Latest-head GitHub review then
+      found the negative assertion was incomplete: the reserved prompt fell
+      through to the generic player-speed mapper and still produced a wrong
+      operation. A strengthened genuine Red required a full decline and
+      observed `make-player-move-faster`. Green short-circuits hazard-speed
+      requests before all generic fallbacks; the focused provider suite remains
+      106/106. Required local review then found the symmetric proximity guard
+      also declined an explicit player request that mentioned hazards only as
+      context. A genuine positive Red observed `make the player faster so they
+      can dodge hazards` being declined. Green preserves explicit player-
+      directed speed syntax while retaining the hazard-directed short-circuit;
+      the focused provider suite passes 107/107. Latest-head GitHub review then
+      found another previously supported explicit form, `increase the player
+      speed so hazards are easier to dodge`. Its genuine Red declined because
+      `easier` reached arcade difficulty before the generic speed fallback.
+      Green broadens direct player-speed ownership across increase, raise,
+      boost, change, and set phrasing and resolves it before unrelated arcade
+      axes; the focused provider suite passes 108/108. Latest-head GitHub
+      review then found the early hazard-speed decline also intercepted the
+      pre-existing frequency phrase `make hazards spawn faster`. A genuine
+      positive Red observed that request declining. Green preserves explicit
+      hazard spawn-speed syntax for the existing spawn-rate mapper while still
+      declining hazard movement-speed qualifiers; the focused provider suite
+      remains 108/108. Latest-head GitHub review then identified three
+      equivalent boundary forms: `spawn more quickly`, `speed of the player`,
+      and an exact `two at a time` concurrency count. Three genuine Reds
+      observed both supported speed requests declining and the exact count
+      receiving an arbitrary one-step increase. Green recognizes quickly and
+      rapidly as explicit spawn cadence, accepts both player-before-speed and
+      speed-of-player ownership, and reserves numeric or spelled-out at-a-time
+      counts from relative density; the focused provider suite passes 110/110.
+      Latest-head GitHub review then found an exact target expressed as `until
+      four are on screen`, outside the at-a-time construction. A genuine full-
+      decline Red observed the arbitrary one-step increase. Green reserves
+      numeric or spelled-out counts when paired with concurrency cues such as
+      hazards, on screen, at once, active, simultaneous, together, there-are,
+      or total while preserving the existing level-number context regression;
+      the focused provider suite passes 111/111. Latest-head GitHub review then
+      found explicit `increase hazard spawn speed` ownership and the reversed
+      numeric context `at level 2, add more hazards`. Genuine positive Reds
+      observed both declining. Green recognizes action + hazard-spawn +
+      rate/speed/frequency ownership and requires an exact number to directly
+      quantify hazards or pair tightly with a concurrency cue; both level-
+      number word orders remain density. The focused provider suite passes
+      112/112. Required local review then found the spawn-speed ownership
+      exemption admitted verbs the existing mapper could not consume, allowing
+      `reduce hazard spawn speed` to fall through to player speed. A genuine
+      full-decline Red observed `make-player-move-faster`. Green limits the H8
+      exemption to `increase`, which the current spawn mapper consumes, and
+      leaves broader directional verbs for H9; the focused provider suite
+      passes 113/113. Latest-head GitHub review then found a target-later
+      player request, `increase movement speed so the player can avoid
+      hazards`, still reached the hazard-speed reservation before the legacy
+      player-speed fallback. A genuine positive Red observed a decline. Green
+      recognizes action + movement-speed + player-purpose syntax as explicit
+      player ownership while retaining the hazard-directed reservation; the
+      focused provider suite passes 114/114. Required local review then found
+      that the new ownership form also admitted directionless `set`/`change`
+      wording even though its only operation means faster. A genuine full-
+      decline Red observed `set movement speed so the player can avoid hazards`
+      producing `make-player-move-faster`. Green limits that target-later form
+      to increase, raise, or boost; the focused provider suite passes 115/115.
+      The complete follow-up suite passes 1220/1220; lint, typecheck, and diff-
+      check pass. Required local re-review returned no findings. Latest-head
+      GitHub review then found that explicit player-jump wording with later
+      hazard-speed context was declined and that exact spelled-out counts above
+      ten escaped the relative-only concurrency guard. Two genuine Reds
+      observed the supported jump request declining and `until eleven are on
+      screen` receiving an arbitrary one-step increase. Green exempts only
+      direct player-jump syntax from the hazard-speed reservation and recognizes
+      digit or common spelled-number tokens across serialized and exact
+      concurrency cues; the focused provider suite passes 117/117. Required
+      local review then found that a contextual `player jump` sentence could
+      mask a separate hazard-speed command and fall through to jump height. A
+      genuine full-decline Red observed that wrong operation. Green narrows the
+      exemption to the supported imperative `make <player> jump higher`; the
+      focused provider suite passes 118/118. Required local re-review then
+      found that a separate second-sentence hazard-speed command could still be
+      masked by the imperative jump command. A genuine full-decline Red
+      observed the jump operation silently winning. Green requires same-clause
+      `so`/`to` purpose linkage from jump height to hazard context; the focused
+      provider suite passes 119/119. Required local re-review then found that
+      same-clause `so hazards move faster` still requested a hazard-speed effect
+      rather than describing player purpose. A genuine full-decline Red
+      observed jump height silently winning. Green limits the exemption to the
+      player or a player pronoun dodging/avoiding hazards; the focused provider
+      suite passes 120/120. Required local re-review then found that a valid
+      jump-purpose clause could still mask an additional hazard-speed command
+      elsewhere in the prompt. A genuine full-decline Red observed jump height
+      silently winning. Green matches and removes the actual contextual speed
+      phrase, then grants the exemption only when no hazard-speed request
+      remains; the focused provider suite passes 121/121. The first complete-
+      suite attempt
+      hit an unrelated transient local-Supabase upstream response while seeding
+      the existing restore-document test; that test passed immediately in
+      isolation and the complete rerun passes 1223/1223. Lint, typecheck, and
+      diff-check pass. After the clause-boundary correction, another complete-
+      suite attempt hit the same unrelated upstream response while inserting
+      the existing young non-arcade action fixture; that test passed immediately
+      in isolation and the complete rerun passes 1224/1224. Lint, typecheck,
+      and diff-check pass. After the semantic purpose correction, the complete
+      suite passes 1225/1225; lint, typecheck, and diff-check pass. After the
+      remaining-prompt correction, the complete suite passes 1226/1226; lint,
+      typecheck, and diff-check pass. Required local re-review returned no
+      findings. Latest-head GitHub review then found that `react quickly`
+      player context was still classified as hazard speed by the prompt-wide
+      proximity rule. A genuine positive Red observed the supported density
+      request declining. Green replaces proximity with syntactic hazard-speed
+      ownership (hazard movement/speed/spawn or an immediately speed-qualified
+      density phrase) and retains the explicit directionless player-speed
+      decline independently; the focused provider suite passes 122/122. The
+      complete suite passes 1227/1227; lint, typecheck, and diff-check pass.
+      Required local review then found that ordinary hazard-subject `go faster`
+      and modal `should move faster` commands could miss the new grammar and
+      fall through to player speed. Two genuine full-decline Reds observed the
+      wrong-axis player operation. Green expands only the hazard-subject
+      movement/modal forms while retaining the player-reaction density case;
+      the focused provider suite passes 124/124. Three complete-suite attempts
+      encountered unrelated local-Supabase upstream responses in existing
+      delete-project, Chatty persistence, session, and admin fixture paths; all
+      affected tests passed immediately in isolation. The unchanged complete
+      gate then passes 1229/1229; lint, typecheck, and diff-check pass. Required
+      local review then found singular modal agreement in `the hazard needs to
+      move faster` could still fall through to player speed. A genuine full-
+      decline Red observed the wrong-axis operation. Green recognizes both
+      `need to` and `needs to`; the focused provider suite passes 125/125. The
+      complete suite passes 1230/1230; lint, typecheck, and diff-check pass.
+      Required local review then found the standard plural possessive
+      `hazards' speed` could fall through to player speed. A genuine full-
+      decline Red observed the wrong-axis operation. Green recognizes singular
+      and plural hazard possessives; the focused provider suite passes 126/126.
+      The complete suite passes 1231/1231; lint, typecheck, and diff-check pass.
+      Required local review then found target-later player-speed reductions
+      could fall through to the opposite `make-player-move-faster` operation.
+      Genuine full-decline Reds cover reduce, lower, and decrease alongside
+      directionless set wording. Green reserves those unsupported directions
+      before the generic speed fallback; the focused provider suite passes
+      129/129. The first complete-suite attempt hit another unrelated local-
+      Supabase upstream response while inserting an existing image-preview
+      fixture; that test passed immediately in isolation and the complete rerun
+      passes 1234/1234. Lint, typecheck, and diff-check pass. Required local
+      review then found direct player/character speed reductions could also
+      fall through to the opposite faster operation. Genuine full-decline Reds
+      cover direct player and character target order. Green reserves reduce,
+      lower, and decrease for player-before-speed, speed-of-player, and target-
+      later forms; the focused provider suite passes 131/131. The complete
+      suite passes 1236/1236; lint, typecheck, and diff-check pass.
+      Required local review then found infinitival `hazards to move faster`
+      could fall through to player speed. A genuine full-decline Red observed
+      the wrong-axis operation. Green recognizes standalone `to` within the
+      hazard-subject movement grammar; the focused provider suite passes
+      132/132. A follow-up class-level Red used the unenumerated but clear
+      `hazards accelerate faster` form and observed the same wrong-axis player
+      operation. Green adds a residual hazard+speed fail-closed boundary only
+      after supported density, explicit player/jump, and spawn operations have
+      resolved, preventing unknown vocabulary from reaching generic player
+      speed while retaining `react quickly`; the focused provider suite passes
+      133/133. The complete suite passes 1238/1238; lint, typecheck, and diff-
+      check pass. Required local review then found movement `at a faster rate`
+      could reach the arcade spawn-rate mapper. The initial default-document
+      test passed for the wrong reason, so implementation stopped and the Red
+      was replanned with a real catch/avoid document; it then observed the
+      wrong spawn-rate operation. Green recognizes movement-verb rate syntax
+      before spawn mapping while retaining `hazards spawn at a faster rate`;
+      the focused provider suite passes 134/134. The complete suite passes
+      1239/1239; lint, typecheck, and diff-check pass. Required local re-review
+      returned no findings. Latest-head GitHub review then found explanatory
+      current-count context (`I only see one hazard`) was mistaken for an exact
+      target. A genuine positive Red observed the density request declining,
+      while `add two hazards` remained pinned as an unsupported exact target.
+      Green requires a target verb or an explicit concurrency cue instead of
+      treating every number before `hazard` as a target; the focused provider
+      suite passes 136/136. The complete suite passes 1241/1241; lint,
+      typecheck, and diff-check pass. Required local review then found bare
+      `have` could express current possession rather than a target. A genuine
+      positive Red observed `I have one hazard. Add more hazards` declining,
+      while `Have two hazards on screen` remained pinned as an exact decline
+      through its concurrency cue. Green removes ambiguous `have` from target
+      verbs; the focused provider suite passes 138/138. The complete suite
+      passes 1243/1243; lint, typecheck, and diff-check pass. Required local
+      review then found bare present-tense `there are` also describes current
+      state. Two genuine positive Reds observed both word orders declining,
+      while `make sure there are two hazards` remained pinned as a target.
+      Green reserves future/directive existence wording but allows bare present
+      existence as context; the focused provider suite passes 141/141. The
+      complete suite passes 1246/1246; lint, typecheck, and diff-check pass.
+      Required local review then found current `two hazards total` context was
+      still classified as exact. Two genuine positive Reds observed both word
+      orders declining, while `make it two hazards total` remained pinned as a
+      target through its verb. Green removes context-free `total` from exact
+      cues; the focused provider suite passes 144/144. The complete suite
+      passes 1249/1249; lint, typecheck, and diff-check pass. Required local
+      review then found present-state `two hazards on screen` remained context-
+      free exact syntax. A genuine positive Red observed the density request
+      declining. Green requires `until`, a clause-start imperative `have`, an
+      existing target verb, or serialized syntax for concurrency cues; the
+      focused provider suite passes 145/145. The first complete-suite attempt
+      hit another unrelated local-Supabase upstream response while inserting
+      the existing young-policy fixture; that test passed immediately in
+      isolation and the complete rerun passes 1250/1250. Lint, typecheck, and
+      diff-check pass. Required local review then found unambiguous `until there
+      are four hazards` and `until four hazards are active` targets escaped.
+      Two genuine full-decline Reds observed arbitrary one-step increases.
+      Green lets target-owned `until` accept count-plus-hazard or count-plus-
+      concurrency-cue forms; the focused provider suite passes 147/147. The
+      complete suite passes 1252/1252; lint, typecheck, and diff-check pass.
+      Required local re-review returned no findings. Latest-head GitHub review
+      then found target-owned present tense in `so there are four on screen`
+      escaped while contextual present tense was correctly allowed. A genuine
+      full-decline Red observed an arbitrary one-step increase. Green recognizes
+      `so there are` only when followed by a count plus hazard or concurrency
+      cue; the focused provider suite passes 148/148. The complete suite passes
+      1253/1253; lint, typecheck, and diff-check pass. Required local review
+      then found sentence-initial discourse `So there are...` remained present-
+      state context. A genuine positive Red observed the density request
+      declining. Green anchors purpose `so there are` to a preceding same-clause
+      density or `make it` request; the focused provider suite passes 149/149.
+      The complete suite passes 1254/1254; lint, typecheck, and diff-check pass.
+      Required local re-review returned no findings. Latest-head GitHub review
+      then found equivalent target purpose without literal `there are`: `so
+      four appear at once`, `so four stay active`, and `so we see four at once`.
+      Three genuine full-decline Reds observed arbitrary one-step increases.
+      Green generalizes the already request-anchored `so` grammar to count plus
+      hazard/concurrency cue; the focused provider suite passes 152/152. The
+      complete suite passes 1257/1257; lint, typecheck, and diff-check pass.
+      Required local review then found unrelated `level 2` purpose context
+      could be consumed as the count. Two genuine positive Reds observed both
+      active/together forms declining. Green requires the count directly after
+      `so`, `so there are`, or `so we see`; the focused provider suite passes
+      154/154. The complete suite passes 1259/1259; lint, typecheck, and diff-
+      check pass. Required local review then found tightly scoped `only` and
+      `exactly` target modifiers escaped. Three genuine full-decline Reds
+      observed arbitrary one-step increases. Green permits only those modifiers
+      immediately before the owned count; the focused provider suite passes
+      157/157. The complete suite passes 1262/1262; lint, typecheck, and diff-
+      check pass. Required local re-review returned no findings. Latest-head
+      GitHub review then found `a dozen` exact quantity and `every hour`
+      frequency wording escaped to relative density. Two genuine Reds observed
+      arbitrary one-step increases. Green adds bounded collective exact-count
+      words and the remaining standard time-unit family so H9 owns interval
+      requests; the focused provider suite passes 159/159. The complete suite
+      passes 1264/1264; lint, typecheck, and diff-check pass. Required local
+      review then found long age units (`8-year-olds`, `eight years old`) were
+      mistaken for cadence. Two genuine positive Reds observed density
+      declining, while `every year` stayed pinned as frequency. Green requires
+      every/per/each ownership for time units and keeps explicit interval/
+      cadence wording; the focused provider suite passes 162/162. The first
+      complete-suite attempt hit another unrelated local-Supabase upstream
+      response while writing the existing image-preview log event; that test
+      passed immediately in isolation and the complete rerun passes 1267/1267.
+      Lint, typecheck, and diff-check pass. Required local review then found
+      tightly scoped `once an hour` and `once a second` cadence escaped. Two
+      genuine Reds observed arbitrary concurrency increases. Green reserves
+      only `once a/an/every <time unit>` without restoring broad bare `once`;
+      the focused provider suite passes 164/164. The complete suite passes
+      1269/1269; lint, typecheck, and diff-check pass. Required local re-review
+      returned no findings. Latest-head GitHub review then found spelled-number
+      `every two seconds` escaped the digit-only cadence quantity. A genuine Red
+      observed an arbitrary concurrency increase. Green consolidates cadence
+      around the shared count-token and time-unit vocabularies; the focused
+      provider suite passes 165/165. The complete suite passes 1270/1270; lint,
+      typecheck, and diff-check pass. Required local re-review returned no
+      findings. Latest-head GitHub review then found three remaining fake-only
+      ownership gaps: `so that four are on screen` was treated as relative
+      density, `twice a second` was not reserved for frequency, and a supported
+      jump request using `so I can dodge hazards faster` was declined. Three
+      genuine Reds reproduced those outcomes. Green allows the optional
+      conjunction only inside the purpose-count grammar, reserves bounded
+      once/twice/thrice cadence wording, and recognizes first-person pronouns
+      only inside the supported jump-purpose clause; the focused provider suite
+      passes 168/168. The first complete-suite attempt encountered the existing
+      local-Supabase upstream-response flake while inserting a test account;
+      that file passed 7/7 immediately in isolation and the complete rerun
+      passes 1273/1273. Lint, typecheck, and diff-check pass. Required local
+      re-review returned no findings. Latest-head GitHub review then found that
+      general multiplicative cadence (`four times a second`) still escaped the
+      bounded once/twice/thrice rule. A genuine Red observed an arbitrary
+      concurrency increase. Green reserves count-owned `times per interval`
+      forms for H9; the focused provider suite passes 169/169. Tony then
+      clarified that the deterministic fake must not grow into a substitute
+      natural-language parser. From this point forward, fake-only vocabulary
+      variants are non-production scope unless they expose a safety boundary or
+      block the canonical deterministic test harness; production flexibility
+      belongs in the constrained AI schema/parser path. Two complete-suite
+      attempts encountered unrelated local-Supabase upstream/time-out flakes;
+      the remaining affected file passed 5/5 immediately in isolation and the
+      complete rerun passes 1274/1274. Lint, typecheck, and diff-check pass.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

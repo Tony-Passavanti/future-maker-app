@@ -41,6 +41,41 @@ export const isPixiChattyInvalidEditError = (
 const MODEL = "claude-sonnet-4-6";
 const MAX_OPERATIONS_PER_RESPONSE = 6;
 const TOOL_NAME = "apply_pixi_domain_operations";
+const ARCADE_COUNT_TOKEN =
+  String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
+const ARCADE_TIME_UNIT =
+  String.raw`(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
+const ARCADE_SINGULAR_TIME_UNIT =
+  String.raw`(?:millisecond|frame|second|minute|hour|day|week|month|year)`;
+const ARCADE_CADENCE_PHRASE =
+  String.raw`(?:(?:every|per|each)\s+(?:${ARCADE_COUNT_TOKEN}\s+)?${ARCADE_TIME_UNIT}|(?:once|twice|thrice)\s+(?:a|an|every)\s+${ARCADE_SINGULAR_TIME_UNIT}|${ARCADE_COUNT_TOKEN}\s+times?\s+(?:a|an|every|per|each)\s+${ARCADE_SINGULAR_TIME_UNIT})`;
+const ARCADE_HAZARD_CADENCE_AFTER_PATTERN = new RegExp(
+  String.raw`\bhazards?\b[^.!?]{0,40}\b${ARCADE_CADENCE_PHRASE}\b`,
+);
+const ARCADE_HAZARD_CADENCE_BEFORE_PATTERN = new RegExp(
+  String.raw`\b${ARCADE_CADENCE_PHRASE}\b[^.!?]{0,40}\bhazards?\b`,
+);
+const ARCADE_SERIALIZED_COUNT_PATTERN = new RegExp(
+  String.raw`\b${ARCADE_COUNT_TOKEN}(?:\s+hazards?)?\s+at\s+a\s+time\b`,
+);
+const ARCADE_UNTIL_CONCURRENCY_PATTERN = new RegExp(
+  String.raw`\buntil\b[^.!?]{0,12}\b${ARCADE_COUNT_TOKEN}\b(?:\s+hazards?\b|[^.!?]{0,20}\b(?:on\s+screen|at\s+once|active|simultaneous(?:ly)?|together)\b)`,
+);
+const ARCADE_IMPERATIVE_CONCURRENCY_PATTERN = new RegExp(
+  String.raw`(?:^|[.!?]\s*)(?:please\s+)?have\b[^.!?]{0,12}\b${ARCADE_COUNT_TOKEN}\b[^.!?]{0,12}\b(?:on\s+screen|at\s+once|active|simultaneous(?:ly)?|together)\b`,
+);
+const ARCADE_TARGET_HAZARD_COUNT_PATTERN = new RegExp(
+  String.raw`\b(?:add|show|put|set|make|keep|want|need)\b[^.!?]{0,16}\b${ARCADE_COUNT_TOKEN}\s+hazards?\b`,
+);
+const ARCADE_EXISTENCE_COUNT_PATTERN = new RegExp(
+  String.raw`\bthere\s+(?:will\s+be|should\s+be)\b[^.!?]{0,16}\b${ARCADE_COUNT_TOKEN}\b`,
+);
+const ARCADE_DIRECTIVE_EXISTENCE_COUNT_PATTERN = new RegExp(
+  String.raw`\b(?:make\s+sure|ensure)\b[^.!?]{0,20}\bthere\s+are\b[^.!?]{0,8}\b${ARCADE_COUNT_TOKEN}\b`,
+);
+const ARCADE_PURPOSE_CONCURRENCY_COUNT_PATTERN = new RegExp(
+  String.raw`\b(?:(?:add|show|put)\s+(?:more|another|extra)\s+hazards?|make\s+it)\b[^.!?]{0,30}\bso\s+(?:that\s+)?(?:(?:there\s+are|we\s+see)\s+)?(?:(?:only|exactly)\s+)?${ARCADE_COUNT_TOKEN}\b(?:\s+hazards?\b|[^.!?]{0,20}\b(?:on\s+screen|at\s+once|active|simultaneous(?:ly)?|together)\b)`,
+);
 const CHILD_PROVENANCE_PATTERN =
   /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/i;
 const CHILD_PROVENANCE_GLOBAL_PATTERN =
@@ -122,19 +157,10 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
-            required: ["type", "maxConcurrent"],
-            properties: {
-              type: { const: "set-arcade-hazard-concurrency" },
-              maxConcurrent: { type: "integer", minimum: 1, maximum: 5 },
-            },
-          },
-          {
-            type: "object",
-            additionalProperties: false,
             required: ["type", "direction"],
             properties: {
               type: { const: "change-arcade-hazard-concurrency" },
-              direction: { enum: ["increase", "decrease"] },
+              direction: { const: "increase" },
             },
           },
           {
@@ -402,7 +428,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       model: MODEL,
       max_tokens: 800,
       system:
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Map relative difficulty wording such as make it harder or make it easier to one change-arcade-difficulty operation. Map an exact supported difficulty label to set-arcade-difficulty; the only labels are very-easy, easy, normal, hard, and very-hard. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, simultaneous arcade hazard concurrency, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Map relative difficulty wording such as make it harder or make it easier to one change-arcade-difficulty operation. Map an exact supported difficulty label to set-arcade-difficulty; the only labels are very-easy, easy, normal, hard, and very-hard. Map add more hazards to one change-arcade-hazard-concurrency increase operation. For hazard concurrency, emit only change-arcade-hazard-concurrency with direction increase. Decline exact concurrency and fewer-hazard requests. Do not map spawn more hazards to concurrency; it refers to spawn frequency. Do not map hazard rate, frequency, or more-often requests to concurrency. Do not map hazard interval requests such as every second or per second to concurrency. Do not map hazard-relative speed wording such as faster, slower, speed, quickly, or rapidly to concurrency. Do not map requests for a new, different, type, or kind of hazard to concurrency. Do not map named or qualified hazard requests such as add more rock hazards to concurrency. Qualified requests include both more rock hazards and more hazards of the rock type. Do not map add falling branches as another hazard to concurrency. Do not increase concurrency for one-at-a-time, singly, or individually wording. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -492,6 +518,20 @@ const fakeOperationFromPrompt = (
     return null;
   }
 
+  if (
+    isUnsupportedPlayerSpeedRequest(prompt) ||
+    (isHazardSpeedRequest(prompt) &&
+      !isExplicitPlayerSpeedRequest(prompt) &&
+      !isExplicitPlayerJumpRequest(prompt) &&
+      !isExplicitHazardSpawnSpeedRequest(prompt))
+  ) {
+    return null;
+  }
+
+  if (isExplicitPlayerSpeedRequest(prompt)) {
+    return { type: "make-player-move-faster" };
+  }
+
   if (prompt.includes("jump")) {
     return { type: "make-player-jump-higher" };
   }
@@ -504,6 +544,11 @@ const fakeOperationFromPrompt = (
   const arcadeTimer = arcadeTimerFromPrompt(prompt);
   if (arcadeTimer !== null) {
     return { type: "set-arcade-timer", durationSeconds: arcadeTimer };
+  }
+
+  const arcadeHazardConcurrency = arcadeHazardConcurrencyFromPrompt(prompt);
+  if (arcadeHazardConcurrency !== null) {
+    return arcadeHazardConcurrency;
   }
 
   const arcadeSpawnRate = arcadeSpawnRateFromPrompt(prompt);
@@ -531,6 +576,13 @@ const fakeOperationFromPrompt = (
   const arcadeObjectLabel = arcadeObjectLabelFromPrompt(prompt, document);
   if (arcadeObjectLabel) {
     return arcadeObjectLabel;
+  }
+
+  if (
+    /\bhazards?\b/.test(prompt) &&
+    /\b(?:faster|slower|speed|quickly|rapidly)\b/.test(prompt)
+  ) {
+    return null;
   }
 
   if (prompt.includes("faster") || prompt.includes("speed")) {
@@ -852,6 +904,140 @@ const arcadeDifficultyFromPrompt = (
   return null;
 };
 
+const arcadeHazardConcurrencyFromPrompt = (
+  prompt: string,
+): Extract<
+  DomainOperation,
+  { type: "change-arcade-hazard-concurrency" }
+> | null => {
+  const requestsFrequency =
+    /\bspawn(?:s|ed|ing)?\s+(?:more|extra)\s+hazards?\b/.test(prompt) ||
+    /\b(?:more|extra)\s+hazards?\s+(?:to\s+)?spawn\b/.test(prompt) ||
+    /\bhazards?\b[^.!?]{0,40}\b(?:rate|frequency|often|frequently)\b/.test(
+      prompt,
+    ) ||
+    /\b(?:rate|frequency|often|frequently)\b[^.!?]{0,40}\bhazards?\b/.test(
+      prompt,
+    ) ||
+    ARCADE_HAZARD_CADENCE_AFTER_PATTERN.test(prompt) ||
+    ARCADE_HAZARD_CADENCE_BEFORE_PATTERN.test(prompt) ||
+    /\bhazards?\b[^.!?]{0,40}\b(?:intervals?|cadence)\b/.test(prompt) ||
+    /\b(?:intervals?|cadence)\b[^.!?]{0,40}\bhazards?\b/.test(
+      prompt,
+    );
+  const requestsDistinctType =
+    /\b(?:new|different)\s+hazards?\b/.test(prompt) ||
+    /\b(?:types?|kinds?)\s+of\s+hazards?\b/.test(prompt) ||
+    /\b(?:new|different|another)\s+hazards?\s+(?:types?|kinds?)\b/.test(
+      prompt,
+    ) ||
+    /\bhazards?\s+(?:types?|kinds?)\b/.test(prompt) ||
+    /\bhazards?\s+of\s+(?:the\s+)?[^.!?]{1,30}\s+(?:types?|kinds?)\b/.test(
+      prompt,
+    );
+  const requestsSerialized =
+    ARCADE_SERIALIZED_COUNT_PATTERN.test(prompt) ||
+    /\b(?:several|multiple)(?:\s+hazards?)?\s+at\s+a\s+time\b/.test(prompt) ||
+    /\b(?:singly|individually)\b/.test(prompt);
+  const requestsExactConcurrency =
+    ARCADE_UNTIL_CONCURRENCY_PATTERN.test(prompt) ||
+    ARCADE_IMPERATIVE_CONCURRENCY_PATTERN.test(prompt) ||
+    ARCADE_TARGET_HAZARD_COUNT_PATTERN.test(prompt) ||
+    ARCADE_EXISTENCE_COUNT_PATTERN.test(prompt) ||
+    ARCADE_DIRECTIVE_EXISTENCE_COUNT_PATTERN.test(prompt) ||
+    ARCADE_PURPOSE_CONCURRENCY_COUNT_PATTERN.test(prompt);
+  if (
+    requestsFrequency ||
+    requestsDistinctType ||
+    requestsSerialized ||
+    requestsExactConcurrency ||
+    isHazardSpeedRequest(prompt)
+  ) {
+    return null;
+  }
+
+  return /\b(?:add|show|put)\s+(?:more|another|extra)\s+hazards?\b/.test(
+    prompt,
+  )
+    ? { type: "change-arcade-hazard-concurrency", direction: "increase" }
+    : null;
+};
+
+const isHazardSpeedRequest = (prompt: string): boolean =>
+  /\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?(?:move|travel|fall|fly|drift|go|run)\s+at\s+(?:a\s+)?(?:faster|slower)\s+rate\b/.test(
+    prompt,
+  ) ||
+  /\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?(?:(?:move|travel|fall|fly|drift|go|run)\s+)?(?:faster|slower|quickly|rapidly)\b/.test(
+    prompt,
+  ) ||
+  /\b(?:hazard's|hazards'|hazards?)\s+(?:movement\s+)?speed\b/.test(prompt) ||
+  /\b(?:movement\s+)?speed\s+of\s+(?:the\s+)?hazards?\b/.test(prompt) ||
+  /\bspeed\s+up\s+(?:the\s+)?hazards?\b/.test(prompt) ||
+  /\b(?:faster|slower|quicker)\s+hazards?\b/.test(prompt) ||
+  /\b(?:add|show|put)\s+(?:more|another|extra)\s+hazards?\s+(?:faster|slower|quickly|rapidly)\b/.test(
+    prompt,
+  ) ||
+  /\bhazards?\s+(?:to\s+)?spawn\s+(?:more\s+)?(?:faster|slower|quickly|rapidly)\b/.test(
+    prompt,
+  ) ||
+  /\b(?:increase|raise|boost|change|set|reduce|lower)\s+(?:the\s+)?hazards?\s+spawn\s+(?:rate|speed|frequency)\b/.test(
+    prompt,
+  );
+
+const isExplicitPlayerSpeedRequest = (prompt: string): boolean =>
+  /\bmake\s+(?:the\s+)?(?:player|character|hero|avatar)\s+(?:move\s+)?faster\b/.test(
+    prompt,
+  ) ||
+  /\bspeed\s+up\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
+  ) ||
+  /\b(?:increase|raise|boost|change|set)\s+(?:the\s+)?(?:player|character|hero|avatar)(?:'s)?\s+(?:movement\s+)?speed\b/.test(
+    prompt,
+  ) ||
+  /\b(?:increase|raise|boost|change|set)\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
+  ) ||
+  /\b(?:increase|raise|boost)\s+(?:the\s+)?movement\s+speed\s+(?:so|to)\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
+  );
+
+const isUnsupportedPlayerSpeedRequest = (prompt: string): boolean =>
+  /\b(?:change|set|reduce|lower|decrease)\s+(?:the\s+)?movement\s+speed\s+(?:so|to)\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
+  ) ||
+  /\b(?:reduce|lower|decrease)\s+(?:the\s+)?(?:player|character|hero|avatar)(?:'s)?\s+(?:movement\s+)?speed\b/.test(
+    prompt,
+  ) ||
+  /\b(?:reduce|lower|decrease)\s+(?:the\s+)?(?:movement\s+)?speed\s+of\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
+  );
+
+const PLAYER_JUMP_HAZARD_SPEED_CONTEXT_PATTERN =
+  /\bmake\s+(?:the\s+)?(?:player|character|hero|avatar)\s+jump\s+higher\b[^.!?]{0,20}\b(?:so\s+(?:(?:i|we|they|he|she)\s+can|(?:the\s+)?(?:player|character|hero|avatar)\s+can)|to)\s+(?:dodge|avoid)\s+(?:the\s+)?hazards?\s+(?:faster|quickly|rapidly|more\s+quickly)\b/;
+
+const isExplicitPlayerJumpRequest = (prompt: string): boolean => {
+  const contextualSpeed = prompt.match(PLAYER_JUMP_HAZARD_SPEED_CONTEXT_PATTERN);
+  if (!contextualSpeed || contextualSpeed.index === undefined) {
+    return false;
+  }
+
+  const remainingPrompt =
+    prompt.slice(0, contextualSpeed.index) +
+    prompt.slice(contextualSpeed.index + contextualSpeed[0].length);
+  return !isHazardSpeedRequest(remainingPrompt);
+};
+
+const isExplicitHazardSpawnSpeedRequest = (prompt: string): boolean =>
+  /\bhazards?\s+(?:to\s+)?spawn\s+(?:more\s+)?(?:often|frequently|faster|slower|quickly|rapidly)\b/.test(
+    prompt,
+  ) ||
+  /\bspawn\s+hazards?\s+(?:more\s+)?(?:often|frequently|faster|slower|quickly|rapidly)\b/.test(
+    prompt,
+  ) ||
+  /\bincrease\s+(?:the\s+)?hazards?\s+spawn\s+(?:rate|speed|frequency)\b/.test(
+    prompt,
+  );
+
 const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
   if (!/\b(spawn|spawns|rate)\b/.test(prompt)) {
     return null;
@@ -908,7 +1094,9 @@ const replyForOperation = (operation: DomainOperation): string => {
     case "set-arcade-hazard-concurrency":
       return `I set the arcade hazard concurrency to ${operation.maxConcurrent}.`;
     case "change-arcade-hazard-concurrency":
-      return `I changed the arcade hazard concurrency to ${operation.direction}.`;
+      return operation.direction === "increase"
+        ? "I made one more hazard appear at the same time."
+        : "I made one fewer hazard appear at the same time.";
     case "set-arcade-hazard-frequency":
       return `I set the arcade hazard frequency to ${operation.frequencyMultiplier}.`;
     case "change-arcade-hazard-frequency":
@@ -1034,6 +1222,13 @@ const operationsFromToolInput = (input: unknown): DomainOperation[] => {
       !isRecord(operation) ||
       typeof operation.type !== "string" ||
       !PIXI_CHATTY_ALLOWED_OPERATION_TYPES.has(operation.type)
+    ) {
+      throw new PixiChattyInvalidEditError();
+    }
+    if (
+      operation.type === "set-arcade-hazard-concurrency" ||
+      (operation.type === "change-arcade-hazard-concurrency" &&
+        operation.direction !== "increase")
     ) {
       throw new PixiChattyInvalidEditError();
     }

@@ -437,6 +437,88 @@ describe("V1 domain operation helpers", () => {
     expect(updatedArcade?.hazards?.types[0]?.spawnWeight).toBe(2);
   });
 
+  it("maps add more hazards to concurrency only", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcade || arcade.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const hazardTypeId = arcade.hazards.types[0]!.id;
+    arcade.hazards.types[0]!.spawnWeight = 2;
+    arcade.hazards.tuning = {
+      maxConcurrent: 1,
+      frequencyMultiplier: 1.4,
+      globalSpeedMultiplier: 1.2,
+      movementVariety: "straight-only",
+      types: {
+        [hazardTypeId]: {
+          speedMultiplier: 0.8,
+          motionProfiles: ["straight"],
+        },
+      },
+    };
+    const difficultyBefore = structuredClone(arcade.difficulty);
+    const tuningBefore = structuredClone(arcade.hazards.tuning);
+
+    const converted = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-arcade-hazard-concurrency",
+            direction: "increase",
+          },
+        ],
+      },
+    );
+    expect(
+      converted.ok,
+      converted.ok
+        ? undefined
+        : converted.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
+    if (!converted.ok) {
+      throw new Error(
+        converted.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: converted.operations,
+    });
+    expect(
+      applied.ok,
+      applied.ok
+        ? undefined
+        : applied.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const updatedArcade = applied.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(updatedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: difficultyBefore,
+        hazards: expect.objectContaining({
+          tuning: { ...tuningBefore, maxConcurrent: 2 },
+        }),
+      }),
+    );
+    expect(updatedArcade?.hazards?.types[0]?.spawnWeight).toBe(2);
+  });
+
   it("rejects invalid named and imprecise hazard speed operations", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
