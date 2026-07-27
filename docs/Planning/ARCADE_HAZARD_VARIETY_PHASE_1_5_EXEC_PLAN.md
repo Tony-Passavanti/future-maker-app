@@ -1708,8 +1708,16 @@ request to only that type`. Why it fails now: H4D already supplies closed
       before Green. Final provider verification passes 229/229, focused
       provider/server/component verification passes 298/298, typecheck and
       diff-check pass, and final local review returned no findings. Final full
-      gate, commit, push, GitHub thread resolution, and latest-head review
-      remain.
+      gate passed 1344/1344 and commit `88239b7` was pushed. Latest-head GitHub
+      review then found two remaining fail-closed gaps: negated speed requests
+      and worded exact multipliers. Genuine Reds covered direct and contracted
+      pre/post-predicate negation, valid independent trailing constraints, and
+      the repository's existing bounded word-number units for times and percent.
+      Green rejects only the negated or exact speed proposition and reuses
+      `ARCADE_COUNT_TOKEN`; no positive fake-language mapping was added. Final
+      provider verification passes 238/238 and final local review returned no
+      findings. Final full gate, follow-up commit, push, GitHub thread
+      resolution, and latest-head review remain.
 - [ ] H11: Map Chatty global and named-type motion commands.
 - [ ] H12: Map Chatty same-type abundance commands.
 - [ ] H13: Add distinct hazard types through Chatty atomically.

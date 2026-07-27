@@ -69,6 +69,10 @@ const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
       Boolean(system.hazards?.types.length),
   );
 const ARCADE_COUNT_TOKEN = String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
+const ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN = new RegExp(
+  String.raw`\b${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)\b`,
+  "i",
+);
 const ARCADE_TIME_UNIT = String.raw`(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
 const ARCADE_SINGULAR_TIME_UNIT = String.raw`(?:millisecond|frame|second|minute|hour|day|week|month|year)`;
 const ARCADE_CADENCE_PHRASE = String.raw`(?:(?:every|per|each)\s+(?:${ARCADE_COUNT_TOKEN}\s+)?${ARCADE_TIME_UNIT}|(?:once|twice|thrice)\s+(?:a|an|every)\s+${ARCADE_SINGULAR_TIME_UNIT}|${ARCADE_COUNT_TOKEN}\s+times?\s+(?:a|an|every|per|each)\s+${ARCADE_SINGULAR_TIME_UNIT})`;
@@ -1443,7 +1447,23 @@ const hazardReferenceTokens = (value: string): string[] =>
 const hazardSpeedDirectionFromPrompt = (
   prompt: string,
 ): "increase" | "decrease" | null => {
-  const tokens = new Set(normalizePromptLabel(prompt).split(" "));
+  const normalizedPrompt = normalizePromptLabel(prompt);
+  const directionStart = normalizedPrompt.search(/\b(?:faster|slower)\b/);
+  const speedPredicatePrefix =
+    directionStart < 0
+      ? normalizedPrompt
+      : normalizedPrompt.slice(0, directionStart);
+  const hasPostPredicateProhibition =
+    /\b(?:faster|slower)\s+(?:(?:are|can|is|must|should|will)\s+not|(?:aren|can|isn|mustn|shouldn|won)\s+t)\b/.test(
+      normalizedPrompt,
+    );
+  if (
+    /\b(?:do not|don t|never|not|without)\b/.test(speedPredicatePrefix) ||
+    hasPostPredicateProhibition
+  ) {
+    return null;
+  }
+  const tokens = new Set(normalizedPrompt.split(" "));
   const requestsFaster = tokens.has("faster");
   const requestsSlower = tokens.has("slower");
   if (requestsFaster === requestsSlower) {
@@ -1456,6 +1476,7 @@ const hazardSpeedMagnitudeFromPrompt = (prompt: string): boolean =>
   /\b\d+(?:\.\d+)?\s*(?:x|%|percent|times?)?\s+(?:faster|slower)\b/i.test(
     prompt,
   ) ||
+  ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN.test(prompt) ||
   /\b(?:faster|slower)\s+by\s+\d+(?:\.\d+)?(?:\s*(?:x|%|percent|times?))?\b/i.test(
     prompt,
   ) ||
