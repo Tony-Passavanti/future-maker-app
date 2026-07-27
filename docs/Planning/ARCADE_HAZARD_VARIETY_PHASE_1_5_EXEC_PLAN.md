@@ -1205,7 +1205,14 @@ from two requests with the same expected version`; why it fails now -
       named or qualified hazard requests such as `add more rock hazards` from
       concurrency. Focused tests remain 235/235, the complete suite remains
       1199/1199, and lint and typecheck pass. Required local re-review returned
-      no findings.
+      no findings. Latest-head GitHub review then found that an explicit rate
+      request such as `Add more hazards at a faster rate` still reached density
+      first. Genuine fake and provider-prompt Reds captured the wrong axis and
+      missing live instruction; Green excludes hazard-related rate, frequency,
+      often, and frequently phrasing from concurrency so H9 owns it. Focused
+      tests pass 236/236, the complete suite passes 1200/1200, and lint,
+      typecheck, and diff-check pass. Required local re-review returned no
+      findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
