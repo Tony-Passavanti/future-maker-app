@@ -2523,6 +2523,38 @@ describe("pixiAnthropicChattyModelClient", () => {
     });
   });
 
+  it.each([
+    "After that increase hazards speed please.",
+    "Increase hazards speed without changing frequency.",
+    "Speed up the hazards please.",
+    "Speed up the hazards without changing frequency.",
+  ])("accepts one global speed command: %s", async (prompt) => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const operation = {
+      type: "change-arcade-hazard-global-speed",
+      direction: "increase",
+    } as const;
+    stubAnthropicToolOperations([operation]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt,
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+  });
+
   it.each(["Make both hazards faster.", "Make both of the hazards faster."])(
     "rejects both as a global quantifier when three hazard types exist: %s",
     async (prompt) => {
@@ -2776,6 +2808,8 @@ describe("pixiAnthropicChattyModelClient", () => {
     "Add a checkpoint, make hazards faster.",
     "Add a checkpoint then make hazards faster.",
     "Make hazards faster then add a checkpoint.",
+    "Before you add a checkpoint make hazards faster.",
+    "Before you increase lives make hazards faster.",
   ])("rejects a combined speed and checkpoint request: %s", async (prompt) => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -3271,6 +3305,7 @@ describe("pixiAnthropicChattyModelClient", () => {
     "Set the speed of rocks to twice as fast.",
     "Set hazards speed to fifty percent.",
     "Set hazards speed to half.",
+    "Set icicles speed to 2.",
   ])(
     "rejects unrelated output for an unsupported exact speed request: %s",
     async (prompt) => {
