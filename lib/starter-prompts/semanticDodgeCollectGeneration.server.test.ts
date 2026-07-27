@@ -1,15 +1,22 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { loadGeneratedSemanticAssetIndex } from "@/lib/game-engine/semantic-assets/generatedIndex.server";
 import type { EmbeddingClient } from "@/lib/game-engine/semantic-assets/types";
 
-import { buildSemanticArcadeDocument } from "./semanticDodgeCollectGeneration.server";
+import {
+  buildRuntimeSemanticArcadeDocument,
+  buildSemanticArcadeDocument,
+} from "./semanticDodgeCollectGeneration.server";
 import type {
   CatchAvoidSemanticIntent,
   DodgeCollectSemanticIntent,
 } from "./semanticIntent";
 import { interpretSemanticStarterPrompt } from "./semanticInterpreter";
 import type { StarterPromptPlan } from "./types";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const intent: DodgeCollectSemanticIntent = {
   schemaVersion: 1,
@@ -22,7 +29,8 @@ const intent: DodgeCollectSemanticIntent = {
   environment: description("snowy mountain trail"),
   player: description("sled courier"),
   collectible: description("lantern token"),
-  hazard: description("snow clump"),
+  requestedHazardCount: 1,
+  hazards: [{ ...description("snow clump"), key: "snow-clump" }],
 };
 
 const plan: StarterPromptPlan = {
@@ -60,19 +68,23 @@ const catchIntent: CatchAvoidSemanticIntent = {
   family: "catch_avoid",
   suggestedGameName: "Berry Tart Catch",
   childFacingSummary:
-    "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast.",
+    "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast and flour puffs.",
   theme: description("cheerful bakery parade"),
   environment: description("warm bakery lane"),
   player: description("mixing bowl catcher"),
   catchObject: description("berry tart"),
-  hazard: description("burnt toast"),
+  requestedHazardCount: 2,
+  hazards: [
+    { ...description("burnt toast"), key: "burnt-toast" },
+    { ...description("flour puff"), key: "flour-puff" },
+  ],
 };
 
 const catchPlan: StarterPromptPlan = {
   ...plan,
   promptId: "ai-semantic-catch-avoid",
   sourcePrompt:
-    "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast.",
+    "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast and flour puffs.",
   intentFrame: {
     ...plan.intentFrame,
     theme: catchIntent.theme.description,
@@ -91,7 +103,17 @@ describe("buildSemanticArcadeDocument", () => {
   it("batches all semantic asset queries in one embedding request", async () => {
     const interpretation = await interpretSemanticStarterPrompt(
       { prompt: plan.sourcePrompt, ageBand: plan.ageBand },
-      { provider: async () => JSON.stringify(intent) },
+      {
+        provider: async () =>
+          JSON.stringify({
+            ...intent,
+            hazards: intent.hazards.map((hazard) => ({
+              description: hazard.description,
+              synonyms: hazard.synonyms,
+              visualQualifiers: hazard.visualQualifiers,
+            })),
+          }),
+      },
     );
     if (
       interpretation.kind !== "intent" ||
@@ -107,7 +129,7 @@ describe("buildSemanticArcadeDocument", () => {
       [intent.environment.description, "snowy-summit-courier-summit-trail-01"],
       [intent.player.description, "snowy-summit-courier-sled-courier-01"],
       [intent.collectible.description, "snowy-summit-courier-lantern-token-01"],
-      [intent.hazard.description, "snowy-summit-courier-snow-clump-01"],
+      [intent.hazards[0]!.description, "snowy-summit-courier-snow-clump-01"],
     ]);
     const fakeEmbedder: EmbeddingClient = {
       model: index.model,
@@ -165,30 +187,7 @@ describe("buildSemanticArcadeDocument", () => {
 
   it("preserves catch/avoid family assets through document generation", async () => {
     const index = loadGeneratedSemanticAssetIndex();
-    const vectors = new Map(
-      index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
-    );
-    const idsByDescription = new Map([
-      [catchIntent.environment.description, "bakery-parade-warm-bakery-lane-01"],
-      [catchIntent.player.description, "bakery-parade-mixing-bowl-catcher-01"],
-      [catchIntent.catchObject.description, "bakery-parade-berry-tart-01"],
-      [catchIntent.hazard.description, "bakery-parade-burnt-toast-01"],
-    ]);
-    const fakeEmbedder: EmbeddingClient = {
-      model: index.model,
-      dimensions: index.dimensions,
-      async embed() {
-        throw new Error("Runtime semantic queries must be batched.");
-      },
-      async embedMany(inputs) {
-        return inputs.map((input) => {
-          const id = idsByDescription.get(input.split(" | ")[0] ?? "");
-          const vector = id ? vectors.get(id) : undefined;
-          if (!vector) throw new Error(`Unexpected semantic query: ${input}`);
-          return vector;
-        });
-      },
-    };
+    const fakeEmbedder = catchEmbeddingClient(index);
 
     const result = await buildSemanticArcadeDocument({
       gameName: catchIntent.suggestedGameName,
@@ -198,6 +197,8 @@ describe("buildSemanticArcadeDocument", () => {
     });
 
     expect(result.kind).toBe("created");
+    expect(fakeEmbedder.embedMany).toHaveBeenCalledOnce();
+    expect(vi.mocked(fakeEmbedder.embedMany).mock.calls[0]?.[0]).toHaveLength(5);
     if (result.kind !== "created") return;
     expect(result.document.metadata.template).toBe("pixi-catch-avoid-arcade");
     const assetsById = new Map(
@@ -221,9 +222,188 @@ describe("buildSemanticArcadeDocument", () => {
       catchObject: "bakery-parade-berry-tart-01",
       hazard: "bakery-parade-burnt-toast-01",
     });
+    const arcadeLoop = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcadeLoop || arcadeLoop.id !== "arcade-loop") {
+      throw new Error("Expected an arcade-loop system.");
+    }
+    const entitiesById = new Map(
+      result.document.scenes.flatMap((scene) => scene.entities).map((entity) => [
+        entity.id,
+        entity,
+      ]),
+    );
+    const hazardCatalogIds = new Set(
+      (arcadeLoop.hazards?.pool ?? []).flatMap(({ entityId }) => {
+        const visual = entitiesById.get(entityId)?.components.visual;
+        const assetId = visual?.mode === "asset" ? visual.assetId : undefined;
+        const catalogId = assetId
+          ? assetsById.get(assetId)?.source?.catalogAssetId
+          : undefined;
+        return catalogId ? [catalogId] : [];
+      }),
+    );
+    expect(arcadeLoop.hazards?.types.map((type) => type.label)).toEqual([
+      "Burnt Toast",
+      "Flour Puff",
+    ]);
+    expect(arcadeLoop.difficulty).toEqual({
+      preset: "normal",
+      speedMultiplier: 1,
+      spawnRateMultiplier: 1,
+    });
+    expect(hazardCatalogIds).toEqual(
+      new Set([
+        "bakery-parade-burnt-toast-01",
+        "bakery-parade-flour-puff-01",
+      ]),
+    );
+    for (const type of arcadeLoop.hazards?.types ?? []) {
+      const memberNames = (arcadeLoop.hazards?.pool ?? [])
+        .filter((member) => member.hazardTypeId === type.id)
+        .map((member) => entitiesById.get(member.entityId)?.name);
+      expect(new Set(memberNames)).toEqual(new Set([type.label]));
+    }
+  });
+
+  it("keeps authoritative young-age defaults for multi-hazard generation", async () => {
+    const index = loadGeneratedSemanticAssetIndex();
+    const youngPlan: StarterPromptPlan = {
+      ...catchPlan,
+      ageBand: "5-7",
+      intentFrame: { ...catchPlan.intentFrame, ageBand: "5-7" },
+    };
+
+    const result = await buildSemanticArcadeDocument({
+      gameName: catchIntent.suggestedGameName,
+      plan: youngPlan,
+      intent: catchIntent,
+      embeddingClient: catchEmbeddingClient(index),
+    });
+
+    expect(result.kind).toBe("created");
+    if (result.kind !== "created") return;
+    const arcadeLoop = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(arcadeLoop).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "easy",
+          speedMultiplier: 0.75,
+          spawnRateMultiplier: 0.8,
+        },
+        hazards: expect.objectContaining({
+          tuning: { maxConcurrent: 1, movementVariety: "straight-only" },
+          types: expect.arrayContaining([
+            expect.objectContaining({ label: "Burnt Toast" }),
+            expect.objectContaining({ label: "Flour Puff" }),
+          ]),
+        }),
+      }),
+    );
+  });
+
+  it("resolves every hazard emitted by the three-hazard fake route", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
+    vi.stubEnv("FMS_FAKE_SEMANTIC_ASSET_EMBEDDINGS", "snowy-anchor");
+    const prompt =
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast, flour puffs, and icy gusts.";
+    const interpretation = await interpretSemanticStarterPrompt({
+      prompt,
+      ageBand: catchPlan.ageBand,
+    });
+    expect(interpretation).toMatchObject({
+      kind: "intent",
+      intent: {
+        requestedHazardCount: 3,
+        hazards: expect.arrayContaining([
+          expect.objectContaining({ description: "icy gust" }),
+        ]),
+      },
+    });
+    if (
+      interpretation.kind !== "intent" ||
+      interpretation.intent.supportDisposition !== "supported"
+    ) {
+      throw new Error("Expected a supported three-hazard fake intent.");
+    }
+
+    const result = await buildRuntimeSemanticArcadeDocument({
+      gameName: catchIntent.suggestedGameName,
+      plan: { ...catchPlan, sourcePrompt: prompt },
+      intent: interpretation.intent,
+    });
+
+    expect(result.kind).toBe("created");
+    if (result.kind !== "created") return;
+    const arcadeLoop = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcadeLoop || arcadeLoop.id !== "arcade-loop") {
+      throw new Error("Expected an arcade-loop system.");
+    }
+    const assetsById = new Map(
+      result.document.assets.map((asset) => [asset.id, asset]),
+    );
+    const entitiesById = new Map(
+      result.document.scenes.flatMap((scene) => scene.entities).map((entity) => [
+        entity.id,
+        entity,
+      ]),
+    );
+    const catalogIdsByLabel = new Map(
+      (arcadeLoop.hazards?.types ?? []).map((type) => {
+        const member = arcadeLoop.hazards?.pool.find(
+          (candidate) => candidate.hazardTypeId === type.id,
+        );
+        const visual = member
+          ? entitiesById.get(member.entityId)?.components.visual
+          : undefined;
+        const assetId = visual?.mode === "asset" ? visual.assetId : undefined;
+        return [
+          type.label,
+          assetId ? assetsById.get(assetId)?.source?.catalogAssetId : undefined,
+        ];
+      }),
+    );
+    expect(catalogIdsByLabel.get("Icy Gust")).toBe(
+      "snowy-summit-courier-icy-gust-01",
+    );
   });
 });
 
 function description(value: string) {
   return { description: value, synonyms: [], visualQualifiers: [] };
+}
+
+function catchEmbeddingClient(
+  index: ReturnType<typeof loadGeneratedSemanticAssetIndex>,
+): EmbeddingClient {
+  const vectors = new Map(
+    index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
+  );
+  const idsByDescription = new Map([
+    [catchIntent.environment.description, "bakery-parade-warm-bakery-lane-01"],
+    [catchIntent.player.description, "bakery-parade-mixing-bowl-catcher-01"],
+    [catchIntent.catchObject.description, "bakery-parade-berry-tart-01"],
+    [catchIntent.hazards[0]!.description, "bakery-parade-burnt-toast-01"],
+    [catchIntent.hazards[1]!.description, "bakery-parade-flour-puff-01"],
+  ]);
+  return {
+    model: index.model,
+    dimensions: index.dimensions,
+    async embed() {
+      throw new Error("Runtime semantic queries must be batched.");
+    },
+    embedMany: vi.fn(async (inputs: readonly string[]) => {
+      return inputs.map((input) => {
+        const id = idsByDescription.get(input.split(" | ")[0] ?? "");
+        const vector = id ? vectors.get(id) : undefined;
+        if (!vector) throw new Error(`Unexpected semantic query: ${input}`);
+        return vector;
+      });
+    }),
+  };
 }

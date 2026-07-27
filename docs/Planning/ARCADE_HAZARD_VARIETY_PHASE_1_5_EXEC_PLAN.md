@@ -830,7 +830,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       `feat/ai-first-semantic-starters`; exact latest head `3969f9e` received a
       clean GitHub reviewer `+1` with no comments or configured checks. PR #275
       squash-merged into the integration branch as `6079046`.
-- [ ] H5B: Add single-hazard catch/avoid semantic family routing. Slice plan
+- [x] H5B: Add single-hazard catch/avoid semantic family routing. Slice plan
       recorded before implementation: behavior - a supported semantic
       catch/avoid prompt preserves its family and positive object through
       preview, confirmation, and persistence; TDD zone - 3 UI; test level - E2E
@@ -867,9 +867,86 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       attempt hit an unrelated transient local-Supabase upstream response in
       the existing stale-restore test; that test passed independently and the
       complete rerun passes 1126/1126. Lint, typecheck, and diff-check pass, and
-      required local re-review returned no findings. Latest-head GitHub review
-      remains before merge.
-- [ ] H5C: Ship default age-safe multi-hazard semantic creation.
+      required local re-review returned no findings. Exact latest head
+      `ec7bbe2` received a clean GitHub reviewer `+1` after the actionable thread
+      was answered and resolved. PR #276 squash-merged into the integration
+      branch as `a2eeda9`.
+- [ ] H5C: Ship default age-safe multi-hazard semantic creation. Slice plan
+      recorded before implementation: behavior - a supported semantic arcade
+      prompt creates an age-safe document containing every validated distinct
+      hazard type up to three; TDD zone - 3 UI with Zone 4 consent-loss and H5A
+      Zone 2 transaction support; test level - E2E with focused unit and
+      integration coverage; first failing test - `tests/e2e/new-game.spec.ts`
+      named `creates a default multi-hazard catch avoid starter`; why it fails
+      now - H5B's strict semantic families carry and resolve exactly one hazard
+      description, with no completeness verification or multi-type document
+      generation; out of scope - prompt-requested tuning, more than three
+      distinct hazard types, new semantic families, H5A database-contract
+      changes, Chatty edits, and Phase 2; likely files - semantic intent,
+      interpreter, completeness provider, resolver, generation server, starter
+      action, focused tests, `tests/e2e/new-game.spec.ts`, working features, and
+      this ExecPlan. Worktree `phase-1-5-h5c` and branch
+      `feat/semantic-multi-hazard-planning` start from reviewed integration
+      commit `a2eeda9`. Genuine Red captured the E2E persisting only one
+      `Burnt Toast` type for a two-hazard bakery request and the focused schema
+      rejecting the new bounded array. Green adds exact-repeat
+      canonicalization, server-owned stable keys, the closed completeness
+      verifier, batched distinct-asset resolution, multi-type document
+      generation, all-entry safety checks, consent-loss and four-type
+      fail-closed paths, and single-family regressions. Focused tests pass
+      166/166; full Vitest passes 1148/1148 with fake image generation disabled;
+      the snowy, single-hazard bakery, multi-hazard bakery, and truncated
+      four-hazard Playwright journeys pass 4/4; lint, typecheck, and diff-check
+      pass. Required local review found that the multi-hazard wrapper could
+      discard the base resolver's coherent hazard choice and that the legacy
+      generic hazard customization could rename every persisted pool member to
+      the first hazard. Follow-up Red captured `mixed-hazard` instead of the
+      coherent `snow-hazard` and persisted `burnt toast` names across both
+      types. The wrapper now preserves an unused coherent choice before its
+      distinct-ID fallback, and multi-hazard plans omit the legacy all-hazards
+      rename. Re-review then found that per-hazard coherence could still select
+      a later hazard from a pack whose shared assets were discarded. Follow-up
+      Red captured `a-toast` plus `b-flour` instead of two confident distinct
+      hazards from retained `pack-a`; selection now prefers confident unused
+      candidates from the retained complete-set pack before falling back to a
+      different pack. Focused tests pass 166/166. One full-suite attempt hit the
+      existing transient local-Supabase restore timeout; the test passed alone
+      and the complete rerun passes 1148/1148. The four required Playwright
+      journeys pass 4/4, and lint, typecheck, and diff-check pass after all
+      fixes. Required local re-review returned no findings. Implementation
+      commit `27ca241` is pushed in PR #277 targeting the integration branch;
+      GitHub review found that deriving the retained pack from the first hazard
+      could still mix packs when another pack was the only complete confident
+      set. Genuine follow-up Red selected `pack-a` instead of complete
+      `pack-b`. The resolver now scores shared roles and every distinct-hazard
+      assignment jointly per pack, selects a deterministic highest-scoring
+      complete set, and uses cross-pack fallback only when no complete set
+      exists. The next latest-head GitHub review found that the no-complete-pack
+      fallback could greedily consume a later hazard's only confident asset.
+      Genuine Red produced `a-overlap` followed by no selection instead of the
+      valid distinct assignment `b-alternative`, `a-overlap`; the fallback now
+      runs the same bounded joint distinct-candidate search across all confident
+      candidates. The following GitHub review found that a contract-valid
+      `too_many_hazard_types` decline carrying `requestedHazardCount: 4` was
+      rejected as an unknown field. Genuine Red captured the dedicated decline
+      failing validation; it now has its own 4-through-12 count-bearing variant,
+      while the existing unsupported variants still reject a count. Focused
+      tests passed 172/172, full Vitest passed 1154/1154, the four required
+      Playwright journeys passed 4/4, and lint, typecheck, and diff-check passed.
+      Required local re-review returned no findings. The next GitHub review
+      found that the deterministic three-hazard bakery fixture emitted a rolling
+      pin without a corresponding fake embedding target. Genuine Red reproduced
+      the confirmation-time exception. The following review rejected mapping
+      that label to an unrelated icy-gust visual as false semantic coverage.
+      A second genuine Red expected the fake interpreter to retain a requested
+      real icy-gust third hazard but observed only two hazards. The fixture now
+      requests and emits `icy gust`, resolves its actual catalog entry, and
+      asserts that persisted catalog ID rather than only creation success. The
+      expanded focused suite passes 205/205, full Vitest passes 1155/1155 with
+      local fake-image mode disabled for the test process, the four required
+      Playwright journeys pass 4/4, and lint, typecheck, and diff-check pass.
+      Both required local re-reviews returned no findings; the latest GitHub
+      review cycle remains pending.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
 - [x] H6: Retired; its former combined customization scope is H7-H13.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3

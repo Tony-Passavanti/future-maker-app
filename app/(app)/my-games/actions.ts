@@ -36,6 +36,7 @@ import {
   validateStarterPlannerProposal,
 } from "@/lib/starter-prompts/plannerAnthropic";
 import { validateStarterPromptPlan } from "@/lib/starter-prompts/plannerContract";
+import { verifySemanticStarterCompleteness } from "@/lib/starter-prompts/semanticCompleteness";
 import { buildRuntimeSemanticArcadeDocument } from "@/lib/starter-prompts/semanticDodgeCollectGeneration.server";
 import {
   validateSemanticStarterIntent,
@@ -89,6 +90,10 @@ const SEMANTIC_STARTER_UNSUPPORTED_MESSAGE =
   "I can currently interpret dodge-and-collect or catch-and-avoid games. Try describing the player, setting, goal object, and hazard.";
 const SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE =
   "I couldn't find a close enough set of art for that idea. Try describing the player, setting, goal object, and hazard another way.";
+const SEMANTIC_COMPLETENESS_RETRY_MESSAGE =
+  "I couldn't confirm every hazard in that idea. Try listing each thing the player should avoid.";
+const SEMANTIC_TOO_MANY_HAZARDS_MESSAGE =
+  "This game currently supports up to three different hazard types. Try choosing your favorite three.";
 const STARTER_ROUTING_PROTECTED_IP_TERMS =
   /\b(?:among[-\s]?us|flappy|fortnite|galaga|mario|minecraft|pac[-\s]?man|pokemon|roblox|sonic|stardew|zelda)\b/;
 const STARTER_ROUTING_EXPLICIT_PRODUCT_SCOPE_TERMS =
@@ -502,6 +507,57 @@ export async function prepareV1StarterPlanForUser(
         semanticResult.intent.supportDisposition === "supported"
       ) {
         const semanticIntent = semanticResult.intent;
+        const completenessScopes = await activeScopesForChild(
+          admin,
+          activeChildId,
+        );
+        if (!completenessScopes.has("ai_logging")) {
+          await logStarterPlannerInteraction(admin, {
+            activeChildId,
+            prompt: trimmedPrompt,
+            status: "declined",
+            routingStatus: "attempted_declined",
+            reason: "semantic_completeness_consent_revoked",
+            responseDisposition: "unsupported",
+            attemptCount: semanticResult.attemptCount,
+          });
+          return {
+            ok: false,
+            reason: "needs_new_prompt",
+            classification: null,
+            message: SEMANTIC_COMPLETENESS_RETRY_MESSAGE,
+            aiRoutingStatus: "attempted_declined",
+          };
+        }
+        const completeness = await verifySemanticStarterCompleteness({
+          prompt: trimmedPrompt,
+          intent: semanticIntent,
+        });
+        if (completeness.kind !== "complete") {
+          const detail =
+            completeness.kind === "incomplete"
+              ? completeness.reason
+              : completeness.kind;
+          await logStarterPlannerInteraction(admin, {
+            activeChildId,
+            prompt: trimmedPrompt,
+            status: "declined",
+            routingStatus: "attempted_declined",
+            reason: `semantic_completeness_${detail}`,
+            responseDisposition: "unsupported",
+            attemptCount: semanticResult.attemptCount,
+          });
+          return {
+            ok: false,
+            reason: "needs_new_prompt",
+            classification: null,
+            message:
+              detail === "too_many_hazard_types"
+                ? SEMANTIC_TOO_MANY_HAZARDS_MESSAGE
+                : SEMANTIC_COMPLETENESS_RETRY_MESSAGE,
+            aiRoutingStatus: "attempted_declined",
+          };
+        }
         const semanticPreview = semanticArcadePreview({
           prompt: trimmedPrompt,
           ageBand,
@@ -612,6 +668,10 @@ export async function prepareV1StarterPlanForUser(
         semanticResult.kind === "intent" &&
         semanticResult.intent.supportDisposition === "unsupported"
       ) {
+        const unsupportedMessage =
+          semanticResult.intent.reasonCode === "too_many_hazard_types"
+            ? SEMANTIC_TOO_MANY_HAZARDS_MESSAGE
+            : SEMANTIC_STARTER_UNSUPPORTED_MESSAGE;
         await logStarterPlannerInteraction(admin, {
           activeChildId,
           prompt: trimmedPrompt,
@@ -625,7 +685,7 @@ export async function prepareV1StarterPlanForUser(
           ok: false,
           reason: "needs_new_prompt",
           classification: null,
-          message: SEMANTIC_STARTER_UNSUPPORTED_MESSAGE,
+          message: unsupportedMessage,
           aiRoutingStatus: "attempted_declined",
         };
       }
@@ -1232,6 +1292,10 @@ function semanticArcadePreview({
   }
   const positive =
     intent.family === "dodge_collect" ? intent.collectible : intent.catchObject;
+  const hazardDescriptions = intent.hazards.map(
+    (hazard) => hazard.description,
+  );
+  const hazardSummary = hazardDescriptions.join(" and ");
 
   const plan: StarterPromptPlan = {
     promptId: `semantic-ai-${intent.family.replace("_", "-")}`,
@@ -1249,13 +1313,13 @@ function semanticArcadePreview({
       mechanics: [...template.capabilityIds],
       objective:
         intent.family === "dodge_collect"
-          ? `Collect ${positive.description} while avoiding ${intent.hazard.description}.`
-          : `Catch ${positive.description} while avoiding ${intent.hazard.description}.`,
+          ? `Collect ${positive.description} while avoiding ${hazardSummary}.`
+          : `Catch ${positive.description} while avoiding ${hazardSummary}.`,
       requestedAssets: [
         intent.environment.description,
         intent.player.description,
         positive.description,
-        intent.hazard.description,
+        ...hazardDescriptions,
       ],
       socialOrPersistenceRequests: [],
       safetyNotes: [],
@@ -1283,7 +1347,9 @@ function semanticArcadePreview({
           ...(intent.family === "dodge_collect"
             ? { collectible: semanticEntityLabel(positive.description) }
             : { catchObject: semanticEntityLabel(positive.description) }),
-          hazard: semanticEntityLabel(intent.hazard.description),
+          ...(intent.hazards.length === 1
+            ? { hazard: semanticEntityLabel(intent.hazards[0]!.description) }
+            : {}),
           scene: semanticEntityLabel(intent.environment.description),
         },
       },
@@ -1332,7 +1398,10 @@ function evaluateSemanticStarterIntentSafety(
     intent.family === "dodge_collect"
       ? { slot: "collectible", description: intent.collectible }
       : { slot: "catchObject", description: intent.catchObject },
-    { slot: "hazard", description: intent.hazard },
+    ...intent.hazards.map((description, index) => ({
+      slot: `hazards.${index}`,
+      description,
+    })),
   ];
   const fields = [
     {
@@ -2121,7 +2190,9 @@ function verifyStarterPlanToken({
     const semanticValidation =
       payload.semanticIntent === undefined
         ? null
-        : validateSemanticStarterIntent(payload.semanticIntent);
+        : validateSemanticStarterIntent(payload.semanticIntent, {
+            allowServerHazardKeys: true,
+          });
     const validatedSemanticIntent =
       semanticValidation?.ok &&
       semanticValidation.intent.supportDisposition === "supported"

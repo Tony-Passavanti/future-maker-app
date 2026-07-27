@@ -18,6 +18,10 @@ export type SemanticDescription = {
   visualQualifiers: readonly string[];
 };
 
+export type SemanticHazardDescription = SemanticDescription & {
+  key: string;
+};
+
 export type DodgeCollectSemanticIntent = {
   schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
   supportDisposition: "supported";
@@ -28,7 +32,8 @@ export type DodgeCollectSemanticIntent = {
   environment: SemanticDescription;
   player: SemanticDescription;
   collectible: SemanticDescription;
-  hazard: SemanticDescription;
+  requestedHazardCount: number;
+  hazards: readonly SemanticHazardDescription[];
 };
 
 export type CatchAvoidSemanticIntent = {
@@ -41,7 +46,8 @@ export type CatchAvoidSemanticIntent = {
   environment: SemanticDescription;
   player: SemanticDescription;
   catchObject: SemanticDescription;
-  hazard: SemanticDescription;
+  requestedHazardCount: number;
+  hazards: readonly SemanticHazardDescription[];
 };
 
 export type SupportedSemanticArcadeIntent =
@@ -50,6 +56,7 @@ export type SupportedSemanticArcadeIntent =
 
 export const SEMANTIC_STARTER_UNSUPPORTED_REASON_CODES = [
   "ambiguous_request",
+  "too_many_hazard_types",
   "unsupported_mechanic",
 ] as const;
 
@@ -62,7 +69,20 @@ export type UnsupportedSemanticIntent = {
   family: null;
   suggestedGameName: null;
   childFacingSummary: string;
-  reasonCode: SemanticStarterUnsupportedReasonCode;
+  reasonCode: Exclude<
+    SemanticStarterUnsupportedReasonCode,
+    "too_many_hazard_types"
+  >;
+};
+
+export type TooManyHazardTypesSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "unsupported";
+  family: null;
+  suggestedGameName: null;
+  childFacingSummary: string;
+  reasonCode: "too_many_hazard_types";
+  requestedHazardCount: number;
 };
 
 export const SEMANTIC_STARTER_BLOCKED_REASON_CODES = [
@@ -84,6 +104,7 @@ export type SafetyBlockedSemanticIntent = {
 export type SemanticStarterIntent =
   | SupportedSemanticArcadeIntent
   | UnsupportedSemanticIntent
+  | TooManyHazardTypesSemanticIntent
   | SafetyBlockedSemanticIntent;
 
 export type SemanticStarterIntentIssueCode =
@@ -129,14 +150,20 @@ const SUPPORTED_KEYS = new Set([
   "catchObject",
   "collectible",
   "environment",
-  "hazard",
+  "hazards",
   "player",
+  "requestedHazardCount",
   "theme",
 ]);
 
 const DECLINED_KEYS = new Set([...BASE_KEYS, "reasonCode"]);
+const TOO_MANY_HAZARDS_DECLINED_KEYS = new Set([
+  ...DECLINED_KEYS,
+  "requestedHazardCount",
+]);
 const SLOT_KEYS = new Set(["description", "synonyms", "visualQualifiers"]);
-const SHARED_SLOT_NAMES = ["theme", "environment", "player", "hazard"] as const;
+const SHARED_SLOT_NAMES = ["theme", "environment", "player"] as const;
+const HAZARD_TYPE_LIMIT = 3;
 const SLOT_LIST_LIMIT = 8;
 const SLOT_STRING_LIMIT = 80;
 const DESCRIPTION_LIMIT = 160;
@@ -155,6 +182,7 @@ const CATALOG_IDENTIFIERS = buildCatalogIdentifierSet();
 
 export function validateSemanticStarterIntent(
   value: unknown,
+  options: { allowServerHazardKeys?: boolean } = {},
 ): SemanticStarterIntentValidationResult {
   if (!isRecord(value)) {
     return {
@@ -174,8 +202,11 @@ export function validateSemanticStarterIntent(
   const allowedKeys =
     disposition === "supported"
       ? SUPPORTED_KEYS
-      : disposition === "unsupported" || disposition === "blocked_for_safety"
-        ? DECLINED_KEYS
+      : disposition === "unsupported" &&
+          value.reasonCode === "too_many_hazard_types"
+        ? TOO_MANY_HAZARDS_DECLINED_KEYS
+        : disposition === "unsupported" || disposition === "blocked_for_safety"
+          ? DECLINED_KEYS
         : new Set([...SUPPORTED_KEYS, ...DECLINED_KEYS]);
 
   validateUnknownKeys(value, allowedKeys, "", issues);
@@ -204,13 +235,16 @@ export function validateSemanticStarterIntent(
   );
 
   if (disposition === "supported") {
-    validateSupportedIntent(value, issues);
+    validateSupportedIntent(value, issues, options.allowServerHazardKeys === true);
   } else if (disposition === "unsupported") {
     validateDeclinedIntent(
       value,
       SEMANTIC_STARTER_UNSUPPORTED_REASON_CODES,
       issues,
     );
+    if (value.reasonCode === "too_many_hazard_types") {
+      validateTooManyHazardCount(value.requestedHazardCount, issues);
+    }
   } else if (disposition === "blocked_for_safety") {
     validateDeclinedIntent(
       value,
@@ -230,9 +264,24 @@ export function validateSemanticStarterIntent(
   };
 }
 
+function validateTooManyHazardCount(
+  value: unknown,
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  if (!Number.isInteger(value) || Number(value) < 4 || Number(value) > 12) {
+    addIssue(issues, {
+      code: "invalid-intent-shape",
+      path: "requestedHazardCount",
+      message:
+        "A too-many-hazard intent must report an integer count from four through twelve.",
+    });
+  }
+}
+
 function validateSupportedIntent(
   value: Record<string, unknown>,
   issues: SemanticStarterIntentValidationIssue[],
+  allowServerHazardKeys: boolean,
 ): void {
   if (value.family !== "dodge_collect" && value.family !== "catch_avoid") {
     addIssue(issues, {
@@ -252,6 +301,7 @@ function validateSupportedIntent(
   for (const slotName of SHARED_SLOT_NAMES) {
     validateSlot(value[slotName], slotName, issues);
   }
+  validateHazards(value, issues, allowServerHazardKeys);
 
   if (value.family === "dodge_collect") {
     validateSlot(value.collectible, "collectible", issues);
@@ -259,6 +309,63 @@ function validateSupportedIntent(
   } else if (value.family === "catch_avoid") {
     validateSlot(value.catchObject, "catchObject", issues);
     rejectForbiddenPositiveSlot(value, "collectible", issues);
+  }
+}
+
+function validateHazards(
+  value: Record<string, unknown>,
+  issues: SemanticStarterIntentValidationIssue[],
+  allowServerHazardKeys: boolean,
+): void {
+  if (!Array.isArray(value.hazards) || value.hazards.length === 0) {
+    addIssue(issues, {
+      code: "invalid-array",
+      path: "hazards",
+      message: "hazards must be a non-empty array.",
+    });
+    return;
+  }
+  if (value.hazards.length > HAZARD_TYPE_LIMIT) {
+    addIssue(issues, {
+      code: "array-too-long",
+      path: "hazards",
+      message: `hazards may contain at most ${HAZARD_TYPE_LIMIT} entries.`,
+    });
+  }
+  const boundedHazards = value.hazards.slice(0, HAZARD_TYPE_LIMIT);
+  boundedHazards.forEach((hazard, index) => {
+    validateSlot(
+      hazard,
+      `hazards.${index}`,
+      issues,
+      allowServerHazardKeys,
+    );
+    if (
+      allowServerHazardKeys &&
+      isRecord(hazard) &&
+      (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(hazard.key ?? "")) ||
+        String(hazard.key).length > 64)
+    ) {
+      addIssue(issues, {
+        code: "invalid-string",
+        path: `hazards.${index}.key`,
+        message: `hazards.${index}.key must be a server-owned stable key.`,
+      });
+    }
+  });
+  const normalizedHazards = canonicalizeHazards(boundedHazards);
+  if (
+    !Number.isInteger(value.requestedHazardCount) ||
+    Number(value.requestedHazardCount) < 1 ||
+    Number(value.requestedHazardCount) > HAZARD_TYPE_LIMIT ||
+    value.requestedHazardCount !== normalizedHazards.length
+  ) {
+    addIssue(issues, {
+      code: "invalid-intent-shape",
+      path: "requestedHazardCount",
+      message:
+        "requestedHazardCount must equal the normalized distinct hazard count from one through three.",
+    });
   }
 }
 
@@ -312,6 +419,7 @@ function validateSlot(
   value: unknown,
   path: string,
   issues: SemanticStarterIntentValidationIssue[],
+  allowServerHazardKey = false,
 ): void {
   if (!isRecord(value)) {
     addIssue(issues, {
@@ -322,7 +430,12 @@ function validateSlot(
     return;
   }
 
-  validateUnknownKeys(value, SLOT_KEYS, `${path}.`, issues);
+  validateUnknownKeys(
+    value,
+    allowServerHazardKey ? new Set([...SLOT_KEYS, "key"]) : SLOT_KEYS,
+    `${path}.`,
+    issues,
+  );
   validateString(
     value.description,
     `${path}.description`,
@@ -415,7 +528,8 @@ function normalizeIntent(intent: SemanticStarterIntent): SemanticStarterIntent {
     theme: normalizeDescription(intent.theme),
     environment: normalizeDescription(intent.environment),
     player: normalizeDescription(intent.player),
-    hazard: normalizeDescription(intent.hazard),
+    requestedHazardCount: intent.requestedHazardCount,
+    hazards: canonicalizeHazards(intent.hazards),
   };
   return intent.family === "dodge_collect"
     ? {
@@ -428,6 +542,45 @@ function normalizeIntent(intent: SemanticStarterIntent): SemanticStarterIntent {
         family: "catch_avoid",
         catchObject: normalizeDescription(intent.catchObject),
       };
+}
+
+function canonicalizeHazards(
+  hazards: readonly unknown[],
+): SemanticHazardDescription[] {
+  const normalized: SemanticDescription[] = [];
+  const seen = new Set<string>();
+  for (const hazard of hazards) {
+    if (
+      !isRecord(hazard) ||
+      typeof hazard.description !== "string" ||
+      !Array.isArray(hazard.synonyms) ||
+      !hazard.synonyms.every((value) => typeof value === "string") ||
+      !Array.isArray(hazard.visualQualifiers) ||
+      !hazard.visualQualifiers.every((value) => typeof value === "string")
+    ) {
+      continue;
+    }
+    const description = normalizeDescription(hazard as SemanticDescription);
+    const identity = description.description;
+    if (seen.has(identity)) continue;
+    seen.add(identity);
+    normalized.push(description);
+  }
+  const usedKeys = new Set<string>();
+  return normalized.map((hazard, index) => {
+    const baseKey =
+      hazard.description
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 48) || `hazard-${index + 1}`;
+    let key = baseKey;
+    let suffix = 2;
+    while (usedKeys.has(key)) key = `${baseKey}-${suffix++}`;
+    usedKeys.add(key);
+    return { ...hazard, key };
+  });
 }
 
 function normalizeDescription(

@@ -457,6 +457,104 @@ test("creates a default single-hazard catch avoid starter", async ({ page }) => 
   });
 });
 
+test("creates a default multi-hazard catch avoid starter", async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = `semantic-bakery-multi-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast and flour puffs.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+
+  await expect(dialog.getByText("AI interpretation")).toBeVisible();
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
+
+  const projectId = page.url().split("/").at(-1)!;
+  const document = await loadCurrentGameDocument(projectId);
+  const arcadeLoop = (document.systems ?? []).find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (!arcadeLoop || arcadeLoop.id !== "arcade-loop") {
+    throw new Error("Expected an arcade-loop system.");
+  }
+  const assetsById = new Map(
+    document.assets?.map((asset) => [asset.id, asset]) ?? [],
+  );
+  const entities = (document.scenes ?? [])
+    .flatMap((scene) => scene?.entities ?? [])
+    .filter((entity) => entity !== undefined);
+  const entitiesById = new Map(
+    entities.map((entity) => [entity.id, entity]),
+  );
+  const hazards = (
+    arcadeLoop as {
+      hazards?: {
+        pool: Array<{ entityId: string; hazardTypeId: string }>;
+        types: Array<{ id: string; label: string }>;
+      };
+    }
+  ).hazards;
+  const hazardCatalogIds = new Set(
+    (hazards?.pool ?? []).flatMap((member) => {
+      const assetId = entitiesById.get(member.entityId)?.components?.visual?.assetId;
+      const catalogId = assetId
+        ? assetsById.get(assetId)?.source?.catalogAssetId
+        : undefined;
+      return catalogId ? [catalogId] : [];
+    }),
+  );
+
+  expect(hazards?.types).toHaveLength(2);
+  expect(hazards?.types.map((type) => type.label)).toEqual([
+    "Burnt Toast",
+    "Flour Puff",
+  ]);
+  expect(hazardCatalogIds).toEqual(
+    new Set([
+      "bakery-parade-burnt-toast-01",
+      "bakery-parade-flour-puff-01",
+    ]),
+  );
+  for (const type of hazards?.types ?? []) {
+    const memberNames = (hazards?.pool ?? [])
+      .filter((member) => member.hazardTypeId === type.id)
+      .map((member) => entitiesById.get(member.entityId)?.name);
+    expect(new Set(memberNames)).toEqual(new Set([type.label]));
+  }
+});
+
+test("rejects a truncated four-hazard semantic plan without persistence", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `semantic-bakery-four-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast, flour puffs, icy gusts, and hot pans.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+
+  await expect(
+    dialog.getByText(
+      "This game currently supports up to three different hazard types. Try choosing your favorite three.",
+    ),
+  ).toBeVisible();
+  expect(await loadProjectsForEmail(email)).toEqual([]);
+});
+
 test("New Game modal creates named V1 projects", async ({ page }) => {
   const email = `e4-multi-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email);

@@ -46,6 +46,7 @@ export default defineConfig({
       FMS_FAKE_IMAGE_GENERATION: "1",
       FMS_FAKE_STARTER_PLANNER: "1",
       FMS_FAKE_SEMANTIC_INTERPRETER: "snowy-anchor",
+      FMS_FAKE_SEMANTIC_COMPLETENESS: "complete",
       FMS_FAKE_SEMANTIC_ASSET_EMBEDDINGS: "snowy-anchor",
     },
     url: playwrightOrigin,

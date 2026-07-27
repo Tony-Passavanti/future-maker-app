@@ -10,10 +10,7 @@ import { embedSemanticSlotDescriptions } from "@/lib/game-engine/semantic-assets
 import { createOpenAiEmbeddingClient } from "@/lib/game-engine/semantic-assets/embeddings.server";
 import { loadGeneratedSemanticAssetIndex } from "@/lib/game-engine/semantic-assets/generatedIndex.server";
 import {
-  resolveSemanticCatchAvoidAssetSet,
-  resolveSemanticAssetSet,
-  SEMANTIC_ASSET_SLOTS,
-  type SemanticAssetSlotName,
+  resolveSemanticArcadeAssetSet,
 } from "@/lib/game-engine/semantic-assets/resolveAssetSet";
 import type {
   EmbeddingClient,
@@ -28,6 +25,7 @@ import {
   buildStarterDocumentFromPlan,
   type ResolvedCatchAvoidAssets,
   type ResolvedDodgeCollectAssets,
+  type ResolvedSemanticHazardAsset,
 } from "./starterGeneration";
 import type { StarterPromptPlan } from "./types";
 
@@ -53,7 +51,9 @@ export async function buildSemanticArcadeDocument({
   catalog?: readonly SharedAssetCatalogEntry[];
   index?: SemanticAssetIndex;
 }): Promise<SemanticArcadeGenerationResult> {
-  const validatedIntent = validateSemanticStarterIntent(intent);
+  const validatedIntent = validateSemanticStarterIntent(intent, {
+    allowServerHazardKeys: true,
+  });
   if (
     !validatedIntent.ok ||
     validatedIntent.intent.supportDisposition !== "supported" ||
@@ -70,52 +70,89 @@ export async function buildSemanticArcadeDocument({
   if (plan.templateId !== expectedTemplateId) {
     return { kind: "invalid_request" };
   }
-  const slotDescriptions =
+  const positive =
     supportedIntent.family === "dodge_collect"
-      ? SEMANTIC_ASSET_SLOTS.map((slot) => ({
-          slot,
-          description: supportedIntent[slot],
-        }))
-      : (["environment", "player", "catchObject", "hazard"] as const).map(
-          (slot) => ({ slot, description: supportedIntent[slot] }),
-        );
+      ? supportedIntent.collectible
+      : supportedIntent.catchObject;
+  const slotDescriptions = [
+    { slot: "environment", description: supportedIntent.environment },
+    { slot: "player", description: supportedIntent.player },
+    { slot: "positive", description: positive },
+    ...supportedIntent.hazards.map((hazard) => ({
+      slot: `hazard:${hazard.key}`,
+      description: hazard,
+    })),
+  ];
 
   const embeddedSlots = await embedSemanticSlotDescriptions(
     slotDescriptions.map(({ description }) => description),
     embeddingClient,
   );
-  const queryVectors = Object.fromEntries(
+  const embeddedBySlot = Object.fromEntries(
     slotDescriptions.map(({ slot }, slotIndex) => [
       slot,
       embeddedSlots[slotIndex],
     ]),
-  );
+  ) as Record<string, number[]>;
   const vectorsByCatalogEntryId = new Map(
     index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
   );
 
-  const document =
-    supportedIntent.family === "dodge_collect"
-      ? buildDodgeCollectDocument({
-          gameName,
-          plan,
-          intent: supportedIntent,
-          catalog,
-          vectorsByCatalogEntryId,
-          queryVectors: queryVectors as Record<SemanticAssetSlotName, number[]>,
-        })
-      : buildCatchAvoidDocument({
-          gameName,
-          plan,
-          intent: supportedIntent,
-          catalog,
-          vectorsByCatalogEntryId,
-          queryVectors: queryVectors as Record<
-            "environment" | "player" | "catchObject" | "hazard",
-            number[]
-          >,
-        });
-  if (document === "low_confidence") return { kind: "low_confidence" };
+  const resolution = resolveSemanticArcadeAssetSet({
+    intent: supportedIntent,
+    catalog,
+    vectorsByCatalogEntryId,
+    queryVectors: {
+      environment: embeddedBySlot.environment!,
+      player: embeddedBySlot.player!,
+      positive: embeddedBySlot.positive!,
+      hazards: Object.fromEntries(
+        supportedIntent.hazards.map((hazard) => [
+          hazard.key,
+          embeddedBySlot[`hazard:${hazard.key}`]!,
+        ]),
+      ),
+    },
+  });
+  const environment = resolution.environment.selected;
+  const player = resolution.player.selected;
+  const resolvedHazards: ResolvedSemanticHazardAsset[] | null =
+    resolution.hazards.every((hazard) => hazard.resolution.selected !== null)
+      ? resolution.hazards.map((hazard) => ({
+          key: hazard.key,
+          label: hazard.description,
+          asset: hazard.resolution.selected!,
+        }))
+      : null;
+  if (!environment || !player || !resolvedHazards) {
+    return { kind: "low_confidence" };
+  }
+  const resolvedAssets: ResolvedDodgeCollectAssets | ResolvedCatchAvoidAssets | null =
+    resolution.family === "dodge_collect"
+      ? resolution.collectible.selected
+        ? {
+            environment,
+            player,
+            collectible: resolution.collectible.selected,
+            hazards: resolvedHazards,
+          }
+        : null
+      : resolution.catchObject.selected
+        ? {
+            environment,
+            player,
+            catchObject: resolution.catchObject.selected,
+            hazards: resolvedHazards,
+          }
+        : null;
+  if (!resolvedAssets) return { kind: "low_confidence" };
+  const document = buildStarterDocumentFromPlan({
+    gameName,
+    plan,
+    ...(resolution.family === "dodge_collect"
+      ? { resolvedDodgeCollectAssets: resolvedAssets as ResolvedDodgeCollectAssets }
+      : { resolvedCatchAvoidAssets: resolvedAssets as ResolvedCatchAvoidAssets }),
+  });
   return document ? { kind: "created", document } : { kind: "invalid_request" };
 }
 
@@ -157,6 +194,8 @@ function snowyAnchorEmbeddingClient(
     ["mixing bowl catcher", "bakery-parade-mixing-bowl-catcher-01"],
     ["berry tart", "bakery-parade-berry-tart-01"],
     ["burnt toast", "bakery-parade-burnt-toast-01"],
+    ["flour puff", "bakery-parade-flour-puff-01"],
+    ["icy gust", "snowy-summit-courier-icy-gust-01"],
   ]);
   const vectors = new Map(
     index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
@@ -179,88 +218,4 @@ function snowyAnchorEmbeddingClient(
       return inputs.map(vectorForQuery);
     },
   };
-}
-
-function resolvedAssetsFrom(
-  slots: ReturnType<typeof resolveSemanticAssetSet>["slots"],
-): ResolvedDodgeCollectAssets | null {
-  const environment = slots.environment.selected;
-  const player = slots.player.selected;
-  const collectible = slots.collectible.selected;
-  const hazard = slots.hazard.selected;
-  return environment && player && collectible && hazard
-    ? { environment, player, collectible, hazard }
-    : null;
-}
-
-function buildDodgeCollectDocument({
-  gameName,
-  plan,
-  intent,
-  catalog,
-  vectorsByCatalogEntryId,
-  queryVectors,
-}: {
-  gameName: string;
-  plan: StarterPromptPlan;
-  intent: Extract<SupportedSemanticArcadeIntent, { family: "dodge_collect" }>;
-  catalog: readonly SharedAssetCatalogEntry[];
-  vectorsByCatalogEntryId: ReadonlyMap<string, readonly number[]>;
-  queryVectors: Record<SemanticAssetSlotName, readonly number[]>;
-}) {
-  const resolution = resolveSemanticAssetSet({
-    intent,
-    catalog,
-    vectorsByCatalogEntryId,
-    queryVectors,
-  });
-  const resolvedAssets = resolvedAssetsFrom(resolution.slots);
-  return resolvedAssets
-    ? buildStarterDocumentFromPlan({
-        gameName,
-        plan,
-        resolvedDodgeCollectAssets: resolvedAssets,
-      })
-    : "low_confidence";
-}
-
-function buildCatchAvoidDocument({
-  gameName,
-  plan,
-  intent,
-  catalog,
-  vectorsByCatalogEntryId,
-  queryVectors,
-}: {
-  gameName: string;
-  plan: StarterPromptPlan;
-  intent: Extract<SupportedSemanticArcadeIntent, { family: "catch_avoid" }>;
-  catalog: readonly SharedAssetCatalogEntry[];
-  vectorsByCatalogEntryId: ReadonlyMap<string, readonly number[]>;
-  queryVectors: Record<
-    "environment" | "player" | "catchObject" | "hazard",
-    readonly number[]
-  >;
-}) {
-  const resolution = resolveSemanticCatchAvoidAssetSet({
-    intent,
-    catalog,
-    vectorsByCatalogEntryId,
-    queryVectors,
-  });
-  const environment = resolution.slots.environment.selected;
-  const player = resolution.slots.player.selected;
-  const catchObject = resolution.slots.catchObject.selected;
-  const hazard = resolution.slots.hazard.selected;
-  const resolvedAssets: ResolvedCatchAvoidAssets | null =
-    environment && player && catchObject && hazard
-      ? { environment, player, catchObject, hazard }
-      : null;
-  return resolvedAssets
-    ? buildStarterDocumentFromPlan({
-        gameName,
-        plan,
-        resolvedCatchAvoidAssets: resolvedAssets,
-      })
-    : "low_confidence";
 }

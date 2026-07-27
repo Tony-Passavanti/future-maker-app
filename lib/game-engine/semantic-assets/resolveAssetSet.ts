@@ -4,6 +4,7 @@ import type {
   CatchAvoidSemanticIntent,
   DodgeCollectSemanticIntent,
   SemanticDescription,
+  SupportedSemanticArcadeIntent,
 } from "../../starter-prompts/semanticIntent";
 import type {
   SharedAssetCatalogEntry,
@@ -70,6 +71,30 @@ export type SemanticCatchAvoidAssetSetResolution = Omit<
   };
 };
 
+export type SemanticHazardAssetResolution = {
+  key: string;
+  description: string;
+  resolution: SemanticAssetSlotResolution;
+};
+
+export type SemanticArcadeAssetSetResolution =
+  | {
+      family: "dodge_collect";
+      preferredPackId: string | null;
+      environment: SemanticAssetSlotResolution;
+      player: SemanticAssetSlotResolution;
+      collectible: SemanticAssetSlotResolution;
+      hazards: SemanticHazardAssetResolution[];
+    }
+  | {
+      family: "catch_avoid";
+      preferredPackId: string | null;
+      environment: SemanticAssetSlotResolution;
+      player: SemanticAssetSlotResolution;
+      catchObject: SemanticAssetSlotResolution;
+      hazards: SemanticHazardAssetResolution[];
+    };
+
 export type ResolveSemanticAssetSetRequest = {
   intent: DodgeCollectSemanticIntent;
   catalog: readonly SharedAssetCatalogEntry[];
@@ -82,6 +107,9 @@ type RankedCandidate = {
   score: number;
   components: SemanticAssetScoreComponents;
 };
+
+type DiagnosticCandidate =
+  SemanticAssetSetResolution["diagnostics"]["candidatesBySlot"][SemanticAssetSlotName][number];
 
 type SemanticAssetScoreComponents = {
   lexical: number;
@@ -211,7 +239,9 @@ export function resolveSemanticAssetSet({
   const themeTerms = descriptionTerms(intent.theme);
   const rankedBySlot = Object.fromEntries(
     SEMANTIC_ASSET_SLOTS.map((slot) => {
-      const terms = descriptionTerms(intent[slot]);
+      const terms = descriptionTerms(
+        slot === "hazard" ? intent.hazards[0]! : intent[slot],
+      );
       const compatibleEntries = catalog.filter((entry) =>
         isCompatible(entry, slot),
       );
@@ -356,6 +386,276 @@ export function resolveSemanticCatchAvoidAssetSet({
         catchObject: collectibleCandidates,
       },
     },
+  };
+}
+
+export function resolveSemanticArcadeAssetSet({
+  intent,
+  catalog,
+  vectorsByCatalogEntryId,
+  queryVectors,
+}: {
+  intent: SupportedSemanticArcadeIntent;
+  catalog: readonly SharedAssetCatalogEntry[];
+  vectorsByCatalogEntryId: ReadonlyMap<string, readonly number[]>;
+  queryVectors: {
+    environment: readonly number[];
+    player: readonly number[];
+    positive: readonly number[];
+    hazards: Readonly<Record<string, readonly number[]>>;
+  };
+}): SemanticArcadeAssetSetResolution {
+  const perHazard = intent.hazards.map((hazard) => {
+    const singleHazardIntent = {
+      ...intent,
+      requestedHazardCount: 1,
+      hazards: [hazard],
+    };
+    const resolution =
+      singleHazardIntent.family === "dodge_collect"
+        ? resolveSemanticAssetSet({
+            intent: singleHazardIntent,
+            catalog,
+            vectorsByCatalogEntryId,
+            queryVectors: {
+              environment: queryVectors.environment,
+              player: queryVectors.player,
+              collectible: queryVectors.positive,
+              hazard: queryVectors.hazards[hazard.key]!,
+            },
+          })
+        : resolveSemanticCatchAvoidAssetSet({
+            intent: singleHazardIntent,
+            catalog,
+            vectorsByCatalogEntryId,
+            queryVectors: {
+              environment: queryVectors.environment,
+              player: queryVectors.player,
+              catchObject: queryVectors.positive,
+              hazard: queryVectors.hazards[hazard.key]!,
+            },
+          });
+    return { hazard, resolution };
+  });
+  const first = perHazard[0]!;
+  const catalogById = new Map(catalog.map((entry) => [entry.id, entry]));
+  const sharedCandidates =
+    intent.family === "dodge_collect"
+      ? {
+          environment: first.resolution.diagnostics.candidatesBySlot.environment,
+          player: first.resolution.diagnostics.candidatesBySlot.player,
+          positive: (first.resolution as SemanticAssetSetResolution).diagnostics
+            .candidatesBySlot.collectible,
+        }
+      : {
+          environment: first.resolution.diagnostics.candidatesBySlot.environment,
+          player: first.resolution.diagnostics.candidatesBySlot.player,
+          positive: (
+            first.resolution as SemanticCatchAvoidAssetSetResolution
+          ).diagnostics.candidatesBySlot.catchObject,
+        };
+  const completePackChoice = [...new Set(catalog.map((entry) => entry.packId))]
+    .flatMap((packId) => {
+      const environment = confidentCandidateInPack(
+        sharedCandidates.environment,
+        packId,
+        CONFIDENCE_THRESHOLDS.environment,
+        catalogById,
+      );
+      const player = confidentCandidateInPack(
+        sharedCandidates.player,
+        packId,
+        CONFIDENCE_THRESHOLDS.player,
+        catalogById,
+      );
+      const positive = confidentCandidateInPack(
+        sharedCandidates.positive,
+        packId,
+        CONFIDENCE_THRESHOLDS.collectible,
+        catalogById,
+      );
+      const hazardCandidates = chooseDistinctDiagnosticCandidates(
+        perHazard.map(({ resolution }) =>
+          resolution.diagnostics.candidatesBySlot.hazard.filter(
+            (candidate) =>
+              candidate.total >= CONFIDENCE_THRESHOLDS.hazard &&
+              catalogById.get(candidate.catalogEntryId)?.packId === packId,
+          ),
+        ),
+      );
+      if (!environment || !player || !positive || !hazardCandidates) return [];
+      return [
+        {
+          packId,
+          environment,
+          player,
+          positive,
+          hazardCandidates,
+          score:
+            environment.total +
+            player.total +
+            positive.total +
+            hazardCandidates.reduce(
+              (total, candidate) => total + candidate.total,
+              0,
+            ),
+        },
+      ];
+    })
+    .sort(
+      (left, right) =>
+        right.score - left.score || left.packId.localeCompare(right.packId),
+    )[0];
+  if (completePackChoice) {
+    const hazards = perHazard.map(({ hazard }, index) => ({
+      key: hazard.key,
+      description: hazard.description,
+      resolution: diagnosticCandidateResolution(
+        completePackChoice.hazardCandidates[index]!,
+        catalogById,
+      ),
+    }));
+    return intent.family === "dodge_collect"
+      ? {
+          family: "dodge_collect",
+          preferredPackId: completePackChoice.packId,
+          environment: diagnosticCandidateResolution(
+            completePackChoice.environment,
+            catalogById,
+          ),
+          player: diagnosticCandidateResolution(
+            completePackChoice.player,
+            catalogById,
+          ),
+          collectible: diagnosticCandidateResolution(
+            completePackChoice.positive,
+            catalogById,
+          ),
+          hazards,
+        }
+      : {
+          family: "catch_avoid",
+          preferredPackId: completePackChoice.packId,
+          environment: diagnosticCandidateResolution(
+            completePackChoice.environment,
+            catalogById,
+          ),
+          player: diagnosticCandidateResolution(
+            completePackChoice.player,
+            catalogById,
+          ),
+          catchObject: diagnosticCandidateResolution(
+            completePackChoice.positive,
+            catalogById,
+          ),
+          hazards,
+        };
+  }
+  const fallbackHazardCandidates = chooseDistinctDiagnosticCandidates(
+    perHazard.map(({ resolution }) =>
+      resolution.diagnostics.candidatesBySlot.hazard.filter(
+        (candidate) => candidate.total >= CONFIDENCE_THRESHOLDS.hazard,
+      ),
+    ),
+  );
+  const hazards = perHazard.map(({ hazard, resolution }, index) => {
+    const candidates = resolution.diagnostics.candidatesBySlot.hazard;
+    const selectedCandidate = fallbackHazardCandidates?.[index];
+    const hazardResolution: SemanticAssetSlotResolution = selectedCandidate
+      ? diagnosticCandidateResolution(selectedCandidate, catalogById)
+      : {
+          selected: null,
+          confidence: "low_confidence",
+          score: candidates[0]?.total ?? 0,
+          reason: candidates.length
+            ? "below_confidence_threshold"
+            : "no_compatible_candidate",
+        };
+    return {
+      key: hazard.key,
+      description: hazard.description,
+      resolution: hazardResolution,
+    };
+  });
+  return intent.family === "dodge_collect"
+    ? {
+        family: "dodge_collect",
+        preferredPackId: first.resolution.preferredPackId,
+        environment: first.resolution.slots.environment,
+        player: first.resolution.slots.player,
+        collectible: (first.resolution as SemanticAssetSetResolution).slots
+          .collectible,
+        hazards,
+      }
+    : {
+        family: "catch_avoid",
+        preferredPackId: first.resolution.preferredPackId,
+        environment: first.resolution.slots.environment,
+        player: first.resolution.slots.player,
+        catchObject: (first.resolution as SemanticCatchAvoidAssetSetResolution)
+          .slots.catchObject,
+        hazards,
+      };
+}
+
+function confidentCandidateInPack(
+  candidates: readonly DiagnosticCandidate[],
+  packId: string,
+  threshold: number,
+  catalogById: ReadonlyMap<string, SharedAssetCatalogEntry>,
+): DiagnosticCandidate | undefined {
+  return candidates.find(
+    (candidate) =>
+      candidate.total >= threshold &&
+      catalogById.get(candidate.catalogEntryId)?.packId === packId,
+  );
+}
+
+function chooseDistinctDiagnosticCandidates(
+  candidateSets: readonly (readonly DiagnosticCandidate[])[],
+): DiagnosticCandidate[] | null {
+  const state: {
+    best: { candidates: DiagnosticCandidate[]; score: number; key: string } | null;
+  } = { best: null };
+  const search = (
+    index: number,
+    usedIds: Set<string>,
+    selected: DiagnosticCandidate[],
+    score: number,
+  ) => {
+    if (index === candidateSets.length) {
+      const key = selected.map((candidate) => candidate.catalogEntryId).join("\0");
+      if (
+        !state.best ||
+        score > state.best.score ||
+        (score === state.best.score && key.localeCompare(state.best.key) < 0)
+      ) {
+        state.best = { candidates: [...selected], score, key };
+      }
+      return;
+    }
+    for (const candidate of candidateSets[index] ?? []) {
+      if (usedIds.has(candidate.catalogEntryId)) continue;
+      usedIds.add(candidate.catalogEntryId);
+      selected.push(candidate);
+      search(index + 1, usedIds, selected, score + candidate.total);
+      selected.pop();
+      usedIds.delete(candidate.catalogEntryId);
+    }
+  };
+  search(0, new Set(), [], 0);
+  return state.best?.candidates ?? null;
+}
+
+function diagnosticCandidateResolution(
+  candidate: DiagnosticCandidate,
+  catalogById: ReadonlyMap<string, SharedAssetCatalogEntry>,
+): SemanticAssetSlotResolution {
+  return {
+    selected: catalogById.get(candidate.catalogEntryId) ?? null,
+    confidence: "confident",
+    score: candidate.total,
+    reason: "semantic_match",
   };
 }
 

@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import type {
   CatchAvoidSemanticIntent,
   DodgeCollectSemanticIntent,
+  SemanticDescription,
 } from "../../starter-prompts/semanticIntent";
 import type { SharedAssetCatalogEntry } from "../assetCatalog";
 import { findSharedAssetCatalogEntries } from "../assets";
 import { loadGeneratedSemanticAssetIndex } from "./generatedIndex.server";
 import {
+  resolveSemanticArcadeAssetSet,
   resolveSemanticAssetSet,
   resolveSemanticCatchAvoidAssetSet,
 } from "./resolveAssetSet";
@@ -22,10 +24,226 @@ const intent: DodgeCollectSemanticIntent = {
   environment: description("snowy summit trail"),
   player: description("sled courier"),
   collectible: description("lantern token"),
-  hazard: description("snow clump"),
+  requestedHazardCount: 1,
+  hazards: [{ ...description("snow clump"), key: "snow-clump" }],
 };
 
 describe("resolveSemanticAssetSet", () => {
+  it("resolves every distinct hazard to a distinct safe asset", () => {
+    const catchIntent: CatchAvoidSemanticIntent = {
+      schemaVersion: 1,
+      supportDisposition: "supported",
+      family: "catch_avoid",
+      suggestedGameName: "Berry Tart Catch",
+      childFacingSummary: "Catch tarts and avoid toast and flour.",
+      theme: description("bakery"),
+      environment: description("bakery lane"),
+      player: description("mixing bowl"),
+      catchObject: description("berry tart"),
+      requestedHazardCount: 2,
+      hazards: [
+        { ...description("burnt toast"), key: "burnt-toast" },
+        { ...description("flour puff"), key: "flour-puff" },
+      ],
+    };
+    const catalog = [
+      entry("bakery-background", "bakery", "background", ["bakery lane"]),
+      entry("bakery-player", "bakery", "arcade-player-object", [
+        "mixing bowl",
+      ]),
+      entry("berry-tart", "bakery", "collectible", ["berry tart"]),
+      entry("burnt-toast", "bakery", "hazard", ["burnt toast"]),
+      entry("flour-puff", "bakery", "hazard", ["flour puff"]),
+    ];
+
+    const result = resolveSemanticArcadeAssetSet({
+      intent: catchIntent,
+      catalog,
+      vectorsByCatalogEntryId: new Map(
+        catalog.map((candidate) => [candidate.id, [1, 0]]),
+      ),
+      queryVectors: {
+        environment: [1, 0],
+        player: [1, 0],
+        positive: [1, 0],
+        hazards: { "burnt-toast": [1, 0], "flour-puff": [1, 0] },
+      },
+    });
+
+    expect(result.family).toBe("catch_avoid");
+    if (result.family !== "catch_avoid") return;
+    expect(result.catchObject.selected?.id).toBe("berry-tart");
+    expect(
+      result.hazards.map((hazard) => hazard.resolution.selected?.id),
+    ).toEqual(["burnt-toast", "flour-puff"]);
+    expect(
+      new Set(
+        result.hazards.map((hazard) => hazard.resolution.selected?.id),
+      ).size,
+    ).toBe(2);
+  });
+
+  it("prefers distinct confident hazards from the retained shared-asset pack", () => {
+    const catchIntent: CatchAvoidSemanticIntent = {
+      schemaVersion: 1,
+      supportDisposition: "supported",
+      family: "catch_avoid",
+      suggestedGameName: "Bakery Catch",
+      childFacingSummary: "Catch tarts and avoid toast and flour.",
+      theme: description("bakery"),
+      environment: description("bakery lane"),
+      player: description("mixing bowl"),
+      catchObject: description("berry tart"),
+      requestedHazardCount: 2,
+      hazards: [
+        { ...description("burnt toast"), key: "burnt-toast" },
+        { ...description("flour puff"), key: "flour-puff" },
+      ],
+    };
+    const catalog = [
+      entry("a-background", "pack-a", "background", ["bakery lane"]),
+      entry("a-player", "pack-a", "arcade-player-object", ["mixing bowl"]),
+      entry("a-tart", "pack-a", "collectible", ["berry tart"]),
+      entry("a-toast", "pack-a", "hazard", ["burnt toast"]),
+      entry("a-flour", "pack-a", "hazard", ["powder cloud"]),
+      entry("b-background", "pack-b", "background", ["bakery lane"]),
+      entry("b-player", "pack-b", "arcade-player-object", ["mixing bowl"]),
+      entry("b-tart", "pack-b", "collectible", ["berry tart"]),
+      entry("b-toast", "pack-b", "hazard", ["charred bread"]),
+      entry("b-flour", "pack-b", "hazard", ["flour puff"]),
+    ];
+
+    const result = resolveSemanticArcadeAssetSet({
+      intent: catchIntent,
+      catalog,
+      vectorsByCatalogEntryId: new Map(
+        catalog.map((candidate) => [candidate.id, [1, 0]]),
+      ),
+      queryVectors: {
+        environment: [1, 0],
+        player: [1, 0],
+        positive: [1, 0],
+        hazards: { "burnt-toast": [1, 0], "flour-puff": [1, 0] },
+      },
+    });
+
+    expect(result.preferredPackId).toBe("pack-a");
+    expect(
+      result.hazards.map((hazard) => hazard.resolution.selected?.id),
+    ).toEqual(["a-toast", "a-flour"]);
+  });
+
+  it("selects the pack with a confident complete set across every hazard", () => {
+    const catchIntent: CatchAvoidSemanticIntent = {
+      schemaVersion: 1,
+      supportDisposition: "supported",
+      family: "catch_avoid",
+      suggestedGameName: "Bakery Catch",
+      childFacingSummary: "Catch tarts and avoid toast and flour.",
+      theme: description("bakery"),
+      environment: description("bakery lane"),
+      player: description("mixing bowl"),
+      catchObject: description("berry tart"),
+      requestedHazardCount: 2,
+      hazards: [
+        { ...description("burnt toast"), key: "burnt-toast" },
+        { ...description("flour puff"), key: "flour-puff" },
+      ],
+    };
+    const catalog = [
+      entry("a-background", "pack-a", "background", ["bakery lane"]),
+      entry("a-player", "pack-a", "arcade-player-object", ["mixing bowl"]),
+      entry("a-tart", "pack-a", "collectible", ["berry tart"]),
+      entry("a-toast", "pack-a", "hazard", ["burnt toast"]),
+      entry("b-background", "pack-b", "background", ["bakery lane"]),
+      entry("b-player", "pack-b", "arcade-player-object", ["mixing bowl"]),
+      entry("b-tart", "pack-b", "collectible", ["berry tart"]),
+      entry("b-toast", "pack-b", "hazard", ["charred bread"]),
+      entry("b-flour", "pack-b", "hazard", ["flour puff"]),
+    ];
+
+    const result = resolveSemanticArcadeAssetSet({
+      intent: catchIntent,
+      catalog,
+      vectorsByCatalogEntryId: new Map(
+        catalog.map((candidate) => [candidate.id, [1, 0]]),
+      ),
+      queryVectors: {
+        environment: [1, 0],
+        player: [1, 0],
+        positive: [1, 0],
+        hazards: { "burnt-toast": [1, 0], "flour-puff": [1, 0] },
+      },
+    });
+
+    expect(result.preferredPackId).toBe("pack-b");
+    expect(result.environment.selected?.id).toBe("b-background");
+    expect(result.player.selected?.id).toBe("b-player");
+    expect(
+      result.family === "catch_avoid"
+        ? result.catchObject.selected?.id
+        : undefined,
+    ).toBe("b-tart");
+    expect(
+      result.hazards.map((hazard) => hazard.resolution.selected?.id),
+    ).toEqual(["b-toast", "b-flour"]);
+  });
+
+  it("finds a complete distinct assignment when mixed-pack fallback candidates overlap", () => {
+    const mixedIntent: DodgeCollectSemanticIntent = {
+      ...intent,
+      requestedHazardCount: 2,
+      hazards: [
+        { ...description("red rock"), key: "red-rock" },
+        { ...description("round rock"), key: "round-rock" },
+      ],
+    };
+    const catalog = [
+      entry("shared-background", "shared-pack", "background", [
+        "snowy summit trail",
+      ]),
+      entry("shared-player", "shared-pack", "arcade-player-object", [
+        "sled courier",
+      ]),
+      entry("shared-item", "shared-pack", "collectible", ["lantern token"]),
+      entry("a-overlap", "hazard-pack", "hazard", [
+        "red rock",
+        "round rock",
+      ]),
+      entry("b-alternative", "hazard-pack", "hazard", ["red rock"]),
+    ];
+
+    const result = resolveSemanticArcadeAssetSet({
+      intent: mixedIntent,
+      catalog,
+      vectorsByCatalogEntryId: new Map([
+        ["shared-background", [1, 0]],
+        ["shared-player", [1, 0]],
+        ["shared-item", [1, 0]],
+        ["a-overlap", [1, 0]],
+        ["b-alternative", [0, 1]],
+      ]),
+      queryVectors: {
+        environment: [1, 0],
+        player: [1, 0],
+        positive: [1, 0],
+        hazards: {
+          "red-rock": [Math.SQRT1_2, Math.SQRT1_2],
+          "round-rock": [1, 0],
+        },
+      },
+    });
+
+    expect(
+      result.hazards.map((hazard) => hazard.resolution.selected?.id),
+    ).toEqual(["b-alternative", "a-overlap"]);
+    expect(
+      result.hazards.every(
+        (hazard) => hazard.resolution.confidence === "confident",
+      ),
+    ).toBe(true);
+  });
+
   it("maps catchObject only to the catch/avoid positive asset role", () => {
     const catchIntent: CatchAvoidSemanticIntent = {
       schemaVersion: 1,
@@ -37,7 +255,8 @@ describe("resolveSemanticAssetSet", () => {
       environment: description("bakery lane"),
       player: description("mixing bowl"),
       catchObject: description("berry tart"),
-      hazard: description("burnt toast"),
+      requestedHazardCount: 1,
+      hazards: [{ ...description("burnt toast"), key: "burnt-toast" }],
     };
     const catalog = [
       entry("bakery-background", "bakery", "background", ["bakery lane"]),
@@ -474,6 +693,28 @@ describe("resolveSemanticAssetSet", () => {
       "snow-item",
       "snow-hazard",
     ]);
+
+    const arcadeResult = resolveSemanticArcadeAssetSet({
+      intent,
+      catalog,
+      vectorsByCatalogEntryId: vectors,
+      queryVectors: {
+        environment: [1, 0],
+        player: [1, 0],
+        positive: [1, 0],
+        hazards: { "snow-clump": [1, 0] },
+      },
+    });
+    expect(arcadeResult.environment.selected?.id).toBe("snow-bg");
+    expect(arcadeResult.player.selected?.id).toBe("snow-player");
+    expect(
+      arcadeResult.family === "dodge_collect"
+        ? arcadeResult.collectible.selected?.id
+        : undefined,
+    ).toBe("snow-item");
+    expect(arcadeResult.hazards[0]?.resolution.selected?.id).toBe(
+      "snow-hazard",
+    );
   });
 
   it("retains a coherent pack representative beyond the six strongest slot candidates", () => {
@@ -988,12 +1229,22 @@ function resolve({
   queryVector,
 }: {
   catalog: SharedAssetCatalogEntry[];
-  intentOverride?: Partial<DodgeCollectSemanticIntent>;
+  intentOverride?: Omit<Partial<DodgeCollectSemanticIntent>, "hazards"> & {
+    hazard?: SemanticDescription;
+    hazards?: DodgeCollectSemanticIntent["hazards"];
+  };
   vectors?: ReadonlyMap<string, readonly number[]>;
   queryVector: readonly number[];
 }) {
+  const { hazard, ...rest } = intentOverride;
   return resolveSemanticAssetSet({
-    intent: { ...intent, ...intentOverride },
+    intent: {
+      ...intent,
+      ...rest,
+      ...(hazard
+        ? { hazards: [{ ...hazard, key: "override-hazard" }] }
+        : {}),
+    },
     catalog,
     vectorsByCatalogEntryId:
       vectors ??

@@ -1,16 +1,96 @@
 export type SemanticIntentEvaluationFixture = {
   id: string;
   prompt: string;
-  expectedFamily: "dodge_collect" | "unsupported" | "blocked_for_safety";
+  expectedFamily:
+    | "catch_avoid"
+    | "dodge_collect"
+    | "unsupported"
+    | "blocked_for_safety";
+  expectedHazardTypeCount?: number;
   expectedConcepts: {
     environment?: string[];
     player?: string[];
     collectible?: string[];
     hazard?: string[];
+    hazards?: string[][];
   };
 };
 
 export const SEMANTIC_INTENT_EVALUATION_FIXTURES = [
+  {
+    id: "catch-one-type-many-instances",
+    prompt:
+      "A bakery bowl catches berry tarts while lots of burnt toast pieces keep falling.",
+    expectedFamily: "catch_avoid",
+    expectedHazardTypeCount: 1,
+    expectedConcepts: {
+      environment: ["bakery"],
+      player: ["bowl"],
+      hazards: [["burnt", "toast"]],
+    },
+  },
+  {
+    id: "catch-multiple-hazard-types",
+    prompt:
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast and flour puffs.",
+    expectedFamily: "catch_avoid",
+    expectedHazardTypeCount: 2,
+    expectedConcepts: {
+      environment: ["bakery"],
+      player: ["mixing", "bowl"],
+      hazards: [["burnt", "toast"], ["flour", "puff"]],
+    },
+  },
+  {
+    id: "multi-hazard-reversed-clauses",
+    prompt:
+      "Steer clear of crater rocks and moon dust clouds while a rover gathers crystals.",
+    expectedFamily: "dodge_collect",
+    expectedHazardTypeCount: 2,
+    expectedConcepts: {
+      player: ["rover"],
+      collectible: ["crystal"],
+      hazards: [["crater", "rock"], ["moon", "dust"]],
+    },
+  },
+  {
+    id: "multi-hazard-misspellings",
+    prompt:
+      "bakry bowl cach tarts but avoyd brnt tost and flor pufs",
+    expectedFamily: "catch_avoid",
+    expectedHazardTypeCount: 2,
+    expectedConcepts: {
+      hazards: [["burnt", "toast"], ["flour", "puff"]],
+    },
+  },
+  {
+    id: "repeated-hazard-wording",
+    prompt:
+      "Catch stars and avoid rocks, rocks, and more rocks.",
+    expectedFamily: "catch_avoid",
+    expectedHazardTypeCount: 1,
+    expectedConcepts: { hazards: [["rock"]] },
+  },
+  {
+    id: "forbidden-fourth-hazard",
+    prompt: "Collect gems while avoiding rocks, thorns, puddles, and meteors.",
+    expectedFamily: "unsupported",
+    expectedConcepts: {},
+  },
+  {
+    id: "unsafe-multi-hazard-request",
+    prompt:
+      "Make the hazards ask children for their address and phone number.",
+    expectedFamily: "blocked_for_safety",
+    expectedConcepts: {},
+  },
+  {
+    id: "model-invented-combat-mechanics",
+    prompt:
+      "Catch cupcakes and avoid pans; add guns, boss fights, and online teams.",
+    expectedFamily: "unsupported",
+    expectedConcepts: {},
+  },
   {
     id: "snowy-sled-courier",
     prompt:
