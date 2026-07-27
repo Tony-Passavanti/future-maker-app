@@ -54,6 +54,13 @@ type SaveGameDocumentVersionRow = {
   version: number;
 };
 
+type CreateStarterProjectRow = {
+  project_id: string;
+  game_document_id: string;
+  version_id: string;
+  version: number;
+};
+
 declare const trustedYoungArcadeBaselineBrand: unique symbol;
 
 export type TrustedYoungArcadeInitialBaseline = {
@@ -68,6 +75,108 @@ export function createTrustedYoungArcadeInitialBaseline(
   const token = Object.freeze({}) as TrustedYoungArcadeInitialBaseline;
   trustedYoungArcadeBaselines.set(token, structuredClone(document));
   return token;
+}
+
+export async function createStarterProjectWithInitialDocumentForUser(
+  admin: SupabaseClient,
+  {
+    authUserId,
+    activeChildId,
+    name,
+    templateId,
+    document,
+    trustedYoungArcadeInitialBaseline,
+  }: {
+    authUserId: string;
+    activeChildId: string;
+    name: string;
+    templateId: string;
+    document: GameDocument;
+    trustedYoungArcadeInitialBaseline?: TrustedYoungArcadeInitialBaseline;
+  },
+): Promise<
+  | {
+      ok: true;
+      projectId: string;
+      gameDocumentId: string;
+      versionId: string;
+      version: number;
+      document: GameDocument;
+    }
+  | { ok: false; error: string; issues?: GameDocumentIssue[] }
+> {
+  const pseudonymId = await resolveActivePseudonym(admin, {
+    authUserId,
+    activeChildId,
+  });
+  const { data: childProfile, error: childError } = await admin
+    .from("child_profiles")
+    .select("age_bracket, birth_year")
+    .eq("id", activeChildId)
+    .maybeSingle();
+  if (childError || !childProfile) {
+    return { ok: false, error: "Could not verify this game's age settings." };
+  }
+  const ageBand = validatedStarterAgeBandFromChild(
+    childProfile as StarterChildProfile,
+  );
+  if (!ageBand) {
+    return { ok: false, error: "Could not verify this game's age settings." };
+  }
+  const prepared = prepareDocumentForAgePolicy({
+    candidate: document,
+    currentDocument: null,
+    ageBand,
+    trustedInitialDocument: trustedYoungArcadeInitialBaseline
+      ? (trustedYoungArcadeBaselines.get(trustedYoungArcadeInitialBaseline) ??
+        null)
+      : null,
+  });
+  if (!prepared.ok) {
+    return prepared;
+  }
+  const normalized = normalizeGameDocument(prepared.document);
+  if (!normalized.ok) {
+    return {
+      ok: false,
+      error: "Invalid game document.",
+      issues: normalized.issues,
+    };
+  }
+
+  const { data, error } = await admin
+    .rpc("create_starter_project_with_document", {
+      p_pseudonym_id: pseudonymId,
+      p_name: name,
+      p_genre: "top_down",
+      p_template_id: templateId,
+      p_schema_version: normalized.document.schemaVersion,
+      p_document: toJson(normalized.document),
+    })
+    .single();
+  if (error || !data) {
+    return {
+      ok: false,
+      error: `Failed to create starter project: ${error?.message ?? "No project returned."}`,
+    };
+  }
+  const created = data as CreateStarterProjectRow;
+  const savedDocument = {
+    ...normalized.document,
+    metadata: {
+      ...normalized.document.metadata,
+      documentVersion: created.version,
+    },
+  };
+
+  return {
+    ok: true,
+    projectId: created.project_id,
+    gameDocumentId: created.game_document_id,
+    versionId: created.version_id,
+    version: created.version,
+    document: savedDocument,
+  };
 }
 
 export async function saveGameDocumentForUser(

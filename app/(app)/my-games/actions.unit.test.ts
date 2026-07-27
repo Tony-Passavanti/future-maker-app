@@ -3864,7 +3864,8 @@ describe("createV1ProjectFromStarter action", () => {
         : new Set<string>();
     });
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValue(starterPlannerAdminClient());
+    const admin = starterPlannerAdminClient();
+    mocks.createAdminClient.mockReturnValue(admin);
 
     const { createV1ProjectFromStarter } = await import("./actions");
     const classifyFormData = new FormData();
@@ -3896,5 +3897,9 @@ describe("createV1ProjectFromStarter action", () => {
       plan: null,
       submissionId: 2,
     });
+    expect(admin.rpc).not.toHaveBeenCalledWith(
+      "create_starter_project_with_document",
+      expect.anything(),
+    );
   });
 });
