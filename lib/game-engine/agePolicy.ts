@@ -119,12 +119,16 @@ export function prepareDocumentForAgePolicy({
 export function filterDomainOperationsForAgePolicy(
   envelope: DomainOperationEnvelope,
   ageBand: StarterPromptAgeBand,
+  authoritativeDocument: GameDocument,
 ): {
   envelope: DomainOperationEnvelope | null;
   blocked: boolean;
   guidance?: string;
 } {
-  if (ageBand !== "5-7") {
+  if (
+    ageBand !== "5-7" ||
+    !findArcadeSystem(authoritativeDocument)
+  ) {
     return { envelope, blocked: false };
   }
   const operations = envelope.operations.filter(

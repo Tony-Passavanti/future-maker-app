@@ -6,6 +6,7 @@ import {
   YOUNG_ARCADE_DIFFICULTY,
   YOUNG_ARCADE_POLICY_GUIDANCE,
 } from "./agePolicy";
+import { createDefaultGameDocument } from "./defaultDocument";
 import { normalizeGameDocument } from "./document";
 import type { DomainOperationEnvelope } from "./domainOperations";
 import { buildStarterPromptCreationOutcome } from "../starter-prompts/starterGeneration";
@@ -437,7 +438,13 @@ describe("young arcade age policy", () => {
       ],
     };
 
-    expect(filterDomainOperationsForAgePolicy(envelope, "5-7")).toEqual({
+    expect(
+      filterDomainOperationsForAgePolicy(
+        envelope,
+        "5-7",
+        youngArcadeDocument(),
+      ),
+    ).toEqual({
       envelope: {
         schemaVersion: 1,
         operations: [
@@ -457,10 +464,31 @@ describe("young arcade age policy", () => {
       ],
     };
 
-    expect(filterDomainOperationsForAgePolicy(envelope, "5-7")).toEqual({
+    expect(
+      filterDomainOperationsForAgePolicy(
+        envelope,
+        "5-7",
+        youngArcadeDocument(),
+      ),
+    ).toEqual({
       envelope: null,
       blocked: true,
       guidance: YOUNG_ARCADE_POLICY_GUIDANCE,
     });
+  });
+
+  it("leaves young non-arcade operations available", () => {
+    const envelope: DomainOperationEnvelope = {
+      schemaVersion: 1,
+      operations: [{ type: "make-player-move-faster" }],
+    };
+
+    expect(
+      filterDomainOperationsForAgePolicy(
+        envelope,
+        "5-7",
+        createDefaultGameDocument(),
+      ),
+    ).toEqual({ envelope, blocked: false });
   });
 });

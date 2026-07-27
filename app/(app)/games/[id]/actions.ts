@@ -454,6 +454,7 @@ export async function sendPixiChattyMessage(
   const agePolicy = filterDomainOperationsForAgePolicy(
     modelResult.envelope,
     ageBand,
+    authoritativeDocument,
   );
   if (!agePolicy.envelope) {
     return {

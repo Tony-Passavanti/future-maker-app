@@ -777,9 +777,18 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       the field mutable because the accepted H12 contract explicitly requires
       young multi-type abundance to change relative selection share while all
       young concurrency, speed, and motion caps remain enforced. The decision
-      was explained on the PR and the sole thread was resolved. This
-      documentation-only progress update and its latest-head reviewer cycle
-      remain before merge.
+      was explained on the PR and the thread was resolved. Review of the
+      documentation-only follow-up found a P1 regression: the young operation
+      filter also blocked adventure-game movement edits even though only arcade
+      documents are protected. A pure red and real-Supabase authenticated
+      action red now pass by giving the filter the authoritative saved document
+      and applying young restrictions only when it contains `arcade-loop`;
+      young non-arcade movement persists at speed 275 while existing arcade
+      blocking remains green. The affected suite passes 116/116 and full Vitest
+      passes 1114/1114; lint, typecheck, and diff-check pass. Local follow-up
+      review returned no findings, with the residual risk that the non-arcade
+      regression is integration-tested rather than browser-tested. Follow-up
+      commit/push, thread resolution, and latest-head GitHub review remain.
 - [ ] H5A: Add transactional starter-creation persistence.
 - [ ] H5B: Add single-hazard catch/avoid semantic family routing.
 - [ ] H5C: Ship default age-safe multi-hazard semantic creation.

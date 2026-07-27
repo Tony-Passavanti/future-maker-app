@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import {
   createTrustedYoungArcadeInitialBaseline,
   loadGameDocumentForUser,
@@ -186,6 +187,56 @@ describe("authenticated Pixi Chatty age policy", () => {
     expect(JSON.stringify(events?.[0]?.payload)).not.toMatch(
       /birth|age[_-]?bracket|child[_-]?profile/i,
     );
+  });
+
+  test("allows a young non-arcade Chatty movement edit", async () => {
+    if (!parent) {
+      throw new Error("Expected test parent.");
+    }
+    const initialSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+      expectedVersionId: null,
+    });
+    if (!initialSave.ok) {
+      throw new Error(initialSave.error);
+    }
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: "I made the character move faster.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "make-player-move-faster" }],
+      },
+    });
+
+    const result = await sendPixiChattyMessage(
+      parent.projectId,
+      initialSave.document,
+      "Make the character move faster",
+      sessionId,
+      initialSave.versionId,
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      responseDisposition: "accepted",
+    });
+    const loaded = await loadGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+    });
+    if (!loaded.ok || !loaded.document) {
+      throw new Error(loaded.ok ? "Missing saved document." : loaded.error);
+    }
+    expect(
+      loaded.document.scenes[0].entities.find(
+        (entity) => entity.kind === "player",
+      )?.components.playerControl?.speed,
+    ).toBe(275);
   });
 });
 
