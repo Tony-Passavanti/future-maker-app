@@ -826,8 +826,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       pass. Local re-review requested a calendar-independent young fixture; it
       now derives a six-year-old birth year from the current year, its focused
       regression passes, and final local re-review returned no findings. Commit
-      `f13e5ba` records the reviewed implementation. PR creation, GitHub review,
-      and integration merge remain.
+      `f13e5ba` records the reviewed implementation. PR #275 targets
+      `feat/ai-first-semantic-starters`; GitHub review and integration merge
+      remain.
 - [ ] H5B: Add single-hazard catch/avoid semantic family routing.
 - [ ] H5C: Ship default age-safe multi-hazard semantic creation.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
