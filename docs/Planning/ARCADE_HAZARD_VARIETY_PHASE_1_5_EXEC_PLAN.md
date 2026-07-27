@@ -1630,7 +1630,7 @@ spawnRateMultiplier: 1.25 }` and its old reply instead of the expected
       received a clean latest-head GitHub `+1` on `2a8d93e`, and squash-merged
       into `feat/ai-first-semantic-starters` as `6d137bd` with zero unresolved
       review threads.
-- [ ] H10: Map Chatty global and named-type speed commands.
+- [x] H10: Map Chatty global and named-type speed commands.
       Slice plan — behavior: a supported global or unambiguous named hazard
       speed request adjusts only its selected speed multiplier by one bounded
       step. Zone: 3 UI with the existing Zone 4 young-user boundary. Test level:
@@ -1736,9 +1736,96 @@ request to only that type`. Why it fails now: H4D already supplies closed
       and configured named targets resolve by actual canonical spans so a nested
       shorter label is suppressed but separate label spans remain ambiguous.
       Genuine Reds cover both cases; provider verification passes 249/249 and
-      final local review returned no findings. Final full gate, follow-up commit,
-      push, GitHub thread resolution, and latest-head review remain.
+      final local review returned no findings. Subsequent latest-head reviews
+      closed fail-open gaps for unsupported exact values, unknown targets,
+      partial combined commands, noun-form global and named requests, and
+      bounded singular/plural label correlation. The work stayed on the live
+      Anthropic-client path with only external model I/O stubbed; the fake
+      provider was not expanded. Final commit `5e2693d` passed provider
+      verification 324/324, the complete gate 1439/1439, lint, typecheck,
+      Prettier, diff-check, and required local review. PR #282 had zero
+      unresolved threads and squash-merged into
+      `feat/ai-first-semantic-starters` as `55b7527`.
+      Two final lexical-only suggestions (`never` and comparative adverbs) were
+      explicitly triaged rather than extending the deterministic validator into
+      another English parser. They are evidence for the semantic
+      classification/extraction boundary, not authorized H10 regex work.
 - [ ] H11: Map Chatty global and named-type motion commands.
+      Slice plan — behavior: an accepted global or unambiguous named hazard
+      motion request changes only the selected closed motion setting. Zone: 3
+      UI with the existing Zone 4 young-user boundary. Test level: integration,
+      with focused provider/schema, document-aware conversion, server-boundary,
+      component, and Playwright coverage. First failing test:
+      `lib/chatty/pixiAnthropic.test.ts` named `accepts a named hazard motion
+tool output`. Why it fails now: H4E already supplies the closed motion
+      operations and runtime behavior, but Chatty's live tool schema omits both
+      operations and its fake provider declines the canonical requests. The
+      originally planned lower-layer operation test is already green, so the
+      first genuine missing path is provider mapping. Out of scope: arbitrary
+      curves, homing, bouncing, unseeded randomness, speed, frequency,
+      concurrency, type/weight creation, and broad fake-provider language
+      parsing. Files likely to change: `lib/chatty/pixiAnthropic.ts`,
+      `lib/chatty/pixiAnthropic.test.ts`,
+      `app/(app)/games/[id]/actions.unit.test.ts`,
+      `components/game-engine/PixiChattyPanel.test.tsx`,
+      `tests/e2e/pixi-chatty-structured-edit.spec.ts`,
+      `docs/product/working-features.md`, and this ExecPlan.
+      Red evidence: the live schema rejected the named closed motion operation;
+      the fake provider declined both canonical global and named requests; the
+      live system prompt lacked motion instructions; and simulated wrong-step
+      and unknown-ID tool outputs were accepted. Green exposes only the two
+      existing closed motion operations, advances global variety by one bounded
+      step, resolves an exact configured weave-capable type for a named request,
+      and structurally binds live output to exactly one matching operation.
+      The deterministic fake path remains limited to the accepted canonical
+      fixtures; phrase-by-phrase vocabulary expansion is deliberately deferred
+      to the semantic classification/extraction follow-up. Self-review found
+      that the first live validator still required those exact fake phrases. A
+      genuine Red showed varied live wording being rejected despite a correct
+      closed provider operation. Green removed prompt-text matching from the
+      live boundary: the model owns language interpretation, while server code
+      validates only one next-step global choice or one configured,
+      weave-capable named type and rejects repeated or out-of-bounds output.
+      Required local review then found that document-valid output could still
+      choose a different configured type than the label present in the prompt.
+      A genuine Red reproduced a rocks request incorrectly targeting icicles.
+      Green reuses document-owned label correlation only for target identity:
+      exactly one configured label must match the named operation's ID, and a
+      global motion operation is rejected when a configured named target is
+      present. This does not classify motion wording or add synonyms.
+      Self-review added one final structural Red for a repeated named subset in
+      reversed profile order; Green now recognizes the same closed set
+      independent of order and declines the no-op. Local re-review then found
+      that a valid motion operation could be accepted for an unmistakable
+      existing lives or label command. Genuine Reds reproduced both collisions.
+      Green reuses the existing deterministic operation classifier only as a
+      negative conflict guard; it adds no motion vocabulary and still accepts
+      varied live-model motion wording. Follow-up review found the conflict
+      guard could misclassify command-like words inside a valid configured
+      label such as `Checkpoint Rocks`. A genuine Red reproduced the rejected
+      motion edit. Green masks exact canonical configured-label spans with the
+      generic word `hazard` only for negative class-conflict detection, so the
+      label cannot invent another command while actual lives and rename
+      requests remain rejected. Final structural review found masking a
+      single-word label such as `Lives` could erase the real command instead.
+      A genuine Red reproduced the accepted wrong operation. Green masks only
+      multi-word configured labels; single command nouns retain their existing
+      deterministic operation meaning. A subsequent suggestion generalized the
+      same overlap to arbitrary multi-word labels such as `Extra Lives` and
+      would require operation-specific natural-language parsing across every
+      generated label. Per Tony's explicit boundary, that lexical matrix is
+      triaged to the semantic classification/extraction follow-up rather than
+      extending H11's deterministic validator.
+      Focused provider, server-boundary, and component verification passes
+      413/413; the snowy semantic starter Playwright persistence journey passes
+      1/1. The first complete-suite run reached 1,451 passing tests but hit the
+      known local Supabase upstream-response flake in
+      `lib/projects/deleteProject.test.ts`; that file passed 5/5 in isolation
+      and the final complete retry passed 1,459/1,459. Lint, typecheck,
+      changed-file Prettier, and diff-check pass. Required local review's
+      actionable structural findings are fixed; the final arbitrary-label
+      lexical generalization is explicitly triaged to semantic follow-up under
+      Tony's approved boundary.
 - [ ] H12: Map Chatty same-type abundance commands.
 - [ ] H13: Add distinct hazard types through Chatty atomically.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
@@ -1960,6 +2047,14 @@ and leave the PR draft/open/unmerged for Tony's manual test and explicit
 approval.
 
 ## Surprises & Discoveries
+
+- Observation: H10's latest-head review loop demonstrated that deterministic
+  validation becomes non-scalable when it also tries to enumerate open-ended
+  English vocabulary.
+  Evidence: production-path correctness fixes were followed by lexical-only
+  suggestions for additional prohibition words and comparative adverbs. Those
+  suggestions were triaged after the validator's structural safety and
+  operation-consistency responsibilities were verified.
 
 - Observation: The document validator already accepts `spawner.maxActive` from
   1 through 30, but a generated catch/avoid game contains only one reusable
@@ -2272,6 +2367,16 @@ while synchronized warnings are active` proves two avoid spawners currently
   validation ahead of every hazard asset query.
 
 ## Decision Log
+
+- Decision: Chatty validators enforce closed operation shape, target identity,
+  bounds, and fail-closed structural invariants; they do not grow through
+  phrase-by-phrase English vocabulary additions after the accepted slice
+  grammar is covered.
+  Rationale: semantic classification and extraction own language flexibility.
+  Continuing H10's regex review loop would spend implementation effort on a
+  brittle parallel language router and repeat the architecture this initiative
+  is replacing.
+  Date/Author: 2026-07-27, Tony and Codex.
 
 - Decision: Support at most three distinct hazard types and five simultaneous
   hazard instances in Phase 1.5.

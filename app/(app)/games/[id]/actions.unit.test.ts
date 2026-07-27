@@ -563,6 +563,88 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     );
   });
 
+  it("changes only one named hazard motion profile and logs the accepted operation", async () => {
+    const document = starterDocumentWithAllHazardTuning();
+    configureStarterHazardMotionSupport(document);
+    const sourceArcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (sourceArcade?.id !== "arcade-loop" || !sourceArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const hazardType = sourceArcade.hazards.types[0]!;
+    const difficultyBefore = structuredClone(sourceArcade.difficulty);
+    const tuningBefore = structuredClone(sourceArcade.hazards.tuning);
+    if (!tuningBefore) {
+      throw new Error("Expected explicit arcade hazard tuning.");
+    }
+    const operation = {
+      type: "set-arcade-hazard-type-motion",
+      hazardTypeId: hazardType.id,
+      motionProfiles: ["straight", "weave"],
+    } satisfies DomainOperation;
+    setLoadedDocument(document);
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: `I made ${hazardType.label} move in a gentle weave.`,
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+    mocks.saveGameDocumentForUser.mockImplementationOnce(
+      async (_admin, input) => ({
+        ok: true,
+        document: input.document,
+        gameDocumentId: "document-1",
+        versionId: "version-2",
+        version: 2,
+      }),
+    );
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      `make the ${hazardType.label.toLowerCase()} zigzag`,
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      reply: `I made ${hazardType.label} move in a gentle weave.`,
+      responseDisposition: "accepted",
+    });
+    const savedInput = mocks.saveGameDocumentForUser.mock.calls[0]?.[1] as
+      | { document: ReturnType<typeof starterDocument> }
+      | undefined;
+    const savedArcade = savedInput?.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(savedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: difficultyBefore,
+        hazards: expect.objectContaining({
+          tuning: {
+            ...tuningBefore,
+            types: {
+              ...tuningBefore.types,
+              [hazardType.id]: {
+                ...tuningBefore.types?.[hazardType.id],
+                motionProfiles: ["straight", "weave"],
+              },
+            },
+          },
+        }),
+      }),
+    );
+    expect(mocks.logV1ChattyOperations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        proposedOperations: [operation],
+        appliedOperations: [operation],
+        responseDisposition: "accepted",
+      }),
+    );
+  });
+
   it("excludes a boundary no-op from a mixed envelope's applied log", async () => {
     const document = starterDocument(2);
     setLoadedDocument(document);
@@ -786,6 +868,21 @@ describe("sendPixiChattyMessage no-op guidance", () => {
         direction: "decrease",
       },
     ],
+    [
+      "make movement less predictable",
+      {
+        type: "set-arcade-hazard-movement-variety",
+        movementVariety: "mixed",
+      },
+    ],
+    [
+      "make the rocks zigzag",
+      {
+        type: "set-arcade-hazard-type-motion",
+        hazardTypeId: "falling-rock-type",
+        motionProfiles: ["straight", "weave"],
+      },
+    ],
   ] satisfies Array<[string, DomainOperation]>)(
     "returns friendly unchanged guidance for a protected young arcade edit: %s",
     async (prompt, operation) => {
@@ -1003,6 +1100,33 @@ function starterDocumentWithAllHazardTuning() {
     },
   };
   return document;
+}
+
+function configureStarterHazardMotionSupport(
+  document: ReturnType<typeof starterDocument>,
+) {
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    throw new Error("Expected configured arcade hazards.");
+  }
+  const typeById = new Map(
+    arcadeSystem.hazards.types.map((hazardType) => [hazardType.id, hazardType]),
+  );
+  const entityById = new Map(
+    document.scenes
+      .flatMap((scene) => scene.entities)
+      .map((entity) => [entity.id, entity]),
+  );
+  for (const member of arcadeSystem.hazards.pool) {
+    const hazardType = typeById.get(member.hazardTypeId);
+    const spawner = entityById.get(member.entityId)?.components.spawner;
+    if (hazardType && spawner) {
+      spawner.allowedEntries = [...hazardType.allowedEntries];
+      spawner.motionProfiles = [...hazardType.motionProfiles];
+    }
+  }
 }
 
 function starterDocumentWithFrequency(frequencyMultiplier: number) {

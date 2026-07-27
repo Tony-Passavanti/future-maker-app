@@ -288,7 +288,13 @@ The current Pixi JSON editor surface shows:
   ambiguous names and exact multipliers are declined. Both paths preserve
   difficulty, frequency, concurrency, motion, types, and spawn weights, and the
   protected 5-7 profile keeps its server-owned speed without an explicit
-  override. Chatty can also tune legacy spawn rate for other spawner-backed arcade games with
+  override. "Make movement less predictable" advances global pooled-hazard
+  motion by one closed deterministic step, while a request naming one
+  unambiguous weave-capable type, such as "Make the snow clumps zigzag", changes
+  only that type's future activations to the closed straight-plus-weave subset.
+  Unknown or ambiguous names, unsupported profiles, combined motion edits, and
+  requests beyond `varied` are declined; the protected 5-7 profile remains
+  straight-only with no named override. Chatty can also tune legacy spawn rate for other spawner-backed arcade games with
   requests such as "Make rocks spawn faster" and add a bounded arcade
   checkpoint with requests such as "Add a checkpoint"; accepted edits save a
   new append-only document version, update the live arcade runtime, and persist
@@ -490,12 +496,12 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   verifies the editor route project loader resolves active-child ownership
   server-side and still rejects another child's project.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
-  submits a V1 Chatty speed request plus arcade lives, timer, and difficulty
-  requests, plus shared-catalog decoration, player-avatar swap, key-door quest,
-  and bounded support-text requests for story games; verifies the live preview
-  or saved document updates, verifies accepted interaction logging under the
-  active session, verifies raw generated support lines are not stored in
-  `edit_delta`, and verifies the edits persist after reload.
+  submits V1 Chatty speed and motion requests plus arcade lives, timer, and
+  difficulty requests, plus shared-catalog decoration, player-avatar swap,
+  key-door quest, and bounded support-text requests for story games; verifies
+  the live preview or saved document updates, verifies accepted interaction
+  logging under the active session, verifies raw generated support lines are
+  not stored in `edit_delta`, and verifies the edits persist after reload.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
   submits a V1 Chatty treasure-chest request, verifies the created chest starts
   closed with a nearby Pixi prompt, opens it from the playable preview, and
