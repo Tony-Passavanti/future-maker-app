@@ -1222,7 +1222,14 @@ from two requests with the same expected version`; why it fails now -
       postpositive named-type abundance for H12; the focused provider suite
       passes 97/97. With local fake image generation explicitly disabled for
       unit-test validation, the complete suite passes 1202/1202; lint,
-      typecheck, and diff-check pass.
+      typecheck, and diff-check pass. Latest-head GitHub review then found that
+      the plan's H13 anchor phrase `add falling branches as another hazard`
+      could still reach density because the development matcher combined a
+      distant `add` with `another hazard`. A genuine mapper Red observed the
+      wrong concurrency operation and a provider-prompt Red captured the live
+      guidance gap. Green requires the density verb and quantity phrase to be
+      adjacent and explicitly reserves the H13 anchor; the focused provider
+      suite passes 98/98.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
