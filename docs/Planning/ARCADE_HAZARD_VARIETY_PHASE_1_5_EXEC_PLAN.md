@@ -1283,7 +1283,13 @@ from two requests with the same expected version`; why it fails now -
       `easier` reached arcade difficulty before the generic speed fallback.
       Green broadens direct player-speed ownership across increase, raise,
       boost, change, and set phrasing and resolves it before unrelated arcade
-      axes; the focused provider suite passes 108/108.
+      axes; the focused provider suite passes 108/108. Latest-head GitHub
+      review then found the early hazard-speed decline also intercepted the
+      pre-existing frequency phrase `make hazards spawn faster`. A genuine
+      positive Red observed that request declining. Green preserves explicit
+      hazard spawn-speed syntax for the existing spawn-rate mapper while still
+      declining hazard movement-speed qualifiers; the focused provider suite
+      remains 108/108.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

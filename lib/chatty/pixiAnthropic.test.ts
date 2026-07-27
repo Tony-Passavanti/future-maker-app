@@ -184,6 +184,22 @@ describe("fakePixiChattyModelClient", () => {
         ],
       },
     });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make hazards spawn faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I changed the arcade spawn rate to 1.25.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.25 },
+        ],
+      },
+    });
   });
 
   it("maps add more hazards to one simultaneous-concurrency increase", async () => {
