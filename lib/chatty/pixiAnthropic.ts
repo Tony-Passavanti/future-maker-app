@@ -56,6 +56,7 @@ const HAZARD_SPEED_TARGET_FILLERS = new Set([
   "be",
   "can",
   "must",
+  "movement",
   "need",
   "needs",
   "should",
@@ -70,6 +71,9 @@ const HAZARD_SPEED_DIRECTION_SUFFIXES = new Set([
   "without changing frequency",
 ]);
 const HAZARD_MOVEMENT_VERB_PATTERN = `(?:${HAZARD_MOVEMENT_VERBS.join("|")})`;
+const NEGATED_HAZARD_SPEED_PATTERN = new RegExp(
+  String.raw`\bhazards?\s+(?:(?:can|could|must|should|would)\s+)?not\s+(?:${HAZARD_MOVEMENT_VERB_PATTERN}\s+)?(?:any\s+)?(?:faster|slower)\b`,
+);
 const HAZARD_RATE_SPEED_PATTERN = new RegExp(
   String.raw`\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?${HAZARD_MOVEMENT_VERB_PATTERN}\s+at\s+(?:a\s+)?(?:faster|slower)\s+rate\b`,
 );
@@ -1517,9 +1521,7 @@ const arcadeHazardConcurrencyFromPrompt = (
 };
 
 const isNegatedHazardSpeedRequest = (prompt: string): boolean =>
-  /\bhazards?\s+(?:(?:can|could|must|should|would)\s+)?not\s+(?:move\s+)?(?:faster|slower)\b/.test(
-    prompt,
-  );
+  NEGATED_HAZARD_SPEED_PATTERN.test(prompt);
 
 const isHazardSpeedRequest = (prompt: string): boolean =>
   HAZARD_RATE_SPEED_PATTERN.test(prompt) ||

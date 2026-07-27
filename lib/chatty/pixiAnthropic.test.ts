@@ -2525,6 +2525,7 @@ describe("pixiAnthropicChattyModelClient", () => {
 
   it.each([
     "After that increase hazards speed please.",
+    "Increase the hazards' movement speed.",
     "Increase the speed of hazards.",
     "Increase hazards speed without changing frequency.",
     "Speed up the hazards please.",
@@ -3354,24 +3355,30 @@ describe("pixiAnthropicChattyModelClient", () => {
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
   });
 
-  it("rejects unrelated output for a negated global speed request", async () => {
-    const outcome = buildStarterPromptCreationOutcome({
-      gameName: "Star Catcher",
-      prompt: "catch falling stars and avoid rocks",
-      ageBand: "8-10",
-    });
-    if (outcome.kind !== "create") {
-      throw new Error("Expected arcade starter prompt creation.");
-    }
-    stubAnthropicToolOperations([{ type: "set-arcade-lives", lives: 9 }]);
+  it.each([
+    "The hazards should not move faster.",
+    "The hazards should not go any faster.",
+  ])(
+    "rejects unrelated output for a negated global speed request: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([{ type: "set-arcade-lives", lives: 9 }]);
 
-    await expect(
-      pixiAnthropicChattyModelClient({
-        prompt: "The hazards should not move faster.",
-        document: outcome.document,
-      }),
-    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
-  });
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
 
   it("rejects global speed output when the direction verb belongs to lives", async () => {
     const outcome = buildStarterPromptCreationOutcome({
