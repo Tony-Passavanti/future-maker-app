@@ -1484,7 +1484,24 @@ from two requests with the same expected version`; why it fails now -
       declining. Green anchors purpose `so there are` to a preceding same-clause
       density or `make it` request; the focused provider suite passes 149/149.
       The complete suite passes 1254/1254; lint, typecheck, and diff-check pass.
-      Required local re-review returned no findings.
+      Required local re-review returned no findings. Latest-head GitHub review
+      then found equivalent target purpose without literal `there are`: `so
+      four appear at once`, `so four stay active`, and `so we see four at once`.
+      Three genuine full-decline Reds observed arbitrary one-step increases.
+      Green generalizes the already request-anchored `so` grammar to count plus
+      hazard/concurrency cue; the focused provider suite passes 152/152. The
+      complete suite passes 1257/1257; lint, typecheck, and diff-check pass.
+      Required local review then found unrelated `level 2` purpose context
+      could be consumed as the count. Two genuine positive Reds observed both
+      active/together forms declining. Green requires the count directly after
+      `so`, `so there are`, or `so we see`; the focused provider suite passes
+      154/154. The complete suite passes 1259/1259; lint, typecheck, and diff-
+      check pass. Required local review then found tightly scoped `only` and
+      `exactly` target modifiers escaped. Three genuine full-decline Reds
+      observed arbitrary one-step increases. Green permits only those modifiers
+      immediately before the owned count; the focused provider suite passes
+      157/157. The complete suite passes 1262/1262; lint, typecheck, and diff-
+      check pass. Required local re-review returned no findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

@@ -382,6 +382,8 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards because there are only two hazards total.",
     "There are two hazards on screen. Add more hazards.",
     "So there are two hazards on screen. Add more hazards.",
+    "Add more hazards so level 2 has them active.",
+    "Add more hazards so level 2 shows them together.",
   ])("keeps contextual wording on the density path: %s", async (prompt) => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -548,6 +550,12 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards until there are four hazards.",
     "Add more hazards until four hazards are active.",
     "Add more hazards so there are four on screen.",
+    "Add more hazards so four appear at once.",
+    "Add more hazards so four stay active.",
+    "Add more hazards so we see four at once.",
+    "Add more hazards so only four are active.",
+    "Add more hazards so there are exactly four on screen.",
+    "Add more hazards so we see exactly four at once.",
     "Add more hazards, two at a time.",
   ])(
     "declines an exact hazard count: %s",
