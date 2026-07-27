@@ -12,6 +12,7 @@ import { encryptSafetyContent, hashSafetyContent } from "@/lib/encryption";
 import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import {
+  createStarterProjectWithInitialDocumentForUser,
   createTrustedYoungArcadeInitialBaseline,
   saveGameDocumentForUser,
 } from "@/lib/game-engine/saveDocument";
@@ -355,50 +356,29 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
     };
   }
 
-  const pseudonymId = await resolveActivePseudonym(admin, {
-    authUserId,
-    activeChildId,
-  });
-
-  const { data: created, error: insertError } = await admin
-    .from("projects")
-    .insert({
-      pseudonym_id: pseudonymId,
+  const createResult = await createStarterProjectWithInitialDocumentForUser(
+    admin,
+    {
+      authUserId,
+      activeChildId,
       name: normalizedDocument.document.title,
-      genre: "top_down",
-      template_id: V1_PROJECT_TEMPLATE_ID,
-    })
-    .select("id")
-    .single();
-  if (insertError || !created) {
+      templateId: V1_PROJECT_TEMPLATE_ID,
+      document: normalizedDocument.document,
+      trustedYoungArcadeInitialBaseline:
+        createTrustedYoungArcadeInitialBaseline(normalizedDocument.document),
+    },
+  );
+  if (!createResult.ok) {
     return {
       ok: false,
       reason: "server_error",
-      error: `Failed to create project: ${insertError?.message}`,
-    };
-  }
-
-  const saveResult = await saveGameDocumentForUser(admin, {
-    authUserId,
-    activeChildId,
-    projectId: created.id,
-    document: normalizedDocument.document,
-    expectedVersionId: null,
-    trustedYoungArcadeInitialBaseline:
-      createTrustedYoungArcadeInitialBaseline(normalizedDocument.document),
-  });
-  if (!saveResult.ok) {
-    await admin.from("projects").delete().eq("id", created.id);
-    return {
-      ok: false,
-      reason: "server_error",
-      error: saveResult.error,
+      error: createResult.error,
     };
   }
 
   return {
     ok: true,
-    projectId: created.id,
+    projectId: createResult.projectId,
     name: normalizedDocument.document.title,
   };
 }

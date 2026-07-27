@@ -718,7 +718,7 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       was pushed, the finding was answered and resolved, and PR #273 received a
       clean latest-head `+1`. It squash-merged into
       `feat/ai-first-semantic-starters` as `7ef66aa`.
-- [ ] H4G: Enforce authoritative age fit at every client-document save boundary.
+- [x] H4G: Enforce authoritative age fit at every client-document save boundary.
       Slice plan recorded before implementation: behavior - every authenticated
       save of a 5-7 arcade document preserves the complete server-owned young
       profile; TDD zone - 4 auth; test level - integration with focused component
@@ -788,8 +788,47 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       passes 1114/1114; lint, typecheck, and diff-check pass. Local follow-up
       review returned no findings, with the residual risk that the non-arcade
       regression is integration-tested rather than browser-tested. Follow-up
-      commit/push, thread resolution, and latest-head GitHub review remain.
-- [ ] H5A: Add transactional starter-creation persistence.
+      commit `ac7d945` was pushed, the P1 was answered and resolved, and the
+      exact latest head received a clean `+1`. PR #274 squash-merged into
+      `feat/ai-first-semantic-starters` as `022ed15`.
+- [ ] H5A: Add transactional starter-creation persistence. Slice plan recorded
+      before implementation: behavior - verified starter confirmation persists
+      one atomic project-document aggregate; TDD zone - 2 database; test level -
+      integration against local Supabase; first failing test -
+      `app/(app)/my-games/actions.test.ts` named `rolls back starter creation
+      when the initial document insert fails`; why it fails now - starter
+      creation inserts `projects` before a separate document-save RPC, and no
+      single database transaction owns both rows; out of scope - semantic
+      classification, supported families, hazard count, provider behavior,
+      prompt-requested tuning, user-visible behavior, and Phase 2; likely files -
+      one new migration under `supabase/migrations/**`, generated
+      `types/database.types.ts`, `app/(app)/my-games/actions.ts`, its focused
+      real-Supabase tests, and this ExecPlan. Worktree `phase-1-5-h5a` and branch
+      `feat/transactional-starter-creation` start from reviewed integration
+      commit `022ed15`. Red was captured against the real local stack: PostgREST
+      reported that `create_starter_project_with_document(...)` was absent. The
+      new service-role-only RPC now inserts the project, document root, initial
+      version, and current-version pointer in one transaction; a null document
+      triggers the existing version-table non-null constraint and leaves zero
+      rows. Verified starter persistence prepares the authoritative H4G age
+      policy before crossing that RPC boundary. Focused real-Supabase and action
+      coverage passes 72/72 for rollback, application success, cross-account
+      ownership rejection, duplicate confirmations, and consent loss before
+      transaction dispatch. A clean local reset applied all 23 migrations; the
+      known current-CLI local grants were restored only in the disposable local
+      database. Local review requested explicit anonymous/authenticated RPC
+      denial and direct 5-7 transactional age-policy coverage. Both real-stack
+      regressions now pass: non-service roles receive permission denial with no
+      aggregate, an untrusted young arcade baseline writes nothing, and the
+      trusted baseline persists the exact protected profile at version 1. Full
+      Vitest passes 1120/1120 with the documented local fake-image
+      test flag disabled for the test process; lint, typecheck, and diff-check
+      pass. Local re-review requested a calendar-independent young fixture; it
+      now derives a six-year-old birth year from the current year, its focused
+      regression passes, and final local re-review returned no findings. Commit
+      `f13e5ba` records the reviewed implementation. PR #275 targets
+      `feat/ai-first-semantic-starters`; GitHub review and integration merge
+      remain.
 - [ ] H5B: Add single-hazard catch/avoid semantic family routing.
 - [ ] H5C: Ship default age-safe multi-hazard semantic creation.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
