@@ -86,9 +86,9 @@ const SEMANTIC_STARTER_SAFETY_BLOCK_MESSAGE =
 const SEMANTIC_STARTER_UNSAFE_OUTPUT_MESSAGE =
   "I couldn't safely use that game description. Try describing it another way.";
 const SEMANTIC_STARTER_UNSUPPORTED_MESSAGE =
-  "I can currently interpret dodge-and-collect games. Try describing what the player collects and avoids.";
+  "I can currently interpret dodge-and-collect or catch-and-avoid games. Try describing the player, setting, goal object, and hazard.";
 const SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE =
-  "I couldn't find a close enough set of art for that idea. Try describing the player, setting, collectible, and hazard another way.";
+  "I couldn't find a close enough set of art for that idea. Try describing the player, setting, goal object, and hazard another way.";
 const STARTER_ROUTING_PROTECTED_IP_TERMS =
   /\b(?:among[-\s]?us|flappy|fortnite|galaga|mario|minecraft|pac[-\s]?man|pokemon|roblox|sonic|stardew|zelda)\b/;
 const STARTER_ROUTING_EXPLICIT_PRODUCT_SCOPE_TERMS =

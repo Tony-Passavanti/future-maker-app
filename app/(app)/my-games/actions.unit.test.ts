@@ -557,7 +557,7 @@ describe("createV1ProjectFromStarter action", () => {
     ).resolves.toMatchObject({
       status: "needs_new_prompt",
       message:
-        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, collectible, and hazard another way.",
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, goal object, and hazard another way.",
     });
     expect(infoSpy).toHaveBeenCalledWith(
       "Semantic starter asset resolution status",
@@ -597,7 +597,7 @@ describe("createV1ProjectFromStarter action", () => {
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    mocks.createAdminClient.mockReturnValue(starterPlannerAdminClient());
 
     const { createV1ProjectFromStarter } = await import("./actions");
     const formData = new FormData();
@@ -607,9 +607,8 @@ describe("createV1ProjectFromStarter action", () => {
       "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast.",
     );
 
-    await expect(
-      createV1ProjectFromStarter(initialState, formData),
-    ).resolves.toEqual({
+    const result = await createV1ProjectFromStarter(initialState, formData);
+    expect(result).toEqual({
       status: "plan_ready",
       message: null,
       classification: null,
@@ -625,6 +624,20 @@ describe("createV1ProjectFromStarter action", () => {
         token: expect.any(String),
       }),
       submissionId: 1,
+    });
+    if (result.status !== "plan_ready" || !result.plan) {
+      throw new Error("Expected a semantic catch/avoid plan token.");
+    }
+    const confirmFormData = new FormData();
+    confirmFormData.set("starterAction", "confirm");
+    confirmFormData.set("starterPlanToken", result.plan.token);
+    confirmFormData.set("gameName", "Berry Tart Catch");
+    await expect(
+      createV1ProjectFromStarter(result, confirmFormData),
+    ).resolves.toMatchObject({
+      status: "needs_new_prompt",
+      message:
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, goal object, and hazard another way.",
     });
   });
 
@@ -1142,7 +1155,7 @@ describe("createV1ProjectFromStarter action", () => {
     ).resolves.toEqual({
       status: "needs_new_prompt",
       message:
-        "I can currently interpret dodge-and-collect games. Try describing what the player collects and avoids.",
+        "I can currently interpret dodge-and-collect or catch-and-avoid games. Try describing the player, setting, goal object, and hazard.",
       classification: null,
       plan: null,
       submissionId: 1,

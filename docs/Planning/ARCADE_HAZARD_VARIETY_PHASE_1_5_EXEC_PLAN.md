@@ -858,7 +858,17 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       1126/1126 with fake image generation disabled for the test process; lint,
       typecheck, and diff-check pass. Required local review returned no
       findings; live-provider variability remains bounded by the strict
-      contract and fail-closed path. PR review remains before merge.
+      contract and fail-closed path. PR #276 targets the integration branch.
+      GitHub review on head `9939a09` found that unsupported and low-confidence
+      retry copy still named only dodge/collect concepts. Genuine follow-up Red
+      captured both stale messages, including catch/avoid confirmation; the
+      messages are now family-neutral and the catch/avoid low-confidence branch
+      is covered. Focused semantic/action tests pass 144/144. One full-suite
+      attempt hit an unrelated transient local-Supabase upstream response in
+      the existing stale-restore test; that test passed independently and the
+      complete rerun passes 1126/1126. Lint, typecheck, and diff-check pass, and
+      required local re-review returned no findings. Latest-head GitHub review
+      remains before merge.
 - [ ] H5C: Ship default age-safe multi-hazard semantic creation.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
 - [x] H6: Retired; its former combined customization scope is H7-H13.
