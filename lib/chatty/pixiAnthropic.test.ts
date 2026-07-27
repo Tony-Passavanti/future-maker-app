@@ -2223,6 +2223,54 @@ describe("pixiAnthropicChattyModelClient", () => {
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
   });
 
+  it("rejects mixed pooled-frequency and legacy spawn-rate output", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [
+                    {
+                      type: "change-arcade-hazard-frequency",
+                      direction: "increase",
+                    },
+                    {
+                      type: "set-arcade-spawn-rate",
+                      spawnRateMultiplier: 1.25,
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Spawn hazards more often.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
   it.each([
     [
       "Set four simultaneous hazards.",

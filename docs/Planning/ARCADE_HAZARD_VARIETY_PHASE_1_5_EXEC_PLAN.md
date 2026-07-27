@@ -1620,6 +1620,12 @@ from two requests with the same expected version`; why it fails now -
       now requires both an enabled arcade loop and configured hazards; the
       provider suite passes 182/182. The complete rerun passes 1293/1293; lint,
       typecheck, and diff-check pass.
+      Latest-head GitHub review then found that one pooled-frequency operation
+      could be combined with legacy `set-arcade-spawn-rate`, changing both
+      cadence axes. A genuine live-provider Red reproduced the accepted mixed
+      envelope. Green rejects only that conflicting combination while retaining
+      independent multi-operation responses; the provider suite passes 183/183.
+      The complete rerun passes 1294/1294; lint, typecheck, and diff-check pass.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
 - [ ] H12: Map Chatty same-type abundance commands.

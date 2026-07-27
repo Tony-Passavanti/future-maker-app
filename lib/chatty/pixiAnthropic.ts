@@ -485,7 +485,10 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   if (
     hazardFrequencyOperationCount > 1 ||
     (hazardFrequencyOperationCount === 1 &&
-      !hasConfiguredArcadeHazards(document))
+      (!hasConfiguredArcadeHazards(document) ||
+        operations.some(
+          (operation) => operation.type === "set-arcade-spawn-rate",
+        )))
   ) {
     throw new PixiChattyInvalidEditError();
   }
