@@ -936,13 +936,17 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       Required local re-review returned no findings. The next GitHub review
       found that the deterministic three-hazard bakery fixture emitted a rolling
       pin without a corresponding fake embedding target. Genuine Red reproduced
-      the confirmation-time exception; the fake adapter now supplies a distinct
-      catalog-backed target and the route resolves all three hazards. The
+      the confirmation-time exception. The following review rejected mapping
+      that label to an unrelated icy-gust visual as false semantic coverage.
+      A second genuine Red expected the fake interpreter to retain a requested
+      real icy-gust third hazard but observed only two hazards. The fixture now
+      requests and emits `icy gust`, resolves its actual catalog entry, and
+      asserts that persisted catalog ID rather than only creation success. The
       expanded focused suite passes 205/205, full Vitest passes 1155/1155 with
       local fake-image mode disabled for the test process, the four required
       Playwright journeys pass 4/4, and lint, typecheck, and diff-check pass.
-      Required local re-review returned no findings; the latest GitHub review
-      cycle remains pending.
+      Both required local re-reviews returned no findings; the latest GitHub
+      review cycle remains pending.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
 - [x] H6: Retired; its former combined customization scope is H7-H13.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
