@@ -1247,7 +1247,20 @@ from two requests with the same expected version`; why it fails now -
       reserved axis. Genuine mapper and provider-prompt Reds captured the wrong
       operation and missing live guidance. Green declines one-at-a-time,
       singly, and individually wording rather than increasing simultaneous
-      density; the focused provider suite passes 102/102.
+      density; the focused provider suite passes 102/102. Latest-head GitHub
+      review then found that the live tool schema still allowed an exact
+      concurrency value or a decrease even though H8 authorizes only a one-step
+      increase. Genuine provider Reds showed both unsupported outputs being
+      accepted. Green adds explicit live-model guidance and structurally
+      rejects exact/decreasing concurrency output before it can reach the
+      server action; the focused provider suite passes 104/104. Required local
+      review then found that post-response rejection alone still advertised
+      unsupported choices to the constrained model and would turn those
+      selections into invalid-output feedback instead of a friendly decline.
+      A genuine AJV Red proved that exact and decreasing concurrency remained
+      valid tool inputs. Green removes exact concurrency from the live schema,
+      constrains relative concurrency to `increase`, and retains the parser
+      guard as defense in depth; the focused provider suite passes 105/105.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

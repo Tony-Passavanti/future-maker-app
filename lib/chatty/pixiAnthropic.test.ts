@@ -969,6 +969,36 @@ describe("fakePixiChattyModelClient", () => {
     );
   });
 
+  it("exposes only the H8-authorized concurrency increase", () => {
+    const validate = new Ajv().compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
+    const envelope = (operation: Record<string, unknown>) => ({
+      schemaVersion: 1,
+      operations: [operation],
+    });
+
+    expect(
+      validate(
+        envelope({ type: "set-arcade-hazard-concurrency", maxConcurrent: 4 }),
+      ),
+    ).toBe(false);
+    expect(
+      validate(
+        envelope({
+          type: "change-arcade-hazard-concurrency",
+          direction: "decrease",
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      validate(
+        envelope({
+          type: "change-arcade-hazard-concurrency",
+          direction: "increase",
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it("requires a tag or alias for shared catalog decoration tool calls", () => {
     const ajv = new Ajv();
     const validate = ajv.compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
@@ -1150,6 +1180,12 @@ describe("pixiAnthropicChattyModelClient", () => {
     );
     expect(request.system).toContain(
       "Do not increase concurrency for one-at-a-time, singly, or individually wording",
+    );
+    expect(request.system).toContain(
+      "For hazard concurrency, emit only change-arcade-hazard-concurrency with direction increase",
+    );
+    expect(request.system).toContain(
+      "Decline exact concurrency and fewer-hazard requests",
     );
   });
 
@@ -1396,6 +1432,43 @@ describe("pixiAnthropicChattyModelClient", () => {
     await expect(
       pixiAnthropicChattyModelClient({
         prompt: "Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each([
+    [
+      "Set four simultaneous hazards.",
+      { type: "set-arcade-hazard-concurrency", maxConcurrent: 4 },
+    ],
+    [
+      "Show fewer hazards.",
+      { type: "change-arcade-hazard-concurrency", direction: "decrease" },
+    ],
+  ])("rejects unsupported live concurrency output for %s", async (prompt, operation) => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: { schemaVersion: 1, operations: [operation] },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt,
         document: createDefaultGameDocument(),
       }),
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
