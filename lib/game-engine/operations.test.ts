@@ -1145,7 +1145,10 @@ describe("V1 game document operations", () => {
     ).toEqual(
       expect.objectContaining({
         hazards: expect.objectContaining({
-          tuning: { maxConcurrent: 4 },
+          tuning: {
+            maxConcurrent: 4,
+            movementVariety: "straight-only",
+          },
         }),
       }),
     );
@@ -1185,7 +1188,12 @@ describe("V1 game document operations", () => {
     ).toEqual(
       expect.objectContaining({
         difficulty: expect.objectContaining({ preset: "very-hard" }),
-        hazards: expect.objectContaining({ tuning: { maxConcurrent: 4 } }),
+        hazards: expect.objectContaining({
+          tuning: {
+            maxConcurrent: 4,
+            movementVariety: "straight-only",
+          },
+        }),
       }),
     );
 
@@ -1225,6 +1233,7 @@ describe("V1 game document operations", () => {
           hazards: expect.objectContaining({
             tuning: {
               maxConcurrent: baseline === 5 ? 4 : baseline + 1,
+              movementVariety: "straight-only",
             },
           }),
         }),
@@ -1244,7 +1253,10 @@ describe("V1 game document operations", () => {
       ).toEqual(
         expect.objectContaining({
           hazards: expect.objectContaining({
-            tuning: { maxConcurrent: baseline },
+            tuning: {
+              maxConcurrent: baseline,
+              movementVariety: "straight-only",
+            },
           }),
         }),
       );
@@ -1301,7 +1313,9 @@ describe("V1 game document operations", () => {
       maximum.document.systems.find((system) => system.id === "arcade-loop"),
     ).toEqual(
       expect.objectContaining({
-        hazards: expect.objectContaining({ tuning: { maxConcurrent: 5 } }),
+        hazards: expect.objectContaining({
+          tuning: { maxConcurrent: 5, movementVariety: "straight-only" },
+        }),
       }),
     );
     const maximumAgain = applyGameDocumentOperation(maximum.document, {
@@ -1377,7 +1391,9 @@ describe("V1 game document operations", () => {
       ),
     ).toEqual(
       expect.objectContaining({
-        hazards: expect.objectContaining({ tuning: { maxConcurrent: 1 } }),
+        hazards: expect.objectContaining({
+          tuning: { maxConcurrent: 1, movementVariety: "straight-only" },
+        }),
       }),
     );
 
@@ -1430,7 +1446,11 @@ describe("V1 game document operations", () => {
     ).toEqual(
       expect.objectContaining({
         hazards: expect.objectContaining({
-          tuning: { maxConcurrent: 3, frequencyMultiplier: 1.5 },
+          tuning: {
+            maxConcurrent: 3,
+            frequencyMultiplier: 1.5,
+            movementVariety: "straight-only",
+          },
         }),
       }),
     );
@@ -1453,7 +1473,11 @@ describe("V1 game document operations", () => {
       expect.objectContaining({
         difficulty: expect.objectContaining({ preset: "very-hard" }),
         hazards: expect.objectContaining({
-          tuning: { maxConcurrent: 3, frequencyMultiplier: 1.5 },
+          tuning: {
+            maxConcurrent: 3,
+            frequencyMultiplier: 1.5,
+            movementVariety: "straight-only",
+          },
         }),
       }),
     );
@@ -1473,7 +1497,11 @@ describe("V1 game document operations", () => {
     ).toEqual(
       expect.objectContaining({
         hazards: expect.objectContaining({
-          tuning: { maxConcurrent: 3, frequencyMultiplier: 1.1 },
+          tuning: {
+            maxConcurrent: 3,
+            frequencyMultiplier: 1.1,
+            movementVariety: "straight-only",
+          },
         }),
       }),
     );
@@ -1490,7 +1518,11 @@ describe("V1 game document operations", () => {
     ).toEqual(
       expect.objectContaining({
         hazards: expect.objectContaining({
-          tuning: { maxConcurrent: 3, frequencyMultiplier: 1 },
+          tuning: {
+            maxConcurrent: 3,
+            frequencyMultiplier: 1,
+            movementVariety: "straight-only",
+          },
         }),
       }),
     );
@@ -1529,7 +1561,11 @@ describe("V1 game document operations", () => {
       ).toEqual(
         expect.objectContaining({
           hazards: expect.objectContaining({
-            tuning: { maxConcurrent: 3, frequencyMultiplier: boundary },
+            tuning: {
+              maxConcurrent: 3,
+              frequencyMultiplier: boundary,
+              movementVariety: "straight-only",
+            },
           }),
         }),
       );
@@ -1627,6 +1663,7 @@ describe("V1 game document operations", () => {
           tuning: {
             maxConcurrent: 3,
             frequencyMultiplier: 1.4,
+            movementVariety: "straight-only",
             types: {
               [targetTypeId]: { speedMultiplier: 0.8 },
             },
@@ -1667,6 +1704,7 @@ describe("V1 game document operations", () => {
             maxConcurrent: 3,
             frequencyMultiplier: 1.4,
             globalSpeedMultiplier: 1.2,
+            movementVariety: "straight-only",
             types: { [targetTypeId]: { speedMultiplier: 1.1 } },
           },
         }),
@@ -1766,6 +1804,7 @@ describe("V1 game document operations", () => {
             maxConcurrent: 3,
             frequencyMultiplier: 1.4,
             globalSpeedMultiplier: 1.5,
+            movementVariety: "straight-only",
             types: { [targetTypeId]: { speedMultiplier: 0.8 } },
           },
         }),
@@ -1799,6 +1838,7 @@ describe("V1 game document operations", () => {
             maxConcurrent: 4,
             frequencyMultiplier: 1.5,
             globalSpeedMultiplier: 1.5,
+            movementVariety: "straight-only",
             types: { [targetTypeId]: { speedMultiplier: 0.8 } },
           },
         }),
@@ -1922,6 +1962,9 @@ describe("V1 game document operations", () => {
     oscillatingArcade.hazards.types[0].baseSpeed = 330;
     oscillatingArcade.hazards.types[0].speedVariation = 0;
     const oscillatingTypeId = oscillatingArcade.hazards.types[0].id;
+    oscillatingArcade.hazards.tuning = {
+      types: { [oscillatingTypeId]: { motionProfiles: ["weave"] } },
+    };
     const oscillatingMemberIds = new Set(
       oscillatingArcade.hazards.pool
         .filter((member) => member.hazardTypeId === oscillatingTypeId)

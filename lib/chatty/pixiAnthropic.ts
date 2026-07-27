@@ -84,6 +84,8 @@ const HAZARD_FREQUENCY_SYSTEM_CONSTRAINT =
   "Routing precondition (overrides later general examples): Only when current_document has an arcade-loop with configured hazards, map spawn more hazards or spawn hazards more often to one change-arcade-hazard-frequency increase operation. Map the corresponding less-often or slower request to one decrease operation. For an arcade-loop without configured hazards, keep supported legacy spawn-rate requests on set-arcade-spawn-rate. Never emit a hazard-frequency operation without a configured hazard pool. ";
 const HAZARD_SPEED_SYSTEM_CONSTRAINT =
   "Hazard-speed routing: Only handle hazard speed when current_document has an enabled arcade-loop with configured hazards. Map make hazards faster or slower to one change-arcade-hazard-global-speed operation. For one unambiguous existing hazard label, map a named faster or slower request to one change-arcade-hazard-type-speed operation using that type's exact id from current_document. Otherwise decline. Decline exact hazard-speed multipliers and ambiguous or unknown named targets. Never emit more than one hazard-speed operation in one response. ";
+const HAZARD_MOTION_SYSTEM_CONSTRAINT =
+  "Hazard-motion routing: Only handle hazard motion when current_document has an enabled arcade-loop with configured hazards. Map make movement less predictable to one set-arcade-hazard-movement-variety operation, advancing only one closed step from straight-only to mixed or mixed to varied. For one unambiguous existing hazard label that supports weave, map a named zigzag request to one set-arcade-hazard-type-motion operation using that type's exact id and the closed straight plus weave profile subset. Otherwise decline. Never emit unseeded randomness or more than one hazard-motion operation. ";
 const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
   document.systems.some(
     (system) =>
@@ -282,6 +284,35 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
           {
             type: "object",
             additionalProperties: false,
+            required: ["type", "movementVariety"],
+            properties: {
+              type: { const: "set-arcade-hazard-movement-variety" },
+              movementVariety: {
+                enum: ["straight-only", "mixed", "varied"],
+              },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "hazardTypeId", "motionProfiles"],
+            properties: {
+              type: { const: "set-arcade-hazard-type-motion" },
+              hazardTypeId: { type: "string", minLength: 1, maxLength: 80 },
+              motionProfiles: {
+                type: "array",
+                minItems: 1,
+                maxItems: 4,
+                uniqueItems: true,
+                items: {
+                  enum: ["straight", "diagonal", "weave", "horizontal-sweep"],
+                },
+              },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
             required: ["type"],
             properties: {
               type: { const: "add-arcade-checkpoint" },
@@ -444,7 +475,7 @@ export const fakePixiChattyModelClient: PixiChattyModelClient = async ({
   document,
 }) => {
   const lowerPrompt = prompt.toLowerCase();
-  const operation = fakeOperationFromPrompt(lowerPrompt, document);
+  const operation = deterministicOperationFromPrompt(lowerPrompt, document);
   if (!operation) {
     return {
       kind: "decline",
@@ -514,6 +545,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       system:
         HAZARD_FREQUENCY_SYSTEM_CONSTRAINT +
         HAZARD_SPEED_SYSTEM_CONSTRAINT +
+        HAZARD_MOTION_SYSTEM_CONSTRAINT +
         "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, simultaneous arcade hazard concurrency, relative arcade hazard spawn frequency, relative global or named arcade hazard speed, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Map relative difficulty wording such as make it harder or make it easier to one change-arcade-difficulty operation. Map an exact supported difficulty label to set-arcade-difficulty; the only labels are very-easy, easy, normal, hard, and very-hard. Map add more hazards to one change-arcade-hazard-concurrency increase operation. For hazard concurrency, emit only change-arcade-hazard-concurrency with direction increase. Decline exact concurrency and fewer-hazard requests. Map spawn more hazards or spawn hazards more often to one change-arcade-hazard-frequency increase operation. Map spawn hazards less often or make hazards spawn slower to one change-arcade-hazard-frequency decrease operation. Decline exact hazard-frequency requests. Do not map spawn more hazards to concurrency; it refers to spawn frequency. Do not map hazard rate, frequency, or more-often requests to concurrency. Do not map hazard interval requests such as every second or per second to concurrency. Do not map hazard-relative speed wording such as faster, slower, speed, quickly, or rapidly to concurrency. Do not map requests for a new, different, type, or kind of hazard to concurrency. Do not map named or qualified hazard requests such as add more rock hazards to concurrency. Qualified requests include both more rock hazards and more hazards of the rock type. Do not map add falling branches as another hazard to concurrency. Do not increase concurrency for one-at-a-time, singly, or individually wording. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
@@ -1048,6 +1080,132 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     throw new PixiChattyInvalidEditError();
   }
 
+  const hazardMotionOperations = operations.filter(
+    (
+      operation,
+    ): operation is Extract<
+      DomainOperation,
+      | { type: "set-arcade-hazard-movement-variety" }
+      | { type: "set-arcade-hazard-type-motion" }
+    > =>
+      operation.type === "set-arcade-hazard-movement-variety" ||
+      operation.type === "set-arcade-hazard-type-motion",
+  );
+  if (hazardMotionOperations.length > 0) {
+    const motionOperation = hazardMotionOperations[0]!;
+    const configuredMotionType =
+      motionOperation.type === "set-arcade-hazard-type-motion"
+        ? configuredHazardTypes.find(
+            (hazardType) => hazardType.id === motionOperation.hazardTypeId,
+          )
+        : undefined;
+    const currentMovementVariety =
+      arcadeSystem?.id === "arcade-loop"
+        ? (arcadeSystem.hazards?.tuning?.movementVariety ?? "straight-only")
+        : "straight-only";
+    const nextMovementVariety =
+      currentMovementVariety === "straight-only"
+        ? "mixed"
+        : currentMovementVariety === "mixed"
+          ? "varied"
+          : null;
+    const currentNamedProfiles =
+      arcadeSystem?.id === "arcade-loop" && configuredMotionType
+        ? arcadeSystem.hazards?.tuning?.types?.[configuredMotionType.id]
+            ?.motionProfiles
+        : undefined;
+    const isRepeatedNamedMotion =
+      currentNamedProfiles?.length === 2 &&
+      currentNamedProfiles.includes("straight") &&
+      currentNamedProfiles.includes("weave");
+    const contiguousMotionLabelMatches = configuredHazardTypes
+      .map((hazardType) => ({
+        hazardType,
+        canonicalLabel: normalizePromptLabel(hazardType.label)
+          .split(" ")
+          .map(canonicalizeHazardLabelToken)
+          .join(" "),
+      }))
+      .map(({ hazardType, canonicalLabel }) => {
+        const boundedPrompt = ` ${canonicalPrompt} `;
+        const needle = ` ${canonicalLabel} `;
+        const spans: Array<{ start: number; end: number }> = [];
+        let searchFrom = 0;
+        while (searchFrom < boundedPrompt.length) {
+          const start = boundedPrompt.indexOf(needle, searchFrom);
+          if (start < 0) break;
+          spans.push({ start, end: start + needle.length });
+          searchFrom = start + needle.length;
+        }
+        return { hazardType, canonicalLabel, spans };
+      })
+      .filter(({ spans }) => spans.length > 0);
+    const motionPromptTypes = contiguousMotionLabelMatches
+      .filter(({ canonicalLabel, spans }) =>
+        spans.some(
+          (span) =>
+            !contiguousMotionLabelMatches.some(
+              (other) =>
+                other.canonicalLabel.length > canonicalLabel.length &&
+                other.spans.some(
+                  (otherSpan) =>
+                    otherSpan.start <= span.start && otherSpan.end >= span.end,
+                ),
+            ),
+        ),
+      )
+      .map(({ hazardType }) => hazardType);
+    const hasOneMatchingNamedMotionType =
+      configuredMotionType !== undefined &&
+      motionPromptTypes.length === 1 &&
+      motionPromptTypes[0]?.id === configuredMotionType.id &&
+      configuredHazardLabelCounts.get(
+        hazardLabelIdentity(configuredMotionType.label),
+      ) === 1;
+    const multiWordConfiguredLabelAlternation = normalizedConfiguredHazardLabels
+      .filter((label) => label.includes(" "))
+      .map((label) => label.split(" ").join("\\s+"))
+      .join("|");
+    const promptForKnownOperation =
+      motionOperation.type === "set-arcade-hazard-type-motion" &&
+      multiWordConfiguredLabelAlternation.length > 0
+        ? canonicalPrompt.replace(
+            new RegExp(`\\b(?:${multiWordConfiguredLabelAlternation})\\b`, "g"),
+            "hazard",
+          )
+        : prompt.toLowerCase();
+    const knownPromptOperation = deterministicOperationFromPrompt(
+      promptForKnownOperation,
+      document,
+    );
+    const promptMapsToKnownNonMotionOperation =
+      knownPromptOperation !== null &&
+      knownPromptOperation.type !== "set-arcade-hazard-movement-variety" &&
+      knownPromptOperation.type !== "set-arcade-hazard-type-motion";
+    const hasExplicitMotionProhibition =
+      hasExplicitPromptProhibition(normalizedPrompt);
+    const isValidMotionOperation =
+      motionOperation.type === "set-arcade-hazard-movement-variety"
+        ? motionPromptTypes.length === 0 &&
+          motionOperation.movementVariety === nextMovementVariety
+        : hasOneMatchingNamedMotionType &&
+          configuredMotionType.motionProfiles.includes("weave") &&
+          motionOperation.motionProfiles.length === 2 &&
+          motionOperation.motionProfiles.includes("straight") &&
+          motionOperation.motionProfiles.includes("weave") &&
+          !isRepeatedNamedMotion;
+    if (
+      operations.length !== 1 ||
+      hazardMotionOperations.length !== 1 ||
+      !hasConfiguredArcadeHazards(document) ||
+      hasExplicitMotionProhibition ||
+      promptMapsToKnownNonMotionOperation ||
+      !isValidMotionOperation
+    ) {
+      throw new PixiChattyInvalidEditError();
+    }
+  }
+
   const envelope: DomainOperationEnvelope = {
     schemaVersion: 1,
     operations,
@@ -1070,7 +1228,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   };
 };
 
-const fakeOperationFromPrompt = (
+const deterministicOperationFromPrompt = (
   prompt: string,
   document: GameDocument,
 ): DomainOperation | null => {
@@ -1080,6 +1238,13 @@ const fakeOperationFromPrompt = (
     )
   ) {
     return null;
+  }
+
+  const arcadeHazardMotion = hasConfiguredArcadeHazards(document)
+    ? arcadeHazardMotionFromPrompt(prompt, document)
+    : null;
+  if (arcadeHazardMotion !== null) {
+    return arcadeHazardMotion;
   }
 
   const arcadeHazardSpeed = hasConfiguredArcadeHazards(document)
@@ -1361,6 +1526,11 @@ const normalizePromptLabel = (label: string): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+
+const hasExplicitPromptProhibition = (prompt: string): boolean =>
+  /\b(?:do not|don t|never|not|without|(?:aren|can|couldn|didn|doesn|hadn|hasn|haven|isn|mustn|shouldn|wasn|weren|won|wouldn)\s+t)\b/.test(
+    normalizePromptLabel(prompt),
+  );
 
 const playerAvatarFromPrompt = (
   prompt: string,
@@ -1740,6 +1910,63 @@ const arcadeHazardSpeedFromPrompt = (
   return null;
 };
 
+const arcadeHazardMotionFromPrompt = (
+  prompt: string,
+  document: GameDocument,
+): Extract<
+  DomainOperation,
+  | { type: "set-arcade-hazard-movement-variety" }
+  | { type: "set-arcade-hazard-type-motion" }
+> | null => {
+  const arcade = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (arcade?.id !== "arcade-loop" || !arcade.hazards) {
+    return null;
+  }
+  const normalizedPrompt = normalizePromptLabel(prompt);
+  if (
+    [
+      "make movement less predictable",
+      "make hazard movement less predictable",
+      "make hazards movement less predictable",
+    ].includes(normalizedPrompt)
+  ) {
+    const current = arcade.hazards.tuning?.movementVariety ?? "straight-only";
+    const movementVariety =
+      current === "straight-only"
+        ? "mixed"
+        : current === "mixed"
+          ? "varied"
+          : null;
+    return movementVariety === null
+      ? null
+      : { type: "set-arcade-hazard-movement-variety", movementVariety };
+  }
+
+  const matches = arcade.hazards.types.filter(
+    (hazardType) =>
+      normalizedPrompt ===
+        `make the ${normalizePromptLabel(hazardType.label)} zigzag` &&
+      hazardType.motionProfiles.includes("weave"),
+  );
+  if (matches.length !== 1) {
+    return null;
+  }
+  const hazardType = matches[0]!;
+  const motionProfiles = ["straight", "weave"] as const;
+  const currentProfiles =
+    arcade.hazards.tuning?.types?.[hazardType.id]?.motionProfiles;
+  return currentProfiles?.length === motionProfiles.length &&
+    motionProfiles.every((profile) => currentProfiles.includes(profile))
+    ? null
+    : {
+        type: "set-arcade-hazard-type-motion",
+        hazardTypeId: hazardType.id,
+        motionProfiles: [...motionProfiles],
+      };
+};
+
 const canonicalHazardLabelTokens = (value: string): string[] =>
   normalizePromptLabel(value)
     .split(" ")
@@ -1775,9 +2002,7 @@ const hazardSpeedDirectionFromPrompt = (
       normalizedPrompt,
     );
   if (
-    /\b(?:do not|don t|never|not|without|(?:aren|can|couldn|didn|doesn|hadn|hasn|haven|isn|mustn|shouldn|wasn|weren|won|wouldn)\s+t)\b/.test(
-      speedPredicatePrefix,
-    ) ||
+    hasExplicitPromptProhibition(speedPredicatePrefix) ||
     hasPostPredicateProhibition
   ) {
     return null;
@@ -2124,9 +2349,17 @@ const replyForOperation = (
         ? `I made ${hazardLabel} move ${operation.direction === "increase" ? "faster" : "slower"}.`
         : `I changed ${operation.hazardTypeId} hazard speed to ${operation.direction}.`;
     case "set-arcade-hazard-movement-variety":
-      return `I set hazard movement variety to ${operation.movementVariety}.`;
-    case "set-arcade-hazard-type-motion":
-      return `I changed ${operation.hazardTypeId} hazard movement.`;
+      return "I made hazard movement more varied.";
+    case "set-arcade-hazard-type-motion": {
+      const hazardLabel = document?.systems
+        .find((system) => system.id === "arcade-loop")
+        ?.hazards?.types.find(
+          (hazardType) => hazardType.id === operation.hazardTypeId,
+        )?.label;
+      return hazardLabel
+        ? `I made ${hazardLabel} move in a gentle weave.`
+        : `I changed ${operation.hazardTypeId} hazard movement.`;
+    }
     case "set-arcade-spawn-rate":
       return `I changed the arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":
