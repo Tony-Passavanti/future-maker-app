@@ -42,7 +42,7 @@ const MODEL = "claude-sonnet-4-6";
 const MAX_OPERATIONS_PER_RESPONSE = 6;
 const TOOL_NAME = "apply_pixi_domain_operations";
 const ARCADE_COUNT_TOKEN =
-  String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|\d+)`;
+  String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
 const ARCADE_SERIALIZED_COUNT_PATTERN = new RegExp(
   String.raw`\b${ARCADE_COUNT_TOKEN}(?:\s+hazards?)?\s+at\s+a\s+time\b`,
 );
@@ -907,10 +907,20 @@ const arcadeHazardConcurrencyFromPrompt = (
     /\b(?:rate|frequency|often|frequently)\b[^.!?]{0,40}\bhazards?\b/.test(
       prompt,
     ) ||
-    /\bhazards?\b[^.!?]{0,40}\b(?:frames?|seconds?|minutes?|intervals?|cadence)\b/.test(
+    /\bhazards?\b[^.!?]{0,40}\b(?:every|per|each)\s+(?:\d+\s+)?(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b/.test(
       prompt,
     ) ||
-    /\b(?:frames?|seconds?|minutes?|intervals?|cadence)\b[^.!?]{0,40}\bhazards?\b/.test(
+    /\b(?:every|per|each)\s+(?:\d+\s+)?(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b[^.!?]{0,40}\bhazards?\b/.test(
+      prompt,
+    ) ||
+    /\bhazards?\b[^.!?]{0,40}\bonce\s+(?:a|an|every)\s+(?:millisecond|frame|second|minute|hour|day|week|month|year)\b/.test(
+      prompt,
+    ) ||
+    /\bonce\s+(?:a|an|every)\s+(?:millisecond|frame|second|minute|hour|day|week|month|year)\b[^.!?]{0,40}\bhazards?\b/.test(
+      prompt,
+    ) ||
+    /\bhazards?\b[^.!?]{0,40}\b(?:intervals?|cadence)\b/.test(prompt) ||
+    /\b(?:intervals?|cadence)\b[^.!?]{0,40}\bhazards?\b/.test(
       prompt,
     );
   const requestsDistinctType =

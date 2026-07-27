@@ -1501,7 +1501,28 @@ from two requests with the same expected version`; why it fails now -
       observed arbitrary one-step increases. Green permits only those modifiers
       immediately before the owned count; the focused provider suite passes
       157/157. The complete suite passes 1262/1262; lint, typecheck, and diff-
-      check pass. Required local re-review returned no findings.
+      check pass. Required local re-review returned no findings. Latest-head
+      GitHub review then found `a dozen` exact quantity and `every hour`
+      frequency wording escaped to relative density. Two genuine Reds observed
+      arbitrary one-step increases. Green adds bounded collective exact-count
+      words and the remaining standard time-unit family so H9 owns interval
+      requests; the focused provider suite passes 159/159. The complete suite
+      passes 1264/1264; lint, typecheck, and diff-check pass. Required local
+      review then found long age units (`8-year-olds`, `eight years old`) were
+      mistaken for cadence. Two genuine positive Reds observed density
+      declining, while `every year` stayed pinned as frequency. Green requires
+      every/per/each ownership for time units and keeps explicit interval/
+      cadence wording; the focused provider suite passes 162/162. The first
+      complete-suite attempt hit another unrelated local-Supabase upstream
+      response while writing the existing image-preview log event; that test
+      passed immediately in isolation and the complete rerun passes 1267/1267.
+      Lint, typecheck, and diff-check pass. Required local review then found
+      tightly scoped `once an hour` and `once a second` cadence escaped. Two
+      genuine Reds observed arbitrary concurrency increases. Green reserves
+      only `once a/an/every <time unit>` without restoring broad bare `once`;
+      the focused provider suite passes 164/164. The complete suite passes
+      1269/1269; lint, typecheck, and diff-check pass. Required local re-review
+      returned no findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

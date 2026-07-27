@@ -384,6 +384,8 @@ describe("fakePixiChattyModelClient", () => {
     "So there are two hazards on screen. Add more hazards.",
     "Add more hazards so level 2 has them active.",
     "Add more hazards so level 2 shows them together.",
+    "Add more hazards for 8-year-olds.",
+    "Add more hazards to this game for kids who are eight years old.",
   ])("keeps contextual wording on the density path: %s", async (prompt) => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -425,6 +427,10 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards at a faster rate.",
     "Add more hazards every second.",
     "Add more hazards per second.",
+    "Add more hazards every hour.",
+    "Add more hazards every year.",
+    "Add more hazards once an hour.",
+    "Add more hazards once a second.",
     "Add more hazards of the rock type.",
     "Add falling branches as another hazard.",
     "Add more hazards one at a time.",
@@ -549,6 +555,7 @@ describe("fakePixiChattyModelClient", () => {
     "Make it two hazards total.",
     "Add more hazards until there are four hazards.",
     "Add more hazards until four hazards are active.",
+    "Add more hazards until a dozen are on screen.",
     "Add more hazards so there are four on screen.",
     "Add more hazards so four appear at once.",
     "Add more hazards so four stay active.",
