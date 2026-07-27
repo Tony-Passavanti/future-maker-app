@@ -246,6 +246,7 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards per second.",
     "Add more hazards of the rock type.",
     "Add falling branches as another hazard.",
+    "Add more hazards one at a time.",
   ])(
     "does not map %s to simultaneous concurrency",
     async (prompt) => {
@@ -1146,6 +1147,9 @@ describe("pixiAnthropicChattyModelClient", () => {
     );
     expect(request.system).toContain(
       "Do not map add falling branches as another hazard to concurrency",
+    );
+    expect(request.system).toContain(
+      "Do not increase concurrency for one-at-a-time, singly, or individually wording",
     );
   });
 

@@ -1242,7 +1242,12 @@ from two requests with the same expected version`; why it fails now -
       with a warning` being declined. Refactor narrows the H9 reservation to
       actual time units, intervals, or cadence wording while retaining the
       explicit `per second` regression; the focused provider suite passes
-      101/101.
+      101/101. Latest-head GitHub review then found that `add more hazards one
+      at a time` contradicted a concurrency increase without matching any
+      reserved axis. Genuine mapper and provider-prompt Reds captured the wrong
+      operation and missing live guidance. Green declines one-at-a-time,
+      singly, and individually wording rather than increasing simultaneous
+      density; the focused provider suite passes 102/102.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
