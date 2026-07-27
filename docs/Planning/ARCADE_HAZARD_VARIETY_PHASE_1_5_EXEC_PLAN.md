@@ -1472,6 +1472,18 @@ from two requests with the same expected version`; why it fails now -
       Green lets target-owned `until` accept count-plus-hazard or count-plus-
       concurrency-cue forms; the focused provider suite passes 147/147. The
       complete suite passes 1252/1252; lint, typecheck, and diff-check pass.
+      Required local re-review returned no findings. Latest-head GitHub review
+      then found target-owned present tense in `so there are four on screen`
+      escaped while contextual present tense was correctly allowed. A genuine
+      full-decline Red observed an arbitrary one-step increase. Green recognizes
+      `so there are` only when followed by a count plus hazard or concurrency
+      cue; the focused provider suite passes 148/148. The complete suite passes
+      1253/1253; lint, typecheck, and diff-check pass. Required local review
+      then found sentence-initial discourse `So there are...` remained present-
+      state context. A genuine positive Red observed the density request
+      declining. Green anchors purpose `so there are` to a preceding same-clause
+      density or `make it` request; the focused provider suite passes 149/149.
+      The complete suite passes 1254/1254; lint, typecheck, and diff-check pass.
       Required local re-review returned no findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.

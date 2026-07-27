@@ -61,6 +61,9 @@ const ARCADE_EXISTENCE_COUNT_PATTERN = new RegExp(
 const ARCADE_DIRECTIVE_EXISTENCE_COUNT_PATTERN = new RegExp(
   String.raw`\b(?:make\s+sure|ensure)\b[^.!?]{0,20}\bthere\s+are\b[^.!?]{0,8}\b${ARCADE_COUNT_TOKEN}\b`,
 );
+const ARCADE_PURPOSE_EXISTENCE_COUNT_PATTERN = new RegExp(
+  String.raw`\b(?:(?:add|show|put)\s+(?:more|another|extra)\s+hazards?|make\s+it)\b[^.!?]{0,30}\bso\s+there\s+are\b[^.!?]{0,8}\b${ARCADE_COUNT_TOKEN}\b(?:\s+hazards?\b|[^.!?]{0,12}\b(?:on\s+screen|at\s+once|active|simultaneous(?:ly)?|together)\b)`,
+);
 const CHILD_PROVENANCE_PATTERN =
   /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/i;
 const CHILD_PROVENANCE_GLOBAL_PATTERN =
@@ -929,7 +932,8 @@ const arcadeHazardConcurrencyFromPrompt = (
     ARCADE_IMPERATIVE_CONCURRENCY_PATTERN.test(prompt) ||
     ARCADE_TARGET_HAZARD_COUNT_PATTERN.test(prompt) ||
     ARCADE_EXISTENCE_COUNT_PATTERN.test(prompt) ||
-    ARCADE_DIRECTIVE_EXISTENCE_COUNT_PATTERN.test(prompt);
+    ARCADE_DIRECTIVE_EXISTENCE_COUNT_PATTERN.test(prompt) ||
+    ARCADE_PURPOSE_EXISTENCE_COUNT_PATTERN.test(prompt);
   if (
     requestsFrequency ||
     requestsDistinctType ||
