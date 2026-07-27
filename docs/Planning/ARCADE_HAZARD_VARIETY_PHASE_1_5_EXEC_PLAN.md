@@ -915,7 +915,16 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       journeys pass 4/4, and lint, typecheck, and diff-check pass after all
       fixes. Required local re-review returned no findings. Implementation
       commit `27ca241` is pushed in PR #277 targeting the integration branch;
-      GitHub checks and latest-head review remain pending.
+      GitHub review found that deriving the retained pack from the first hazard
+      could still mix packs when another pack was the only complete confident
+      set. Genuine follow-up Red selected `pack-a` instead of complete
+      `pack-b`. The resolver now scores shared roles and every distinct-hazard
+      assignment jointly per pack, selects a deterministic highest-scoring
+      complete set, and uses cross-pack fallback only when no complete set
+      exists. Focused tests pass 167/167, full Vitest passes 1149/1149, the four
+      required Playwright journeys pass 4/4, and lint, typecheck, and diff-check
+      pass. Required local re-review returned no findings; the latest GitHub
+      review cycle remains pending.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
 - [x] H6: Retired; its former combined customization scope is H7-H13.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3

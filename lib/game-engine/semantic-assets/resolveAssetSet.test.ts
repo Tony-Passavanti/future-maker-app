@@ -133,6 +133,62 @@ describe("resolveSemanticAssetSet", () => {
     ).toEqual(["a-toast", "a-flour"]);
   });
 
+  it("selects the pack with a confident complete set across every hazard", () => {
+    const catchIntent: CatchAvoidSemanticIntent = {
+      schemaVersion: 1,
+      supportDisposition: "supported",
+      family: "catch_avoid",
+      suggestedGameName: "Bakery Catch",
+      childFacingSummary: "Catch tarts and avoid toast and flour.",
+      theme: description("bakery"),
+      environment: description("bakery lane"),
+      player: description("mixing bowl"),
+      catchObject: description("berry tart"),
+      requestedHazardCount: 2,
+      hazards: [
+        { ...description("burnt toast"), key: "burnt-toast" },
+        { ...description("flour puff"), key: "flour-puff" },
+      ],
+    };
+    const catalog = [
+      entry("a-background", "pack-a", "background", ["bakery lane"]),
+      entry("a-player", "pack-a", "arcade-player-object", ["mixing bowl"]),
+      entry("a-tart", "pack-a", "collectible", ["berry tart"]),
+      entry("a-toast", "pack-a", "hazard", ["burnt toast"]),
+      entry("b-background", "pack-b", "background", ["bakery lane"]),
+      entry("b-player", "pack-b", "arcade-player-object", ["mixing bowl"]),
+      entry("b-tart", "pack-b", "collectible", ["berry tart"]),
+      entry("b-toast", "pack-b", "hazard", ["charred bread"]),
+      entry("b-flour", "pack-b", "hazard", ["flour puff"]),
+    ];
+
+    const result = resolveSemanticArcadeAssetSet({
+      intent: catchIntent,
+      catalog,
+      vectorsByCatalogEntryId: new Map(
+        catalog.map((candidate) => [candidate.id, [1, 0]]),
+      ),
+      queryVectors: {
+        environment: [1, 0],
+        player: [1, 0],
+        positive: [1, 0],
+        hazards: { "burnt-toast": [1, 0], "flour-puff": [1, 0] },
+      },
+    });
+
+    expect(result.preferredPackId).toBe("pack-b");
+    expect(result.environment.selected?.id).toBe("b-background");
+    expect(result.player.selected?.id).toBe("b-player");
+    expect(
+      result.family === "catch_avoid"
+        ? result.catchObject.selected?.id
+        : undefined,
+    ).toBe("b-tart");
+    expect(
+      result.hazards.map((hazard) => hazard.resolution.selected?.id),
+    ).toEqual(["b-toast", "b-flour"]);
+  });
+
   it("maps catchObject only to the catch/avoid positive asset role", () => {
     const catchIntent: CatchAvoidSemanticIntent = {
       schemaVersion: 1,
