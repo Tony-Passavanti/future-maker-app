@@ -1118,9 +1118,43 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       currentNamedProfiles?.length === 2 &&
       currentNamedProfiles.includes("straight") &&
       currentNamedProfiles.includes("weave");
-    const motionPromptTypes = configuredHazardTypes.filter((hazardType) =>
-      doesPromptReferenceHazardLabel(prompt, hazardType.label),
-    );
+    const contiguousMotionLabelMatches = configuredHazardTypes
+      .map((hazardType) => ({
+        hazardType,
+        canonicalLabel: normalizePromptLabel(hazardType.label)
+          .split(" ")
+          .map(canonicalizeHazardLabelToken)
+          .join(" "),
+      }))
+      .map(({ hazardType, canonicalLabel }) => {
+        const boundedPrompt = ` ${canonicalPrompt} `;
+        const needle = ` ${canonicalLabel} `;
+        const spans: Array<{ start: number; end: number }> = [];
+        let searchFrom = 0;
+        while (searchFrom < boundedPrompt.length) {
+          const start = boundedPrompt.indexOf(needle, searchFrom);
+          if (start < 0) break;
+          spans.push({ start, end: start + needle.length });
+          searchFrom = start + needle.length;
+        }
+        return { hazardType, canonicalLabel, spans };
+      })
+      .filter(({ spans }) => spans.length > 0);
+    const motionPromptTypes = contiguousMotionLabelMatches
+      .filter(({ canonicalLabel, spans }) =>
+        spans.some(
+          (span) =>
+            !contiguousMotionLabelMatches.some(
+              (other) =>
+                other.canonicalLabel.length > canonicalLabel.length &&
+                other.spans.some(
+                  (otherSpan) =>
+                    otherSpan.start <= span.start && otherSpan.end >= span.end,
+                ),
+            ),
+        ),
+      )
+      .map(({ hazardType }) => hazardType);
     const hasOneMatchingNamedMotionType =
       configuredMotionType !== undefined &&
       motionPromptTypes.length === 1 &&
@@ -1155,8 +1189,8 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
         : hasOneMatchingNamedMotionType &&
           configuredMotionType.motionProfiles.includes("weave") &&
           motionOperation.motionProfiles.length === 2 &&
-          motionOperation.motionProfiles[0] === "straight" &&
-          motionOperation.motionProfiles[1] === "weave" &&
+          motionOperation.motionProfiles.includes("straight") &&
+          motionOperation.motionProfiles.includes("weave") &&
           !isRepeatedNamedMotion;
     if (
       operations.length !== 1 ||

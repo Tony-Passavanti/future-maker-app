@@ -1816,12 +1816,23 @@ tool output`. Why it fails now: H4E already supplies the closed motion
       generated label. Per Tony's explicit boundary, that lexical matrix is
       triaged to the semantic classification/extraction follow-up rather than
       extending H11's deterministic validator.
+      Initial-head GitHub review found two closed-contract issues: nested
+      configured labels such as `Rocks` and `Falling Rocks` were treated as
+      ambiguous instead of selecting the longest contiguous target, and valid
+      provider output with `[weave, straight]` was rejected because only one
+      subset order was accepted. Genuine Reds reproduced both failures. Green
+      suppresses only shorter label spans contained by a longer match and
+      validates the two-profile subset order-independently. Focused local
+      re-review returned no findings.
       Focused provider, server-boundary, and component verification passes
-      413/413; the snowy semantic starter Playwright persistence journey passes
+      415/415; the snowy semantic starter Playwright persistence journey passes
       1/1. The first complete-suite run reached 1,451 passing tests but hit the
       known local Supabase upstream-response flake in
       `lib/projects/deleteProject.test.ts`; that file passed 5/5 in isolation
-      and the final complete retry passed 1,459/1,459. Lint, typecheck,
+      and a complete retry passed 1,459/1,459. After the GitHub fixes, unrelated
+      Supabase upstream-response flakes in `lib/chatty/sendMessage.test.ts` and
+      `lib/logEvent.test.ts` each passed immediately in isolation (7/7 and
+      13/13); the final complete retry passed 1,461/1,461. Lint, typecheck,
       changed-file Prettier, and diff-check pass. Required local review's
       actionable structural findings are fixed; the final arbitrary-label
       lexical generalization is explicitly triaged to semantic follow-up under

@@ -2711,6 +2711,86 @@ describe("pixiAnthropicChattyModelClient", () => {
     });
   });
 
+  it("targets the longest overlapping configured hazard label", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const rocks = arcade.hazards.types[0]!;
+    const fallingRocks = {
+      ...rocks,
+      id: "falling-rocks-type",
+      label: "Falling Rocks",
+    };
+    arcade.hazards.types.push(fallingRocks);
+    arcade.hazards.pool[1]!.hazardTypeId = fallingRocks.id;
+    configureStarterHazardMotionSupport(outcome.document);
+    const operation = {
+      type: "set-arcade-hazard-type-motion",
+      hazardTypeId: fallingRocks.id,
+      motionProfiles: ["straight", "weave"],
+    } as const;
+    stubAnthropicToolOperations([operation]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Could you make the falling rocks weave side to side?",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+  });
+
+  it("accepts the closed named motion subset in either order", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    configureStarterHazardMotionSupport(outcome.document);
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    const operation = {
+      type: "set-arcade-hazard-type-motion",
+      hazardTypeId: hazardType.id,
+      motionProfiles: ["weave", "straight"],
+    } as const;
+    stubAnthropicToolOperations([operation]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Could you make the rocks weave side to side?",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+  });
+
   it("preserves a non-motion command when it matches a single-token hazard label", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
