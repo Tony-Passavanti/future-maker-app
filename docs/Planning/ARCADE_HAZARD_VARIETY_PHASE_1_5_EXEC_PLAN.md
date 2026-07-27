@@ -1851,7 +1851,25 @@ tool output`. Why it fails now: H4E already supplies the closed motion
       the complete suite passes 1,462/1,462 at this exact two-file code state,
       with lint, typecheck, Prettier, and diff-check green. Later exploratory
       review iterations also reached 1,466/1,466 before the parser experiment
-      was removed.
+      was removed. Latest-head GitHub review then found a separate runtime
+      contract gap: deterministic one-type starter pools advertised weave on
+      the hazard type while their spawners still defaulted to straight-only.
+      A genuine starter-generation Red showed all pooled spawners missing their
+      entry and motion capability fields. Green initializes each top-entry
+      pooled spawner with the compatible closed straight, diagonal, and weave
+      subset, so the already advertised named weave operation survives document
+      conversion. The deterministic fallback now records explicit
+      `straight-only` initial tuning, preserving its original top/straight
+      runtime until Chatty advances it through `mixed` and `varied`; resolved
+      semantic hazards retain their richer top/left/right four-profile path.
+      A conversion regression applies both global steps, and runtime coverage
+      verifies the fallback still starts top/straight. Final local re-review
+      returned no findings. The same GitHub review suggested distinguishing an unknown named
+      motion request from a global request by parsing free-form prompt wording.
+      That language-classification requirement is explicitly deferred to the
+      semantic follow-up under Tony's anti-regex boundary; H11 continues to
+      fail closed where structural evidence exists without adding a target-cue
+      phrase matrix.
 - [ ] H12: Map Chatty same-type abundance commands.
 - [ ] H13: Add distinct hazard types through Chatty atomically.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual

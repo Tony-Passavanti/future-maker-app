@@ -437,6 +437,46 @@ describe("V1 domain operation helpers", () => {
     expect(updatedArcade?.hazards?.types[0]?.spawnWeight).toBe(2);
   });
 
+  it("applies both global motion-variety steps to a deterministic starter pool", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    let document = outcome.document;
+
+    for (const movementVariety of ["mixed", "varied"] as const) {
+      const converted = convertDomainOperationsToDocumentOperations(document, {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-hazard-movement-variety",
+            movementVariety,
+          },
+        ],
+      });
+      if (!converted.ok) {
+        throw new Error(
+          converted.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      const applied = applyGameDocumentOperations(document, {
+        schemaVersion: 1,
+        operations: converted.operations,
+      });
+      expect(applied.ok).toBe(true);
+      if (!applied.ok) {
+        throw new Error(
+          applied.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      document = applied.document;
+    }
+  });
+
   it("maps add more hazards to concurrency only", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
