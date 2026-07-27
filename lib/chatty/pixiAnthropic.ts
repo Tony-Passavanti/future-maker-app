@@ -892,7 +892,9 @@ const arcadeHazardConcurrencyFromPrompt = (
       prompt,
     );
   const requestsSerialized =
-    /\bone(?:\s+hazard)?\s+at\s+a\s+time\b/.test(prompt) ||
+    /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|several|multiple|\d+)(?:\s+hazards?)?\s+at\s+a\s+time\b/.test(
+      prompt,
+    ) ||
     /\b(?:singly|individually)\b/.test(prompt);
   if (
     requestsFrequency ||
@@ -927,13 +929,16 @@ const isExplicitPlayerSpeedRequest = (prompt: string): boolean =>
   ) ||
   /\b(?:increase|raise|boost|change|set)\s+(?:the\s+)?(?:player|character|hero|avatar)(?:'s)?\s+(?:movement\s+)?speed\b/.test(
     prompt,
+  ) ||
+  /\b(?:increase|raise|boost|change|set)\s+(?:the\s+)?speed\s+of\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
   );
 
 const isExplicitHazardSpawnSpeedRequest = (prompt: string): boolean =>
-  /\bhazards?\s+(?:to\s+)?spawn\s+(?:more\s+)?(?:often|frequently|faster|slower)\b/.test(
+  /\bhazards?\s+(?:to\s+)?spawn\s+(?:more\s+)?(?:often|frequently|faster|slower|quickly|rapidly)\b/.test(
     prompt,
   ) ||
-  /\bspawn\s+hazards?\s+(?:more\s+)?(?:often|frequently|faster|slower)\b/.test(
+  /\bspawn\s+hazards?\s+(?:more\s+)?(?:often|frequently|faster|slower|quickly|rapidly)\b/.test(
     prompt,
   );
 

@@ -1289,7 +1289,14 @@ from two requests with the same expected version`; why it fails now -
       positive Red observed that request declining. Green preserves explicit
       hazard spawn-speed syntax for the existing spawn-rate mapper while still
       declining hazard movement-speed qualifiers; the focused provider suite
-      remains 108/108.
+      remains 108/108. Latest-head GitHub review then identified three
+      equivalent boundary forms: `spawn more quickly`, `speed of the player`,
+      and an exact `two at a time` concurrency count. Three genuine Reds
+      observed both supported speed requests declining and the exact count
+      receiving an arbitrary one-step increase. Green recognizes quickly and
+      rapidly as explicit spawn cadence, accepts both player-before-speed and
+      speed-of-player ownership, and reserves numeric or spelled-out at-a-time
+      counts from relative density; the focused provider suite passes 110/110.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

@@ -37,6 +37,7 @@ describe("fakePixiChattyModelClient", () => {
   it.each([
     "Make the player faster so they can dodge hazards.",
     "Increase the player speed so hazards are easier to dodge.",
+    "Increase the speed of the player so hazards are easier to dodge.",
   ])("preserves an explicit player-speed request that mentions hazards as context: %s", async (prompt) => {
     await expect(
       fakePixiChattyModelClient({
@@ -200,6 +201,22 @@ describe("fakePixiChattyModelClient", () => {
         ],
       },
     });
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make hazards spawn more quickly.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I changed the arcade spawn rate to 1.25.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.25 },
+        ],
+      },
+    });
   });
 
   it("maps add more hazards to one simultaneous-concurrency increase", async () => {
@@ -324,6 +341,27 @@ describe("fakePixiChattyModelClient", () => {
     await expect(
       fakePixiChattyModelClient({
         prompt: "Add more hazards faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("declines an exact at-a-time hazard count", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Add more hazards, two at a time.",
         document: outcome.document,
       }),
     ).resolves.toEqual({
