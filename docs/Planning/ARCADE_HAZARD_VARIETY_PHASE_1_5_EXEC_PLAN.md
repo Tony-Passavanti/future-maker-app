@@ -1277,7 +1277,13 @@ from two requests with the same expected version`; why it fails now -
       context. A genuine positive Red observed `make the player faster so they
       can dodge hazards` being declined. Green preserves explicit player-
       directed speed syntax while retaining the hazard-directed short-circuit;
-      the focused provider suite passes 107/107.
+      the focused provider suite passes 107/107. Latest-head GitHub review then
+      found another previously supported explicit form, `increase the player
+      speed so hazards are easier to dodge`. Its genuine Red declined because
+      `easier` reached arcade difficulty before the generic speed fallback.
+      Green broadens direct player-speed ownership across increase, raise,
+      boost, change, and set phrasing and resolves it before unrelated arcade
+      axes; the focused provider suite passes 108/108.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

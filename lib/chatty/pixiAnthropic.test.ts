@@ -34,10 +34,13 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
-  it("preserves an explicit player-speed request that mentions hazards as context", async () => {
+  it.each([
+    "Make the player faster so they can dodge hazards.",
+    "Increase the player speed so hazards are easier to dodge.",
+  ])("preserves an explicit player-speed request that mentions hazards as context: %s", async (prompt) => {
     await expect(
       fakePixiChattyModelClient({
-        prompt: "Make the player faster so they can dodge hazards.",
+        prompt,
         document: createDefaultGameDocument(),
       }),
     ).resolves.toEqual({

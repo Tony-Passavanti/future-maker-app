@@ -490,6 +490,10 @@ const fakeOperationFromPrompt = (
     return null;
   }
 
+  if (isExplicitPlayerSpeedRequest(prompt)) {
+    return { type: "make-player-move-faster" };
+  }
+
   if (prompt.includes("jump")) {
     return { type: "make-player-jump-higher" };
   }
@@ -918,6 +922,9 @@ const isExplicitPlayerSpeedRequest = (prompt: string): boolean =>
     prompt,
   ) ||
   /\bspeed\s+up\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
+  ) ||
+  /\b(?:increase|raise|boost|change|set)\s+(?:the\s+)?(?:player|character|hero|avatar)(?:'s)?\s+(?:movement\s+)?speed\b/.test(
     prompt,
   );
 
