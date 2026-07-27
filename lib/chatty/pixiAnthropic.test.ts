@@ -3149,6 +3149,7 @@ describe("pixiAnthropicChattyModelClient", () => {
     "Make hazards twice as fast.",
     "Make hazards fifty percent as fast.",
     "Make hazards 150% as fast.",
+    "Make hazards 2x as fast.",
     "Set rocks speed to two times as fast.",
     "Set the speed of rocks to twice as fast.",
   ])(
