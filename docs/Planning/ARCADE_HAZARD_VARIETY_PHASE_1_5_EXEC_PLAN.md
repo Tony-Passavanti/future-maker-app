@@ -772,7 +772,14 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       disabled. Lint, typecheck, and `git diff --check` pass. The focused
       Chromium journey creates an age-6 arcade, requests a harder game, verifies
       unchanged guidance and the exact persisted profile, reloads, and passes
-      1/1. Commit, PR, and GitHub review remain.
+      1/1. Commit `5a05b58` opened PR #274 against the integration branch.
+      GitHub review suggested restoring multi-type `spawnWeight`; triage kept
+      the field mutable because the accepted H12 contract explicitly requires
+      young multi-type abundance to change relative selection share while all
+      young concurrency, speed, and motion caps remain enforced. The decision
+      was explained on the PR and the sole thread was resolved. This
+      documentation-only progress update and its latest-head reviewer cycle
+      remain before merge.
 - [ ] H5A: Add transactional starter-creation persistence.
 - [ ] H5B: Add single-hazard catch/avoid semantic family routing.
 - [ ] H5C: Ship default age-safe multi-hazard semantic creation.
