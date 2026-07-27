@@ -53,6 +53,7 @@ const HAZARD_MOVEMENT_VERBS = [
 const HAZARD_SPEED_TARGET_FILLERS = new Set([
   "a",
   "at",
+  "be",
   "can",
   "must",
   "need",
@@ -82,7 +83,7 @@ const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
   );
 const ARCADE_COUNT_TOKEN = String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
 const ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN = new RegExp(
-  String.raw`\b(?:${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)|(?:${ARCADE_COUNT_TOKEN}\s+(?:percent|times?)|twice)\s+as\s+(?:fast|slow))\b`,
+  String.raw`\b(?:${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)|(?:${ARCADE_COUNT_TOKEN}\s+(?:percent|times?)|${ARCADE_COUNT_TOKEN}\s*%|twice)\s+as\s+(?:fast|slow))\b`,
   "i",
 );
 const ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN = new RegExp(

@@ -3148,6 +3148,7 @@ describe("pixiAnthropicChattyModelClient", () => {
     "Make hazards two times as fast.",
     "Make hazards twice as fast.",
     "Make hazards fifty percent as fast.",
+    "Make hazards 150% as fast.",
     "Set rocks speed to two times as fast.",
     "Set the speed of rocks to twice as fast.",
   ])(
@@ -3194,6 +3195,33 @@ describe("pixiAnthropicChattyModelClient", () => {
         document: outcome.document,
       }),
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("accepts a polite global speed request with matching output", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const operation = {
+      type: "change-arcade-hazard-global-speed",
+      direction: "increase",
+    } as const;
+    stubAnthropicToolOperations([operation]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make hazards be faster please.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
   });
 
   it("rejects unrelated output for an exact named speed request using equals", async () => {
