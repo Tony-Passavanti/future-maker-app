@@ -1229,7 +1229,20 @@ from two requests with the same expected version`; why it fails now -
       wrong concurrency operation and a provider-prompt Red captured the live
       guidance gap. Green requires the density verb and quantity phrase to be
       adjacent and explicitly reserves the H13 anchor; the focused provider
-      suite passes 98/98.
+      suite passes 98/98. Latest-head GitHub review then identified `add more
+      hazards per second` as an equivalent H9 interval form not covered by the
+      existing `every second` guard. Genuine mapper and provider-prompt Reds
+      captured the wrong density operation and incomplete live guidance. Green
+      reserves interval/time-unit wording on either side of `hazard`, including
+      `every`, `per`, `each`, seconds, minutes, and intervals; the focused
+      provider suite passes 99/99. Required local review found that bare
+      `once` and `each` were too broad because they may introduce a condition
+      or describe each simultaneous hazard. Genuine positive Reds showed `add
+      more hazards once the player reaches level 2` and `add more hazards, each
+      with a warning` being declined. Refactor narrows the H9 reservation to
+      actual time units, intervals, or cadence wording while retaining the
+      explicit `per second` regression; the focused provider suite passes
+      101/101.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

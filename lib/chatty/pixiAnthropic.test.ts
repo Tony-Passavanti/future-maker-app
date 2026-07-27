@@ -201,6 +201,8 @@ describe("fakePixiChattyModelClient", () => {
   it.each([
     "Add more hazards on screen after they spawn.",
     "Add more hazards to my new game.",
+    "Add more hazards once the player reaches level 2.",
+    "Add more hazards, each with a warning.",
   ])("keeps contextual wording on the density path: %s", async (prompt) => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -241,6 +243,7 @@ describe("fakePixiChattyModelClient", () => {
     "Add more rock hazards.",
     "Add more hazards at a faster rate.",
     "Add more hazards every second.",
+    "Add more hazards per second.",
     "Add more hazards of the rock type.",
     "Add falling branches as another hazard.",
   ])(
@@ -1136,7 +1139,7 @@ describe("pixiAnthropicChattyModelClient", () => {
       "Do not map hazard rate, frequency, or more-often requests to concurrency",
     );
     expect(request.system).toContain(
-      "Do not map hazard interval requests such as every second to concurrency",
+      "Do not map hazard interval requests such as every second or per second to concurrency",
     );
     expect(request.system).toContain(
       "Qualified requests include both more rock hazards and more hazards of the rock type",
