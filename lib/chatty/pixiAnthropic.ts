@@ -1478,8 +1478,14 @@ const isHazardSpeedRequest = (prompt: string): boolean =>
     prompt,
   );
 
-const isSpeedWordLabelAssignment = (prompt: string): boolean =>
-  /\bmake\b[^.!?;,\r\n]{1,80}\bbe\s+(?:faster|slower)\s+\S+/i.test(prompt);
+const isSpeedWordLabelAssignment = (prompt: string): boolean => {
+  const replacementLabel = replacementLabelFromPrompt(prompt.toLowerCase());
+  return (
+    replacementLabel !== null &&
+    replacementLabel !== "Faster" &&
+    replacementLabel !== "Slower"
+  );
+};
 
 const isLabelAssignmentStructure = (prompt: string): boolean =>
   replacementLabelFromPrompt(prompt.toLowerCase()) !== null;
@@ -1770,6 +1776,32 @@ const hasUnsupportedNamedHazardSpeedTargetShape = (
       (token === "faster" || token === "slower"),
   );
   if (labelStart < 0 || directionIndex < 0) {
+    return true;
+  }
+  const labelPreceder = promptTokens[labelStart - 1];
+  const hasUnsupportedPrefixQualifier =
+    labelPreceder !== undefined &&
+    !new Set([
+      "all",
+      "can",
+      "could",
+      "each",
+      "every",
+      "have",
+      "let",
+      "make",
+      "must",
+      "my",
+      "need",
+      "our",
+      "please",
+      "should",
+      "the",
+      "want",
+      "would",
+      "your",
+    ]).has(labelPreceder);
+  if (hasUnsupportedPrefixQualifier) {
     return true;
   }
   return promptTokens
