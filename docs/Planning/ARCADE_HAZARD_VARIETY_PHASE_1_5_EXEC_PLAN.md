@@ -1143,7 +1143,7 @@ from two requests with the same expected version`; why it fails now -
       findings. Exact latest head `cd35a61` received a clean GitHub reviewer
       `+1` after the actionable thread was answered and resolved. PR #279
       squash-merged into the integration branch as `e879309`.
-- [ ] H8: Map Chatty simultaneous-density commands. Slice plan recorded before
+- [x] H8: Map Chatty simultaneous-density commands. Slice plan recorded before
       implementation: behavior - a supported Chatty `add more hazards` request
       increases simultaneous hazard concurrency by one within the current
       game's effective pool maximum; TDD zone - 3 UI with the existing Zone 4
@@ -1553,7 +1553,57 @@ from two requests with the same expected version`; why it fails now -
       attempts encountered unrelated local-Supabase upstream/time-out flakes;
       the remaining affected file passed 5/5 immediately in isolation and the
       complete rerun passes 1274/1274. Lint, typecheck, and diff-check pass.
+- [x] H8 completion: PR #280 passed local validation and required local review,
+      reached a clean latest-head GitHub `+1` on `35fa2c6`, and squash-merged
+      into `feat/ai-first-semantic-starters` as `c952c72` with zero unresolved
+      review threads.
 - [ ] H9: Map Chatty spawn-frequency commands.
+      Slice plan — behavior: a supported Chatty spawn-frequency request adjusts
+      only arcade hazard frequency by one bounded step. Zone: 3 UI with the
+      existing Zone 4 young-user boundary. Test level: integration, with focused
+      unit coverage at the provider/schema and conversion boundaries plus one
+      Playwright journey. First failing test:
+      `lib/chatty/pixiAnthropic.test.ts` named `maps spawn more hazards to
+      frequency only`. Why it fails now: H4C already supplies the closed
+      relative frequency operation and conversion, but the deterministic
+      provider either declines the canonical request or routes legacy spawn
+      wording through `set-arcade-spawn-rate`, while the live instruction does
+      not positively map the frequency intent. The ExecPlan's originally named
+      `lib/game-engine/domainOperations.test.ts` Red is therefore already green
+      at the lower layer; the first genuine missing path is provider mapping.
+      Out of scope: exact frequency values, simultaneous density, difficulty,
+      hazard speed/motion/type/weight changes, broader fake-language parsing,
+      and H10-H14 behavior. Files likely to change:
+      `lib/chatty/pixiAnthropic.ts`, `lib/chatty/pixiAnthropic.test.ts`,
+      `lib/game-engine/domainOperations.test.ts`,
+      `app/(app)/games/[id]/actions.unit.test.ts`,
+      `components/game-engine/PixiChattyPanel.test.tsx`,
+      `tests/e2e/pixi-chatty-structured-edit.spec.ts`,
+      `docs/product/working-features.md`, and this ExecPlan.
+      Red evidence: the focused test failed because `Spawn more hazards`
+      produced legacy `{ type: "set-arcade-spawn-rate",
+      spawnRateMultiplier: 1.25 }` and its old reply instead of the expected
+      relative hazard-frequency operation. Follow-up genuine Reds showed the
+      other three canonical fixtures still taking that legacy path, the live
+      prompt missing positive relative-frequency instructions, and the live
+      schema still accepting exact frequency output. Green adds only four
+      anchored fake fixtures, moves production interpretation into explicit
+      live-provider instructions, exposes only relative increase/decrease in
+      the live schema, and structurally rejects exact output. The provider suite
+      passes 178/178; the focused provider/conversion/action/component set
+      passes 322/322 before the final provider assertions. The adult Playwright
+      journey persisted only frequency `1.1`; the expanded young journey first
+      exceeded its inherited 30-second budget across three round trips, then
+      passed with a test-local 60-second budget and preserved the complete
+      server-owned profile for both frequency directions. The complete suite
+      passes 1289/1289; lint, typecheck, and diff-check pass. Required local
+      review then found that a provider could emit the relative frequency
+      operation twice in one otherwise valid multi-operation response, causing
+      a forbidden two-step change. A genuine live-provider Red reproduced the
+      accepted duplicate envelope. Green rejects more than one relative
+      frequency operation across all tool uses while still allowing one beside
+      independent operations; the provider suite passes 179/179. The complete
+      rerun passes 1290/1290; lint, typecheck, and diff-check pass.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
 - [ ] H12: Map Chatty same-type abundance commands.

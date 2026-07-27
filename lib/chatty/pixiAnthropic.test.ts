@@ -383,6 +383,68 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps spawn more hazards to frequency only", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Spawn more hazards.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I made hazards spawn more often.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "change-arcade-hazard-frequency", direction: "increase" },
+        ],
+      },
+    });
+  });
+
+  it.each([
+    ["Spawn hazards more often.", "increase"],
+    ["Spawn hazards less often.", "decrease"],
+    ["Make hazards spawn slower.", "decrease"],
+  ] as const)(
+    "maps canonical frequency request %s to one relative operation",
+    async (prompt, direction) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+
+      await expect(
+        fakePixiChattyModelClient({ prompt, document: outcome.document }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply:
+          direction === "increase"
+            ? "I made hazards spawn more often."
+            : "I made hazards spawn less often.",
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            { type: "change-arcade-hazard-frequency", direction },
+          ],
+        },
+      });
+    },
+  );
+
   it.each([
     "Add more hazards on screen after they spawn.",
     "Add more hazards to my new game.",
@@ -1355,6 +1417,39 @@ describe("fakePixiChattyModelClient", () => {
     ).toBe(true);
   });
 
+  it("exposes only H9-authorized relative hazard-frequency changes", () => {
+    const validate = new Ajv().compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
+    const envelope = (operation: Record<string, unknown>) => ({
+      schemaVersion: 1,
+      operations: [operation],
+    });
+
+    expect(
+      validate(
+        envelope({
+          type: "set-arcade-hazard-frequency",
+          frequencyMultiplier: 1.5,
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      validate(
+        envelope({
+          type: "change-arcade-hazard-frequency",
+          direction: "increase",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      validate(
+        envelope({
+          type: "change-arcade-hazard-frequency",
+          direction: "decrease",
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it("requires a tag or alias for shared catalog decoration tool calls", () => {
     const ajv = new Ajv();
     const validate = ajv.compile(PIXI_CHATTY_OPERATION_TOOL_SCHEMA);
@@ -1491,6 +1586,36 @@ describe("fakePixiChattyModelClient", () => {
 });
 
 describe("pixiAnthropicChattyModelClient", () => {
+  it("instructs the provider to map relative spawn-frequency requests", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      void args;
+      return new Response(
+        JSON.stringify({
+          content: [{ type: "text", text: "Sorry, I can't do that yet." }],
+        }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await pixiAnthropicChattyModelClient({
+      prompt: "Spawn hazards more often.",
+      document: createDefaultGameDocument(),
+    });
+
+    const request = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+    expect(request.system).toContain(
+      "Map spawn more hazards or spawn hazards more often to one change-arcade-hazard-frequency increase operation",
+    );
+    expect(request.system).toContain(
+      "Map spawn hazards less often or make hazards spawn slower to one change-arcade-hazard-frequency decrease operation",
+    );
+    expect(request.system).toContain(
+      "Decline exact hazard-frequency requests",
+    );
+  });
+
   it("instructs the provider to separate simultaneous density from spawn frequency", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {
@@ -1791,6 +1916,130 @@ describe("pixiAnthropicChattyModelClient", () => {
     await expect(
       pixiAnthropicChattyModelClient({
         prompt: "Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it.each(["increase", "decrease"] as const)(
+    "accepts relative hazard-frequency tool output: %s",
+    async (direction) => {
+      vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => {
+          return new Response(
+            JSON.stringify({
+              content: [
+                {
+                  type: "tool_use",
+                  name: "apply_pixi_domain_operations",
+                  input: {
+                    schemaVersion: 1,
+                    operations: [
+                      { type: "change-arcade-hazard-frequency", direction },
+                    ],
+                  },
+                },
+              ],
+            }),
+            { status: 200 },
+          );
+        }),
+      );
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt:
+            direction === "increase"
+              ? "Spawn hazards more often."
+              : "Spawn hazards less often.",
+          document: createDefaultGameDocument(),
+        }),
+      ).resolves.toEqual({
+        kind: "operations",
+        reply: "I updated your game.",
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            { type: "change-arcade-hazard-frequency", direction },
+          ],
+        },
+      });
+    },
+  );
+
+  it("rejects exact hazard-frequency tool output", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [
+                    {
+                      type: "set-arcade-hazard-frequency",
+                      frequencyMultiplier: 1.5,
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Set hazard frequency to 1.5.",
+        document: createDefaultGameDocument(),
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects multiple relative hazard-frequency changes in one response", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "tool_use",
+                name: "apply_pixi_domain_operations",
+                input: {
+                  schemaVersion: 1,
+                  operations: [
+                    {
+                      type: "change-arcade-hazard-frequency",
+                      direction: "increase",
+                    },
+                    {
+                      type: "change-arcade-hazard-frequency",
+                      direction: "increase",
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Spawn hazards much more often.",
         document: createDefaultGameDocument(),
       }),
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
