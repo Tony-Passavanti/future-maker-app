@@ -28,6 +28,7 @@ function adminClient() {
 async function signUpAndOnboard(
   page: import("@playwright/test").Page,
   email: string,
+  birthYear = "2014",
 ) {
   await page.goto("/signup");
   await page.getByLabel("Email").fill(email);
@@ -35,7 +36,7 @@ async function signUpAndOnboard(
   await page.getByRole("button", { name: /sign up/i }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.getByLabel(/child.s display name/i).fill("Ada");
-  await page.getByLabel(/birth year/i).selectOption("2014");
+  await page.getByLabel(/birth year/i).selectOption(birthYear);
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(page).toHaveURL(/\/my-account$/, { timeout: 15_000 });
 }
@@ -599,6 +600,44 @@ test("creates a tuned multi-hazard starter while preserving authoritative age fi
   expect(arcadeLoop?.hazards?.tuning?.types?.[icyGustTypeId!]).toEqual({
     speedMultiplier: 1.2,
     motionProfiles: ["weave"],
+  });
+});
+
+test("keeps the young-age profile authoritative through tuned confirmation", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `semantic-bakery-tuned-young-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email, String(new Date().getFullYear() - 6));
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a very hard bakery game where a mixing bowl catches berry tarts and avoids slow burnt toast, flour puffs, and fast weaving icy gusts, with three hazards at once, frequent spawns, and varied fast movement.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await expect(dialog.getByText("AI interpretation")).toBeVisible();
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: createGameRedirectTimeoutMs,
+  });
+
+  const projectId = page.url().split("/").at(-1)!;
+  const document = await loadCurrentGameDocument(projectId);
+  const arcadeLoop = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcadeLoop?.difficulty).toEqual({
+    preset: "easy",
+    speedMultiplier: 0.75,
+    spawnRateMultiplier: 0.8,
+  });
+  expect(arcadeLoop?.hazards?.tuning).toEqual({
+    maxConcurrent: 1,
+    movementVariety: "straight-only",
   });
 });
 

@@ -974,17 +974,31 @@ from two requests with the same expected version`; why it fails now -
       pool member. Green extends the strict semantic union and signed token with
       qualitative global and per-hazard hints, maps them to server-owned
       difficulty/speed/frequency values, and applies the authoritative 5-7
-      profile last. A follow-up non-regression Red caught the first
-      implementation adding entry/motion fields to every untuned semantic
-      spawner; only documents with requested motion tuning now receive those
-      compatibility fields. Re-signed out-of-range tuning fails before
+      profile last. Re-signed out-of-range tuning fails before
       generation, revoked consent fails before confirmation generation, and a
       real-local-Supabase regression persists tuned controls in the same
       version-1 aggregate. Focused tests pass 137/137; full Vitest passes
       1170/1170 with fake image generation disabled; the snowy, default
       multi-hazard bakery, and tuned bakery Playwright journeys pass 3/3 on
       port 3013; lint, typecheck, and diff-check pass. Required local review is
-      complete with no findings.
+      complete with no findings. PR #278 targets the integration branch.
+      GitHub review on exact head `7f35884` found that older semantic documents
+      without an explicit motion hint retained the spawner's implicit
+      straight-only behavior instead of H5D's documented `mixed` default, and
+      that the young-age assertion stopped short of the complete signed
+      confirmation path. Genuine follow-up Red observed no hazard tuning where
+      `{ movementVariety: "mixed" }` was required. Applying the mixed default
+      then exposed a dodge/collect normalization Red because one legacy lane did
+      not cross the newly enabled side-entry edges. Generation now writes the
+      mixed default and server-owned type motion capabilities for every older
+      semantic document while retaining only lanes valid for both top and side
+      entry. A new age-6 Playwright journey proves that a very-hard, frequent,
+      varied request persists exactly the protected easy difficulty,
+      concurrency 1, straight-only movement, and no speed/frequency/type
+      overrides after signed confirmation and reload. The snowy, default
+      bakery, tuned older bakery, and tuned young bakery journeys pass 4/4.
+      Follow-up full Vitest passes 1170/1170; lint, typecheck, and diff-check
+      pass. Required local re-review returned no findings.
 - [x] H6: Retired; its former combined customization scope is H7-H13.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
       concurrency rule, port-aware Playwright configuration, per-slice working

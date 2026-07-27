@@ -253,29 +253,23 @@ function applySemanticStarterTuning(
     }),
   );
   const tuning = intent.tuning;
-  if (tuning === undefined && Object.keys(typeTuning).length === 0) {
-    return document;
-  }
-  const motionTunedTypeIds = new Set(
-    intent.hazards.flatMap((hazard, index) => {
-      const type = arcadeSystem.hazards?.types[index];
-      return type && hazard.motionHint !== undefined ? [type.id] : [];
-    }),
-  );
-  if (tuning?.movementVariety !== undefined || motionTunedTypeIds.size > 0) {
-    for (const entity of document.scenes.flatMap((scene) => scene.entities)) {
+  const movementVariety = tuning?.movementVariety ?? "mixed";
+  for (const scene of document.scenes) {
+    for (const entity of scene.entities) {
       const typeId = typeIdByEntityId.get(entity.id);
       const type = typeId ? typeById.get(typeId) : undefined;
-      if (
-        !type ||
-        !entity.components.spawner ||
-        (tuning?.movementVariety === undefined &&
-          !motionTunedTypeIds.has(type.id))
-      ) {
-        continue;
-      }
-      entity.components.spawner.allowedEntries = [...type.allowedEntries];
-      entity.components.spawner.motionProfiles = [...type.motionProfiles];
+      const spawner = entity.components.spawner;
+      const transform = entity.components.transform;
+      if (!type || !spawner || !transform) continue;
+      spawner.allowedEntries = [...type.allowedEntries];
+      spawner.motionProfiles = [...type.motionProfiles];
+      spawner.lanes = spawner.lanes.filter(
+        (lane) =>
+          lane + transform.size.width > 0 &&
+          lane < scene.world.size.width &&
+          lane + transform.size.height > 0 &&
+          lane < scene.world.size.height,
+      );
     }
   }
   arcadeSystem.hazards.tuning = {
@@ -292,9 +286,7 @@ function applySemanticStarterTuning(
       : {
           globalSpeedMultiplier: SEMANTIC_SPEED_MULTIPLIER[tuning.globalSpeed],
         }),
-    ...(tuning?.movementVariety === undefined
-      ? {}
-      : { movementVariety: tuning.movementVariety }),
+    movementVariety,
     ...(Object.keys(typeTuning).length === 0 ? {} : { types: typeTuning }),
   };
   return document;

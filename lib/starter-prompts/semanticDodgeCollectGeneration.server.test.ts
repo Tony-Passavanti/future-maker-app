@@ -210,6 +210,13 @@ describe("buildSemanticArcadeDocument", () => {
       collectible: "snowy-summit-courier-lantern-token-01",
       hazard: "snowy-summit-courier-snow-clump-01",
     });
+    const normalized = normalizeGameDocument(result.document);
+    expect(
+      normalized.ok,
+      normalized.ok
+        ? undefined
+        : normalized.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
   });
 
   it("preserves catch/avoid family assets through document generation", async () => {
@@ -281,10 +288,18 @@ describe("buildSemanticArcadeDocument", () => {
       speedMultiplier: 1,
       spawnRateMultiplier: 1,
     });
+    expect(arcadeLoop.hazards?.tuning).toEqual({
+      movementVariety: "mixed",
+    });
     for (const member of arcadeLoop.hazards?.pool ?? []) {
       const spawner = entitiesById.get(member.entityId)?.components.spawner;
-      expect(spawner?.allowedEntries).toBeUndefined();
-      expect(spawner?.motionProfiles).toBeUndefined();
+      expect(spawner?.allowedEntries).toEqual(["top", "left", "right"]);
+      expect(spawner?.motionProfiles).toEqual([
+        "straight",
+        "diagonal",
+        "weave",
+        "horizontal-sweep",
+      ]);
     }
     expect(hazardCatalogIds).toEqual(
       new Set(["bakery-parade-burnt-toast-01", "bakery-parade-flour-puff-01"]),
