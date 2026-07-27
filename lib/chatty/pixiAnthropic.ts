@@ -837,7 +837,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     precedingClauseContainsOnlyHazardTargets;
   const hasSpeedOperationWithoutDirection =
     hazardSpeedOperations.length > 0 && requestedSpeedDirection === null;
-  const hasExplicitSpeedMagnitude = normalizedPromptClauses.some(
+  const hasExplicitSpeedMagnitude = boundedRelativeSpeedSpans.some(
     (clause) =>
       hazardSpeedMagnitudeFromPrompt(clause) &&
       (/\bhazards?\b/.test(clause) ||
