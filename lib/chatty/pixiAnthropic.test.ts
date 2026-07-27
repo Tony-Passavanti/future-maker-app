@@ -143,10 +143,10 @@ describe("fakePixiChattyModelClient", () => {
       }),
     ).resolves.toEqual({
       kind: "operations",
-      reply: "I changed the arcade difficulty to hard.",
+      reply: "I made the arcade difficulty harder.",
       envelope: {
         schemaVersion: 1,
-        operations: [{ type: "set-arcade-difficulty", preset: "hard" }],
+        operations: [{ type: "change-arcade-difficulty", direction: "harder" }],
       },
     });
 
@@ -166,6 +166,75 @@ describe("fakePixiChattyModelClient", () => {
       },
     });
   });
+
+  it.each([
+    [
+      "Make the arcade easier.",
+      "change-arcade-difficulty",
+      "easier",
+      "I made the arcade difficulty easier.",
+    ],
+    [
+      "Set the arcade to very easy.",
+      "set-arcade-difficulty",
+      "very-easy",
+      "I changed the arcade difficulty to very easy.",
+    ],
+    [
+      "Set the arcade to easy.",
+      "set-arcade-difficulty",
+      "easy",
+      "I changed the arcade difficulty to easy.",
+    ],
+    [
+      "Set the arcade to normal.",
+      "set-arcade-difficulty",
+      "normal",
+      "I changed the arcade difficulty to normal.",
+    ],
+    [
+      "Set the arcade to hard.",
+      "set-arcade-difficulty",
+      "hard",
+      "I changed the arcade difficulty to hard.",
+    ],
+    [
+      "Set the arcade to very hard.",
+      "set-arcade-difficulty",
+      "very-hard",
+      "I changed the arcade difficulty to very hard.",
+    ],
+  ])(
+    "maps closed difficulty request %s",
+    async (prompt, type, value, reply) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+
+      const result = await fakePixiChattyModelClient({
+        prompt,
+        document: outcome.document,
+      });
+
+      expect(result).toEqual({
+        kind: "operations",
+        reply,
+        envelope: {
+          schemaVersion: 1,
+          operations: [
+            type === "change-arcade-difficulty"
+              ? { type, direction: value }
+              : { type, preset: value },
+          ],
+        },
+      });
+    },
+  );
 
   it("maps an arcade checkpoint request to a bounded Pixi domain operation", async () => {
     const outcome = buildStarterPromptCreationOutcome({
@@ -685,6 +754,22 @@ describe("fakePixiChattyModelClient", () => {
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
+          required: ["type", "preset"],
+          properties: expect.objectContaining({
+            type: { const: "set-arcade-difficulty" },
+            preset: {
+              enum: ["very-easy", "easy", "normal", "hard", "very-hard"],
+            },
+          }),
+        }),
+        expect.objectContaining({
+          required: ["type", "direction"],
+          properties: expect.objectContaining({
+            type: { const: "change-arcade-difficulty" },
+            direction: { enum: ["harder", "easier"] },
+          }),
+        }),
+        expect.objectContaining({
           properties: expect.objectContaining({
             type: { const: "add-key-door-quest" },
           }),
@@ -911,6 +996,33 @@ describe("fakePixiChattyModelClient", () => {
 });
 
 describe("pixiAnthropicChattyModelClient", () => {
+  it("instructs the provider to distinguish relative and exact difficulty requests", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      void args;
+      return new Response(
+        JSON.stringify({
+          content: [{ type: "text", text: "Sorry, I can't do that yet." }],
+        }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await pixiAnthropicChattyModelClient({
+      prompt: "Make the arcade harder.",
+      document: createDefaultGameDocument(),
+    });
+
+    const request = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+    expect(request.system).toContain(
+      "Map relative difficulty wording such as make it harder or make it easier to one change-arcade-difficulty operation",
+    );
+    expect(request.system).toContain(
+      "Map an exact supported difficulty label to set-arcade-difficulty",
+    );
+  });
+
   it.each([
     "catalog",
     "shared",

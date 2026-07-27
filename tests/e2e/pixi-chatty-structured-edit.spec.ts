@@ -414,7 +414,7 @@ test("Chatty changes arcade difficulty for a Pixi catch/avoid game", async ({
   await chatty.getByRole("button", { name: "Send" }).click();
 
   await expect(
-    chatty.getByText("I changed the arcade difficulty to hard.", {
+    chatty.getByText("I made the arcade difficulty harder.", {
       exact: true,
     }),
   ).toBeVisible();

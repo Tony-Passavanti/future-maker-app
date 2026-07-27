@@ -870,6 +870,56 @@ describe("V1 game document operations", () => {
     ]);
   });
 
+  it("reports an exact difficulty reset when the preset multipliers have drifted", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const drifted = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        { type: "set-arcade-difficulty", preset: "hard" },
+        { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.5 },
+      ],
+    });
+    expect(drifted.ok).toBe(true);
+    if (!drifted.ok) {
+      throw new Error(drifted.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const reset = applyGameDocumentOperation(drifted.document, {
+      type: "set-arcade-difficulty",
+      preset: "hard",
+    });
+
+    expect(reset).toEqual(
+      expect.objectContaining({
+        ok: true,
+        summary: ["Set arcade difficulty to hard."],
+      }),
+    );
+    if (!reset.ok) {
+      throw new Error(reset.issues.map((issue) => issue.message).join("\n"));
+    }
+    expect(
+      reset.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "hard",
+          speedMultiplier: 1.25,
+          spawnRateMultiplier: 1.25,
+        },
+      }),
+    );
+  });
+
   it("moves through five difficulty levels without rewriting the game document", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
