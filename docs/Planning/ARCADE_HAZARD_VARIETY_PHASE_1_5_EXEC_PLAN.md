@@ -825,8 +825,9 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       test flag disabled for the test process; lint, typecheck, and diff-check
       pass. Local re-review requested a calendar-independent young fixture; it
       now derives a six-year-old birth year from the current year, its focused
-      regression passes, and final local re-review returned no findings. Commit,
-      PR, GitHub review, and integration merge remain.
+      regression passes, and final local re-review returned no findings. Commit
+      `f13e5ba` records the reviewed implementation. PR creation, GitHub review,
+      and integration merge remain.
 - [ ] H5B: Add single-hazard catch/avoid semantic family routing.
 - [ ] H5C: Ship default age-safe multi-hazard semantic creation.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
