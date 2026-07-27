@@ -4,6 +4,7 @@ import type {
   CatchAvoidSemanticIntent,
   DodgeCollectSemanticIntent,
   SemanticDescription,
+  SupportedSemanticArcadeIntent,
 } from "../../starter-prompts/semanticIntent";
 import type {
   SharedAssetCatalogEntry,
@@ -69,6 +70,30 @@ export type SemanticCatchAvoidAssetSetResolution = Omit<
     };
   };
 };
+
+export type SemanticHazardAssetResolution = {
+  key: string;
+  description: string;
+  resolution: SemanticAssetSlotResolution;
+};
+
+export type SemanticArcadeAssetSetResolution =
+  | {
+      family: "dodge_collect";
+      preferredPackId: string | null;
+      environment: SemanticAssetSlotResolution;
+      player: SemanticAssetSlotResolution;
+      collectible: SemanticAssetSlotResolution;
+      hazards: SemanticHazardAssetResolution[];
+    }
+  | {
+      family: "catch_avoid";
+      preferredPackId: string | null;
+      environment: SemanticAssetSlotResolution;
+      player: SemanticAssetSlotResolution;
+      catchObject: SemanticAssetSlotResolution;
+      hazards: SemanticHazardAssetResolution[];
+    };
 
 export type ResolveSemanticAssetSetRequest = {
   intent: DodgeCollectSemanticIntent;
@@ -211,7 +236,9 @@ export function resolveSemanticAssetSet({
   const themeTerms = descriptionTerms(intent.theme);
   const rankedBySlot = Object.fromEntries(
     SEMANTIC_ASSET_SLOTS.map((slot) => {
-      const terms = descriptionTerms(intent[slot]);
+      const terms = descriptionTerms(
+        slot === "hazard" ? intent.hazards[0]! : intent[slot],
+      );
       const compatibleEntries = catalog.filter((entry) =>
         isCompatible(entry, slot),
       );
@@ -357,6 +384,130 @@ export function resolveSemanticCatchAvoidAssetSet({
       },
     },
   };
+}
+
+export function resolveSemanticArcadeAssetSet({
+  intent,
+  catalog,
+  vectorsByCatalogEntryId,
+  queryVectors,
+}: {
+  intent: SupportedSemanticArcadeIntent;
+  catalog: readonly SharedAssetCatalogEntry[];
+  vectorsByCatalogEntryId: ReadonlyMap<string, readonly number[]>;
+  queryVectors: {
+    environment: readonly number[];
+    player: readonly number[];
+    positive: readonly number[];
+    hazards: Readonly<Record<string, readonly number[]>>;
+  };
+}): SemanticArcadeAssetSetResolution {
+  const perHazard = intent.hazards.map((hazard) => {
+    const singleHazardIntent = {
+      ...intent,
+      requestedHazardCount: 1,
+      hazards: [hazard],
+    };
+    const resolution =
+      singleHazardIntent.family === "dodge_collect"
+        ? resolveSemanticAssetSet({
+            intent: singleHazardIntent,
+            catalog,
+            vectorsByCatalogEntryId,
+            queryVectors: {
+              environment: queryVectors.environment,
+              player: queryVectors.player,
+              collectible: queryVectors.positive,
+              hazard: queryVectors.hazards[hazard.key]!,
+            },
+          })
+        : resolveSemanticCatchAvoidAssetSet({
+            intent: singleHazardIntent,
+            catalog,
+            vectorsByCatalogEntryId,
+            queryVectors: {
+              environment: queryVectors.environment,
+              player: queryVectors.player,
+              catchObject: queryVectors.positive,
+              hazard: queryVectors.hazards[hazard.key]!,
+            },
+          });
+    return { hazard, resolution };
+  });
+  const first = perHazard[0]!;
+  const retainedPackId = first.resolution.preferredPackId;
+  const catalogById = new Map(catalog.map((entry) => [entry.id, entry]));
+  const usedHazardIds = new Set<string>();
+  const hazards = perHazard.map(({ hazard, resolution }) => {
+    const candidates = resolution.diagnostics.candidatesBySlot.hazard;
+    const confidentUnusedCandidates = candidates.filter(
+      (candidate) =>
+        candidate.total >= CONFIDENCE_THRESHOLDS.hazard &&
+        !usedHazardIds.has(candidate.catalogEntryId),
+    );
+    const coherentHazardId = resolution.slots.hazard.selected?.id;
+    const coherentCandidate = confidentUnusedCandidates.find(
+      (candidate) => candidate.catalogEntryId === coherentHazardId,
+    );
+    const coherentCandidatePackId = coherentCandidate
+      ? catalogById.get(coherentCandidate.catalogEntryId)?.packId
+      : undefined;
+    const retainedPackCandidate = retainedPackId
+      ? confidentUnusedCandidates.find(
+          (candidate) =>
+            catalogById.get(candidate.catalogEntryId)?.packId === retainedPackId,
+        )
+      : undefined;
+    const selectedCandidate =
+      coherentCandidate &&
+      (!retainedPackId || coherentCandidatePackId === retainedPackId)
+        ? coherentCandidate
+        : retainedPackCandidate ?? confidentUnusedCandidates[0];
+    const selected = selectedCandidate
+      ? (catalogById.get(selectedCandidate.catalogEntryId) ?? null)
+      : null;
+    if (selected) usedHazardIds.add(selected.id);
+    const hazardResolution: SemanticAssetSlotResolution =
+      selectedCandidate && selected
+        ? {
+            selected,
+            confidence: "confident",
+            score: selectedCandidate.total,
+            reason: "semantic_match",
+          }
+        : {
+            selected: null,
+            confidence: "low_confidence",
+            score: candidates[0]?.total ?? 0,
+            reason: candidates.length
+              ? "below_confidence_threshold"
+              : "no_compatible_candidate",
+          };
+    return {
+      key: hazard.key,
+      description: hazard.description,
+      resolution: hazardResolution,
+    };
+  });
+  return intent.family === "dodge_collect"
+    ? {
+        family: "dodge_collect",
+        preferredPackId: first.resolution.preferredPackId,
+        environment: first.resolution.slots.environment,
+        player: first.resolution.slots.player,
+        collectible: (first.resolution as SemanticAssetSetResolution).slots
+          .collectible,
+        hazards,
+      }
+    : {
+        family: "catch_avoid",
+        preferredPackId: first.resolution.preferredPackId,
+        environment: first.resolution.slots.environment,
+        player: first.resolution.slots.player,
+        catchObject: (first.resolution as SemanticCatchAvoidAssetSetResolution)
+          .slots.catchObject,
+        hazards,
+      };
 }
 
 function isCompatible(

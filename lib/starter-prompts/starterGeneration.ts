@@ -44,14 +44,20 @@ export type ResolvedDodgeCollectAssets = {
   environment: SharedAssetCatalogEntry;
   player: SharedAssetCatalogEntry;
   collectible: SharedAssetCatalogEntry;
-  hazard: SharedAssetCatalogEntry;
+  hazards: readonly ResolvedSemanticHazardAsset[];
 };
 
 export type ResolvedCatchAvoidAssets = {
   environment: SharedAssetCatalogEntry;
   player: SharedAssetCatalogEntry;
   catchObject: SharedAssetCatalogEntry;
-  hazard: SharedAssetCatalogEntry;
+  hazards: readonly ResolvedSemanticHazardAsset[];
+};
+
+export type ResolvedSemanticHazardAsset = {
+  key: string;
+  label: string;
+  asset: SharedAssetCatalogEntry;
 };
 
 export type StarterPromptCreationOutcome =
@@ -965,6 +971,7 @@ function buildPixiCatchAvoidArcadeDocument({
       positiveLabel: seed.catchLabel,
       negativeLabel: seed.avoidLabel,
     }),
+    resolvedAssets?.hazards,
   );
 }
 
@@ -1071,6 +1078,7 @@ function buildPixiDodgeCollectArcadeDocument({
       positiveLabel: seed.collectibleLabel,
       negativeLabel: seed.hazardLabel,
     }),
+    resolvedAssets?.hazards,
   );
 }
 
@@ -1093,7 +1101,10 @@ export function allocateArcadeHazardPoolTypeIds(
   return allocated;
 }
 
-function applyDefaultArcadeHazardPool(document: GameDocument): GameDocument {
+function applyDefaultArcadeHazardPool(
+  document: GameDocument,
+  resolvedHazards?: readonly ResolvedSemanticHazardAsset[],
+): GameDocument {
   const arcadeSystem = document.systems.find(
     (
       system,
@@ -1119,37 +1130,61 @@ function applyDefaultArcadeHazardPool(document: GameDocument): GameDocument {
 
   const sourceSpawner = sourceHazard.components.spawner!;
   const sourceMotion = sourceHazard.components.fallingMotion!;
-  const hazardType: ArcadeHazardType = {
-    id: `${sourceHazard.id}-type`,
-    label: sourceHazard.name,
+  const semanticHazards = resolvedHazards?.length
+    ? resolvedHazards
+    : [{ key: "default", label: sourceHazard.name, asset: null }];
+  const hazardTypes: ArcadeHazardType[] = semanticHazards.map((hazard) => ({
+    id:
+      semanticHazards.length === 1
+        ? `${sourceHazard.id}-type`
+        : `${sourceHazard.id}-type-${hazard.key}`,
+    label: toTitleLabel(hazard.label),
     baseSpeed: sourceMotion.speedY,
     speedVariation: 0.15,
     spawnWeight: 1,
     allowedEntries: ["top", "left", "right"],
     motionProfiles: ["straight", "diagonal", "weave", "horizontal-sweep"],
-  };
-  const allocatedTypeIds = allocateArcadeHazardPoolTypeIds([hazardType], 5);
+  }));
+  const allocatedTypeIds = allocateArcadeHazardPoolTypeIds(hazardTypes, 5);
+  const hazardByTypeId = new Map(
+    hazardTypes.map((type, index) => [type.id, semanticHazards[index]]),
+  );
   const pooledEntities = allocatedTypeIds.map((hazardTypeId, index) => {
-    if (index === 0) {
-      return { entity: sourceHazard, hazardTypeId };
+    let entity = structuredClone(sourceHazard);
+    if (index > 0) {
+      entity.id = `${sourceHazard.id}-pool-${index + 1}`;
+      entity.components.spawner!.seed = `${sourceSpawner.seed}-pool-${index + 1}`;
     }
-    const entity = structuredClone(sourceHazard);
-    entity.id = `${sourceHazard.id}-pool-${index + 1}`;
-    entity.name = `${sourceHazard.name} ${index + 1}`;
-    entity.components.spawner!.seed = `${sourceSpawner.seed}-pool-${index + 1}`;
+    const semanticHazard = hazardByTypeId.get(hazardTypeId);
+    entity.name = semanticHazard
+      ? toTitleLabel(semanticHazard.label)
+      : `${sourceHazard.name} ${index + 1}`;
+    if (semanticHazard?.asset) {
+      entity = applyCatalogMetadataToArcadeEntity(entity, semanticHazard.asset);
+    }
     return { entity, hazardTypeId };
   });
+  scene.entities = scene.entities.map((entity) =>
+    entity.id === sourceHazard.id ? pooledEntities[0]!.entity : entity,
+  );
   scene.entities.push(...pooledEntities.slice(1).map(({ entity }) => entity));
   arcadeSystem.hazards = {
     seed: `${sourceSpawner.seed}-hazard-schedule`,
     poolCapacity: 5,
-    types: [hazardType],
+    types: hazardTypes,
     pool: pooledEntities.map(({ entity, hazardTypeId }) => ({
       entityId: entity.id,
       hazardTypeId,
     })),
   };
-  return document;
+  const assets = semanticHazards.reduce(
+    (manifest, hazard) =>
+      hazard.asset
+        ? copySharedCatalogAssetToManifest(manifest, hazard.asset.id)
+        : manifest,
+    document.assets,
+  );
+  return { ...document, assets };
 }
 
 function buildPixiSoftShooterArcadeDocument({
@@ -3951,7 +3986,7 @@ function applySharedArcadeStarterAssets({
             "collectible" in resolvedAssets
               ? resolvedAssets.collectible
               : resolvedAssets.catchObject,
-          negative: resolvedAssets.hazard,
+          negative: resolvedAssets.hazards[0]!.asset,
           background: resolvedAssets.environment,
         },
         unmatchedRequiredSlots: [],

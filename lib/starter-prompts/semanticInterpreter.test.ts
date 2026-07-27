@@ -33,11 +33,19 @@ const VALID_INTENT = {
     synonyms: ["glowing lamp"],
     visualQualifiers: ["golden light"],
   },
-  hazard: {
-    description: "snow clump",
-    synonyms: ["icy snowball"],
-    visualQualifiers: ["packed white snow"],
-  },
+  requestedHazardCount: 1,
+  hazards: [
+    {
+      description: "snow clump",
+      synonyms: ["icy snowball"],
+      visualQualifiers: ["packed white snow"],
+    },
+  ],
+} as const;
+
+const VALIDATED_INTENT = {
+  ...VALID_INTENT,
+  hazards: [{ ...VALID_INTENT.hazards[0], key: "snow-clump" }],
 } as const;
 
 const INPUT = {
@@ -56,7 +64,7 @@ describe("semantic starter interpreter", () => {
       interpretSemanticStarterPrompt(INPUT, { provider }),
     ).resolves.toEqual({
       kind: "intent",
-      intent: VALID_INTENT,
+      intent: VALIDATED_INTENT,
       attemptCount: 1,
     });
   });
@@ -70,7 +78,7 @@ describe("semantic starter interpreter", () => {
       interpretSemanticStarterPrompt(INPUT, { provider }),
     ).resolves.toEqual({
       kind: "intent",
-      intent: VALID_INTENT,
+      intent: VALIDATED_INTENT,
       attemptCount: 1,
     });
   });
@@ -106,7 +114,7 @@ describe("semantic starter interpreter", () => {
       interpretSemanticStarterPrompt(INPUT, { provider }),
     ).resolves.toEqual({
       kind: "intent",
-      intent: VALID_INTENT,
+      intent: VALIDATED_INTENT,
       attemptCount: 2,
     });
     expect(provider).toHaveBeenNthCalledWith(
@@ -144,7 +152,7 @@ describe("semantic starter interpreter", () => {
       interpretSemanticStarterPrompt(INPUT, { provider, validateIntent }),
     ).resolves.toEqual({
       kind: "intent",
-      intent: VALID_INTENT,
+      intent: VALIDATED_INTENT,
       attemptCount: 2,
     });
     expect(provider).toHaveBeenNthCalledWith(2, {

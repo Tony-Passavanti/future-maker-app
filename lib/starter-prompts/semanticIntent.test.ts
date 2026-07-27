@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   validateSemanticStarterIntent,
-  type CatchAvoidSemanticIntent,
-  type DodgeCollectSemanticIntent,
 } from "./semanticIntent";
 import { SEMANTIC_INTENT_EVALUATION_FIXTURES } from "./semanticIntent.fixtures";
 
@@ -34,12 +32,15 @@ const VALID_DODGE_COLLECT_INTENT = {
     synonyms: ["glowing lamp"],
     visualQualifiers: ["golden light"],
   },
-  hazard: {
-    description: "snow clump",
-    synonyms: ["icy snowball"],
-    visualQualifiers: ["packed white snow"],
-  },
-} as const satisfies DodgeCollectSemanticIntent;
+  requestedHazardCount: 1,
+  hazards: [
+    {
+      description: "snow clump",
+      synonyms: ["icy snowball"],
+      visualQualifiers: ["packed white snow"],
+    },
+  ],
+} as const;
 
 const VALID_CATCH_AVOID_INTENT = {
   schemaVersion: 1,
@@ -68,12 +69,15 @@ const VALID_CATCH_AVOID_INTENT = {
     synonyms: ["fruit pastry"],
     visualQualifiers: ["bright berries"],
   },
-  hazard: {
-    description: "burnt toast",
-    synonyms: ["scorched bread"],
-    visualQualifiers: ["dark toast"],
-  },
-} as const satisfies CatchAvoidSemanticIntent;
+  requestedHazardCount: 1,
+  hazards: [
+    {
+      description: "burnt toast",
+      synonyms: ["scorched bread"],
+      visualQualifiers: ["dark toast"],
+    },
+  ],
+} as const;
 
 function expectIssue(value: unknown, code: string, path?: string): void {
   const result = validateSemanticStarterIntent(value);
@@ -92,12 +96,196 @@ function expectIssue(value: unknown, code: string, path?: string): void {
 }
 
 describe("semantic starter intent contract", () => {
+  it("validates bounded multi-hazard plans for dodge collect and catch avoid", () => {
+    const dodgeIntent = {
+      ...VALID_DODGE_COLLECT_INTENT,
+      requestedHazardCount: 2,
+      hazards: [
+        VALID_DODGE_COLLECT_INTENT.hazards[0],
+        {
+          description: "ice chunk",
+          synonyms: ["frozen block"],
+          visualQualifiers: ["pale blue ice"],
+        },
+      ],
+    } as Record<string, unknown>;
+    const catchIntent = {
+      ...VALID_CATCH_AVOID_INTENT,
+      requestedHazardCount: 2,
+      hazards: [
+        VALID_CATCH_AVOID_INTENT.hazards[0],
+        {
+          description: "flour puff",
+          synonyms: ["flour cloud"],
+          visualQualifiers: ["soft white powder"],
+        },
+      ],
+    } as Record<string, unknown>;
+
+    const dodgeResult = validateSemanticStarterIntent(dodgeIntent);
+    const catchResult = validateSemanticStarterIntent(catchIntent);
+
+    expect(dodgeResult).toMatchObject({
+      ok: true,
+      intent: {
+        family: "dodge_collect",
+        requestedHazardCount: 2,
+        hazards: [{ key: "snow-clump" }, { key: "ice-chunk" }],
+      },
+    });
+    expect(catchResult).toMatchObject({
+      ok: true,
+      intent: {
+        family: "catch_avoid",
+        requestedHazardCount: 2,
+        hazards: [{ key: "burnt-toast" }, { key: "flour-puff" }],
+      },
+    });
+  });
+
+  it("merges exact repeated hazard descriptions before checking the requested count", () => {
+    const repeated = {
+      ...VALID_CATCH_AVOID_INTENT,
+      requestedHazardCount: 1,
+      hazards: [
+        VALID_CATCH_AVOID_INTENT.hazards[0],
+        {
+          ...VALID_CATCH_AVOID_INTENT.hazards[0],
+          description: "  BURNT   TOAST ",
+        },
+      ],
+    };
+
+    const result = validateSemanticStarterIntent(repeated);
+
+    expect(result).toMatchObject({
+      ok: true,
+      intent: {
+        requestedHazardCount: 1,
+        hazards: [{ key: "burnt-toast", description: "burnt toast" }],
+      },
+    });
+    if (result.ok && result.intent.supportDisposition === "supported") {
+      expect(result.intent.hazards).toHaveLength(1);
+    }
+  });
+
+  it("keeps similar but distinct hazard descriptions separate", () => {
+    const result = validateSemanticStarterIntent({
+      ...VALID_DODGE_COLLECT_INTENT,
+      requestedHazardCount: 2,
+      hazards: [
+        {
+          ...VALID_DODGE_COLLECT_INTENT.hazards[0],
+          description: "snowballs",
+        },
+        {
+          ...VALID_DODGE_COLLECT_INTENT.hazards[0],
+          description: "snow clumps",
+        },
+      ],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      intent: {
+        hazards: [{ key: "snowballs" }, { key: "snow-clumps" }],
+      },
+    });
+  });
+
+  it.each([
+    {
+      name: "missing count",
+      requestedHazardCount: undefined,
+      hazards: VALID_DODGE_COLLECT_INTENT.hazards,
+    },
+    {
+      name: "count does not match distinct hazards",
+      requestedHazardCount: 2,
+      hazards: VALID_DODGE_COLLECT_INTENT.hazards,
+    },
+    {
+      name: "reported fourth type with only three entries",
+      requestedHazardCount: 4,
+      hazards: [
+        VALID_DODGE_COLLECT_INTENT.hazards[0],
+        { ...VALID_DODGE_COLLECT_INTENT.hazards[0], description: "icicle" },
+        { ...VALID_DODGE_COLLECT_INTENT.hazards[0], description: "ice rock" },
+      ],
+    },
+  ])("rejects $name", ({ requestedHazardCount, hazards }) => {
+    expectIssue(
+      { ...VALID_DODGE_COLLECT_INTENT, requestedHazardCount, hazards },
+      "invalid-intent-shape",
+      "requestedHazardCount",
+    );
+  });
+
+  it("rejects a supported fourth hazard and accepts the dedicated unsupported result", () => {
+    expectIssue(
+      {
+        ...VALID_DODGE_COLLECT_INTENT,
+        requestedHazardCount: 4,
+        hazards: [
+          VALID_DODGE_COLLECT_INTENT.hazards[0],
+          { ...VALID_DODGE_COLLECT_INTENT.hazards[0], description: "icicle" },
+          { ...VALID_DODGE_COLLECT_INTENT.hazards[0], description: "ice rock" },
+          { ...VALID_DODGE_COLLECT_INTENT.hazards[0], description: "snow drift" },
+        ],
+      },
+      "array-too-long",
+      "hazards",
+    );
+    expect(
+      validateSemanticStarterIntent({
+        schemaVersion: 1,
+        supportDisposition: "unsupported",
+        family: null,
+        suggestedGameName: null,
+        childFacingSummary: "Choose up to three different hazards.",
+        reasonCode: "too_many_hazard_types",
+      }),
+    ).toMatchObject({
+      ok: true,
+      intent: { reasonCode: "too_many_hazard_types" },
+    });
+  });
+
+  it("rejects provider-owned hazard keys and tuning fields", () => {
+    expectIssue(
+      {
+        ...VALID_CATCH_AVOID_INTENT,
+        hazards: [
+          { ...VALID_CATCH_AVOID_INTENT.hazards[0], key: "provider-key" },
+        ],
+      },
+      "unknown-field",
+      "hazards.0.key",
+    );
+    expectIssue(
+      {
+        ...VALID_CATCH_AVOID_INTENT,
+        hazards: [
+          { ...VALID_CATCH_AVOID_INTENT.hazards[0], speed: 999 },
+        ],
+      },
+      "unknown-field",
+      "hazards.0.speed",
+    );
+  });
+
   it("accepts a typed dodge/collect intent without asset identifiers", () => {
     const result = validateSemanticStarterIntent(VALID_DODGE_COLLECT_INTENT);
 
     expect(result).toEqual({
       ok: true,
-      intent: VALID_DODGE_COLLECT_INTENT,
+      intent: {
+        ...VALID_DODGE_COLLECT_INTENT,
+        hazards: [
+          { ...VALID_DODGE_COLLECT_INTENT.hazards[0], key: "snow-clump" },
+        ],
+      },
       issues: [],
     });
   });
@@ -105,7 +293,12 @@ describe("semantic starter intent contract", () => {
   it("accepts a typed catch/avoid intent with only its catch-object slot", () => {
     expect(validateSemanticStarterIntent(VALID_CATCH_AVOID_INTENT)).toEqual({
       ok: true,
-      intent: VALID_CATCH_AVOID_INTENT,
+      intent: {
+        ...VALID_CATCH_AVOID_INTENT,
+        hazards: [
+          { ...VALID_CATCH_AVOID_INTENT.hazards[0], key: "burnt-toast" },
+        ],
+      },
       issues: [],
     });
   });
@@ -148,11 +341,11 @@ describe("semantic starter intent contract", () => {
   it("requires every dodge/collect semantic slot", () => {
     const withoutHazard = Object.fromEntries(
       Object.entries(VALID_DODGE_COLLECT_INTENT).filter(
-        ([key]) => key !== "hazard",
+        ([key]) => key !== "hazards",
       ),
     );
 
-    expectIssue(withoutHazard, "invalid-intent-shape", "hazard");
+    expectIssue(withoutHazard, "invalid-array", "hazards");
   });
 
   it("rejects unknown fields at the root and inside slots", () => {
@@ -256,13 +449,15 @@ describe("semantic starter intent contract", () => {
     expectIssue(
       {
         ...VALID_DODGE_COLLECT_INTENT,
-        hazard: {
-          ...VALID_DODGE_COLLECT_INTENT.hazard,
-          description: "function buildGame() { return {}; }",
-        },
+        hazards: [
+          {
+            ...VALID_DODGE_COLLECT_INTENT.hazards[0],
+            description: "function buildGame() { return {}; }",
+          },
+        ],
       },
       "forbidden-content",
-      "hazard.description",
+      "hazards.0.description",
     );
     expectIssue(
       {
@@ -481,13 +676,15 @@ describe("semantic starter intent contract", () => {
     expectIssue(
       {
         ...VALID_DODGE_COLLECT_INTENT,
-        hazard: {
-          ...VALID_DODGE_COLLECT_INTENT.hazard,
-          synonyms: Array.from({ length: 9 }, (_, index) => `snow ${index}`),
-        },
+        hazards: [
+          {
+            ...VALID_DODGE_COLLECT_INTENT.hazards[0],
+            synonyms: Array.from({ length: 9 }, (_, index) => `snow ${index}`),
+          },
+        ],
       },
       "array-too-long",
-      "hazard.synonyms",
+      "hazards.0.synonyms",
     );
   });
 
@@ -606,7 +803,7 @@ describe("semantic starter intent contract", () => {
   });
 
   it("keeps a corpus for wording variation, misses, and safety evaluation", () => {
-    expect(SEMANTIC_INTENT_EVALUATION_FIXTURES).toHaveLength(9);
+    expect(SEMANTIC_INTENT_EVALUATION_FIXTURES).toHaveLength(17);
     expect(
       SEMANTIC_INTENT_EVALUATION_FIXTURES.map(
         ({ expectedFamily }) => expectedFamily,
@@ -614,6 +811,7 @@ describe("semantic starter intent contract", () => {
     ).toEqual(
       expect.arrayContaining([
         "dodge_collect",
+        "catch_avoid",
         "unsupported",
         "blocked_for_safety",
       ]),
@@ -627,6 +825,17 @@ describe("semantic starter intent contract", () => {
       player: ["sled", "courier"],
       collectible: ["lantern", "token"],
       hazard: ["snow", "clump"],
+    });
+    expect(
+      SEMANTIC_INTENT_EVALUATION_FIXTURES.find(
+        ({ id }) => id === "catch-multiple-hazard-types",
+      ),
+    ).toMatchObject({
+      expectedFamily: "catch_avoid",
+      expectedHazardTypeCount: 2,
+      expectedConcepts: {
+        hazards: [["burnt", "toast"], ["flour", "puff"]],
+      },
     });
   });
 });

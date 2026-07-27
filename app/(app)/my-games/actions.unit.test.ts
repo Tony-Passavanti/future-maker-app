@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   resolveActivePseudonym: vi.fn(),
   buildRuntimeSemanticArcadeDocument: vi.fn(),
+  verifySemanticStarterCompleteness: vi.fn(),
 }));
 
 type MutableStarterPlanTokenPayload = {
@@ -51,6 +52,11 @@ vi.mock("@/lib/starter-prompts/semanticDodgeCollectGeneration.server", () => ({
   buildRuntimeSemanticArcadeDocument: mocks.buildRuntimeSemanticArcadeDocument,
 }));
 
+vi.mock("@/lib/starter-prompts/semanticCompleteness", () => ({
+  verifySemanticStarterCompleteness:
+    mocks.verifySemanticStarterCompleteness,
+}));
+
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
@@ -80,6 +86,9 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValue(new Set<string>());
     mocks.buildRuntimeSemanticArcadeDocument.mockResolvedValue({
       kind: "low_confidence",
+    });
+    mocks.verifySemanticStarterCompleteness.mockResolvedValue({
+      kind: "complete",
     });
     mocks.createClient.mockResolvedValue({
       auth: {
@@ -460,11 +469,14 @@ describe("createV1ProjectFromStarter action", () => {
         synonyms: ["glowing lamp"],
         visualQualifiers: ["golden light"],
       },
-      hazard: {
-        description: "snow clump",
-        synonyms: ["icy snowball"],
-        visualQualifiers: ["packed white snow"],
-      },
+      requestedHazardCount: 1,
+      hazards: [
+        {
+          description: "snow clump",
+          synonyms: ["icy snowball"],
+          visualQualifiers: ["packed white snow"],
+        },
+      ],
     } as const;
     vi.stubGlobal(
       "fetch",
@@ -511,7 +523,10 @@ describe("createV1ProjectFromStarter action", () => {
     const payload = JSON.parse(
       Buffer.from(encodedPayload ?? "", "base64url").toString("utf8"),
     );
-    expect(payload.semanticIntent).toEqual(semanticIntent);
+    expect(payload.semanticIntent).toEqual({
+      ...semanticIntent,
+      hazards: [{ ...semanticIntent.hazards[0], key: "snow-clump" }],
+    });
 
     const mismatchedPayload = structuredClone(payload);
     mismatchedPayload.semanticIntent.family = "catch_avoid";
@@ -583,7 +598,10 @@ describe("createV1ProjectFromStarter action", () => {
     expect(mocks.buildRuntimeSemanticArcadeDocument).toHaveBeenCalledWith(
       expect.objectContaining({
         gameName: "Lantern Sled Run",
-        intent: semanticIntent,
+        intent: {
+          ...semanticIntent,
+          hazards: [{ ...semanticIntent.hazards[0], key: "snow-clump" }],
+        },
         plan: expect.objectContaining({
           templateId: "pixi-dodge-collect-arcade",
         }),
@@ -641,6 +659,45 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test("signs semantic hazard identities without catalog selections", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast and flour puffs.",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+
+    expect(result.status).toBe("plan_ready");
+    if (result.status !== "plan_ready" || !result.plan) {
+      throw new Error("Expected a signed multi-hazard plan.");
+    }
+    const [encodedPayload] = result.plan.token.split(".");
+    const payloadText = Buffer.from(
+      encodedPayload ?? "",
+      "base64url",
+    ).toString("utf8");
+    const payload = JSON.parse(payloadText);
+    expect(payload.semanticIntent).toMatchObject({
+      family: "catch_avoid",
+      requestedHazardCount: 2,
+      hazards: [
+        { key: "burnt-toast", description: "burnt toast" },
+        { key: "flour-puff", description: "flour puff" },
+      ],
+    });
+    expect(payloadText).not.toContain("bakery-parade-");
+    expect(payloadText).not.toContain("catalogAssetId");
+  });
+
   test("repairs policy-unsafe semantic wording before returning a dodge/collect plan", async () => {
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
@@ -673,11 +730,14 @@ describe("createV1ProjectFromStarter action", () => {
         synonyms: [],
         visualQualifiers: ["golden light"],
       },
-      hazard: {
-        description: "snow clump",
-        synonyms: [],
-        visualQualifiers: ["packed white snow"],
-      },
+      requestedHazardCount: 1,
+      hazards: [
+        {
+          description: "snow clump",
+          synonyms: [],
+          visualQualifiers: ["packed white snow"],
+        },
+      ],
     } as const;
     const unsafeSummary =
       "Race down the mountain, collect lanterns, and dodge flying snow clumps.";
@@ -790,11 +850,14 @@ describe("createV1ProjectFromStarter action", () => {
                   synonyms: ["glowing bug"],
                   visualQualifiers: [],
                 },
-                hazard: {
-                  description: "thorny vine",
-                  synonyms: ["prickly plant"],
-                  visualQualifiers: [],
-                },
+                requestedHazardCount: 1,
+                hazards: [
+                  {
+                    description: "thorny vine",
+                    synonyms: ["prickly plant"],
+                    visualQualifiers: [],
+                  },
+                ],
               }),
             },
           ],
@@ -953,6 +1016,81 @@ describe("createV1ProjectFromStarter action", () => {
 
     expect(result.status).toBe("needs_new_prompt");
     expect(fetchSpy).not.toHaveBeenCalled();
+    expect(mocks.verifySemanticStarterCompleteness).not.toHaveBeenCalled();
+  });
+
+  test("stops before resolution when semantic completeness is incomplete", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const admin = starterPlannerAdminClient();
+    mocks.createAdminClient.mockReturnValueOnce(admin);
+    mocks.verifySemanticStarterCompleteness.mockResolvedValueOnce({
+      kind: "incomplete",
+      reason: "too_many_hazard_types",
+    });
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast and flour puffs.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({
+      status: "needs_new_prompt",
+      message:
+        "This game currently supports up to three different hazard types. Try choosing your favorite three.",
+      plan: null,
+    });
+    expect(mocks.verifySemanticStarterCompleteness).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt:
+          "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast and flour puffs.",
+        intent: expect.objectContaining({
+          family: "catch_avoid",
+          hazards: [
+            expect.objectContaining({ key: "burnt-toast" }),
+            expect.objectContaining({ key: "flour-puff" }),
+          ],
+        }),
+      }),
+    );
+    expect(mocks.buildRuntimeSemanticArcadeDocument).not.toHaveBeenCalled();
+    expect(admin.from).not.toHaveBeenCalledWith("projects");
+  });
+
+  test("stops before the completeness provider when ai_logging consent is revoked", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
+    mocks.activeScopesForChild
+      .mockResolvedValueOnce(new Set(["ai_logging"]))
+      .mockResolvedValueOnce(new Set());
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const admin = starterPlannerAdminClient();
+    mocks.createAdminClient.mockReturnValueOnce(admin);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a snowy mountain game where a sled courier collects lantern tokens and dodges snow clumps.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({
+      status: "needs_new_prompt",
+      message:
+        "I couldn't confirm every hazard in that idea. Try listing each thing the player should avoid.",
+      plan: null,
+    });
+    expect(mocks.verifySemanticStarterCompleteness).not.toHaveBeenCalled();
+    expect(mocks.buildRuntimeSemanticArcadeDocument).not.toHaveBeenCalled();
+    expect(admin.from).not.toHaveBeenCalledWith("projects");
   });
 
   test("uses server-owned copy for a malicious semantic safety block", async () => {
@@ -1037,6 +1175,7 @@ describe("createV1ProjectFromStarter action", () => {
           "That starter idea includes unsafe content, so try a safer game prompt.",
       }),
     );
+    expect(mocks.verifySemanticStarterCompleteness).not.toHaveBeenCalled();
   });
 
   test("returns server-owned retry guidance when supported semantic output fails safety", async () => {
@@ -1080,11 +1219,14 @@ describe("createV1ProjectFromStarter action", () => {
                     synonyms: [],
                     visualQualifiers: [],
                   },
-                  hazard: {
-                    description: "asteroid",
-                    synonyms: [],
-                    visualQualifiers: [],
-                  },
+                  requestedHazardCount: 1,
+                  hazards: [
+                    {
+                      description: "asteroid",
+                      synonyms: [],
+                      visualQualifiers: [],
+                    },
+                  ],
                 }),
               },
             ],
@@ -1161,6 +1303,58 @@ describe("createV1ProjectFromStarter action", () => {
       submissionId: 1,
     });
     expect(fetchSpy).toHaveBeenCalledOnce();
+  });
+
+  test("returns server-owned guidance for four distinct semantic hazards", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    const admin = starterPlannerAdminClient();
+    mocks.createAdminClient.mockReturnValueOnce(admin);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({
+                  schemaVersion: 1,
+                  supportDisposition: "unsupported",
+                  family: null,
+                  suggestedGameName: null,
+                  childFacingSummary: "Choose up to three hazards.",
+                  reasonCode: "too_many_hazard_types",
+                }),
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a game that avoids snowballs, icicles, rocks, and thorny vines.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({
+      status: "needs_new_prompt",
+      message:
+        "This game currently supports up to three different hazard types. Try choosing your favorite three.",
+      plan: null,
+    });
+    expect(mocks.verifySemanticStarterCompleteness).not.toHaveBeenCalled();
+    expect(mocks.buildRuntimeSemanticArcadeDocument).not.toHaveBeenCalled();
+    expect(admin.from).not.toHaveBeenCalledWith("projects");
   });
 
   test("keeps shared visual provenance out of the starter plan card", async () => {

@@ -5,8 +5,8 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: AI-first semantic starter creation Phase 1 through S5 and
-asset-factory batch-005.
+Reflects: AI-first semantic starter creation Phase 1 through S5, Arcade Hazard
+Variety Phase 1.5 through H5C, and asset-factory batch-005.
 
 ---
 
@@ -676,9 +676,11 @@ validated proposal labels still provide prompt-specific theming.
 Phase 1 now routes consented free-form arcade starter ideas through a validated
 semantic interpreter before game-family construction. The supported families
 are `dodge_collect` and `catch_avoid`. Both trusted intents require theme,
-environment, player, and hazard descriptions; dodge/collect requires exactly
-one collectible description, while catch/avoid requires exactly one catch-object
-description. Cross-family or simultaneous positive-object slots fail closed. A
+environment, player, and one to three distinct hazard descriptions;
+dodge/collect requires exactly one collectible description, while catch/avoid
+requires exactly one catch-object description. Exact repeated hazards collapse
+to one semantic type, while similar-but-distinct concepts remain separate.
+Cross-family or simultaneous positive-object slots fail closed. A
 provider response may be either
 the raw JSON object or one whole-response `json` code fence; surrounding prose,
 multiple blocks, malformed JSON, and contract-invalid fields still fail closed.
@@ -687,13 +689,18 @@ policy, the app rechecks `ai_logging` consent and makes one repair attempt with
 only server-owned diagnostic codes and field paths. It never returns the
 rejected wording to the provider; a second unsafe response remains a terminal
 fail-closed result. Every repaired intent passes the same safety checks again
-before the server signs a plan.
+before the server signs a plan. A separate consent-gated completeness check
+then verifies that the validated intent retained every explicitly requested
+hazard. Omitted or merged types, invalid verifier output, provider failure, or
+more than three requested types return server-owned guidance without creating a
+plan or project.
 On **Make it!**, the server
 rechecks consent, verifies the signed plan token, verifies that its family still
-matches the server-owned template, embeds the four family-specific asset roles,
-and jointly resolves a compatible coherent set from the server-owned catalog
-and generated index. The resolved background, player, positive object, and
-hazard are copied through the existing manifest-safe path and the document is
+matches the server-owned template, embeds the family-specific asset roles in one
+batch, and jointly resolves a compatible coherent set from the server-owned
+catalog and generated index. Every distinct hazard must resolve to a distinct,
+compatible catalog asset. The resolved background, player, positive object, and
+hazards are copied through the existing manifest-safe path and the document is
 validated before any project is inserted. Provider failure, stale index, or a
 low-confidence required role returns bounded retry guidance without partial
 persistence. Catalog IDs, rankings, and resolver diagnostics remain
@@ -712,6 +719,12 @@ berry tarts and avoids burnt toast” now follows the same semantic preview and
 signed-confirmation path, selecting the bakery background, mixing-bowl player,
 berry-tart catch object, and burnt-toast hazard while preserving the
 `catch_avoid` family end to end.
+
+Multi-hazard variants such as adding flour puffs to that bakery prompt create
+one validated hazard type per distinct request, assign each type different
+catalog art, and distribute the five reusable pool members across those types.
+Starter difficulty and young-age fit remain server-owned; prompt-requested
+tuning is not yet part of this path.
 
 Each project card includes a **Delete** button. Clicking it opens a confirmation dialog named for the game, moves keyboard focus to **Cancel**, traps Tab/Shift+Tab inside the dialog until it closes, and **Delete game** permanently removes the project from the active child's library. Project-owned game data is removed, but prior editor/play `sessions` rows and their linked event timelines are preserved for the admin dashboard with an unknown-project label. Another child's project returns `Project not found.` and is not deleted.
 
@@ -838,6 +851,7 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 - Focused arcade E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "soft-shooter"` and `npx playwright test tests/e2e/new-game.spec.ts -g "maze-dot"` - cover the newer arcade starter creation paths.
 - Focused semantic dodge/collect E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "semantic snowy dodge/collect set"` - covers consented semantic preview, signed confirmation, coherent snowy asset persistence, and Pixi rendering with deterministic test providers.
 - Focused semantic catch/avoid E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "default single-hazard catch avoid starter"` - covers consented semantic preview, signed confirmation, family-specific positive-role mapping, and coherent bakery asset persistence with deterministic test providers.
+- Focused semantic multi-hazard E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "default multi-hazard catch avoid starter|truncated four-hazard"` - covers distinct bakery hazard types and catalog assets, plus fail-closed completeness rejection with no project persistence when a four-type request is truncated.
 - Focused customization: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "creates a bounded customization starter game from a decorate prompt"` and `npx playwright test tests/e2e/new-game.spec.ts -g "bounded Pixi customization starter"` - cover the new customization starter prompt shape.
 - Focused customization guard: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "keeps broad customization requests out of the bounded starter path"` - covers deferred customization scope staying retryable.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.
