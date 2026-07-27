@@ -82,7 +82,7 @@ const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
   );
 const ARCADE_COUNT_TOKEN = String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
 const ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN = new RegExp(
-  String.raw`\b${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)\b`,
+  String.raw`\b(?:${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)|(?:${ARCADE_COUNT_TOKEN}\s+times?|twice)\s+as\s+(?:fast|slow))\b`,
   "i",
 );
 const ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN = new RegExp(
@@ -839,6 +839,10 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     hazardSpeedOperations.length > 0 && requestedSpeedDirection === null;
   const hasExplicitSpeedMagnitude = boundedRelativeSpeedSpans.some(
     (clause) =>
+      (!isLabelAssignmentStructure(clause) ||
+        /\b(?:set|change)\b[^.!?;,\r\n]{0,80}\bspeed\b[^.!?;,\r\n]{0,80}(?:\bto\b|\bat\b|=)/i.test(
+          clause,
+        )) &&
       hazardSpeedMagnitudeFromPrompt(clause) &&
       (/\bhazards?\b/.test(clause) ||
         configuredHazardTypes.some((hazardType) =>

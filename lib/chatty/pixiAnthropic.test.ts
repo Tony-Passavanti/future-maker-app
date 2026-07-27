@@ -3141,29 +3141,38 @@ describe("pixiAnthropicChattyModelClient", () => {
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
   });
 
-  it("rejects unrelated output for an unsupported exact speed request", async () => {
-    const outcome = buildStarterPromptCreationOutcome({
-      gameName: "Star Catcher",
-      prompt: "catch falling stars and avoid rocks",
-      ageBand: "8-10",
-    });
-    if (outcome.kind !== "create") {
-      throw new Error("Expected arcade starter prompt creation.");
-    }
-    stubAnthropicToolOperations([
-      {
-        type: "set-arcade-lives",
-        lives: 9,
-      },
-    ]);
+  it.each([
+    "Make hazards two times faster.",
+    "Make hazards two times as fast.",
+    "Make hazards twice as fast.",
+    "Set rocks speed to two times as fast.",
+    "Set the speed of rocks to twice as fast.",
+  ])(
+    "rejects unrelated output for an unsupported exact speed request: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([
+        {
+          type: "set-arcade-lives",
+          lives: 9,
+        },
+      ]);
 
-    await expect(
-      pixiAnthropicChattyModelClient({
-        prompt: "Make hazards two times faster.",
-        document: outcome.document,
-      }),
-    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
-  });
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
 
   it("rejects unrelated output for a polite global speed request", async () => {
     const outcome = buildStarterPromptCreationOutcome({
@@ -3306,6 +3315,10 @@ describe("pixiAnthropicChattyModelClient", () => {
     {
       prompt: "Rename the hazards to Slower Hazards.",
       label: "Slower Hazards",
+    },
+    {
+      prompt: "Rename the hazards to Twice as Fast Rocks.",
+      label: "Twice As Fast Rocks",
     },
     {
       prompt: "Rename the rocks to Fast and Slower Hazards.",
