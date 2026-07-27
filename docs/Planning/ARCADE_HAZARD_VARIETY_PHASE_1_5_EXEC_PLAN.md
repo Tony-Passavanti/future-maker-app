@@ -931,7 +931,15 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       rejected as an unknown field. Genuine Red captured the dedicated decline
       failing validation; it now has its own 4-through-12 count-bearing variant,
       while the existing unsupported variants still reject a count. Focused
-      tests pass 172/172, full Vitest passes 1154/1154, the four required
+      tests passed 172/172, full Vitest passed 1154/1154, the four required
+      Playwright journeys passed 4/4, and lint, typecheck, and diff-check passed.
+      Required local re-review returned no findings. The next GitHub review
+      found that the deterministic three-hazard bakery fixture emitted a rolling
+      pin without a corresponding fake embedding target. Genuine Red reproduced
+      the confirmation-time exception; the fake adapter now supplies a distinct
+      catalog-backed target and the route resolves all three hazards. The
+      expanded focused suite passes 205/205, full Vitest passes 1155/1155 with
+      local fake-image mode disabled for the test process, the four required
       Playwright journeys pass 4/4, and lint, typecheck, and diff-check pass.
       Required local re-review returned no findings; the latest GitHub review
       cycle remains pending.
