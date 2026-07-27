@@ -921,10 +921,15 @@ start Phase 2 S6 until Tony explicitly accepts the Phase 1.5 result.
       `pack-b`. The resolver now scores shared roles and every distinct-hazard
       assignment jointly per pack, selects a deterministic highest-scoring
       complete set, and uses cross-pack fallback only when no complete set
-      exists. Focused tests pass 167/167, full Vitest passes 1149/1149, the four
-      required Playwright journeys pass 4/4, and lint, typecheck, and diff-check
-      pass. Required local re-review returned no findings; the latest GitHub
-      review cycle remains pending.
+      exists. The next latest-head GitHub review found that the no-complete-pack
+      fallback could greedily consume a later hazard's only confident asset.
+      Genuine Red produced `a-overlap` followed by no selection instead of the
+      valid distinct assignment `b-alternative`, `a-overlap`; the fallback now
+      runs the same bounded joint distinct-candidate search across all confident
+      candidates. Focused tests pass 168/168, full Vitest passes 1150/1150, the
+      four required Playwright journeys pass 4/4, and lint, typecheck, and
+      diff-check pass. Required local re-review returned no findings; the latest
+      GitHub review cycle remains pending.
 - [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
 - [x] H6: Retired; its former combined customization scope is H7-H13.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3

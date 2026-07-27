@@ -189,6 +189,61 @@ describe("resolveSemanticAssetSet", () => {
     ).toEqual(["b-toast", "b-flour"]);
   });
 
+  it("finds a complete distinct assignment when mixed-pack fallback candidates overlap", () => {
+    const mixedIntent: DodgeCollectSemanticIntent = {
+      ...intent,
+      requestedHazardCount: 2,
+      hazards: [
+        { ...description("red rock"), key: "red-rock" },
+        { ...description("round rock"), key: "round-rock" },
+      ],
+    };
+    const catalog = [
+      entry("shared-background", "shared-pack", "background", [
+        "snowy summit trail",
+      ]),
+      entry("shared-player", "shared-pack", "arcade-player-object", [
+        "sled courier",
+      ]),
+      entry("shared-item", "shared-pack", "collectible", ["lantern token"]),
+      entry("a-overlap", "hazard-pack", "hazard", [
+        "red rock",
+        "round rock",
+      ]),
+      entry("b-alternative", "hazard-pack", "hazard", ["red rock"]),
+    ];
+
+    const result = resolveSemanticArcadeAssetSet({
+      intent: mixedIntent,
+      catalog,
+      vectorsByCatalogEntryId: new Map([
+        ["shared-background", [1, 0]],
+        ["shared-player", [1, 0]],
+        ["shared-item", [1, 0]],
+        ["a-overlap", [1, 0]],
+        ["b-alternative", [0, 1]],
+      ]),
+      queryVectors: {
+        environment: [1, 0],
+        player: [1, 0],
+        positive: [1, 0],
+        hazards: {
+          "red-rock": [Math.SQRT1_2, Math.SQRT1_2],
+          "round-rock": [1, 0],
+        },
+      },
+    });
+
+    expect(
+      result.hazards.map((hazard) => hazard.resolution.selected?.id),
+    ).toEqual(["b-alternative", "a-overlap"]);
+    expect(
+      result.hazards.every(
+        (hazard) => hazard.resolution.confidence === "confident",
+      ),
+    ).toBe(true);
+  });
+
   it("maps catchObject only to the catch/avoid positive asset role", () => {
     const catchIntent: CatchAvoidSemanticIntent = {
       schemaVersion: 1,

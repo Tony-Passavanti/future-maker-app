@@ -551,53 +551,26 @@ export function resolveSemanticArcadeAssetSet({
           hazards,
         };
   }
-  const retainedPackId = first.resolution.preferredPackId;
-  const usedHazardIds = new Set<string>();
-  const hazards = perHazard.map(({ hazard, resolution }) => {
+  const fallbackHazardCandidates = chooseDistinctDiagnosticCandidates(
+    perHazard.map(({ resolution }) =>
+      resolution.diagnostics.candidatesBySlot.hazard.filter(
+        (candidate) => candidate.total >= CONFIDENCE_THRESHOLDS.hazard,
+      ),
+    ),
+  );
+  const hazards = perHazard.map(({ hazard, resolution }, index) => {
     const candidates = resolution.diagnostics.candidatesBySlot.hazard;
-    const confidentUnusedCandidates = candidates.filter(
-      (candidate) =>
-        candidate.total >= CONFIDENCE_THRESHOLDS.hazard &&
-        !usedHazardIds.has(candidate.catalogEntryId),
-    );
-    const coherentHazardId = resolution.slots.hazard.selected?.id;
-    const coherentCandidate = confidentUnusedCandidates.find(
-      (candidate) => candidate.catalogEntryId === coherentHazardId,
-    );
-    const coherentCandidatePackId = coherentCandidate
-      ? catalogById.get(coherentCandidate.catalogEntryId)?.packId
-      : undefined;
-    const retainedPackCandidate = retainedPackId
-      ? confidentUnusedCandidates.find(
-          (candidate) =>
-            catalogById.get(candidate.catalogEntryId)?.packId === retainedPackId,
-        )
-      : undefined;
-    const selectedCandidate =
-      coherentCandidate &&
-      (!retainedPackId || coherentCandidatePackId === retainedPackId)
-        ? coherentCandidate
-        : retainedPackCandidate ?? confidentUnusedCandidates[0];
-    const selected = selectedCandidate
-      ? (catalogById.get(selectedCandidate.catalogEntryId) ?? null)
-      : null;
-    if (selected) usedHazardIds.add(selected.id);
-    const hazardResolution: SemanticAssetSlotResolution =
-      selectedCandidate && selected
-        ? {
-            selected,
-            confidence: "confident",
-            score: selectedCandidate.total,
-            reason: "semantic_match",
-          }
-        : {
-            selected: null,
-            confidence: "low_confidence",
-            score: candidates[0]?.total ?? 0,
-            reason: candidates.length
-              ? "below_confidence_threshold"
-              : "no_compatible_candidate",
-          };
+    const selectedCandidate = fallbackHazardCandidates?.[index];
+    const hazardResolution: SemanticAssetSlotResolution = selectedCandidate
+      ? diagnosticCandidateResolution(selectedCandidate, catalogById)
+      : {
+          selected: null,
+          confidence: "low_confidence",
+          score: candidates[0]?.total ?? 0,
+          reason: candidates.length
+            ? "below_confidence_threshold"
+            : "no_compatible_candidate",
+        };
     return {
       key: hazard.key,
       description: hazard.description,
