@@ -6,6 +6,7 @@ import {
   saveGameDocumentForUser,
 } from "./saveDocument";
 import type { GameDocument } from "./types";
+import { buildStarterPromptCreationOutcome } from "../starter-prompts/starterGeneration";
 import { cleanupChild, seedChild, type SeededChild } from "../test/seed";
 import { createAdminClient } from "../test/supabaseAdmin";
 
@@ -88,6 +89,18 @@ function documentWithTitle(title: string): GameDocument {
   const document = createDefaultGameDocument();
   document.title = title;
   return document;
+}
+
+function youngArcadeDocument(title: string): GameDocument {
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName: title,
+    prompt: "catch falling stars and avoid rocks",
+    ageBand: "5-7",
+  });
+  if (outcome.kind !== "create") {
+    throw new Error("Expected a young arcade fixture.");
+  }
+  return outcome.document;
 }
 
 describe("V1 game document restore", () => {
@@ -217,6 +230,170 @@ describe("V1 game document restore", () => {
     expect(JSON.stringify(event?.payload)).not.toContain("First Saved Garden");
   });
 
+  test("preserves historical content while reapplying the current young arcade profile", async () => {
+    const firstSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: youngArcadeDocument("First Arcade"),
+      expectedVersionId: null,
+    });
+    if (!firstSave.ok) {
+      throw new Error(firstSave.error);
+    }
+    const historicalCandidate = structuredClone(firstSave.document);
+    historicalCandidate.title = "Favorite Historical Arcade";
+    const historicalArcade = historicalCandidate.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!historicalArcade?.hazards) {
+      throw new Error("Expected historical arcade hazards.");
+    }
+    historicalArcade.difficulty = {
+      preset: "very-hard",
+      speedMultiplier: 1.5,
+      spawnRateMultiplier: 1.5,
+    };
+    historicalArcade.hazards.tuning = {
+      maxConcurrent: 4,
+      frequencyMultiplier: 1.5,
+      globalSpeedMultiplier: 1.4,
+      movementVariety: "straight-only",
+    };
+    historicalArcade.hazards.types[0].baseSpeed = 500;
+    historicalArcade.hazards.types[0].speedVariation = 0.25;
+    const historicalHazard = historicalCandidate.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.components.arcadeObject?.role === "avoid");
+    if (
+      !historicalHazard?.components.spawner ||
+      !historicalHazard.components.arcadeObject
+    ) {
+      throw new Error("Expected a historical arcade hazard.");
+    }
+    historicalHazard.components.spawner.intervalMs = 300;
+    historicalHazard.components.arcadeObject.lifeDelta = -5;
+    const historicalSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: historicalCandidate,
+      expectedVersionId: firstSave.versionId,
+    });
+    if (!historicalSave.ok) {
+      throw new Error(historicalSave.error);
+    }
+
+    const cleanSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: { ...firstSave.document, title: "Current Arcade" },
+      expectedVersionId: historicalSave.versionId,
+    });
+    if (!cleanSave.ok) {
+      throw new Error(cleanSave.error);
+    }
+
+    await admin
+      .from("child_profiles")
+      .update({ birth_year: new Date().getUTCFullYear() - 6 })
+      .eq("id", alice.childProfileId);
+    const currentSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: cleanSave.document,
+      expectedVersionId: cleanSave.versionId,
+    });
+    if (!currentSave.ok) {
+      throw new Error(currentSave.error);
+    }
+
+    const restore = await restoreVersion({
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      versionId: historicalSave.versionId,
+      expectedVersionId: currentSave.versionId,
+      sessionId: alice.sessionId,
+    });
+
+    expect(restore.ok).toBe(true);
+    if (!restore.ok) {
+      throw new Error(restore.error);
+    }
+    const loaded = await loadGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+    });
+    if (!loaded.ok || !loaded.document) {
+      throw new Error(loaded.ok ? "Missing restored document." : loaded.error);
+    }
+    expect(loaded.document.title).toBe("Favorite Historical Arcade");
+    expect(
+      loaded.document.systems.find((system) => system.id === "arcade-loop"),
+    ).toMatchObject({
+      difficulty: {
+        preset: "easy",
+        speedMultiplier: 0.75,
+        spawnRateMultiplier: 0.8,
+      },
+      hazards: {
+        tuning: { maxConcurrent: 1, movementVariety: "straight-only" },
+      },
+    });
+    expect(JSON.stringify(loaded.document)).not.toContain(
+      "frequencyMultiplier",
+    );
+    expect(JSON.stringify(loaded.document)).not.toContain(
+      "globalSpeedMultiplier",
+    );
+    const currentArcade = currentSave.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const loadedArcade = loaded.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const currentHazard = currentSave.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === historicalHazard.id);
+    const loadedHazard = loaded.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === historicalHazard.id);
+    expect(loadedArcade?.hazards?.types).toEqual(
+      currentArcade?.hazards?.types,
+    );
+    expect(loadedHazard?.components.spawner).toEqual(
+      currentHazard?.components.spawner,
+    );
+    expect(loadedHazard?.components.arcadeObject).toEqual(
+      currentHazard?.components.arcadeObject,
+    );
+    const protectedBefore = currentSave.document.scenes
+      .flatMap((scene) => scene.entities)
+      .filter(
+        (entity) =>
+          entity.kind === "player" || Boolean(entity.components.arcadeObject),
+      );
+    for (const before of protectedBefore) {
+      const after = loaded.document.scenes
+        .flatMap((scene) => scene.entities)
+        .find((entity) => entity.id === before.id);
+      expect(after?.components.transform?.size).toEqual(
+        before.components.transform?.size,
+      );
+      expect(after?.components.collider).toEqual(before.components.collider);
+    }
+    expect(
+      loaded.document.scenes
+        .flatMap((scene) => scene.entities)
+        .find((entity) => entity.kind === "player")?.components.playerControl
+        ?.speed,
+    ).toBe(220);
+  });
+
   test("rejects a stale restore without appending a version", async () => {
     const firstSave = await saveGameDocumentForUser(admin, {
       authUserId: alice.authUserId,
@@ -255,7 +432,8 @@ describe("V1 game document restore", () => {
 
     expect(restore).toEqual({
       ok: false,
-      error: "This game changed while you were editing. Reload it and try again.",
+      error:
+        "This game changed while you were editing. Reload it and try again.",
     });
     expect(versions).toEqual([
       { id: firstSave.versionId },

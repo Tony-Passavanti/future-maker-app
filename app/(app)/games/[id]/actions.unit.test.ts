@@ -10,10 +10,12 @@ const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   filterChattyPrompt: vi.fn(),
   logV1ChattyOperations: vi.fn(),
+  loadGameDocumentForUser: vi.fn(),
   modelClient: vi.fn(),
   resolveActivePseudonym: vi.fn(),
   saveGameDocumentForUser: vi.fn(),
   validateActiveSessionForPseudonym: vi.fn(),
+  childProfile: { age_bracket: "10-12", birth_year: 2014 },
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -42,6 +44,9 @@ vi.mock("@/lib/sessions/validateActiveSession", () => ({
   validateActiveSessionForPseudonym: mocks.validateActiveSessionForPseudonym,
 }));
 vi.mock("@/lib/game-engine/saveDocument", () => ({
+  GAME_DOCUMENT_CHANGED_ERROR:
+    "This game changed while you were editing. Reload it and try again.",
+  loadGameDocumentForUser: mocks.loadGameDocumentForUser,
   saveGameDocumentForUser: mocks.saveGameDocumentForUser,
 }));
 
@@ -63,7 +68,19 @@ describe("sendPixiChattyMessage no-op guidance", () => {
         }),
       },
     });
-    mocks.createAdminClient.mockReturnValue({});
+    mocks.childProfile = { age_bracket: "10-12", birth_year: 2014 };
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            maybeSingle: vi.fn(async () => ({
+              data: mocks.childProfile,
+              error: null,
+            })),
+          })),
+        })),
+      })),
+    });
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValue("pseudonym-1");
     mocks.validateActiveSessionForPseudonym.mockResolvedValue({
@@ -72,6 +89,7 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     });
     mocks.filterChattyPrompt.mockReturnValue({ allowed: true });
     mocks.logV1ChattyOperations.mockResolvedValue({ ok: true });
+    setLoadedDocument(starterDocument());
     mocks.saveGameDocumentForUser.mockResolvedValue({
       ok: true,
       document: starterDocument(),
@@ -124,6 +142,7 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     "returns authoritative guidance without saving: $name",
     async (example) => {
       const document = example.document();
+      setLoadedDocument(document);
       mocks.modelClient.mockResolvedValue({
         kind: "operations",
         reply: "I changed the hazard concurrency.",
@@ -151,6 +170,7 @@ describe("sendPixiChattyMessage no-op guidance", () => {
 
   it("excludes a boundary no-op from a mixed envelope's applied log", async () => {
     const document = starterDocument(2);
+    setLoadedDocument(document);
     const savedDocument = structuredClone(document);
     const arcadeSystem = savedDocument.systems.find(
       (system) => system.id === "arcade-loop",
@@ -215,6 +235,7 @@ describe("sendPixiChattyMessage no-op guidance", () => {
 
   it("returns authoritative safe-speed guidance for an accepted clamped edit", async () => {
     const document = starterDocument(5, "very-hard");
+    setLoadedDocument(document);
     const arcadeSystem = document.systems.find(
       (system) => system.id === "arcade-loop",
     );
@@ -274,6 +295,7 @@ describe("sendPixiChattyMessage no-op guidance", () => {
 
   it("returns a stale save without logging an applied Chatty edit", async () => {
     const document = starterDocument();
+    setLoadedDocument(document);
     mocks.modelClient.mockResolvedValue({
       kind: "operations",
       reply: "I added a life.",
@@ -284,7 +306,8 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     });
     mocks.saveGameDocumentForUser.mockResolvedValueOnce({
       ok: false,
-      error: "This game changed while you were editing. Reload it and try again.",
+      error:
+        "This game changed while you were editing. Reload it and try again.",
     });
 
     const result = await sendPixiChattyMessage(
@@ -297,7 +320,8 @@ describe("sendPixiChattyMessage no-op guidance", () => {
 
     expect(result).toEqual({
       ok: false,
-      error: "This game changed while you were editing. Reload it and try again.",
+      error:
+        "This game changed while you were editing. Reload it and try again.",
     });
     expect(mocks.saveGameDocumentForUser).toHaveBeenCalledWith(
       expect.anything(),
@@ -308,6 +332,7 @@ describe("sendPixiChattyMessage no-op guidance", () => {
 
   it("forwards an explicit null precondition for a project's first Chatty save", async () => {
     const document = starterDocument();
+    setLoadedDocument(document, null);
     mocks.modelClient.mockResolvedValue({
       kind: "operations",
       reply: "I added a life.",
@@ -331,7 +356,131 @@ describe("sendPixiChattyMessage no-op guidance", () => {
       expect.objectContaining({ expectedVersionId: null }),
     );
   });
+
+  it.each([
+    [
+      "add more hazards",
+      { type: "change-arcade-hazard-concurrency", direction: "increase" },
+    ],
+    ["make the player faster", { type: "make-player-move-faster" }],
+    [
+      "make the arcade harder",
+      { type: "change-arcade-difficulty", direction: "harder" },
+    ],
+    [
+      "spawn objects faster",
+      { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.5 },
+    ],
+  ] satisfies Array<[string, DomainOperation]>)(
+    "returns friendly unchanged guidance for a protected young arcade edit: %s",
+    async (prompt, operation) => {
+      const document = youngStarterDocument();
+      mocks.childProfile = {
+        age_bracket: "7-9",
+        birth_year: new Date().getUTCFullYear() - 6,
+      };
+      setLoadedDocument(document);
+      mocks.modelClient.mockResolvedValue({
+        kind: "operations",
+        reply: "I changed the game.",
+        envelope: {
+          schemaVersion: 1,
+          operations: [operation],
+        },
+      });
+
+      const result = await sendPixiChattyMessage(
+        "project-1",
+        starterDocument(5, "very-hard"),
+        prompt,
+        "session-1",
+        "version-1",
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        reply: "I kept this game comfortable and easy to follow.",
+        document,
+        responseDisposition: "unchanged",
+      });
+      expect(mocks.modelClient).toHaveBeenCalledWith({
+        prompt,
+        document,
+      });
+      expect(mocks.saveGameDocumentForUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it("fails closed for a malformed server-owned child profile", async () => {
+    const document = youngStarterDocument();
+    mocks.childProfile = {
+      age_bracket: "7-9",
+      birth_year: new Date().getUTCFullYear() + 1,
+    };
+    setLoadedDocument(document);
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "add a life",
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Could not verify this game's age settings.",
+    });
+    expect(mocks.modelClient).not.toHaveBeenCalled();
+    expect(mocks.saveGameDocumentForUser).not.toHaveBeenCalled();
+  });
+
+  it("rejects a stale client version before calling the model", async () => {
+    const authoritative = starterDocument();
+    setLoadedDocument(authoritative, "version-2");
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      starterDocument(),
+      "add a life",
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "This game changed while you were editing. Reload it and try again.",
+    });
+    expect(mocks.modelClient).not.toHaveBeenCalled();
+    expect(mocks.saveGameDocumentForUser).not.toHaveBeenCalled();
+  });
 });
+
+function setLoadedDocument(
+  document: ReturnType<typeof starterDocument>,
+  versionId: string | null = "version-1",
+) {
+  mocks.loadGameDocumentForUser.mockResolvedValue({
+    ok: true,
+    document,
+    gameDocumentId: versionId ? "document-1" : null,
+    versionId,
+    version: versionId ? 1 : 0,
+  });
+}
+
+function youngStarterDocument() {
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName: "Young Star Catcher",
+    prompt: "catch falling stars and avoid rocks",
+    ageBand: "5-7",
+  });
+  if (outcome.kind !== "create") {
+    throw new Error("Expected young arcade starter document.");
+  }
+  return outcome.document;
+}
 
 function starterDocument(
   poolCapacity = 5,

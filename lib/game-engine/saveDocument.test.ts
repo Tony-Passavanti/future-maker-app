@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { createDefaultGameDocument } from "./defaultDocument";
 import {
+  createTrustedYoungArcadeInitialBaseline,
   loadGameDocumentForUser,
   saveGameDocumentForUser,
 } from "./saveDocument";
+import { buildStarterPromptCreationOutcome } from "../starter-prompts/starterGeneration";
 import { createAdminClient } from "../test/supabaseAdmin";
 
 const admin = createAdminClient();
@@ -105,6 +107,64 @@ async function authedClient(email: string) {
     throw new Error(error.message);
   }
   return client;
+}
+
+function youngArcadeDocument() {
+  return youngArcadeDocumentFor(
+    "Young Star Catcher",
+    "catch falling stars and avoid rocks",
+  );
+}
+
+function youngArcadeDocumentFor(gameName: string, prompt: string) {
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName,
+    prompt,
+    ageBand: "5-7",
+  });
+  if (outcome.kind !== "create") {
+    throw new Error("Expected a young arcade fixture.");
+  }
+  return outcome.document;
+}
+
+function youngArcadeExecutionSnapshot(
+  document: ReturnType<typeof youngArcadeDocument>,
+) {
+  const arcade = document.systems.find((system) => system.id === "arcade-loop");
+  const entities = document.scenes
+    .flatMap((scene) => scene.entities)
+    .filter(
+      (entity) =>
+        entity.kind === "player" ||
+        Boolean(entity.components.arcadeObject) ||
+        Boolean(entity.components.projectileMotion) ||
+        Boolean(entity.components.patrolMotion),
+    )
+    .map((entity) => ({
+      id: entity.id,
+      transformSize: entity.components.transform?.size,
+      collider: entity.components.collider,
+      playerControl: entity.components.playerControl,
+      spawner: entity.components.spawner,
+      fallingMotion: entity.components.fallingMotion,
+      projectileMotion: entity.components.projectileMotion,
+      patrolMotion: entity.components.patrolMotion,
+      arcadeObject: entity.components.arcadeObject,
+    }));
+  return { difficulty: arcade?.difficulty, hazards: arcade?.hazards, entities };
+}
+
+function youngArcadeProfile(document: ReturnType<typeof youngArcadeDocument>) {
+  const arcade = document.systems.find((system) => system.id === "arcade-loop");
+  const player = document.scenes
+    .flatMap((scene) => scene.entities)
+    .find((entity) => entity.kind === "player");
+  return {
+    difficulty: arcade?.difficulty,
+    tuning: arcade?.hazards?.tuning,
+    playerSpeed: player?.components.playerControl?.speed,
+  };
 }
 
 describe("V1 game document persistence", () => {
@@ -244,6 +304,352 @@ describe("V1 game document persistence", () => {
             .metadata?.documentVersion,
       ),
     ).toEqual([1, 2]);
+  });
+
+  test("enforces and idempotently preserves the server-owned young arcade profile", async () => {
+    await admin
+      .from("child_profiles")
+      .update({ birth_year: new Date().getUTCFullYear() - 6 })
+      .eq("id", alice.childProfileId);
+    const initialDocument = youngArcadeDocument();
+    const initial = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: initialDocument,
+      expectedVersionId: null,
+      trustedYoungArcadeInitialBaseline:
+        createTrustedYoungArcadeInitialBaseline(initialDocument),
+    });
+    if (!initial.ok) {
+      throw new Error(initial.error);
+    }
+
+    const removedArcade = structuredClone(initial.document);
+    removedArcade.systems = removedArcade.systems.filter(
+      (system) => system.id !== "arcade-loop",
+    );
+    removedArcade.scenes[0].entities = removedArcade.scenes[0].entities.filter(
+      (entity) => !entity.components.arcadeObject,
+    );
+    const removalAttempt = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: removedArcade,
+      expectedVersionId: initial.versionId,
+    });
+    const { data: versionsAfterRemovalAttempt } = await admin
+      .from("game_document_versions")
+      .select("id")
+      .eq("game_document_id", initial.gameDocumentId);
+    expect(removalAttempt).toEqual({
+      ok: false,
+      error: "Could not verify this game's age settings.",
+    });
+    expect(versionsAfterRemovalAttempt).toEqual([{ id: initial.versionId }]);
+
+    const candidate = structuredClone(initial.document);
+    const arcade = candidate.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const player = candidate.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.kind === "player");
+    const hazard = candidate.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.components.arcadeObject?.role === "avoid");
+    if (
+      !arcade?.hazards ||
+      !player?.components.playerControl ||
+      !hazard?.components.transform ||
+      !hazard.components.spawner ||
+      !hazard.components.arcadeObject
+    ) {
+      throw new Error("Expected an arcade persistence fixture.");
+    }
+    arcade.difficulty = {
+      preset: "very-hard",
+      speedMultiplier: 2,
+      spawnRateMultiplier: 2,
+    };
+    arcade.hazards.tuning = {
+      maxConcurrent: 5,
+      frequencyMultiplier: 2,
+      globalSpeedMultiplier: 2,
+      movementVariety: "straight-only",
+    };
+    arcade.hazards.types[0].baseSpeed = 500;
+    arcade.hazards.types[0].speedVariation = 0.25;
+    player.components.playerControl.speed = 900;
+    hazard.components.spawner.intervalMs = 300;
+    hazard.components.arcadeObject.lifeDelta = -5;
+    hazard.components.transform.size = { width: 20, height: 20 };
+    hazard.components.collider = {
+      shape: "rectangle",
+      size: { width: 20, height: 20 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+
+    const protectedSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: candidate,
+      expectedVersionId: initial.versionId,
+    });
+    if (!protectedSave.ok) {
+      throw new Error(protectedSave.error);
+    }
+    const repeatedSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: protectedSave.document,
+      expectedVersionId: protectedSave.versionId,
+    });
+    if (!repeatedSave.ok) {
+      throw new Error(repeatedSave.error);
+    }
+    const loaded = await loadGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+    });
+    if (!loaded.ok || !loaded.document) {
+      throw new Error(loaded.ok ? "Missing loaded document." : loaded.error);
+    }
+
+    expect(youngArcadeProfile(loaded.document)).toEqual({
+      difficulty: {
+        preset: "easy",
+        speedMultiplier: 0.75,
+        spawnRateMultiplier: 0.8,
+      },
+      tuning: { maxConcurrent: 1, movementVariety: "straight-only" },
+      playerSpeed: 220,
+    });
+    expect(youngArcadeProfile(repeatedSave.document)).toEqual(
+      youngArcadeProfile(loaded.document),
+    );
+    const initialArcade = initial.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const loadedArcade = loaded.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const initialHazard = initial.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === hazard.id);
+    const loadedHazard = loaded.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === hazard.id);
+    expect(loadedArcade?.hazards?.types).toEqual(
+      initialArcade?.hazards?.types,
+    );
+    expect(loadedHazard?.components.spawner).toEqual(
+      initialHazard?.components.spawner,
+    );
+    expect(loadedHazard?.components.arcadeObject).toEqual(
+      initialHazard?.components.arcadeObject,
+    );
+    expect(loadedHazard?.components.transform?.size).toEqual(
+      initialHazard?.components.transform?.size,
+    );
+    expect(loadedHazard?.components.collider).toEqual(
+      initialHazard?.components.collider,
+    );
+  });
+
+  test("rejects an untrusted initial young arcade save without writing", async () => {
+    await admin
+      .from("child_profiles")
+      .update({ birth_year: new Date().getUTCFullYear() - 6 })
+      .eq("id", alice.childProfileId);
+
+    const result = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: youngArcadeDocument(),
+      expectedVersionId: null,
+    });
+    const { data: root } = await admin
+      .from("game_documents")
+      .select("id")
+      .eq("project_id", alice.projectId)
+      .maybeSingle();
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Could not verify this game's age settings.",
+    });
+    expect(root).toBeNull();
+  });
+
+  test.each([
+    {
+      mode: "soft-shooter",
+      gameName: "Bubble Patrol",
+      prompt:
+        "Create an arcade shooter where a spaceship shoots paint blobs at asteroids and saves stars.",
+      tamper(candidate: ReturnType<typeof youngArcadeDocument>) {
+        const projectile = candidate.scenes
+          .flatMap((scene) => scene.entities)
+          .find((entity) => entity.components.projectileMotion);
+        const hazard = candidate.scenes
+          .flatMap((scene) => scene.entities)
+          .find((entity) => entity.components.arcadeObject?.role === "avoid");
+        if (
+          !projectile?.components.projectileMotion ||
+          !hazard?.components.spawner ||
+          !hazard.components.fallingMotion
+        ) {
+          throw new Error("Expected soft-shooter execution components.");
+        }
+        projectile.components.projectileMotion.speedY = -500;
+        hazard.components.spawner.intervalMs = 300;
+        hazard.components.fallingMotion.speedY = 500;
+      },
+    },
+    {
+      mode: "maze-dot",
+      gameName: "Tiny Dot Reef",
+      prompt: "make a game where a fish swims and eats tiny dots",
+      tamper(candidate: ReturnType<typeof youngArcadeDocument>) {
+        const patrol = candidate.scenes
+          .flatMap((scene) => scene.entities)
+          .find((entity) => entity.components.patrolMotion);
+        if (!patrol?.components.patrolMotion) {
+          throw new Error("Expected a maze patrol component.");
+        }
+        patrol.components.patrolMotion.speed = 300;
+      },
+    },
+  ])(
+    "persists a trusted young $mode starter and restores its execution profile",
+    async ({ gameName, prompt, tamper }) => {
+      await admin
+        .from("child_profiles")
+        .update({ birth_year: new Date().getUTCFullYear() - 6 })
+        .eq("id", alice.childProfileId);
+      const initialDocument = youngArcadeDocumentFor(gameName, prompt);
+      const initial = await saveGameDocumentForUser(admin, {
+        authUserId: alice.authUserId,
+        activeChildId: alice.childProfileId,
+        projectId: alice.projectId,
+        document: initialDocument,
+        expectedVersionId: null,
+        trustedYoungArcadeInitialBaseline:
+          createTrustedYoungArcadeInitialBaseline(initialDocument),
+      });
+      if (!initial.ok) {
+        throw new Error(initial.error);
+      }
+
+      const candidate = structuredClone(initial.document);
+      tamper(candidate);
+      const saved = await saveGameDocumentForUser(admin, {
+        authUserId: alice.authUserId,
+        activeChildId: alice.childProfileId,
+        projectId: alice.projectId,
+        document: candidate,
+        expectedVersionId: initial.versionId,
+      });
+
+      expect(saved.ok).toBe(true);
+      if (!saved.ok) {
+        throw new Error(saved.error);
+      }
+      expect(youngArcadeExecutionSnapshot(saved.document)).toEqual(
+        youngArcadeExecutionSnapshot(initial.document),
+      );
+    },
+  );
+
+  test("allows an older arcade profile to retain bounded hazard tuning", async () => {
+    const initial = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: youngArcadeDocument(),
+      expectedVersionId: null,
+    });
+    if (!initial.ok) {
+      throw new Error(initial.error);
+    }
+    const candidate = structuredClone(initial.document);
+    const arcade = candidate.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcade?.hazards) {
+      throw new Error("Expected an arcade persistence fixture.");
+    }
+    arcade.hazards.tuning = {
+      maxConcurrent: 4,
+      frequencyMultiplier: 1.5,
+      globalSpeedMultiplier: 1.4,
+      movementVariety: "straight-only",
+    };
+
+    const save = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: candidate,
+      expectedVersionId: initial.versionId,
+    });
+
+    expect(save.ok).toBe(true);
+    if (!save.ok) {
+      throw new Error(save.error);
+    }
+    expect(
+      save.document.systems.find((system) => system.id === "arcade-loop")
+        ?.hazards?.tuning,
+    ).toEqual(
+      expect.objectContaining({
+        maxConcurrent: 4,
+        frequencyMultiplier: 1.5,
+        globalSpeedMultiplier: 1.4,
+      }),
+    );
+  });
+
+  test("fails closed for a malformed child age without appending history", async () => {
+    const initial = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: youngArcadeDocument(),
+      expectedVersionId: null,
+    });
+    if (!initial.ok) {
+      throw new Error(initial.error);
+    }
+    await admin
+      .from("child_profiles")
+      .update({ birth_year: new Date().getUTCFullYear() + 1 })
+      .eq("id", alice.childProfileId);
+
+    const result = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: { ...initial.document, title: "Should not save" },
+      expectedVersionId: initial.versionId,
+    });
+    const { data: versions } = await admin
+      .from("game_document_versions")
+      .select("id")
+      .eq("game_document_id", initial.gameDocumentId);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Could not verify this game's age settings.",
+    });
+    expect(versions).toEqual([{ id: initial.versionId }]);
   });
 
   test("allows exactly one save from two requests with the same expected version", async () => {

@@ -778,6 +778,12 @@ function applyArcadeAgeFitProfile(
   }
 
   arcadeSystem.difficulty = { ...profile.difficulty };
+  if (ageBand === "5-7" && arcadeSystem.hazards) {
+    arcadeSystem.hazards.tuning = {
+      maxConcurrent: 1,
+      movementVariety: "straight-only",
+    };
+  }
 
   for (const scene of document.scenes) {
     for (const entity of scene.entities) {
@@ -787,6 +793,9 @@ function applyArcadeAgeFitProfile(
             ...entity.components.playerControl,
             speed: profile.playerSpeed,
           };
+          if (entity.components.transform) {
+            alignExplicitColliderSize(entity, entity.components.transform.size);
+          }
         }
       }
 
@@ -817,9 +826,9 @@ function alignExplicitColliderSize(
   if (!collider) {
     return;
   }
-  if (collider.shape === "rectangle" && collider.size) {
+  if (collider.shape === "rectangle") {
     collider.size = { ...size };
-  } else if (collider.shape === "circle" && collider.radius !== undefined) {
+  } else if (collider.shape === "circle") {
     collider.radius = Math.min(size.width, size.height) / 2;
   }
 }

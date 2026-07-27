@@ -531,6 +531,17 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   -g "runs two simultaneous pooled hazards"` - verifies a generated Normal
   catch/avoid game renders warning state, reaches two simultaneous active pooled
   hazards, applies a collision, enters game-over, and retries.
+- Unit/integration: `npx vitest run lib/starter-prompts/ageBand.test.ts
+lib/game-engine/agePolicy.test.ts lib/game-engine/saveDocument.test.ts
+lib/game-engine/restoreDocument.test.ts lib/chatty/imagePreview.test.ts
+app/(app)/games/[id]/actions.test.ts
+app/(app)/games/[id]/actions.unit.test.ts` - verifies server-owned young-age
+  derivation, exhaustive operation filtering, idempotent protected geometry,
+  authoritative provider input, and enforcement through every save path.
+- E2E: `PLAYWRIGHT_PORT=3013 FMS_FAKE_CHATTY=1 npx playwright test
+tests/e2e/pixi-chatty-structured-edit.spec.ts -g "complete young arcade
+profile"` - creates a real age-6 arcade, requests a harder game, and verifies
+  friendly guidance plus the unchanged persisted young profile after reload.
 - Unit: `npx vitest run lib/game-engine/operations.test.ts` - verifies V1
   document operations can atomically add inventory items, inventory pickups, and
   item-gated goals without mutating the source document.
@@ -769,9 +780,17 @@ contains Submarine, Sea Gem, and Shark entities with the existing top-down
 movement, collection, hazard, and dodge/collect arcade-loop systems. Literal
 product, privacy, protected-IP, and safety boundaries remain fail closed.
 
-Age 5-7 arcade starters use easier generated defaults: easy difficulty,
-slower player movement, larger catch hitboxes, and smaller avoid hitboxes.
-Older age bands keep the normal template defaults. Leaderboards, sharing,
+Age 5-7 arcade starters use an authoritative server-owned young profile: exact
+easy difficulty, player speed 220, one simultaneous straight-moving hazard, no
+explicit frequency or global/named speed or motion overrides, larger catch
+hitboxes, and smaller avoid hitboxes. Every authenticated document save reapplies
+that profile from the active child record, including direct editor saves, Chatty
+edits, image acceptance, and history restore. Protected speed, difficulty,
+spawn-rate, density, frequency, and motion requests return friendly unchanged
+guidance; client-supplied documents never become Chatty's pre-edit source.
+Existing legacy young documents materialize their effective collider dimensions
+without repeated scaling, malformed or missing age data fails closed, and older
+age bands keep normal bounded editing. Leaderboards, sharing,
 multiplayer, full Pac-Man clone behavior, and complex enemy AI remain deferred;
 checkpoints are available as a bounded Chatty edit after an arcade game exists.
 
