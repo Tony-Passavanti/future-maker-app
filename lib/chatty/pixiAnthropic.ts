@@ -97,7 +97,7 @@ const ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN = new RegExp(
   "i",
 );
 const ARCADE_SPEED_WORDED_DIRECT_MAGNITUDE_PATTERN = new RegExp(
-  String.raw`\bspeed\s*(?:to|at|=)\s*(?:${ARCADE_COUNT_TOKEN}(?:\s*(?:%|x)|\s+(?:percent|times?))?|half|twice)\b`,
+  String.raw`\bspeed(?:\s+of\s+[^.!?;,\r\n]{1,40})?\s*(?:to|at|=)\s*(?:${ARCADE_COUNT_TOKEN}(?:\s*(?:%|x)|\s+(?:percent|times?))?|half|twice)\b`,
   "i",
 );
 const ARCADE_TIME_UNIT = String.raw`(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
@@ -1782,7 +1782,9 @@ const hazardSpeedMagnitudeFromPrompt = (prompt: string): boolean =>
   /\b(?:faster|slower)\s+by\s+\d+(?:\.\d+)?(?:\s*(?:x|%|percent|times?))?\b/i.test(
     prompt,
   ) ||
-  /\bspeed\s*(?:to|at|=)\s*\d+(?:\.\d+)?\b/i.test(prompt);
+  /\bspeed(?:\s+of\s+[^.!?;,\r\n]{1,40})?\s*(?:to|at|=)\s*\d+(?:\.\d+)?\b/i.test(
+    prompt,
+  );
 
 const hazardFrequencyDirectionFromPrompt = (
   prompt: string,
