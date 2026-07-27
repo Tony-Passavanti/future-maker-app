@@ -50,6 +50,22 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("preserves a first-person player-jump purpose clause", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the player jump higher so I can dodge hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I made the character jump higher.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "make-player-jump-higher" }],
+      },
+    });
+  });
+
   it("declines hazard speed when player jump is only contextual", async () => {
     await expect(
       fakePixiChattyModelClient({
@@ -430,6 +446,7 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards every hour.",
     "Add more hazards every year.",
     "Add more hazards every two seconds.",
+    "Add more hazards twice a second.",
     "Add more hazards once an hour.",
     "Add more hazards once a second.",
     "Add more hazards of the rock type.",
@@ -558,6 +575,7 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards until four hazards are active.",
     "Add more hazards until a dozen are on screen.",
     "Add more hazards so there are four on screen.",
+    "Add more hazards so that four are on screen.",
     "Add more hazards so four appear at once.",
     "Add more hazards so four stay active.",
     "Add more hazards so we see four at once.",

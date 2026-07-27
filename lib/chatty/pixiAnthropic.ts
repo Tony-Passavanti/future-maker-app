@@ -48,7 +48,7 @@ const ARCADE_TIME_UNIT =
 const ARCADE_SINGULAR_TIME_UNIT =
   String.raw`(?:millisecond|frame|second|minute|hour|day|week|month|year)`;
 const ARCADE_CADENCE_PHRASE =
-  String.raw`(?:(?:every|per|each)\s+(?:${ARCADE_COUNT_TOKEN}\s+)?${ARCADE_TIME_UNIT}|once\s+(?:a|an|every)\s+${ARCADE_SINGULAR_TIME_UNIT})`;
+  String.raw`(?:(?:every|per|each)\s+(?:${ARCADE_COUNT_TOKEN}\s+)?${ARCADE_TIME_UNIT}|(?:once|twice|thrice)\s+(?:a|an|every)\s+${ARCADE_SINGULAR_TIME_UNIT})`;
 const ARCADE_HAZARD_CADENCE_AFTER_PATTERN = new RegExp(
   String.raw`\bhazards?\b[^.!?]{0,40}\b${ARCADE_CADENCE_PHRASE}\b`,
 );
@@ -74,7 +74,7 @@ const ARCADE_DIRECTIVE_EXISTENCE_COUNT_PATTERN = new RegExp(
   String.raw`\b(?:make\s+sure|ensure)\b[^.!?]{0,20}\bthere\s+are\b[^.!?]{0,8}\b${ARCADE_COUNT_TOKEN}\b`,
 );
 const ARCADE_PURPOSE_CONCURRENCY_COUNT_PATTERN = new RegExp(
-  String.raw`\b(?:(?:add|show|put)\s+(?:more|another|extra)\s+hazards?|make\s+it)\b[^.!?]{0,30}\bso\s+(?:(?:there\s+are|we\s+see)\s+)?(?:(?:only|exactly)\s+)?${ARCADE_COUNT_TOKEN}\b(?:\s+hazards?\b|[^.!?]{0,20}\b(?:on\s+screen|at\s+once|active|simultaneous(?:ly)?|together)\b)`,
+  String.raw`\b(?:(?:add|show|put)\s+(?:more|another|extra)\s+hazards?|make\s+it)\b[^.!?]{0,30}\bso\s+(?:that\s+)?(?:(?:there\s+are|we\s+see)\s+)?(?:(?:only|exactly)\s+)?${ARCADE_COUNT_TOKEN}\b(?:\s+hazards?\b|[^.!?]{0,20}\b(?:on\s+screen|at\s+once|active|simultaneous(?:ly)?|together)\b)`,
 );
 const CHILD_PROVENANCE_PATTERN =
   /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/i;
@@ -1013,7 +1013,7 @@ const isUnsupportedPlayerSpeedRequest = (prompt: string): boolean =>
   );
 
 const PLAYER_JUMP_HAZARD_SPEED_CONTEXT_PATTERN =
-  /\bmake\s+(?:the\s+)?(?:player|character|hero|avatar)\s+jump\s+higher\b[^.!?]{0,20}\b(?:so\s+(?:(?:they|he|she)\s+can|(?:the\s+)?(?:player|character|hero|avatar)\s+can)|to)\s+(?:dodge|avoid)\s+(?:the\s+)?hazards?\s+(?:faster|quickly|rapidly|more\s+quickly)\b/;
+  /\bmake\s+(?:the\s+)?(?:player|character|hero|avatar)\s+jump\s+higher\b[^.!?]{0,20}\b(?:so\s+(?:(?:i|we|they|he|she)\s+can|(?:the\s+)?(?:player|character|hero|avatar)\s+can)|to)\s+(?:dodge|avoid)\s+(?:the\s+)?hazards?\s+(?:faster|quickly|rapidly|more\s+quickly)\b/;
 
 const isExplicitPlayerJumpRequest = (prompt: string): boolean => {
   const contextualSpeed = prompt.match(PLAYER_JUMP_HAZARD_SPEED_CONTEXT_PATTERN);

@@ -1528,7 +1528,18 @@ from two requests with the same expected version`; why it fails now -
       around the shared count-token and time-unit vocabularies; the focused
       provider suite passes 165/165. The complete suite passes 1270/1270; lint,
       typecheck, and diff-check pass. Required local re-review returned no
-      findings.
+      findings. Latest-head GitHub review then found three remaining fake-only
+      ownership gaps: `so that four are on screen` was treated as relative
+      density, `twice a second` was not reserved for frequency, and a supported
+      jump request using `so I can dodge hazards faster` was declined. Three
+      genuine Reds reproduced those outcomes. Green allows the optional
+      conjunction only inside the purpose-count grammar, reserves bounded
+      once/twice/thrice cadence wording, and recognizes first-person pronouns
+      only inside the supported jump-purpose clause; the focused provider suite
+      passes 168/168. The first complete-suite attempt encountered the existing
+      local-Supabase upstream-response flake while inserting a test account;
+      that file passed 7/7 immediately in isolation and the complete rerun
+      passes 1273/1273. Lint, typecheck, and diff-check pass.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
