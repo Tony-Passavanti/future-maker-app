@@ -143,6 +143,15 @@ describe("sendPixiChattyMessage no-op guidance", () => {
       guidance: "Arcade hazard frequency is already at maximum.",
     },
     {
+      name: "hazard frequency request at the minimum",
+      operation: {
+        type: "change-arcade-hazard-frequency",
+        direction: "decrease",
+      } satisfies DomainOperation,
+      document: () => starterDocumentWithFrequency(0.5),
+      guidance: "Arcade hazard frequency is already at minimum.",
+    },
+    {
       name: "global hazard speed request at the maximum",
       operation: {
         type: "change-arcade-hazard-global-speed",
@@ -387,6 +396,85 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     );
   });
 
+  it("changes only spawn frequency and logs the accepted relative operation", async () => {
+    const document = starterDocumentWithAllHazardTuning();
+    const sourceArcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (sourceArcade?.id !== "arcade-loop" || !sourceArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const difficultyBefore = structuredClone(sourceArcade.difficulty);
+    const tuningBefore = structuredClone(sourceArcade.hazards.tuning);
+    const weightsBefore = sourceArcade.hazards.types.map(
+      (type) => type.spawnWeight,
+    );
+    setLoadedDocument(document);
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: "I made hazards spawn more often.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          { type: "change-arcade-hazard-frequency", direction: "increase" },
+        ],
+      },
+    });
+    mocks.saveGameDocumentForUser.mockImplementationOnce(
+      async (_admin, input) => ({
+        ok: true,
+        document: input.document,
+        gameDocumentId: "document-1",
+        versionId: "version-2",
+        version: 2,
+      }),
+    );
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "spawn hazards more often",
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      reply: "I made hazards spawn more often.",
+      responseDisposition: "accepted",
+    });
+    const savedInput = mocks.saveGameDocumentForUser.mock.calls[0]?.[1] as
+      | { document: ReturnType<typeof starterDocument> }
+      | undefined;
+    const savedArcade = savedInput?.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(savedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: difficultyBefore,
+        hazards: expect.objectContaining({
+          tuning: { ...tuningBefore, frequencyMultiplier: 1.5 },
+        }),
+      }),
+    );
+    expect(savedArcade?.hazards?.types.map((type) => type.spawnWeight)).toEqual(
+      weightsBefore,
+    );
+    expect(mocks.logV1ChattyOperations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        responseText: "I made hazards spawn more often.",
+        proposedOperations: [
+          { type: "change-arcade-hazard-frequency", direction: "increase" },
+        ],
+        appliedOperations: [
+          { type: "change-arcade-hazard-frequency", direction: "increase" },
+        ],
+        responseDisposition: "accepted",
+      }),
+    );
+  });
+
   it("excludes a boundary no-op from a mixed envelope's applied log", async () => {
     const document = starterDocument(2);
     setLoadedDocument(document);
@@ -589,6 +677,14 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     [
       "spawn objects faster",
       { type: "set-arcade-spawn-rate", spawnRateMultiplier: 1.5 },
+    ],
+    [
+      "spawn hazards more often",
+      { type: "change-arcade-hazard-frequency", direction: "increase" },
+    ],
+    [
+      "spawn hazards less often",
+      { type: "change-arcade-hazard-frequency", direction: "decrease" },
     ],
   ] satisfies Array<[string, DomainOperation]>)(
     "returns friendly unchanged guidance for a protected young arcade edit: %s",

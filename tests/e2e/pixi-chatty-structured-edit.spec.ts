@@ -236,9 +236,10 @@ test("Chatty changes arcade lives for a Pixi catch/avoid game", async ({
   await expect(previewHost).toHaveAttribute("data-arcade-lives", "5");
 });
 
-test("Chatty keeps the complete young arcade profile when asked for a harder game", async ({
+test("Chatty keeps the complete young arcade profile for protected tuning requests", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   const email = `pixi-chatty-young-policy-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email, String(new Date().getUTCFullYear() - 6));
 
@@ -262,6 +263,19 @@ test("Chatty keeps the complete young arcade profile when asked for a harder gam
       exact: true,
     }),
   ).toBeVisible();
+
+  const guidance = chatty.getByText(
+    "I kept this game comfortable and easy to follow.",
+    { exact: true },
+  );
+  for (const [index, prompt] of [
+    "Spawn hazards more often",
+    "Spawn hazards less often",
+  ].entries()) {
+    await chatty.getByLabel("Message Chatty").fill(prompt);
+    await chatty.getByRole("button", { name: "Send" }).click();
+    await expect(guidance).toHaveCount(index + 2);
+  }
 
   const document = await loadCurrentGameDocument(projectId);
   const arcade = document.systems?.find(
@@ -517,6 +531,71 @@ test("Chatty adds one simultaneous hazard for a Pixi catch/avoid game", async ({
     persisted.systems?.find((system) => system.id === "arcade-loop")?.hazards
       ?.tuning?.maxConcurrent,
   ).toBe(3);
+});
+
+test("Chatty changes only hazard spawn frequency for a Pixi catch/avoid game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-arcade-frequency-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Frequent Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Spawn hazards more often");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I made hazards spawn more often.", { exact: true }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Spawn hazards more often")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  const arcade = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcade?.difficulty).toEqual(beforeArcade?.difficulty);
+  expect(arcade?.hazards?.types).toEqual(beforeArcade?.hazards?.types);
+  expect(arcade?.hazards?.tuning).toEqual({
+    ...beforeArcade?.hazards?.tuning,
+    frequencyMultiplier: 1.1,
+  });
+
+  await page.reload();
+  const persisted = await loadCurrentGameDocument(projectId);
+  expect(
+    persisted.systems?.find((system) => system.id === "arcade-loop")?.hazards
+      ?.tuning?.frequencyMultiplier,
+  ).toBe(1.1);
 });
 
 test("Chatty adds an arcade checkpoint for a Pixi catch/avoid game", async ({
