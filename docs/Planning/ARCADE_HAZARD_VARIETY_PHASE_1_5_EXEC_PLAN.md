@@ -1838,7 +1838,20 @@ tool output`. Why it fails now: H4E already supplies the closed motion
       lexical generalization is explicitly triaged to semantic follow-up under
       Tony's approved boundary. Commit `08eeefb` opened PR #283 against
       `feat/ai-first-semantic-starters`; GitHub checks and latest-head review are
-      pending.
+      pending. GitHub review then found that an explicitly negated motion
+      request could still accept the provider's operation. A genuine Red for
+      `Do not make movement less predictable` reproduced the unsafe acceptance;
+      Green reuses the existing explicit-prohibition guard and fails closed
+      before applying motion. Attempts to special-case separately scoped
+      trailing prohibitions exposed an open-ended clause and punctuation parser,
+      so those experiments and their test-only cases were removed. Per Tony's
+      approved boundary, distinguishing a valid motion request followed by an
+      unrelated prohibition is deferred to semantic classification rather than
+      expanding H11 regex routing. Final focused verification passes 416/416;
+      the complete suite passes 1,462/1,462 at this exact two-file code state,
+      with lint, typecheck, Prettier, and diff-check green. Later exploratory
+      review iterations also reached 1,466/1,466 before the parser experiment
+      was removed.
 - [ ] H12: Map Chatty same-type abundance commands.
 - [ ] H13: Add distinct hazard types through Chatty atomically.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual

@@ -1182,6 +1182,8 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       knownPromptOperation !== null &&
       knownPromptOperation.type !== "set-arcade-hazard-movement-variety" &&
       knownPromptOperation.type !== "set-arcade-hazard-type-motion";
+    const hasExplicitMotionProhibition =
+      hasExplicitPromptProhibition(normalizedPrompt);
     const isValidMotionOperation =
       motionOperation.type === "set-arcade-hazard-movement-variety"
         ? motionPromptTypes.length === 0 &&
@@ -1196,6 +1198,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       operations.length !== 1 ||
       hazardMotionOperations.length !== 1 ||
       !hasConfiguredArcadeHazards(document) ||
+      hasExplicitMotionProhibition ||
       promptMapsToKnownNonMotionOperation ||
       !isValidMotionOperation
     ) {
@@ -1523,6 +1526,11 @@ const normalizePromptLabel = (label: string): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+
+const hasExplicitPromptProhibition = (prompt: string): boolean =>
+  /\b(?:do not|don t|never|not|without|(?:aren|can|couldn|didn|doesn|hadn|hasn|haven|isn|mustn|shouldn|wasn|weren|won|wouldn)\s+t)\b/.test(
+    normalizePromptLabel(prompt),
+  );
 
 const playerAvatarFromPrompt = (
   prompt: string,
@@ -1994,9 +2002,7 @@ const hazardSpeedDirectionFromPrompt = (
       normalizedPrompt,
     );
   if (
-    /\b(?:do not|don t|never|not|without|(?:aren|can|couldn|didn|doesn|hadn|hasn|haven|isn|mustn|shouldn|wasn|weren|won|wouldn)\s+t)\b/.test(
-      speedPredicatePrefix,
-    ) ||
+    hasExplicitPromptProhibition(speedPredicatePrefix) ||
     hasPostPredicateProhibition
   ) {
     return null;

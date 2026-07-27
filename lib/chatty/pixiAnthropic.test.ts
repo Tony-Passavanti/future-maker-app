@@ -2854,6 +2854,31 @@ describe("pixiAnthropicChattyModelClient", () => {
     });
   });
 
+  it("rejects a hazard-motion operation for an explicitly negated request", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    configureStarterHazardMotionSupport(outcome.document);
+    stubAnthropicToolOperations([
+      {
+        type: "set-arcade-hazard-movement-variety",
+        movementVariety: "mixed",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Do not make movement less predictable.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
   it("rejects multiple hazard-motion operations", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
