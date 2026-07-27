@@ -50,6 +50,17 @@ const HAZARD_MOVEMENT_VERBS = [
   "run",
   "travel",
 ] as const;
+const HAZARD_SPEED_TARGET_FILLERS = new Set([
+  "a",
+  "at",
+  "can",
+  "must",
+  "need",
+  "needs",
+  "should",
+  "to",
+  ...HAZARD_MOVEMENT_VERBS,
+]);
 const HAZARD_MOVEMENT_VERB_PATTERN = `(?:${HAZARD_MOVEMENT_VERBS.join("|")})`;
 const HAZARD_RATE_SPEED_PATTERN = new RegExp(
   String.raw`\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?${HAZARD_MOVEMENT_VERB_PATTERN}\s+at\s+(?:a\s+)?(?:faster|slower)\s+rate\b`,
@@ -71,6 +82,10 @@ const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
 const ARCADE_COUNT_TOKEN = String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
 const ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN = new RegExp(
   String.raw`\b${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)\b`,
+  "i",
+);
+const ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN = new RegExp(
+  String.raw`\b(?:faster|slower)\s+by\s+${ARCADE_COUNT_TOKEN}(?:\s*(?:x|percent|times?))?\b`,
   "i",
 );
 const ARCADE_TIME_UNIT = String.raw`(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
@@ -672,11 +687,6 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const requestedSpeedDirection = speedIntentClause
     ? hazardSpeedDirectionFromPrompt(speedIntentClause)
     : null;
-  const hasExplicitMultiIntentConnector = normalizedPromptClauses.length > 1;
-  const requestedFrequencyDirection =
-    hazardFrequencyDirectionFromPrompt(prompt);
-  const hasExplicitFrequencyMultiIntent =
-    hasExplicitMultiIntentConnector && requestedFrequencyDirection !== null;
   const hasValidGlobalSpeedTarget =
     speedIntentClause !== null &&
     doesPromptRequestGlobalHazardSpeed(speedIntentClause);
@@ -752,19 +762,24 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     promptRequestsValidatedHazardSpeed && hazardSpeedOperations.length === 0;
   const hasAdditionalOperations =
     operations.length > hazardSpeedOperations.length;
-  const frequencyOperations = operations.filter(
-    (operation) => operation.type === "change-arcade-hazard-frequency",
+  const promptWithoutConfiguredLabels = configuredHazardTypes.reduce(
+    (remainingPrompt, hazardType) => {
+      const escapedLabel = hazardType.label.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&",
+      );
+      return remainingPrompt.replace(new RegExp(escapedLabel, "gi"), "");
+    },
+    prompt,
   );
-  const hasInvalidExplicitFrequencyOutput =
+  const hasAdditionalStatement = /(?:[.;!?]+\s*|\r?\n+\s*)[a-z0-9]/i.test(
+    promptWithoutConfiguredLabels.trim(),
+  );
+  const hasCombinedSpeedRequest =
     promptRequestsValidatedHazardSpeed &&
-    ((hasExplicitFrequencyMultiIntent &&
-      (frequencyOperations.length !== 1 ||
-        frequencyOperations[0]!.direction !== requestedFrequencyDirection)) ||
-      (frequencyOperations.length > 0 && !hasExplicitFrequencyMultiIntent));
+    (normalizedPromptClauses.length > 1 || hasAdditionalStatement);
   const hasUnrequestedAdditionalOperation =
-    promptRequestsValidatedHazardSpeed &&
-    hasAdditionalOperations &&
-    !hasExplicitMultiIntentConnector;
+    promptRequestsValidatedHazardSpeed && hasAdditionalOperations;
   const selectedNamedSpeedType =
     arcadeSystem?.id === "arcade-loop"
       ? arcadeSystem.hazards?.types.find(
@@ -778,6 +793,11 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       speedClauseMatchingHazardTypes.length !== 1 ||
       speedClauseMatchingHazardTypes[0]?.id !==
         selectedNamedSpeedOperation.hazardTypeId ||
+      hasUnsupportedNamedHazardSpeedTargetShape(
+        speedIntentClause ?? prompt,
+        selectedNamedSpeedType?.label ?? "",
+      ) ||
+      hasUnsupportedHazardSpeedDirectionSuffix(speedIntentClause ?? prompt) ||
       hasCoordinatedNamedSpeedTarget ||
       configuredHazardLabelCounts.get(
         hazardReferenceTokens(selectedNamedSpeedType.label).join(" "),
@@ -788,7 +808,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     hasSpeedOperationWithoutDirection ||
     (hazardSpeedOperations.length > 0 && hasExplicitSpeedMagnitude) ||
     hasMissingSpeedOperation ||
-    hasInvalidExplicitFrequencyOutput ||
+    hasCombinedSpeedRequest ||
     hasUnrequestedAdditionalOperation ||
     hasContradictorySpeedDirection ||
     hasInvalidGlobalSpeedTarget ||
@@ -1477,6 +1497,7 @@ const hazardSpeedMagnitudeFromPrompt = (prompt: string): boolean =>
     prompt,
   ) ||
   ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN.test(prompt) ||
+  ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN.test(prompt) ||
   /\b(?:faster|slower)\s+by\s+\d+(?:\.\d+)?(?:\s*(?:x|%|percent|times?))?\b/i.test(
     prompt,
   ) ||
@@ -1504,6 +1525,52 @@ const hazardFrequencyDirectionFromPrompt = (
         direction !== undefined,
     );
   return directions.length === 1 ? directions[0]! : null;
+};
+
+const hasUnsupportedHazardSpeedDirectionSuffix = (prompt: string): boolean => {
+  const tokens = normalizePromptLabel(prompt).split(" ");
+  const directionIndex = tokens.findIndex(
+    (token) => token === "faster" || token === "slower",
+  );
+  if (directionIndex < 0) {
+    return false;
+  }
+  const directionSuffix = tokens
+    .slice(directionIndex + 1)
+    .filter((token) => token !== "please");
+  return !["", "not the player", "rate", "without changing frequency"].includes(
+    directionSuffix.join(" "),
+  );
+};
+
+const hasUnsupportedNamedHazardSpeedTargetShape = (
+  prompt: string,
+  hazardLabel: string,
+): boolean => {
+  const canonicalizeToken = (token: string): string =>
+    token.endsWith("s") && !token.endsWith("ss") && token.length > 3
+      ? token.slice(0, -1)
+      : token;
+  const promptTokens = normalizePromptLabel(prompt)
+    .split(" ")
+    .map(canonicalizeToken);
+  const labelTokens = normalizePromptLabel(hazardLabel)
+    .split(" ")
+    .map(canonicalizeToken);
+  const directionIndex = promptTokens.findIndex(
+    (token) => token === "faster" || token === "slower",
+  );
+  const labelStart = promptTokens.findIndex((_, start) =>
+    labelTokens.every(
+      (token, offset) => promptTokens[start + offset] === token,
+    ),
+  );
+  if (labelStart < 0 || directionIndex < labelStart + labelTokens.length) {
+    return true;
+  }
+  return promptTokens
+    .slice(labelStart + labelTokens.length, directionIndex)
+    .some((token) => !HAZARD_SPEED_TARGET_FILLERS.has(token));
 };
 
 const doesPromptRequestGlobalHazardSpeed = (prompt: string): boolean => {
@@ -1547,27 +1614,18 @@ const doesPromptRequestGlobalHazardSpeed = (prompt: string): boolean => {
     targetSuffix[0] === "of" &&
     ["all", "each", "every"].includes(targetSuffix[1]!) &&
     ["kind", "kinds", "type", "types"].includes(targetSuffix[2]!);
-  const allowedMovementFillers = new Set([
-    "a",
-    "at",
-    "can",
-    "must",
-    "need",
-    "needs",
-    "should",
-    "to",
-    ...HAZARD_MOVEMENT_VERBS,
-  ]);
   const isAllKindsQualifier =
     allKindsQualifierPrefix &&
-    targetSuffix.slice(3).every((token) => allowedMovementFillers.has(token));
-  const postNominalQualifierTokens = new Set(["called", "like", "named", "of"]);
-  const hasPostNominalQualifier =
+    targetSuffix
+      .slice(3)
+      .every((token) => HAZARD_SPEED_TARGET_FILLERS.has(token));
+  const hasUnsupportedTargetSuffix =
     !isAllKindsQualifier &&
-    targetSuffix.some((token) => postNominalQualifierTokens.has(token));
+    targetSuffix.some((token) => !HAZARD_SPEED_TARGET_FILLERS.has(token));
   return (
     genericHazardIndex >= 0 &&
-    !hasPostNominalQualifier &&
+    !hasUnsupportedTargetSuffix &&
+    !hasUnsupportedHazardSpeedDirectionSuffix(prompt) &&
     (tokenSet.has("faster") || tokenSet.has("slower")) &&
     hazardSpeedDirectionFromPrompt(prompt) !== null
   );

@@ -1716,8 +1716,21 @@ request to only that type`. Why it fails now: H4D already supplies closed
       Green rejects only the negated or exact speed proposition and reuses
       `ARCADE_COUNT_TOKEN`; no positive fake-language mapping was added. Final
       provider verification passes 238/238 and final local review returned no
-      findings. Final full gate, follow-up commit, push, GitHub thread
-      resolution, and latest-head review remain.
+      findings. Full verification passed 1353/1353 and follow-up `a1f47a0` was
+      pushed. Latest-head GitHub review exposed that treating any connector as
+      permission for arbitrary extra operations would require a second natural-
+      language router. H10 now deliberately fails closed for combined speed
+      requests and accepts exactly one direction-bound speed operation; users
+      can send independent edits separately. Sentence/newline boundaries are
+      structural combination markers, while punctuation inside exact configured
+      labels and terminal emphasis are preserved. Global and named target-shape
+      validation shares bounded movement fillers and fails closed for contextual,
+      qualified, or noncontiguous label spans. Worded post-direction magnitudes
+      reuse the existing count grammar. Genuine Reds covered every GitHub and
+      local-review finding; no fake mapping was expanded. Final provider
+      verification passes 246/246, typecheck and diff-check pass, and final local
+      review returned no findings. Final full gate, follow-up commit, push,
+      GitHub thread resolution, and latest-head review remain.
 - [ ] H11: Map Chatty global and named-type motion commands.
 - [ ] H12: Map Chatty same-type abundance commands.
 - [ ] H13: Add distinct hazard types through Chatty atomically.
