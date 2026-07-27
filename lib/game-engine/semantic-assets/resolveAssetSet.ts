@@ -1,6 +1,7 @@
 import "server-only";
 
 import type {
+  CatchAvoidSemanticIntent,
   DodgeCollectSemanticIntent,
   SemanticDescription,
 } from "../../starter-prompts/semanticIntent";
@@ -42,6 +43,30 @@ export type SemanticAssetSetResolution = {
         total: number;
       }>
     >;
+  };
+};
+
+export type SemanticCatchAvoidAssetSetResolution = Omit<
+  SemanticAssetSetResolution,
+  "slots" | "diagnostics"
+> & {
+  slots: Omit<SemanticAssetSetResolution["slots"], "collectible"> & {
+    catchObject: SemanticAssetSlotResolution;
+  };
+  diagnostics: Omit<
+    SemanticAssetSetResolution["diagnostics"],
+    "consideredCandidateIdsBySlot" | "candidatesBySlot"
+  > & {
+    consideredCandidateIdsBySlot: Omit<
+      SemanticAssetSetResolution["diagnostics"]["consideredCandidateIdsBySlot"],
+      "collectible"
+    > & { catchObject: string[] };
+    candidatesBySlot: Omit<
+      SemanticAssetSetResolution["diagnostics"]["candidatesBySlot"],
+      "collectible"
+    > & {
+      catchObject: SemanticAssetSetResolution["diagnostics"]["candidatesBySlot"]["collectible"];
+    };
   };
 };
 
@@ -278,6 +303,58 @@ export function resolveSemanticAssetSet({
           })),
         ]),
       ) as SemanticAssetSetResolution["diagnostics"]["candidatesBySlot"],
+    },
+  };
+}
+
+export function resolveSemanticCatchAvoidAssetSet({
+  intent,
+  catalog,
+  vectorsByCatalogEntryId,
+  queryVectors,
+}: {
+  intent: CatchAvoidSemanticIntent;
+  catalog: readonly SharedAssetCatalogEntry[];
+  vectorsByCatalogEntryId: ReadonlyMap<string, readonly number[]>;
+  queryVectors: Record<
+    "environment" | "player" | "catchObject" | "hazard",
+    readonly number[]
+  >;
+}): SemanticCatchAvoidAssetSetResolution {
+  const resolved = resolveSemanticAssetSet({
+    intent: {
+      ...intent,
+      family: "dodge_collect",
+      collectible: intent.catchObject,
+    },
+    catalog,
+    vectorsByCatalogEntryId,
+    queryVectors: {
+      environment: queryVectors.environment,
+      player: queryVectors.player,
+      collectible: queryVectors.catchObject,
+      hazard: queryVectors.hazard,
+    },
+  });
+  const { collectible, ...sharedSlots } = resolved.slots;
+  const { collectible: collectibleConsidered, ...sharedConsidered } =
+    resolved.diagnostics.consideredCandidateIdsBySlot;
+  const { collectible: collectibleCandidates, ...sharedCandidates } =
+    resolved.diagnostics.candidatesBySlot;
+  return {
+    preferredPackId: resolved.preferredPackId,
+    slots: { ...sharedSlots, catchObject: collectible },
+    diagnostics: {
+      evaluatedCoherencePatterns:
+        resolved.diagnostics.evaluatedCoherencePatterns,
+      consideredCandidateIdsBySlot: {
+        ...sharedConsidered,
+        catchObject: collectibleConsidered,
+      },
+      candidatesBySlot: {
+        ...sharedCandidates,
+        catchObject: collectibleCandidates,
+      },
     },
   };
 }

@@ -31,6 +31,23 @@ export type DodgeCollectSemanticIntent = {
   hazard: SemanticDescription;
 };
 
+export type CatchAvoidSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "supported";
+  family: "catch_avoid";
+  suggestedGameName: string;
+  childFacingSummary: string;
+  theme: SemanticDescription;
+  environment: SemanticDescription;
+  player: SemanticDescription;
+  catchObject: SemanticDescription;
+  hazard: SemanticDescription;
+};
+
+export type SupportedSemanticArcadeIntent =
+  | DodgeCollectSemanticIntent
+  | CatchAvoidSemanticIntent;
+
 export const SEMANTIC_STARTER_UNSUPPORTED_REASON_CODES = [
   "ambiguous_request",
   "unsupported_mechanic",
@@ -65,7 +82,7 @@ export type SafetyBlockedSemanticIntent = {
 };
 
 export type SemanticStarterIntent =
-  | DodgeCollectSemanticIntent
+  | SupportedSemanticArcadeIntent
   | UnsupportedSemanticIntent
   | SafetyBlockedSemanticIntent;
 
@@ -109,6 +126,7 @@ const BASE_KEYS = new Set([
 
 const SUPPORTED_KEYS = new Set([
   ...BASE_KEYS,
+  "catchObject",
   "collectible",
   "environment",
   "hazard",
@@ -118,13 +136,7 @@ const SUPPORTED_KEYS = new Set([
 
 const DECLINED_KEYS = new Set([...BASE_KEYS, "reasonCode"]);
 const SLOT_KEYS = new Set(["description", "synonyms", "visualQualifiers"]);
-const SLOT_NAMES = [
-  "theme",
-  "environment",
-  "player",
-  "collectible",
-  "hazard",
-] as const;
+const SHARED_SLOT_NAMES = ["theme", "environment", "player", "hazard"] as const;
 const SLOT_LIST_LIMIT = 8;
 const SLOT_STRING_LIMIT = 80;
 const DESCRIPTION_LIMIT = 160;
@@ -222,11 +234,11 @@ function validateSupportedIntent(
   value: Record<string, unknown>,
   issues: SemanticStarterIntentValidationIssue[],
 ): void {
-  if (value.family !== "dodge_collect") {
+  if (value.family !== "dodge_collect" && value.family !== "catch_avoid") {
     addIssue(issues, {
       code: "unsupported-family",
       path: "family",
-      message: "Phase 1 supports only the dodge_collect family.",
+      message: "Phase 1 supports only dodge_collect and catch_avoid families.",
     });
   }
 
@@ -237,9 +249,30 @@ function validateSupportedIntent(
     issues,
   );
 
-  for (const slotName of SLOT_NAMES) {
+  for (const slotName of SHARED_SLOT_NAMES) {
     validateSlot(value[slotName], slotName, issues);
   }
+
+  if (value.family === "dodge_collect") {
+    validateSlot(value.collectible, "collectible", issues);
+    rejectForbiddenPositiveSlot(value, "catchObject", issues);
+  } else if (value.family === "catch_avoid") {
+    validateSlot(value.catchObject, "catchObject", issues);
+    rejectForbiddenPositiveSlot(value, "collectible", issues);
+  }
+}
+
+function rejectForbiddenPositiveSlot(
+  value: Record<string, unknown>,
+  slot: "catchObject" | "collectible",
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  if (!Object.hasOwn(value, slot)) return;
+  addIssue(issues, {
+    code: "invalid-intent-shape",
+    path: slot,
+    message: `${slot} is not allowed for the selected semantic family.`,
+  });
 }
 
 function validateDeclinedIntent(
@@ -373,16 +406,28 @@ function normalizeIntent(intent: SemanticStarterIntent): SemanticStarterIntent {
     };
   }
 
-  return {
-    ...intent,
+  const shared = {
+    schemaVersion: intent.schemaVersion,
+    supportDisposition: intent.supportDisposition,
+    family: intent.family,
     suggestedGameName: normalizeDisplayText(intent.suggestedGameName),
     childFacingSummary: normalizeDisplayText(intent.childFacingSummary),
     theme: normalizeDescription(intent.theme),
     environment: normalizeDescription(intent.environment),
     player: normalizeDescription(intent.player),
-    collectible: normalizeDescription(intent.collectible),
     hazard: normalizeDescription(intent.hazard),
   };
+  return intent.family === "dodge_collect"
+    ? {
+        ...shared,
+        family: "dodge_collect",
+        collectible: normalizeDescription(intent.collectible),
+      }
+    : {
+        ...shared,
+        family: "catch_avoid",
+        catchObject: normalizeDescription(intent.catchObject),
+      };
 }
 
 function normalizeDescription(
@@ -437,9 +482,7 @@ function containsValidIpHostReference(value: string): boolean {
     if (
       host
         .split(".")
-        .every(
-          (octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255,
-        )
+        .every((octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255)
     ) {
       return true;
     }
