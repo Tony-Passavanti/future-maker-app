@@ -1869,12 +1869,23 @@ const hasUnsupportedNamedHazardSpeedTargetShape = (
       (token, offset) => promptTokens[start + offset] === token,
     ),
   );
-  const directionIndex = promptTokens.findIndex(
+  const adjectiveDirectionIndex = promptTokens.findIndex(
     (token, index) =>
       index >= labelStart + labelTokens.length &&
       (token === "faster" || token === "slower"),
   );
-  if (labelStart < 0 || directionIndex < 0) {
+  const nounSpeedIndex = promptTokens.findIndex(
+    (token, index) =>
+      index >= labelStart + labelTokens.length && token === "speed",
+  );
+  const verbSpeedUpIndex = promptTokens.findIndex(
+    (token, index) => token === "speed" && promptTokens[index + 1] === "up",
+  );
+  const directionIndex =
+    adjectiveDirectionIndex >= 0 ? adjectiveDirectionIndex : nounSpeedIndex;
+  const directionPrecedesLabel =
+    verbSpeedUpIndex >= 0 && verbSpeedUpIndex < labelStart;
+  if (labelStart < 0 || (directionIndex < 0 && !directionPrecedesLabel)) {
     return true;
   }
   const labelPreceder = promptTokens[labelStart - 1];
@@ -1884,16 +1895,21 @@ const hasUnsupportedNamedHazardSpeedTargetShape = (
       "all",
       "can",
       "could",
+      "decrease",
       "each",
       "every",
       "have",
+      "increase",
       "let",
+      "lower",
       "make",
       "must",
       "my",
       "need",
       "our",
       "please",
+      "raise",
+      "reduce",
       "should",
       "the",
       "want",
@@ -1903,8 +1919,11 @@ const hasUnsupportedNamedHazardSpeedTargetShape = (
   if (hasUnsupportedPrefixQualifier) {
     return true;
   }
+  const targetSuffixEnd =
+    directionIndex > labelStart ? directionIndex : promptTokens.length;
   return promptTokens
-    .slice(labelStart + labelTokens.length, directionIndex)
+    .slice(labelStart + labelTokens.length, targetSuffixEnd)
+    .filter((token) => token !== "please")
     .some((token) => !HAZARD_SPEED_TARGET_FILLERS.has(token));
 };
 
