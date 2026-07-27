@@ -34,6 +34,71 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("preserves an explicit player-jump request with hazard-speed context", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the player jump higher so they can dodge hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I made the character jump higher.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "make-player-jump-higher" }],
+      },
+    });
+  });
+
+  it("declines hazard speed when player jump is only contextual", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "I saw the player jump. Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("declines a separate hazard-speed command after a player-jump command", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the player jump higher. Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("declines a hazard-speed effect in a player-jump purpose clause", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the player jump higher so hazards move faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
+  it("declines an extra hazard-speed command after a valid jump-purpose clause", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt:
+          "Make the player jump higher so they can dodge hazards faster. Make the hazards faster.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
+
   it.each([
     "Make the player faster so they can dodge hazards.",
     "Increase the player speed so hazards are easier to dodge.",
@@ -421,7 +486,9 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
-  it("declines an exact on-screen hazard target", async () => {
+  it.each(["four", "eleven"])(
+    "declines an exact on-screen hazard target: %s",
+    async (count) => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
       prompt: "catch falling stars and avoid rocks",
@@ -433,14 +500,15 @@ describe("fakePixiChattyModelClient", () => {
 
     await expect(
       fakePixiChattyModelClient({
-        prompt: "Add more hazards until four are on screen.",
+        prompt: `Add more hazards until ${count} are on screen.`,
         document: outcome.document,
       }),
     ).resolves.toEqual({
       kind: "decline",
       reply: "Sorry, I can't do that quite yet!",
     });
-  });
+    },
+  );
 
   it.each([
     [

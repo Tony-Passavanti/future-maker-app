@@ -1329,7 +1329,48 @@ from two requests with the same expected version`; why it fails now -
       producing `make-player-move-faster`. Green limits that target-later form
       to increase, raise, or boost; the focused provider suite passes 115/115.
       The complete follow-up suite passes 1220/1220; lint, typecheck, and diff-
-      check pass. Required local re-review returned no findings.
+      check pass. Required local re-review returned no findings. Latest-head
+      GitHub review then found that explicit player-jump wording with later
+      hazard-speed context was declined and that exact spelled-out counts above
+      ten escaped the relative-only concurrency guard. Two genuine Reds
+      observed the supported jump request declining and `until eleven are on
+      screen` receiving an arbitrary one-step increase. Green exempts only
+      direct player-jump syntax from the hazard-speed reservation and recognizes
+      digit or common spelled-number tokens across serialized and exact
+      concurrency cues; the focused provider suite passes 117/117. Required
+      local review then found that a contextual `player jump` sentence could
+      mask a separate hazard-speed command and fall through to jump height. A
+      genuine full-decline Red observed that wrong operation. Green narrows the
+      exemption to the supported imperative `make <player> jump higher`; the
+      focused provider suite passes 118/118. Required local re-review then
+      found that a separate second-sentence hazard-speed command could still be
+      masked by the imperative jump command. A genuine full-decline Red
+      observed the jump operation silently winning. Green requires same-clause
+      `so`/`to` purpose linkage from jump height to hazard context; the focused
+      provider suite passes 119/119. Required local re-review then found that
+      same-clause `so hazards move faster` still requested a hazard-speed effect
+      rather than describing player purpose. A genuine full-decline Red
+      observed jump height silently winning. Green limits the exemption to the
+      player or a player pronoun dodging/avoiding hazards; the focused provider
+      suite passes 120/120. Required local re-review then found that a valid
+      jump-purpose clause could still mask an additional hazard-speed command
+      elsewhere in the prompt. A genuine full-decline Red observed jump height
+      silently winning. Green matches and removes the actual contextual speed
+      phrase, then grants the exemption only when no hazard-speed request
+      remains; the focused provider suite passes 121/121. The first complete-
+      suite attempt
+      hit an unrelated transient local-Supabase upstream response while seeding
+      the existing restore-document test; that test passed immediately in
+      isolation and the complete rerun passes 1223/1223. Lint, typecheck, and
+      diff-check pass. After the clause-boundary correction, another complete-
+      suite attempt hit the same unrelated upstream response while inserting
+      the existing young non-arcade action fixture; that test passed immediately
+      in isolation and the complete rerun passes 1224/1224. Lint, typecheck,
+      and diff-check pass. After the semantic purpose correction, the complete
+      suite passes 1225/1225; lint, typecheck, and diff-check pass. After the
+      remaining-prompt correction, the complete suite passes 1226/1226; lint,
+      typecheck, and diff-check pass. Required local re-review returned no
+      findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

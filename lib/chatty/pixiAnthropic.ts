@@ -41,6 +41,17 @@ export const isPixiChattyInvalidEditError = (
 const MODEL = "claude-sonnet-4-6";
 const MAX_OPERATIONS_PER_RESPONSE = 6;
 const TOOL_NAME = "apply_pixi_domain_operations";
+const ARCADE_COUNT_TOKEN =
+  String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|\d+)`;
+const ARCADE_SERIALIZED_COUNT_PATTERN = new RegExp(
+  String.raw`\b${ARCADE_COUNT_TOKEN}(?:\s+hazards?)?\s+at\s+a\s+time\b`,
+);
+const ARCADE_EXACT_CONCURRENCY_PATTERN = new RegExp(
+  String.raw`\b${ARCADE_COUNT_TOKEN}\b(?:\s+hazards?\b|[^.!?]{0,12}\b(?:on\s+screen|at\s+once|active|simultaneous(?:ly)?|together|total)\b)`,
+);
+const ARCADE_EXISTENCE_COUNT_PATTERN = new RegExp(
+  String.raw`\b(?:total|there\s+(?:are|will\s+be|should\s+be))\b[^.!?]{0,16}\b${ARCADE_COUNT_TOKEN}\b`,
+);
 const CHILD_PROVENANCE_PATTERN =
   /\b(?:found in (?:our )?collection|pre-?generated|stock (?:art|assets?)|existing assets?|art librar(?:y|ies)|shared assets?|asset packs?|collections?|catalogs?|shared|warehouses?|librar(?:y|ies)|packs?|reus(?:e|ed|ing)|provenance)\b/i;
 const CHILD_PROVENANCE_GLOBAL_PATTERN =
@@ -486,6 +497,7 @@ const fakeOperationFromPrompt = (
   if (
     isHazardSpeedRequest(prompt) &&
     !isExplicitPlayerSpeedRequest(prompt) &&
+    !isExplicitPlayerJumpRequest(prompt) &&
     !isExplicitHazardSpawnSpeedRequest(prompt)
   ) {
     return null;
@@ -892,17 +904,12 @@ const arcadeHazardConcurrencyFromPrompt = (
       prompt,
     );
   const requestsSerialized =
-    /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|several|multiple|\d+)(?:\s+hazards?)?\s+at\s+a\s+time\b/.test(
-      prompt,
-    ) ||
+    ARCADE_SERIALIZED_COUNT_PATTERN.test(prompt) ||
+    /\b(?:several|multiple)(?:\s+hazards?)?\s+at\s+a\s+time\b/.test(prompt) ||
     /\b(?:singly|individually)\b/.test(prompt);
   const requestsExactConcurrency =
-    /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b(?:\s+hazards?\b|[^.!?]{0,12}\b(?:on\s+screen|at\s+once|active|simultaneous(?:ly)?|together|total)\b)/.test(
-      prompt,
-    ) ||
-    /\b(?:total|there\s+(?:are|will\s+be|should\s+be))\b[^.!?]{0,16}\b(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b/.test(
-      prompt,
-    );
+    ARCADE_EXACT_CONCURRENCY_PATTERN.test(prompt) ||
+    ARCADE_EXISTENCE_COUNT_PATTERN.test(prompt);
   if (
     requestsFrequency ||
     requestsDistinctType ||
@@ -944,6 +951,21 @@ const isExplicitPlayerSpeedRequest = (prompt: string): boolean =>
   /\b(?:increase|raise|boost)\s+(?:the\s+)?movement\s+speed\s+(?:so|to)\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
     prompt,
   );
+
+const PLAYER_JUMP_HAZARD_SPEED_CONTEXT_PATTERN =
+  /\bmake\s+(?:the\s+)?(?:player|character|hero|avatar)\s+jump\s+higher\b[^.!?]{0,20}\b(?:so\s+(?:(?:they|he|she)\s+can|(?:the\s+)?(?:player|character|hero|avatar)\s+can)|to)\s+(?:dodge|avoid)\s+(?:the\s+)?hazards?\s+(?:faster|quickly|rapidly|more\s+quickly)\b/;
+
+const isExplicitPlayerJumpRequest = (prompt: string): boolean => {
+  const contextualSpeed = prompt.match(PLAYER_JUMP_HAZARD_SPEED_CONTEXT_PATTERN);
+  if (!contextualSpeed || contextualSpeed.index === undefined) {
+    return false;
+  }
+
+  const remainingPrompt =
+    prompt.slice(0, contextualSpeed.index) +
+    prompt.slice(contextualSpeed.index + contextualSpeed[0].length);
+  return !isHazardSpeedRequest(remainingPrompt);
+};
 
 const isExplicitHazardSpawnSpeedRequest = (prompt: string): boolean =>
   /\bhazards?\s+(?:to\s+)?spawn\s+(?:more\s+)?(?:often|frequently|faster|slower|quickly|rapidly)\b/.test(
