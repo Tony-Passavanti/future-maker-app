@@ -83,7 +83,7 @@ const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
   );
 const ARCADE_COUNT_TOKEN = String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
 const ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN = new RegExp(
-  String.raw`\b(?:${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)|(?:${ARCADE_COUNT_TOKEN}\s+(?:percent|times?)|${ARCADE_COUNT_TOKEN}\s*(?:%|x)|twice)\s+as\s+(?:fast|slow))\b`,
+  String.raw`\b(?:${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)|(?:${ARCADE_COUNT_TOKEN}\s+(?:percent|times?)|${ARCADE_COUNT_TOKEN}\s*(?:%|x)|half|twice)\s+as\s+(?:fast|slow))\b`,
   "i",
 );
 const ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN = new RegExp(
@@ -1497,6 +1497,9 @@ const isLabelAssignmentStructure = (prompt: string): boolean =>
 
 const isRelativeSpeedEditRequest = (prompt: string): boolean => {
   const normalizedPrompt = normalizePromptLabel(prompt);
+  if (isSpeedWordLabelAssignment(prompt)) {
+    return false;
+  }
   const containsLabelAssignmentLanguage =
     /\b(?:rename|renamed|call|called|name|named|label|labeled)\b/i.test(prompt);
   const hasPlayerOrJumpSpeedIntent =
@@ -1699,8 +1702,15 @@ const hazardSpeedDirectionFromPrompt = (
     return null;
   }
   const tokens = new Set(normalizedPrompt.split(" "));
-  const requestsFaster = tokens.has("faster");
-  const requestsSlower = tokens.has("slower");
+  const requestsFaster =
+    tokens.has("faster") ||
+    /\bspeed up\b/.test(normalizedPrompt) ||
+    (tokens.has("speed") &&
+      ["boost", "increase", "raise"].some((token) => tokens.has(token)));
+  const requestsSlower =
+    tokens.has("slower") ||
+    (tokens.has("speed") &&
+      ["decrease", "lower", "reduce"].some((token) => tokens.has(token)));
   if (requestsFaster === requestsSlower) {
     return null;
   }

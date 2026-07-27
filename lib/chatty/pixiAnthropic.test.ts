@@ -3150,6 +3150,7 @@ describe("pixiAnthropicChattyModelClient", () => {
     "Make hazards fifty percent as fast.",
     "Make hazards 150% as fast.",
     "Make hazards 2x as fast.",
+    "Make hazards half as fast.",
     "Set rocks speed to two times as fast.",
     "Set the speed of rocks to twice as fast.",
   ])(
@@ -3277,6 +3278,8 @@ describe("pixiAnthropicChattyModelClient", () => {
     "Increase the hazards' speed.",
     "Change the hazards' speed.",
     "Speed up the hazards.",
+    "Increase the rocks' speed.",
+    "Speed up the rocks.",
   ])(
     "rejects unrelated output for a noun-form hazard speed request: %s",
     async (prompt) => {
