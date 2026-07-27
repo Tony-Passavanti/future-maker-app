@@ -15,7 +15,10 @@ const mocks = vi.hoisted(() => ({
   resolveActivePseudonym: vi.fn(),
   saveGameDocumentForUser: vi.fn(),
   validateActiveSessionForPseudonym: vi.fn(),
-  childProfile: { age_bracket: "10-12", birth_year: 2014 },
+  childProfile: { age_bracket: "10-12", birth_year: 2014 } as {
+    age_bracket: string;
+    birth_year: number;
+  } | null,
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -138,6 +141,42 @@ describe("sendPixiChattyMessage no-op guidance", () => {
       document: () => starterDocumentWithGlobalSpeed(2),
       guidance: "Global arcade hazard speed is already at maximum.",
     },
+    {
+      name: "relative difficulty request at the maximum",
+      operation: {
+        type: "change-arcade-difficulty",
+        direction: "harder",
+      } satisfies DomainOperation,
+      document: () => starterDocument(5, "very-hard"),
+      guidance: "Arcade difficulty is already at maximum.",
+    },
+    {
+      name: "exact difficulty request at the maximum",
+      operation: {
+        type: "set-arcade-difficulty",
+        preset: "very-hard",
+      } satisfies DomainOperation,
+      document: () => starterDocument(5, "very-hard"),
+      guidance: "Arcade difficulty is already at maximum.",
+    },
+    {
+      name: "relative difficulty request at the minimum",
+      operation: {
+        type: "change-arcade-difficulty",
+        direction: "easier",
+      } satisfies DomainOperation,
+      document: () => starterDocumentAtMinimumDifficulty(),
+      guidance: "Arcade difficulty is already at minimum.",
+    },
+    {
+      name: "exact difficulty request at the minimum",
+      operation: {
+        type: "set-arcade-difficulty",
+        preset: "very-easy",
+      } satisfies DomainOperation,
+      document: () => starterDocumentAtMinimumDifficulty(),
+      guidance: "Arcade difficulty is already at minimum.",
+    },
   ])(
     "returns authoritative guidance without saving: $name",
     async (example) => {
@@ -167,6 +206,84 @@ describe("sendPixiChattyMessage no-op guidance", () => {
       expect(mocks.logV1ChattyOperations).not.toHaveBeenCalled();
     },
   );
+
+  it("changes only difficulty and logs the accepted relative operation", async () => {
+    const document = starterDocumentWithAllHazardTuning();
+    const sourceArcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (sourceArcade?.id !== "arcade-loop" || !sourceArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const tuningBefore = structuredClone(sourceArcade.hazards.tuning);
+    const weightsBefore = sourceArcade.hazards.types.map(
+      (type) => type.spawnWeight,
+    );
+    setLoadedDocument(document);
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: "I made the arcade difficulty harder.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "change-arcade-difficulty", direction: "harder" }],
+      },
+    });
+    mocks.saveGameDocumentForUser.mockImplementationOnce(
+      async (_admin, input) => ({
+        ok: true,
+        document: input.document,
+        gameDocumentId: "document-1",
+        versionId: "version-2",
+        version: 2,
+      }),
+    );
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "make the arcade harder",
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      reply: "I made the arcade difficulty harder.",
+      responseDisposition: "accepted",
+    });
+    const savedInput = mocks.saveGameDocumentForUser.mock.calls[0]?.[1] as
+      | { document: ReturnType<typeof starterDocument> }
+      | undefined;
+    const savedArcade = savedInput?.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(savedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "hard",
+          speedMultiplier: 1.25,
+          spawnRateMultiplier: 1.25,
+        },
+        hazards: expect.objectContaining({ tuning: tuningBefore }),
+      }),
+    );
+    expect(savedArcade?.hazards?.types.map((type) => type.spawnWeight)).toEqual(
+      weightsBefore,
+    );
+    expect(mocks.logV1ChattyOperations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        responseText: "I made the arcade difficulty harder.",
+        proposedOperations: [
+          { type: "change-arcade-difficulty", direction: "harder" },
+        ],
+        appliedOperations: [
+          { type: "change-arcade-difficulty", direction: "harder" },
+        ],
+        responseDisposition: "accepted",
+      }),
+    );
+  });
 
   it("excludes a boundary no-op from a mixed envelope's applied log", async () => {
     const document = starterDocument(2);
@@ -435,6 +552,27 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     expect(mocks.saveGameDocumentForUser).not.toHaveBeenCalled();
   });
 
+  it("fails closed when the server-owned child profile is missing", async () => {
+    const document = starterDocument();
+    mocks.childProfile = null;
+    setLoadedDocument(document);
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "make the arcade harder",
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Could not verify this game's age settings.",
+    });
+    expect(mocks.modelClient).not.toHaveBeenCalled();
+    expect(mocks.saveGameDocumentForUser).not.toHaveBeenCalled();
+  });
+
   it("rejects a stale client version before calling the model", async () => {
     const authoritative = starterDocument();
     setLoadedDocument(authoritative, "version-2");
@@ -525,6 +663,47 @@ function starterDocument(
       (entity) => !removedIds.has(entity.id),
     );
   }
+  return document;
+}
+
+function starterDocumentAtMinimumDifficulty() {
+  const document = starterDocument();
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (arcadeSystem?.id !== "arcade-loop") {
+    throw new Error("Expected configured arcade system.");
+  }
+  arcadeSystem.difficulty = {
+    preset: "very-easy",
+    speedMultiplier: 0.7,
+    spawnRateMultiplier: 0.65,
+  };
+  return document;
+}
+
+function starterDocumentWithAllHazardTuning() {
+  const document = starterDocument();
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    throw new Error("Expected configured arcade hazards.");
+  }
+  const hazardType = arcadeSystem.hazards.types[0]!;
+  hazardType.spawnWeight = 2;
+  arcadeSystem.hazards.tuning = {
+    maxConcurrent: 3,
+    frequencyMultiplier: 1.4,
+    globalSpeedMultiplier: 1.2,
+    movementVariety: "straight-only",
+    types: {
+      [hazardType.id]: {
+        speedMultiplier: 0.8,
+        motionProfiles: ["straight"],
+      },
+    },
+  };
   return document;
 }
 

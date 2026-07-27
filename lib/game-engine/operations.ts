@@ -2597,8 +2597,21 @@ const summarizeOperation = (
       return "Set arcade presentation.";
     case "set-arcade-timer":
       return `Set arcade timer to ${operation.durationSeconds} seconds.`;
-    case "set-arcade-difficulty":
+    case "set-arcade-difficulty": {
+      const currentPreset = source
+        ? (findArcadeLoopSystem(source).difficulty?.preset ?? "normal")
+        : "normal";
+      if (currentPreset === operation.preset) {
+        if (currentPreset === "very-hard") {
+          return "Arcade difficulty is already at maximum.";
+        }
+        if (currentPreset === "very-easy") {
+          return "Arcade difficulty is already at minimum.";
+        }
+        return `Arcade difficulty is already ${currentPreset}.`;
+      }
       return `Set arcade difficulty to ${operation.preset}.`;
+    }
     case "change-arcade-difficulty": {
       const currentPreset = source
         ? (findArcadeLoopSystem(source).difficulty?.preset ?? "normal")

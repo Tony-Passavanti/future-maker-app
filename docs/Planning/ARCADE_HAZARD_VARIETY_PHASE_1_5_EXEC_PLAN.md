@@ -724,7 +724,7 @@ from two requests with the same expected version`; why it fails now -
       profile; TDD zone - 4 auth; test level - integration with focused component
       and E2E coverage; first failing test -
       `app/(app)/games/[id]/actions.test.ts` named `rejects a tampered Pixi
-    document and preserves the server-owned young arcade profile`; why it
+      document and preserves the server-owned young arcade profile`; why it
       fails now - Chatty applies provider operations to the client-supplied
       document and every authenticated save helper persists candidates without
       a centralized server-owned age policy; out of scope - new Chatty language
@@ -796,7 +796,7 @@ from two requests with the same expected version`; why it fails now -
       one atomic project-document aggregate; TDD zone - 2 database; test level -
       integration against local Supabase; first failing test -
       `app/(app)/my-games/actions.test.ts` named `rolls back starter creation
-    when the initial document insert fails`; why it fails now - starter
+      when the initial document insert fails`; why it fails now - starter
       creation inserts `projects` before a separate document-save RPC, and no
       single database transaction owns both rows; out of scope - semantic
       classification, supported families, hazard count, provider behavior,
@@ -836,7 +836,7 @@ from two requests with the same expected version`; why it fails now -
       preview, confirmation, and persistence; TDD zone - 3 UI; test level - E2E
       with focused unit/integration support; first failing test -
       `tests/e2e/new-game.spec.ts` named `creates a default single-hazard catch
-    avoid starter`; why it fails now - the semantic intent, interpreter,
+      avoid starter`; why it fails now - the semantic intent, interpreter,
       resolver, signed token, and semantic builder accept only `dodge_collect`
       with a `collectible` slot; out of scope - hazard arrays, more than one
       hazard type, completeness verification, requested tuning, unsupported new
@@ -848,7 +848,7 @@ from two requests with the same expected version`; why it fails now -
       `phase-1-5-h5b` and branch `feat/semantic-arcade-family-routing` start from
       reviewed integration commit `6079046`. Genuine Red first showed the
       bakery journey returning the deterministic plan without an `AI
-    interpretation`; the focused action regression then confirmed that the
+      interpretation`; the focused action regression then confirmed that the
       existing deterministic catch/avoid match bypassed the semantic route.
       Green adds the strict family union, family-specific positive-role
       resolution, family/template signed-token consistency, and catch/avoid
@@ -949,7 +949,7 @@ from two requests with the same expected version`; why it fails now -
       `2d80972` received a clean GitHub reviewer `+1` after every actionable
       thread was answered and resolved. PR #277 squash-merged into the
       integration branch as `555414e`.
-- [ ] H5D: Add requested starter tuning with authoritative age-fit precedence.
+- [x] H5D: Add requested starter tuning with authoritative age-fit precedence.
       Slice plan recorded before implementation: behavior - a supported tuned
       semantic arcade prompt creates a bounded requested-tuning document after
       authoritative age-fit precedence; TDD zone - 3 UI with Zone 4 consent and
@@ -998,7 +998,10 @@ from two requests with the same expected version`; why it fails now -
       overrides after signed confirmation and reload. The snowy, default
       bakery, tuned older bakery, and tuned young bakery journeys pass 4/4.
       Follow-up full Vitest passes 1170/1170; lint, typecheck, and diff-check
-      pass. Required local re-review returned no findings.
+      pass. Required local re-review returned no findings. Exact latest head
+      `14334ef` received a clean GitHub reviewer `+1` after both actionable
+      threads were answered and resolved. PR #278 squash-merged into the
+      integration branch as `097bdf9`.
 - [x] H6: Retired; its former combined customization scope is H7-H13.
 - [x] (2026-07-25) Documentation PR #261 review required an interim H3
       concurrency rule, port-aware Playwright configuration, per-slice working
@@ -1090,7 +1093,46 @@ from two requests with the same expected version`; why it fails now -
 - [x] (2026-07-25) Activation condition: PR #261 passed latest-head review with
       no unresolved findings and squash-merged into
       `feat/ai-first-semantic-starters` as `84f5c48` before H0 started.
-- [ ] H7: Map Chatty general difficulty commands.
+- [ ] H7: Map Chatty general difficulty commands. Slice plan recorded before
+      implementation: behavior - a supported Chatty general-difficulty request
+      changes only the arcade difficulty by one relative level or to one exact
+      supported level; TDD zone - 3 UI with the existing Zone 4 young-age
+      operation-policy boundary; test level - E2E with focused unit,
+      conversion, provider, action, reply, and logging coverage; first failing
+      test - `lib/game-engine/domainOperations.test.ts` named `maps relative
+      Chatty difficulty without erasing explicit hazard tuning`; why it fails
+      now - the accepted plan says Chatty's mapper still emits only the legacy
+      three exact presets even though H4A/H4G established the lower-level
+      five-level and age-policy operations; out of scope - concurrency,
+      frequency, speed, motion, type weights/types, starter creation, new
+      provider operations, database changes, and Phase 2; likely files - Chatty
+      Pixi provider/fake mapper/tests, domain operation tests, authenticated
+      game action tests, structured-edit E2E, logging/component regressions,
+      working features, and this ExecPlan. Worktree `phase-1-5-h7` and branch
+      `feat/chatty-hazard-difficulty` start from reviewed integration commit
+      `097bdf9`. The named domain-operation test first failed for an invalid
+      test fixture whose named motion override was unsupported by its legacy
+      spawner, not for the predicted mapping gap, so implementation stopped and
+      the fixture was corrected to an already-valid explicit tuning state. It
+      then passed unchanged, confirming H4A/H4G already preserve difficulty-
+      orthogonal tuning below Chatty. The genuine mapper Red observed "Make the
+      arcade harder" emitting exact `set hard` with the stale reply instead of
+      one relative `change harder` operation. A provider Red also captured the
+      missing relative-versus-exact instruction, and an authenticated-action
+      Red caught an exact very-hard endpoint request returning "Set" copy while
+      leaving the document unchanged. Green maps harder/easier relatively,
+      recognizes all five exact labels, adds explicit closed provider guidance,
+      returns authoritative minimum/maximum or already-set summaries, and
+      preserves/logs every existing hazard-tuning axis. The missing child-
+      profile path fails closed, while the existing age-6 action and browser
+      regressions keep the complete young profile. Focused unit/component tests
+      pass 261/261; the older accepted-difficulty and protected-young Playwright
+      journeys pass independently on port 3013. The first full-suite attempt
+      hit an unrelated transient local-Supabase upstream response in the
+      existing legacy Chatty unsupported-request test; that test passed
+      immediately in isolation and the complete rerun passes 1184/1184 with
+      fake image generation disabled. Lint, typecheck, and diff-check pass.
+      Required local review returned no findings.
 - [ ] H8: Map Chatty simultaneous-density commands.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.

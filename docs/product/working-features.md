@@ -268,12 +268,15 @@ The current Pixi JSON editor surface shows:
 - for Pixi arcade documents with an enabled `arcade-loop`, Chatty can change
   bounded starting lives with requests such as "Change lives to 5" and can set
   a bounded countdown timer with requests such as "Set the timer to 45
-  seconds"; Chatty can also set bounded arcade difficulty with requests such as
-  "Make the arcade harder", tune spawn rate for spawner-backed arcade games
-  with requests such as "Make rocks spawn faster", and add a bounded arcade
-  checkpoint with requests such as "Add a checkpoint"; accepted edits save a
-  new append-only document version, update the live arcade runtime, and persist
-  after reload
+  seconds"; Chatty maps "Make the arcade harder" and "Make it easier" to one
+  level at a time and maps exact very-easy/easy/normal/hard/very-hard requests
+  to that level without changing hazard concurrency, frequency, global or named
+  speed, motion, or type weights. Requests already at the minimum or maximum
+  return server-owned unchanged guidance. Chatty can also tune spawn rate for
+  spawner-backed arcade games with requests such as "Make rocks spawn faster"
+  and add a bounded arcade checkpoint with requests such as "Add a checkpoint";
+  accepted edits save a new append-only document version, update the live
+  arcade runtime, and persist after reload
 - whole-theme Chatty requests such as "Make it a rooftop recycling game" use
   one compatible factory pack for active catch/avoid objects, background,
   effects, and available HUD icons; the edit uses no image-generation rate
