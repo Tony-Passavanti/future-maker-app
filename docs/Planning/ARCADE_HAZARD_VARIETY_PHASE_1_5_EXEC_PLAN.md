@@ -1603,7 +1603,23 @@ from two requests with the same expected version`; why it fails now -
       accepted duplicate envelope. Green rejects more than one relative
       frequency operation across all tool uses while still allowing one beside
       independent operations; the provider suite passes 179/179. The complete
-      rerun passes 1290/1290; lint, typecheck, and diff-check pass.
+      rerun passes 1290/1290; lint, typecheck, and diff-check pass. Initial-head
+      GitHub review then found that the new slower-spawn mapping could steal a
+      supported legacy spawner request from an arcade document without a pooled
+      `hazards` configuration. Three genuine Reds reproduced the fake decline,
+      the unconditional live instruction, and acceptance of pooled-frequency
+      output for a legacy document. Green gates canonical fake routing on the
+      document shape, gives the live model an overriding document-aware routing
+      constraint, and structurally rejects pooled-frequency output without a
+      configured pool while preserving legacy `set-arcade-spawn-rate`; the
+      provider suite passes 181/181. The complete rerun passes 1292/1292; lint,
+      typecheck, and diff-check pass.
+      Required local re-review then found the document predicate allowed a
+      disabled arcade loop that the authoritative domain converter rejects. A
+      genuine live-provider Red reproduced the invalid accepted output. Green
+      now requires both an enabled arcade loop and configured hazards; the
+      provider suite passes 182/182. The complete rerun passes 1293/1293; lint,
+      typecheck, and diff-check pass.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
 - [ ] H12: Map Chatty same-type abundance commands.
