@@ -696,7 +696,9 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   }
   const promptClauses: string[] = [];
   let clauseStart = 0;
-  for (const connector of canonicalPrompt.matchAll(/\b(?:also|and|plus)\b/g)) {
+  for (const connector of canonicalPrompt.matchAll(
+    /\b(?:(?:also|and|but|plus|whereas|while)|then(?=\s+(?:boost|can|change|could|decrease|have|increase|let|lower|make|must|need|raise|reduce|set|should|speed|want|would)\b))\b/g,
+  )) {
     const connectorStart = connector.index;
     const connectorEnd = connectorStart + connector[0].length;
     const belongsToConfiguredLabel = protectedLabelSpans.some(
@@ -714,13 +716,35 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     .filter(Boolean);
   const boundedRelativeSpeedSpans = [
     prompt,
-    ...prompt.split(/(?:[.!?;,\r\n]+|\b(?:and|also|plus)\b)/i),
+    ...prompt.split(
+      /(?:[.!?;,\r\n]+|\b(?:and|also|but|plus|whereas|while)\b)/i,
+    ),
   ]
     .map((span) => span.trim())
     .filter(Boolean);
   const hasUnmatchedRelativeSpeedOutput =
     boundedRelativeSpeedSpans.some(isRelativeSpeedEditRequest) &&
     !hasOnlyMatchingRelativeSpeedOperations;
+  const hazardTargetValidationSpans = isSpeedWordLabelAssignment(prompt)
+    ? [prompt]
+    : [prompt, ...normalizedPromptClauses];
+  const hasUnknownHazardSpeedTarget = hazardTargetValidationSpans.some(
+    (span) => {
+      const normalizedSpan = normalizePromptLabel(span);
+      return (
+        (isRelativeSpeedEditRequest(span) ||
+          hazardSpeedDirectionFromPrompt(span) !== null) &&
+        !isSpeedWordLabelAssignment(span) &&
+        !doesPromptRequestGlobalHazardSpeed(span) &&
+        !configuredHazardTypes.some((hazardType) =>
+          doesPromptReferenceHazardLabel(span, hazardType.label),
+        ) &&
+        !isExplicitPlayerSpeedRequest(normalizedSpan) &&
+        !isExplicitPlayerJumpRequest(normalizedSpan) &&
+        !isExplicitHazardSpawnSpeedRequest(normalizedSpan)
+      );
+    },
+  );
   const speedIntentClauses = normalizedPromptClauses.filter((clause) => {
     if (
       isSpeedWordLabelAssignment(clause) ||
@@ -959,6 +983,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   if (
     hazardSpeedOperations.length > 1 ||
     hasUnmatchedRelativeSpeedOutput ||
+    hasUnknownHazardSpeedTarget ||
     hasInvalidSpeedDirection ||
     hasSpeedOperationWithoutDirection ||
     hasExplicitSpeedMagnitude ||
@@ -1723,6 +1748,9 @@ const hazardSpeedMagnitudeFromPrompt = (prompt: string): boolean =>
   ) ||
   ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN.test(prompt) ||
   ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN.test(prompt) ||
+  /\b(?:double|halve)\b[^.!?;,\r\n]{0,40}\b(?:hazards?|speed)\b/i.test(
+    prompt,
+  ) ||
   /\b(?:faster|slower)\s+by\s+\d+(?:\.\d+)?(?:\s*(?:x|%|percent|times?))?\b/i.test(
     prompt,
   ) ||

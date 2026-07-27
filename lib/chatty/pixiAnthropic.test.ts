@@ -2740,6 +2740,32 @@ describe("pixiAnthropicChattyModelClient", () => {
     ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
   });
 
+  it.each([
+    "Make the player faster and make the icicles slower.",
+    "Make the player faster while the icicles move slower.",
+    "Make the player faster then make the icicles slower.",
+  ])(
+    "rejects partial player output when a hazard speed target is unknown: %s",
+    async (prompt) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Star Catcher",
+        prompt: "catch falling stars and avoid rocks",
+        ageBand: "8-10",
+      });
+      if (outcome.kind !== "create") {
+        throw new Error("Expected arcade starter prompt creation.");
+      }
+      stubAnthropicToolOperations([{ type: "make-player-move-faster" }]);
+
+      await expect(
+        pixiAnthropicChattyModelClient({
+          prompt,
+          document: outcome.document,
+        }),
+      ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+    },
+  );
+
   it("rejects combined speed and labeled checkpoint output", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -3152,6 +3178,8 @@ describe("pixiAnthropicChattyModelClient", () => {
     "Make hazards 2x as fast.",
     "Make hazards half as fast.",
     "Hazards should be 2x as fast.",
+    "Double the hazards speed.",
+    "Halve the hazards speed.",
     "Set rocks speed to two times as fast.",
     "Set the speed of rocks to twice as fast.",
   ])(
