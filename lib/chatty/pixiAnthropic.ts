@@ -483,6 +483,13 @@ const fakeOperationFromPrompt = (
     return null;
   }
 
+  if (
+    isHazardSpeedRequest(prompt) &&
+    !isExplicitPlayerSpeedRequest(prompt)
+  ) {
+    return null;
+  }
+
   if (prompt.includes("jump")) {
     return { type: "make-player-jump-higher" };
   }
@@ -882,18 +889,11 @@ const arcadeHazardConcurrencyFromPrompt = (
   const requestsSerialized =
     /\bone(?:\s+hazard)?\s+at\s+a\s+time\b/.test(prompt) ||
     /\b(?:singly|individually)\b/.test(prompt);
-  const requestsSpeed =
-    /\bhazards?\b[^.!?]{0,40}\b(?:faster|slower|speed|quickly|rapidly)\b/.test(
-      prompt,
-    ) ||
-    /\b(?:faster|slower|speed|quickly|rapidly)\b[^.!?]{0,40}\bhazards?\b/.test(
-      prompt,
-    );
   if (
     requestsFrequency ||
     requestsDistinctType ||
     requestsSerialized ||
-    requestsSpeed
+    isHazardSpeedRequest(prompt)
   ) {
     return null;
   }
@@ -904,6 +904,22 @@ const arcadeHazardConcurrencyFromPrompt = (
     ? { type: "change-arcade-hazard-concurrency", direction: "increase" }
     : null;
 };
+
+const isHazardSpeedRequest = (prompt: string): boolean =>
+  /\bhazards?\b[^.!?]{0,40}\b(?:faster|slower|speed|quickly|rapidly)\b/.test(
+    prompt,
+  ) ||
+  /\b(?:faster|slower|speed|quickly|rapidly)\b[^.!?]{0,40}\bhazards?\b/.test(
+    prompt,
+  );
+
+const isExplicitPlayerSpeedRequest = (prompt: string): boolean =>
+  /\bmake\s+(?:the\s+)?(?:player|character|hero|avatar)\s+(?:move\s+)?faster\b/.test(
+    prompt,
+  ) ||
+  /\bspeed\s+up\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
+  );
 
 const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
   if (!/\b(spawn|spawns|rate)\b/.test(prompt)) {

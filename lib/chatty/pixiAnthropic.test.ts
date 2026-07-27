@@ -34,6 +34,22 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("preserves an explicit player-speed request that mentions hazards as context", async () => {
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Make the player faster so they can dodge hazards.",
+        document: createDefaultGameDocument(),
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I made the character move faster.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [{ type: "make-player-move-faster" }],
+      },
+    });
+  });
+
   it.each([
     ["Make the character move faster.", "make-player-move-faster"],
     [
@@ -247,7 +263,6 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards of the rock type.",
     "Add falling branches as another hazard.",
     "Add more hazards one at a time.",
-    "Add more hazards faster.",
   ])(
     "does not map %s to simultaneous concurrency",
     async (prompt) => {
@@ -276,6 +291,27 @@ describe("fakePixiChattyModelClient", () => {
       }
     },
   );
+
+  it("declines speed-qualified density before unrelated fallback operations", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Add more hazards faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "decline",
+      reply: "Sorry, I can't do that quite yet!",
+    });
+  });
 
   it.each([
     [

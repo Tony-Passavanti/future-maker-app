@@ -1266,7 +1266,18 @@ from two requests with the same expected version`; why it fails now -
       ignored. Genuine mapper and provider-prompt Reds captured the wrong
       concurrency operation and guidance gap. Green reserves hazard-relative
       faster, slower, speed, quickly, and rapidly wording from concurrency; the
-      focused provider suite passes 106/106.
+      focused provider suite passes 106/106. Latest-head GitHub review then
+      found the negative assertion was incomplete: the reserved prompt fell
+      through to the generic player-speed mapper and still produced a wrong
+      operation. A strengthened genuine Red required a full decline and
+      observed `make-player-move-faster`. Green short-circuits hazard-speed
+      requests before all generic fallbacks; the focused provider suite remains
+      106/106. Required local review then found the symmetric proximity guard
+      also declined an explicit player request that mentioned hazards only as
+      context. A genuine positive Red observed `make the player faster so they
+      can dodge hazards` being declined. Green preserves explicit player-
+      directed speed syntax while retaining the hazard-directed short-circuit;
+      the focused provider suite passes 107/107.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
