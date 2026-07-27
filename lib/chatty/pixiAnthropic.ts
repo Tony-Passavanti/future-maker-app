@@ -897,7 +897,7 @@ const arcadeHazardConcurrencyFromPrompt = (
     ) ||
     /\b(?:singly|individually)\b/.test(prompt);
   const requestsExactConcurrency =
-    /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b[^.!?]{0,24}\b(?:hazards?|on\s+screen|at\s+once|active|simultaneous(?:ly)?|together|total)\b/.test(
+    /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b(?:\s+hazards?\b|[^.!?]{0,12}\b(?:on\s+screen|at\s+once|active|simultaneous(?:ly)?|together|total)\b)/.test(
       prompt,
     ) ||
     /\b(?:total|there\s+(?:are|will\s+be|should\s+be))\b[^.!?]{0,16}\b(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b/.test(
@@ -947,6 +947,9 @@ const isExplicitHazardSpawnSpeedRequest = (prompt: string): boolean =>
     prompt,
   ) ||
   /\bspawn\s+hazards?\s+(?:more\s+)?(?:often|frequently|faster|slower|quickly|rapidly)\b/.test(
+    prompt,
+  ) ||
+  /\bincrease\s+(?:the\s+)?hazards?\s+spawn\s+(?:rate|speed|frequency)\b/.test(
     prompt,
   );
 

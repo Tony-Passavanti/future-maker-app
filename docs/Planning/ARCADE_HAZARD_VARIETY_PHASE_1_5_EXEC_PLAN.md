@@ -1303,7 +1303,20 @@ from two requests with the same expected version`; why it fails now -
       numeric or spelled-out counts when paired with concurrency cues such as
       hazards, on screen, at once, active, simultaneous, together, there-are,
       or total while preserving the existing level-number context regression;
-      the focused provider suite passes 111/111.
+      the focused provider suite passes 111/111. Latest-head GitHub review then
+      found explicit `increase hazard spawn speed` ownership and the reversed
+      numeric context `at level 2, add more hazards`. Genuine positive Reds
+      observed both declining. Green recognizes action + hazard-spawn +
+      rate/speed/frequency ownership and requires an exact number to directly
+      quantify hazards or pair tightly with a concurrency cue; both level-
+      number word orders remain density. The focused provider suite passes
+      112/112. Required local review then found the spawn-speed ownership
+      exemption admitted verbs the existing mapper could not consume, allowing
+      `reduce hazard spawn speed` to fall through to player speed. A genuine
+      full-decline Red observed `make-player-move-faster`. Green limits the H8
+      exemption to `increase`, which the current spawn mapper consumes, and
+      leaves broader directional verbs for H9; the focused provider suite
+      passes 113/113.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
