@@ -1522,7 +1522,13 @@ from two requests with the same expected version`; why it fails now -
       only `once a/an/every <time unit>` without restoring broad bare `once`;
       the focused provider suite passes 164/164. The complete suite passes
       1269/1269; lint, typecheck, and diff-check pass. Required local re-review
-      returned no findings.
+      returned no findings. Latest-head GitHub review then found spelled-number
+      `every two seconds` escaped the digit-only cadence quantity. A genuine Red
+      observed an arbitrary concurrency increase. Green consolidates cadence
+      around the shared count-token and time-unit vocabularies; the focused
+      provider suite passes 165/165. The complete suite passes 1270/1270; lint,
+      typecheck, and diff-check pass. Required local re-review returned no
+      findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.

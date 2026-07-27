@@ -429,6 +429,7 @@ describe("fakePixiChattyModelClient", () => {
     "Add more hazards per second.",
     "Add more hazards every hour.",
     "Add more hazards every year.",
+    "Add more hazards every two seconds.",
     "Add more hazards once an hour.",
     "Add more hazards once a second.",
     "Add more hazards of the rock type.",
