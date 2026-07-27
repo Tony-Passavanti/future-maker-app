@@ -630,6 +630,17 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     )
     .filter(Boolean)
     .sort((left, right) => right.length - left.length);
+  const withoutConfiguredHazardLabels = (clause: string): string =>
+    normalizedConfiguredHazardLabels.reduce((remainingClause, label) => {
+      const labelPattern = label
+        .split(" ")
+        .map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join("\\s+");
+      return remainingClause.replace(
+        new RegExp(`\\b${labelPattern}\\b`, "g"),
+        "",
+      );
+    }, clause);
   const canonicalPromptWithCommas = prompt
     .toLowerCase()
     .replace(/[^a-z0-9,]+/g, " ")
@@ -700,11 +711,20 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const normalizedPromptClauses = promptClauses
     .map((clause) => clause.trim())
     .filter(Boolean);
+  const boundedRelativeSpeedSpans = [
+    prompt,
+    ...prompt.split(/(?:[.!?;,\r\n]+|\b(?:and|also|plus)\b)/i),
+  ]
+    .map((span) => span.trim())
+    .filter(Boolean);
   const hasUnmatchedRelativeSpeedOutput =
-    normalizedPromptClauses.some(isRelativeSpeedEditRequest) &&
+    boundedRelativeSpeedSpans.some(isRelativeSpeedEditRequest) &&
     !hasOnlyMatchingRelativeSpeedOperations;
   const speedIntentClauses = normalizedPromptClauses.filter((clause) => {
-    if (!isRelativeSpeedEditRequest(clause)) {
+    if (
+      isSpeedWordLabelAssignment(clause) ||
+      !isRelativeSpeedEditRequest(withoutConfiguredHazardLabels(clause))
+    ) {
       return false;
     }
     return (
@@ -717,7 +737,9 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const speedIntentClause =
     speedIntentClauses.length === 1 ? speedIntentClauses[0]! : null;
   const requestedSpeedDirection = speedIntentClause
-    ? hazardSpeedDirectionFromPrompt(speedIntentClause)
+    ? hazardSpeedDirectionFromPrompt(
+        withoutConfiguredHazardLabels(speedIntentClause),
+      )
     : null;
   const hasValidGlobalSpeedTarget =
     speedIntentClause !== null &&
@@ -911,7 +933,9 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
         speedIntentClause ?? prompt,
         selectedNamedSpeedType?.label ?? "",
       ) ||
-      hasUnsupportedHazardSpeedDirectionSuffix(speedIntentClause ?? prompt) ||
+      hasUnsupportedHazardSpeedDirectionSuffix(
+        withoutConfiguredHazardLabels(speedIntentClause ?? prompt),
+      ) ||
       hasCoordinatedNamedSpeedTarget ||
       configuredHazardLabelCounts.get(
         hazardReferenceTokens(selectedNamedSpeedType.label).join(" "),
@@ -1443,21 +1467,45 @@ const isHazardSpeedRequest = (prompt: string): boolean =>
     prompt,
   );
 
+const isSpeedWordLabelAssignment = (prompt: string): boolean =>
+  /\bmake\b[^.!?;,\r\n]{1,80}\bbe\s+(?:faster|slower)\s+\S+/i.test(prompt);
+
+const isLabelAssignmentStructure = (prompt: string): boolean =>
+  replacementLabelFromPrompt(prompt.toLowerCase()) !== null;
+
 const isRelativeSpeedEditRequest = (prompt: string): boolean => {
+  const normalizedPrompt = normalizePromptLabel(prompt);
+  const containsLabelAssignmentLanguage =
+    /\b(?:rename|renamed|call|called|name|named|label|labeled)\b/i.test(prompt);
+  const hasPlayerOrJumpSpeedIntent =
+    isExplicitPlayerSpeedRequest(normalizedPrompt) ||
+    isUnsupportedPlayerSpeedRequest(normalizedPrompt) ||
+    isExplicitPlayerJumpRequest(normalizedPrompt);
+  if (hasPlayerOrJumpSpeedIntent && !isLabelAssignmentStructure(prompt)) {
+    return true;
+  }
+  if (
+    isExplicitHazardSpawnSpeedRequest(normalizedPrompt) &&
+    !isSpeedWordLabelAssignment(prompt) &&
+    !containsLabelAssignmentLanguage
+  ) {
+    return true;
+  }
   for (const cue of prompt.matchAll(
-    /\b(?:make|let|have|want|need|should|must|can|could|would|increase|raise|boost|reduce|lower|decrease)\b/gi,
+    /\b(?:make|let|have|want|need|should|must|can|could|would|increase|raise|boost|change|set|reduce|lower|decrease|speed)\b/gi,
   )) {
     const boundedStatement = prompt
       .slice(cue.index, cue.index + 120)
       .split(/[.!?;,\r\n]/, 1)[0]!;
-    const isMakeBeLabelAssignment =
-      /\bmake\b.{1,80}\bbe\s+(?:faster|slower)\s+\S+/i.test(boundedStatement);
-    if (
-      hazardSpeedDirectionFromPrompt(boundedStatement) !== null &&
-      !isMakeBeLabelAssignment &&
-      !/\b(?:rename|renamed|call|called|name|named|label|labeled)\b/i.test(
+    const boundedStatementContainsLabelAssignmentLanguage =
+      /\b(?:rename|renamed|call|called|name|named|label|labeled)\b/i.test(
         boundedStatement,
-      )
+      );
+    if (
+      (hazardSpeedDirectionFromPrompt(boundedStatement) !== null ||
+        isHazardSpeedRequest(normalizePromptLabel(boundedStatement))) &&
+      !isSpeedWordLabelAssignment(boundedStatement) &&
+      !boundedStatementContainsLabelAssignmentLanguage
     ) {
       return true;
     }
@@ -1694,15 +1742,17 @@ const hasUnsupportedNamedHazardSpeedTargetShape = (
   const labelTokens = normalizePromptLabel(hazardLabel)
     .split(" ")
     .map(canonicalizeToken);
-  const directionIndex = promptTokens.findIndex(
-    (token) => token === "faster" || token === "slower",
-  );
   const labelStart = promptTokens.findIndex((_, start) =>
     labelTokens.every(
       (token, offset) => promptTokens[start + offset] === token,
     ),
   );
-  if (labelStart < 0 || directionIndex < labelStart + labelTokens.length) {
+  const directionIndex = promptTokens.findIndex(
+    (token, index) =>
+      index >= labelStart + labelTokens.length &&
+      (token === "faster" || token === "slower"),
+  );
+  if (labelStart < 0 || directionIndex < 0) {
     return true;
   }
   return promptTokens
