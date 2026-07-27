@@ -2654,6 +2654,8 @@ describe("pixiAnthropicChattyModelClient", () => {
     "Add a checkpoint\nMake hazards faster.",
     "Add a checkpoint, then make hazards faster.",
     "Add a checkpoint, make hazards faster.",
+    "Add a checkpoint then make hazards faster.",
+    "Make hazards faster then add a checkpoint.",
   ])("rejects a combined speed and checkpoint request: %s", async (prompt) => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -3725,6 +3727,45 @@ describe("pixiAnthropicChattyModelClient", () => {
     await expect(
       pixiAnthropicChattyModelClient({
         prompt: "Make the slower rocks faster.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations },
+    });
+  });
+
+  it("accepts a named speed request for a short configured label", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : null;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard type.");
+    }
+    hazardType.label = "Ox";
+    const operations: Array<Record<string, unknown>> = [
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: hazardType.id,
+        direction: "increase",
+      },
+    ];
+    stubAnthropicToolOperations(operations);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the ox faster.",
         document: outcome.document,
       }),
     ).resolves.toEqual({

@@ -570,7 +570,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const configuredHazardLabelCounts = new Map<string, number>();
   if (arcadeSystem?.id === "arcade-loop" && arcadeSystem.enabled) {
     for (const hazardType of arcadeSystem.hazards?.types ?? []) {
-      const label = hazardReferenceTokens(hazardType.label).join(" ");
+      const label = hazardLabelIdentity(hazardType.label);
       configuredHazardLabelCounts.set(
         label,
         (configuredHazardLabelCounts.get(label) ?? 0) + 1,
@@ -865,6 +865,16 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
   const hasAdditionalStatement = /(?:[.;!?]+\s*|\r?\n+\s*)[a-z0-9]/i.test(
     promptWithoutConfiguredLabels.trim(),
   );
+  const unpunctuatedThenIndex =
+    promptWithoutConfiguredLabels.search(/\bthen\b/i);
+  const hasUnpunctuatedSequencedCommand =
+    unpunctuatedThenIndex > 0 &&
+    isRelativeSpeedEditRequest(
+      promptWithoutConfiguredLabels.slice(unpunctuatedThenIndex + 4),
+    ) &&
+    /\b(?:add|create|put|set|change|make|remove|rename|turn|spawn)\b/i.test(
+      promptWithoutConfiguredLabels.slice(0, unpunctuatedThenIndex),
+    );
   const commaIndices = [...canonicalPromptWithCommas.matchAll(/,/g)].map(
     (match) => match.index,
   );
@@ -913,7 +923,8 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     promptRequestsValidatedHazardSpeed &&
     (normalizedPromptClauses.length > 1 ||
       hasAdditionalStatement ||
-      hasUnsupportedSpeedCommaBoundary);
+      hasUnsupportedSpeedCommaBoundary ||
+      hasUnpunctuatedSequencedCommand);
   const hasUnrequestedAdditionalOperation =
     promptRequestsValidatedHazardSpeed && hasAdditionalOperations;
   const selectedNamedSpeedType =
@@ -938,7 +949,7 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
       ) ||
       hasCoordinatedNamedSpeedTarget ||
       configuredHazardLabelCounts.get(
-        hazardReferenceTokens(selectedNamedSpeedType.label).join(" "),
+        hazardLabelIdentity(selectedNamedSpeedType.label),
       ) !== 1);
   if (
     hazardSpeedOperations.length > 1 ||
@@ -1634,20 +1645,26 @@ const arcadeHazardSpeedFromPrompt = (
   return null;
 };
 
-const hazardReferenceTokens = (value: string): string[] =>
+const canonicalHazardLabelTokens = (value: string): string[] =>
   normalizePromptLabel(value)
     .split(" ")
-    .filter(
-      (token) =>
-        token.length >= 3 &&
-        token !== "the" &&
-        token !== "type" &&
-        token !== "hazard" &&
-        token !== "hazards",
-    )
+    .filter(Boolean)
     .map((token) =>
       token.endsWith("s") && token.length > 3 ? token.slice(0, -1) : token,
     );
+
+const hazardLabelIdentity = (value: string): string =>
+  canonicalHazardLabelTokens(value).join(" ");
+
+const hazardReferenceTokens = (value: string): string[] =>
+  canonicalHazardLabelTokens(value).filter(
+    (token) =>
+      token.length >= 3 &&
+      token !== "the" &&
+      token !== "type" &&
+      token !== "hazard" &&
+      token !== "hazards",
+  );
 
 const hazardSpeedDirectionFromPrompt = (
   prompt: string,
@@ -1822,12 +1839,15 @@ const doesPromptReferenceHazardLabel = (
   prompt: string,
   hazardLabel: string,
 ): boolean => {
-  const promptTokens = new Set(hazardReferenceTokens(prompt));
-  const labelTokens = hazardReferenceTokens(hazardLabel);
-  return (
-    labelTokens.length > 0 &&
-    labelTokens.every((token) => promptTokens.has(token))
-  );
+  const promptTokens = canonicalHazardLabelTokens(prompt);
+  const labelTokens = canonicalHazardLabelTokens(hazardLabel);
+  return labelTokens.length > 0
+    ? promptTokens.some((_, start) =>
+        labelTokens.every(
+          (token, offset) => promptTokens[start + offset] === token,
+        ),
+      )
+    : false;
 };
 
 const arcadeSpawnRateFromPrompt = (prompt: string): number | null => {
