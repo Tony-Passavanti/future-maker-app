@@ -82,7 +82,7 @@ const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
   );
 const ARCADE_COUNT_TOKEN = String.raw`(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|score|pair|\d+)`;
 const ARCADE_SPEED_WORDED_MAGNITUDE_PATTERN = new RegExp(
-  String.raw`\b(?:${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)|(?:${ARCADE_COUNT_TOKEN}\s+times?|twice)\s+as\s+(?:fast|slow))\b`,
+  String.raw`\b(?:${ARCADE_COUNT_TOKEN}\s+(?:x|percent|times?)\s+(?:faster|slower)|(?:${ARCADE_COUNT_TOKEN}\s+(?:percent|times?)|twice)\s+as\s+(?:fast|slow))\b`,
   "i",
 );
 const ARCADE_SPEED_WORDED_POST_MAGNITUDE_PATTERN = new RegExp(
@@ -1686,11 +1686,13 @@ const hazardSpeedDirectionFromPrompt = (
       ? normalizedPrompt
       : normalizedPrompt.slice(0, directionStart);
   const hasPostPredicateProhibition =
-    /\b(?:faster|slower)\s+(?:(?:are|can|is|must|should|will)\s+not|(?:aren|can|isn|mustn|shouldn|won)\s+t)\b/.test(
+    /\b(?:faster|slower)\s+(?:(?:are|can|is|must|should|will)\s+not|(?:aren|can|couldn|didn|doesn|hadn|hasn|haven|isn|mustn|shouldn|wasn|weren|won|wouldn)\s+t)\b/.test(
       normalizedPrompt,
     );
   if (
-    /\b(?:do not|don t|never|not|without)\b/.test(speedPredicatePrefix) ||
+    /\b(?:do not|don t|never|not|without|(?:aren|can|couldn|didn|doesn|hadn|hasn|haven|isn|mustn|shouldn|wasn|weren|won|wouldn)\s+t)\b/.test(
+      speedPredicatePrefix,
+    ) ||
     hasPostPredicateProhibition
   ) {
     return null;

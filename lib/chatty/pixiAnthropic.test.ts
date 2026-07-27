@@ -3097,6 +3097,8 @@ describe("pixiAnthropicChattyModelClient", () => {
   it.each([
     "Do not make hazards faster.",
     "Don't make hazards faster.",
+    "You mustn't make the hazards faster.",
+    "You couldn't make the hazards faster.",
     "Making rocks faster is not allowed.",
     "Making rocks faster isn't allowed.",
     "Make hazards two times faster.",
@@ -3145,6 +3147,7 @@ describe("pixiAnthropicChattyModelClient", () => {
     "Make hazards two times faster.",
     "Make hazards two times as fast.",
     "Make hazards twice as fast.",
+    "Make hazards fifty percent as fast.",
     "Set rocks speed to two times as fast.",
     "Set the speed of rocks to twice as fast.",
   ])(
