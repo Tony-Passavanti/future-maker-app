@@ -495,10 +495,11 @@ const fakeOperationFromPrompt = (
   }
 
   if (
-    isHazardSpeedRequest(prompt) &&
-    !isExplicitPlayerSpeedRequest(prompt) &&
-    !isExplicitPlayerJumpRequest(prompt) &&
-    !isExplicitHazardSpawnSpeedRequest(prompt)
+    isUnsupportedPlayerSpeedRequest(prompt) ||
+    (isHazardSpeedRequest(prompt) &&
+      !isExplicitPlayerSpeedRequest(prompt) &&
+      !isExplicitPlayerJumpRequest(prompt) &&
+      !isExplicitHazardSpawnSpeedRequest(prompt))
   ) {
     return null;
   }
@@ -551,6 +552,13 @@ const fakeOperationFromPrompt = (
   const arcadeObjectLabel = arcadeObjectLabelFromPrompt(prompt, document);
   if (arcadeObjectLabel) {
     return arcadeObjectLabel;
+  }
+
+  if (
+    /\bhazards?\b/.test(prompt) &&
+    /\b(?:faster|slower|speed|quickly|rapidly)\b/.test(prompt)
+  ) {
+    return null;
   }
 
   if (prompt.includes("faster") || prompt.includes("speed")) {
@@ -928,10 +936,23 @@ const arcadeHazardConcurrencyFromPrompt = (
 };
 
 const isHazardSpeedRequest = (prompt: string): boolean =>
-  /\bhazards?\b[^.!?]{0,40}\b(?:faster|slower|speed|quickly|rapidly)\b/.test(
+  /\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?(?:move|travel|fall|fly|drift|go|run)\s+at\s+(?:a\s+)?(?:faster|slower)\s+rate\b/.test(
     prompt,
   ) ||
-  /\b(?:faster|slower|speed|quickly|rapidly)\b[^.!?]{0,40}\bhazards?\b/.test(
+  /\b(?:make\s+)?(?:the\s+)?hazards?\s+(?:(?:should|must|can|needs?\s+to|to)\s+)?(?:(?:move|travel|fall|fly|drift|go|run)\s+)?(?:faster|slower|quickly|rapidly)\b/.test(
+    prompt,
+  ) ||
+  /\b(?:hazard's|hazards'|hazards?)\s+(?:movement\s+)?speed\b/.test(prompt) ||
+  /\b(?:movement\s+)?speed\s+of\s+(?:the\s+)?hazards?\b/.test(prompt) ||
+  /\bspeed\s+up\s+(?:the\s+)?hazards?\b/.test(prompt) ||
+  /\b(?:faster|slower|quicker)\s+hazards?\b/.test(prompt) ||
+  /\b(?:add|show|put)\s+(?:more|another|extra)\s+hazards?\s+(?:faster|slower|quickly|rapidly)\b/.test(
+    prompt,
+  ) ||
+  /\bhazards?\s+(?:to\s+)?spawn\s+(?:more\s+)?(?:faster|slower|quickly|rapidly)\b/.test(
+    prompt,
+  ) ||
+  /\b(?:increase|raise|boost|change|set|reduce|lower)\s+(?:the\s+)?hazards?\s+spawn\s+(?:rate|speed|frequency)\b/.test(
     prompt,
   );
 
@@ -949,6 +970,17 @@ const isExplicitPlayerSpeedRequest = (prompt: string): boolean =>
     prompt,
   ) ||
   /\b(?:increase|raise|boost)\s+(?:the\s+)?movement\s+speed\s+(?:so|to)\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
+  );
+
+const isUnsupportedPlayerSpeedRequest = (prompt: string): boolean =>
+  /\b(?:change|set|reduce|lower|decrease)\s+(?:the\s+)?movement\s+speed\s+(?:so|to)\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
+    prompt,
+  ) ||
+  /\b(?:reduce|lower|decrease)\s+(?:the\s+)?(?:player|character|hero|avatar)(?:'s)?\s+(?:movement\s+)?speed\b/.test(
+    prompt,
+  ) ||
+  /\b(?:reduce|lower|decrease)\s+(?:the\s+)?(?:movement\s+)?speed\s+of\s+(?:the\s+)?(?:player|character|hero|avatar)\b/.test(
     prompt,
   );
 

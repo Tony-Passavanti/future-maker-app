@@ -1370,7 +1370,69 @@ from two requests with the same expected version`; why it fails now -
       suite passes 1225/1225; lint, typecheck, and diff-check pass. After the
       remaining-prompt correction, the complete suite passes 1226/1226; lint,
       typecheck, and diff-check pass. Required local re-review returned no
-      findings.
+      findings. Latest-head GitHub review then found that `react quickly`
+      player context was still classified as hazard speed by the prompt-wide
+      proximity rule. A genuine positive Red observed the supported density
+      request declining. Green replaces proximity with syntactic hazard-speed
+      ownership (hazard movement/speed/spawn or an immediately speed-qualified
+      density phrase) and retains the explicit directionless player-speed
+      decline independently; the focused provider suite passes 122/122. The
+      complete suite passes 1227/1227; lint, typecheck, and diff-check pass.
+      Required local review then found that ordinary hazard-subject `go faster`
+      and modal `should move faster` commands could miss the new grammar and
+      fall through to player speed. Two genuine full-decline Reds observed the
+      wrong-axis player operation. Green expands only the hazard-subject
+      movement/modal forms while retaining the player-reaction density case;
+      the focused provider suite passes 124/124. Three complete-suite attempts
+      encountered unrelated local-Supabase upstream responses in existing
+      delete-project, Chatty persistence, session, and admin fixture paths; all
+      affected tests passed immediately in isolation. The unchanged complete
+      gate then passes 1229/1229; lint, typecheck, and diff-check pass. Required
+      local review then found singular modal agreement in `the hazard needs to
+      move faster` could still fall through to player speed. A genuine full-
+      decline Red observed the wrong-axis operation. Green recognizes both
+      `need to` and `needs to`; the focused provider suite passes 125/125. The
+      complete suite passes 1230/1230; lint, typecheck, and diff-check pass.
+      Required local review then found the standard plural possessive
+      `hazards' speed` could fall through to player speed. A genuine full-
+      decline Red observed the wrong-axis operation. Green recognizes singular
+      and plural hazard possessives; the focused provider suite passes 126/126.
+      The complete suite passes 1231/1231; lint, typecheck, and diff-check pass.
+      Required local review then found target-later player-speed reductions
+      could fall through to the opposite `make-player-move-faster` operation.
+      Genuine full-decline Reds cover reduce, lower, and decrease alongside
+      directionless set wording. Green reserves those unsupported directions
+      before the generic speed fallback; the focused provider suite passes
+      129/129. The first complete-suite attempt hit another unrelated local-
+      Supabase upstream response while inserting an existing image-preview
+      fixture; that test passed immediately in isolation and the complete rerun
+      passes 1234/1234. Lint, typecheck, and diff-check pass. Required local
+      review then found direct player/character speed reductions could also
+      fall through to the opposite faster operation. Genuine full-decline Reds
+      cover direct player and character target order. Green reserves reduce,
+      lower, and decrease for player-before-speed, speed-of-player, and target-
+      later forms; the focused provider suite passes 131/131. The complete
+      suite passes 1236/1236; lint, typecheck, and diff-check pass.
+      Required local review then found infinitival `hazards to move faster`
+      could fall through to player speed. A genuine full-decline Red observed
+      the wrong-axis operation. Green recognizes standalone `to` within the
+      hazard-subject movement grammar; the focused provider suite passes
+      132/132. A follow-up class-level Red used the unenumerated but clear
+      `hazards accelerate faster` form and observed the same wrong-axis player
+      operation. Green adds a residual hazard+speed fail-closed boundary only
+      after supported density, explicit player/jump, and spawn operations have
+      resolved, preventing unknown vocabulary from reaching generic player
+      speed while retaining `react quickly`; the focused provider suite passes
+      133/133. The complete suite passes 1238/1238; lint, typecheck, and diff-
+      check pass. Required local review then found movement `at a faster rate`
+      could reach the arcade spawn-rate mapper. The initial default-document
+      test passed for the wrong reason, so implementation stopped and the Red
+      was replanned with a real catch/avoid document; it then observed the
+      wrong spawn-rate operation. Green recognizes movement-verb rate syntax
+      before spawn mapping while retaining `hazards spawn at a faster rate`;
+      the focused provider suite passes 134/134. The complete suite passes
+      1239/1239; lint, typecheck, and diff-check pass. Required local re-review
+      returned no findings.
 - [ ] H9: Map Chatty spawn-frequency commands.
 - [ ] H10: Map Chatty global and named-type speed commands.
 - [ ] H11: Map Chatty global and named-type motion commands.
