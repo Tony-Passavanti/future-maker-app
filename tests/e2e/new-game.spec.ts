@@ -543,7 +543,7 @@ test("rejects a truncated four-hazard semantic plan without persistence", async 
   await dialog
     .getByLabel(/starter idea/i)
     .fill(
-      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast, flour puffs, rolling pins, and hot pans.",
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast, flour puffs, icy gusts, and hot pans.",
     );
   await dialog.getByRole("button", { name: /see plan/i }).click();
 

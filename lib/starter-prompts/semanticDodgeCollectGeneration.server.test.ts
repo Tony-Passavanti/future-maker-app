@@ -306,25 +306,71 @@ describe("buildSemanticArcadeDocument", () => {
   });
 
   it("resolves every hazard emitted by the three-hazard fake route", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
     vi.stubEnv("FMS_FAKE_SEMANTIC_ASSET_EMBEDDINGS", "snowy-anchor");
-    const threeHazardIntent: CatchAvoidSemanticIntent = {
-      ...catchIntent,
-      childFacingSummary:
-        "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast, flour puffs, and rolling pins.",
-      requestedHazardCount: 3,
-      hazards: [
-        ...catchIntent.hazards,
-        { ...description("rolling pin"), key: "rolling-pin" },
-      ],
-    };
+    const prompt =
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast, flour puffs, and icy gusts.";
+    const interpretation = await interpretSemanticStarterPrompt({
+      prompt,
+      ageBand: catchPlan.ageBand,
+    });
+    expect(interpretation).toMatchObject({
+      kind: "intent",
+      intent: {
+        requestedHazardCount: 3,
+        hazards: expect.arrayContaining([
+          expect.objectContaining({ description: "icy gust" }),
+        ]),
+      },
+    });
+    if (
+      interpretation.kind !== "intent" ||
+      interpretation.intent.supportDisposition !== "supported"
+    ) {
+      throw new Error("Expected a supported three-hazard fake intent.");
+    }
 
-    await expect(
-      buildRuntimeSemanticArcadeDocument({
-        gameName: threeHazardIntent.suggestedGameName,
-        plan: catchPlan,
-        intent: threeHazardIntent,
+    const result = await buildRuntimeSemanticArcadeDocument({
+      gameName: catchIntent.suggestedGameName,
+      plan: { ...catchPlan, sourcePrompt: prompt },
+      intent: interpretation.intent,
+    });
+
+    expect(result.kind).toBe("created");
+    if (result.kind !== "created") return;
+    const arcadeLoop = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcadeLoop || arcadeLoop.id !== "arcade-loop") {
+      throw new Error("Expected an arcade-loop system.");
+    }
+    const assetsById = new Map(
+      result.document.assets.map((asset) => [asset.id, asset]),
+    );
+    const entitiesById = new Map(
+      result.document.scenes.flatMap((scene) => scene.entities).map((entity) => [
+        entity.id,
+        entity,
+      ]),
+    );
+    const catalogIdsByLabel = new Map(
+      (arcadeLoop.hazards?.types ?? []).map((type) => {
+        const member = arcadeLoop.hazards?.pool.find(
+          (candidate) => candidate.hazardTypeId === type.id,
+        );
+        const visual = member
+          ? entitiesById.get(member.entityId)?.components.visual
+          : undefined;
+        const assetId = visual?.mode === "asset" ? visual.assetId : undefined;
+        return [
+          type.label,
+          assetId ? assetsById.get(assetId)?.source?.catalogAssetId : undefined,
+        ];
       }),
-    ).resolves.toMatchObject({ kind: "created" });
+    );
+    expect(catalogIdsByLabel.get("Icy Gust")).toBe(
+      "snowy-summit-courier-icy-gust-01",
+    );
   });
 });
 

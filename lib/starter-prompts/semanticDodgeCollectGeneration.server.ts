@@ -195,7 +195,7 @@ function snowyAnchorEmbeddingClient(
     ["berry tart", "bakery-parade-berry-tart-01"],
     ["burnt toast", "bakery-parade-burnt-toast-01"],
     ["flour puff", "bakery-parade-flour-puff-01"],
-    ["rolling pin", "snowy-summit-courier-icy-gust-01"],
+    ["icy gust", "snowy-summit-courier-icy-gust-01"],
   ]);
   const vectors = new Map(
     index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),

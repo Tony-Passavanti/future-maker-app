@@ -133,9 +133,9 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
       normalizedPrompt.includes("mixing bowl")
     ) {
       const includesFlourPuff = normalizedPrompt.includes("flour puff");
-      const includesRollingPin = normalizedPrompt.includes("rolling pin");
+      const includesIcyGust = normalizedPrompt.includes("icy gust");
       const requestedHazardCount =
-        1 + Number(includesFlourPuff) + Number(includesRollingPin);
+        1 + Number(includesFlourPuff) + Number(includesIcyGust);
       return JSON.stringify({
         schemaVersion: 1,
         supportDisposition: "supported",
@@ -143,7 +143,7 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
         suggestedGameName: "Berry Tart Catch",
         childFacingSummary:
           requestedHazardCount === 3
-            ? "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast, flour puffs, and rolling pins."
+            ? "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast, flour puffs, and icy gusts."
             : includesFlourPuff
               ? "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast and flour puffs."
               : "Guide a mixing bowl through a bakery, catch berry tarts, and avoid burnt toast.",
@@ -157,8 +157,8 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
           ...(includesFlourPuff
             ? [semanticDescription("flour puff")]
             : []),
-          ...(includesRollingPin
-            ? [semanticDescription("rolling pin")]
+          ...(includesIcyGust
+            ? [semanticDescription("icy gust")]
             : []),
         ],
       });
