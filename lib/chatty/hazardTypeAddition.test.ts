@@ -213,7 +213,7 @@ describe("Chatty hazard type addition persistence", () => {
       projectId: parent.projectId,
       expectedVersionId: initialSave.versionId,
       authoritativeDocument: initialSave.document,
-      descriptionTerms: ["burnt toast"],
+      descriptionTerms: ["toasty obstacles"],
       resolveAsset,
     });
 
@@ -230,6 +230,164 @@ describe("Chatty hazard type addition persistence", () => {
       ok: true,
       versionId: initialSave.versionId,
       document: initialSave.document,
+    });
+  });
+
+  test("returns same-type guidance before resolving a duplicate configured label", async () => {
+    if (!parent) throw new Error("Expected test parent.");
+    const initialSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: arcadeDocument(),
+      expectedVersionId: null,
+    });
+    if (!initialSave.ok) throw new Error(initialSave.error);
+    const resolveAsset = vi.fn();
+
+    const result = await addHazardTypeToSavedGame({
+      admin,
+      userClient,
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      expectedVersionId: initialSave.versionId,
+      authoritativeDocument: initialSave.document,
+      descriptionTerms: ["burnt toast"],
+      resolveAsset,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      changed: false,
+      document: initialSave.document,
+      guidance:
+        "Burnt Toast is already a hazard type. Try asking to add more hazards instead.",
+    });
+    expect(resolveAsset).not.toHaveBeenCalled();
+    const loaded = await loadGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+    });
+    expect(loaded).toMatchObject({
+      ok: true,
+      versionId: initialSave.versionId,
+      document: initialSave.document,
+    });
+  });
+
+  test("adds a pool member beside its source entity in a non-start scene", async () => {
+    if (!parent) throw new Error("Expected test parent.");
+    const document = adultLegacyArcadeDocument();
+    const arcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const sourceMember = arcade?.hazards?.pool[0];
+    if (!sourceMember) throw new Error("Expected a source hazard member.");
+    moveEntitiesToSecondaryScene(document, [sourceMember.entityId]);
+    const initialSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document,
+      expectedVersionId: null,
+    });
+    if (!initialSave.ok) throw new Error(initialSave.error);
+
+    const result = await addHazardTypeToSavedGame({
+      admin,
+      userClient,
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      expectedVersionId: initialSave.versionId,
+      authoritativeDocument: initialSave.document,
+      descriptionTerms: ["icy puffs"],
+      resolveAsset: vi
+        .fn()
+        .mockResolvedValue(resolveSharedAssetCatalogEntry("aurora-ice-puff")),
+    });
+
+    if (!result.ok || !result.changed) {
+      throw new Error(
+        result.ok ? "Expected a changed document." : result.error,
+      );
+    }
+    const secondaryScene = result.document.scenes.find(
+      (scene) => scene.id === "secondary-scene",
+    );
+    const resultingArcade = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const newTypeId = resultingArcade?.hazards?.types[1]?.id;
+    const newMember = resultingArcade?.hazards?.pool.find(
+      (member) => member.hazardTypeId === newTypeId,
+    );
+    expect(
+      secondaryScene?.entities.some(({ id }) => id === newMember?.entityId),
+    ).toBe(true);
+  });
+
+  test("reassigns a full-pool donor in its non-start scene", async () => {
+    if (!parent) throw new Error("Expected test parent.");
+    const document = arcadeDocument();
+    const arcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const poolEntityIds = arcade?.hazards?.pool.map(({ entityId }) => entityId);
+    if (!poolEntityIds) throw new Error("Expected a full hazard pool.");
+    moveEntitiesToSecondaryScene(document, poolEntityIds);
+    const initialSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document,
+      expectedVersionId: null,
+    });
+    if (!initialSave.ok) throw new Error(initialSave.error);
+
+    const result = await addHazardTypeToSavedGame({
+      admin,
+      userClient,
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      expectedVersionId: initialSave.versionId,
+      authoritativeDocument: initialSave.document,
+      descriptionTerms: ["icy puffs"],
+      resolveAsset: vi
+        .fn()
+        .mockResolvedValue(resolveSharedAssetCatalogEntry("aurora-ice-puff")),
+    });
+
+    if (!result.ok || !result.changed) {
+      throw new Error(
+        result.ok ? "Expected a changed document." : result.error,
+      );
+    }
+    const resultingArcade = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const newTypeId = resultingArcade?.hazards?.types[1]?.id;
+    const reassignedMember = resultingArcade?.hazards?.pool.find(
+      (member) => member.hazardTypeId === newTypeId,
+    );
+    const secondaryScene = result.document.scenes.find(
+      (scene) => scene.id === "secondary-scene",
+    );
+    expect(
+      secondaryScene?.entities.find(
+        ({ id }) => id === reassignedMember?.entityId,
+      ),
+    ).toMatchObject({
+      name: "Icy Puffs",
+      components: {
+        visual: {
+          assetId:
+            resolveSharedAssetCatalogEntry("aurora-ice-puff").assetIds[0],
+        },
+      },
     });
   });
 
@@ -880,6 +1038,32 @@ function adultLegacyArcadeDocument() {
     );
   }
   return document;
+}
+
+function moveEntitiesToSecondaryScene(
+  document: ReturnType<typeof arcadeDocument>,
+  entityIds: readonly string[],
+): void {
+  const startScene = document.scenes.find(
+    (scene) => scene.id === document.startSceneId,
+  );
+  if (!startScene) throw new Error("Expected a start scene.");
+  const movedIds = new Set(entityIds);
+  const movedEntities = startScene.entities.filter((entity) =>
+    movedIds.has(entity.id),
+  );
+  if (movedEntities.length !== movedIds.size) {
+    throw new Error("Expected every moved entity in the start scene.");
+  }
+  startScene.entities = startScene.entities.filter(
+    (entity) => !movedIds.has(entity.id),
+  );
+  document.scenes.push({
+    ...structuredClone(startScene),
+    id: "secondary-scene",
+    name: "Secondary Scene",
+    entities: movedEntities,
+  });
 }
 
 function youngArcadeDocumentWithTwoHazardTypes() {

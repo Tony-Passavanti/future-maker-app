@@ -2003,8 +2003,20 @@ document and manifest unchanged when hazard type addition fails`. It
       only when growth would otherwise raise it. Focused Green passes 12/12;
       local re-review returns no findings; lint, typecheck, and diff-check pass;
       the complete suite passes 1,512/1,512 across 88 files; and both targeted
-      Chromium journeys pass 2/2. The latest-head GitHub review cycle and
-      integration merge remain pending.
+      Chromium journeys pass 2/2. Review of follow-up commit `a59ed99` found two
+      further structural cases: a provider-proposed label could exactly duplicate
+      a configured type and make later named edits ambiguous, and source/donor
+      entity lookup assumed the start scene even though valid references are
+      document-global. Three genuine Reds proved resolver invocation for the
+      duplicate and generic failures for both growing and full pools whose
+      entities live in a non-start scene. Green performs only exact normalized
+      label identity checking after provider classification, before resolution;
+      it does not add phrase routing. Entity lookup now follows each pool member
+      to its owning scene, mutations remain in that scene, and new IDs are unique
+      across all scenes. Focused Green passes 15/15, local re-review returns no
+      findings, lint, typecheck, and diff-check pass, the complete suite passes
+      1,515/1,515 across 88 files, and both targeted Chromium journeys pass 2/2.
+      The latest-head GitHub review cycle and integration merge remain pending.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
       test runbook.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is

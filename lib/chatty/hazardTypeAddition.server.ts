@@ -174,6 +174,21 @@ export async function addHazardTypeToSavedGame({
     };
   }
 
+  const label = toTitleLabel(operation.descriptionTerms[0]!);
+  if (
+    arcade.hazards.types.some(
+      (type) =>
+        normalizeHazardLabel(type.label) === normalizeHazardLabel(label),
+    )
+  ) {
+    return {
+      ok: true,
+      changed: false,
+      document: authoritativeDocument,
+      guidance: `${label} is already a hazard type. Try asking to add more hazards instead.`,
+    };
+  }
+
   const configuredHazardAssets = configuredHazardAssetUsage(
     authoritativeDocument,
     arcade.hazards,
@@ -209,7 +224,6 @@ export async function addHazardTypeToSavedGame({
     };
   }
 
-  const label = toTitleLabel(operation.descriptionTerms[0]!);
   let candidate: GameDocument | null;
   try {
     candidate = buildHazardTypeAdditionDocument({
@@ -269,18 +283,17 @@ function buildHazardTypeAdditionDocument({
 }): GameDocument | null {
   const candidate = structuredClone(document);
   const arcade = findArcadeHazards(candidate);
-  const scene = candidate.scenes.find(
-    (entry) => entry.id === candidate.startSceneId,
-  );
-  if (!arcade || !scene) return null;
+  if (!arcade) return null;
   const sourceMember = arcade.hazards.pool[0];
   const sourceType = sourceMember
     ? arcade.hazards.types.find((type) => type.id === sourceMember.hazardTypeId)
     : undefined;
-  const sourceEntity = sourceMember
-    ? scene.entities.find((entity) => entity.id === sourceMember.entityId)
+  const sourceLocation = sourceMember
+    ? findEntityLocation(candidate, sourceMember.entityId)
     : undefined;
-  if (!sourceMember || !sourceType || !sourceEntity) return null;
+  if (!sourceMember || !sourceType || !sourceLocation) return null;
+  const sourceEntity = sourceLocation.entity;
+  const sourceScene = sourceLocation.scene;
   const previousEffectiveConcurrency =
     effectiveConfiguredHazardConcurrency(arcade);
   const geometryScale = youngProfile ? 0.82 : 1;
@@ -295,8 +308,8 @@ function buildHazardTypeAdditionDocument({
     ),
   };
   if (
-    selectedSize.width > scene.world.size.width ||
-    selectedSize.height > scene.world.size.height
+    selectedSize.width > sourceScene.world.size.width ||
+    selectedSize.height > sourceScene.world.size.height
   ) {
     return null;
   }
@@ -316,7 +329,11 @@ function buildHazardTypeAdditionDocument({
   if (arcade.hazards.pool.length < 5) {
     const entityId = uniqueId(
       `${slugify(selectedAsset.id)}-hazard`,
-      new Set(scene.entities.map((entity) => entity.id)),
+      new Set(
+        candidate.scenes.flatMap((scene) =>
+          scene.entities.map((entity) => entity.id),
+        ),
+      ),
     );
     const entity = applyCatalogAssetToHazardEntity(
       {
@@ -336,7 +353,7 @@ function buildHazardTypeAdditionDocument({
       label,
       geometryScale,
     );
-    scene.entities.push(entity);
+    sourceScene.entities.push(entity);
     arcade.hazards.pool.push({ entityId, hazardTypeId });
     arcade.hazards.poolCapacity = arcade.hazards.pool.length;
     if (
@@ -357,16 +374,15 @@ function buildHazardTypeAdditionDocument({
     if (donorIndex === undefined) return null;
     const donor = arcade.hazards.pool[donorIndex]!;
     donor.hazardTypeId = hazardTypeId;
-    const entityIndex = scene.entities.findIndex(
-      (entity) => entity.id === donor.entityId,
-    );
-    if (entityIndex === -1) return null;
-    scene.entities[entityIndex] = applyCatalogAssetToHazardEntity(
-      scene.entities[entityIndex]!,
-      selectedAsset,
-      label,
-      geometryScale,
-    );
+    const donorLocation = findEntityLocation(candidate, donor.entityId);
+    if (!donorLocation) return null;
+    donorLocation.scene.entities[donorLocation.entityIndex] =
+      applyCatalogAssetToHazardEntity(
+        donorLocation.entity,
+        selectedAsset,
+        label,
+        geometryScale,
+      );
   }
   candidate.assets = copySharedCatalogAssetToManifest(
     candidate.assets,
@@ -401,6 +417,22 @@ function effectiveConfiguredHazardConcurrency(arcade: {
     arcade.hazards.tuning?.maxConcurrent ??
       ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY[arcade.difficultyPreset],
   );
+}
+
+function findEntityLocation(document: GameDocument, entityId: string) {
+  for (const scene of document.scenes) {
+    const entityIndex = scene.entities.findIndex(
+      (entity) => entity.id === entityId,
+    );
+    if (entityIndex !== -1) {
+      return {
+        scene,
+        entity: scene.entities[entityIndex]!,
+        entityIndex,
+      };
+    }
+  }
+  return undefined;
 }
 
 function configuredHazardAssetUsage(
@@ -511,4 +543,8 @@ function toTitleLabel(value: string): string {
     .split(/\s+/)
     .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
     .join(" ");
+}
+
+function normalizeHazardLabel(value: string): string {
+  return value.trim().toLocaleLowerCase().split(/\s+/).join(" ");
 }
