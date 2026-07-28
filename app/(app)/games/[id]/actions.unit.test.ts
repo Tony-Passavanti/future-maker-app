@@ -6,6 +6,7 @@ import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starter
 
 const mocks = vi.hoisted(() => ({
   activeScopesForChild: vi.fn(),
+  addHazardTypeToSavedGame: vi.fn(),
   createAdminClient: vi.fn(),
   createClient: vi.fn(),
   filterChattyPrompt: vi.fn(),
@@ -35,6 +36,10 @@ vi.mock("@/lib/chatty/promptFilter", () => ({
 vi.mock("@/lib/chatty/pixiAnthropic", () => ({
   isPixiChattyInvalidEditError: vi.fn(() => false),
   pixiAnthropicChattyModelClient: mocks.modelClient,
+}));
+vi.mock("@/lib/chatty/hazardTypeAddition.server", () => ({
+  addHazardTypeToSavedGame: mocks.addHazardTypeToSavedGame,
+  resolveRuntimeHazardTypeAsset: vi.fn(),
 }));
 vi.mock("@/lib/game-engine/chattyLogging", () => ({
   logV1BlockedPrompt: vi.fn(),
@@ -92,6 +97,10 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     });
     mocks.filterChattyPrompt.mockReturnValue({ allowed: true });
     mocks.logV1ChattyOperations.mockResolvedValue({ ok: true });
+    mocks.addHazardTypeToSavedGame.mockResolvedValue({
+      ok: false,
+      error: "Unexpected hazard type addition.",
+    });
     setLoadedDocument(starterDocument());
     mocks.saveGameDocumentForUser.mockResolvedValue({
       ok: true,
@@ -744,6 +753,104 @@ describe("sendPixiChattyMessage no-op guidance", () => {
         responseDisposition: "accepted",
       }),
     );
+  });
+
+  it("routes one distinct hazard request through the server-owned atomic path", async () => {
+    const document = starterDocument();
+    const savedDocument = structuredClone(document);
+    const operation = {
+      type: "add-arcade-hazard-type",
+      descriptionTerms: ["falling branches"],
+    } satisfies DomainOperation;
+    setLoadedDocument(document);
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+    mocks.addHazardTypeToSavedGame.mockResolvedValueOnce({
+      ok: true,
+      changed: true,
+      document: savedDocument,
+      versionId: "version-2",
+      version: 2,
+      label: "Falling Branches",
+      resultingHazardTypeCount: 2,
+    });
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "Add falling branches as another hazard.",
+      "session-1",
+      "version-1",
+    );
+
+    expect(mocks.addHazardTypeToSavedGame).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authUserId: "auth-user-1",
+        activeChildId: "child-1",
+        projectId: "project-1",
+        expectedVersionId: "version-1",
+        authoritativeDocument: document,
+        descriptionTerms: ["falling branches"],
+      }),
+    );
+    expect(result).toEqual({
+      ok: true,
+      reply: "I added Falling Branches as another hazard.",
+      document: savedDocument,
+      responseDisposition: "accepted",
+      savedVersion: { versionId: "version-2", version: 2 },
+    });
+    expect(mocks.saveGameDocumentForUser).not.toHaveBeenCalled();
+    expect(mocks.logV1ChattyOperations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        proposedOperations: [],
+        appliedOperations: [],
+        domainOperationSummary: {
+          operationType: "add-arcade-hazard-type",
+          resultingHazardTypeCount: 2,
+        },
+      }),
+    );
+  });
+
+  it("returns bounded guidance without logging when a fourth hazard type is requested", async () => {
+    const document = starterDocument();
+    const operation = {
+      type: "add-arcade-hazard-type",
+      descriptionTerms: ["falling branches"],
+    } satisfies DomainOperation;
+    setLoadedDocument(document);
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+    mocks.addHazardTypeToSavedGame.mockResolvedValueOnce({
+      ok: true,
+      changed: false,
+      document,
+      guidance: "This game already has the maximum of three hazard types.",
+    });
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "Add falling branches as another hazard.",
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      reply: "This game already has the maximum of three hazard types.",
+      document,
+      responseDisposition: "unchanged",
+    });
+    expect(mocks.logV1ChattyOperations).not.toHaveBeenCalled();
   });
 
   it("excludes a boundary no-op from a mixed envelope's applied log", async () => {

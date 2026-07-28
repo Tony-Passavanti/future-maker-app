@@ -200,6 +200,54 @@ describe("V1 Chatty logging", () => {
     );
   });
 
+  it("logs hazard type addition as categorical metadata without descriptions or IDs", async () => {
+    await admin.from("consent_records").insert({
+      account_id: seeded.accountId,
+      child_profile_id: seeded.childProfileId,
+      scopes: ["ai_logging"],
+      policy_version: "1.0",
+      mechanism: "email_verify",
+    });
+
+    const result = await logV1ChattyOperations(admin, {
+      authUserId: seeded.authUserId,
+      activeChildId: seeded.childProfileId,
+      projectId,
+      sessionId,
+      promptText: "add a secret branch hazard",
+      responseText: "I added Secret Branches as another hazard.",
+      responseDisposition: "accepted",
+      proposedOperations: [],
+      appliedOperations: [],
+      domainOperationSummary: {
+        operationType: "add-arcade-hazard-type",
+        resultingHazardTypeCount: 2,
+      },
+    });
+
+    expect(result).toMatchObject({ ok: true });
+    const { data: interaction, error } = await admin
+      .from("ai_interactions")
+      .select("edit_delta")
+      .eq("project_id", projectId)
+      .single();
+
+    expect(error).toBeNull();
+    expect(interaction?.edit_delta).toEqual({
+      engine: "new-engine-v1",
+      proposed_operations: [],
+      applied_operations: [],
+      domain_operation: {
+        operation_type: "add-arcade-hazard-type",
+        resulting_hazard_type_count: 2,
+      },
+    });
+    const serialized = JSON.stringify(interaction?.edit_delta);
+    expect(serialized).not.toContain("secret");
+    expect(serialized).not.toContain("branch");
+    expect(serialized).not.toContain("asset");
+  });
+
   it("rejects V1 operation logs for another child's session", async () => {
     const other = await seedChild(admin);
     let otherProjectId = "";

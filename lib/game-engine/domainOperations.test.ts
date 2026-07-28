@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
 
 import { createDefaultGameDocument } from "./defaultDocument";
-import { convertDomainOperationsToDocumentOperations } from "./domainOperations";
+import {
+  convertDomainOperationsToDocumentOperations,
+  parseDomainOperationEnvelope,
+} from "./domainOperations";
 import { applyGameDocumentOperations } from "./operations";
 
 describe("V1 domain operation helpers", () => {
@@ -590,6 +593,66 @@ describe("V1 domain operation helpers", () => {
       updatedArcade?.hazards?.tuning?.types?.[hazardType.id]?.spawnWeight,
     ).toBeUndefined();
   });
+
+  it("accepts one bounded descriptive request for server-owned hazard type addition", () => {
+    const result = parseDomainOperationEnvelope({
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-arcade-hazard-type",
+          descriptionTerms: ["falling branches", "leafy branches"],
+        },
+      ],
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-arcade-hazard-type",
+            descriptionTerms: ["falling branches", "leafy branches"],
+          },
+        ],
+      },
+    });
+  });
+
+  it.each([
+    [[]],
+    [["one", "two", "three", "four"]],
+    [["https://example.test/branch.png"]],
+    [["snowy-summit-courier-snow-clump-01"]],
+  ])(
+    "rejects unsafe or unbounded hazard type terms: %j",
+    (descriptionTerms) => {
+      const result = parseDomainOperationEnvelope({
+        schemaVersion: 1,
+        operations: [{ type: "add-arcade-hazard-type", descriptionTerms }],
+      });
+
+      expect(result.ok).toBe(false);
+    },
+  );
+
+  it.each(["assetId", "entityId", "trustedBaseline"])(
+    "rejects model-supplied hazard type addition field %s",
+    (field) => {
+      const result = parseDomainOperationEnvelope({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-arcade-hazard-type",
+            descriptionTerms: ["falling branches"],
+            [field]: "forged-value",
+          },
+        ],
+      });
+
+      expect(result.ok).toBe(false);
+    },
+  );
 
   it("maps add more hazards to concurrency only", () => {
     const outcome = buildStarterPromptCreationOutcome({

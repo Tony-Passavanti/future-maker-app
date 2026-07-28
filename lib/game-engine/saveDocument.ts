@@ -62,18 +62,39 @@ type CreateStarterProjectRow = {
 };
 
 declare const trustedYoungArcadeBaselineBrand: unique symbol;
+declare const trustedYoungArcadeHazardTypeAdditionBaselineBrand: unique symbol;
 
 export type TrustedYoungArcadeInitialBaseline = {
   readonly [trustedYoungArcadeBaselineBrand]: true;
 };
 
 const trustedYoungArcadeBaselines = new WeakMap<object, GameDocument>();
+export type TrustedYoungArcadeHazardTypeAdditionBaseline = {
+  readonly [trustedYoungArcadeHazardTypeAdditionBaselineBrand]: true;
+};
+const trustedYoungArcadeHazardTypeAdditionBaselines = new WeakMap<
+  object,
+  GameDocument
+>();
 
 export function createTrustedYoungArcadeInitialBaseline(
   document: GameDocument,
 ): TrustedYoungArcadeInitialBaseline {
   const token = Object.freeze({}) as TrustedYoungArcadeInitialBaseline;
   trustedYoungArcadeBaselines.set(token, structuredClone(document));
+  return token;
+}
+
+export function createTrustedYoungArcadeHazardTypeAdditionBaseline(
+  document: GameDocument,
+): TrustedYoungArcadeHazardTypeAdditionBaseline {
+  const token = Object.freeze(
+    {},
+  ) as TrustedYoungArcadeHazardTypeAdditionBaseline;
+  trustedYoungArcadeHazardTypeAdditionBaselines.set(
+    token,
+    structuredClone(document),
+  );
   return token;
 }
 
@@ -188,6 +209,7 @@ export async function saveGameDocumentForUser(
     document,
     expectedVersionId,
     trustedYoungArcadeInitialBaseline,
+    trustedYoungArcadeHazardTypeAdditionBaseline,
   }: {
     authUserId: string;
     activeChildId: string;
@@ -195,6 +217,7 @@ export async function saveGameDocumentForUser(
     document: GameDocument;
     expectedVersionId: string | null;
     trustedYoungArcadeInitialBaseline?: TrustedYoungArcadeInitialBaseline;
+    trustedYoungArcadeHazardTypeAdditionBaseline?: TrustedYoungArcadeHazardTypeAdditionBaseline;
   },
 ): Promise<SaveGameDocumentResult> {
   if (expectedVersionId !== null && !UUID_RE.test(expectedVersionId)) {
@@ -244,10 +267,15 @@ export async function saveGameDocumentForUser(
     currentDocument: current.document,
     ageBand,
     trustedInitialDocument: trustedYoungArcadeInitialBaseline
-      ? (trustedYoungArcadeBaselines.get(
-          trustedYoungArcadeInitialBaseline,
-        ) ?? null)
+      ? (trustedYoungArcadeBaselines.get(trustedYoungArcadeInitialBaseline) ??
+        null)
       : null,
+    trustedHazardTypeAdditionDocument:
+      trustedYoungArcadeHazardTypeAdditionBaseline
+        ? (trustedYoungArcadeHazardTypeAdditionBaselines.get(
+            trustedYoungArcadeHazardTypeAdditionBaseline,
+          ) ?? null)
+        : null,
   });
   if (!prepared.ok) {
     return prepared;
