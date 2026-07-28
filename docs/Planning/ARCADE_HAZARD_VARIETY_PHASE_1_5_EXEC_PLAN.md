@@ -2043,8 +2043,8 @@ document and manifest unchanged when hazard type addition fails`. It
       zero unresolved threads and a `+1` from
       `chatgpt-codex-connector[bot]`, then squash-merged into
       `feat/ai-first-semantic-starters` as `900805e`.
-- [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
-      test runbook. Slice plan recorded before test changes on
+- [x] (2026-07-28) H14: Integrate, balance, document, review, and publish the
+      Phase 1.5 manual test runbook. Slice plan recorded before test changes on
       `test/arcade-hazard-variety-integration` from integration commit
       `900805e`. Behavior: the integrated hazard-variety runtime remains fair
       and independently editable across all five difficulty levels. TDD zone:
@@ -2129,7 +2129,11 @@ a five-member pool through warning collision and retry`. It fails now
       0.644, and a white fallback texture cannot pass. Focused runtime coverage
       remains 106/106, the focused browser journey passes 1/1, the complete
       preview file passes 4/4, and final local follow-up review reports no
-      findings. GitHub re-review remains pending after the next follow-up push.
+      findings. GitHub re-review of commit `6438390` completed with zero
+      unresolved threads and a `+1` from `chatgpt-codex-connector[bot]`. PR
+      #286 then squash-merged into `feat/ai-first-semantic-starters` as
+      `2aab5cb`. The latest `origin/main` commit `bc9a5a8` remains an ancestor
+      of that integration head, so no reconciliation commit was required.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
       the only authority that unlocks Phase 2 S6.
 
@@ -2807,10 +2811,19 @@ while synchronized warnings are active` proves two avoid spawners currently
 
 ## Outcomes & Retrospective
 
-Not started. At H14, compare the shipped behavior with the purpose above. Record
-which prompt variations passed, the measured fairness limits, any profile or
-difficulty values changed during balancing, remaining unsupported motion, and
-the final PR/manual-gate state.
+H0-H14 are reviewed and merged into `feat/ai-first-semantic-starters`. The
+integrated automated evidence covers three distinct hazard types, five pooled
+instances, top/left/right entry, the closed straight/diagonal/weave/horizontal-
+sweep profile set, and the one/one/two/three/five concurrency ladder. Every
+difficulty row enforces a 300 ms warning minimum, the 750 ms player reaction
+boundary (749 ms rejected and 751 ms accepted), one-life overlap protection,
+eventual path exit, no backlog burst, and the 500 px/s vector-speed ceiling.
+The initial difficulty, speed, frequency, and concurrency baselines required no
+balancing changes. Arbitrary free-angle motion, acceleration, homing, and entry
+from below remain intentionally unsupported. PR #286 merged H14 as `2aab5cb`;
+PR #255 remains open and unmerged pending its latest-head review and Tony's
+manual acceptance using the published runbook. The unchecked manual gate below
+continues to block Phase 2 S6.
 
 ## Context and Orientation
 
