@@ -2043,7 +2043,7 @@ document and manifest unchanged when hazard type addition fails`. It
       zero unresolved threads and a `+1` from
       `chatgpt-codex-connector[bot]`, then squash-merged into
       `feat/ai-first-semantic-starters` as `900805e`.
-- [x] (2026-07-28) H14: Integrate, balance, document, review, and publish the
+- [ ] H14: Integrate, balance, document, review, and publish the
       Phase 1.5 manual test runbook. Slice plan recorded before test changes on
       `test/arcade-hazard-variety-integration` from integration commit
       `900805e`. Behavior: the integrated hazard-variety runtime remains fair
@@ -2811,8 +2811,10 @@ while synchronized warnings are active` proves two avoid spawners currently
 
 ## Outcomes & Retrospective
 
-H0-H14 are reviewed and merged into `feat/ai-first-semantic-starters`. The
-integrated automated evidence covers three distinct hazard types, five pooled
+All H0-H14 implementation PRs are reviewed and merged into
+`feat/ai-first-semantic-starters`; H14 remains open only for PR #255's required
+latest-head review and the manual gate. The integrated automated evidence
+covers three distinct hazard types, five pooled
 instances, top/left/right entry, the closed straight/diagonal/weave/horizontal-
 sweep profile set, and the one/one/two/three/five concurrency ladder. Every
 difficulty row enforces a 300 ms warning minimum, the 750 ms player reaction
@@ -4275,3 +4277,9 @@ static-pool contract, five-member starter output, weighted allocation, and the
 single-member legacy adapter. Local review enforced the already locked slice
 boundary by removing every future tuning field; H4B-H4E remain the sole owners
 of concurrency, frequency, speed, and movement overrides and their invariants.
+
+Revision note (2026-07-28): PR #286 completed latest-head review and merged the
+H14 automated integration evidence and manual runbook into the integration
+branch. This checkpoint records that merge and the measured retrospective while
+leaving H14 and the manual gate unchecked until PR #255 completes its own
+latest-head review and Tony explicitly accepts the manual results.
