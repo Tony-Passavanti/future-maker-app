@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
+import {
+  addHazardTypeToSavedGame,
+  resolveRuntimeHazardTypeAsset,
+} from "@/lib/chatty/hazardTypeAddition.server";
 import type { ImagePreviewAssetKind } from "@/lib/chatty/imageAssetKinds";
 import {
   acceptPixiChattyImagePreviewForUser,
@@ -448,6 +452,69 @@ export async function sendPixiChattyMessage(
       reply: modelResult.reply,
       document: authoritativeDocument,
       responseDisposition: "unsupported",
+    };
+  }
+
+  const hazardTypeAddition = modelResult.envelope.operations.find(
+    (operation) => operation.type === "add-arcade-hazard-type",
+  );
+  if (hazardTypeAddition?.type === "add-arcade-hazard-type") {
+    const addition = await addHazardTypeToSavedGame({
+      admin,
+      userClient: supabase,
+      authUserId: userData.user.id,
+      activeChildId,
+      projectId,
+      expectedVersionId,
+      authoritativeDocument,
+      descriptionTerms: hazardTypeAddition.descriptionTerms,
+      resolveAsset: resolveRuntimeHazardTypeAsset,
+    });
+    if (!addition.ok) return addition;
+    if (!addition.changed) {
+      return {
+        ok: true,
+        reply: addition.guidance,
+        document: addition.document,
+        responseDisposition: "unchanged",
+      };
+    }
+    const responseText = `I added ${addition.label} as another hazard.`;
+    try {
+      const logResult = await logV1ChattyOperations(admin, {
+        authUserId: userData.user.id,
+        activeChildId,
+        projectId,
+        sessionId: activeSession.sessionId,
+        promptText: trimmedPrompt,
+        responseText,
+        proposedOperations: [],
+        appliedOperations: [],
+        domainOperationSummary: {
+          operationType: "add-arcade-hazard-type",
+          resultingHazardTypeCount: addition.resultingHazardTypeCount,
+        },
+        responseDisposition: "accepted",
+      });
+      if (!logResult.ok) {
+        console.warn(
+          "Failed to log V1 Chatty hazard type addition:",
+          logResult.error,
+        );
+      }
+    } catch (error) {
+      console.warn("Failed to log V1 Chatty hazard type addition:", error);
+    }
+    revalidatePath("/my-games");
+    return {
+      ok: true,
+      reply: responseText,
+      document: addition.document,
+      responseDisposition: "accepted",
+      savedVersion: {
+        versionId: addition.versionId,
+        version: addition.version,
+      },
     };
   }
 

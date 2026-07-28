@@ -1874,7 +1874,7 @@ tool output`. Why it fails now: H4E already supplies the closed motion
       defect. It was answered and resolved under Tony's approved anti-regex
       boundary. PR #283 completed its latest-head review cycle and squash-
       merged into `feat/ai-first-semantic-starters` as `469a3cd`.
-- [ ] H12: Map Chatty same-type abundance commands.
+- [x] H12: Map Chatty same-type abundance commands.
       Slice plan recorded before implementation on
       `feat/chatty-hazard-abundance` from integration commit `469a3cd`.
       Behavior: a named existing-hazard abundance request increases that
@@ -1883,7 +1883,7 @@ tool output`. Why it fails now: H4E already supplies the closed motion
       browser regressions added after the domain behavior is green. Primary
       test level: unit. First failing test:
       `lib/game-engine/domainOperations.test.ts`, `maps add more of a named
-  hazard to its weight without adding a type`. It fails now because the
+hazard to its weight without adding a type`. It fails now because the
       closed domain-operation union and converter have no existing-type
       abundance operation. Out of scope: adding a distinct hazard type,
       changing global difficulty, frequency, speed, or motion, expanding the
@@ -1910,7 +1910,7 @@ tool output`. Why it fails now: H4E already supplies the closed motion
       prompt. It rejects distinct multiple targets, known non-abundance command
       classes, explicit prohibitions, and mismatched or ambiguous targets. The
       deterministic provider owns only the canonical `add more <configured
-      label>` fixture rather than a vocabulary matrix. Authenticated age policy
+    label>` fixture rather than a vocabulary matrix. Authenticated age policy
       blocks the one-type concurrency result for ages 5-7 while preserving only
       bounded multi-type spawn-weight tuning through authoritative save
       preparation; speed and motion overrides remain stripped. A genuine age-
@@ -1926,7 +1926,121 @@ tool output`. Why it fails now: H4E already supplies the closed motion
       verifies the accepted logged interaction and unchanged unrelated axes,
       reloads, and passes 1/1. With local fake image generation disabled for
       unit validation, the complete suite passes 1,483/1,483 across 87 files.
+      PR #284 targeted `feat/ai-first-semantic-starters`. GitHub had no
+      configured checks or review threads, and the latest-head reviewer twice
+      returned an explicit account usage-limit notice instead of code
+      feedback. After the required 15-minute fallback window elapsed with the
+      head unchanged and mergeable, PR #284 squash-merged as `162fb1e`.
 - [ ] H13: Add distinct hazard types through Chatty atomically.
+      Slice plan recorded before implementation on
+      `feat/chatty-hazard-type-addition` from integration commit `162fb1e`.
+      Behavior: a safe request to add one distinct hazard creates one
+      server-owned hazard type atomically. TDD zone: Zone 2 database and
+      transactional persistence. Primary test level: integration. First
+      failing test: `lib/chatty/hazardTypeAddition.test.ts`, `leaves the saved
+document and manifest unchanged when hazard type addition fails`. It
+      fails now because Chatty has no closed distinct-type operation, semantic
+      resolver path, trusted new-entity baseline, or transactional builder for
+      this edit. Out of scope: hazard removal, fourth-type admission, more than
+      one new type per request, motion-math changes, starter semantic-contract
+      changes, client/model-supplied IDs or assets, and phrase-by-phrase regex
+      routing. Files likely to change:
+      `lib/chatty/hazardTypeAddition.test.ts`,
+      `lib/chatty/hazardTypeAddition.server.ts`,
+      `lib/chatty/pixiAnthropic.ts`, `lib/chatty/pixiAnthropic.test.ts`,
+      `lib/game-engine/domainOperations.ts`,
+      `lib/game-engine/domainOperations.test.ts`,
+      `lib/game-engine/saveDocument.ts`, `lib/game-engine/saveDocument.test.ts`,
+      `lib/game-engine/agePolicy.ts`, `lib/game-engine/agePolicy.test.ts`,
+      `app/(app)/games/[id]/actions.ts`,
+      `app/(app)/games/[id]/actions.unit.test.ts`,
+      `components/game-engine/PixiChattyPanel.test.tsx`,
+      `tests/e2e/pixi-chatty-structured-edit.spec.ts`,
+      `docs/product/working-features.md`, and this ExecPlan. Red was captured
+      before production code: Vitest failed to load
+      `lib/chatty/hazardTypeAddition.test.ts` because
+      `./hazardTypeAddition.server` did not exist, yielding one failed suite
+      and zero collected tests. This was the predicted missing transactional
+      server path, not a fixture or environment failure. Green adds the closed
+      descriptive-only operation, configured-hazard-only semantic exclusion,
+      server-owned resolution/identity/manifest/pool construction, one narrow
+      in-process young protected-entity baseline, optimistic atomic persistence,
+      fourth-type guidance, and numeric/categorical logging. The real local
+      Supabase matrix preserves one saved version across resolver, consent,
+      manifest-copy, validation, and stale-version failures and proves forged
+      baselines cannot write. Initial local review found four structural issues:
+      unsafe provider terms could reach embeddings, known non-addition commands
+      lacked a class-conflict guard, exclusion covered unrelated manifest art,
+      and young full-pool rebalancing restored donor geometry. Four genuine Reds
+      reproduced them. Green now filters normalized provider terms before
+      external resolution, rejects only known conflicting command classes,
+      follows configured hazard entity visuals for exclusion, and preserves the
+      exact trusted 0.82-scaled geometry for one young donor reassignment through
+      an ordinary later save. Re-review returned no findings. The focused
+      service/provider/domain/resolver/logging/action/component/save-policy set
+      passes 632/632 across nine files. With local fake image generation disabled,
+      the complete suite passes 1,511/1,511 across 88 files; lint, typecheck, and
+      diff-check pass. Port-3013 Chromium proves both successful atomic addition
+      and the unchanged three-type limit in 2/2 journeys. Implementation commit
+      `7337138` opened PR #285 against `feat/ai-first-semantic-starters`.
+      GitHub reports no configured checks. Initial GitHub review found that a
+      source-less legacy hazard manifest entry could evade catalog-ID exclusion;
+      after a genuine Red added a defensive post-selection asset-ID overlap
+      check, local re-review found that exclusion also had to occur before
+      ranking so an eligible runner-up was not discarded. A second genuine Red
+      proved the configured catalog entry was absent from resolver input. Green
+      now maps configured visual asset IDs through the server-owned compatible
+      hazard catalog before ranking and retains the post-selection overlap guard.
+      The focused real-Supabase suite passes 11/11, final local re-review returns
+      no findings, the complete 1,511-test gate and 2/2 browser journeys pass.
+      Review of follow-up commit `331e038` then found that growing a legacy
+      one-member adult pool without explicit tuning could raise effective
+      concurrency from one to the normal preset's two. A genuine Red,
+      `preserves effective concurrency when an adult legacy pool grows`, failed
+      because the resulting two-member pool had no `maxConcurrent` override.
+      Green captures effective concurrency using the runtime's canonical
+      difficulty baseline before pool growth and materializes the prior value
+      only when growth would otherwise raise it. Focused Green passes 12/12;
+      local re-review returns no findings; lint, typecheck, and diff-check pass;
+      the complete suite passes 1,512/1,512 across 88 files; and both targeted
+      Chromium journeys pass 2/2. Review of follow-up commit `a59ed99` found two
+      further structural cases: a provider-proposed label could exactly duplicate
+      a configured type and make later named edits ambiguous, and source/donor
+      entity lookup assumed the start scene even though valid references are
+      document-global. Three genuine Reds proved resolver invocation for the
+      duplicate and generic failures for both growing and full pools whose
+      entities live in a non-start scene. Green performs only exact normalized
+      label identity checking after provider classification, before resolution;
+      it does not add phrase routing. Entity lookup now follows each pool member
+      to its owning scene, mutations remain in that scene, and new IDs are unique
+      across all scenes. Focused Green passes 15/15, local re-review returns no
+      findings, lint, typecheck, and diff-check pass, the complete suite passes
+      1,515/1,515 across 88 files, and both targeted Chromium journeys pass 2/2.
+      Review of follow-up commit `263cda9` found that the exact guard still
+      differed from the canonical punctuation/plural identity already used by
+      later named routing, and that full-pool size validation used the source
+      scene even when the donor lived elsewhere. A genuine identity Red proved
+      `Burnt Toasts!` could bypass a configured `Burnt Toast`; the geometry Red
+      was re-planned after its first fixture was itself invalid, then used a
+      valid 46-by-46 donor scene that fits its current 44px member but not the
+      proposed 48px asset. Green extracts the existing routing identity into one
+      dependency-neutral shared helper consumed by both paths and validates
+      growth against the source scene but reassignment against the donor scene.
+      No new phrase cases were added. Focused service/provider Green passes
+      372/372, local re-review returns no findings, lint, typecheck, and
+      diff-check pass, the complete suite passes 1,516/1,516 across 88 files,
+      and both targeted Chromium journeys pass 2/2. Review of follow-up commit
+      `c76bf64` found that copying a selected catalog asset could overwrite a
+      conflicting, unrelated legacy or project manifest entry with the same
+      asset ID. A genuine real-Supabase Red proved the rewrite on a decoration
+      asset and persisted a changed head. Green derives the same trusted catalog
+      manifest used by the eventual copy, admits only absent or exactly matching
+      entries, catches invalid catalog IDs, and otherwise fails before candidate
+      construction or persistence. Focused Green passes 17/17, local re-review
+      returns no findings, lint, typecheck, and diff-check pass, the complete
+      suite passes 1,517/1,517 across 88 files, and both targeted Chromium
+      journeys pass 2/2. The latest-head GitHub review cycle and integration
+      merge remain pending.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
       test runbook.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is

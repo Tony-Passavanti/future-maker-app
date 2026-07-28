@@ -762,6 +762,36 @@ describe("fakePixiChattyModelClient", () => {
     });
   });
 
+  it("maps the canonical distinct hazard fixture without supplying asset ids", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Add falling branches as another hazard.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I added falling branches as another hazard.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-arcade-hazard-type",
+            descriptionTerms: ["falling branches"],
+          },
+        ],
+      },
+    });
+  });
+
   it("declines unknown and maximum hazard-motion requests", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -1955,6 +1985,82 @@ describe("fakePixiChattyModelClient", () => {
 });
 
 describe("pixiAnthropicChattyModelClient", () => {
+  it("accepts one structurally bounded distinct hazard tool output", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const operation = {
+      type: "add-arcade-hazard-type",
+      descriptionTerms: ["falling branches", "leafy branches"],
+    } as const;
+    stubAnthropicToolOperations([operation]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Add falling branches as another hazard.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+  });
+
+  it("rejects a provider-supplied asset id for distinct hazard addition", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "add-arcade-hazard-type",
+        descriptionTerms: ["falling branches"],
+        assetId: "forged-provider-asset",
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Add falling branches as another hazard.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects distinct hazard output for a known non-addition command", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "add-arcade-hazard-type",
+        descriptionTerms: ["falling branches"],
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Set lives to 5.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
   it("instructs the provider to map named same-type abundance", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {

@@ -27,6 +27,10 @@ export type LogV1ChattyOperationsInput = {
   responseText: string;
   proposedOperations: GameDocumentOperation[];
   appliedOperations: GameDocumentOperation[];
+  domainOperationSummary?: {
+    operationType: "add-arcade-hazard-type";
+    resultingHazardTypeCount: number;
+  };
   responseDisposition: "accepted" | "unsupported";
 };
 
@@ -96,6 +100,15 @@ export const logV1ChattyOperations = async (
         applied_operations: input.appliedOperations.map(
           summarizeGameDocumentOperation,
         ),
+        ...(input.domainOperationSummary
+          ? {
+              domain_operation: {
+                operation_type: input.domainOperationSummary.operationType,
+                resulting_hazard_type_count:
+                  input.domainOperationSummary.resultingHazardTypeCount,
+              },
+            }
+          : {}),
       },
       game_context: {
         engine: "new-engine-v1",

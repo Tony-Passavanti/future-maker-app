@@ -165,6 +165,10 @@ export type DomainOperation =
       hazardTypeId: string;
     }
   | {
+      type: "add-arcade-hazard-type";
+      descriptionTerms: string[];
+    }
+  | {
       type: "set-arcade-spawn-rate";
       spawnRateMultiplier: number;
     }
@@ -244,7 +248,7 @@ export const convertDomainOperationsToDocumentOperations = (
   document: GameDocument,
   envelope: unknown,
 ): DomainOperationResult => {
-  const parsedEnvelope = parseEnvelope(envelope);
+  const parsedEnvelope = parseDomainOperationEnvelope(envelope);
   if (!parsedEnvelope.ok) {
     return parsedEnvelope;
   }
@@ -290,7 +294,7 @@ export const convertDomainOperationsToDocumentOperations = (
   };
 };
 
-const parseEnvelope = (
+export const parseDomainOperationEnvelope = (
   envelope: unknown,
 ):
   | { ok: true; envelope: DomainOperationEnvelope }
@@ -672,6 +676,38 @@ const parseDomainOperation = (
         operation: {
           type: operation.type,
           hazardTypeId: operation.hazardTypeId,
+        },
+      };
+    }
+    case "add-arcade-hazard-type": {
+      if (
+        Object.keys(operation).some(
+          (key) => key !== "type" && key !== "descriptionTerms",
+        )
+      ) {
+        return invalidOperation(
+          path,
+          "Domain operation hazard type addition accepts only descriptive terms.",
+        );
+      }
+      const termsValidation = validateSharedVisualTerms(
+        operation.descriptionTerms,
+        `${path}.descriptionTerms`,
+      );
+      if (!termsValidation.ok) {
+        return termsValidation;
+      }
+      if (termsValidation.terms.length === 0) {
+        return invalidOperation(
+          `${path}.descriptionTerms`,
+          "Domain operation hazard type addition requires one to three short descriptions.",
+        );
+      }
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          descriptionTerms: termsValidation.terms,
         },
       };
     }
@@ -1400,6 +1436,11 @@ const convertDomainOperation = (
       return convertArcadeHazardMotion(document, operation);
     case "increase-arcade-hazard-type-abundance":
       return convertArcadeHazardTypeAbundance(document, operation);
+    case "add-arcade-hazard-type":
+      return invalidOperation(
+        "descriptionTerms",
+        "Hazard type addition requires the server-owned semantic resolver.",
+      );
     case "set-arcade-spawn-rate":
       return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
     case "add-arcade-checkpoint":

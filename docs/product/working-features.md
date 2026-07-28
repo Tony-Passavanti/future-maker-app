@@ -302,8 +302,19 @@ The current Pixi JSON editor surface shows:
   requests return server-owned unchanged guidance, and no path adds a new type
   or changes difficulty, frequency, speed, or motion. The protected 5-7 profile
   blocks the one-type concurrency form while retaining bounded multi-type
-  weighting. Chatty can also tune legacy spawn rate for other spawner-backed arcade games with
-  requests such as "Make rocks spawn faster" and add a bounded arcade
+  weighting. A request such as "Add falling branches as another hazard" can
+  add one distinct second or third hazard type. The model supplies only one to
+  three short descriptive terms; authenticated server code rechecks AI logging
+  consent, excludes assets already used by the game, resolves a compatible
+  shared hazard, assigns its identity, rebalances the static pool, copies its
+  manifest asset, validates the complete document, and saves one append-only
+  version. Any resolution, consent, copying, validation, or persistence failure
+  leaves the document, manifest, and pool unchanged. A fourth type returns
+  friendly unchanged guidance, young games retain their complete protected
+  profile, and structured logging records only the operation category and
+  resulting type count. Chatty can also tune legacy spawn rate for other
+  spawner-backed arcade games with requests such as "Make rocks spawn faster"
+  and add a bounded arcade
   checkpoint with requests such as "Add a checkpoint"; accepted edits save a
   new append-only document version, update the live arcade runtime, and persist
   after reload
@@ -580,6 +591,11 @@ app/(app)/games/[id]/actions.unit.test.ts` - verifies server-owned young-age
 tests/e2e/pixi-chatty-structured-edit.spec.ts -g "complete young arcade
 profile"` - creates a real age-6 arcade, requests a harder game, and verifies
   friendly guidance plus the unchanged persisted young profile after reload.
+- E2E: `PLAYWRIGHT_PORT=3013 npx playwright test
+tests/e2e/pixi-chatty-structured-edit.spec.ts -g "server-owned hazard type|three-type
+game"` - verifies one distinct hazard type, its pool member and copied manifest
+  asset persist together, while a fourth-type request leaves a three-type game
+  unchanged with bounded guidance.
 - Unit: `npx vitest run lib/game-engine/operations.test.ts` - verifies V1
   document operations can atomically add inventory items, inventory pickups, and
   item-gated goals without mutating the source document.

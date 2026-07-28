@@ -78,6 +78,7 @@ async function loadCurrentGameDocument(projectId: string) {
       hazards?: {
         poolCapacity?: number;
         types?: Array<{ id?: string; label?: string; spawnWeight?: number }>;
+        pool?: Array<{ entityId?: string; hazardTypeId?: string }>;
         tuning?: {
           maxConcurrent?: number;
           frequencyMultiplier?: number;
@@ -241,6 +242,114 @@ test("Chatty changes arcade lives for a Pixi catch/avoid game", async ({
 
   await page.reload();
   await expect(previewHost).toHaveAttribute("data-arcade-lives", "5");
+});
+
+test("Chatty adds one distinct server-owned hazard type atomically", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `pixi-chatty-add-hazard-type-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Branch Dodge");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(beforeArcade?.hazards?.types?.length).toBe(1);
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  const prompt = "Add falling branches as another hazard.";
+  await chatty.getByLabel("Message Chatty").fill(prompt);
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I added Falling Branches as another hazard.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const after = await loadCurrentGameDocument(projectId);
+  const afterArcade = after.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(afterArcade?.hazards?.types).toHaveLength(2);
+  const addedType = afterArcade?.hazards?.types?.find(
+    (hazardType) => hazardType.label === "Falling Branches",
+  );
+  expect(addedType?.id).toEqual(expect.any(String));
+  const addedMember = afterArcade?.hazards?.pool?.find(
+    (member) => member.hazardTypeId === addedType?.id,
+  );
+  expect(addedMember?.entityId).toEqual(expect.any(String));
+  const addedEntity = after.scenes
+    ?.flatMap((scene) => scene.entities ?? [])
+    .find((entity) => entity.id === addedMember?.entityId);
+  const copiedAsset = after.assets?.find(
+    (asset) => asset.source?.catalogAssetId === "jungle-vine-loop",
+  );
+  expect(addedEntity?.components?.visual?.assetId).toBe(copiedAsset?.id);
+
+  await page.reload();
+  const reloaded = await loadCurrentGameDocument(projectId);
+  const reloadedArcade = reloaded.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(reloadedArcade?.hazards?.types).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ label: "Falling Branches" }),
+    ]),
+  );
+});
+
+test("Chatty leaves a three-type game unchanged with bounded guidance", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `pixi-chatty-max-hazard-types-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a very hard bakery game where a mixing bowl catches berry tarts and avoids slow burnt toast, flour puffs, and fast weaving icy gusts, with three hazards at once, frequent spawns, and varied fast movement.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
+  const projectId = page.url().split("/").at(-1)!;
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(beforeArcade?.hazards?.types).toHaveLength(3);
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Add falling branches as another hazard.");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText(
+      "This game already has the maximum of three hazard types.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+
+  expect(await loadCurrentGameDocument(projectId)).toEqual(before);
 });
 
 test("Chatty keeps the complete young arcade profile for protected tuning requests", async ({

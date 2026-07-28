@@ -12,6 +12,7 @@ import {
   resolveSemanticArcadeAssetSet,
   resolveSemanticAssetSet,
   resolveSemanticCatchAvoidAssetSet,
+  resolveSemanticHazardAsset,
 } from "./resolveAssetSet";
 
 const intent: DodgeCollectSemanticIntent = {
@@ -29,6 +30,30 @@ const intent: DodgeCollectSemanticIntent = {
 };
 
 describe("resolveSemanticAssetSet", () => {
+  it("selects a confident distinct hazard after excluding configured asset ids", () => {
+    const toast = entry("burnt-toast", "bakery", "hazard", ["burnt toast"]);
+    const branches = entry("falling-branches", "forest", "hazard", [
+      "falling branches",
+      "leafy branches",
+    ]);
+
+    const result = resolveSemanticHazardAsset({
+      description: description("falling branches"),
+      catalog: [toast, branches],
+      vectorsByCatalogEntryId: new Map([
+        [toast.id, [0, 1]],
+        [branches.id, [1, 0]],
+      ]),
+      queryVector: [1, 0],
+      excludedCatalogEntryIds: new Set([toast.id]),
+    });
+
+    expect(result).toMatchObject({
+      confidence: "confident",
+      selected: { id: "falling-branches" },
+    });
+  });
+
   it("resolves every distinct hazard to a distinct safe asset", () => {
     const catchIntent: CatchAvoidSemanticIntent = {
       schemaVersion: 1,
@@ -48,9 +73,7 @@ describe("resolveSemanticAssetSet", () => {
     };
     const catalog = [
       entry("bakery-background", "bakery", "background", ["bakery lane"]),
-      entry("bakery-player", "bakery", "arcade-player-object", [
-        "mixing bowl",
-      ]),
+      entry("bakery-player", "bakery", "arcade-player-object", ["mixing bowl"]),
       entry("berry-tart", "bakery", "collectible", ["berry tart"]),
       entry("burnt-toast", "bakery", "hazard", ["burnt toast"]),
       entry("flour-puff", "bakery", "hazard", ["flour puff"]),
@@ -77,9 +100,8 @@ describe("resolveSemanticAssetSet", () => {
       result.hazards.map((hazard) => hazard.resolution.selected?.id),
     ).toEqual(["burnt-toast", "flour-puff"]);
     expect(
-      new Set(
-        result.hazards.map((hazard) => hazard.resolution.selected?.id),
-      ).size,
+      new Set(result.hazards.map((hazard) => hazard.resolution.selected?.id))
+        .size,
     ).toBe(2);
   });
 
@@ -206,10 +228,7 @@ describe("resolveSemanticAssetSet", () => {
         "sled courier",
       ]),
       entry("shared-item", "shared-pack", "collectible", ["lantern token"]),
-      entry("a-overlap", "hazard-pack", "hazard", [
-        "red rock",
-        "round rock",
-      ]),
+      entry("a-overlap", "hazard-pack", "hazard", ["red rock", "round rock"]),
       entry("b-alternative", "hazard-pack", "hazard", ["red rock"]),
     ];
 
@@ -260,9 +279,7 @@ describe("resolveSemanticAssetSet", () => {
     };
     const catalog = [
       entry("bakery-background", "bakery", "background", ["bakery lane"]),
-      entry("bakery-player", "bakery", "arcade-player-object", [
-        "mixing bowl",
-      ]),
+      entry("bakery-player", "bakery", "arcade-player-object", ["mixing bowl"]),
       entry("berry-tart", "bakery", "collectible", ["berry tart"]),
       entry("burnt-toast", "bakery", "hazard", ["burnt toast"]),
     ];
@@ -1044,12 +1061,9 @@ describe("resolveSemanticAssetSet", () => {
   ])(
     "does not invert negated request %s %s into a positive match",
     (negation, subject) => {
-      const background = entry(
-        `${subject}-background`,
+      const background = entry(`${subject}-background`, subject, "background", [
         subject,
-        "background",
-        [subject],
-      );
+      ]);
       const result = resolve({
         catalog: [background],
         intentOverride: {
@@ -1067,14 +1081,9 @@ describe("resolveSemanticAssetSet", () => {
   );
 
   it("does not use a negated catalog phrase as positive lexical evidence", () => {
-    const background = entry(
-      "quiet-library",
-      "library",
-      "background",
-      [
-        "quiet magical library playfield with blank book spines and no readable text",
-      ],
-    );
+    const background = entry("quiet-library", "library", "background", [
+      "quiet magical library playfield with blank book spines and no readable text",
+    ]);
     const result = resolve({
       catalog: [background],
       intentOverride: { environment: description("readable text") },
@@ -1089,12 +1098,9 @@ describe("resolveSemanticAssetSet", () => {
   });
 
   it("preserves affirmative evidence before a negated clause", () => {
-    const background = entry(
-      "bakery-counters",
-      "bakery",
-      "background",
-      ["tidy bakery counters with no readable labels"],
-    );
+    const background = entry("bakery-counters", "bakery", "background", [
+      "tidy bakery counters with no readable labels",
+    ]);
     const result = resolve({
       catalog: [background],
       intentOverride: {
@@ -1110,9 +1116,7 @@ describe("resolveSemanticAssetSet", () => {
   });
 
   it("does not invert a request using without into a positive match", () => {
-    const background = entry("snow-background", "snow", "background", [
-      "snow",
-    ]);
+    const background = entry("snow-background", "snow", "background", ["snow"]);
     const result = resolve({
       catalog: [background],
       intentOverride: { environment: description("without snow") },
@@ -1127,12 +1131,9 @@ describe("resolveSemanticAssetSet", () => {
   });
 
   it("does not use a catalog phrase with without as positive evidence", () => {
-    const background = entry(
-      "clear-background",
-      "clear",
-      "background",
-      ["without snow"],
-    );
+    const background = entry("clear-background", "clear", "background", [
+      "without snow",
+    ]);
     const result = resolve({
       catalog: [background],
       intentOverride: { environment: description("snow") },
@@ -1241,9 +1242,7 @@ function resolve({
     intent: {
       ...intent,
       ...rest,
-      ...(hazard
-        ? { hazards: [{ ...hazard, key: "override-hazard" }] }
-        : {}),
+      ...(hazard ? { hazards: [{ ...hazard, key: "override-hazard" }] } : {}),
     },
     catalog,
     vectorsByCatalogEntryId:
