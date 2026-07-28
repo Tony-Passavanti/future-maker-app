@@ -233,6 +233,61 @@ describe("Chatty hazard type addition persistence", () => {
     });
   });
 
+  test("rejects a selected asset id that conflicts with an unrelated manifest asset", async () => {
+    if (!parent) throw new Error("Expected test parent.");
+    const document = arcadeDocument();
+    const selectedAsset = resolveSharedAssetCatalogEntry("aurora-ice-puff");
+    const selectedAssetId = selectedAsset.assetIds[0]!;
+    document.assets.push({
+      id: selectedAssetId,
+      kind: "image",
+      src: "/game-engine-samples/gem.png",
+      animations: [],
+    });
+    const decoration = document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.kind === "decoration");
+    if (decoration?.components.visual?.mode !== "asset") {
+      throw new Error("Expected an unrelated decoration asset.");
+    }
+    decoration.components.visual.assetId = selectedAssetId;
+    const initialSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document,
+      expectedVersionId: null,
+    });
+    if (!initialSave.ok) throw new Error(initialSave.error);
+
+    const result = await addHazardTypeToSavedGame({
+      admin,
+      userClient,
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      expectedVersionId: initialSave.versionId,
+      authoritativeDocument: initialSave.document,
+      descriptionTerms: ["icy puffs"],
+      resolveAsset: vi.fn().mockResolvedValue(selectedAsset),
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: "I couldn't add that hazard right now. Your game is unchanged.",
+    });
+    const loaded = await loadGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+    });
+    expect(loaded).toMatchObject({
+      ok: true,
+      versionId: initialSave.versionId,
+      document: initialSave.document,
+    });
+  });
+
   test("returns same-type guidance before resolving a duplicate configured label", async () => {
     if (!parent) throw new Error("Expected test parent.");
     const initialSave = await saveGameDocumentForUser(admin, {

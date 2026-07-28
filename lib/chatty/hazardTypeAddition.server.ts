@@ -30,6 +30,7 @@ import type {
   ArcadeHazardType,
   ArcadeDifficultyPreset,
   GameDocument,
+  GameAsset,
   GameEntity,
 } from "@/lib/game-engine/types";
 import {
@@ -222,6 +223,12 @@ export async function addHazardTypeToSavedGame({
       ok: false,
       error:
         "I couldn't find a distinct matching hazard. Your game is unchanged.",
+    };
+  }
+  if (!manifestCanAcceptCatalogAsset(authoritativeDocument, selectedAsset)) {
+    return {
+      ok: false,
+      error: "I couldn't add that hazard right now. Your game is unchanged.",
     };
   }
 
@@ -476,6 +483,43 @@ function configuredHazardAssetUsage(
     }
   }
   return { catalogEntryIds, visualAssetIds };
+}
+
+function manifestCanAcceptCatalogAsset(
+  document: GameDocument,
+  entry: SharedAssetCatalogEntry,
+): boolean {
+  const existingAssetsById = new Map(
+    document.assets.map((asset) => [asset.id, asset]),
+  );
+  let trustedAssets: GameAsset[];
+  try {
+    trustedAssets = copySharedCatalogAssetToManifest([], entry.id);
+  } catch {
+    return false;
+  }
+  return trustedAssets.every((trustedAsset) => {
+    const existingAsset = existingAssetsById.get(trustedAsset.id);
+    return (
+      existingAsset === undefined ||
+      manifestAssetsMatch(existingAsset, trustedAsset)
+    );
+  });
+}
+
+function manifestAssetsMatch(left: GameAsset, right: GameAsset): boolean {
+  return (
+    left.id === right.id &&
+    left.kind === right.kind &&
+    left.src === right.src &&
+    JSON.stringify(left.animations) === JSON.stringify(right.animations) &&
+    left.source?.type === right.source?.type &&
+    left.source?.storageBucket === right.source?.storageBucket &&
+    left.source?.role === right.source?.role &&
+    left.source?.catalogAssetId === right.source?.catalogAssetId &&
+    left.source?.packId === right.source?.packId &&
+    left.source?.styleContract === right.source?.styleContract
+  );
 }
 
 function applyCatalogAssetToHazardEntity(

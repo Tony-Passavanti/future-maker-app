@@ -2029,8 +2029,18 @@ document and manifest unchanged when hazard type addition fails`. It
       No new phrase cases were added. Focused service/provider Green passes
       372/372, local re-review returns no findings, lint, typecheck, and
       diff-check pass, the complete suite passes 1,516/1,516 across 88 files,
-      and both targeted Chromium journeys pass 2/2. The latest-head GitHub
-      review cycle and integration merge remain pending.
+      and both targeted Chromium journeys pass 2/2. Review of follow-up commit
+      `c76bf64` found that copying a selected catalog asset could overwrite a
+      conflicting, unrelated legacy or project manifest entry with the same
+      asset ID. A genuine real-Supabase Red proved the rewrite on a decoration
+      asset and persisted a changed head. Green derives the same trusted catalog
+      manifest used by the eventual copy, admits only absent or exactly matching
+      entries, catches invalid catalog IDs, and otherwise fails before candidate
+      construction or persistence. Focused Green passes 17/17, local re-review
+      returns no findings, lint, typecheck, and diff-check pass, the complete
+      suite passes 1,517/1,517 across 88 files, and both targeted Chromium
+      journeys pass 2/2. The latest-head GitHub review cycle and integration
+      merge remain pending.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
       test runbook.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
