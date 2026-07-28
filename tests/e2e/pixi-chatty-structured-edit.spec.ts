@@ -355,7 +355,7 @@ test("Chatty leaves a three-type game unchanged with bounded guidance", async ({
 test("Chatty keeps the complete young arcade profile for protected tuning requests", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const email = `pixi-chatty-young-policy-${randomUUID()}@fms.local`;
   await signUpAndOnboard(page, email, String(new Date().getUTCFullYear() - 6));
 
@@ -385,15 +385,29 @@ test("Chatty keeps the complete young arcade profile for protected tuning reques
     { exact: true },
   );
   for (const [index, prompt] of [
+    "Add more hazards",
     "Spawn hazards more often",
     "Spawn hazards less often",
     "Make hazards faster",
     "Make the rocks slower",
+    "Make movement less predictable",
+    "Make the rocks zigzag",
+    "Add more rocks",
   ].entries()) {
     await chatty.getByLabel("Message Chatty").fill(prompt);
     await chatty.getByRole("button", { name: "Send" }).click();
     await expect(guidance).toHaveCount(index + 2);
   }
+
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Add falling branches as another hazard.");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I added Falling Branches as another hazard.", {
+      exact: true,
+    }),
+  ).toBeVisible();
 
   const document = await loadCurrentGameDocument(projectId);
   const arcade = document.systems?.find(
@@ -412,6 +426,7 @@ test("Chatty keeps the complete young arcade profile for protected tuning reques
   expect(arcade?.hazards?.tuning?.frequencyMultiplier).toBeUndefined();
   expect(arcade?.hazards?.tuning?.globalSpeedMultiplier).toBeUndefined();
   expect(arcade?.hazards?.tuning?.types).toBeUndefined();
+  expect(arcade?.hazards?.types).toHaveLength(2);
   const protectedEntities =
     document.scenes
       ?.flatMap((scene) => scene.entities ?? [])

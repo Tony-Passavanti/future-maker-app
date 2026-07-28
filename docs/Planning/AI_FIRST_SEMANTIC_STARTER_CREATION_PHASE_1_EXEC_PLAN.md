@@ -147,7 +147,7 @@ S6-S9 and may not begin before Phase 1.5 implementation and manual acceptance.
       a safe consent-authorized free-form prompt is interpreted into a validated
       semantic intent before semantic regex routing. Zone 1, unit test. First
       red: `app/(app)/my-games/actions.unit.test.ts` — `returns a validated
-    dodge/collect semantic intent for the snowy sled-courier prompt`; it fails
+dodge/collect semantic intent for the snowy sled-courier prompt`; it fails
       because the preview action has no semantic interpreter path. Embeddings,
       asset ranking, generated documents, other families, and boundary redesign
       are out of scope. Likely files are `semanticInterpreter*`, `actions.ts`,
@@ -188,7 +188,7 @@ S6-S9 and may not begin before Phase 1.5 implementation and manual acceptance.
       a semantic asset index whose catalog fingerprint does not match the
       current server-owned catalog. Zone 1, unit test. First red:
       `lib/game-engine/semantic-assets/embeddings.test.ts` — `rejects an index
-    generated from a different catalog fingerprint`; it fails because no
+generated from a different catalog fingerprint`; it fails because no
       semantic index metadata contract, loader, fingerprint validation, or
       embedding adapter exists. Ranking, selection, starter wiring,
       Supabase/pgvector, child-text persistence, new assets, and non-dodge game
@@ -256,7 +256,7 @@ S6-S9 and may not begin before Phase 1.5 implementation and manual acceptance.
       compatible semantic candidates resolve to one coherent snowy
       dodge/collect asset set. Zone 1, unit test. First red:
       `lib/game-engine/semantic-assets/resolveAssetSet.test.ts` — `selects a
-      coherent snowy set for semantically described dodge/collect slots`; it
+coherent snowy set for semantically described dodge/collect slots`; it
       fails because S3 provides vectors but no hard-filtered joint resolver,
       confidence, diagnostics, or fallback contract. Starter/action wiring,
       persistence, UI/E2E, new art, other families, and remote vector storage
@@ -578,7 +578,7 @@ S6-S9 and may not begin before Phase 1.5 implementation and manual acceptance.
       #255 review remains; the manual gate stays unchanged and unchecked.
 - [x] (2026-07-24) PR #255 follow-up review found runner-as-character routing
       accepted finite verbs but rejected natural gerunds such as `runner
-      collecting ... and avoiding ...`. The existing action regression became a
+collecting ... and avoiding ...`. The existing action regression became a
       two-phrase matrix and failed on the gerund form before production changed.
       The bounded acting-character predicate now accepts corresponding
       collect/avoid gerunds while the privacy-sensitive, runner-game, and
@@ -629,6 +629,13 @@ S6-S9 and may not begin before Phase 1.5 implementation and manual acceptance.
       after the live invalid-wrapper and unsafe-output repair fixes. Phase 1.5
       planning may now proceed, but H1 still requires acceptance of its own
       finalized ExecPlan.
+- [x] (2026-07-28) Phase 1.5 implementation reached H14 integration after H13
+      squash-merged as `900805e`. H14 adds the complete five-level runtime
+      balance matrix, three-type/five-member catch/avoid and dodge/collect
+      browser acceptance, an exhaustive protected-young Chatty journey, and
+      `ARCADE_HAZARD_VARIETY_PHASE_1_5_MANUAL_TEST_RUNBOOK.md`. This checkpoint
+      does not reopen Phase 1 or authorize Phase 2 S6; the Phase 1.5 review and
+      manual gate remain authoritative.
 
 ## Parallelization Plan
 

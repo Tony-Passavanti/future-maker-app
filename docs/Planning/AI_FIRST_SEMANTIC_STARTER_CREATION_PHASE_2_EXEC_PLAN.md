@@ -121,6 +121,11 @@ before checking the gate below.
 - [x] (2026-07-25) Tony manually accepted the repaired Phase 1 S5
       dodge/collect result. Phase 2 remains gated on completed Phase 1.5
       implementation and Tony's subsequent hazard-variety manual acceptance.
+- [x] (2026-07-28) Phase 1.5 reached its H14 integration slice after H13 merged
+      as `900805e`. The five-level balance matrix, integrated catch/avoid and
+      dodge/collect browser fixtures, exhaustive protected-young Chatty
+      journey, and manual runbook are prepared for H14 review. This records
+      provenance only; the entry gate below remains unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the completed Phase 1.5
       hazard-variety result.
 - [ ] S6: Extend typed interpretation, resolution, and generation to soft

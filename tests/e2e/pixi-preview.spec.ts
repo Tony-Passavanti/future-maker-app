@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { loadEnvFile } from "node:process";
 import { inflateSync } from "node:zlib";
 
 import { expect, test } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import { normalizeGameDocument } from "../../lib/game-engine/document";
 import type { GameDocument } from "../../lib/game-engine/types";
 import { buildStarterPromptCreationOutcome } from "../../lib/starter-prompts/starterGeneration";
 
@@ -45,7 +47,13 @@ test("renders the Pixi starter preview", async ({ page }) => {
 
   await page.goto("/my-games");
   await page.getByRole("button", { name: /new game/i }).click();
-  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/);
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
 
   const preview = page.getByLabel("Playable Pixi game preview");
   const canvas = page.getByTestId("game-engine-canvas-host").locator("canvas");
@@ -59,7 +67,7 @@ test("renders the Pixi starter preview", async ({ page }) => {
         width: node.width,
       })),
     )
-    .toEqual({ height: 640, width: 960 });
+    .toEqual({ height: 480, width: 640 });
 
   const screenshot = await canvas.screenshot();
 
@@ -109,7 +117,7 @@ test("shows warned hazards entering from top left and right", async ({
     .toEqual(["left", "right", "top"]);
 });
 
-test("runs two simultaneous pooled hazards through warning collision and retry", async ({
+test("runs three distinct hazard types across a five-member pool through warning collision and retry", async ({
   page,
 }) => {
   test.setTimeout(45_000);
@@ -119,6 +127,21 @@ test("runs two simultaneous pooled hazards through warning collision and retry",
   const admin = adminClient();
   const pseudonymId = await pseudonymForEmail(admin, email);
   const document = createPooledHazardConcurrencyFixture();
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcadeSystem?.hazards?.pool).toHaveLength(5);
+  expect(arcadeSystem?.hazards?.types).toHaveLength(3);
+  expect(hazardPoolVisualAssetIds(document)).toEqual([
+    "bakery-parade-burnt-toast-01",
+    "mushroom-cluster-01",
+    "rock-small-01",
+  ]);
+  expect(hazardPoolEntityNames(document)).toEqual([
+    "Burnt Toast",
+    "Flour Puff",
+    "Icy Gust",
+  ]);
   const projectId = await createPixiProject(admin, pseudonymId, document);
 
   await page.goto(`/games/${projectId}`);
@@ -129,17 +152,26 @@ test("runs two simultaneous pooled hazards through warning collision and retry",
   await expect(host.locator("canvas")).toBeVisible({ timeout: 15_000 });
 
   await expect
-    .poll(async () => Number(await host.getAttribute("data-arcade-warning-hazards")), {
-      timeout: 10_000,
-      intervals: [50, 100],
-    })
+    .poll(
+      async () =>
+        Number(await host.getAttribute("data-arcade-warning-hazards")),
+      {
+        timeout: 10_000,
+        intervals: [50, 100],
+      },
+    )
     .toBeGreaterThanOrEqual(1);
   await expect
-    .poll(async () => Number(await host.getAttribute("data-arcade-active-hazards")), {
-      timeout: 10_000,
-      intervals: [50, 100],
-    })
-    .toBe(2);
+    .poll(
+      async () => Number(await host.getAttribute("data-arcade-active-hazards")),
+      {
+        timeout: 10_000,
+        intervals: [50, 100],
+      },
+    )
+    .toBe(5);
+  const activeFrame = await host.locator("canvas").screenshot();
+  expectVisibleFixtureAssetPalettes(activeFrame);
   await expect(host).toHaveAttribute("data-arcade-status", "game-over", {
     timeout: 10_000,
   });
@@ -147,6 +179,69 @@ test("runs two simultaneous pooled hazards through warning collision and retry",
   await playMode.getByRole("button", { name: "Try again" }).click();
   await expect(host).toHaveAttribute("data-arcade-retry-count", "1");
   await expect(host).toHaveAttribute("data-arcade-status", /ready|playing/);
+});
+
+test("runs a three-type dodge collect pool through scoring and timer completion", async ({
+  page,
+}) => {
+  test.setTimeout(45_000);
+  const email = `pixi-dodge-collect-variety-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  const admin = adminClient();
+  const pseudonymId = await pseudonymForEmail(admin, email);
+  const document = createDodgeCollectHazardVarietyFixture();
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcadeSystem?.mode).toBe("dodge-collect");
+  expect(arcadeSystem?.hazards?.pool).toHaveLength(5);
+  expect(arcadeSystem?.hazards?.types).toHaveLength(3);
+  expect(hazardPoolVisualAssetIds(document)).toEqual([
+    "bakery-parade-burnt-toast-01",
+    "mushroom-cluster-01",
+    "rock-small-01",
+  ]);
+  expect(hazardPoolMotionProfiles(document)).toEqual([
+    "diagonal",
+    "horizontal-sweep",
+    "straight",
+    "weave",
+  ]);
+  const projectId = await createPixiProject(admin, pseudonymId, document);
+
+  await page.goto(`/games/${projectId}`);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  const playMode = page.getByTestId("pixi-full-screen-play-mode");
+  const host = playMode.getByTestId("game-engine-canvas-host");
+  await expect(host.locator("canvas")).toBeVisible({ timeout: 15_000 });
+
+  await expect
+    .poll(
+      async () =>
+        Number(await host.getAttribute("data-arcade-warning-hazards")),
+      { timeout: 10_000, intervals: [50, 100] },
+    )
+    .toBeGreaterThanOrEqual(1);
+  await expect
+    .poll(
+      async () => Number(await host.getAttribute("data-arcade-active-hazards")),
+      { timeout: 10_000, intervals: [50, 100] },
+    )
+    .toBe(5);
+  const firstMotionFrame = await host.locator("canvas").screenshot();
+  await page.waitForTimeout(350);
+  const secondMotionFrame = await host.locator("canvas").screenshot();
+  expectDiagonalRockMotion(firstMotionFrame, secondMotionFrame);
+  await expect
+    .poll(async () => Number(await host.getAttribute("data-arcade-score")), {
+      timeout: 10_000,
+      intervals: [100, 250],
+    })
+    .toBeGreaterThan(0);
+  await expect(host).toHaveAttribute("data-arcade-status", "completed", {
+    timeout: 15_000,
+  });
 });
 
 async function pseudonymForEmail(
@@ -199,6 +294,12 @@ function createHazardEntryFixture(): GameDocument {
   const catchEntity = scene.entities.find(
     (entity) => entity.components.arcadeObject?.role === "catch",
   )!;
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    throw new Error("Expected a generated pooled arcade system.");
+  }
 
   catchEntity.components.spawner!.intervalMs = 5_000;
   avoidEntity.components.spawner!.intervalMs = 1_000;
@@ -212,8 +313,36 @@ function createHazardEntryFixture(): GameDocument {
       weaveFrequency: 0.5,
     },
   );
+  arcadeSystem.hazards.types[0].allowedEntries = ["top", "left", "right"];
+  arcadeSystem.hazards.types[0].motionProfiles = ["straight"];
+  const entryOrders = [
+    ["top"],
+    ["left"],
+    ["right"],
+    ["top"],
+    ["left"],
+  ] as const;
+  for (const [index, member] of arcadeSystem.hazards.pool.entries()) {
+    const entity = scene.entities.find(
+      (candidate) => candidate.id === member.entityId,
+    )!;
+    entity.components.fallingMotion!.speedY = 200;
+    Object.assign(entity.components.spawner!, {
+      intervalMs: 1_000,
+      allowedEntries: entryOrders[index],
+      motionProfiles: ["straight"],
+    });
+  }
 
-  return document;
+  const normalized = normalizeGameDocument(document);
+  if (!normalized.ok) {
+    throw new Error(
+      normalized.issues
+        .map((issue) => `${issue.path}: ${issue.message}`)
+        .join("\n"),
+    );
+  }
+  return normalized.document;
 }
 
 function createPooledHazardConcurrencyFixture(): GameDocument {
@@ -238,7 +367,14 @@ function createPooledHazardConcurrencyFixture(): GameDocument {
   if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
     throw new Error("Expected a generated pooled arcade system.");
   }
+  configureThreeTypeHazardPool(arcadeSystem.hazards);
+  applyDistinctHazardFixtureVisuals(scene, arcadeSystem.hazards);
   arcadeSystem.lives.start = 1;
+  arcadeSystem.difficulty = {
+    preset: "very-hard",
+    speedMultiplier: 1.5,
+    spawnRateMultiplier: 1.5,
+  };
 
   const player = scene.entities.find((entity) => entity.kind === "player")!;
   const playerPosition = player.components.transform!.position;
@@ -269,6 +405,234 @@ function createPooledHazardConcurrencyFixture(): GameDocument {
   }
 
   return document;
+}
+
+function createDodgeCollectHazardVarietyFixture(): GameDocument {
+  const outcome = buildStarterPromptCreationOutcome({
+    gameName: "Dodge Collect Variety",
+    prompt:
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast.",
+    ageBand: "11-13",
+  });
+  expect(outcome.kind).toBe("create");
+  if (outcome.kind !== "create") {
+    throw new Error("Expected the generated dodge/collect fixture to build.");
+  }
+
+  const document = structuredClone(outcome.document);
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  )!;
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    throw new Error("Expected a generated pooled arcade system.");
+  }
+  arcadeSystem.mode = "dodge-collect";
+  arcadeSystem.timer = { durationMs: 10_000, endBehavior: "complete" };
+  arcadeSystem.difficulty = {
+    preset: "very-hard",
+    speedMultiplier: 1.5,
+    spawnRateMultiplier: 1.5,
+  };
+  configureThreeTypeHazardPool(arcadeSystem.hazards);
+  applyDistinctHazardFixtureVisuals(scene, arcadeSystem.hazards);
+  delete arcadeSystem.hazards.tuning;
+
+  const paths = [
+    { entries: ["top"], profiles: ["straight"], lane: 48 },
+    { entries: ["left"], profiles: ["horizontal-sweep"], lane: 64 },
+    { entries: ["right"], profiles: ["diagonal"], lane: 120 },
+    { entries: ["top"], profiles: ["weave"], lane: 544 },
+    { entries: ["right"], profiles: ["straight"], lane: 300 },
+  ] as const;
+  for (const [index, member] of arcadeSystem.hazards.pool.entries()) {
+    const hazard = scene.entities.find(
+      (entity) => entity.id === member.entityId,
+    )!;
+    const path = paths[index];
+    Object.assign(hazard.components.spawner!, {
+      intervalMs: 600,
+      lanes: [path.lane],
+      allowedEntries: path.entries,
+      motionProfiles: path.profiles,
+    });
+  }
+  const [burntToastType, flourPuffType, icyGustType] =
+    arcadeSystem.hazards.types;
+  Object.assign(burntToastType, {
+    allowedEntries: ["top"],
+    motionProfiles: ["straight", "weave"],
+  });
+  Object.assign(flourPuffType, {
+    allowedEntries: ["left", "right"],
+    motionProfiles: ["straight", "horizontal-sweep"],
+  });
+  Object.assign(icyGustType, {
+    allowedEntries: ["right"],
+    motionProfiles: ["straight", "diagonal"],
+  });
+  const catchEntity = scene.entities.find(
+    (entity) => entity.components.spawner?.objectRole === "catch",
+  );
+  if (catchEntity?.components.spawner && catchEntity.components.fallingMotion) {
+    catchEntity.components.spawner.intervalMs = 250;
+    catchEntity.components.spawner.lanes = [300];
+    catchEntity.components.fallingMotion.speedY = 400;
+  }
+
+  const normalized = normalizeGameDocument(document);
+  if (!normalized.ok) {
+    throw new Error(
+      normalized.issues
+        .map((issue) => `${issue.path}: ${issue.message}`)
+        .join("\n"),
+    );
+  }
+  return normalized.document;
+}
+
+function configureThreeTypeHazardPool(
+  hazards: NonNullable<
+    Extract<GameDocument["systems"][number], { id: "arcade-loop" }>["hazards"]
+  >,
+) {
+  const [burntToastType] = hazards.types;
+  if (!burntToastType) {
+    throw new Error("Expected a generated hazard type.");
+  }
+  const flourPuffType: typeof burntToastType = {
+    ...structuredClone(burntToastType),
+    id: "flour-puff-type",
+    label: "Flour Puff",
+    baseSpeed: 120,
+    speedVariation: 0.1,
+    allowedEntries: ["top", "left", "right"],
+    motionProfiles: ["straight", "diagonal", "weave", "horizontal-sweep"],
+  };
+  const icyGustType: typeof burntToastType = {
+    ...structuredClone(burntToastType),
+    id: "icy-gust-type",
+    label: "Icy Gust",
+    baseSpeed: 180,
+    speedVariation: 0.2,
+    allowedEntries: ["top", "left", "right"],
+    motionProfiles: ["straight", "diagonal", "weave", "horizontal-sweep"],
+  };
+  burntToastType.allowedEntries = ["top", "left", "right"];
+  burntToastType.motionProfiles = [
+    "straight",
+    "diagonal",
+    "weave",
+    "horizontal-sweep",
+  ];
+  hazards.types = [burntToastType, flourPuffType, icyGustType];
+  const allocatedTypeIds = [
+    burntToastType.id,
+    flourPuffType.id,
+    icyGustType.id,
+    burntToastType.id,
+    flourPuffType.id,
+  ];
+  hazards.pool = hazards.pool.map((member, index) => ({
+    ...member,
+    hazardTypeId: allocatedTypeIds[index],
+  }));
+}
+
+function applyDistinctHazardFixtureVisuals(
+  scene: GameDocument["scenes"][number],
+  hazards: NonNullable<
+    Extract<GameDocument["systems"][number], { id: "arcade-loop" }>["hazards"]
+  >,
+) {
+  const assetIdByType = new Map([
+    [hazards.types[0]?.id, "bakery-parade-burnt-toast-01"],
+    [hazards.types[1]?.id, "mushroom-cluster-01"],
+    [hazards.types[2]?.id, "rock-small-01"],
+  ]);
+  const labelByType = new Map(
+    hazards.types.map((type) => [type.id, type.label]),
+  );
+  for (const member of hazards.pool) {
+    const entity = scene.entities.find(
+      (candidate) => candidate.id === member.entityId,
+    );
+    const assetId = assetIdByType.get(member.hazardTypeId);
+    if (!entity?.components.visual || !assetId) {
+      throw new Error("Expected every pooled hazard to have a fixture visual.");
+    }
+    entity.name = labelByType.get(member.hazardTypeId) ?? entity.name;
+    entity.components.visual = { mode: "asset", assetId, opacity: 1 };
+  }
+}
+
+function hazardPoolEntityNames(document: GameDocument) {
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  );
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (!scene || arcadeSystem?.id !== "arcade-loop") {
+    throw new Error("Expected an arcade scene for the name assertion.");
+  }
+  return [
+    ...new Set(
+      arcadeSystem.hazards?.pool.map(
+        (member) =>
+          scene.entities.find((candidate) => candidate.id === member.entityId)
+            ?.name ?? "",
+      ),
+    ),
+  ].sort();
+}
+
+function hazardPoolVisualAssetIds(document: GameDocument) {
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  );
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (!scene || arcadeSystem?.id !== "arcade-loop") {
+    throw new Error("Expected an arcade scene for the visual assertion.");
+  }
+  return [
+    ...new Set(
+      arcadeSystem.hazards?.pool.map((member) => {
+        const entity = scene.entities.find(
+          (candidate) => candidate.id === member.entityId,
+        );
+        return entity?.components.visual?.mode === "asset"
+          ? entity.components.visual.assetId
+          : "";
+      }),
+    ),
+  ].sort();
+}
+
+function hazardPoolMotionProfiles(document: GameDocument) {
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  );
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (!scene || arcadeSystem?.id !== "arcade-loop") {
+    throw new Error("Expected an arcade scene for the motion assertion.");
+  }
+  return [
+    ...new Set(
+      arcadeSystem.hazards?.pool.flatMap((member) => {
+        const entity = scene.entities.find(
+          (candidate) => candidate.id === member.entityId,
+        );
+        return entity?.components.spawner?.motionProfiles ?? [];
+      }),
+    ),
+  ].sort();
 }
 
 async function createPixiProject(
@@ -394,6 +758,92 @@ function decodePng(png: Buffer): DecodedPng {
   }
 
   return { width, height, bytesPerPixel, rows };
+}
+
+function expectVisibleFixtureAssetPalettes(frame: Buffer) {
+  const fixtureAssets = [
+    "public/game-engine-assets/arcade/hazards/bakery-parade-burnt-toast-01.png",
+    "public/game-engine-assets/map/props/plants/mushroom-cluster-01.png",
+    "public/game-engine-assets/map/props/rocks/rock-small-01.png",
+  ];
+  const frameColors = opaquePngColors(frame);
+
+  for (const assetPath of fixtureAssets) {
+    const assetColors = opaquePngColors(readFileSync(assetPath));
+    const matchingColors = [...assetColors].filter((color) =>
+      frameColors.has(color),
+    );
+    expect(
+      matchingColors.length,
+      `expected the running preview to contain the visible palette for ${assetPath}`,
+    ).toBeGreaterThanOrEqual(3);
+  }
+}
+
+function expectDiagonalRockMotion(first: Buffer, second: Buffer) {
+  const rockPath =
+    "public/game-engine-assets/map/props/rocks/rock-small-01.png";
+  const excludedPaths = [
+    "public/game-engine-assets/arcade/hazards/bakery-parade-burnt-toast-01.png",
+    "public/game-engine-assets/map/props/plants/mushroom-cluster-01.png",
+  ];
+  const before = visibleAssetCentroid(first, rockPath, excludedPaths);
+  const after = visibleAssetCentroid(second, rockPath, excludedPaths);
+
+  expect(
+    Math.abs(after.x - before.x),
+    "expected diagonal horizontal travel",
+  ).toBeGreaterThan(3);
+  expect(
+    Math.abs(after.y - before.y),
+    "expected diagonal vertical travel",
+  ).toBeGreaterThan(3);
+}
+
+function visibleAssetCentroid(
+  frame: Buffer,
+  assetPath: string,
+  excludedAssetPaths: string[],
+) {
+  const targetColors = opaquePngColors(readFileSync(assetPath));
+  for (const excludedPath of excludedAssetPaths) {
+    for (const color of opaquePngColors(readFileSync(excludedPath))) {
+      targetColors.delete(color);
+    }
+  }
+
+  const decoded = decodePng(frame);
+  let count = 0;
+  let totalX = 0;
+  let totalY = 0;
+  for (let y = 0; y < decoded.height; y++) {
+    for (let x = 0; x < decoded.width; x++) {
+      const offset = x * decoded.bytesPerPixel;
+      const color = `${decoded.rows[y][offset]}:${decoded.rows[y][offset + 1]}:${decoded.rows[y][offset + 2]}`;
+      if (targetColors.has(color)) {
+        count += 1;
+        totalX += x;
+        totalY += y;
+      }
+    }
+  }
+  expect(count, `expected visible pixels from ${assetPath}`).toBeGreaterThan(2);
+  return { x: totalX / count, y: totalY / count };
+}
+
+function opaquePngColors(png: Buffer) {
+  const decoded = decodePng(png);
+  const colors = new Set<string>();
+  for (const row of decoded.rows) {
+    for (let x = 0; x < decoded.width; x++) {
+      const offset = x * decoded.bytesPerPixel;
+      const alpha = decoded.bytesPerPixel === 4 ? row[offset + 3] : 255;
+      if (alpha >= 240) {
+        colors.add(`${row[offset]}:${row[offset + 1]}:${row[offset + 2]}`);
+      }
+    }
+  }
+  return colors;
 }
 
 const hasOpaqueColorVariety = (png: Buffer, minimumColors: number): boolean => {

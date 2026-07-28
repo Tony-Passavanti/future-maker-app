@@ -4,6 +4,7 @@ import { createDefaultGameDocument } from "./defaultDocument";
 import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
 import {
+  ARCADE_HAZARD_MAX_SPEED,
   ARCADE_HAZARD_HIT_PROTECTION_MS,
   ARCADE_SPAWN_WARNING_DURATION_MS,
   calculateArcadeHazardVariationFactor,
@@ -2230,9 +2231,15 @@ describe("V1 game runtime state", () => {
     ["hard", 3],
     ["very-hard", 5],
   ] as const)(
-    "uses the %s pooled hazard concurrency baseline",
+    "keeps the %s pooled hazard balance matrix within fair runtime bounds",
     (preset, expectedCap) => {
       const source = createCatchAvoidArcadeDocument();
+      source.scenes[0].world.size = { width: 640, height: 480 };
+      source.scenes[0].spawns[0].position = { x: 600, y: 440 };
+      const player = source.scenes[0].entities.find(
+        (entity) => entity.id === "player",
+      );
+      player!.components.transform!.position = { x: 600, y: 440 };
       const hazardTemplate = source.scenes[0].entities.find(
         (entity) => entity.id === "rock-three",
       );
@@ -2308,6 +2315,35 @@ describe("V1 game runtime state", () => {
           input: { moveX: 0, moveY: 0, interact: false },
           deltaMs: 100,
         });
+        const warnings = Object.values(runtime.arcade?.spawners ?? {}).flatMap(
+          (state) => (state.warning ? [state.warning] : []),
+        );
+        for (const warning of warnings) {
+          expect(warning.durationMs).toBeGreaterThanOrEqual(300);
+          expect(["top", "left", "right"]).toContain(warning.entryEdge);
+          expect(
+            warning.startPosition.y + warning.size.height,
+          ).toBeLessThanOrEqual(0);
+          expect(
+            Math.hypot(warning.velocity.x, warning.velocity.y),
+          ).toBeLessThanOrEqual(ARCADE_HAZARD_MAX_SPEED);
+        }
+        for (let first = 0; first < warnings.length; first += 1) {
+          for (let second = first + 1; second < warnings.length; second += 1) {
+            const a = warnings[first];
+            const b = warnings[second];
+            const overlaps =
+              a.position.x - a.size.width / 2 <
+                b.position.x + b.size.width / 2 &&
+              a.position.x + a.size.width / 2 >
+                b.position.x - b.size.width / 2 &&
+              a.position.y - a.size.height / 2 <
+                b.position.y + b.size.height / 2 &&
+              a.position.y + a.size.height / 2 >
+                b.position.y - b.size.height / 2;
+            expect(overlaps).toBe(false);
+          }
+        }
       }
 
       expect(

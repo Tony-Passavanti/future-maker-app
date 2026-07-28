@@ -2039,10 +2039,74 @@ document and manifest unchanged when hazard type addition fails`. It
       construction or persistence. Focused Green passes 17/17, local re-review
       returns no findings, lint, typecheck, and diff-check pass, the complete
       suite passes 1,517/1,517 across 88 files, and both targeted Chromium
-      journeys pass 2/2. The latest-head GitHub review cycle and integration
-      merge remain pending.
+      journeys pass 2/2. PR #285 completed its latest-head GitHub review with
+      zero unresolved threads and a `+1` from
+      `chatgpt-codex-connector[bot]`, then squash-merged into
+      `feat/ai-first-semantic-starters` as `900805e`.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
-      test runbook.
+      test runbook. Slice plan recorded before test changes on
+      `test/arcade-hazard-variety-integration` from integration commit
+      `900805e`. Behavior: the integrated hazard-variety runtime remains fair
+      and independently editable across all five difficulty levels. TDD zone:
+      Zone 1 pure runtime behavior, with Zone 3 authenticated browser acceptance
+      after the runtime matrix is green. Primary test level: E2E integration.
+      Initial inventory found the proposed runtime-first test would duplicate
+      existing focused coverage for all five caps, warning separation, fair
+      entry, bounded speed, collision protection, backlog consumption, and
+      profile lifecycle. The first genuine missing path is therefore
+      `tests/e2e/pixi-preview.spec.ts`, `runs three distinct hazard types across
+a five-member pool through warning collision and retry`. It fails now
+      because the existing pooled browser fixture has five members but only one
+      hazard type and observes only the Normal two-hazard cap. Out of scope:
+      new game families, new motion profiles, arbitrary natural-language or
+      regex routing, changed
+      safety or age-policy boundaries, and Phase 2 S6. Files likely to change:
+      `lib/game-engine/runtime.test.ts`, `tests/e2e/pixi-preview.spec.ts`,
+      `tests/e2e/pixi-chatty-structured-edit.spec.ts`,
+      `docs/product/working-features.md`, the Phase 1 and Phase 2 ExecPlans,
+      `docs/Planning/README.md`, the Phase 1.5 manual-test runbook, and this
+      ExecPlan. H14 fetched `origin/main` at `bc9a5a8`; that commit is already
+      an ancestor of the H14 head, so no reconciliation merge is required. The
+      first Playwright attempt was discarded as Red evidence because a
+      cross-worktree `node_modules` junction caused Turbopack to stop before
+      application code. After a physical `npm ci`, the unchanged test produced
+      the genuine Red: expected three hazard types, received the fixture's one
+      Burnt Toast type. Green assigns the five existing members across three
+      types with distinct base speeds and variations, runs the catch/avoid
+      fixture at the Very Hard five-hazard cap, and retains warning, collision,
+      game-over, and retry assertions; the focused Chromium journey passes 1/1.
+      The H14 balance matrix now runs all five difficulty presets in the 640 by
+      480 world and checks the one/one/two/three/five caps together with minimum
+      warning time, top-only fully offscreen starts, non-overlapping warnings,
+      and the 500 px/s vector bound; all five rows pass. A separate normalized
+      three-type/five-member dodge/collect fixture covers top, left, and right
+      entry plus straight, diagonal, weave, and horizontal sweep capabilities,
+      reaches multiple active hazards, scores a collectible, and completes its
+      timer; its focused Chromium journey passes 1/1. Initial local review found
+      that the fixture's three labels still shared one visible sprite, that the
+      runbook's five-level comparison reused a game with an explicit concurrency
+      override, and that its young-player named commands targeted absent labels.
+      The revised fixtures map the three labels to three distinct bundled assets
+      and names, verify their palettes in the running canvas, and observe
+      multi-axis movement across frames while retaining the configured closed
+      profile set. The five-level procedure now starts from an untuned fresh
+      game, and the protected procedure targets its configured Rocks label. The
+      full focused preview file passes 4/4 after those corrections. The authenticated age-6
+      journey now attempts every H7-H13 Chatty family using only the existing
+      canonical fake fixtures and proves the protected difficulty, concurrency,
+      straight-only motion, speed/frequency overrides, player speed, and
+      geometry remain authoritative after the allowed server-owned type
+      addition; it passes 1/1. The manual runbook contains fourteen creation
+      and customization prompts, five-level comparisons, expected semantic and
+      visual results, protected-young checks, and exact mismatch diagnostics.
+      Final local verification passes 1,517/1,517 Vitest tests across 88 files,
+      lint, typecheck, Prettier, and diff-check. All New Game browser coverage
+      passes 16/16, all Pixi Chatty browser coverage passes 20/20, and the final
+      Pixi Preview coverage passes 4/4. One repeat full-suite attempt received a
+      transient local-Supabase upstream-response failure in the unchanged
+      restore-document test; its immediate focused rerun passed 7/7 and the next
+      complete rerun passed 1,517/1,517. Final local re-review reports no
+      findings.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
       the only authority that unlocks Phase 2 S6.
 
