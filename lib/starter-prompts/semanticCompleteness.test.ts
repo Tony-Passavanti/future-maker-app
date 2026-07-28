@@ -23,7 +23,9 @@ const intent: CatchAvoidSemanticIntent = {
 
 describe("semantic starter completeness", () => {
   it("accepts only the closed complete result", async () => {
-    const provider = vi.fn(async () => JSON.stringify({ disposition: "complete" }));
+    const provider = vi.fn(async () =>
+      JSON.stringify({ disposition: "complete" }),
+    );
 
     await expect(
       verifySemanticStarterCompleteness(
@@ -32,6 +34,15 @@ describe("semantic starter completeness", () => {
       ),
     ).resolves.toEqual({ kind: "complete" });
     expect(provider).toHaveBeenCalledOnce();
+  });
+
+  it("accepts a valid result wrapped in a whole-response json fence", async () => {
+    await expect(
+      verifySemanticStarterCompleteness(
+        { prompt: "avoid burnt toast and flour puffs", intent },
+        async () => '```json\n{"disposition":"complete"}\n```',
+      ),
+    ).resolves.toEqual({ kind: "complete" });
   });
 
   it("preserves the closed incomplete reason without rewriting the intent", async () => {
@@ -52,6 +63,7 @@ describe("semantic starter completeness", () => {
 
   it.each([
     "not json",
+    'Here is the result:\n```json\n{"disposition":"complete"}\n```',
     JSON.stringify({ disposition: "complete", reason: null }),
     JSON.stringify({ disposition: "incomplete", reason: "invented" }),
     JSON.stringify({ disposition: "complete", catalogId: "secret" }),

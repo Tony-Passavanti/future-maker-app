@@ -4320,3 +4320,17 @@ on that integration head. The final planning checkpoint intentionally leaves
 H14 pending until its merge creates the terminal integration head and PR #255
 reviews that exact head. That reviewer result must be recorded on PR #255
 without another repository push; Tony's separate manual gate remains unchecked.
+
+Revision note (2026-07-28): PR #255's review of terminal checkpoint `ac769ca`
+identified a production-provider response shape already observed in the Phase 1
+interpreter: Claude can wrap an otherwise valid completeness result in one
+whole-response `json` fence. The bounded follow-up accepts only that complete
+wrapper, continues to reject surrounding prose, and does not change prompt
+vocabulary, routing, safety policy, or fake-provider behavior. Its genuine unit
+red returned `invalid_output` for the fenced complete result; the focused green
+passes all 9 completeness tests. The unchanged action suite passes 69/69 after
+an initial load-related timeout, the two-worker full suite passes 88 files and
+1,519 tests, lint and typecheck pass, and required local review reports no
+findings. Merging and reviewing the follow-up will create one new frozen
+integration head for PR #255; H14 and Tony's manual gate remain unchecked until
+that exact-head review completes.
