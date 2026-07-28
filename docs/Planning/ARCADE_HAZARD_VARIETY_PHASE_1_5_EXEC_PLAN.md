@@ -2115,8 +2115,21 @@ a five-member pool through warning collision and retry`. It fails now
       its existing warning, entry, speed, overlap, and cap assertions; the
       focused runtime file passes 106/106. The runbook now identifies prompt 12
       as a separate one-type creation flow. Local follow-up review reports no
-      findings. Latest-head GitHub re-review remains pending after the follow-up
-      push.
+      findings. Latest-head GitHub review then required exact 750 ms boundary
+      proof and removal of static-scene colors from the live hazard-palette
+      assertion. Every preset now rejects 749 ms and accepts 751 ms of reaction
+      room after the first rendered movement step. The browser fixture captures
+      a same-scale full-screen baseline with pooled visuals transparent, then
+      proves changed pixels from red-, green-, and blue-tinted versions of the
+      three distinct trusted assets; the tint channels cannot satisfy one
+      another. Both projects reach the same five-active/600 ms full-screen state
+      before capture. The test also requires successful requests for each exact
+      asset URL and a connected tint component whose normalized mask has source
+      alpha-silhouette IoU above 0.75. The highest wrong-source comparison is
+      0.644, and a white fallback texture cannot pass. Focused runtime coverage
+      remains 106/106, the focused browser journey passes 1/1, the complete
+      preview file passes 4/4, and final local follow-up review reports no
+      findings. GitHub re-review remains pending after the next follow-up push.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
       the only authority that unlocks Phase 2 S6.
 

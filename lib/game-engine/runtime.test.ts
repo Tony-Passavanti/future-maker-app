@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { getEntityBounds } from "./collision";
 import { createDefaultGameDocument } from "./defaultDocument";
 import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
@@ -5269,36 +5270,8 @@ function expectDifficultyLifecycleFairness(
     "rock-five",
   ];
 
-  let reactionRuntime = createRuntimeState(document);
-  reactionRuntime = advanceUntilAnyHazardWarning(
-    document,
-    reactionRuntime,
-    hazardIds,
-  );
-  const warnedHazardId = hazardIds.find(
-    (entityId) => reactionRuntime.arcade?.spawners?.[entityId].warning,
-  );
-  const warning = warnedHazardId
-    ? reactionRuntime.arcade?.spawners?.[warnedHazardId].warning
-    : undefined;
-  expect(warning).toBeDefined();
-  const projectedArrivalMs =
-    (Math.abs(warning!.startPosition.y) / Math.abs(warning!.velocity.y)) *
-    1_000;
-  expect(projectedArrivalMs).toBeLessThan(750);
-  reactionRuntime.player.position = { x: warning!.startPosition.x, y: 0 };
-  reactionRuntime.entitiesById.player.position = {
-    ...reactionRuntime.player.position,
-  };
-  reactionRuntime = advanceWarningToActivation(
-    document,
-    reactionRuntime,
-    warning!.durationMs,
-  );
-  expect(reactionRuntime.entitiesById[warnedHazardId!].active).toBe(false);
-  expect(
-    reactionRuntime.arcade?.spawners?.[warnedHazardId!].warning,
-  ).toBeUndefined();
+  expectReactionBoundary(document, hazardIds, 749, false);
+  expectReactionBoundary(document, hazardIds, 751, true);
 
   let exitRuntime = createRuntimeState(document);
   exitRuntime = advanceUntilAnyHazardWarning(document, exitRuntime, hazardIds);
@@ -5403,6 +5376,67 @@ function expectDifficultyLifecycleFairness(
         backlogRuntime.arcade?.spawners?.[entityId].warning,
     ),
   ).toHaveLength(expectedCap);
+}
+
+function expectReactionBoundary(
+  document: GameDocument,
+  hazardIds: string[],
+  remainingAfterFirstStepMs: number,
+  expectedActive: boolean,
+) {
+  let runtime = advanceUntilAnyHazardWarning(
+    document,
+    createRuntimeState(document),
+    hazardIds,
+  );
+  const warnedHazardId = hazardIds.find(
+    (entityId) => runtime.arcade?.spawners?.[entityId].warning,
+  );
+  const warning = warnedHazardId
+    ? runtime.arcade?.spawners?.[warnedHazardId].warning
+    : undefined;
+  if (!warnedHazardId || !warning) {
+    throw new Error("Expected warning state for the reaction boundary.");
+  }
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  );
+  const hazardEntity = scene?.entities.find(
+    (candidate) => candidate.id === warnedHazardId,
+  );
+  const playerEntity = scene?.entities.find(
+    (candidate) => candidate.id === "player",
+  );
+  if (!hazardEntity || !playerEntity) {
+    throw new Error("Expected player and hazard entities for fairness bounds.");
+  }
+  const hazardBounds = getEntityBounds(
+    {
+      ...runtime.entitiesById[warnedHazardId],
+      position: warning.startPosition,
+    },
+    hazardEntity,
+  );
+  const playerAtOriginBounds = getEntityBounds(
+    { ...runtime.entitiesById.player, position: { x: 0, y: 0 } },
+    playerEntity,
+  );
+  const hazardCenterX = (hazardBounds.left + hazardBounds.right) / 2;
+  const playerCenterOffsetX =
+    (playerAtOriginBounds.left + playerAtOriginBounds.right) / 2;
+  const firstOverlapMs = remainingAfterFirstStepMs + 100;
+  const playerTop =
+    hazardBounds.bottom + warning.velocity.y * (firstOverlapMs / 1_000);
+  const playerPosition = {
+    x: hazardCenterX - playerCenterOffsetX,
+    y: playerTop - playerAtOriginBounds.top,
+  };
+  runtime.player.position = playerPosition;
+  runtime.entitiesById.player.position = { ...playerPosition };
+  runtime = advanceWarningToActivation(document, runtime, warning.durationMs);
+
+  expect(runtime.entitiesById[warnedHazardId].active).toBe(expectedActive);
+  expect(runtime.arcade?.spawners?.[warnedHazardId].warning).toBeUndefined();
 }
 
 function advanceUntilAnyHazardWarning(

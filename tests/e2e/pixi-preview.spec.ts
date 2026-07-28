@@ -17,6 +17,11 @@ try {
 }
 
 const password = "correct-horse-battery-staple";
+const fixtureHazardAssets = {
+  red: "public/game-engine-assets/arcade/hazards/bakery-parade-burnt-toast-01.png",
+  green: "public/game-engine-assets/map/props/plants/mushroom-cluster-01.png",
+  blue: "public/game-engine-assets/map/props/rocks/rock-small-01.png",
+} as const;
 
 function adminClient() {
   return createClient(
@@ -142,8 +147,38 @@ test("runs three distinct hazard types across a five-member pool through warning
     "Flour Puff",
     "Icy Gust",
   ]);
+  const hazardFreeProjectId = await createPixiProject(
+    admin,
+    pseudonymId,
+    createHazardFreeVisualFixture(document),
+  );
   const projectId = await createPixiProject(admin, pseudonymId, document);
+  const assetStatuses = new Map<string, number>();
+  page.on("response", (response) => {
+    for (const assetPath of Object.values(fixtureHazardAssets)) {
+      if (response.url().endsWith(assetPath.slice("public".length))) {
+        assetStatuses.set(assetPath, response.status());
+      }
+    }
+  });
 
+  await page.goto(`/games/${hazardFreeProjectId}`);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  const baselineHost = page
+    .getByTestId("pixi-full-screen-play-mode")
+    .getByTestId("game-engine-canvas-host");
+  const baselineCanvas = baselineHost.locator("canvas");
+  await expect(baselineCanvas).toBeVisible({ timeout: 15_000 });
+  await expect
+    .poll(
+      async () =>
+        Number(await baselineHost.getAttribute("data-arcade-active-hazards")),
+      { timeout: 10_000, intervals: [50, 100] },
+    )
+    .toBe(5);
+  await page.waitForTimeout(600);
+  await expect(baselineHost).toHaveAttribute("data-arcade-active-hazards", "5");
+  const hazardFreeFrame = await baselineCanvas.screenshot();
   await page.goto(`/games/${projectId}`);
   await page.getByRole("button", { name: "Play", exact: true }).click();
   const playMode = page.getByTestId("pixi-full-screen-play-mode");
@@ -170,8 +205,16 @@ test("runs three distinct hazard types across a five-member pool through warning
       },
     )
     .toBe(5);
+  await page.waitForTimeout(600);
+  await expect(host).toHaveAttribute("data-arcade-active-hazards", "5");
   const activeFrame = await host.locator("canvas").screenshot();
-  expectVisibleFixtureAssetPalettes(activeFrame);
+  for (const assetPath of Object.values(fixtureHazardAssets)) {
+    expect(
+      assetStatuses.get(assetPath),
+      `expected a successful ${assetPath} request`,
+    ).toBe(200);
+  }
+  expectVisibleFixtureHazardTints(activeFrame, hazardFreeFrame);
   await expect(host).toHaveAttribute("data-arcade-status", "game-over", {
     timeout: 10_000,
   });
@@ -369,6 +412,7 @@ function createPooledHazardConcurrencyFixture(): GameDocument {
   }
   configureThreeTypeHazardPool(arcadeSystem.hazards);
   applyDistinctHazardFixtureVisuals(scene, arcadeSystem.hazards);
+  applyPrimaryFixtureTints(scene, arcadeSystem.hazards);
   arcadeSystem.lives.start = 1;
   arcadeSystem.difficulty = {
     preset: "very-hard",
@@ -493,6 +537,28 @@ function createDodgeCollectHazardVarietyFixture(): GameDocument {
   return normalized.document;
 }
 
+function createHazardFreeVisualFixture(document: GameDocument) {
+  const baseline = structuredClone(document);
+  const scene = baseline.scenes.find(
+    (candidate) => candidate.id === baseline.startSceneId,
+  );
+  const arcadeSystem = baseline.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (!scene || arcadeSystem?.id !== "arcade-loop") {
+    throw new Error("Expected an arcade scene for the baseline fixture.");
+  }
+  const pooledIds = new Set(
+    arcadeSystem.hazards?.pool.map((member) => member.entityId),
+  );
+  for (const entity of scene.entities) {
+    if (pooledIds.has(entity.id) && entity.components.visual) {
+      entity.components.visual.opacity = 0;
+    }
+  }
+  return baseline;
+}
+
 function configureThreeTypeHazardPool(
   hazards: NonNullable<
     Extract<GameDocument["systems"][number], { id: "arcade-loop" }>["hazards"]
@@ -565,6 +631,29 @@ function applyDistinctHazardFixtureVisuals(
     }
     entity.name = labelByType.get(member.hazardTypeId) ?? entity.name;
     entity.components.visual = { mode: "asset", assetId, opacity: 1 };
+  }
+}
+
+function applyPrimaryFixtureTints(
+  scene: GameDocument["scenes"][number],
+  hazards: NonNullable<
+    Extract<GameDocument["systems"][number], { id: "arcade-loop" }>["hazards"]
+  >,
+) {
+  const tintByType = new Map([
+    [hazards.types[0]?.id, "#ff0000"],
+    [hazards.types[1]?.id, "#00ff00"],
+    [hazards.types[2]?.id, "#0000ff"],
+  ]);
+  for (const member of hazards.pool) {
+    const entity = scene.entities.find(
+      (candidate) => candidate.id === member.entityId,
+    );
+    const tint = tintByType.get(member.hazardTypeId);
+    if (entity?.components.visual?.mode !== "asset" || !tint) {
+      throw new Error("Expected an asset-backed hazard for fixture tinting.");
+    }
+    entity.components.visual.tint = tint;
   }
 }
 
@@ -760,24 +849,173 @@ function decodePng(png: Buffer): DecodedPng {
   return { width, height, bytesPerPixel, rows };
 }
 
-function expectVisibleFixtureAssetPalettes(frame: Buffer) {
-  const fixtureAssets = [
-    "public/game-engine-assets/arcade/hazards/bakery-parade-burnt-toast-01.png",
-    "public/game-engine-assets/map/props/plants/mushroom-cluster-01.png",
-    "public/game-engine-assets/map/props/rocks/rock-small-01.png",
-  ];
-  const frameColors = opaquePngColors(frame);
-
-  for (const assetPath of fixtureAssets) {
-    const assetColors = opaquePngColors(readFileSync(assetPath));
-    const matchingColors = [...assetColors].filter((color) =>
-      frameColors.has(color),
+function expectVisibleFixtureHazardTints(
+  frame: Buffer,
+  hazardFreeFrame: Buffer,
+) {
+  const active = decodePng(frame);
+  const baseline = decodePng(hazardFreeFrame);
+  expect({ width: active.width, height: active.height }).toEqual({
+    width: baseline.width,
+    height: baseline.height,
+  });
+  const counts = { red: 0, green: 0, blue: 0 };
+  const masks = {
+    red: new Set<number>(),
+    green: new Set<number>(),
+    blue: new Set<number>(),
+  };
+  for (let y = 0; y < active.height; y++) {
+    for (let x = 0; x < active.width; x++) {
+      const offset = x * active.bytesPerPixel;
+      const changed = [0, 1, 2].some(
+        (channel) =>
+          active.rows[y][offset + channel] !==
+          baseline.rows[y][offset + channel],
+      );
+      if (!changed) {
+        continue;
+      }
+      const [red, green, blue] = [
+        active.rows[y][offset],
+        active.rows[y][offset + 1],
+        active.rows[y][offset + 2],
+      ];
+      if (red >= 32 && red >= green * 1.5 && red >= blue * 1.5) {
+        counts.red += 1;
+        masks.red.add(y * active.width + x);
+      }
+      if (green >= 32 && green >= red * 1.5 && green >= blue * 1.5) {
+        counts.green += 1;
+        masks.green.add(y * active.width + x);
+      }
+      if (blue >= 32 && blue >= red * 1.5 && blue >= green * 1.5) {
+        counts.blue += 1;
+        masks.blue.add(y * active.width + x);
+      }
+    }
+  }
+  for (const [tint, count] of Object.entries(counts)) {
+    expect(count, `expected visible ${tint} hazard pixels`).toBeGreaterThan(8);
+    const components = connectedTintComponents(
+      masks[tint as keyof typeof masks],
+      active.width,
+    );
+    const sourcePath =
+      fixtureHazardAssets[tint as keyof typeof fixtureHazardAssets];
+    const channel = tint === "red" ? 0 : tint === "green" ? 1 : 2;
+    const bestMaskIoU = Math.max(
+      ...components
+        .filter((component) => component.count > 8)
+        .map((component) =>
+          componentSourceMaskIoU(component, active.width, sourcePath, channel),
+        ),
     );
     expect(
-      matchingColors.length,
-      `expected the running preview to contain the visible palette for ${assetPath}`,
-    ).toBeGreaterThanOrEqual(3);
+      bestMaskIoU,
+      `expected the ${tint} hazard to retain its source alpha silhouette`,
+    ).toBeGreaterThan(0.75);
   }
+}
+
+type TintComponent = {
+  count: number;
+  pixels: Set<number>;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+};
+
+function connectedTintComponents(mask: Set<number>, width: number) {
+  const remaining = new Set(mask);
+  const components: TintComponent[] = [];
+  while (remaining.size > 0) {
+    const first = remaining.values().next().value as number;
+    remaining.delete(first);
+    const queue = [first];
+    let count = 0;
+    let minX = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    const pixels = new Set<number>();
+    for (let index = 0; index < queue.length; index += 1) {
+      const pixel = queue[index];
+      const x = pixel % width;
+      const y = Math.floor(pixel / width);
+      count += 1;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+      pixels.add(pixel);
+      for (const neighbor of [
+        pixel - width - 1,
+        pixel - width,
+        pixel - width + 1,
+        pixel - 1,
+        pixel + 1,
+        pixel + width - 1,
+        pixel + width,
+        pixel + width + 1,
+      ]) {
+        const neighborX = neighbor % width;
+        if (
+          remaining.has(neighbor) &&
+          (neighborX === x || Math.abs(neighborX - x) === 1)
+        ) {
+          remaining.delete(neighbor);
+          queue.push(neighbor);
+        }
+      }
+    }
+    components.push({ count, pixels, minX, maxX, minY, maxY });
+  }
+  return components;
+}
+
+function componentSourceMaskIoU(
+  component: TintComponent,
+  frameWidth: number,
+  assetPath: string,
+  tintChannel: number,
+) {
+  const source = decodePng(readFileSync(assetPath));
+  const componentWidth = component.maxX - component.minX + 1;
+  const componentHeight = component.maxY - component.minY + 1;
+  let intersection = 0;
+  let union = 0;
+  for (let y = 0; y < componentHeight; y++) {
+    for (let x = 0; x < componentWidth; x++) {
+      const sourceX = Math.min(
+        source.width - 1,
+        Math.floor((x / componentWidth) * source.width),
+      );
+      const sourceY = Math.min(
+        source.height - 1,
+        Math.floor((y / componentHeight) * source.height),
+      );
+      const sourceOffset = sourceX * source.bytesPerPixel;
+      const sourceAlpha =
+        source.bytesPerPixel === 4
+          ? source.rows[sourceY][sourceOffset + 3]
+          : 255;
+      const sourceFilled =
+        sourceAlpha >= 32 &&
+        source.rows[sourceY][sourceOffset + tintChannel] >= 32;
+      const observedFilled = component.pixels.has(
+        (component.minY + y) * frameWidth + component.minX + x,
+      );
+      if (sourceFilled && observedFilled) {
+        intersection += 1;
+      }
+      if (sourceFilled || observedFilled) {
+        union += 1;
+      }
+    }
+  }
+  return union === 0 ? 0 : intersection / union;
 }
 
 function expectDiagonalRockMotion(first: Buffer, second: Buffer) {
