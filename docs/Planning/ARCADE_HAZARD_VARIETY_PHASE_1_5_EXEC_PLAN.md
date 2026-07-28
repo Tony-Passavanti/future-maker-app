@@ -1992,9 +1992,19 @@ document and manifest unchanged when hazard type addition fails`. It
       now maps configured visual asset IDs through the server-owned compatible
       hazard catalog before ranking and retains the post-selection overlap guard.
       The focused real-Supabase suite passes 11/11, final local re-review returns
-      no findings, the complete 1,511-test gate and 2/2 browser journeys pass,
-      and the latest-head GitHub review cycle and integration merge remain
-      pending.
+      no findings, the complete 1,511-test gate and 2/2 browser journeys pass.
+      Review of follow-up commit `331e038` then found that growing a legacy
+      one-member adult pool without explicit tuning could raise effective
+      concurrency from one to the normal preset's two. A genuine Red,
+      `preserves effective concurrency when an adult legacy pool grows`, failed
+      because the resulting two-member pool had no `maxConcurrent` override.
+      Green captures effective concurrency using the runtime's canonical
+      difficulty baseline before pool growth and materializes the prior value
+      only when growth would otherwise raise it. Focused Green passes 12/12;
+      local re-review returns no findings; lint, typecheck, and diff-check pass;
+      the complete suite passes 1,512/1,512 across 88 files; and both targeted
+      Chromium journeys pass 2/2. The latest-head GitHub review cycle and
+      integration merge remain pending.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
       test runbook.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is

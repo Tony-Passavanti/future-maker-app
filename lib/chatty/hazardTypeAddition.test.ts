@@ -233,6 +233,54 @@ describe("Chatty hazard type addition persistence", () => {
     });
   });
 
+  test("preserves effective concurrency when an adult legacy pool grows", async () => {
+    if (!parent) throw new Error("Expected test parent.");
+    const document = adultLegacyArcadeDocument();
+    const initialSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document,
+      expectedVersionId: null,
+    });
+    if (!initialSave.ok) throw new Error(initialSave.error);
+
+    const result = await addHazardTypeToSavedGame({
+      admin,
+      userClient,
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      expectedVersionId: initialSave.versionId,
+      authoritativeDocument: initialSave.document,
+      descriptionTerms: ["icy puffs"],
+      resolveAsset: vi
+        .fn()
+        .mockResolvedValue(resolveSharedAssetCatalogEntry("aurora-ice-puff")),
+    });
+
+    if (!result.ok || !result.changed) {
+      throw new Error(
+        result.ok ? "Expected a changed document." : result.error,
+      );
+    }
+    const arcade = result.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(arcade).toMatchObject({
+      difficulty: { preset: "normal" },
+      hazards: {
+        poolCapacity: 2,
+        pool: expect.arrayContaining([
+          expect.objectContaining({
+            hazardTypeId: arcade?.hazards?.types[1]?.id,
+          }),
+        ]),
+        tuning: { maxConcurrent: 1 },
+      },
+    });
+  });
+
   test("admits one once-scaled protected member for a legacy young pool and keeps later saves idempotent", async () => {
     if (!parent) throw new Error("Expected test parent.");
     const { error: ageError } = await admin
@@ -810,6 +858,28 @@ function youngLegacyArcadeDocument() {
     );
   }
   return outcome.document;
+}
+
+function adultLegacyArcadeDocument() {
+  const document = arcadeDocument();
+  const arcade = document.systems.find((system) => system.id === "arcade-loop");
+  if (arcade?.id !== "arcade-loop" || !arcade.hazards) {
+    throw new Error("Expected adult arcade hazards.");
+  }
+  const [member] = arcade.hazards.pool;
+  if (!member) throw new Error("Expected an adult hazard pool member.");
+  const removedIds = new Set(
+    arcade.hazards.pool.slice(1).map((candidate) => candidate.entityId),
+  );
+  arcade.hazards.pool = [member];
+  arcade.hazards.poolCapacity = 1;
+  arcade.hazards.tuning = undefined;
+  for (const scene of document.scenes) {
+    scene.entities = scene.entities.filter(
+      (entity) => !removedIds.has(entity.id),
+    );
+  }
+  return document;
 }
 
 function youngArcadeDocumentWithTwoHazardTypes() {

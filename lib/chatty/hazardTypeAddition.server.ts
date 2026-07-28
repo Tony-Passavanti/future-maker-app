@@ -12,6 +12,7 @@ import {
 } from "@/lib/game-engine/assets";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { parseDomainOperationEnvelope } from "@/lib/game-engine/domainOperations";
+import { ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY } from "@/lib/game-engine/runtime";
 import {
   createTrustedYoungArcadeHazardTypeAdditionBaseline,
   saveGameDocumentForUser,
@@ -27,6 +28,7 @@ import { resolveSemanticHazardAsset } from "@/lib/game-engine/semantic-assets/re
 import type {
   ArcadeHazardConfiguration,
   ArcadeHazardType,
+  ArcadeDifficultyPreset,
   GameDocument,
   GameEntity,
 } from "@/lib/game-engine/types";
@@ -279,6 +281,8 @@ function buildHazardTypeAdditionDocument({
     ? scene.entities.find((entity) => entity.id === sourceMember.entityId)
     : undefined;
   if (!sourceMember || !sourceType || !sourceEntity) return null;
+  const previousEffectiveConcurrency =
+    effectiveConfiguredHazardConcurrency(arcade);
   const geometryScale = youngProfile ? 0.82 : 1;
   const selectedSize = {
     width: Math.max(
@@ -335,6 +339,15 @@ function buildHazardTypeAdditionDocument({
     scene.entities.push(entity);
     arcade.hazards.pool.push({ entityId, hazardTypeId });
     arcade.hazards.poolCapacity = arcade.hazards.pool.length;
+    if (
+      effectiveConfiguredHazardConcurrency(arcade) >
+      previousEffectiveConcurrency
+    ) {
+      arcade.hazards.tuning = {
+        ...arcade.hazards.tuning,
+        maxConcurrent: previousEffectiveConcurrency,
+      };
+    }
   } else {
     const counts = hazardPoolCounts(arcade.hazards);
     const donorIndex = [...arcade.hazards.pool]
@@ -365,14 +378,29 @@ function buildHazardTypeAdditionDocument({
 function findArcadeHazards(document: GameDocument):
   | {
       hazards: ArcadeHazardConfiguration;
+      difficultyPreset: ArcadeDifficultyPreset;
     }
   | undefined {
   const arcade = document.systems.find(
     (system) => system.id === "arcade-loop" && system.enabled,
   );
   return arcade?.id === "arcade-loop" && arcade.hazards
-    ? { hazards: arcade.hazards }
+    ? {
+        hazards: arcade.hazards,
+        difficultyPreset: arcade.difficulty?.preset ?? "normal",
+      }
     : undefined;
+}
+
+function effectiveConfiguredHazardConcurrency(arcade: {
+  hazards: ArcadeHazardConfiguration;
+  difficultyPreset: ArcadeDifficultyPreset;
+}): number {
+  return Math.min(
+    arcade.hazards.poolCapacity,
+    arcade.hazards.tuning?.maxConcurrent ??
+      ARCADE_HAZARD_CONCURRENCY_BY_DIFFICULTY[arcade.difficultyPreset],
+  );
 }
 
 function configuredHazardAssetUsage(
