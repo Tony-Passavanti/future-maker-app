@@ -2106,7 +2106,17 @@ a five-member pool through warning collision and retry`. It fails now
       transient local-Supabase upstream-response failure in the unchanged
       restore-document test; its immediate focused rerun passed 7/7 and the next
       complete rerun passed 1,517/1,517. Final local re-review reports no
-      findings.
+      findings. PR #286 targets `feat/ai-first-semantic-starters`. Its initial
+      GitHub review found that the five-level matrix did not yet repeat every
+      locked lifecycle invariant and that the runbook preamble incorrectly
+      grouped prompt 12 with the tuned bakery edits. The matrix now exercises
+      player-bound reaction-margin deferral, eventual exit, one-life overlap
+      protection, and no-backlog-burst behavior for every preset in addition to
+      its existing warning, entry, speed, overlap, and cap assertions; the
+      focused runtime file passes 106/106. The runbook now identifies prompt 12
+      as a separate one-type creation flow. Local follow-up review reports no
+      findings. Latest-head GitHub re-review remains pending after the follow-up
+      push.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
       the only authority that unlocks Phase 2 S6.
 

@@ -51,8 +51,9 @@ or a hazard appearing inside or below the playfield is not acceptable.
 
 ## Creation and customization prompt matrix
 
-Run at least the first twelve prompts. Prompts 1-6 create games; prompts 7-12
-edit the game created by prompt 2. Send each Chatty edit separately.
+Run at least the first twelve prompts. Prompts 1-6 create games; prompts 7-11
+edit the game created by prompt 2. Prompt 12 is a separate creation-and-edit
+flow that starts from its stated one-type game. Send each Chatty edit separately.
 
 1. **Snowy sled-courier anchor**
 

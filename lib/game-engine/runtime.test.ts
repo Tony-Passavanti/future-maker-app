@@ -2353,6 +2353,8 @@ describe("V1 game runtime state", () => {
             runtime.arcade?.spawners?.[entityId].warning,
         ),
       ).toHaveLength(expectedCap);
+
+      expectDifficultyLifecycleFairness(normalized.document, expectedCap);
     },
   );
 
@@ -5253,6 +5255,174 @@ function countReservedTestHazards(runtime: GameRuntimeState) {
       runtime.entitiesById[entityId].active ||
       runtime.arcade?.spawners?.[entityId].warning,
   ).length;
+}
+
+function expectDifficultyLifecycleFairness(
+  document: GameDocument,
+  expectedCap: number,
+) {
+  const hazardIds = [
+    "rock-one",
+    "rock-two",
+    "rock-three",
+    "rock-four",
+    "rock-five",
+  ];
+
+  let reactionRuntime = createRuntimeState(document);
+  reactionRuntime = advanceUntilAnyHazardWarning(
+    document,
+    reactionRuntime,
+    hazardIds,
+  );
+  const warnedHazardId = hazardIds.find(
+    (entityId) => reactionRuntime.arcade?.spawners?.[entityId].warning,
+  );
+  const warning = warnedHazardId
+    ? reactionRuntime.arcade?.spawners?.[warnedHazardId].warning
+    : undefined;
+  expect(warning).toBeDefined();
+  const projectedArrivalMs =
+    (Math.abs(warning!.startPosition.y) / Math.abs(warning!.velocity.y)) *
+    1_000;
+  expect(projectedArrivalMs).toBeLessThan(750);
+  reactionRuntime.player.position = { x: warning!.startPosition.x, y: 0 };
+  reactionRuntime.entitiesById.player.position = {
+    ...reactionRuntime.player.position,
+  };
+  reactionRuntime = advanceWarningToActivation(
+    document,
+    reactionRuntime,
+    warning!.durationMs,
+  );
+  expect(reactionRuntime.entitiesById[warnedHazardId!].active).toBe(false);
+  expect(
+    reactionRuntime.arcade?.spawners?.[warnedHazardId!].warning,
+  ).toBeUndefined();
+
+  let exitRuntime = createRuntimeState(document);
+  exitRuntime = advanceUntilAnyHazardWarning(document, exitRuntime, hazardIds);
+  const exitingHazardId = hazardIds.find(
+    (entityId) => exitRuntime.arcade?.spawners?.[entityId].warning,
+  );
+  if (!exitingHazardId) {
+    throw new Error("Expected a warned hazard for the exit lifecycle.");
+  }
+  const exitWarning = exitRuntime.arcade?.spawners?.[exitingHazardId].warning;
+  if (!exitWarning) {
+    throw new Error("Expected warning state for the exit lifecycle.");
+  }
+  exitRuntime = advanceWarningToActivation(
+    document,
+    exitRuntime,
+    exitWarning.durationMs,
+  );
+  expect(exitRuntime.entitiesById[exitingHazardId].active).toBe(true);
+  let enteredWorld = false;
+  for (
+    let elapsedMs = 0;
+    elapsedMs < 10_000 && exitRuntime.entitiesById[exitingHazardId].active;
+    elapsedMs += 100
+  ) {
+    exitRuntime = stepRuntime(document, exitRuntime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+    enteredWorld ||=
+      exitRuntime.arcade?.spawners?.[exitingHazardId].activeMotion
+        ?.hasEnteredWorld === true;
+  }
+  expect(enteredWorld).toBe(true);
+  expect(exitRuntime.entitiesById[exitingHazardId].active).toBe(false);
+  expect(
+    exitRuntime.arcade?.spawners?.[exitingHazardId].activeMotion,
+  ).toBeUndefined();
+
+  let collisionRuntime = createRuntimeState(document);
+  collisionRuntime.player.position = { x: 500, y: 300 };
+  collisionRuntime.entitiesById.player.position = { x: 500, y: 300 };
+  for (const entityId of hazardIds.slice(0, 2)) {
+    collisionRuntime.entitiesById[entityId].active = true;
+    collisionRuntime.entitiesById[entityId].position = { x: 500, y: 300 };
+  }
+  collisionRuntime = stepRuntime(document, collisionRuntime, {
+    input: { moveX: 0, moveY: 0, interact: false },
+    deltaMs: 1,
+  });
+  expect(collisionRuntime.arcade?.lives).toBe(2);
+  expect(collisionRuntime.arcade?.hitProtectionMsRemaining).toBe(
+    ARCADE_HAZARD_HIT_PROTECTION_MS,
+  );
+
+  let backlogRuntime = createRuntimeState(document);
+  for (const [index, entityId] of hazardIds.slice(0, expectedCap).entries()) {
+    backlogRuntime.entitiesById[entityId].active = true;
+    backlogRuntime.entitiesById[entityId].position = {
+      x: 440 + index * 24,
+      y: 0,
+    };
+  }
+  backlogRuntime = advancePooledRuntime(document, backlogRuntime, 10);
+  backlogRuntime.entitiesById[hazardIds[0]].active = false;
+  backlogRuntime = stepRuntime(document, backlogRuntime, {
+    input: { moveX: 0, moveY: 0, interact: false },
+    deltaMs: 1,
+  });
+  expect(
+    hazardIds.filter(
+      (entityId) => backlogRuntime.arcade?.spawners?.[entityId].warning,
+    ),
+  ).toHaveLength(0);
+  let sawReplacementWarning = false;
+  for (let index = 0; index < 20; index += 1) {
+    const warningsBefore = new Set(
+      hazardIds.filter(
+        (entityId) => backlogRuntime.arcade?.spawners?.[entityId].warning,
+      ),
+    );
+    backlogRuntime = stepRuntime(document, backlogRuntime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+    const newWarnings = hazardIds.filter(
+      (entityId) =>
+        backlogRuntime.arcade?.spawners?.[entityId].warning &&
+        !warningsBefore.has(entityId),
+    );
+    expect(newWarnings.length).toBeLessThanOrEqual(1);
+    if (newWarnings.length === 1) {
+      sawReplacementWarning = true;
+      break;
+    }
+  }
+  expect(sawReplacementWarning).toBe(true);
+  expect(
+    hazardIds.filter(
+      (entityId) =>
+        backlogRuntime.entitiesById[entityId].active ||
+        backlogRuntime.arcade?.spawners?.[entityId].warning,
+    ),
+  ).toHaveLength(expectedCap);
+}
+
+function advanceUntilAnyHazardWarning(
+  document: GameDocument,
+  initialRuntime: GameRuntimeState,
+  hazardIds: string[],
+) {
+  let runtime = initialRuntime;
+  for (let elapsedMs = 0; elapsedMs <= 2_000; elapsedMs += 50) {
+    if (
+      hazardIds.some((entityId) => runtime.arcade?.spawners?.[entityId].warning)
+    ) {
+      return runtime;
+    }
+    runtime = stepRuntime(document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 50,
+    });
+  }
+  throw new Error("Expected a pooled hazard warning.");
 }
 
 function advancePooledRuntime(
